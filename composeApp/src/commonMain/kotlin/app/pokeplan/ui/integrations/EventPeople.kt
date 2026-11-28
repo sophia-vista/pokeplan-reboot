@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.ui.screens.dayMonth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -107,16 +108,15 @@ internal fun PersonEvents(model: AppModel, personId: String) {
     }
 }
 
-private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 private fun whenText(e: PlanEvent, today: LocalDate): String = when {
     e.day == today && !e.allDay -> "Today ${clock(e)}"
     e.day == today -> "Today"
-    e.allDay -> "${e.day.dayOfMonth} ${MONTHS[e.day.monthNumber - 1]}"
-    else -> "${e.day.dayOfMonth} ${MONTHS[e.day.monthNumber - 1]} ${clock(e)}"
+    e.allDay -> e.day.dayMonth()
+    else -> "${e.day.dayMonth()} ${clock(e)}"
 }
 
-private fun clock(e: PlanEvent): String = "${e.start.hour.toString().padStart(2, '0')}:${e.start.minute.toString().padStart(2, '0')}"
+private fun clock(e: PlanEvent): String = app.pokeplan.ui.AppFormats.time(e.start)
 
 /** Settings: what LINK may show in the PLAN calendar. Both are read-only entries, drawn in the app only. */
 @Composable

@@ -234,7 +234,7 @@ Settings are organized by intent and use sensible defaults.
 
 Resetting launcher preferences must never delete apps, owned Pokémon, module records or the PokéLife save. Avoid exposing complex tuning unless it produces a meaningful visible result.
 
-Launcher settings hold choice lists, not cycling lines (town size, weather, temperature, battery saver, every gesture), switches for on/off lines, and no Sound section (global Settings owns sound). Date format and 12-hour clock live in General Settings, "Date and time". "Clear pinned apps and custom icons" and "Reset launcher settings" ask first; reset keeps pins, icons, hidden, moved, launch counts and the weather place.
+Launcher settings hold choice lists, not cycling lines (town size, weather, temperature, battery saver, every gesture), switches for on/off lines, and no Sound section (global Settings owns sound). Date format and 12-hour clock live in General Settings, "Date and time", and apply to every module, the launcher and reminder text: the date format is typed text (`dd/MM/yyyy`, letters `d M y E`, checked as it is typed, a few common ones one tap away; the old list names still read), and a typed numeric date is read in the order the format puts the month and the day. "Clear pinned apps and custom icons" and "Reset launcher settings" ask first; reset keeps pins, icons, hidden, moved, launch counts and the weather place.
 
 ## 11. Android default-launcher integration
 

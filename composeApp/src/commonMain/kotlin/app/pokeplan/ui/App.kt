@@ -495,6 +495,8 @@ fun App(
         }
         ready
     } else remember { buildModel().also { it.startHere() } }
+    // The date format and clock are applied before any screen reads them, and again whenever they change.
+    remember(model.data.settings.dateFormat, model.data.settings.clock12Hour) { AppFormats.apply(model.data.settings) }
     val foreground = rememberInForeground()
     // The phone's power saver is read now and then; World's animations stand still while it is on.
     LaunchedEffect(model, foreground) {

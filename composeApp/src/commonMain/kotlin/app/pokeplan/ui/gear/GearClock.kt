@@ -40,7 +40,7 @@ import app.pokeplan.app.gear.changeGear
 internal fun WorldClockTool(model: AppModel, onUse: () -> Unit) {
     val store = model.store
     val gear = model.data.gear
-    val hour12 = false
+    val hour12 = app.pokeplan.ui.AppFormats.hour12
     val ids = gear.clockZones.ifEmpty { WorldClock.starting }
     val instant = Instant.fromEpochMilliseconds(model.now.takeIf { it > 0 } ?: store.nowMillis)
     val readings = ids.mapNotNull { WorldClock.reading(it, instant) }
@@ -88,7 +88,7 @@ private fun ConvertCard(ids: List<String>, today: LocalDate, onUse: () -> Unit) 
                 ids.drop(1).forEach { id ->
                     val there = WorldClock.convert(base, from, id)
                     val name = WorldClock.place(id)?.name ?: id
-                    if (there != null) Text("$name: ${WorldClock.clockText(there, false)}" + if (there.date != base.date) (if (there.date > base.date) " next day" else " the day before") else "", style = MaterialTheme.typography.bodyLarge)
+                    if (there != null) Text("$name: ${WorldClock.clockText(there, app.pokeplan.ui.AppFormats.hour12)}" + if (there.date != base.date) (if (there.date > base.date) " next day" else " the day before") else "", style = MaterialTheme.typography.bodyLarge)
                 }
             } else if (text.isNotBlank()) Text("Like 21:30", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }

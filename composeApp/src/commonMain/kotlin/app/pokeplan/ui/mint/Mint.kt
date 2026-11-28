@@ -2171,17 +2171,19 @@ private fun MintSettingsView(model: AppModel) {
     var askingAll by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            ToggleRow("Ledger Research", settings.progression) { mint.setProgression(it) }
+            PixelTitle("Ledger Research")
+            ToggleRow("Find Pokémon from logging and reviews", settings.progression) { mint.setProgression(it) }
         }
     }
-    if (settings.billReminders) TextBox {
+    TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Bill reminders")
-            run {
+            ToggleRow("Remind me about bills", settings.billReminders) { mint.setBillReminders(it) }
+            if (settings.billReminders) run {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     val early = listOf(0 to "On the day", 1 to "1 day before", 2 to "2 days before", 3 to "3 days before", 7 to "A week before")
                     PixelDropdown(early.map { it.first }, settings.billReminderDays, { d -> early.firstOrNull { it.first == d }?.second ?: "" }, { d -> if (d != null) mint.setBillReminderDays(d) }, Modifier.weight(3f), key = accent, label = "How early")
-                    PixelDropdown(listOf(8, 9, 12, 18, 20), settings.billReminderHour, { h -> if (h == null) "" else "${h.toString().padStart(2, '0')}:00" }, { h -> if (h != null) mint.setBillReminderHour(h) }, Modifier.weight(2f), key = accent, label = "At")
+                    PixelDropdown(listOf(8, 9, 12, 18, 20), settings.billReminderHour, { h -> if (h == null) "" else app.pokeplan.ui.AppFormats.hour(h) }, { h -> if (h != null) mint.setBillReminderHour(h) }, Modifier.weight(2f), key = accent, label = "At")
                 }
                 ToggleRow("Name the bill", settings.billReminderNames) { mint.setBillReminderNames(it) }
             }

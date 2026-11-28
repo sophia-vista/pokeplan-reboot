@@ -186,10 +186,15 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         PeopleScreen(model)
         return
     }
+    // Memories draws its own scaffold: its timeline opens a search and filters on a pull down, which needs the scroll state.
+    if (section == LinkSection.MEMORIES) {
+        MemoriesScreen(model)
+        return
+    }
     SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header) {
         when (section) {
             LinkSection.PEOPLE -> Unit
-            LinkSection.MEMORIES -> MemoriesScreen(model)
+            LinkSection.MEMORIES -> Unit
             LinkSection.DATES -> DatesView(model)
             LinkSection.FOLLOW_UPS -> FollowUpsView(model)
             LinkSection.ONEDRIVE -> OneDriveScreen(model)
@@ -992,11 +997,12 @@ private fun LinkSettingsView(model: AppModel) {
     }
     QuestionSetsBox(model)
     ArchiveCheckBox(model)
-    if (data.settings.reminders) TextBox {
+    TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Reminders")
-            run {
-                PixelChoice(listOf(8, 9, 12, 18, 20), data.settings.reminderHour, { "${it.toString().padStart(2, '0')}:00" }, { h -> if (h != null) link.setReminderHour(h) }, label = "At", key = accent)
+            ToggleRow("Remind me about dates and follow-ups", data.settings.reminders) { link.setReminders(it) }
+            if (data.settings.reminders) run {
+                PixelChoice(listOf(8, 9, 12, 18, 20), data.settings.reminderHour, { app.pokeplan.ui.AppFormats.hour(it ?: 0) }, { h -> if (h != null) link.setReminderHour(h) }, label = "At", key = accent)
                 ToggleRow("Name it", data.settings.reminderNames) { link.setReminderNames(it) }
             }
         }

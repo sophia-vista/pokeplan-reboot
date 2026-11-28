@@ -26,8 +26,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.heading
 import app.pokeplan.ui.theme.ToggleRow
-import app.pokeplan.ui.launcher.DateStyle
-import app.pokeplan.ui.launcher.dateStyle
 import kotlinx.datetime.DayOfWeek
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -107,24 +105,39 @@ internal fun GeneralSettings(model: AppModel) {
             TabButton(if (choosing) "Done" else "Change", choosing, { choosing = !choosing })
         }
         if (choosing) app.pokeplan.ui.BackgroundChoices(settings.appBackground, store.now.hour, store.now.minute, Pixel.dark) { name -> store.changeSettings { s -> s.copy(appBackground = name) } }
-    }
-    SettingsGroup("Accessibility", "eye") {
         ToggleRow("Reduce motion", settings.reduceMotion) { store.changeSettings { s -> s.copy(reduceMotion = it) } }
     }
     SettingsGroup("Date and time", "calendar") {
         FieldLabel("Week starts on")
-        PixelDropdown(
-            weekStartChoices, settings.weekStart, { it?.let(::fullDayName) ?: "" },
-            { day -> if (day != null) store.changeSettings { s -> s.withWeekStart(day) } },
-            Modifier.fillMaxWidth(),
-        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            weekStartChoices.forEach { day -> TabButton(fullDayName(day), settings.weekStart == day, { store.changeSettings { s -> s.withWeekStart(day) } }) }
+        }
         ToggleRow("12-hour clock (AM and PM)", settings.clock12Hour) { store.changeSettings { s -> s.copy(clock12Hour = it) } }
-        FieldLabel("Date format")
-        PixelDropdown(
-            DateStyle.entries, settings.dateStyle, { it?.pattern ?: "" },
-            { style -> if (style != null) store.changeSettings { s -> s.copy(dateFormat = style.name) } },
-            Modifier.fillMaxWidth(),
-        )
+        DateFormatField(model)
+    }
+}
+
+/** The date format, typed (`dd/MM/yyyy`) and used by every module; a few common ones are one tap away. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun DateFormatField(model: AppModel) {
+    val store = model.store
+    val pattern = app.pokeplan.kit.DatePattern.resolve(model.data.settings.dateFormat)
+    TypedValueField(
+        pattern, { p -> if (p != null) store.changeSettings { s -> s.copy(dateFormat = p) } },
+        { text -> text.trim().ifEmpty { null } }, { it },
+        placeholder = "dd/MM/yyyy", takes = "Type a format such as dd/MM/yyyy",
+        modifier = Modifier.fillMaxWidth(), label = "Date format",
+        reject = { app.pokeplan.kit.DatePattern.check(it) },
+    )
+    Text(
+        "Today: ${app.pokeplan.kit.DatePattern.format(store.today, pattern)}",
+        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        app.pokeplan.kit.DatePattern.examples.forEach { example ->
+            TabButton(app.pokeplan.kit.DatePattern.format(store.today, example), example == pattern, { store.changeSettings { s -> s.copy(dateFormat = example) } })
+        }
     }
 }
 
@@ -156,16 +169,21 @@ internal fun NotificationSettings(model: AppModel) {
         )
     }
     SettingsGroup("Reminders", "bell") {
-        val planOn = listOf(settings.reminders, settings.worldJobAlerts, settings.streakReminder, settings.weeklyRecap).count { it }
+        val planOn = listOf(settings.reminders, settings.focusHalfway, settings.focusEnd, settings.worldJobAlerts, settings.streakReminder, settings.weeklyRecap).count { it }
         Accordion("Plan and World", summary = "$planOn on") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ToggleRow("Plan tasks", settings.reminders) { store.changeSettings { s -> s.copy(reminders = it) } }
+                if (settings.reminders) ToggleRow("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
+                ToggleRow("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
+                ToggleRow("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
                 ToggleRow("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
                 ToggleRow("Streak reminder", settings.streakReminder) { store.changeSettings { s -> s.copy(streakReminder = it) } }
                 if (settings.streakReminder) {
-                    Stepper("Streak reminder at", hourText(settings.streakReminderHour), 1) { by ->
-                        store.changeSettings { s -> s.copy(streakReminderHour = (s.streakReminderHour + by + 24) % 24) }
-                    }
+                    PixelDropdown(
+                        (0..23).toList(), settings.streakReminderHour, { h -> if (h == null) "" else hourText(h) },
+                        { h -> if (h != null) store.changeSettings { s -> s.copy(streakReminderHour = h) } },
+                        Modifier.fillMaxWidth(), label = "Streak reminder at",
+                    )
                 }
                 ToggleRow("Weekly recap", settings.weeklyRecap) { store.changeSettings { s -> s.copy(weeklyRecap = it) } }
             }
@@ -384,7 +402,7 @@ internal fun OffPhoneSection(backups: app.pokeplan.ui.BackupAccess, nowMillis: L
 
 private fun backupLabel(millis: Long): String {
     val t = kotlinx.datetime.Instant.fromEpochMilliseconds(millis).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
-    return "${t.date} ${t.hour.toString().padStart(2, '0')}:${t.minute.toString().padStart(2, '0')}"
+    return t.date.long() + " " + app.pokeplan.ui.AppFormats.time(t.time)
 }
 
 @Composable
@@ -604,29 +622,12 @@ private fun SettingsGroup(title: String, glyph: String? = null, content: @Compos
     }
 }
 
-@Composable
-private fun Stepper(label: String, value: String, step: Int, change: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("-$step", { change(-step) }, color = Pixel.InkSoft, compact = true)
-            Text(value, style = MaterialTheme.typography.bodyLarge)
-            PixelButton("+$step", { change(step) }, color = Pixel.InkSoft, compact = true)
-        }
-    }
-}
-
-private fun hourText(hour: Int) = "${hour.toString().padStart(2, '0')}:00"
+private fun hourText(hour: Int) = app.pokeplan.ui.AppFormats.hour(hour)
 
 @Composable
 internal fun PlanSettings(model: AppModel) {
     val store = model.store
     val settings = model.data.settings
-    SettingsGroup("Alerts", "bell") {
-        if (settings.reminders) ToggleRow("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
-        ToggleRow("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
-        ToggleRow("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
-    }
     TextBox { ListsSettings(model) }
     SettingsGroup("Rewards", "zap") {
         PixelChoice(

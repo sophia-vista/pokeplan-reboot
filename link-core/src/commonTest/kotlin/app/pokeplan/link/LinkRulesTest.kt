@@ -255,6 +255,34 @@ class LinkRulesTest {
     }
 
     @Test
+    fun theTimelineSearchesTitleNotePlaceAndPeopleNames() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana"), person("2", "Ben")),
+            memories = listOf(
+                Memory("a", "Lunch", personIds = listOf("1")), Memory("b", "Walk", note = "By the RIVER", personIds = listOf("2")),
+                Memory("c", "Trip", place = "Baguio"), Memory("d", "Nothing"),
+            ),
+        )
+        fun ids(q: String, withData: Boolean = true) = LinkRules.filterTimeline(data.memories, TimelineFilter(query = q), data.takeIf { withData }).map { it.id }
+        assertEquals(listOf("a", "b", "c", "d"), ids("  "))
+        assertEquals(listOf("b"), ids("river"), "the note, ignoring case")
+        assertEquals(listOf("c"), ids("bagu"), "the place")
+        assertEquals(listOf("a"), ids("ana"), "a person's name")
+        assertEquals(emptyList(), ids("ana", withData = false), "names need the data")
+        assertEquals(listOf("a"), LinkRules.filterTimeline(data.memories, TimelineFilter(query = "lunch", personId = "1"), data).map { it.id }, "the words and the other filters both apply")
+    }
+
+    @Test
+    fun aTimelineRowNamesTheWeekdayOnlyForAFullExactDate() {
+        assertEquals("28 Nov 2026 · Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28)))
+        assertEquals("Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11)))
+        assertEquals("Around 28 Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11, 28, approximate = true)))
+        assertEquals("2026", LinkRules.timelineDateLine(PartialDate(2026)))
+        assertEquals("Unknown date", LinkRules.timelineDateLine(PartialDate()))
+        assertEquals(null, LinkRules.weekdayLabel(PartialDate(2026, 2, 30)), "an impossible date has no weekday")
+    }
+
+    @Test
     fun recentlyAddedListsTheNewestPeopleAndMemoriesByWhenTheyWereKept() {
         val data = LinkData(
             people = listOf(person("1", "Ana").copy(createdMillis = 10), person("2", "Ben").copy(createdMillis = 30), person("3", "Me").copy(createdMillis = 50, isMe = true), person("4", "Cy").copy(createdMillis = 20), person("5", "Di").copy(createdMillis = 40)),

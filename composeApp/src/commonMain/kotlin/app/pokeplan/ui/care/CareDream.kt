@@ -238,7 +238,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                         Text(
                             listOfNotNull(
                                 if (Visitors.friend(v)) "ready to be a friend" else if (v.progress == 0) "Just arrived" else "${v.progress} of ${Visitors.FRIEND_PROGRESS} warm",
-                                if (resting) "ready about " + ExactInput.formatMinuteOfDay(v.restUntilMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }) else null,
+                                if (resting) "ready about " + app.pokeplan.ui.AppFormats.minuteOfDay(v.restUntilMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }) else null,
                             ).joinToString(", "),
                             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                         )

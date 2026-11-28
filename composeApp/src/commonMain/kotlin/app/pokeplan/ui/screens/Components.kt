@@ -141,13 +141,13 @@ private const val UNDO_SHOWN_MILLIS = 10_000L
 private const val UNDO_TICK_MILLIS = 100L
 
 internal val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-private val monthNames = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-fun LocalDate.dayMonth(): String = "$dayOfMonth ${monthNames[monthNumber - 1]}"
+/** The three date looks every module uses; all follow the date format in Me → Settings → General (`AppFormats`). */
+fun LocalDate.dayMonth(): String = app.pokeplan.ui.AppFormats.dayMonth(this)
 
-fun LocalDate.short(): String = "${dayNames[dayOfWeek.ordinal]} $dayOfMonth ${monthNames[monthNumber - 1]}"
+fun LocalDate.short(): String = app.pokeplan.ui.AppFormats.dateShort(this)
 
-fun LocalDate.long(): String = "${short()} $year"
+fun LocalDate.long(): String = app.pokeplan.ui.AppFormats.date(this)
 
 fun Reward.iconItem(): String? = when (this) {
     is Reward.Candies -> if (type == CandyType.SUPER) "super-candy" else "rare-candy"

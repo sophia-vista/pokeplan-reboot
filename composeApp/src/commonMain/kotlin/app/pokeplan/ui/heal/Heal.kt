@@ -113,7 +113,7 @@ enum class HealSection(val label: String, val icon: String) {
 }
 
 private val zone: TimeZone get() = TimeZone.currentSystemDefault()
-private fun clockText(t: LocalTime) = t.hour.toString().padStart(2, '0') + ":" + t.minute.toString().padStart(2, '0')
+private fun clockText(t: LocalTime) = app.pokeplan.ui.AppFormats.time(t)
 private fun shift(t: LocalTime, minutes: Int): LocalTime { val m = ((t.hour * 60 + t.minute + minutes) % 1440 + 1440) % 1440; return LocalTime(m / 60, m % 60) }
 private fun Long.localTime(): LocalTime = toLocalDateTime(zone).time
 private fun ml(v: Int) = if (v >= 1000) HealRules.format(v / 1000.0) + " L" else "$v ml"
@@ -1015,8 +1015,8 @@ private fun HealSettingsView(model: AppModel) {
     var askingAll by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            ToggleRow("Field Research", settings.fieldResearch) { heal.setFieldResearch(it) }
-            ToggleRow("Show my weight on Today", settings.showMeasurementsOnToday) { heal.setShowMeasurementsOnToday(it) }
+            PixelTitle("Field Research")
+            ToggleRow("Find Pokémon from logging and goals", settings.fieldResearch) { heal.setFieldResearch(it) }
         }
     }
     TextBox {
@@ -1029,7 +1029,7 @@ private fun HealSettingsView(model: AppModel) {
                 PixelButton("Save target", { heal.setHydrationTarget(target.toIntOrNull()) }, Modifier.weight(1f), Pixel.Tone, compact = true)
                 PixelButton("No target", { target = ""; heal.setHydrationTarget(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
-            PixelTitle("Reminders")
+            PixelTitle("Water reminders")
             settings.hydrationReminders.forEach { t ->
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelTimeField(t, { nt -> nt?.let { heal.setHydrationReminders(settings.hydrationReminders - t + it) } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), label = "Reminder")
@@ -1045,6 +1045,8 @@ private fun HealSettingsView(model: AppModel) {
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Body")
+            ToggleRow("Show my weight on Today", settings.showMeasurementsOnToday) { heal.setShowMeasurementsOnToday(it) }
             PixelChoice(listOf("kg", "lb"), settings.weightUnit, { it ?: "" }, { u -> if (u != null) heal.setWeightUnit(u) }, label = "Weight unit", key = ModuleAccent.HEAL.accent)
         }
     }
