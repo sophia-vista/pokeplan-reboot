@@ -287,6 +287,21 @@ private fun LinkOverview(model: AppModel) {
             }
         }
     }
+    val recentPeople = LinkRules.recentPeople(data)
+    val recentMemories = LinkRules.recentMemories(data)
+    if (recentPeople.isNotEmpty() || recentMemories.isNotEmpty()) TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Recently added")
+            if (recentMemories.isNotEmpty()) {
+                SectionLabel("Memories")
+                recentMemories.forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory") }
+            }
+            if (recentPeople.isNotEmpty()) {
+                SectionLabel("People")
+                recentPeople.forEach { p -> RecordRow(LinkRules.displayName(p), p.category.ifBlank { p.organization }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile") }
+            }
+        }
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
@@ -975,6 +990,7 @@ private fun LinkSettingsView(model: AppModel) {
         }
     }
     QuestionSetsBox(model)
+    ArchiveCheckBox(model)
     if (data.settings.reminders) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Reminders")

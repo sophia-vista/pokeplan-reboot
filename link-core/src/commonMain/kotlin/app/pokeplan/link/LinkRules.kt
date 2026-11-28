@@ -459,6 +459,14 @@ object LinkRules {
             (f.toYear == null || (m.date.year ?: Int.MAX_VALUE) <= f.toYear)
     }
 
+    /** The people most recently added, newest first (the Me card is not "recent"). Only the order records were created in; nothing is counted. */
+    fun recentPeople(data: LinkData, limit: Int = RECENT_SHOWN): List<Person> = data.people.filter { !it.isMe && it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
+
+    /** The memories most recently added, newest first, by when they were kept (not by the day they are about). */
+    fun recentMemories(data: LinkData, limit: Int = RECENT_SHOWN): List<Memory> = data.memories.filter { it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
+
+    const val RECENT_SHOWN = 3
+
     /** The years the archive's memories fall in, newest first: what the search's Year filter offers. */
     fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 
@@ -471,4 +479,43 @@ object LinkRules {
     /** Whether the archive holds anything at all, so LINK shows its search: a memory-only archive counts. */
     fun hasRecords(data: LinkData): Boolean =
         data.people.isNotEmpty() || data.dates.isNotEmpty() || data.followUps.isNotEmpty() || data.memories.isNotEmpty() || data.eras.isNotEmpty()
+
+    /** Looks for references to people, chapters, memories and groups that are no longer there, and for repeated ids. Reads ids only. */
+    fun integrity(d: LinkData): IntegrityReport {
+        val people = d.people.map { it.id }.toSet()
+        val eras = d.eras.map { it.id }.toSet()
+        val memories = d.memories.map { it.id }.toSet()
+        val groups = d.settings.groups.map { it.id }.toSet()
+        val missingPeople = d.memories.sumOf { m -> m.personIds.count { it !in people } } +
+            d.dates.count { it.personId != null && it.personId !in people } + d.followUps.count { it.personId != null && it.personId !in people } +
+            d.notes.count { it.personId !in people } + d.connections.count { it.aId !in people || it.bId !in people } +
+            d.settings.order.count { it !in people }
+        val ids = listOf(d.people.map { it.id }, d.memories.map { it.id }, d.eras.map { it.id }, d.photos.map { it.id }, d.notes.map { it.id }, d.dates.map { it.id }, d.followUps.map { it.id }, d.connections.map { it.id })
+        return IntegrityReport(
+            missingPeople = missingPeople,
+            missingChapters = d.memories.sumOf { m -> m.eraIds.count { it !in eras } },
+            orphanPhotos = d.photos.count { it.memoryId !in memories },
+            missingGroups = d.people.sumOf { p -> p.groupIds.count { it !in groups } },
+            duplicateIds = ids.sumOf { list -> list.size - list.toSet().size },
+        )
+    }
+
+    /**
+     * The archive with every reference to something that is gone dropped. A record is never deleted for this except a connection (it
+     * needs both people) and a note (it belongs to one person); orphan photos are not touched here (the store re-homes them).
+     */
+    fun withoutDanglingLinks(d: LinkData): LinkData {
+        val people = d.people.map { it.id }.toSet()
+        val eras = d.eras.map { it.id }.toSet()
+        val groups = d.settings.groups.map { it.id }.toSet()
+        return d.copy(
+            people = d.people.map { p -> if (p.groupIds.all { it in groups }) p else p.copy(groupIds = p.groupIds.filter { it in groups }) },
+            memories = d.memories.map { m -> if (m.personIds.all { it in people } && m.eraIds.all { it in eras }) m else m.copy(personIds = m.personIds.filter { it in people }, eraIds = m.eraIds.filter { it in eras }) },
+            dates = d.dates.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            followUps = d.followUps.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            notes = d.notes.filter { it.personId in people },
+            connections = d.connections.filter { it.aId in people && it.bId in people },
+            settings = d.settings.copy(order = d.settings.order.filter { it in people }),
+        )
+    }
 }

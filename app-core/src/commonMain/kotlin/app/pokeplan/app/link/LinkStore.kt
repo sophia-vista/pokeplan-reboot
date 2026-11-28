@@ -552,6 +552,32 @@ class LinkStore(
         change(id) { it.copy(remind = on) }
     }
 
+    /** Counts references to things that are gone; changes nothing. */
+    fun checkIntegrity(): app.pokeplan.link.IntegrityReport = LinkRules.integrity(data)
+
+    /**
+     * Drops references to what is gone and keeps every photo: photos whose memory is gone move, nine at a time, into new "Recovered photos"
+     * memories. Returns what was found before the repair, so the screen can say what it fixed; one write, all or nothing.
+     */
+    fun repair(): app.pokeplan.link.IntegrityReport {
+        val found = LinkRules.integrity(data)
+        if (found.fixable == 0) return found
+        update { d ->
+            val clean = LinkRules.withoutDanglingLinks(d)
+            val live = clean.memories.map { it.id }.toSet()
+            val orphans = clean.photos.filter { it.memoryId !in live }
+            if (orphans.isEmpty()) clean
+            else {
+                val homes = orphans.chunked(LinkRules.PHOTOS_PER_MEMORY_MAX).mapIndexed { i, chunk ->
+                    Memory(newId(), if (i == 0) "Recovered photos" else "Recovered photos ${i + 1}", createdMillis = nowMillis, updatedMillis = nowMillis) to chunk
+                }
+                val moved = homes.flatMap { (home, chunk) -> chunk.map { it.id to home.id } }.toMap()
+                clean.copy(memories = clean.memories + homes.map { it.first }, photos = clean.photos.map { p -> moved[p.id]?.let { p.copy(memoryId = it) } ?: p })
+            }
+        }
+        return found
+    }
+
     fun export(kinds: Set<LinkKinds> = LinkKinds.entries.toSet()): String = LinkExport.json(data, kinds)
 
     fun erase(kind: LinkKinds) = update { LinkExport.without(it, kind) }

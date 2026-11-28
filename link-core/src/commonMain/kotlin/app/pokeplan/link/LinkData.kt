@@ -222,3 +222,23 @@ data class Upcoming(val date: ImportantDate, val day: LocalDate, val daysAway: I
 data class TimelineFilter(val personId: String? = null, val eraId: String? = null, val fromYear: Int? = null, val toYear: Int? = null) {
     val isEmpty: Boolean get() = this == TimelineFilter()
 }
+
+/**
+ * What an archive check found (owner's Sprint list, 28 November 2026): references that point at something that is not there. Counting
+ * only; the check never reads a name, a note or a photo.
+ */
+data class IntegrityReport(
+    /** A memory, date, follow-up, note, connection, group or ordering entry that names a person who is gone. */
+    val missingPeople: Int = 0,
+    /** A memory that names a chapter that is gone. */
+    val missingChapters: Int = 0,
+    /** A photo whose memory is gone: it is kept, in a "Recovered photos" memory, never deleted. */
+    val orphanPhotos: Int = 0,
+    /** A person that carries a group that is gone. */
+    val missingGroups: Int = 0,
+    /** Two records of one kind sharing an id: reported, never changed. */
+    val duplicateIds: Int = 0,
+) {
+    val fixable: Int get() = missingPeople + missingChapters + orphanPhotos + missingGroups
+    val isClean: Boolean get() = fixable == 0 && duplicateIds == 0
+}

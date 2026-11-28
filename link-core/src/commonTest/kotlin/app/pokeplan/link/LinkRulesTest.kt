@@ -255,6 +255,16 @@ class LinkRulesTest {
     }
 
     @Test
+    fun recentlyAddedListsTheNewestPeopleAndMemoriesByWhenTheyWereKept() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana").copy(createdMillis = 10), person("2", "Ben").copy(createdMillis = 30), person("3", "Me").copy(createdMillis = 50, isMe = true), person("4", "Cy").copy(createdMillis = 20), person("5", "Di").copy(createdMillis = 40)),
+            memories = listOf(Memory("a", "Old day", date = PartialDate(2001), createdMillis = 300), Memory("b", "New day", date = PartialDate(1999), createdMillis = 900), Memory("c", "Unstamped")),
+        )
+        assertEquals(listOf("5", "2", "4"), LinkRules.recentPeople(data).map { it.id }, "newest first, three, without the Me card")
+        assertEquals(listOf("b", "a"), LinkRules.recentMemories(data).map { it.id }, "by when it was kept, not the day it is about")
+    }
+
+    @Test
     fun aMemoryOnlyArchiveStillHasRecords() {
         assertFalse(LinkRules.hasRecords(LinkData()))
         assertTrue(LinkRules.hasRecords(LinkData(memories = listOf(Memory("m", "A day")))))
