@@ -2,13 +2,29 @@ package app.pokeplan.ui.link
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.screens.PullRevealSlot
+import app.pokeplan.ui.screens.SearchFieldRow
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.pullReveal
+import app.pokeplan.ui.screens.rememberPullReveal
+import app.pokeplan.ui.screens.Module
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -96,9 +112,12 @@ private const val NO_MONTH = "Month"
 private fun peopleLine(data: LinkData, ids: List<String>): String =
     ids.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }.joinToString(", ")
 
-/** A memory's one line in a list: what the date knows, the place, who was there, how many photos it keeps. */
-private fun memoryLine(data: LinkData, m: Memory): String =
-    listOfNotNull(LinkRules.dateLabel(m.date), m.place, peopleLine(data, m.personIds), photoLine(data, m.id)).filter { it.isNotBlank() }.joinToString(" · ")
+/** The stats line under a timeline row: the place, how many people were there, how many photos it keeps ("Cafe · 2 people · 4 photos"). */
+private fun memoryStats(data: LinkData, m: Memory): String {
+    val people = when (m.personIds.size) { 0 -> null; 1 -> "1 person"; else -> "${m.personIds.size} people" }
+    // A count and its noun stay together when the line wraps ("2 photos" never splits into "2" and "photos").
+    return listOfNotNull(m.place.trim().ifBlank { null }, people?.replace(' ', '\u00A0'), photoLine(data, m.id)?.replace(' ', '\u00A0')).joinToString(" · ")
+}
 
 /** "1 photo" or "N photos", or null when the memory has none. */
 private fun photoLine(data: LinkData, memoryId: String): String? = when (val n = LinkRules.photosOf(data, memoryId).size) {
@@ -166,6 +185,82 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
         actions = if (onOpenMemory == null) emptyList() else listOf(ViewerAction("Open memory") { item -> memoryOf[item.id]?.let(onOpenMemory) }),
     )
     model.photoViewer.open(items, photos.indexOfFirst { it.id == start.id }.coerceAtLeast(0), config)
+}
+
+/**
+ * A timeline row's date line. A full date follows the player's date format (Settings → Date and time) without its weekday, then the weekday
+ * on its own after a dot ("29 Nov 2025 · Saturday"); a date that knows less keeps the way LINK writes it ("Nov 2026", "Around 2024").
+ */
+private fun timelineDate(d: PartialDate): String {
+    val year = d.year; val month = d.month; val day = d.day
+    val date = if (year != null && month != null && day != null) runCatching { kotlinx.datetime.LocalDate(year, month, day) }.getOrNull() else null
+    if (date == null) return LinkRules.timelineDateLine(d)
+    val text = app.pokeplan.kit.DatePattern.format(date, app.pokeplan.kit.DatePattern.withoutWeekday(app.pokeplan.ui.AppFormats.datePattern))
+    return if (d.approximate) "Around $text" else listOfNotNull(text, LinkRules.weekdayLabel(d)).joinToString(" · ")
+}
+
+/** Side of a timeline row's picture. */
+private val TimelineThumb = 88.dp
+
+/**
+ * One row of the Memories timeline: a square picture (the memory's first photo, or a plain tile with its first letter when it has none),
+ * then its title, its date with the weekday for a full date, the first line of its note and its place, people and photo counts.
+ */
+@Composable
+private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: () -> Unit) {
+    val photo = LinkRules.photosOf(data, memory.id).firstOrNull()
+    val note = memory.note.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    val stats = memoryStats(data, memory)
+    Row(
+        Modifier.fillMaxWidth().clip(PixelShape).focusRing(PixelShape).clickable(onClickLabel = "Open the memory", role = Role.Button, onClick = onOpen)
+            .padding(vertical = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (photo != null) PhotoThumb(photo, TimelineThumb)
+        else Box(Modifier.size(TimelineThumb).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
+            Text(title.trim().take(1).uppercase().ifEmpty { "?" }, style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
+        }
+        // The theme's line heights already leave air between lines, so the lines sit together with one gap after the title, and a wrapped title
+        // and note use a tighter line than the theme's.
+        val titleStyle = MaterialTheme.typography.titleMedium.let { it.copy(lineHeight = it.fontSize * 1.1f) }
+        val lineStyle = MaterialTheme.typography.bodyMedium.let { it.copy(lineHeight = it.fontSize * 1.15f) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = titleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(Spacing.XS))
+            Text(timelineDate(memory.date), style = lineStyle, color = Pixel.InkSoft)
+            if (note.isNotEmpty()) Text(note, style = lineStyle.copy(color = Pixel.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (stats.isNotEmpty()) Text(stats, style = lineStyle, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * The timeline's years: a row of year keys that jumps to that year's heading (the newest year is the one on show to begin with), then
+ * the memories under a heading for each year, a hairline between rows. Shown only when more than one year is listed.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, onOpen: (String) -> Unit) {
+    val groups = LinkRules.yearGroups(shown)
+    val scope = rememberCoroutineScope()
+    val jumps = remember(groups.map { it.first }) { groups.associate { it.first to BringIntoViewRequester() } }
+    var viewing by remember(groups.map { it.first }) { mutableStateOf(groups.first().first) }
+    if (groups.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        groups.forEach { (year, _) ->
+            ChoiceChip(year?.toString() ?: NO_YEAR, viewing == year, { viewing = year; scope.launch { jumps[year]?.bringIntoView() } }, key = accent)
+        }
+    }
+    TextBox {
+        Column {
+            groups.forEachIndexed { i, (year, group) ->
+                FieldLabel(year?.toString() ?: NO_YEAR, Modifier.padding(top = if (i == 0) 0.dp else Spacing.S).bringIntoViewRequester(jumps.getValue(year)))
+                group.forEachIndexed { j, m ->
+                    if (j > 0) Rule()
+                    TimelineRow(data, m, model.link.memoryLabel(m)) { onOpen(m.id) }
+                }
+            }
+        }
+    }
 }
 
 /** One tile of the archive's gallery: the picture, the memory it belongs to, and its caption or date. */
@@ -272,77 +367,82 @@ internal fun MemoriesScreen(model: AppModel) {
     var adding by remember { mutableStateOf(model.addMemoryRequested) }
     androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false }
 
-    // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
     val detail = detailId?.let { id -> data.memories.firstOrNull { it.id == id } }
     if (detailId != null && detail == null) androidx.compose.runtime.LaunchedEffect(detailId) { detailId = null; editingDetail = false }
-    if (detail != null) {
-        UpTo { if (editingDetail) editingDetail = false else detailId = null }
-        if (editingDetail) FormBox { MemoryForm(model, existing = detail, onDone = { editingDetail = false }) }
-        else MemoryDetail(
-            model, detail, onEdit = { editingDetail = true },
-            onPerson = { id -> openPerson(model, id) }, onChapter = { id -> detailId = null; tab = MEMORIES_CHAPTERS; openEraId = id },
-        )
-        return
-    }
+    val scroll = rememberScrollState()
+    var filter by remember { mutableStateOf(TimelineFilter()) }
+    val reveal = rememberPullReveal(scroll, keepOpen = { !filter.isEmpty }, onClose = { filter = TimelineFilter() })
+    val timelineOn = tab == 0 && detail == null
+    // Another tab, or a memory's page, puts the search away: it belongs to the timeline.
+    androidx.compose.runtime.LaunchedEffect(timelineOn) { if (!timelineOn) reveal.close() }
+    // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
+    SectionScaffold(
+        LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
+        scrollState = scroll, bodyModifier = if (timelineOn) Modifier.pullReveal(reveal) else Modifier,
+    ) {
+        if (detail != null) {
+            UpTo { if (editingDetail) editingDetail = false else detailId = null }
+            if (editingDetail) FormBox { MemoryForm(model, existing = detail, onDone = { editingDetail = false }) }
+            else MemoryDetail(
+                model, detail, onEdit = { editingDetail = true },
+                onPerson = { id -> openPerson(model, id) }, onChapter = { id -> detailId = null; tab = MEMORIES_CHAPTERS; openEraId = id },
+            )
+            return@SectionScaffold
+        }
 
-    val onThisDay = link.onThisDay()
-    if (onThisDay.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("On this day")
-            onThisDay.forEach { m ->
-                RecordRow(
-                    link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), peopleLine(data, m.personIds)).filter { it.isNotBlank() }.joinToString(" · "),
-                    onClick = { detailId = m.id }, onClickLabel = "Open the memory",
-                )
-            }
-        }
-    }
-    ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
-    if (tab == 0) {
-        var filter by remember { mutableStateOf(TimelineFilter()) }
-        val shown = LinkRules.filterTimeline(memories, filter)
-        if (memories.size > 1) TimelineFilters(model, filter) { filter = it }
-        if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else TextBox {
+        val onThisDay = link.onThisDay()
+        if (onThisDay.isNotEmpty()) TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                LinkRules.yearGroups(shown).forEach { (year, group) ->
-                    FieldLabel(year?.toString() ?: NO_YEAR)
-                    group.forEach { m ->
-                        RecordRow(link.memoryLabel(m), memoryLine(data, m), onClick = { detailId = m.id }, onClickLabel = "Open the memory")
-                    }
-                }
-            }
-        }
-        if (adding) FormBox { MemoryForm(model, existing = null, onDone = { adding = false }) }
-        else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
-    } else if (tab == 1) {
-        if (eras.isEmpty()) Text("No chapters yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                eras.forEach { era ->
+                PixelTitle("On this day")
+                onThisDay.forEach { m ->
                     RecordRow(
-                        era.title, eraLine(data, era),
-                        onClick = { openEraId = if (openEraId == era.id) null else era.id },
-                        onClickLabel = if (openEraId == era.id) "Close the chapter" else "Open the chapter",
+                        link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), peopleLine(data, m.personIds)).filter { it.isNotBlank() }.joinToString(" · "),
+                        onClick = { detailId = m.id }, onClickLabel = "Open the memory",
                     )
-                    if (openEraId == era.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-                        link.memoriesInEra(era.id).forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { detailId = m.id }, onClickLabel = "Open the memory") }
-                        EraForm(model, era, onDone = { openEraId = null })
-                    }
                 }
             }
         }
-        if (adding) FormBox { EraForm(model, existing = null, onDone = { adding = false }) }
-        else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
-    } else {
-        val photos = data.photos.sortedByDescending { it.addedMillis }
-        if (photos.isEmpty()) Text("No photos yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else TextBox {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                photos.forEach { p ->
-                    val memory = data.memories.firstOrNull { it.id == p.memoryId }
-                    PhotoTile(p, memory?.let { link.memoryLabel(it) } ?: "Photo", p.caption.ifBlank { memory?.let { LinkRules.dateLabel(it.date) }.orEmpty() }) { openPhotos(model, photos, p) { id -> detailId = id } }
+        ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
+        if (tab == 0) {
+            val shown = LinkRules.filterTimeline(memories, filter, data)
+            // Search and filters stay put away until the page is pulled down at its top (the pull-down the People list uses).
+            if (memories.size > 1) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+                SearchFieldRow(filter.query, { filter = filter.copy(query = it) }, reveal::close, "Search memories", 40)
+                TimelineFilters(model, filter) { filter = it }
+            }
+            if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else TimelineList(model, data, shown) { detailId = it }
+            if (adding) FormBox { MemoryForm(model, existing = null, onDone = { adding = false }) }
+            else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+        } else if (tab == 1) {
+            if (eras.isEmpty()) Text("No chapters yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    eras.forEach { era ->
+                        RecordRow(
+                            era.title, eraLine(data, era),
+                            onClick = { openEraId = if (openEraId == era.id) null else era.id },
+                            onClickLabel = if (openEraId == era.id) "Close the chapter" else "Open the chapter",
+                        )
+                        if (openEraId == era.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
+                            link.memoriesInEra(era.id).forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { detailId = m.id }, onClickLabel = "Open the memory") }
+                            EraForm(model, era, onDone = { openEraId = null })
+                        }
+                    }
+                }
+            }
+            if (adding) FormBox { EraForm(model, existing = null, onDone = { adding = false }) }
+            else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+        } else {
+            val photos = data.photos.sortedByDescending { it.addedMillis }
+            if (photos.isEmpty()) Text("No photos yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else TextBox {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    photos.forEach { p ->
+                        val memory = data.memories.firstOrNull { it.id == p.memoryId }
+                        PhotoTile(p, memory?.let { link.memoryLabel(it) } ?: "Photo", p.caption.ifBlank { memory?.let { LinkRules.dateLabel(it.date) }.orEmpty() }) { openPhotos(model, photos, p) { id -> detailId = id } }
+                    }
                 }
             }
         }
