@@ -200,6 +200,37 @@ class LinkRulesTest {
     }
 
     @Test
+    fun searchFiltersNarrowByKindCategoryPersonChapterYearAndStatusAndSlambookAnswersShowTheirQuestion() {
+        val ana = person("1", "Ana Cruz").copy(category = "Family", profile = Profile(answers = listOf(Answer("Hobby", "Origami ramen art"))))
+        val ben = person("2", "Ben Ong").copy(category = "Work")
+        val data = LinkData(
+            people = listOf(ana, ben),
+            memories = listOf(
+                Memory("m1", "Ramen night", date = PartialDate(2024, 3, 14), personIds = listOf("1"), eraIds = listOf("e1")),
+                Memory("m2", "Ramen lunch", date = PartialDate(2023), personIds = listOf("2")),
+            ),
+            eras = listOf(Era("e1", "College years", note = "Ramen runs")),
+            dates = listOf(ImportantDate("d1", DateKind.CUSTOM, "Ramen day", 5, 5, personId = "1")),
+            followUps = listOf(
+                FollowUp("f1", "Ramen again", personId = "2", due = LocalDate(2026, 12, 1)),
+                FollowUp("f2", "Ramen paid", personId = "2", status = FollowUpStatus.COMPLETED),
+            ),
+        )
+        fun ids(f: SearchFilter) = LinkRules.search(data, "ramen", f).map { it.id }
+        assertEquals(listOf("m1", "m2"), ids(SearchFilter(kinds = setOf(HitKind.MEMORY))).sorted())
+        assertEquals(listOf("m1", "1", "d1").sorted(), ids(SearchFilter(category = "family")).sorted(), "a category keeps the records of its people")
+        assertEquals(listOf("m2", "f1", "f2").sorted(), ids(SearchFilter(personId = "2")).sorted())
+        assertEquals(listOf("e1", "m1").sorted(), ids(SearchFilter(eraId = "e1")).sorted(), "a chapter keeps itself and its memories")
+        assertEquals(listOf("m2"), ids(SearchFilter(year = 2023)))
+        assertEquals(listOf("f2"), ids(SearchFilter(status = SearchStatus.DONE)))
+        assertEquals(listOf("d1", "f1"), ids(SearchFilter(status = SearchStatus.OPEN)).sorted())
+        assertTrue(SearchFilter().isEmpty && !SearchFilter(year = 1).isEmpty)
+        assertEquals(listOf(2024, 2023), LinkRules.memoryYears(data))
+        val hit = LinkRules.search(data, "origami").single()
+        assertEquals("Hobby: Origami ramen art", hit.detail, "a person found by a slambook answer shows the question and the answer")
+    }
+
+    @Test
     fun aMemoryOnlyArchiveStillHasRecords() {
         assertFalse(LinkRules.hasRecords(LinkData()))
         assertTrue(LinkRules.hasRecords(LinkData(memories = listOf(Memory("m", "A day")))))

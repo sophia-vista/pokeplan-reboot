@@ -1824,6 +1824,12 @@ class ScreenshotTest {
     }
 
     @Test
+    fun linkSearchFilters() {
+        link("link-search", null, height = 1500, interact = ::pullToSearch)
+        link("link-search-dark", null, height = 1500, dark = true, interact = ::pullToSearch)
+    }
+
+    @Test
     fun linkQuestionSets() {
         fun seed(m: AppModel) {
             m.link.setQuestions("Family", listOf("Nickname", "Favourite food", "One word for me", "What do you want everyone to remember about the summer we spent together by the lake"))

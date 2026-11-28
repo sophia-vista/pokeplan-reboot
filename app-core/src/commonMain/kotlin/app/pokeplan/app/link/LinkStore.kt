@@ -510,7 +510,7 @@ class LinkStore(
 
     fun followUpHistory(personId: String? = null) = LinkRules.history(data, personId)
 
-    fun search(text: String) = LinkRules.search(data, text)
+    fun search(text: String, filter: app.pokeplan.link.SearchFilter = app.pokeplan.link.SearchFilter()) = LinkRules.search(data, text, filter)
 
     private fun settings(change: (LinkSettings) -> LinkSettings) = update { it.copy(settings = change(it.settings)) }
 

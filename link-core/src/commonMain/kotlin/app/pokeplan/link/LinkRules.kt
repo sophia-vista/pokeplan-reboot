@@ -413,26 +413,44 @@ object LinkRules {
         }
     }
 
-    fun search(data: LinkData, text: String): List<Hit> {
+    fun search(data: LinkData, text: String, filter: SearchFilter = SearchFilter()): List<Hit> {
         val query = app.pokeplan.kit.SearchQuery.of(text)
         if (query.isEmpty) return emptyList()
         fun has(vararg parts: String?): Boolean = query.matchesAny(*parts)
         fun person(id: String?): String? = id?.let { i -> data.people.firstOrNull { it.id == i }?.let(::displayName) }
+        fun wanted(kind: HitKind) = filter.kinds.isEmpty() || kind in filter.kinds
         val hits = mutableListOf<Hit>()
-        data.people.filter { matches(it, query.text) }
-            .forEach { hits += Hit(HitKind.PERSON, it.id, displayName(it), it.organization.ifBlank { it.category }) }
-        data.notes.filter { has(it.text) }.forEach { n -> hits += Hit(HitKind.NOTE, n.personId, person(n.personId) ?: "Note", n.text.lineSequence().first().take(80)) }
-        data.dates.filter { has(it.title, it.note, person(it.personId)) }.forEach { hits += Hit(HitKind.DATE, it.id, it.title, person(it.personId).orEmpty()) }
-        data.followUps.filter { has(it.title, it.note, person(it.personId)) }.forEach { hits += Hit(HitKind.FOLLOW_UP, it.id, it.title, person(it.personId).orEmpty()) }
-        data.memories.filter { m -> has(m.title, m.note, m.place, *m.personIds.map(::person).toTypedArray()) }
-            .forEach { m -> hits += Hit(HitKind.MEMORY, m.id, memoryLabel(m, photosOf(data, m.id).size), memoryContext(data, m)) }
-        data.eras.filter { has(it.title, it.note) }.forEach { e -> hits += Hit(HitKind.ERA, e.id, e.title, eraRangeLabel(e)) }
-        data.photos.filter { it.caption.isNotBlank() && has(it.caption) }.forEach { p ->
-            val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
-            hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size))
+        if (wanted(HitKind.PERSON)) data.people.filter { matches(it, query.text) }.forEach { p ->
+            // When a slambook answer is what matched, the line shows that question and answer.
+            val answer = p.profile.answers.firstOrNull { it.answer.lowercase().contains(query.text) && !has(p.name, p.preferred, p.organization) }
+            hits += Hit(HitKind.PERSON, p.id, displayName(p), answer?.let { "${it.question}: ${it.answer}".take(80) } ?: p.organization.ifBlank { p.category }, personIds = listOf(p.id))
         }
-        return hits.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
+        if (wanted(HitKind.NOTE)) data.notes.filter { has(it.text) }.forEach { n -> hits += Hit(HitKind.NOTE, n.personId, person(n.personId) ?: "Note", n.text.lineSequence().first().take(80), personIds = listOf(n.personId)) }
+        if (wanted(HitKind.DATE)) data.dates.filter { has(it.title, it.note, person(it.personId)) }
+            .forEach { hits += Hit(HitKind.DATE, it.id, it.title, person(it.personId).orEmpty(), personIds = listOfNotNull(it.personId), year = it.year, status = SearchStatus.OPEN) }
+        if (wanted(HitKind.FOLLOW_UP)) data.followUps.filter { has(it.title, it.note, person(it.personId)) }.forEach {
+            hits += Hit(HitKind.FOLLOW_UP, it.id, it.title, person(it.personId).orEmpty(), personIds = listOfNotNull(it.personId), year = it.due?.year,
+                status = if (it.status == FollowUpStatus.OPEN) SearchStatus.OPEN else SearchStatus.DONE)
+        }
+        if (wanted(HitKind.MEMORY)) data.memories.filter { m -> has(m.title, m.note, m.place, *m.personIds.map(::person).toTypedArray()) }
+            .forEach { m -> hits += Hit(HitKind.MEMORY, m.id, memoryLabel(m, photosOf(data, m.id).size), memoryContext(data, m), personIds = m.personIds, eraIds = m.eraIds, year = m.date.year) }
+        if (wanted(HitKind.ERA)) data.eras.filter { has(it.title, it.note) }.forEach { e -> hits += Hit(HitKind.ERA, e.id, e.title, eraRangeLabel(e), eraIds = listOf(e.id)) }
+        if (wanted(HitKind.PHOTO)) data.photos.filter { it.caption.isNotBlank() && has(it.caption) }.forEach { p ->
+            val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
+            hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size), personIds = memory.personIds, eraIds = memory.eraIds, year = memory.date.year)
+        }
+        val kept = hits.filter { h ->
+            (filter.category == null || h.personIds.any { id -> data.people.firstOrNull { it.id == id }?.category.equals(filter.category, ignoreCase = true) }) &&
+                (filter.personId == null || filter.personId in h.personIds) &&
+                (filter.eraId == null || filter.eraId in h.eraIds) &&
+                (filter.year == null || h.year == filter.year) &&
+                (filter.status == null || h.status == filter.status)
+        }
+        return kept.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
+
+    /** The years the archive's memories fall in, newest first: what the search's Year filter offers. */
+    fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 
     /** The line that tells two memories apart in a list: its date, its place and who was there. */
     fun memoryContext(data: LinkData, m: Memory): String {

@@ -307,8 +307,10 @@ private const val HITS_PER_KIND = 5
 
 @Composable
 private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit, onDone: () -> Unit) {
-    val hits = model.link.search(query)
+    var filter by remember { mutableStateOf(app.pokeplan.link.SearchFilter()) }
+    val hits = model.link.search(query, filter)
     SearchFieldRow(query, onQuery, onDone, "Search Link", 40)
+    if (query.isNotBlank()) SearchFilters(model, filter) { filter = it }
     if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     // Grouped by what each result is, with the context that tells two of them apart; each opens its exact record.
     hits.groupBy { it.kind }.forEach { (kind, group) ->
