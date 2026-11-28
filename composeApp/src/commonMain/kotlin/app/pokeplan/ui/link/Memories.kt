@@ -183,6 +183,35 @@ private fun PhotoTile(photo: MemoryPhoto, title: String, detail: String, onOpen:
 }
 
 /**
+ * A memory's photos as an even grid (Memory Detail): two columns on a phone, three on a wide screen, every tile the same square with its
+ * caption in two reserved lines, and the whole tile (image and caption) is the key that opens the photo. The last row keeps the same
+ * tile width, so a lone photo does not stretch.
+ */
+@Composable
+internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 600.dp) 3 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            photos.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    row.forEach { ph ->
+                        val bitmap = remember(ph.data, ph.rotation) { decodePhoto(ph.data)?.turned(ph.rotation) }
+                        Column(
+                            Modifier.weight(1f).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo") { onOpen(ph) },
+                            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+                        ) {
+                            PhotoImage(bitmap, ph.caption.ifBlank { "Photo" }, Modifier.fillMaxWidth().aspectRatio(1f))
+                            Text(ph.caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/**
  * One stored photo in the memory form. Nothing here writes: a caption edit or a removal is staged in the form
  * ([onCaption], [onRemove]) and only Save applies it, so Cancel leaves the photo exactly as it was.
  */
