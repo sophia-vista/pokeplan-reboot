@@ -184,6 +184,18 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
     model.photoViewer.open(items, photos.indexOfFirst { it.id == start.id }.coerceAtLeast(0), config)
 }
 
+/**
+ * A timeline row's date line. A full date follows the player's date format (Settings → Date and time) without its weekday, then the weekday
+ * on its own after a dot ("29 Nov 2025 · Saturday"); a date that knows less keeps the way LINK writes it ("Nov 2026", "Around 2024").
+ */
+private fun timelineDate(d: PartialDate): String {
+    val year = d.year; val month = d.month; val day = d.day
+    val date = if (year != null && month != null && day != null) runCatching { kotlinx.datetime.LocalDate(year, month, day) }.getOrNull() else null
+    if (date == null) return LinkRules.timelineDateLine(d)
+    val text = app.pokeplan.kit.DatePattern.format(date, app.pokeplan.kit.DatePattern.withoutWeekday(app.pokeplan.ui.AppFormats.datePattern))
+    return if (d.approximate) "Around $text" else listOfNotNull(text, LinkRules.weekdayLabel(d)).joinToString(" · ")
+}
+
 /** Side of a timeline row's picture. */
 private val TimelineThumb = 88.dp
 
@@ -207,7 +219,7 @@ private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: (
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(LinkRules.timelineDateLine(memory.date), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(timelineDate(memory.date), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (stats.isNotEmpty()) Text(stats, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
