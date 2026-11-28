@@ -54,3 +54,27 @@ internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (Sea
         if (!filter.isEmpty) PixelButton("Clear filters", { onChange(SearchFilter()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
+
+/**
+ * The Memories timeline's filter: by a person who was there, by chapter and by a range of years. It narrows what the timeline lists and
+ * stores nothing; **Clear filters** brings every memory back.
+ */
+@Composable
+internal fun TimelineFilters(model: AppModel, filter: app.pokeplan.link.TimelineFilter, onChange: (app.pokeplan.link.TimelineFilter) -> Unit) {
+    val data = model.linkData
+    var open by remember { mutableStateOf(!filter.isEmpty) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton(if (open) "Fewer filters" else "Filter the timeline", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (open) {
+            val people = data.people.filter { p -> data.memories.any { p.id in it.personIds } }
+            if (people.isNotEmpty()) PersonPicker(people, filter.personId) { onChange(filter.copy(personId = it)) }
+            if (data.eras.isNotEmpty()) PixelDropdown(listOf<String?>(null) + data.eras.map { it.id }, filter.eraId, { id -> data.eras.firstOrNull { it.id == id }?.title ?: "Any chapter" }, { onChange(filter.copy(eraId = it)) }, Modifier.fillMaxWidth(), key = accent, label = "Chapter")
+            val years = LinkRules.memoryYears(data)
+            if (years.isNotEmpty()) {
+                PixelDropdown(listOf<Int?>(null) + years.sorted(), filter.fromYear, { it?.toString() ?: "Any year" }, { onChange(filter.copy(fromYear = it)) }, Modifier.fillMaxWidth(), key = accent, label = "From")
+                PixelDropdown(listOf<Int?>(null) + years, filter.toYear, { it?.toString() ?: "Any year" }, { onChange(filter.copy(toYear = it)) }, Modifier.fillMaxWidth(), key = accent, label = "To")
+            }
+            if (!filter.isEmpty) PixelButton("Clear filters", { onChange(app.pokeplan.link.TimelineFilter()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+}

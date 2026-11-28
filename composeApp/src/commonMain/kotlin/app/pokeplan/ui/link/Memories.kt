@@ -49,6 +49,7 @@ import app.pokeplan.link.LinkRules
 import app.pokeplan.link.Memory
 import app.pokeplan.link.MemoryPhoto
 import app.pokeplan.link.PartialDate
+import app.pokeplan.link.TimelineFilter
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.PhotoBatchChooser
 import app.pokeplan.ui.Report
@@ -269,10 +270,14 @@ internal fun MemoriesScreen(model: AppModel) {
     }
     ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
     if (tab == 0) {
+        var filter by remember { mutableStateOf(TimelineFilter()) }
+        val shown = LinkRules.filterTimeline(memories, filter)
+        if (memories.size > 1) TimelineFilters(model, filter) { filter = it }
         if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         else TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                LinkRules.yearGroups(memories).forEach { (year, group) ->
+                LinkRules.yearGroups(shown).forEach { (year, group) ->
                     FieldLabel(year?.toString() ?: NO_YEAR)
                     group.forEach { m ->
                         RecordRow(link.memoryLabel(m), memoryLine(data, m), onClick = { detailId = m.id }, onClickLabel = "Open the memory")

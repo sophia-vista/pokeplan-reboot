@@ -452,6 +452,13 @@ object LinkRules {
         return kept.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 
+    fun filterTimeline(memories: List<Memory>, f: TimelineFilter): List<Memory> = memories.filter { m ->
+        (f.personId == null || f.personId in m.personIds) &&
+            (f.eraId == null || f.eraId in m.eraIds) &&
+            (f.fromYear == null || (m.date.year ?: Int.MIN_VALUE) >= f.fromYear) &&
+            (f.toYear == null || (m.date.year ?: Int.MAX_VALUE) <= f.toYear)
+    }
+
     /** The years the archive's memories fall in, newest first: what the search's Year filter offers. */
     fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 

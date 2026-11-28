@@ -239,6 +239,22 @@ class LinkRulesTest {
     }
 
     @Test
+    fun theTimelineFiltersByPersonChapterAndYearRange() {
+        val ms = listOf(
+            Memory("a", "A", date = PartialDate(2024, 3), personIds = listOf("1"), eraIds = listOf("e1")),
+            Memory("b", "B", date = PartialDate(2022), personIds = listOf("2")),
+            Memory("c", "C", personIds = listOf("1")),
+        )
+        fun ids(f: TimelineFilter) = LinkRules.filterTimeline(ms, f).map { it.id }
+        assertEquals(listOf("a", "b", "c"), ids(TimelineFilter()))
+        assertEquals(listOf("a", "c"), ids(TimelineFilter(personId = "1")))
+        assertEquals(listOf("a"), ids(TimelineFilter(eraId = "e1")))
+        assertEquals(listOf("a"), ids(TimelineFilter(fromYear = 2023)), "a memory with no year is out once a bound is set")
+        assertEquals(listOf("b"), ids(TimelineFilter(toYear = 2023)))
+        assertEquals(listOf("a", "b"), ids(TimelineFilter(fromYear = 2022, toYear = 2024)))
+    }
+
+    @Test
     fun aMemoryOnlyArchiveStillHasRecords() {
         assertFalse(LinkRules.hasRecords(LinkData()))
         assertTrue(LinkRules.hasRecords(LinkData(memories = listOf(Memory("m", "A day")))))
