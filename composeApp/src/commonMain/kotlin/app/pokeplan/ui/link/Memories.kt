@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -113,7 +115,8 @@ private fun peopleLine(data: LinkData, ids: List<String>): String =
 /** The stats line under a timeline row: the place, how many people were there, how many photos it keeps ("Cafe · 2 people · 4 photos"). */
 private fun memoryStats(data: LinkData, m: Memory): String {
     val people = when (m.personIds.size) { 0 -> null; 1 -> "1 person"; else -> "${m.personIds.size} people" }
-    return listOfNotNull(m.place.trim().ifBlank { null }, people, photoLine(data, m.id)).joinToString(" · ")
+    // A count and its noun stay together when the line wraps ("2 photos" never splits into "2" and "photos").
+    return listOfNotNull(m.place.trim().ifBlank { null }, people?.replace(' ', '\u00A0'), photoLine(data, m.id)?.replace(' ', '\u00A0')).joinToString(" · ")
 }
 
 /** "1 photo" or "N photos", or null when the memory has none. */
@@ -217,11 +220,16 @@ private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: (
         else Box(Modifier.size(TimelineThumb).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
             Text(title.trim().take(1).uppercase().ifEmpty { "?" }, style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(timelineDate(memory.date), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (stats.isNotEmpty()) Text(stats, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // The theme's line heights already leave air between lines, so the lines sit together with one gap after the title, and a wrapped title
+        // and note use a tighter line than the theme's.
+        val titleStyle = MaterialTheme.typography.titleMedium.let { it.copy(lineHeight = it.fontSize * 1.1f) }
+        val lineStyle = MaterialTheme.typography.bodyMedium.let { it.copy(lineHeight = it.fontSize * 1.15f) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = titleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(Spacing.XS))
+            Text(timelineDate(memory.date), style = lineStyle, color = Pixel.InkSoft)
+            if (note.isNotEmpty()) Text(note, style = lineStyle.copy(color = Pixel.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (stats.isNotEmpty()) Text(stats, style = lineStyle, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
