@@ -287,6 +287,21 @@ private fun LinkOverview(model: AppModel) {
             }
         }
     }
+    val recentPeople = LinkRules.recentPeople(data)
+    val recentMemories = LinkRules.recentMemories(data)
+    if (recentPeople.isNotEmpty() || recentMemories.isNotEmpty()) TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Recently added")
+            if (recentMemories.isNotEmpty()) {
+                SectionLabel("Memories")
+                recentMemories.forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory") }
+            }
+            if (recentPeople.isNotEmpty()) {
+                SectionLabel("People")
+                recentPeople.forEach { p -> RecordRow(LinkRules.displayName(p), p.category.ifBlank { p.organization }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile") }
+            }
+        }
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
@@ -307,8 +322,10 @@ private const val HITS_PER_KIND = 5
 
 @Composable
 private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit, onDone: () -> Unit) {
-    val hits = model.link.search(query)
+    var filter by remember { mutableStateOf(app.pokeplan.link.SearchFilter()) }
+    val hits = model.link.search(query, filter)
     SearchFieldRow(query, onQuery, onDone, "Search Link", 40)
+    if (query.isNotBlank()) SearchFilters(model, filter) { filter = it }
     if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     // Grouped by what each result is, with the context that tells two of them apart; each opens its exact record.
     hits.groupBy { it.kind }.forEach { (kind, group) ->
@@ -480,10 +497,15 @@ private fun GroupsManager(model: AppModel) {
                         }, Modifier.weight(1f), accent, compact = true, enabled = text.isNotBlank())
                         PixelButton("Cancel", { renaming = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
-                } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 1)
-                    PixelButton("Rename", { renaming = g.id; text = g.name; deleting = null; message = null }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { deleting = g.id; renaming = null }, color = Pixel.Danger, compact = true)
+                } else {
+                    val at = data.settings.groups.indexOf(g)
+                    Text(g.name, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 1)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        PixelButton("Up", { link.moveGroup(g.id, -1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0, compact = true)
+                        PixelButton("Down", { link.moveGroup(g.id, 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at < data.settings.groups.lastIndex, compact = true)
+                        PixelButton("Rename", { renaming = g.id; text = g.name; deleting = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Delete", { deleting = g.id; renaming = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                    }
                 }
             }
         }
@@ -700,7 +722,6 @@ private fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var category by remember(p.id) { mutableStateOf(p.category) }
     var groupIds by remember(p.id) { mutableStateOf(p.groupIds) }
     var tags by remember(p.id) { mutableStateOf(p.tags.joinToString(", ")) }
-    var newCategory by remember(p.id) { mutableStateOf("") }
     var newGroup by remember(p.id) { mutableStateOf("") }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
     val similar = link.possibleDuplicates(name, phone, email, exceptId = p.id)
@@ -741,10 +762,6 @@ private fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
                     PixelField(role, { role = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Role", singleLine = true, keyboardOptions = wordKeys)
                 }
                 PixelField(address, { address = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Address", singleLine = true, keyboardOptions = wordKeys)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                    PixelField(newCategory, { newCategory = it.take(LinkRules.TAG_MAX) }, Modifier.weight(1f), label = "New category", singleLine = true, keyboardOptions = wordKeys)
-                    PixelButton("Add", { link.addCategory(newCategory); category = newCategory.trim(); newCategory = "" }, color = accent, enabled = newCategory.isNotBlank())
-                }
                 PixelField(tags, { tags = it.take(120) }, Modifier.fillMaxWidth(), label = "Tags, separated by commas", singleLine = true)
             }
         }
@@ -973,6 +990,7 @@ private fun LinkSettingsView(model: AppModel) {
         }
     }
     QuestionSetsBox(model)
+    ArchiveCheckBox(model)
     if (data.settings.reminders) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Reminders")

@@ -49,6 +49,7 @@ import app.pokeplan.link.LinkRules
 import app.pokeplan.link.Memory
 import app.pokeplan.link.MemoryPhoto
 import app.pokeplan.link.PartialDate
+import app.pokeplan.link.TimelineFilter
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.PhotoBatchChooser
 import app.pokeplan.ui.Report
@@ -182,6 +183,35 @@ private fun PhotoTile(photo: MemoryPhoto, title: String, detail: String, onOpen:
 }
 
 /**
+ * A memory's photos as an even grid (Memory Detail): two columns on a phone, three on a wide screen, every tile the same square with its
+ * caption in two reserved lines, and the whole tile (image and caption) is the key that opens the photo. The last row keeps the same
+ * tile width, so a lone photo does not stretch.
+ */
+@Composable
+internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 600.dp) 3 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            photos.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    row.forEach { ph ->
+                        val bitmap = remember(ph.data, ph.rotation) { decodePhoto(ph.data)?.turned(ph.rotation) }
+                        Column(
+                            Modifier.weight(1f).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo") { onOpen(ph) },
+                            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+                        ) {
+                            PhotoImage(bitmap, ph.caption.ifBlank { "Photo" }, Modifier.fillMaxWidth().aspectRatio(1f))
+                            Text(ph.caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/**
  * One stored photo in the memory form. Nothing here writes: a caption edit or a removal is staged in the form
  * ([onCaption], [onRemove]) and only Save applies it, so Cancel leaves the photo exactly as it was.
  */
@@ -269,10 +299,14 @@ internal fun MemoriesScreen(model: AppModel) {
     }
     ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
     if (tab == 0) {
+        var filter by remember { mutableStateOf(TimelineFilter()) }
+        val shown = LinkRules.filterTimeline(memories, filter)
+        if (memories.size > 1) TimelineFilters(model, filter) { filter = it }
         if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         else TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                LinkRules.yearGroups(memories).forEach { (year, group) ->
+                LinkRules.yearGroups(shown).forEach { (year, group) ->
                     FieldLabel(year?.toString() ?: NO_YEAR)
                     group.forEach { m ->
                         RecordRow(link.memoryLabel(m), memoryLine(data, m), onClick = { detailId = m.id }, onClickLabel = "Open the memory")

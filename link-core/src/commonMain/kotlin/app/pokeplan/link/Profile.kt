@@ -76,6 +76,7 @@ object ProfileKit {
     private val starting: Map<String, List<String>> = mapOf(
         "family" to listOf("Nickname", "Favourite food", "Comfort food", "Favourite song", "Favourite movie or show", "Favourite Pokémon", "Hobby", "Best memory with me", "Motto", "One word for me"),
         "friends" to listOf("Nickname", "Favourite colour", "Favourite food", "Favourite song", "Favourite movie or show", "Favourite Pokémon", "Hobby", "Dream place to visit", "Best memory with me", "Hidden talent", "Pet peeve", "One word for me"),
+        "colleagues" to listOf("Nickname", "Hobby", "Dream job", "Motto", "Pet peeve", "Hidden talent", "Comfort food", "Favourite song", "Favourite Pokémon"),
         "work" to listOf("Nickname", "Hobby", "Dream job", "Motto", "Pet peeve", "Hidden talent", "Comfort food", "Favourite song", "Favourite Pokémon"),
         "school" to listOf("Nickname", "Favourite food", "Favourite song", "Favourite movie or show", "Favourite Pokémon", "Hobby", "Dream job", "Best memory with me", "Motto", "One word for me"),
         "services" to listOf("Nickname", "Hobby", "Favourite food", "Motto"),

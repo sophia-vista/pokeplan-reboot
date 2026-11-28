@@ -42,6 +42,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
@@ -225,6 +226,7 @@ private fun AddToMemoryPanel(model: AppModel, source: OneDriveSource, item: OneD
     val memories = link.memories()
     var memoryId by remember(item.id) { mutableStateOf<String?>(null) }
     var showAll by remember(item.id) { mutableStateOf(false) }
+    var find by remember(item.id) { mutableStateOf("") }
     var message by remember(item.id) { mutableStateOf<String?>(null) }
     var busy by remember(item.id) { mutableStateOf(false) }
     val chosen = memories.firstOrNull { it.id == memoryId }
@@ -238,7 +240,10 @@ private fun AddToMemoryPanel(model: AppModel, source: OneDriveSource, item: OneD
             if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else {
                 // A chosen memory stays on the list even past the short cut.
-                val visible = if (showAll) memories else memories.take(DESTINATIONS_SHOWN).let { top -> if (chosen != null && chosen !in top) top + chosen else top }
+                if (memories.size > DESTINATIONS_SHOWN) PixelField(find, { find = it.take(40) }, Modifier.fillMaxWidth(), label = "Find a memory", singleLine = true)
+                val found = if (find.isBlank()) null else link.search(find, app.pokeplan.link.SearchFilter(kinds = setOf(app.pokeplan.link.HitKind.MEMORY))).map { it.id }.toSet()
+                val visible = if (found != null) memories.filter { it.id in found } else if (showAll) memories else memories.take(DESTINATIONS_SHOWN).let { top -> if (chosen != null && chosen !in top) top + chosen else top }
+                if (found != null && visible.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 visible.forEach { m ->
                     val people = m.personIds.mapNotNull { id -> link.data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
                     RecordRow(
@@ -248,7 +253,7 @@ private fun AddToMemoryPanel(model: AppModel, source: OneDriveSource, item: OneD
                         onClickLabel = if (m.id == memoryId) "Selected" else "Choose this memory",
                     )
                 }
-                if (!showAll && memories.size > DESTINATIONS_SHOWN) PixelButton("Show all ${memories.size}", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                if (found == null && !showAll && memories.size > DESTINATIONS_SHOWN) PixelButton("Show all ${memories.size}", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 PixelButton(if (chosen == null) "Choose a memory first" else "Add to this memory", {
                     val id = memoryId ?: return@PixelButton
                     busy = true

@@ -171,6 +171,13 @@ class LinkStore(
         return Logged(next)
     }
 
+    /** Moves a group one place up (-1) or down (+1) in the player's order; the order is what the directory's Group sort follows. Membership is untouched. */
+    fun moveGroup(id: String, step: Int) = settings { s ->
+        val from = s.groups.indexOfFirst { it.id == id }
+        val to = from + step
+        if (from < 0 || to !in s.groups.indices) s else s.copy(groups = s.groups.toMutableList().also { it.add(to, it.removeAt(from)) })
+    }
+
     /** Deletes the group only: nobody is deleted, they just stop being in it. */
     fun deleteGroup(id: String) = update { d ->
         d.copy(
@@ -510,7 +517,7 @@ class LinkStore(
 
     fun followUpHistory(personId: String? = null) = LinkRules.history(data, personId)
 
-    fun search(text: String) = LinkRules.search(data, text)
+    fun search(text: String, filter: app.pokeplan.link.SearchFilter = app.pokeplan.link.SearchFilter()) = LinkRules.search(data, text, filter)
 
     private fun settings(change: (LinkSettings) -> LinkSettings) = update { it.copy(settings = change(it.settings)) }
 
@@ -521,10 +528,6 @@ class LinkStore(
     fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
     /** Adds a word of the player's own to the main category list, beside the starting ones. */
-    fun addCategory(name: String) = settings { s ->
-        Names.tidy(name, LinkRules.TAG_MAX).let { n -> if (n.isEmpty() || Names.isTaken(n, LinkRules.categories(LinkData(settings = s)))) s else s.copy(categories = s.categories + n) }
-    }
-
     /** The slambook questions offered for a category (blank for the general set): the player's own set, else the starting one. */
     fun questionsFor(category: String): List<String> = ProfileKit.questionsFor(data.settings, category)
 
@@ -547,6 +550,32 @@ class LinkStore(
     fun setFollowUpRemind(id: String, on: Boolean) {
         if (on && data.followUps.firstOrNull { it.id == id }?.converted == true) return
         change(id) { it.copy(remind = on) }
+    }
+
+    /** Counts references to things that are gone; changes nothing. */
+    fun checkIntegrity(): app.pokeplan.link.IntegrityReport = LinkRules.integrity(data)
+
+    /**
+     * Drops references to what is gone and keeps every photo: photos whose memory is gone move, nine at a time, into new "Recovered photos"
+     * memories. Returns what was found before the repair, so the screen can say what it fixed; one write, all or nothing.
+     */
+    fun repair(): app.pokeplan.link.IntegrityReport {
+        val found = LinkRules.integrity(data)
+        if (found.fixable == 0) return found
+        update { d ->
+            val clean = LinkRules.withoutDanglingLinks(d)
+            val live = clean.memories.map { it.id }.toSet()
+            val orphans = clean.photos.filter { it.memoryId !in live }
+            if (orphans.isEmpty()) clean
+            else {
+                val homes = orphans.chunked(LinkRules.PHOTOS_PER_MEMORY_MAX).mapIndexed { i, chunk ->
+                    Memory(newId(), if (i == 0) "Recovered photos" else "Recovered photos ${i + 1}", createdMillis = nowMillis, updatedMillis = nowMillis) to chunk
+                }
+                val moved = homes.flatMap { (home, chunk) -> chunk.map { it.id to home.id } }.toMap()
+                clean.copy(memories = clean.memories + homes.map { it.first }, photos = clean.photos.map { p -> moved[p.id]?.let { p.copy(memoryId = it) } ?: p })
+            }
+        }
+        return found
     }
 
     fun export(kinds: Set<LinkKinds> = LinkKinds.entries.toSet()): String = LinkExport.json(data, kinds)

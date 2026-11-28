@@ -200,6 +200,71 @@ class LinkRulesTest {
     }
 
     @Test
+    fun searchFiltersNarrowByKindCategoryPersonChapterYearAndStatusAndSlambookAnswersShowTheirQuestion() {
+        val ana = person("1", "Ana Cruz").copy(category = "Family", profile = Profile(answers = listOf(Answer("Hobby", "Origami ramen art"))))
+        val ben = person("2", "Ben Ong").copy(category = "Work")
+        val data = LinkData(
+            people = listOf(ana, ben),
+            memories = listOf(
+                Memory("m1", "Ramen night", date = PartialDate(2024, 3, 14), personIds = listOf("1"), eraIds = listOf("e1")),
+                Memory("m2", "Ramen lunch", date = PartialDate(2023), personIds = listOf("2")),
+            ),
+            eras = listOf(Era("e1", "College years", note = "Ramen runs")),
+            dates = listOf(ImportantDate("d1", DateKind.CUSTOM, "Ramen day", 5, 5, personId = "1")),
+            followUps = listOf(
+                FollowUp("f1", "Ramen again", personId = "2", due = LocalDate(2026, 12, 1)),
+                FollowUp("f2", "Ramen paid", personId = "2", status = FollowUpStatus.COMPLETED),
+            ),
+        )
+        fun ids(f: SearchFilter) = LinkRules.search(data, "ramen", f).map { it.id }
+        assertEquals(listOf("m1", "m2"), ids(SearchFilter(kinds = setOf(HitKind.MEMORY))).sorted())
+        assertEquals(listOf("m1", "1", "d1").sorted(), ids(SearchFilter(category = "family")).sorted(), "a category keeps the records of its people")
+        assertEquals(listOf("m2", "f1", "f2").sorted(), ids(SearchFilter(personId = "2")).sorted())
+        assertEquals(listOf("e1", "m1").sorted(), ids(SearchFilter(eraId = "e1")).sorted(), "a chapter keeps itself and its memories")
+        assertEquals(listOf("m2"), ids(SearchFilter(year = 2023)))
+        assertEquals(listOf("f2"), ids(SearchFilter(status = SearchStatus.DONE)))
+        assertEquals(listOf("d1", "f1"), ids(SearchFilter(status = SearchStatus.OPEN)).sorted())
+        assertTrue(SearchFilter().isEmpty && !SearchFilter(year = 1).isEmpty)
+        assertEquals(listOf(2024, 2023), LinkRules.memoryYears(data))
+        val hit = LinkRules.search(data, "origami").single()
+        assertEquals("Hobby: Origami ramen art", hit.detail, "a person found by a slambook answer shows the question and the answer")
+    }
+
+    @Test
+    fun colleaguesIsAMainCategoryAndAnOlderCategoryOfAPersonsOwnStaysOffered() {
+        assertTrue("Colleagues" in LinkRules.STARTING_CATEGORIES)
+        val data = LinkData(people = listOf(person("1", "Ana", "category" to "Neighbours")))
+        assertTrue("Neighbours" in LinkRules.categories(data), "a category a person already has stays on them and in the list")
+        assertEquals(ProfileKit.defaultQuestions("Work"), ProfileKit.defaultQuestions("Colleagues"))
+    }
+
+    @Test
+    fun theTimelineFiltersByPersonChapterAndYearRange() {
+        val ms = listOf(
+            Memory("a", "A", date = PartialDate(2024, 3), personIds = listOf("1"), eraIds = listOf("e1")),
+            Memory("b", "B", date = PartialDate(2022), personIds = listOf("2")),
+            Memory("c", "C", personIds = listOf("1")),
+        )
+        fun ids(f: TimelineFilter) = LinkRules.filterTimeline(ms, f).map { it.id }
+        assertEquals(listOf("a", "b", "c"), ids(TimelineFilter()))
+        assertEquals(listOf("a", "c"), ids(TimelineFilter(personId = "1")))
+        assertEquals(listOf("a"), ids(TimelineFilter(eraId = "e1")))
+        assertEquals(listOf("a"), ids(TimelineFilter(fromYear = 2023)), "a memory with no year is out once a bound is set")
+        assertEquals(listOf("b"), ids(TimelineFilter(toYear = 2023)))
+        assertEquals(listOf("a", "b"), ids(TimelineFilter(fromYear = 2022, toYear = 2024)))
+    }
+
+    @Test
+    fun recentlyAddedListsTheNewestPeopleAndMemoriesByWhenTheyWereKept() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana").copy(createdMillis = 10), person("2", "Ben").copy(createdMillis = 30), person("3", "Me").copy(createdMillis = 50, isMe = true), person("4", "Cy").copy(createdMillis = 20), person("5", "Di").copy(createdMillis = 40)),
+            memories = listOf(Memory("a", "Old day", date = PartialDate(2001), createdMillis = 300), Memory("b", "New day", date = PartialDate(1999), createdMillis = 900), Memory("c", "Unstamped")),
+        )
+        assertEquals(listOf("5", "2", "4"), LinkRules.recentPeople(data).map { it.id }, "newest first, three, without the Me card")
+        assertEquals(listOf("b", "a"), LinkRules.recentMemories(data).map { it.id }, "by when it was kept, not the day it is about")
+    }
+
+    @Test
     fun aMemoryOnlyArchiveStillHasRecords() {
         assertFalse(LinkRules.hasRecords(LinkData()))
         assertTrue(LinkRules.hasRecords(LinkData(memories = listOf(Memory("m", "A day")))))
