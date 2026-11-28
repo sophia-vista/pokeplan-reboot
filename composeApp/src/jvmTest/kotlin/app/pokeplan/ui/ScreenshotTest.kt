@@ -1825,8 +1825,21 @@ class ScreenshotTest {
 
     @Test
     fun linkSearchFilters() {
-        link("link-search", null, height = 1500, interact = ::pullToSearch)
-        link("link-search-dark", null, height = 1500, dark = true, interact = ::pullToSearch)
+        for (dark in listOf(false, true)) {
+            val m = AppModel(storeWithTeam())
+            val ana = m.link.addPerson("Ana Reyes", category = "Friend").record!!
+            m.link.addEra("College years")
+            m.link.addMemory("Lunch", app.pokeplan.link.PartialDate(2024, 3, 14), personIds = listOf(ana.id))
+            render("link-search-filters${if (dark) "-dark" else ""}", height = 1300) {
+                PixelTheme(dark = dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        Column(Modifier.padding(20.dp)) {
+                            app.pokeplan.ui.link.SearchFilters(m, app.pokeplan.link.SearchFilter(kinds = setOf(app.pokeplan.link.HitKind.MEMORY), year = 2024)) {}
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test

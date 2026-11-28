@@ -171,6 +171,13 @@ class LinkStore(
         return Logged(next)
     }
 
+    /** Moves a group one place up (-1) or down (+1) in the player's order; the order is what the directory's Group sort follows. Membership is untouched. */
+    fun moveGroup(id: String, step: Int) = settings { s ->
+        val from = s.groups.indexOfFirst { it.id == id }
+        val to = from + step
+        if (from < 0 || to !in s.groups.indices) s else s.copy(groups = s.groups.toMutableList().also { it.add(to, it.removeAt(from)) })
+    }
+
     /** Deletes the group only: nobody is deleted, they just stop being in it. */
     fun deleteGroup(id: String) = update { d ->
         d.copy(
@@ -521,10 +528,6 @@ class LinkStore(
     fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
     /** Adds a word of the player's own to the main category list, beside the starting ones. */
-    fun addCategory(name: String) = settings { s ->
-        Names.tidy(name, LinkRules.TAG_MAX).let { n -> if (n.isEmpty() || Names.isTaken(n, LinkRules.categories(LinkData(settings = s)))) s else s.copy(categories = s.categories + n) }
-    }
-
     /** The slambook questions offered for a category (blank for the general set): the player's own set, else the starting one. */
     fun questionsFor(category: String): List<String> = ProfileKit.questionsFor(data.settings, category)
 

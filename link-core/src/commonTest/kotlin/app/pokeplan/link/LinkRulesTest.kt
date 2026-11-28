@@ -231,6 +231,14 @@ class LinkRulesTest {
     }
 
     @Test
+    fun colleaguesIsAMainCategoryAndAnOlderCategoryOfAPersonsOwnStaysOffered() {
+        assertTrue("Colleagues" in LinkRules.STARTING_CATEGORIES)
+        val data = LinkData(people = listOf(person("1", "Ana", "category" to "Neighbours")))
+        assertTrue("Neighbours" in LinkRules.categories(data), "a category a person already has stays on them and in the list")
+        assertEquals(ProfileKit.defaultQuestions("Work"), ProfileKit.defaultQuestions("Colleagues"))
+    }
+
+    @Test
     fun aMemoryOnlyArchiveStillHasRecords() {
         assertFalse(LinkRules.hasRecords(LinkData()))
         assertTrue(LinkRules.hasRecords(LinkData(memories = listOf(Memory("m", "A day")))))

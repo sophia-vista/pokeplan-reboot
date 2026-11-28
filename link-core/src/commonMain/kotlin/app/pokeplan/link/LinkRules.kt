@@ -24,14 +24,17 @@ object LinkRules {
 
     const val DATES_SOON_DAYS = 30
 
-    /** The words the main category offers first; the player can still write their own. */
-    val STARTING_CATEGORIES = listOf("Family", "Friends", "Work", "School", "Services")
+    /**
+     * The main categories (Colleagues added, owner's Sprint list, 28 November 2026). The player no longer makes new ones; a category a person
+     * already carries from before, as a word of their own, stays on them and is still offered ([categories]).
+     */
+    val STARTING_CATEGORIES = listOf("Family", "Friends", "Colleagues", "Work", "School", "Services")
 
     /** The words a category could have held before 0.240.0 turned categories into groups, used once to give it back. */
-    val LEGACY_CATEGORIES = STARTING_CATEGORIES + listOf("Friend", "Colleague", "Service provider")
+    val LEGACY_CATEGORIES = listOf("Family", "Friends", "Work", "School", "Services", "Friend", "Colleague", "Service provider")
 
     /** Suggested first groups; none is made until the player taps one. */
-    val STARTING_GROUPS = STARTING_CATEGORIES
+    val STARTING_GROUPS = listOf("Family", "Friends", "Work", "School", "Services")
 
     const val GROUPS_MAX = 30
     const val CONNECTION_LABEL_MAX = 30

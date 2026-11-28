@@ -338,11 +338,34 @@ class LinkStoreTest {
     }
 
     @Test
+    fun groupsMoveUpAndDownKeepingMembersAndTheDirectoryFollowsTheOrder() {
+        val s = setup()
+        val a = assertNotNull(s.link.addGroup("Climbing").record)
+        val b = assertNotNull(s.link.addGroup("Choir").record)
+        val c = assertNotNull(s.link.addGroup("Cousins").record)
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        s.link.setGroups(ana.id, listOf(a.id, c.id))
+        s.link.setGroups(ben.id, listOf(b.id))
+        s.link.moveGroup(c.id, -1)
+        assertEquals(listOf("Climbing", "Cousins", "Choir"), s.link.data.settings.groups.map { it.name })
+        s.link.moveGroup(a.id, -1)
+        s.link.moveGroup(b.id, 1)
+        assertEquals(listOf("Climbing", "Cousins", "Choir"), s.link.data.settings.groups.map { it.name }, "the ends do not move past themselves")
+        s.link.moveGroup(b.id, -1)
+        s.link.moveGroup(b.id, -1)
+        assertEquals(listOf("Choir", "Climbing", "Cousins"), s.link.data.settings.groups.map { it.name })
+        assertEquals(listOf("Ben", "Ana"), s.link.directory(sort = app.pokeplan.link.Sort.GROUP).map { it.name }, "people follow the group order")
+        assertEquals(listOf(a.id, c.id), s.link.data.people.first { it.id == ana.id }.groupIds, "membership is untouched")
+        s.reopen()
+        assertEquals(listOf("Choir", "Climbing", "Cousins"), s.link.data.settings.groups.map { it.name })
+    }
+
+    @Test
     fun theDocumentIsKeptBetweenOpenings() {
         val s = setup()
         val p = assertNotNull(s.link.addPerson("Ana", tags = listOf("choir")).record)
         s.link.addFollowUp("Call", personId = p.id)
-        s.link.addCategory("Neighbour")
         s.link.markTutorialSeen()
         val before = s.link.data
         s.reopen()
