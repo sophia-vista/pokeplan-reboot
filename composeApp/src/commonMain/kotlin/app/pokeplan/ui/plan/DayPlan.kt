@@ -1,6 +1,7 @@
 package app.pokeplan.ui.plan
 
 import app.pokeplan.ui.theme.PillFlow
+import app.pokeplan.kit.Periods
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.foundation.background
@@ -244,7 +245,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
     val narrow = LocalWindowInfo.current.containerSize.width < 600 * LocalDensity.current.density
     val span = if (narrow) 3 else 7
     val weekFirst = if (narrow) store.today.plus(DatePeriod(days = weekOffset * span))
-    else app.pokeplan.plan.Streaks.weekStartOf(store.today, firstDow).plus(DatePeriod(days = weekOffset * 7))
+    else Periods.weekStartOf(store.today, firstDow).plus(DatePeriod(days = weekOffset * 7))
     val days = if (week) (0 until span).map { weekFirst.plus(DatePeriod(days = it)) }
     else listOf(store.today.plus(DatePeriod(days = offset)))
     val range = if (mode == 2) month.days else days
@@ -448,7 +449,7 @@ private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boo
 
 @Composable
 private fun DayStrip(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.DayOfWeek, busy: (LocalDate) -> Boolean, open: (Int) -> Unit) {
-    val first = today.daysUntil(app.pokeplan.plan.Streaks.weekStartOf(today.plus(DatePeriod(days = offset)), weekStart))
+    val first = today.daysUntil(Periods.weekStartOf(today.plus(DatePeriod(days = offset)), weekStart))
     Row(Modifier.fillMaxWidth()) {
         (first until first + 7).forEach { i ->
             val day = today.plus(DatePeriod(days = i))

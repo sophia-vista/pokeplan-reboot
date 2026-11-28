@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
 
@@ -69,12 +70,8 @@ import app.pokeplan.ui.screens.short
 
 internal class MonthGrid(val first: LocalDate, val days: List<LocalDate>) {
     val weeks: List<List<LocalDate>> get() = days.chunked(7)
-    val label: String get() = "${fullMonthNames[first.monthNumber - 1]} ${first.year}"
+    val label: String get() = "${Calendars.monthName(first.monthNumber)} ${first.year}"
 }
-
-private val fullMonthNames = listOf(
-    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
-)
 
 internal fun monthGrid(today: LocalDate, offset: Int, weekStart: DayOfWeek = DayOfWeek.MONDAY): MonthGrid {
     val shifted = LocalDate(today.year, today.monthNumber, 1).plus(DatePeriod(months = offset))

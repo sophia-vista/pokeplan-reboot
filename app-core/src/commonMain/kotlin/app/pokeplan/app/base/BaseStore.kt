@@ -45,7 +45,7 @@ import app.pokeplan.app.heal.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 
 class BaseStore(
     storage: Storage,
@@ -127,7 +127,7 @@ class BaseStore(
         category: String = "", minutes: Int? = null,
     ): Logged<Chore> {
         val due = firstDue ?: if (recurrence.kind != RepeatKind.ONCE) today else null
-        val c = Chore(newId(), title.trim(), instructions.trim(), areaId, category.trim().take(BaseRules.TITLE_MAX), recurrence, due, minutes, createdMillis = nowMillis, updatedMillis = nowMillis)
+        val c = Chore(newId(), title.trim(), instructions.trim(), areaId, Names.tidy(category, BaseRules.TITLE_MAX), recurrence, due, minutes, createdMillis = nowMillis, updatedMillis = nowMillis)
         (BaseRules.checkChore(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(chores = it.chores + c) }
         return Logged(c)
@@ -137,7 +137,7 @@ class BaseStore(
         val old = data.chores.firstOrNull { it.id == c.id } ?: return Logged(null, "That chore is gone.")
         val due = c.firstDue ?: if (c.recurrence.kind != RepeatKind.ONCE) old.firstDue ?: today else null
         val next = old.copy(
-            title = c.title.trim(), instructions = c.instructions.trim(), areaId = c.areaId, category = c.category.trim().take(BaseRules.TITLE_MAX),
+            title = c.title.trim(), instructions = c.instructions.trim(), areaId = c.areaId, category = Names.tidy(c.category, BaseRules.TITLE_MAX),
             recurrence = c.recurrence, firstDue = due, minutes = c.minutes, updatedMillis = nowMillis,
         )
         (BaseRules.checkChore(next) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -165,7 +165,7 @@ class BaseStore(
     fun complete(choreId: String, note: String = ""): Logged<ChoreEntry> {
         val (chore, occurrence) = openOccurrence(choreId) ?: return Logged(null, "That chore is not waiting.")
         val before = data
-        val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis, note.trim().take(BaseRules.NOTE_MAX))
+        val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis, Names.tidy(note, BaseRules.NOTE_MAX))
         putEntry(entry)
         val rewards = if (BaseRules.chorePays(before, today)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
         if (rewards != null) update { d -> d.copy(entries = d.entries.map { if (it.id == entry.id) it.copy(paid = true) else it }) }
@@ -174,7 +174,7 @@ class BaseStore(
 
     fun skip(choreId: String, note: String = ""): Boolean {
         val (chore, occurrence) = openOccurrence(choreId) ?: return false
-        putEntry(ChoreEntry(newId(), chore.id, occurrence, EntryStatus.SKIPPED, today, nowMillis, note.trim().take(BaseRules.NOTE_MAX)))
+        putEntry(ChoreEntry(newId(), chore.id, occurrence, EntryStatus.SKIPPED, today, nowMillis, Names.tidy(note, BaseRules.NOTE_MAX)))
         return true
     }
 
@@ -188,7 +188,7 @@ class BaseStore(
     fun undo(entryId: String) = update { d -> d.copy(entries = d.entries.filterNot { it.id == entryId }) }
 
     fun addSupply(name: String, unit: String = "", quantityMilli: Long? = null, lowMilli: Long? = null, category: String = "", areaId: String? = null, notes: String = ""): Logged<Supply> {
-        val s = Supply(newId(), name.trim(), category.trim().take(BaseRules.TITLE_MAX), quantityMilli, unit.trim(), lowMilli, areaId, notes.trim(), createdMillis = nowMillis, updatedMillis = nowMillis)
+        val s = Supply(newId(), name.trim(), Names.tidy(category, BaseRules.TITLE_MAX), quantityMilli, unit.trim(), lowMilli, areaId, notes.trim(), createdMillis = nowMillis, updatedMillis = nowMillis)
         (BaseRules.checkSupply(s) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(supplies = it.supplies + s) }
         return Logged(s)
@@ -196,7 +196,7 @@ class BaseStore(
 
     fun updateSupply(s: Supply): Logged<Supply> {
         val old = data.supplies.firstOrNull { it.id == s.id } ?: return Logged(null, "That supply is gone.")
-        val next = old.copy(name = s.name.trim(), unit = s.unit.trim(), lowMilli = s.lowMilli, category = s.category.trim().take(BaseRules.TITLE_MAX), areaId = s.areaId, notes = s.notes.trim(), updatedMillis = nowMillis)
+        val next = old.copy(name = s.name.trim(), unit = s.unit.trim(), lowMilli = s.lowMilli, category = Names.tidy(s.category, BaseRules.TITLE_MAX), areaId = s.areaId, notes = s.notes.trim(), updatedMillis = nowMillis)
         (BaseRules.checkSupply(next) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { d -> d.copy(supplies = d.supplies.map { if (it.id == s.id) next else it }) }
         return Logged(next)
@@ -204,7 +204,7 @@ class BaseStore(
 
     private fun changeQuantity(id: String, after: Long?, reason: String): StockAdjustment? {
         val old = data.supplies.firstOrNull { it.id == id } ?: return null
-        val adj = StockAdjustment(newId(), id, old.quantityMilli, after, reason.trim().take(BaseRules.TITLE_MAX), nowMillis)
+        val adj = StockAdjustment(newId(), id, old.quantityMilli, after, Names.tidy(reason, BaseRules.TITLE_MAX), nowMillis)
         update { d ->
             d.copy(
                 supplies = d.supplies.map { if (it.id == id) it.copy(quantityMilli = after, lowDismissed = false, updatedMillis = nowMillis) else it },
@@ -245,7 +245,7 @@ class BaseStore(
     fun deleteSupply(id: String) = update { d -> d.copy(supplies = d.supplies.filterNot { it.id == id }, adjustments = d.adjustments.filterNot { it.supplyId == id }, restock = d.restock.filterNot { it.supplyId == id }) }
 
     fun addRestock(name: String, supplyId: String? = null): RestockEntry? {
-        val label = name.trim().take(BaseRules.TITLE_MAX).ifEmpty { data.supplies.firstOrNull { it.id == supplyId }?.name ?: return null }
+        val label = Names.tidy(name, BaseRules.TITLE_MAX).ifEmpty { data.supplies.firstOrNull { it.id == supplyId }?.name ?: return null }
         if (supplyId != null && data.restock.any { it.supplyId == supplyId }) return null
         val e = RestockEntry(newId(), label, supplyId, nowMillis)
         update { it.copy(restock = it.restock + e) }
@@ -288,7 +288,7 @@ class BaseStore(
 
     fun addAsset(name: String, category: String = "", brand: String = "", model: String = "", serial: String = "", purchaseDay: LocalDate? = null, areaId: String? = null, notes: String = ""): Logged<Asset> {
         (BaseRules.checkTitle(name, "item") as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val a = Asset(newId(), name.trim(), category.trim().take(BaseRules.TITLE_MAX), brand.trim().take(BaseRules.TITLE_MAX), model.trim().take(BaseRules.TITLE_MAX), serial.trim().take(BaseRules.TITLE_MAX), purchaseDay, areaId, notes.trim().take(BaseRules.NOTE_MAX), createdMillis = nowMillis, updatedMillis = nowMillis)
+        val a = Asset(newId(), name.trim(), Names.tidy(category, BaseRules.TITLE_MAX), Names.tidy(brand, BaseRules.TITLE_MAX), Names.tidy(model, BaseRules.TITLE_MAX), Names.tidy(serial, BaseRules.TITLE_MAX), purchaseDay, areaId, Names.tidy(notes, BaseRules.NOTE_MAX), createdMillis = nowMillis, updatedMillis = nowMillis)
         update { it.copy(assets = it.assets + a) }
         return Logged(a)
     }
@@ -297,8 +297,8 @@ class BaseStore(
         val old = data.assets.firstOrNull { it.id == a.id } ?: return Logged(null, "That item is gone.")
         (BaseRules.checkTitle(a.name, "item") as? Check.Refused)?.let { return Logged(null, it.reason) }
         val next = old.copy(
-            name = a.name.trim(), category = a.category.trim().take(BaseRules.TITLE_MAX), brand = a.brand.trim().take(BaseRules.TITLE_MAX), model = a.model.trim().take(BaseRules.TITLE_MAX),
-            serial = a.serial.trim().take(BaseRules.TITLE_MAX), purchaseDay = a.purchaseDay, areaId = a.areaId, notes = a.notes.trim().take(BaseRules.NOTE_MAX), updatedMillis = nowMillis,
+            name = a.name.trim(), category = Names.tidy(a.category, BaseRules.TITLE_MAX), brand = Names.tidy(a.brand, BaseRules.TITLE_MAX), model = Names.tidy(a.model, BaseRules.TITLE_MAX),
+            serial = Names.tidy(a.serial, BaseRules.TITLE_MAX), purchaseDay = a.purchaseDay, areaId = a.areaId, notes = Names.tidy(a.notes, BaseRules.NOTE_MAX), updatedMillis = nowMillis,
         )
         update { d -> d.copy(assets = d.assets.map { if (it.id == a.id) next else it }) }
         return Logged(next)
@@ -319,7 +319,7 @@ class BaseStore(
     fun addWarranty(assetId: String, provider: String = "", coverage: String = "", startDay: LocalDate? = null, expiryDay: LocalDate? = null, reference: String = "", notes: String = ""): Logged<Warranty> {
         if (data.assets.none { it.id == assetId }) return Logged(null, "That item is gone.")
         if (startDay != null && expiryDay != null && expiryDay < startDay) return Logged(null, "The end date is before the start.")
-        val w = Warranty(newId(), assetId, provider.trim().take(BaseRules.TITLE_MAX), coverage.trim().take(BaseRules.NOTE_MAX), startDay, expiryDay, reference.trim().take(BaseRules.TITLE_MAX), notes.trim().take(BaseRules.NOTE_MAX), nowMillis)
+        val w = Warranty(newId(), assetId, Names.tidy(provider, BaseRules.TITLE_MAX), Names.tidy(coverage, BaseRules.NOTE_MAX), startDay, expiryDay, Names.tidy(reference, BaseRules.TITLE_MAX), Names.tidy(notes, BaseRules.NOTE_MAX), nowMillis)
         update { it.copy(warranties = it.warranties + w) }
         return Logged(w)
     }
@@ -328,7 +328,7 @@ class BaseStore(
         val old = data.warranties.firstOrNull { it.id == w.id } ?: return Logged(null, "That warranty is gone.")
         val start = w.startDay; val end = w.expiryDay
         if (start != null && end != null && end < start) return Logged(null, "The end date is before the start.")
-        val next = old.copy(provider = w.provider.trim().take(BaseRules.TITLE_MAX), coverage = w.coverage.trim().take(BaseRules.NOTE_MAX), startDay = w.startDay, expiryDay = w.expiryDay, reference = w.reference.trim().take(BaseRules.TITLE_MAX), notes = w.notes.trim().take(BaseRules.NOTE_MAX))
+        val next = old.copy(provider = Names.tidy(w.provider, BaseRules.TITLE_MAX), coverage = Names.tidy(w.coverage, BaseRules.NOTE_MAX), startDay = w.startDay, expiryDay = w.expiryDay, reference = Names.tidy(w.reference, BaseRules.TITLE_MAX), notes = Names.tidy(w.notes, BaseRules.NOTE_MAX))
         update { d -> d.copy(warranties = d.warranties.map { if (it.id == w.id) next else it }) }
         return Logged(next)
     }
@@ -339,7 +339,7 @@ class BaseStore(
         (BaseRules.checkTitle(title, "maintenance") as? Check.Refused)?.let { return Logged(null, it.reason) }
         val first = firstDue ?: defaultFirstDue(recurrence)
         (BaseRules.checkRecurrence(recurrence, first) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val s = MaintenanceSchedule(newId(), title.trim(), assetId, instructions.trim().take(BaseRules.TEXT_MAX), recurrence, policy, first, first, createdMillis = nowMillis)
+        val s = MaintenanceSchedule(newId(), title.trim(), assetId, Names.tidy(instructions, BaseRules.TEXT_MAX), recurrence, policy, first, first, createdMillis = nowMillis)
         update { it.copy(schedules = it.schedules + s) }
         return Logged(s)
     }
@@ -359,7 +359,7 @@ class BaseStore(
         val old = data.schedules.firstOrNull { it.id == s.id } ?: return Logged(null, "That schedule is gone.")
         (BaseRules.checkTitle(s.title, "maintenance") as? Check.Refused)?.let { return Logged(null, it.reason) }
         (BaseRules.checkRecurrence(s.recurrence, s.nextDue) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val next = old.copy(title = s.title.trim(), assetId = s.assetId, instructions = s.instructions.trim().take(BaseRules.TEXT_MAX), recurrence = s.recurrence, policy = s.policy, firstDue = if (s.nextDue != old.nextDue || s.recurrence.kind != old.recurrence.kind) s.nextDue else old.firstDue, nextDue = s.nextDue)
+        val next = old.copy(title = s.title.trim(), assetId = s.assetId, instructions = Names.tidy(s.instructions, BaseRules.TEXT_MAX), recurrence = s.recurrence, policy = s.policy, firstDue = if (s.nextDue != old.nextDue || s.recurrence.kind != old.recurrence.kind) s.nextDue else old.firstDue, nextDue = s.nextDue)
         update { d -> d.copy(schedules = d.schedules.map { if (it.id == s.id) next else it }) }
         return Logged(next)
     }
@@ -373,7 +373,7 @@ class BaseStore(
         if (s.status == RecordStatus.ARCHIVED) return Logged(null, "That schedule is finished.")
         if (day > today) return Logged(null, "That day has not come yet.")
         val before = data
-        val r = MaintenanceRecord(newId(), s.title, s.assetId, s.id, day, notes.trim().take(BaseRules.NOTE_MAX), cost.trim().take(BaseRules.TITLE_MAX), nowMillis)
+        val r = MaintenanceRecord(newId(), s.title, s.assetId, s.id, day, Names.tidy(notes, BaseRules.NOTE_MAX), Names.tidy(cost, BaseRules.TITLE_MAX), nowMillis)
         update { d -> d.copy(maintenance = d.maintenance + r, schedules = d.schedules.map { if (it.id == s.id) BaseRules.advance(s, day) else it }) }
         val rewards = if (BaseRules.maintenancePays(before, day)) pay(BaseKind.MAINTENANCE, "${s.id}:${s.nextDue}", r.id) else null
         if (rewards != null) update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) it.copy(paid = true) else it }) }
@@ -384,7 +384,7 @@ class BaseStore(
         (BaseRules.checkTitle(title, "work") as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (day > today) return Logged(null, "That day has not come yet.")
         val before = data
-        val r = MaintenanceRecord(newId(), title.trim(), assetId, null, day, notes.trim().take(BaseRules.NOTE_MAX), cost.trim().take(BaseRules.TITLE_MAX), nowMillis)
+        val r = MaintenanceRecord(newId(), title.trim(), assetId, null, day, Names.tidy(notes, BaseRules.NOTE_MAX), Names.tidy(cost, BaseRules.TITLE_MAX), nowMillis)
         update { it.copy(maintenance = it.maintenance + r) }
         val rewards = if (BaseRules.maintenancePays(before, day)) pay(BaseKind.MAINTENANCE, r.id, r.id) else null
         if (rewards != null) update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) it.copy(paid = true) else it }) }
@@ -395,7 +395,7 @@ class BaseStore(
         val old = data.maintenance.firstOrNull { it.id == r.id } ?: return Logged(null, "That record is gone.")
         (BaseRules.checkTitle(r.title, "work") as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (r.day > today) return Logged(null, "That day has not come yet.")
-        val next = old.copy(title = r.title.trim(), assetId = r.assetId, day = r.day, notes = r.notes.trim().take(BaseRules.NOTE_MAX), cost = r.cost.trim().take(BaseRules.TITLE_MAX))
+        val next = old.copy(title = r.title.trim(), assetId = r.assetId, day = r.day, notes = Names.tidy(r.notes, BaseRules.NOTE_MAX), cost = Names.tidy(r.cost, BaseRules.TITLE_MAX))
         update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) next else it }) }
         return Logged(next)
     }
@@ -405,7 +405,7 @@ class BaseStore(
     fun addReference(title: String, text: String = "", category: String = "", areaId: String? = null, assetId: String? = null): Logged<Reference> {
         (BaseRules.checkTitle(title, "note") as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (text.length > BaseRules.TEXT_MAX) return Logged(null, "That note is too long.")
-        val r = Reference(newId(), title.trim(), text.trim(), category.trim().take(BaseRules.TITLE_MAX), areaId, assetId, nowMillis, nowMillis)
+        val r = Reference(newId(), title.trim(), text.trim(), Names.tidy(category, BaseRules.TITLE_MAX), areaId, assetId, nowMillis, nowMillis)
         update { it.copy(references = it.references + r) }
         return Logged(r)
     }
@@ -414,7 +414,7 @@ class BaseStore(
         val old = data.references.firstOrNull { it.id == r.id } ?: return Logged(null, "That note is gone.")
         (BaseRules.checkTitle(r.title, "note") as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (r.text.length > BaseRules.TEXT_MAX) return Logged(null, "That note is too long.")
-        val next = old.copy(title = r.title.trim(), text = r.text.trim(), category = r.category.trim().take(BaseRules.TITLE_MAX), areaId = r.areaId, assetId = r.assetId, updatedMillis = nowMillis)
+        val next = old.copy(title = r.title.trim(), text = r.text.trim(), category = Names.tidy(r.category, BaseRules.TITLE_MAX), areaId = r.areaId, assetId = r.assetId, updatedMillis = nowMillis)
         update { d -> d.copy(references = d.references.map { if (it.id == r.id) next else it }) }
         return Logged(next)
     }

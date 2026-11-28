@@ -1,5 +1,6 @@
 package app.pokeplan.heal
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -136,9 +137,6 @@ object HealRules {
 
     fun latestMeasurement(data: HealData, type: MeasureType): Measurement? =
         data.measurements.filter { it.type == type }.maxByOrNull { it.atMillis }
-
-    fun weekStartOf(day: LocalDate, first: DayOfWeek = DayOfWeek.MONDAY): LocalDate = app.pokeplan.kit.Periods.weekStartOf(day, first)
-
     private fun weekDays(start: LocalDate): ClosedRange<LocalDate> = start..LocalDate.fromEpochDays(start.toEpochDays() + 6)
 
     data class Progress(val done: Int?, val target: Int, val met: Boolean) {
@@ -149,8 +147,8 @@ object HealRules {
 
     fun progress(goal: HealGoal, data: HealData, today: LocalDate, first: DayOfWeek = DayOfWeek.MONDAY): Progress {
         val done: Int? = when (goal.kind) {
-            GoalKind.WEEKLY_ACTIVE_MINUTES -> weekActiveMinutes(data, weekStartOf(today, first))
-            GoalKind.WEEKLY_ACTIVE_DAYS -> weekActiveDays(data, weekStartOf(today, first)).takeIf { it > 0 }
+            GoalKind.WEEKLY_ACTIVE_MINUTES -> weekActiveMinutes(data, Periods.weekStartOf(today, first))
+            GoalKind.WEEKLY_ACTIVE_DAYS -> weekActiveDays(data, Periods.weekStartOf(today, first)).takeIf { it > 0 }
             GoalKind.DAILY_HYDRATION -> hydrationOn(data, today)
         }
         return Progress(done, goal.target, done != null && done >= goal.target)

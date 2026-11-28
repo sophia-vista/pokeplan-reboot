@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -218,7 +219,6 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
     }
 }
 
-private val monthNames = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 private fun fmt(lon: Double): String = "${(((lon % 360.0) + 360.0) % 360.0 % 30.0).toInt()}°"
 
@@ -311,7 +311,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
     FormStack {
         FormGroup(title = "Birth date") {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelDropdown((1..12).toList(), month.toIntOrNull(), { mm -> if (mm == null) "" else monthNames[mm - 1] }, { mm -> if (mm != null) month = mm.toString() }, Modifier.weight(1.2f), key = tint, label = "Month")
+                PixelDropdown((1..12).toList(), month.toIntOrNull(), { mm -> if (mm == null) "" else Calendars.monthName(mm, short = true) }, { mm -> if (mm != null) month = mm.toString() }, Modifier.weight(1.2f), key = tint, label = "Month")
                 DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
                 DigitsField(year, { year = it }, 4, Modifier.weight(1f), label = "Year", placeholder = "unknown")
             }

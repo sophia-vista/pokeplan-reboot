@@ -1,5 +1,6 @@
 package app.pokeplan.app.integrations
 
+import app.pokeplan.kit.Names
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import kotlinx.serialization.Serializable
@@ -74,7 +75,7 @@ class IntegrationStore(storage: Storage) {
         edit(key, snapshot) { it.copy(notes = notes.take(MAX_NOTES)) }
 
     fun addLine(key: String, text: String, id: String, snapshot: SourceSnapshot? = null) {
-        val clean = text.trim().take(MAX_LINE)
+        val clean = Names.tidy(text, MAX_LINE)
         if (clean.isEmpty()) return
         edit(key, snapshot) { if (it.checklist.size >= MAX_LINES) it else it.copy(checklist = it.checklist + ChecklistLine(id, clean)) }
     }

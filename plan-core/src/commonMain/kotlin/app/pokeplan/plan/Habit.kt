@@ -1,5 +1,7 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Calendars
+import app.pokeplan.kit.Periods
 import kotlinx.serialization.Serializable
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -57,7 +59,7 @@ data class Habit(
         }
 
     private fun periods(today: LocalDate, times: Int, weekStart: DayOfWeek, rest: Set<LocalDate>): Int {
-        var week = Streaks.weekStartOf(today, weekStart)
+        var week = Periods.weekStartOf(today, weekStart)
         var streak = 0
         var first = true
         while (week.plusDays(6) >= createdOn) {
@@ -82,7 +84,7 @@ data class Habit(
         var month = today.monthNumber
         var streak = 0
         var first = true
-        while (LocalDate(year, month, daysInMonth(year, month)) >= createdOn) {
+        while (LocalDate(year, month, Calendars.daysInMonth(year, month)) >= createdOn) {
             val done = completions.count { it.year == year && it.monthNumber == month }
             when {
                 done >= times -> streak++

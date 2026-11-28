@@ -91,7 +91,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.LocalTime
 import kotlin.math.roundToInt
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.CarePartyPanel
 import app.pokeplan.ui.pokemon.label

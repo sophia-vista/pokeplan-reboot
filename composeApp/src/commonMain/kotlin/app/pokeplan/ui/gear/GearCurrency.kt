@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -81,7 +82,7 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
         fun saveBoard(next: List<String>) { store.changeGear { it.copy(currencyBoard = next.filter { c -> c != it.homeCurrency }.distinct().take(12)) } }
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(status.ifEmpty { "ECB rate, " + (runCatching { LocalDate.parse(rates.date).let { d -> "${d.dayOfMonth} ${d.month.name.take(3).lowercase().replaceFirstChar { c -> c.uppercase() }}" } }.getOrNull() ?: rates.date) }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(status.ifEmpty { "ECB rate, " + (runCatching { LocalDate.parse(rates.date).let { d -> "${d.dayOfMonth} ${Calendars.monthName(d.monthNumber, short = true)}" } }.getOrNull() ?: rates.date) }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (age != null && age > 5) Text("Rates are $age days old", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red)
 
             rows.forEachIndexed { i, code ->

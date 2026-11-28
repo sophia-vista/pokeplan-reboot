@@ -1,5 +1,6 @@
 package app.pokeplan.heal
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -33,7 +34,7 @@ class HealRulesTest {
     fun totalsSumOnlyTheDayAndAGoalIsMetWithoutAnythingFailing() {
         val data = HealData(activities = listOf(activity(20, id = "x"), activity(25, end = now + 1, id = "y"), activity(60, d = LocalDate(2026, 11, 2), id = "z")))
         assertEquals(45, HealRules.activeMinutes(data, day))
-        val weekStart = HealRules.weekStartOf(day)
+        val weekStart = Periods.weekStartOf(day)
         assertEquals(LocalDate(2026, 11, 2), weekStart)
         assertEquals(105, HealRules.weekActiveMinutes(data, weekStart))
         assertEquals(2, HealRules.weekActiveDays(data, weekStart))
@@ -98,7 +99,7 @@ class HealRulesTest {
 
     @Test
     fun weeksStartWhereAsked() {
-        assertEquals(LocalDate(2026, 11, 1), HealRules.weekStartOf(day, DayOfWeek.SUNDAY))
+        assertEquals(LocalDate(2026, 11, 1), Periods.weekStartOf(day, DayOfWeek.SUNDAY))
         assertEquals("1 h 05 min", HealRules.duration(65))
         assertEquals("45 min", HealRules.duration(45))
     }

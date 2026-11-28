@@ -1,5 +1,6 @@
 package app.pokeplan.link
 
+import app.pokeplan.kit.Calendars
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlin.io.encoding.Base64
@@ -79,7 +80,7 @@ object LinkRules {
         if (d.month != null && d.month !in 1..12) return "Choose a month."
         if (d.day != null) {
             val month = d.month ?: return "Choose a month with that day."
-            val limit = if (month == 2) (if (d.year != null) daysInMonth(d.year, 2) else 29) else daysInMonth(2001, month)
+            val limit = if (month == 2) (if (d.year != null) Calendars.daysInMonth(d.year, 2) else 29) else Calendars.daysInMonth(2001, month)
             if (d.day !in 1..limit) return "That day is not in that month."
         }
         return null
@@ -141,15 +142,13 @@ object LinkRules {
     /** A number that orders partial dates by what they know; a blank date sorts after every known one. */
     fun dateKey(d: PartialDate): Int = (d.year ?: 0) * 10_000 + (d.month ?: 0) * 100 + (d.day ?: 0)
 
-    private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
     /** A partial date as the player knows it ("14 Mar 2024", "Mar 2024", "2024", "Around 2024", "Unknown date"). */
     fun dateLabel(d: PartialDate): String {
         val year = d.year ?: return "Unknown date"
         val body = when {
             d.month == null -> "$year"
-            d.day == null -> "${MONTHS[d.month - 1]} $year"
-            else -> "${d.day} ${MONTHS[d.month - 1]} $year"
+            d.day == null -> "${Calendars.monthName(d.month, short = true)} $year"
+            else -> "${d.day} ${Calendars.monthName(d.month, short = true)} $year"
         }
         return if (d.approximate) "Around $body" else body
     }
@@ -248,17 +247,13 @@ object LinkRules {
         return Check.Ok
     }
 
-    fun isLeap(year: Int): Boolean = app.pokeplan.kit.Calendars.isLeap(year)
-
-    fun daysInMonth(year: Int, month: Int): Int = app.pokeplan.kit.Calendars.daysInMonth(year, month)
-
     fun observed(month: Int, day: Int, year: Int): LocalDate =
-        LocalDate(year, month, if (month == 2 && day == 29 && !isLeap(year)) 28 else day)
+        Calendars.clampedDate(year, month, day)
 
     fun checkDate(d: ImportantDate): Check {
         (checkName(d.title, "date") as? Check.Refused)?.let { return it }
         if (d.month !in 1..12) return Check.Refused("Choose a month.")
-        val limit = if (d.month == 2) (if (d.year != null) daysInMonth(d.year, 2) else 29) else daysInMonth(2001, d.month)
+        val limit = if (d.month == 2) (if (d.year != null) Calendars.daysInMonth(d.year, 2) else 29) else Calendars.daysInMonth(2001, d.month)
         if (d.day !in 1..limit) return Check.Refused("That day is not in that month.")
         if (d.year != null && d.year !in 1900..2200) return Check.Refused("That year does not look right.")
         if (!d.annual && d.year == null) return Check.Refused("A one-time date needs its year.")

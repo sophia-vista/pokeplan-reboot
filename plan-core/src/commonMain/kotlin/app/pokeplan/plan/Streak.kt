@@ -1,5 +1,6 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -15,9 +16,6 @@ object Streaks {
     fun streakDay(at: kotlinx.datetime.LocalDateTime): LocalDate = if (at.hour < ROLLOVER_HOUR) at.date.plusDays(-1) else at.date
 
     const val WELCOME_BACK_DAYS = 7
-
-    fun weekStartOf(d: LocalDate, weekStart: DayOfWeek): LocalDate = app.pokeplan.kit.Periods.weekStartOf(d, weekStart)
-
     data class Result(val current: Int, val longest: Int)
 
     fun daily(
@@ -51,7 +49,7 @@ object Streaks {
                 isRest(d) || !isScheduled(d) -> {}
                 isActive(d) -> streak++
                 else -> {
-                    val week = weekStartOf(d, weekStart)
+                    val week = Periods.weekStartOf(d, weekStart)
                     val misses = used[week] ?: 0
                     if (misses < freeMisses) used[week] = misses + 1 else break
                 }
@@ -72,7 +70,7 @@ object Streaks {
     }
 
     fun activeDaysThisWeek(active: Set<LocalDate>, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Int {
-        val start = weekStartOf(today, weekStart)
+        val start = Periods.weekStartOf(today, weekStart)
         return (0..6).count { start.plusDays(it) in active }
     }
 

@@ -24,4 +24,16 @@ class NamesTest {
 
     @Test fun distinctDropsBlanksAndRepeatsAndStopsAtTheLimit() =
         assertEquals(listOf("work", "gym"), Names.distinct(listOf(" work", "", "WORK", "gym", "chess"), 24, 2))
+
+    @Test fun distinctHasNoCapByDefault() {
+        assertEquals(listOf("a", "B"), Names.distinct(listOf(" a ", "A", "", "B")))
+    }
+}
+
+class PluralsTest {
+    @kotlin.test.Test fun oneIsSingularEverythingElseIsPlural() {
+        assertEquals("1 day", plural(1, "day"))
+        assertEquals("0 days", plural(0, "day"))
+        assertEquals("2 candies", plural(2, "candy", "candies"))
+    }
 }

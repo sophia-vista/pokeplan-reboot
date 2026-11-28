@@ -1,5 +1,6 @@
 package app.pokeplan.app.integrations
 
+import app.pokeplan.kit.Names
 import app.pokeplan.plan.EventRepeat
 import app.pokeplan.plan.PlanEvent
 import kotlinx.datetime.DatePeriod
@@ -87,7 +88,7 @@ object CalendarEventMapping {
         }
     }
 
-    private fun words(text: String?): String = text.orEmpty().trim().take(PlanEvent.MAX_TEXT)
+    private fun words(text: String?): String = Names.tidy(text.orEmpty(), PlanEvent.MAX_TEXT)
 
     /** What makes two events the same as far as the sync is concerned; colour is left out on purpose (it only goes one way). */
     fun fingerprint(e: PlanEvent): String = listOf(

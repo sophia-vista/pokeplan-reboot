@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.titleCased
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -290,7 +291,7 @@ private fun ForecastWidget(env: WidgetEnv, size: WidgetSize) {
                 if (size != WidgetSize.SMALL) Row(Modifier.fillMaxWidth().padding(top = Spacing.S)) {
                     forecast.days.drop(1).take(if (size == WidgetSize.MEDIUM) 3 else 4).forEach { day ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                            PmdText(runCatching { dayName(LocalDate.parse(day.date).dayOfWeek).take(3) }.getOrDefault(""), env.pixel, alpha = 0.75f)
+                            PmdText(runCatching { LocalDate.parse(day.date).dayOfWeek.titleCased.take(3) }.getOrDefault(""), env.pixel, alpha = 0.75f)
                             PmdText(degrees(day.max, env.prefs.fahrenheit), env.pixel)
                         }
                     }
@@ -312,12 +313,12 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PmdMenuLine("Prev", pixel, Modifier.weight(1f).semantics { contentDescription = "Previous month" }, center = true) { state.month = state.month.plus(DatePeriod(months = -1)) }
-                Box(Modifier.weight(2f), contentAlignment = Alignment.Center) { PmdText("${monthName(state.month.month).take(3)} ${state.month.year}", pixel) }
+                Box(Modifier.weight(2f), contentAlignment = Alignment.Center) { PmdText("${state.month.month.titleCased.take(3)} ${state.month.year}", pixel) }
                 PmdMenuLine("Next", pixel, Modifier.weight(1f).semantics { contentDescription = "Next month" }, center = true) { state.month = state.month.plus(DatePeriod(months = 1)) }
             }
             PmdRule(pixel)
             Row(Modifier.fillMaxWidth().padding(top = Spacing.S)) {
-                weekDays(env.model.data.settings.weekStart).forEach { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PmdText(dayName(it).take(2), pixel, alpha = 0.7f) } }
+                weekDays(env.model.data.settings.weekStart).forEach { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PmdText(it.titleCased.take(2), pixel, alpha = 0.7f) } }
             }
             val lead = weekDays(env.model.data.settings.weekStart).indexOf(state.month.dayOfWeek)
             val days = (0 until 42).map { state.month.plus(DatePeriod(days = it - lead)) }
@@ -336,8 +337,8 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
                         Box(
                             Modifier.weight(1f).height(rowHeight)
                                 .background(if (d == today) Pixel.Red else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
-                                .clickable(role = Role.Button, onClickLabel = "Show ${d.day} ${monthName(d.month)}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
-                                .semantics { contentDescription = "${d.day} ${monthName(d.month)}" + if (busy(d)) ", has plans" else "" },
+                                .clickable(role = Role.Button, onClickLabel = "Show ${d.day} ${d.month.titleCased}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
+                                .semantics { contentDescription = "${d.day} ${d.month.titleCased}" + if (busy(d)) ", has plans" else "" },
                             contentAlignment = Alignment.Center,
                         ) {
                             PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f)
@@ -386,7 +387,7 @@ private fun AgendaWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val aheadTasks = ahead?.third?.take(spare - aheadEvents.size).orEmpty()
     val font by produceState(PmdFont.cachedOrNull()) { value = PmdFont.load() }
     val timeWidth = font?.let { f -> ((shownEvents + aheadEvents).maxOfOrNull { f.width(f.clean(it.time)) } ?: 0) * pixel / density }?.dp
-    fun label(d: LocalDate) = when (d) { today -> "Today"; today.plus(DatePeriod(days = 1)) -> "Tomorrow"; else -> "${dayName(d.dayOfWeek)} ${d.day} ${monthName(d.month)}" }
+    fun label(d: LocalDate) = when (d) { today -> "Today"; today.plus(DatePeriod(days = 1)) -> "Tomorrow"; else -> "${d.dayOfWeek.titleCased} ${d.day} ${d.month.titleCased}" }
 
     @Composable
     fun EventRow(e: AgendaLine, alpha: Float) {

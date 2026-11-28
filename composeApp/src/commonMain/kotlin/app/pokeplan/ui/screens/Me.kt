@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.kit.plural
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
@@ -143,4 +144,3 @@ private fun StatLine(label: String, value: String) {
     }
 }
 
-internal fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"

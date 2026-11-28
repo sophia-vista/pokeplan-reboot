@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.titleCased
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,7 +82,7 @@ internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int,
 }
 
 private fun dayLabel(date: String, index: Int): String =
-    if (index == 0) "Today" else runCatching { dayName(LocalDate.parse(date).dayOfWeek).take(3) }.getOrDefault(date)
+    if (index == 0) "Today" else runCatching { (LocalDate.parse(date).dayOfWeek).titleCased.take(3) }.getOrDefault(date)
 
 @Composable
 internal fun PlacePage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, host: LauncherHost, pixel: Int, onClose: () -> Unit) {

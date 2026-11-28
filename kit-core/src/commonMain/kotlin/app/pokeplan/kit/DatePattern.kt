@@ -27,7 +27,6 @@ object DatePattern {
     val examples = listOf("EEE d MMM yyyy", "d MMM yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy", "EEEE d MMMM")
 
     private val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-    private val monthNames = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
     private sealed interface Part {
         data class Field(val letter: Char, val count: Int) : Part
@@ -120,8 +119,8 @@ object DatePattern {
         'd' -> date.day.toString().padStart(f.count, '0')
         'M' -> when (f.count) {
             1, 2 -> date.monthNumber.toString().padStart(f.count, '0')
-            3 -> monthNames[date.monthNumber - 1].take(3)
-            else -> monthNames[date.monthNumber - 1]
+            3 -> Calendars.monthName(date.monthNumber, short = true)
+            else -> Calendars.monthName(date.monthNumber)
         }
         'y' -> if (f.count == 2) (date.year % 100).toString().padStart(2, '0') else date.year.toString().padStart(4, '0')
         'E' -> dayNames[date.dayOfWeek.ordinal].let { if (f.count >= 4) it else it.take(3) }

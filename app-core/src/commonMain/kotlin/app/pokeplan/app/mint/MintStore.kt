@@ -64,7 +64,7 @@ import app.pokeplan.app.heal.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 
 class MintStore(
     storage: Storage,
@@ -125,7 +125,7 @@ class MintStore(
         if (!Installments.allowedFor(type) && (annualAprBasisPoints != 0 || interestGraceDays != 0)) return Logged(null, "Interest estimates are for credit card and pay-later accounts.")
         (MintRules.checkEarn(type, earnRateBasisPoints, earnSchedule, earnTaxBasisPoints) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val account = FinancialAccount(
-            newId(), name.trim(), type, code, openingMinor, today, institution.trim().take(MintRules.NAME_MAX), suffix.trim(), group.trim().take(MintRules.NAME_MAX),
+            newId(), name.trim(), type, code, openingMinor, today, Names.tidy(institution, MintRules.NAME_MAX), suffix.trim(), Names.tidy(group, MintRules.NAME_MAX),
             createdMillis = nowMillis, card = MintRules.cardId(card), limitMinor = limitMinor, statementDay = statementDay, dueDay = dueDay,
             annualAprBasisPoints = annualAprBasisPoints, interestGraceDays = interestGraceDays,
             earnRateBasisPoints = earnRateBasisPoints, earnSchedule = earnSchedule, earnTaxBasisPoints = earnTaxBasisPoints, earnAutoPost = earnAutoPost,
@@ -181,7 +181,7 @@ class MintStore(
         val next = old.copy(
             earnRateBasisPoints = a.earnRateBasisPoints, earnSchedule = a.earnSchedule, earnTaxBasisPoints = a.earnTaxBasisPoints, earnAutoPost = a.earnAutoPost,
             earnFrom = if (a.earnSchedule == EarnSchedule.OFF) null else if (old.earnSchedule == EarnSchedule.OFF) today else old.earnFrom,
-            name = a.name.trim(), institution = a.institution.trim().take(MintRules.NAME_MAX), suffix = a.suffix.trim(), group = a.group.trim().take(MintRules.NAME_MAX),
+            name = a.name.trim(), institution = Names.tidy(a.institution, MintRules.NAME_MAX), suffix = a.suffix.trim(), group = Names.tidy(a.group, MintRules.NAME_MAX),
             type = if (a.type.liability == old.type.liability) a.type else old.type, openingMinor = a.openingMinor, currency = currency, card = MintRules.cardId(a.card), hideFromTotal = a.hideFromTotal, appPackage = MintRules.cleanPackage(a.appPackage), limitMinor = if (Installments.allowedFor(newType)) a.limitMinor else 0, statementDay = if (Installments.allowedFor(newType)) a.statementDay else 0, dueDay = if (Installments.allowedFor(newType)) a.dueDay else 0,
             annualAprBasisPoints = if (Installments.allowedFor(newType)) a.annualAprBasisPoints else 0,
             interestGraceDays = if (Installments.allowedFor(newType)) a.interestGraceDays else 0,
@@ -307,7 +307,7 @@ class MintStore(
             } == true)
             return Logged(null, "Repayments to this account must be allocated to its unpaid installment plans.")
         if (type == TxType.REFUND && refundOf != null) refundProblem(refundOf, accountId, amountMinor, exceptId = null)?.let { return Logged(null, it) }
-        val tx = Transaction(newId(), type, amountMinor, currency, atMillis, dayOf(atMillis), accountId, toAccountId, categoryId, payee.trim().take(MintRules.NAME_MAX * 2), note.trim().take(MintRules.NOTE_MAX), status, TxSource.MANUAL, up, refundOf, createdMillis = nowMillis, splits = splits, feeMinor = feeMinor,
+        val tx = Transaction(newId(), type, amountMinor, currency, atMillis, dayOf(atMillis), accountId, toAccountId, categoryId, Names.tidy(payee, MintRules.NAME_MAX * 2), Names.tidy(note, MintRules.NOTE_MAX), status, TxSource.MANUAL, up, refundOf, createdMillis = nowMillis, splits = splits, feeMinor = feeMinor,
             iou = iou)
         (MintRules.checkTransaction(data, tx) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(transactions = it.transactions + tx) }
@@ -333,7 +333,7 @@ class MintStore(
             creditStatementId = old.creditStatementId, interestThrough = old.interestThrough, paid = old.paid, source = old.source, createdMillis = old.createdMillis, iou = old.iou,
             capturedFrom = old.capturedFrom, captureRef = old.captureRef,
             importBatch = old.importBatch, importLabel = old.importLabel, fingerprint = old.fingerprint,
-            day = dayOf(t.atMillis), payee = keptPayee.trim().take(MintRules.NAME_MAX * 2), note = t.note.trim().take(MintRules.NOTE_MAX),
+            day = dayOf(t.atMillis), payee = Names.tidy(keptPayee, MintRules.NAME_MAX * 2), note = Names.tidy(t.note, MintRules.NOTE_MAX),
         )
         // A record an installment plan counts on keeps its type, amount and accounts; the plan is what changes (MINT.md 5.6A).
         if ((old.planId != null || old.planAllocations.isNotEmpty()) && (next.type != old.type || next.amountMinor != old.amountMinor || next.accountId != old.accountId || next.toAccountId != old.toAccountId))
@@ -347,7 +347,7 @@ class MintStore(
             d.copy(
                 transactions = d.transactions.map { if (it.id == t.id) next else it },
                 plans = d.plans.map { plan ->
-                    if (plan.purchaseTxId == t.id && next.payee.isNotBlank()) plan.copy(name = next.payee.trim().take(MintRules.NAME_MAX)) else plan
+                    if (plan.purchaseTxId == t.id && next.payee.isNotBlank()) plan.copy(name = Names.tidy(next.payee, MintRules.NAME_MAX)) else plan
                 },
             )
         }
@@ -464,8 +464,8 @@ class MintStore(
         if (account.currency != candidate.currency) return CaptureResult(reason = "That alert is in another currency.")
         val tx = Transaction(
             newId(), candidate.type, candidate.amountMinor, account.currency, candidate.atMillis, candidate.day, account.id,
-            categoryId = null, payee = candidate.payee.trim().take(MintRules.NAME_MAX * 2),
-            note = candidate.note.trim().take(MintRules.NOTE_MAX), status = TxStatus.PENDING, source = TxSource.CAPTURED,
+            categoryId = null, payee = Names.tidy(candidate.payee, MintRules.NAME_MAX * 2),
+            note = Names.tidy(candidate.note, MintRules.NOTE_MAX), status = TxStatus.PENDING, source = TxSource.CAPTURED,
             createdMillis = nowMillis, capturedFrom = label, captureRef = candidate.ref,
         )
         val open = data.copy(accounts = data.accounts.map { it.copy(status = AccountStatus.ACTIVE) })
@@ -578,7 +578,7 @@ class MintStore(
         val detected = StatementImport.detectOrder(dates)
         val used = order ?: detected ?: StatementImport.DateOrder.DAY_FIRST
         val preview = if (cols.usable) StatementImport.preview(table, account, cols, used, data) else null
-        return StatementPreview(table = table, columns = cols, order = used, orderCertain = order != null || detected != null || dates.any { it.trim().length >= 4 && it.trim().take(4).all(Char::isDigit) }, preview = preview)
+        return StatementPreview(table = table, columns = cols, order = used, orderCertain = order != null || detected != null || dates.any { it.trim().length >= 4 && Names.tidy(it, 4).all(Char::isDigit) }, preview = preview)
     }
 
     fun importStatement(preview: StatementImport.Preview, keep: Set<Int>, label: String): ImportResult {
@@ -586,7 +586,7 @@ class MintStore(
         if (account.status != AccountStatus.ACTIVE) return ImportResult(null, 0, 0, "That account is not open.")
         val have = data.transactions.mapNotNull { it.fingerprint }.toHashSet()
         val batch = "csv:$nowMillis"
-        val name = label.trim().take(MintRules.NAME_MAX * 2)
+        val name = Names.tidy(label, MintRules.NAME_MAX * 2)
         val chosen = preview.rows.filter { it.line in keep && it.state != StatementImport.RowState.PROBLEM && it.state != StatementImport.RowState.DUPLICATE && it.day != null && it.fingerprint !in have }
         val added = chosen.mapIndexedNotNull { i, r ->
             val day = r.day ?: return@mapIndexedNotNull null
@@ -679,7 +679,7 @@ class MintStore(
     fun deleteBudget(id: String) = update { d -> d.copy(budgets = d.budgets.filterNot { it.id == id }) }
 
     fun addSavingsTarget(name: String, targetMinor: Long, currency: String, accountIds: List<String>, targetDay: LocalDate? = null): Logged<SavingsTarget> {
-        val cleanName = name.trim().take(MintRules.NAME_MAX)
+        val cleanName = Names.tidy(name, MintRules.NAME_MAX)
         if (cleanName.isBlank()) return Logged(null, "Give the savings target a name.")
         (MintRules.checkAmount(targetMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
         (MintRules.checkCurrency(currency) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -691,7 +691,7 @@ class MintStore(
 
     fun updateSavingsTarget(target: SavingsTarget): Logged<SavingsTarget> {
         val old = data.savingsTargets.firstOrNull { it.id == target.id } ?: return Logged(null, "That savings target is gone.")
-        val cleanName = target.name.trim().take(MintRules.NAME_MAX)
+        val cleanName = Names.tidy(target.name, MintRules.NAME_MAX)
         if (cleanName.isBlank()) return Logged(null, "Give the savings target a name.")
         (MintRules.checkAmount(target.targetMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
         (MintRules.checkCurrency(target.currency) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -731,7 +731,7 @@ class MintStore(
         if (name.isBlank()) return Logged(null, "Give the bill a name.")
         (MintRules.checkCurrency(currency) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (expectedMinor != null) (MintRules.checkAmount(expectedMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val bill = Bill(newId(), name.trim().take(MintRules.NAME_MAX), currency, frequency, firstDue, expectedMinor, categoryId, accountId, createdMillis = nowMillis, income = income, days = cleanDays(frequency, days), workday = workday, estimate = estimate)
+        val bill = Bill(newId(), Names.tidy(name, MintRules.NAME_MAX), currency, frequency, firstDue, expectedMinor, categoryId, accountId, createdMillis = nowMillis, income = income, days = cleanDays(frequency, days), workday = workday, estimate = estimate)
         update { it.copy(bills = it.bills + bill) }
         return Logged(bill)
     }
@@ -743,7 +743,7 @@ class MintStore(
         val days = cleanDays(b.frequency, b.days)
         val rescheduled = b.firstDue != old.firstDue || b.frequency != old.frequency || days != old.days
         if (rescheduled && data.billPayments.any { it.billId == old.id }) return Logged(null, "Payments are recorded for this bill, so its schedule cannot change. Pause it and add a new bill.")
-        val next = old.copy(name = b.name.trim().take(MintRules.NAME_MAX), expectedMinor = b.expectedMinor, categoryId = b.categoryId, accountId = b.accountId, firstDue = b.firstDue, frequency = b.frequency, days = days, workday = b.workday, estimate = b.estimate)
+        val next = old.copy(name = Names.tidy(b.name, MintRules.NAME_MAX), expectedMinor = b.expectedMinor, categoryId = b.categoryId, accountId = b.accountId, firstDue = b.firstDue, frequency = b.frequency, days = days, workday = b.workday, estimate = b.estimate)
         update { d -> d.copy(bills = d.bills.map { if (it.id == b.id) next else it }) }
         return Logged(next)
     }
@@ -804,7 +804,7 @@ class MintStore(
         (Installments.checkRequest(account.type, totalMinor, count, fee) as? Check.Refused)?.let { return Logged(null, it.reason) }
         // The name is optional: a purchase the player leaves unnamed is still a purchase, and gets the fixed name so its
         // record and its schedule can be found again (MINT.md 5.6A).
-        val label = name.trim().take(MintRules.NAME_MAX).ifBlank { Installments.DEFAULT_PURCHASE_NAME }
+        val label = Names.tidy(name, MintRules.NAME_MAX).ifBlank { Installments.DEFAULT_PURCHASE_NAME }
         val txId = newId()
         val tx = Transaction(txId, TxType.EXPENSE, totalMinor, account.currency, atMillis(day), day, account.id, categoryId = categoryId, payee = label.take(MintRules.NAME_MAX * 2), createdMillis = nowMillis)
         (MintRules.checkTransaction(data, tx) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -822,7 +822,7 @@ class MintStore(
         val account = creditAccount(accountId) ?: return Logged(null, "Choose a credit card or pay later account that is open.")
         if (feeKind == FeeKind.LATE) return Logged(null, "Choose fee or interest.")
         (Installments.checkExisting(account.type, rows) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val label = name.trim().take(MintRules.NAME_MAX).ifBlank { Installments.DEFAULT_SCHEDULE_NAME }
+        val label = Names.tidy(name, MintRules.NAME_MAX).ifBlank { Installments.DEFAULT_SCHEDULE_NAME }
         val total = rows.sumOf { it.principalMinor }
         val opening = if (addToStartingBalance) account.openingMinor + total else account.openingMinor
         if (opening > app.pokeplan.mint.Money.MAX_MINOR) return Logged(null, "That total looks wrong.")
@@ -982,7 +982,7 @@ class MintStore(
 
     fun updatePlanName(planId: String, name: String): Logged<InstallmentPlan> {
         val plan = data.plans.firstOrNull { it.id == planId } ?: return Logged(null, "That plan is gone.")
-        val clean = name.trim().take(MintRules.NAME_MAX)
+        val clean = Names.tidy(name, MintRules.NAME_MAX)
         if (clean.isBlank()) return Logged(null, "Give the purchase or schedule a name.")
         val updated = plan.copy(name = clean)
         update { d ->
@@ -1037,7 +1037,7 @@ class MintStore(
         val old = data.plans.firstOrNull { it.id == planId } ?: return Logged(null, "That plan is gone.")
         if (!canEditPlanTerms(planId)) return Logged(null, "A payment, fee or refund has already changed this plan.")
         val account = creditAccount(old.accountId) ?: return Logged(null, "That account is not open.")
-        val cleanName = name.trim().take(MintRules.NAME_MAX)
+        val cleanName = Names.tidy(name, MintRules.NAME_MAX)
         if (cleanName.isBlank()) return Logged(null, "Give the purchase or schedule a name.")
         if (feeKind == FeeKind.LATE) return Logged(null, "Choose fee or interest.")
         (Installments.checkRequest(account.type, totalMinor, count, fee) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -1159,7 +1159,7 @@ class MintStore(
         val book = MintRules.balance(data, account).postedMinor
         val diff = MintRules.reconcileDifference(statementMinor, book)
         if (diff != 0L && !acceptAdjustment) return Logged(null, "The statement and Mint differ. Accept the difference to record it as an adjustment.")
-        val why = reason.trim().take(MintRules.NOTE_MAX)
+        val why = Names.tidy(reason, MintRules.NOTE_MAX)
         // A manual adjustment must say what it is for, so the audit trail means something later (MINT.md 5.8).
         if (diff != 0L && why.isBlank()) return Logged(null, "Say what the difference is for, in a few words.")
         var adjustmentId: String? = null

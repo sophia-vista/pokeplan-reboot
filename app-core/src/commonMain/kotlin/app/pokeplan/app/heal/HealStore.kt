@@ -1,5 +1,7 @@
 package app.pokeplan.app.heal
 
+import app.pokeplan.kit.Periods
+import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.Reward
@@ -40,7 +42,7 @@ import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 
 data class Logged<T>(val record: T?, val refused: String? = null, val rewards: List<Reward> = emptyList())
 
@@ -63,7 +65,7 @@ class HealStore(
 
     private val nowMillis: Long get() = clock.nowMillis()
     val today: LocalDate get() = nowMillis.toLocalDateTime(zone).date
-    val thisWeek: LocalDate get() = HealRules.weekStartOf(today, weekStart())
+    val thisWeek: LocalDate get() = Periods.weekStartOf(today, weekStart())
 
     fun reload() = document.reload()
 
@@ -85,7 +87,7 @@ class HealStore(
     fun logActivity(type: ActivityType, minutes: Int, endedAtMillis: Long = nowMillis, distanceMeters: Int? = null, note: String = ""): Logged<ActivityRecord> {
         (HealRules.checkActivity(minutes, distanceMeters) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val start = endedAtMillis - minutes * 60_000L
-        val draft = ActivityRecord(newId(), type, start, minutes, dayOf(start), distanceMeters, note.trim().take(HealRules.NOTE_MAX), createdMillis = nowMillis)
+        val draft = ActivityRecord(newId(), type, start, minutes, dayOf(start), distanceMeters, Names.tidy(note, HealRules.NOTE_MAX), createdMillis = nowMillis)
         val rewards = if (HealRules.activityPays(draft, nowMillis, HealRules.activitiesPaidOn(data, draft.day))) pay(HealKind.ACTIVITY, draft.id) else null
         val record = draft.copy(paid = rewards != null)
         update { it.copy(activities = it.activities + record) }
@@ -95,7 +97,7 @@ class HealStore(
     fun updateActivity(a: ActivityRecord): Logged<ActivityRecord> {
         (HealRules.checkActivity(a.minutes, a.distanceMeters) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val old = data.activities.firstOrNull { it.id == a.id } ?: return Logged(null, "That activity is gone.")
-        val next = a.copy(paid = old.paid, source = old.source, provenance = old.provenance, day = dayOf(a.startMillis), note = a.note.trim().take(HealRules.NOTE_MAX))
+        val next = a.copy(paid = old.paid, source = old.source, provenance = old.provenance, day = dayOf(a.startMillis), note = Names.tidy(a.note, HealRules.NOTE_MAX))
         update { d -> d.copy(activities = d.activities.map { if (it.id == a.id) next else it }) }
         return Logged(next)
     }
@@ -104,7 +106,7 @@ class HealStore(
 
     fun logDrink(ml: Int, drink: String = "", atMillis: Long = nowMillis): Logged<HydrationEntry> {
         (HealRules.checkHydration(ml) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val draft = HydrationEntry(newId(), atMillis, dayOf(atMillis), ml, drink.trim().take(60))
+        val draft = HydrationEntry(newId(), atMillis, dayOf(atMillis), ml, Names.tidy(drink, 60))
         val rewards = if (HealRules.participationPays(draft, nowMillis, HealRules.participationPaidOn(data, draft.day))) pay(HealKind.PARTICIPATION, draft.id) else null
         val entry = draft.copy(paid = rewards != null)
         update { it.copy(hydration = it.hydration + entry) }
@@ -114,7 +116,7 @@ class HealStore(
     fun updateDrink(e: HydrationEntry): Logged<HydrationEntry> {
         (HealRules.checkHydration(e.ml) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val old = data.hydration.firstOrNull { it.id == e.id } ?: return Logged(null, "That drink is gone.")
-        val next = e.copy(day = dayOf(e.atMillis), drink = e.drink.trim().take(60), paid = old.paid, source = old.source, provenance = old.provenance)
+        val next = e.copy(day = dayOf(e.atMillis), drink = Names.tidy(e.drink, 60), paid = old.paid, source = old.source, provenance = old.provenance)
         update { d -> d.copy(hydration = d.hydration.map { if (it.id == e.id) next else it }) }
         return Logged(next)
     }
@@ -124,7 +126,7 @@ class HealStore(
     fun logSleep(startMillis: Long, endMillis: Long, note: String = ""): Logged<SleepRecord> {
         (HealRules.checkSleep(startMillis, endMillis) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (endMillis > nowMillis + HealRules.FUTURE_SLACK_MILLIS) return Logged(null, "That night is not over yet.")
-        val record = SleepRecord(newId(), startMillis, endMillis, dayOf(endMillis), note.trim().take(HealRules.NOTE_MAX))
+        val record = SleepRecord(newId(), startMillis, endMillis, dayOf(endMillis), Names.tidy(note, HealRules.NOTE_MAX))
         update { it.copy(sleep = it.sleep + record) }
         return Logged(record)
     }
@@ -133,7 +135,7 @@ class HealStore(
         (HealRules.checkSleep(r.startMillis, r.endMillis) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (r.endMillis > nowMillis + HealRules.FUTURE_SLACK_MILLIS) return Logged(null, "That night is not over yet.")
         val old = data.sleep.firstOrNull { it.id == r.id } ?: return Logged(null, "That night is gone.")
-        val next = r.copy(day = dayOf(r.endMillis), note = r.note.trim().take(HealRules.NOTE_MAX), source = old.source, provenance = old.provenance)
+        val next = r.copy(day = dayOf(r.endMillis), note = Names.tidy(r.note, HealRules.NOTE_MAX), source = old.source, provenance = old.provenance)
         update { d -> d.copy(sleep = d.sleep.map { if (it.id == r.id) next else it }) }
         return Logged(next)
     }
@@ -142,7 +144,7 @@ class HealStore(
 
     fun logMeasurement(type: MeasureType, value: Double, unit: String, label: String = "", atMillis: Long = nowMillis): Logged<Measurement> {
         (HealRules.checkMeasurement(type, value, unit) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val record = Measurement(newId(), type, value, unit, atMillis, dayOf(atMillis), label.trim().take(40))
+        val record = Measurement(newId(), type, value, unit, atMillis, dayOf(atMillis), Names.tidy(label, 40))
         update { it.copy(measurements = it.measurements + record) }
         return Logged(record)
     }
@@ -150,7 +152,7 @@ class HealStore(
     fun updateMeasurement(m: Measurement): Logged<Measurement> {
         (HealRules.checkMeasurement(m.type, m.value, m.unit) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val old = data.measurements.firstOrNull { it.id == m.id } ?: return Logged(null, "That measurement is gone.")
-        val next = m.copy(day = dayOf(m.atMillis), label = m.label.trim().take(40), source = old.source, provenance = old.provenance)
+        val next = m.copy(day = dayOf(m.atMillis), label = Names.tidy(m.label, 40), source = old.source, provenance = old.provenance)
         update { d -> d.copy(measurements = d.measurements.map { if (it.id == m.id) next else it }) }
         return Logged(next)
     }
@@ -196,8 +198,8 @@ class HealStore(
     ): Logged<Medication> {
         if (times.distinct().size > HealRules.MEDICATION_TIMES_MAX) return Logged(null, "A day can have at most ${HealRules.MEDICATION_TIMES_MAX} times.")
         val draft = Medication(
-            newId(), name.trim(), strength.trim().take(HealRules.MEDICATION_STRENGTH_MAX), instructions.trim().take(HealRules.NOTE_MAX),
-            times.distinct().sorted().take(HealRules.MEDICATION_TIMES_MAX), startDay, endDay, MedicationStatus.ACTIVE, note.trim().take(HealRules.NOTE_MAX),
+            newId(), name.trim(), Names.tidy(strength, HealRules.MEDICATION_STRENGTH_MAX), Names.tidy(instructions, HealRules.NOTE_MAX),
+            times.distinct().sorted().take(HealRules.MEDICATION_TIMES_MAX), startDay, endDay, MedicationStatus.ACTIVE, Names.tidy(note, HealRules.NOTE_MAX),
             remind = remind && times.isNotEmpty(), supplyLeft = supplyLeft, refillAt = refillAt, createdMillis = nowMillis,
         )
         (HealRules.checkMedication(draft) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -209,8 +211,8 @@ class HealStore(
         val old = data.medications.firstOrNull { it.id == m.id } ?: return Logged(null, "That medication is gone.")
         if (m.times.distinct().size > HealRules.MEDICATION_TIMES_MAX) return Logged(null, "A day can have at most ${HealRules.MEDICATION_TIMES_MAX} times.")
         val next = m.copy(
-            name = m.name.trim(), strength = m.strength.trim().take(HealRules.MEDICATION_STRENGTH_MAX),
-            instructions = m.instructions.trim().take(HealRules.NOTE_MAX), note = m.note.trim().take(HealRules.NOTE_MAX),
+            name = m.name.trim(), strength = Names.tidy(m.strength, HealRules.MEDICATION_STRENGTH_MAX),
+            instructions = Names.tidy(m.instructions, HealRules.NOTE_MAX), note = Names.tidy(m.note, HealRules.NOTE_MAX),
             times = m.times.distinct().sorted().take(HealRules.MEDICATION_TIMES_MAX), remind = m.remind && m.times.isNotEmpty(),
             createdMillis = old.createdMillis,
         )

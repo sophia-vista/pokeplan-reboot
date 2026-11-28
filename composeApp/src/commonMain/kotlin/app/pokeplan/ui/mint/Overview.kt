@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.LabelValueRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,7 +43,7 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
     @Composable
     fun lines(rows: List<BreakdownLine>) = rows.forEach { l ->
         val label = listOf(l.name, l.group.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · ") + if (l.counted) "" else " · not in total"
-        MintValueRow(label, mint.show(l.balanceMinor, cur), soft = !l.counted)
+        LabelValueRow(label, mint.show(l.balanceMinor, cur), soft = !l.counted)
     }
     TextBox {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -52,20 +53,20 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
             if (b.assets.isNotEmpty()) { Text("Assets", style = MaterialTheme.typography.titleSmall); lines(b.assets) }
             if (b.liabilities.isNotEmpty()) { Text("Liabilities", style = MaterialTheme.typography.titleSmall); lines(b.liabilities) }
             HorizontalDivider(color = Pixel.Border)
-            MintValueRow("Net position", mint.show(b.netMinor, cur))
+            LabelValueRow("Net position", mint.show(b.netMinor, cur))
             SectionLabel("Available money")
-            MintValueRow("Liquid accounts", mint.show(b.liquidMinor, cur))
-            MintValueRow("Bills due (${b.billsCount})", "−" + mint.show(b.billsMinor, cur), soft = true)
-            MintValueRow("Credit bills due (${b.installmentsCount})", "−" + mint.show(b.installmentsMinor, cur), soft = true)
+            LabelValueRow("Liquid accounts", mint.show(b.liquidMinor, cur))
+            LabelValueRow("Bills due (${b.billsCount})", "−" + mint.show(b.billsMinor, cur), soft = true)
+            LabelValueRow("Credit bills due (${b.installmentsCount})", "−" + mint.show(b.installmentsMinor, cur), soft = true)
             HorizontalDivider(color = Pixel.Border)
-            MintValueRow("Available", mint.show(b.availableMinor, cur))
+            LabelValueRow("Available", mint.show(b.availableMinor, cur))
             if (b.creditLines.isNotEmpty()) {
                 SectionLabel("Credit lines")
                 b.creditLines.forEach { c ->
                     Text(c.name, style = MaterialTheme.typography.titleSmall)
-                    MintValueRow("Limit", mint.show(c.limitMinor, cur), soft = true)
-                    MintValueRow("Owed", mint.show(c.owedMinor, cur), soft = true)
-                    MintValueRow("Left", mint.show(c.leftMinor, cur), soft = true)
+                    LabelValueRow("Limit", mint.show(c.limitMinor, cur), soft = true)
+                    LabelValueRow("Owed", mint.show(c.owedMinor, cur), soft = true)
+                    LabelValueRow("Left", mint.show(c.leftMinor, cur), soft = true)
                 }
             }
             PixelButton("Close", onClose, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)

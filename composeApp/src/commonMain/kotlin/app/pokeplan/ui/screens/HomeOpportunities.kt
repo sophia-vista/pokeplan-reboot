@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.kit.plural
+
 /** What a live line's key opens, and which module's Home card carries it; the screen owns the routing, the selection stays pure. */
 enum class HomeLiveAction(val module: Module) {
     WORLD_REPORT(Module.WORLD), WORLD_BOARD(Module.WORLD), WORLD_FINDS(Module.WORLD),
@@ -37,19 +39,19 @@ data class HomeLive(
 object HomeOpportunities {
     fun select(live: HomeLive): List<HomeLiveLine> {
         val lines = buildList {
-            if (live.reportFloors > 0) add(HomeLiveLine("world-report", "Expedition report: ${count(live.reportFloors, "floor", "floors")} climbed", "Open", 5, HomeLiveAction.WORLD_REPORT))
-            if (live.jobsReady > 0) add(HomeLiveLine("world-jobs", "${count(live.jobsReady, "job", "jobs")} ready to report", "Report", 5, HomeLiveAction.WORLD_BOARD))
-            if (live.outbreaks > 0) add(HomeLiveLine("mint-outbreak", if (live.outbreaks == 1) "An outbreak is ready to claim" else "${count(live.outbreaks, "outbreak", "outbreaks")} ready to claim", "Claim", 4, HomeLiveAction.MINT_OUTBREAK))
+            if (live.reportFloors > 0) add(HomeLiveLine("world-report", "Expedition report: ${plural(live.reportFloors, "floor", "floors")} climbed", "Open", 5, HomeLiveAction.WORLD_REPORT))
+            if (live.jobsReady > 0) add(HomeLiveLine("world-jobs", "${plural(live.jobsReady, "job", "jobs")} ready to report", "Report", 5, HomeLiveAction.WORLD_BOARD))
+            if (live.outbreaks > 0) add(HomeLiveLine("mint-outbreak", if (live.outbreaks == 1) "An outbreak is ready to claim" else "${plural(live.outbreaks, "outbreak", "outbreaks")} ready to claim", "Claim", 4, HomeLiveAction.MINT_OUTBREAK))
             if (live.floorDue) {
                 val where = live.floorDueWhere.takeIf { it.isNotBlank() }?.let { " in $it" } ?: ""
                 add(HomeLiveLine("world-floor", "A new floor is waiting$where", "Open", 3, HomeLiveAction.WORLD_REPORT))
             }
-            if (live.finds > 0) add(HomeLiveLine("world-finds", "${count(live.finds, "Pokémon is", "Pokémon are")} waiting in Finds", "Meet", 3, HomeLiveAction.WORLD_FINDS))
-            if (live.dreamers > 0) add(HomeLiveLine("care-dream", "${count(live.dreamers, "dreamer is", "dreamers are")} waiting to visit", "Visit", 2, HomeLiveAction.CARE_DREAM))
-            if (live.safariVisits > 0) add(HomeLiveLine("link-safari", "${count(live.safariVisits, "Safari visit is", "Safari visits are")} open", "Visit", 2, HomeLiveAction.LINK_SAFARI))
+            if (live.finds > 0) add(HomeLiveLine("world-finds", "${plural(live.finds, "Pokémon is", "Pokémon are")} waiting in Finds", "Meet", 3, HomeLiveAction.WORLD_FINDS))
+            if (live.dreamers > 0) add(HomeLiveLine("care-dream", "${plural(live.dreamers, "dreamer is", "dreamers are")} waiting to visit", "Visit", 2, HomeLiveAction.CARE_DREAM))
+            if (live.safariVisits > 0) add(HomeLiveLine("link-safari", "${plural(live.safariVisits, "Safari visit is", "Safari visits are")} open", "Visit", 2, HomeLiveAction.LINK_SAFARI))
             if (live.companionCandies > 0) {
                 val who = live.companionTitle.takeIf { it.isNotBlank() }?.let { "$it: " } ?: ""
-                add(HomeLiveLine("plan-candies", "${who}${count(live.companionCandies, "candy", "candies")} waiting", "Open", 1, HomeLiveAction.PLAN_CALENDAR))
+                add(HomeLiveLine("plan-candies", "${who}${plural(live.companionCandies, "candy", "candies")} waiting", "Open", 1, HomeLiveAction.PLAN_CALENDAR))
             }
         }
         return lines.sortedByDescending { it.urgency }
@@ -65,5 +67,4 @@ object HomeOpportunities {
         else -> 1
     }
 
-    private fun count(n: Int, one: String, many: String): String = if (n == 1) "1 $one" else "$n $many"
 }
