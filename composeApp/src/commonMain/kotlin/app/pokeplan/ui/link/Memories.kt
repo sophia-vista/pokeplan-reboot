@@ -427,7 +427,6 @@ internal fun MemoriesScreen(model: AppModel) {
             }
         }
     }
-    }
 }
 
 /** The typed parts of a partial date, so a form can edit one without inventing what the player left blank. */
