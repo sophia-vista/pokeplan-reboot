@@ -55,3 +55,9 @@ object AppFormats {
     /** True when a typed `11/07/2026` means 7 November. */
     val monthFirst: Boolean get() = DatePattern.monthFirst(datePattern)
 }
+
+/** "FRIDAY" or "friday" as "Friday": the one title-casing every screen uses for an enum name or a word. */
+fun String.titleCase(): String = lowercase().replaceFirstChar { it.uppercase() }
+
+/** An enum's name as a word: `DayOfWeek.FRIDAY` is "Friday". */
+val Enum<*>.titleCased: String get() = name.titleCase()

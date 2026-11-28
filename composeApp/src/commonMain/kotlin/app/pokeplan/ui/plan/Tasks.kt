@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column

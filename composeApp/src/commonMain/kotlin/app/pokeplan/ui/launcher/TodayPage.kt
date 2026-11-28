@@ -28,6 +28,3 @@ internal fun TodayPage(env: WidgetEnv) {
 
 internal fun two(n: Int) = n.toString().padStart(2, '0')
 
-internal fun dayName(d: DayOfWeek) = d.name.lowercase().replaceFirstChar { it.uppercase() }
-
-internal fun monthName(m: Month) = m.name.lowercase().replaceFirstChar { it.uppercase() }

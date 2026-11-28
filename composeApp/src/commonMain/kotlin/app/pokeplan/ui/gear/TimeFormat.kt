@@ -1,12 +1,15 @@
 package app.pokeplan.ui.gear
 
-fun formatTimer(ms: Long): String {
-    val total = ((ms.coerceAtLeast(0) + 999) / 1000)
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
+/** `h:mm:ss`, or `m:ss` under an hour, for [totalSeconds]. */
+internal fun formatHms(totalSeconds: Long): String {
+    val h = totalSeconds / 3600
+    val m = totalSeconds % 3600 / 60
+    val s = totalSeconds % 60
     return if (h > 0) "$h:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}" else "$m:${s.toString().padStart(2, '0')}"
 }
+
+/** A countdown's reading: whole seconds rounded up, so it never shows 0:00 while time is left. */
+fun formatTimer(ms: Long): String = formatHms((ms.coerceAtLeast(0) + 999) / 1000)
 
 fun formatStopwatch(ms: Long): String {
     val t = ms.coerceAtLeast(0)

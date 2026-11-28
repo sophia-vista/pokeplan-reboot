@@ -1,5 +1,7 @@
 package app.pokeplan.base
 
+import app.pokeplan.kit.Calendars
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -15,28 +17,18 @@ sealed interface Check {
 object Schedules {
     private const val MAX_WEEK_SCAN = 7 * 100 + 7
 
-    private fun monthIndex(d: LocalDate): Int = app.pokeplan.kit.Calendars.monthIndex(d)
-
-    private fun daysInMonth(year: Int, month: Int): Int = app.pokeplan.kit.Calendars.daysInMonth(year, month)
-
-    private fun inMonth(index: Int, anchor: LocalDate): LocalDate {
-        val year = index.floorDiv(12)
-        val month = index - year * 12 + 1
-        return LocalDate(year, month, minOf(anchor.dayOfMonth, daysInMonth(year, month)))
-    }
+    private fun inMonth(index: Int, anchor: LocalDate): LocalDate = Calendars.inMonthIndex(index, anchor.dayOfMonth)
 
     private fun monthStep(r: Recurrence): Int = maxOf(1, r.every) * if (r.kind == RepeatKind.YEARLY) 12 else 1
 
     private fun weekdays(r: Recurrence, anchor: LocalDate): Set<Int> = r.weekdays.filter { it in 1..7 }.toSet().ifEmpty { setOf(anchor.dayOfWeek.isoDayNumber) }
 
-    private fun mondayOf(d: LocalDate): LocalDate = d.minus(d.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
-
     fun occursOn(r: Recurrence, anchor: LocalDate, day: LocalDate): Boolean = when (r.kind) {
         RepeatKind.ONCE -> day == anchor
         RepeatKind.DAILY -> day >= anchor && anchor.daysUntil(day) % maxOf(1, r.every) == 0
         RepeatKind.WEEKLY -> day >= anchor && day.dayOfWeek.isoDayNumber in weekdays(r, anchor) &&
-            (mondayOf(anchor).daysUntil(mondayOf(day)) / 7) % maxOf(1, r.every) == 0
-        RepeatKind.MONTHLY, RepeatKind.YEARLY -> day >= anchor && (monthIndex(day) - monthIndex(anchor)) % monthStep(r) == 0 && day == inMonth(monthIndex(day), anchor)
+            (Periods.weekStartOf(anchor).daysUntil(Periods.weekStartOf(day)) / 7) % maxOf(1, r.every) == 0
+        RepeatKind.MONTHLY, RepeatKind.YEARLY -> day >= anchor && (Calendars.monthIndex(day) - Calendars.monthIndex(anchor)) % monthStep(r) == 0 && day == inMonth(Calendars.monthIndex(day), anchor)
     }
 
     fun lastOnOrBefore(r: Recurrence, anchor: LocalDate, day: LocalDate): LocalDate? {
@@ -47,9 +39,9 @@ object Schedules {
             RepeatKind.WEEKLY -> generateSequence(day) { it.minus(1, DateTimeUnit.DAY) }.take(MAX_WEEK_SCAN).takeWhile { it >= anchor }.firstOrNull { occursOn(r, anchor, it) }
             RepeatKind.MONTHLY, RepeatKind.YEARLY -> {
                 val step = monthStep(r)
-                var k = (monthIndex(day) - monthIndex(anchor)).floorDiv(step)
-                var c = inMonth(monthIndex(anchor) + k * step, anchor)
-                if (c > day) { k -= 1; c = inMonth(monthIndex(anchor) + k * step, anchor) }
+                var k = (Calendars.monthIndex(day) - Calendars.monthIndex(anchor)).floorDiv(step)
+                var c = inMonth(Calendars.monthIndex(anchor) + k * step, anchor)
+                if (c > day) { k -= 1; c = inMonth(Calendars.monthIndex(anchor) + k * step, anchor) }
                 if (k < 0) null else c
             }
         }
@@ -66,9 +58,9 @@ object Schedules {
             RepeatKind.WEEKLY -> generateSequence(maxOf(day, anchor)) { it.plus(1, DateTimeUnit.DAY) }.take(MAX_WEEK_SCAN).firstOrNull { occursOn(r, anchor, it) }
             RepeatKind.MONTHLY, RepeatKind.YEARLY -> {
                 val step = monthStep(r)
-                var k = -(-(monthIndex(day) - monthIndex(anchor))).floorDiv(step)
-                var c = inMonth(monthIndex(anchor) + k * step, anchor)
-                if (c < day) { k += 1; c = inMonth(monthIndex(anchor) + k * step, anchor) }
+                var k = -(-(Calendars.monthIndex(day) - Calendars.monthIndex(anchor))).floorDiv(step)
+                var c = inMonth(Calendars.monthIndex(anchor) + k * step, anchor)
+                if (c < day) { k += 1; c = inMonth(Calendars.monthIndex(anchor) + k * step, anchor) }
                 c
             }
         }

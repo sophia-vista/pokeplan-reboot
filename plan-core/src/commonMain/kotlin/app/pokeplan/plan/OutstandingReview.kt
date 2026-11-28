@@ -1,5 +1,6 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -26,8 +27,7 @@ object OutstandingReview {
 
     /** The first day of next week: the first day of the player's week that is after today. */
     fun nextWeek(today: LocalDate, weekStart: DayOfWeek): LocalDate {
-        val sinceStart = (today.dayOfWeek.ordinal - weekStart.ordinal + 7) % 7
-        return today.plus(DatePeriod(days = 7 - sinceStart))
+        return Periods.weekRange(today, weekStart).second
     }
 
     fun dayOf(choice: Choice, today: LocalDate, weekStart: DayOfWeek): LocalDate? = when (choice) {

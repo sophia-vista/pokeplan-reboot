@@ -29,7 +29,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.ModuleAccent
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormGroup

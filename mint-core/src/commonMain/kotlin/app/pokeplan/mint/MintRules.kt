@@ -1,5 +1,7 @@
 package app.pokeplan.mint
 
+import app.pokeplan.kit.Calendars
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -281,7 +283,7 @@ object MintRules {
         }
         val periods = mutableListOf<InterestPeriod>()
         while (periods.size < MAX_ACCRUAL_PERIODS) {
-            val monthEnd = monthStart(next).plus(1, DateTimeUnit.MONTH).minus(DatePeriod(days = 1))
+            val monthEnd = Periods.monthStart(next).plus(1, DateTimeUnit.MONTH).minus(DatePeriod(days = 1))
             if (monthEnd > yesterday) break
             periods += InterestPeriod(next, monthEnd)
             next = monthEnd.plus(DatePeriod(days = 1))
@@ -342,14 +344,9 @@ object MintRules {
             }
         return totals.filterValues { it != 0L }.toList().sortedByDescending { it.second }
     }
-
-    fun monthStart(day: LocalDate): LocalDate = app.pokeplan.kit.Periods.monthStart(day)
-
-    fun weekStartOf(day: LocalDate, first: DayOfWeek = DayOfWeek.MONDAY): LocalDate = app.pokeplan.kit.Periods.weekStartOf(day, first)
-
     fun periodOf(period: BudgetPeriod, day: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Pair<LocalDate, LocalDate> = when (period) {
-        BudgetPeriod.MONTHLY -> app.pokeplan.kit.Periods.monthRange(day)
-        BudgetPeriod.WEEKLY -> app.pokeplan.kit.Periods.weekRange(day, weekStart)
+        BudgetPeriod.MONTHLY -> Periods.monthRange(day)
+        BudgetPeriod.WEEKLY -> Periods.weekRange(day, weekStart)
     }
 
     fun progress(data: MintData, budget: Budget, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): BudgetProgress {
@@ -409,37 +406,17 @@ object MintRules {
         return SavingsProgress(target, saved, (target.targetMinor - saved).coerceAtLeast(0), (saved * 100 / target.targetMinor).coerceAtMost(9_999).toInt())
     }
 
-    private fun daysInMonth(year: Int, month: Int): Int = app.pokeplan.kit.Calendars.daysInMonth(year, month)
-
     fun dueDay(bill: Bill, index: Int): LocalDate {
         val first = bill.firstDue
         return when (bill.frequency) {
             Frequency.ONCE -> first
             Frequency.WEEKLY -> first.plus(7 * index, DateTimeUnit.DAY)
-            Frequency.MONTHLY -> {
-                val total = first.year * 12 + (first.monthNumber - 1) + index
-                val year = total.floorDiv(12)
-                val month = total.mod(12) + 1
-                LocalDate(year, month, minOf(first.dayOfMonth, daysInMonth(year, month)))
-            }
-            Frequency.SEMI_ANNUAL -> {
-                val total = first.year * 12 + (first.monthNumber - 1) + 6 * index
-                val year = total.floorDiv(12)
-                val month = total.mod(12) + 1
-                LocalDate(year, month, minOf(first.dayOfMonth, daysInMonth(year, month)))
-            }
-            Frequency.YEARLY -> {
-                val year = first.year + index
-                LocalDate(year, first.monthNumber, minOf(first.dayOfMonth, daysInMonth(year, first.monthNumber)))
-            }
+            Frequency.MONTHLY -> Calendars.addMonths(first, index)
+            Frequency.SEMI_ANNUAL -> Calendars.addMonths(first, 6 * index)
+            Frequency.YEARLY -> Calendars.addMonths(first, 12 * index)
             Frequency.SEMI_MONTHLY -> {
                 val days = semiDays(bill)
-                fun at(k: Int): LocalDate {
-                    val total = first.year * 12 + (first.monthNumber - 1) + k / days.size
-                    val year = total.floorDiv(12)
-                    val month = total.mod(12) + 1
-                    return LocalDate(year, month, minOf(days[k % days.size], daysInMonth(year, month)))
-                }
+                fun at(k: Int): LocalDate = Calendars.addMonths(first, k / days.size, days[k % days.size])
                 val skip = (0 until days.size).count { at(it) < first }
                 at(index + skip)
             }
@@ -532,8 +509,8 @@ object MintRules {
 
     fun reviewPays(data: MintData, day: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Boolean {
         if (!data.settings.progression || !hasSubstance(data)) return false
-        val start = weekStartOf(day, weekStart)
-        return data.reviews.count { it.paid && weekStartOf(it.day, weekStart) == start } < REVIEWS_PAID_PER_WEEK
+        val start = Periods.weekStartOf(day, weekStart)
+        return data.reviews.count { it.paid && Periods.weekStartOf(it.day, weekStart) == start } < REVIEWS_PAID_PER_WEEK
     }
 
     fun search(

@@ -1,5 +1,8 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.titleCased
+import app.pokeplan.ui.screens.EmptyState
+import app.pokeplan.kit.Names
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
 
@@ -301,26 +304,6 @@ internal fun TaskGroup(
     }
 }
 
-@Composable
-fun EmptyState(
-    title: String, icon: String? = null, action: Pair<String, () -> Unit>? = null, sleeper: Boolean = false,
-    addAbove: String? = null,
-) {
-    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    val action = action ?: addAbove?.let { it to { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up); Unit } }
-    val buddy = if (sleeper) LocalBuddy.current else null
-    TextBox {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (buddy != null) AnimatedSprite(buddy.form.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1)
-            else if (icon != null) ItemIcon(icon, size = Sizes.IconL, description = null)
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                if (action != null) PixelButton(action.first, action.second, Modifier.padding(top = Spacing.XS), Pixel.Tone, compact = true)
-            }
-        }
-    }
-}
-
 
 
 @Composable
@@ -395,7 +378,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
     }
     LaunchedEffect(model.sharedText) {
         model.sharedText?.let { shared ->
-            text = shared.trim().take(QUICK_ADD_SHARED_MAX)
+            text = Names.tidy(shared, QUICK_ADD_SHARED_MAX)
             focus.requestFocus()
             model.sharedText = null
         }
@@ -828,7 +811,7 @@ private fun WeekdayKeys(weekly: Repeat.Weekly, start: LocalDate, weekStart: DayO
             TabButton(dayNames[d.ordinal].take(2), d in on, {
                 val next = if (d in on) on - d else on + d
                 if (next.isNotEmpty()) onChange(weekly.copy(days = next))
-            }, Modifier.semantics { contentDescription = fullDayName(d) })
+            }, Modifier.semantics { contentDescription = d.titleCased })
         }
     }
 }
@@ -841,8 +824,6 @@ internal fun RepeatRow(model: AppModel, task: Task) {
         if (r == null) store.stopRepeating(task.id) else store.makeRepeating(task.id, r)
     }
 }
-
-private fun fullDayName(d: DayOfWeek) = d.name.lowercase().replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun PlannedTime(model: AppModel, task: Task) {

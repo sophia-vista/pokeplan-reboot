@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +42,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.TextBox
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.label
 
 @Composable
@@ -105,7 +106,7 @@ private fun UseItemBox(model: AppModel, id: String, holdable: Boolean, close: ()
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Nature.entries.filter { it != who.nature }.forEach { n ->
                         val detail = if (n.raised == null) "" else " (+${n.raised!!.label} -${n.lowered!!.label})"
-                        PixelButton(n.name.lowercase().replaceFirstChar { it.uppercase() } + detail, { done(store.useItem(ItemUse.NatureMint(n), who.id)) }, color = Pixel.Tone, compact = true)
+                        PixelButton(n.titleCased + detail, { done(store.useItem(ItemUse.NatureMint(n), who.id)) }, color = Pixel.Tone, compact = true)
                     }
                 }
             }

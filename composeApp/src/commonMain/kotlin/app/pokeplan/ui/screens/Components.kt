@@ -1,5 +1,8 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
+import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.foundation.layout.Arrangement
@@ -159,4 +162,24 @@ fun Reward.iconItem(): String? = when (this) {
     is Reward.Hatched -> null
     is Reward.Exp -> "rare-candy"
     is Reward.Decoration -> null
+}
+
+@Composable
+fun EmptyState(
+    title: String, icon: String? = null, action: Pair<String, () -> Unit>? = null, sleeper: Boolean = false,
+    addAbove: String? = null,
+) {
+    val focusManager = LocalFocusManager.current
+    val action = action ?: addAbove?.let { it to { focusManager.moveFocus(FocusDirection.Up); Unit } }
+    val buddy = if (sleeper) LocalBuddy.current else null
+    TextBox {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            if (buddy != null) AnimatedSprite(buddy.form.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1)
+            else if (icon != null) ItemIcon(icon, size = Sizes.IconL, description = null)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                if (action != null) PixelButton(action.first, action.second, Modifier.padding(top = Spacing.XS), Pixel.Tone, compact = true)
+            }
+        }
+    }
 }

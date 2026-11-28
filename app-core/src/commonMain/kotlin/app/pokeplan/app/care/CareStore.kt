@@ -1,5 +1,6 @@
 package app.pokeplan.app.care
 
+import app.pokeplan.kit.Periods
 import app.pokeplan.care.BefriendResult
 import app.pokeplan.care.CalmBreak
 import app.pokeplan.care.CareAction
@@ -46,7 +47,7 @@ import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 
 class CareStore(
     storage: Storage,
@@ -64,7 +65,7 @@ class CareStore(
 
     private val nowMillis: Long get() = clock.nowMillis()
     val today: LocalDate get() = nowMillis.toLocalDateTime(zone).date
-    private val thisWeek: LocalDate get() = CareRules.weekStartOf(today, weekStart())
+    private val thisWeek: LocalDate get() = Periods.weekStartOf(today, weekStart())
 
     fun reload() = document.reload()
 

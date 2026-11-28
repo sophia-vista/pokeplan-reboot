@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.kit.plural
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.FormSave
@@ -68,7 +69,6 @@ import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.TaskTitleLine
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.label
-import app.pokeplan.ui.screens.plural
 import app.pokeplan.ui.screens.short
 
 private val growthRanges = listOf(7, 30, 90)

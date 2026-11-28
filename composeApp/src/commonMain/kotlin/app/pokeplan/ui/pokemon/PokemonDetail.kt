@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
@@ -75,13 +76,11 @@ private fun judge(total: Int) = when {
     else -> "Not great, but loved all the same"
 }
 
-private fun String.titleCase() = lowercase().replaceFirstChar { it.uppercase() }
-
 private fun natureText(p: OwnedPokemon): String {
     val up = p.nature.raised
     val down = p.nature.lowered
     val effect = if (up == null || down == null) "no stat changes" else "+${up.label}, −${down.label}"
-    return "${p.nature.name.titleCase()} ($effect)"
+    return "${p.nature.titleCased} ($effect)"
 }
 
 private fun bestStats(p: OwnedPokemon): String {
@@ -198,7 +197,7 @@ private fun MoreBox(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
 }
 
 private fun moveText(m: app.pokeplan.core.dex.MoveInfo): String =
-    m.name + " · " + m.category.name.lowercase().replaceFirstChar { it.uppercase() } + (m.power?.let { " · power $it" } ?: "")
+    m.name + " · " + m.category.titleCased + (m.power?.let { " · power $it" } ?: "")
 
 @Composable
 private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
@@ -238,7 +237,7 @@ private fun TraitsBox(p: OwnedPokemon, stats: Boolean) = DetailBox("Traits") {
     val body = MaterialTheme.typography.bodyLarge
     Text("Nature: ${natureText(p)}", style = body)
     Text("Ability: ${p.ability}", style = body)
-    p.gender?.let { Text("Gender: ${it.name.titleCase()}", style = body) }
+    p.gender?.let { Text("Gender: ${it.titleCased}", style = body) }
     if (p.isShiny) Text("Shiny", style = body, color = Pixel.Warning)
     if (stats) {
         Text("Judge: ${judge(p.ivs.values.sum())}", style = body)

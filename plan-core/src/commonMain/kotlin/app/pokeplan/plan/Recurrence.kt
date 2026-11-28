@@ -1,5 +1,7 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Calendars
+import app.pokeplan.kit.Periods
 import kotlinx.serialization.Serializable
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -11,8 +13,6 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 
 internal fun LocalDate.plusDays(n: Int): LocalDate = app.pokeplan.kit.Calendars.plusDays(this, n)
-
-internal fun daysInMonth(year: Int, month: Int): Int = app.pokeplan.kit.Calendars.daysInMonth(year, month)
 
 @Serializable
 sealed interface Repeat {
@@ -77,7 +77,7 @@ data class Recurrence(
     private fun monthsBetween(a: LocalDate, b: LocalDate) = app.pokeplan.kit.Calendars.monthsBetween(a, b)
 
     private fun monthlyDate(rule: MonthlyRule, year: Int, month: Int): LocalDate {
-        val length = daysInMonth(year, month)
+        val length = Calendars.daysInMonth(year, month)
         return when (rule) {
             is MonthlyRule.DayOfMonth -> LocalDate(year, month, minOf(rule.day, length))
             MonthlyRule.LastDay -> LocalDate(year, month, length)
@@ -99,11 +99,11 @@ data class Recurrence(
             is Repeat.Daily -> start.daysUntil(d) % r.every == 0
             is Repeat.Weekly -> {
                 val days = r.days.ifEmpty { setOf(start.dayOfWeek) }
-                Streaks.weekStartOf(start, DayOfWeek.MONDAY).daysUntil(Streaks.weekStartOf(d, DayOfWeek.MONDAY)) / 7 % r.every == 0 && d.dayOfWeek in days
+                Periods.weekStartOf(start, DayOfWeek.MONDAY).daysUntil(Periods.weekStartOf(d, DayOfWeek.MONDAY)) / 7 % r.every == 0 && d.dayOfWeek in days
             }
             is Repeat.Monthly -> monthsBetween(start, d) % r.every == 0 && d == monthlyDate(r.rule, d.year, d.monthNumber)
             is Repeat.Yearly -> {
-                val sameDay = minOf(start.day, daysInMonth(d.year, start.monthNumber))
+                val sameDay = minOf(start.day, Calendars.daysInMonth(d.year, start.monthNumber))
                 (d.year - start.year) % r.every == 0 && d.monthNumber == start.monthNumber && d.day == sameDay
             }
         }
@@ -141,12 +141,10 @@ data class Recurrence(
             is Repeat.Daily -> completedOn.plusDays(r.every)
             is Repeat.Weekly -> completedOn.plusDays(7 * r.every)
             is Repeat.Monthly -> {
-                val m = completedOn.plus(DatePeriod(months = r.every))
-                LocalDate(m.year, m.monthNumber, minOf(completedOn.day, daysInMonth(m.year, m.monthNumber)))
+                Calendars.addMonths(completedOn, r.every)
             }
             is Repeat.Yearly -> {
-                val y = completedOn.year + r.every
-                LocalDate(y, completedOn.monthNumber, minOf(completedOn.day, daysInMonth(y, completedOn.monthNumber)))
+                Calendars.addMonths(completedOn, 12 * r.every)
             }
         }
         val e = end

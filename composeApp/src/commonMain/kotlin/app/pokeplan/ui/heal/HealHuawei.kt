@@ -1,5 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.StatRow
+import app.pokeplan.kit.plural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,25 +65,25 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
             PixelTitle("Huawei Health")
             if (!state.installed) Text("Huawei Health is not installed", style = MaterialTheme.typography.bodyLarge)
             else {
-                StatusLine("Screen reading", if (state.screenReading) "On" else "Off")
-                StatusLine("Notification reading", if (state.notificationReading) "On" else "Off")
+                StatRow("Screen reading", if (state.screenReading) "On" else "Off")
+                StatRow("Notification reading", if (state.notificationReading) "On" else "Off")
                 val home = remember(seen) { seen.home }
                 val steps = seen.latestSteps ?: home.steps
                 if (steps != null || home.sleepMinutes != null || home.getUpMinute != null || home.weight != null || home.heartRate != null || home.exerciseKm != null ||
                     home.restingHeartRate != null || home.spo2 != null || home.skinTemperature != null || home.stress != null || home.sleepScore != null) {
                     Accordion("Latest readings", summary = steps?.let { "$it steps" }) {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            steps?.let { StatusLine("Steps", it.toString()) }
-                            home.sleepMinutes?.let { StatusLine("Sleep", "${it / 60} h ${it % 60} min") }
-                            home.getUpMinute?.let { StatusLine("Got up", "${it / 60}:${(it % 60).toString().padStart(2, '0')}") }
-                            home.weight?.let { StatusLine("Weight", "${app.pokeplan.heal.HealRules.format(it)} ${home.weightUnit}") }
-                            home.heartRate?.let { StatusLine("Heart rate", "$it bpm") }
-                            home.exerciseKm?.let { StatusLine("Exercise", "${app.pokeplan.heal.HealRules.format(it)} km") }
-                            home.restingHeartRate?.let { StatusLine("Resting heart rate", "$it bpm") }
-                            home.spo2?.let { StatusLine("SpO2", "$it%") }
-                            home.skinTemperature?.let { StatusLine("Skin temperature", "${app.pokeplan.heal.HealRules.format(it)} °C") }
-                            home.stress?.let { StatusLine("Stress", it.toString()) }
-                            home.sleepScore?.let { StatusLine("Sleep score", it.toString()) }
+                            steps?.let { StatRow("Steps", it.toString()) }
+                            home.sleepMinutes?.let { StatRow("Sleep", "${it / 60} h ${it % 60} min") }
+                            home.getUpMinute?.let { StatRow("Got up", "${it / 60}:${(it % 60).toString().padStart(2, '0')}") }
+                            home.weight?.let { StatRow("Weight", "${app.pokeplan.heal.HealRules.format(it)} ${home.weightUnit}") }
+                            home.heartRate?.let { StatRow("Heart rate", "$it bpm") }
+                            home.exerciseKm?.let { StatRow("Exercise", "${app.pokeplan.heal.HealRules.format(it)} km") }
+                            home.restingHeartRate?.let { StatRow("Resting heart rate", "$it bpm") }
+                            home.spo2?.let { StatRow("SpO2", "$it%") }
+                            home.skinTemperature?.let { StatRow("Skin temperature", "${app.pokeplan.heal.HealRules.format(it)} °C") }
+                            home.stress?.let { StatRow("Stress", it.toString()) }
+                            home.sleepScore?.let { StatRow("Sleep score", it.toString()) }
                         }
                     }
                 }
@@ -126,7 +128,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
             // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
             preview?.let { WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty()) }
             if (!plan.isEmpty && dismissed != seen.screens.size) ImportPreview(plan,
-                onAdd = { val p = heal.importFromProvider(read); note = "Added ${count(p.candidates.size, "record")}" }, // copy-ok: result
+                onAdd = { val p = heal.importFromProvider(read); note = "Added ${plural(p.candidates.size, "record")}" }, // copy-ok: result
                 onCancel = { dismissed = seen.screens.size })
             if (state.installed) {
                 PixelTitle("Remind me to read")
@@ -138,7 +140,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 }
                 if (every != null) PixelTimeField(settings.huaweiRemindAt, { t -> t?.let { heal.setHuaweiReminder(every, it) } }, ModuleAccent.HEAL.accent, label = "At")
             }
-            if (!seen.isEmpty) Accordion("Seen", summary = "${count(seen.screens.size, "page")}, ${count(seen.notifications.size, "notification")}") {
+            if (!seen.isEmpty) Accordion("Seen", summary = "${plural(seen.screens.size, "page")}, ${plural(seen.notifications.size, "notification")}") {
               Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 if (showing) {
                     ListRow {
@@ -186,7 +188,7 @@ private fun WhatWasRead(report: List<HuaweiSourceReport>, walked: Boolean) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             report.forEach { row ->
                 ListRow {
-                    StatusLine(row.name, when {
+                    StatRow(row.name, when {
                         row.outcome != HuaweiOutcome.READ -> row.outcome.label
                         walked && row.newRecords > 0 -> "${row.outcome.label} (${row.newRecords} new)"
                         else -> row.outcome.label
@@ -202,12 +204,3 @@ private fun WhatWasRead(report: List<HuaweiSourceReport>, walked: Boolean) {
 
 private const val SHOWN_PAGES = 6
 
-private fun count(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
-
-@Composable
-private fun StatusLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
-}

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -43,13 +44,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val IMPORT_PAGE = 40
-private val monthNames = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 private enum class Stage { ASK, DENIED, PICK, DONE }
 
 private fun ImportRow.key() = card.sourceId.ifBlank { card.name }
 
-private fun birthdayText(b: ContactBirthday) = "${b.day} ${monthNames[b.month - 1]}"
+private fun birthdayText(b: ContactBirthday) = "${b.day} ${Calendars.monthName(b.month, short = true)}"
 
 private fun ImportRow.detail(): String = listOfNotNull(
     when (kind) {

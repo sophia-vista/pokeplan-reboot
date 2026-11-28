@@ -66,7 +66,7 @@ import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.screens.PixelDropdown
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.VisitorScene

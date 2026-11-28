@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.HoldToConfirm
 import app.pokeplan.ui.theme.FieldLabel
@@ -109,7 +110,7 @@ internal fun GeneralSettings(model: AppModel) {
     SettingsGroup("Date and time", "calendar") {
         FieldLabel("Week starts on")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            weekStartChoices.forEach { day -> TabButton(fullDayName(day), settings.weekStart == day, { store.changeSettings { s -> s.withWeekStart(day) } }) }
+            weekStartChoices.forEach { day -> TabButton(day.titleCased, settings.weekStart == day, { store.changeSettings { s -> s.withWeekStart(day) } }) }
         }
         ToggleRow("12-hour clock (AM and PM)", settings.clock12Hour) { store.changeSettings { s -> s.copy(clock12Hour = it) } }
         DateFormatField(model)
@@ -141,8 +142,6 @@ private fun DateFormatField(model: AppModel) {
 }
 
 private val weekStartChoices = listOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.SATURDAY)
-
-private fun fullDayName(day: DayOfWeek): String = day.name.lowercase().replaceFirstChar { it.uppercase() }
 
 @Composable
 internal fun NotificationSettings(model: AppModel) {

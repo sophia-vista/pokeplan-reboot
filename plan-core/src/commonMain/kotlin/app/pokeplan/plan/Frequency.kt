@@ -1,5 +1,6 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
@@ -14,12 +15,12 @@ object Frequency {
     fun progress(target: FrequencyTarget, completions: Set<LocalDate>, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): FrequencyProgress = when (target) {
         HabitTarget.Daily -> FrequencyProgress(if (today in completions) 1 else 0, 1, "today")
         is HabitTarget.Weekdays -> {
-            val first = Streaks.weekStartOf(today, weekStart)
+            val first = Periods.weekStartOf(today, weekStart)
             val week = (0..6).map { first.plusDays(it) }
             FrequencyProgress(week.count { it in completions && it.dayOfWeek in target.days }, target.days.size, "this week")
         }
         is HabitTarget.PerWeek -> {
-            val first = Streaks.weekStartOf(today, weekStart)
+            val first = Periods.weekStartOf(today, weekStart)
             FrequencyProgress((0..6).count { first.plusDays(it) in completions }, target.times, "this week")
         }
         is HabitTarget.PerMonth -> FrequencyProgress(completions.count { it.year == today.year && it.monthNumber == today.monthNumber }, target.times, "this month")

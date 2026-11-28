@@ -119,7 +119,7 @@ import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.GearData
 import app.pokeplan.app.GearHelper

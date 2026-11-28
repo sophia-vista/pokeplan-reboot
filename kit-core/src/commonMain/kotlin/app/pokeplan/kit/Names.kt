@@ -18,7 +18,7 @@ object Names {
         return if (n.isEmpty() || isTaken(n, list)) list else list + n
     }
 
-    /** Every non-blank part, tidied, repeats (ignoring case) dropped, at most [limit] kept. */
-    fun distinct(parts: Iterable<String>, max: Int, limit: Int): List<String> =
+    /** Every non-blank part, tidied, repeats (ignoring case) dropped, at most [limit] kept (no cap by default). */
+    fun distinct(parts: Iterable<String>, max: Int = Int.MAX_VALUE, limit: Int = Int.MAX_VALUE): List<String> =
         parts.map { tidy(it, max) }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(limit)
 }

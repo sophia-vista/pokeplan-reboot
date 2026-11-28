@@ -112,7 +112,6 @@ import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.SearchFieldRow
 import app.pokeplan.ui.screens.dayNames
 import app.pokeplan.ui.screens.label
-import app.pokeplan.ui.screens.plural
 import app.pokeplan.ui.screens.short
 
 enum class BaseSection(val label: String, val icon: String) {

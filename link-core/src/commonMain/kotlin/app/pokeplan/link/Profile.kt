@@ -1,5 +1,6 @@
 package app.pokeplan.link
 
+import app.pokeplan.kit.Names
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -110,7 +111,7 @@ object ProfileKit {
     const val ANSWER_MAX = 300
     const val MAX_ITEMS = 40
 
-    fun clean(items: List<String>): List<String> = items.map { it.trim().take(TEXT_MAX) }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(MAX_ITEMS)
+    fun clean(items: List<String>): List<String> = Names.distinct(items, TEXT_MAX, MAX_ITEMS)
 
     fun parseOffset(text: String): Int? {
         val t = text.trim().removePrefix("UTC").removePrefix("GMT").trim()
@@ -141,9 +142,9 @@ object ProfileKit {
     fun timeText(minutes: Int) = (minutes / 60).toString().padStart(2, '0') + ":" + (minutes % 60).toString().padStart(2, '0')
 
     fun tidy(p: Profile): Profile = p.copy(
-        socials = p.socials.map { Social(it.platform.trim().take(40), it.handle.trim().take(TEXT_MAX)) }.filter { it.handle.isNotEmpty() }.take(MAX_ITEMS),
+        socials = p.socials.map { Social(Names.tidy(it.platform, 40), Names.tidy(it.handle, TEXT_MAX)) }.filter { it.handle.isNotEmpty() }.take(MAX_ITEMS),
         likes = clean(p.likes), dislikes = clean(p.dislikes),
-        answers = p.answers.map { Answer(it.question.trim().take(TEXT_MAX), it.answer.trim().take(ANSWER_MAX)) }.filter { it.question.isNotEmpty() && it.answer.isNotEmpty() }.take(MAX_ITEMS),
+        answers = p.answers.map { Answer(Names.tidy(it.question, TEXT_MAX), Names.tidy(it.answer, ANSWER_MAX)) }.filter { it.question.isNotEmpty() && it.answer.isNotEmpty() }.take(MAX_ITEMS),
         mbti = p.mbti.trim().uppercase().takeIf { it in mbtiTypes } ?: "",
         enneagram = p.enneagram.takeIf { it in 1..9 } ?: 0,
         enneagramWing = if (p.enneagram in 1..9 && p.enneagramWing in 1..9 && (p.enneagramWing - p.enneagram).let { it == 1 || it == -1 || it == 8 || it == -8 }) p.enneagramWing else 0,

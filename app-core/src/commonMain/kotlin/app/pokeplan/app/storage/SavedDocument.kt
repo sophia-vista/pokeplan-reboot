@@ -3,7 +3,6 @@ package app.pokeplan.app.storage
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
-import kotlin.random.Random
 
 internal class SavedDocument<T>(
     private val storage: Storage,
@@ -98,4 +97,3 @@ internal class SavedDocument<T>(
     }
 }
 
-internal fun newId(nowMillis: Long, rng: Random): String = "${nowMillis.toString(36)}-${rng.nextInt(Int.MAX_VALUE).toString(36)}"

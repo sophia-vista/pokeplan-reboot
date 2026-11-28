@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,7 +86,6 @@ private val accent: Color @Composable get() = ModuleAccent.LINK.accent
 private val wordKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
 private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
-private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 /** The tab of the Chapters view: the number a jump carries to open it. */
 internal const val MEMORIES_CHAPTERS = 1
 
@@ -376,7 +376,7 @@ private fun PartialDateEditor(input: DateInput, label: String) {
             )
             PixelDropdown(
                 listOf<Int?>(null) + (1..12).toList(), input.month,
-                { m -> if (m == null) NO_MONTH else MONTHS[m - 1] }, { m -> input.month = m },
+                { m -> if (m == null) NO_MONTH else Calendars.monthName(m, short = true) }, { m -> input.month = m },
                 Modifier.weight(1.2f), key = accent, label = "Month",
             )
             DigitsField(

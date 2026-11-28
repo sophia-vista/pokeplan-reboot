@@ -1,5 +1,6 @@
 package app.pokeplan.app.gear
 
+import app.pokeplan.kit.Names
 import app.pokeplan.app.AppData
 import app.pokeplan.app.GearData
 import app.pokeplan.app.GearStopwatch
@@ -17,7 +18,7 @@ object GearTimers {
 
     fun add(g: GearData, id: String, label: String, durationMs: Long): GearData? {
         if (g.timers.size >= MAX_TIMERS || durationMs !in MIN_MS..MAX_MS) return null
-        val name = label.trim().take(24).ifEmpty { "Timer" }
+        val name = Names.tidy(label, 24).ifEmpty { "Timer" }
         return g.copy(timers = g.timers + GearTimer(id, name, durationMs))
     }
 
@@ -44,7 +45,7 @@ object GearTimers {
 
     fun edit(g: GearData, id: String, label: String, durationMs: Long): GearData {
         if (durationMs !in MIN_MS..MAX_MS) return g
-        val name = label.trim().take(24)
+        val name = Names.tidy(label, 24)
         return change(g, id) { it.copy(label = name.ifEmpty { it.label }, durationMs = durationMs, endsAt = 0, pausedLeftMs = -1, finished = false) }
     }
 
