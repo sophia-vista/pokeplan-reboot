@@ -1873,6 +1873,8 @@ class ScreenshotTest {
         fun seed(m: AppModel) {
             val ana = m.linkData.people.firstOrNull()
             val today = m.store.today
+            // A group, so the timeline shows the Groups keys People uses.
+            m.link.addGroup("Choir friends").record?.let { g -> ana?.let { m.link.setGroups(it.id, listOf(g.id)) } }
             val college = m.link.addEra("College years", start = app.pokeplan.link.PartialDate(2020), end = app.pokeplan.link.PartialDate(2024)).record
             val lunch = m.link.addMemory("Lunch by the choir room", app.pokeplan.link.PartialDate(2024, 3, 14), place = "Choir room", personIds = listOfNotNull(ana?.id), eraIds = listOfNotNull(college?.id)).record
             val ramen = m.link.addMemory("Ramen after the recital", app.pokeplan.link.PartialDate(2023), place = "Kichitora", personIds = listOfNotNull(ana?.id), eraIds = listOfNotNull(college?.id)).record
