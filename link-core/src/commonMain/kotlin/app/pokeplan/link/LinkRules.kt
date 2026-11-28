@@ -153,6 +153,21 @@ object LinkRules {
         return if (d.approximate) "Around $body" else body
     }
 
+    private val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+    /** The weekday a memory's date fell on, only when the date is a full, exact one (a year, a month and a day, not "around"); else null. */
+    fun weekdayLabel(d: PartialDate): String? {
+        val year = d.year ?: return null
+        val month = d.month ?: return null
+        val day = d.day ?: return null
+        if (d.approximate) return null
+        val date = runCatching { LocalDate(year, month, day) }.getOrNull() ?: return null
+        return WEEKDAYS[date.dayOfWeek.ordinal]
+    }
+
+    /** A timeline row's date line: the date as the player knows it, then the weekday when the date is a full one ("28 Nov 2026 · Saturday"). */
+    fun timelineDateLine(d: PartialDate): String = listOfNotNull(dateLabel(d), weekdayLabel(d)).joinToString(" · ")
+
     fun eraRangeLabel(e: Era): String {
         val start = e.start.known
         val end = e.end.known
@@ -447,11 +462,26 @@ object LinkRules {
         return kept.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 
-    fun filterTimeline(memories: List<Memory>, f: TimelineFilter): List<Memory> = memories.filter { m ->
-        (f.personId == null || f.personId in m.personIds) &&
+    /** [data] is only needed for the words to find to reach the people's names and the photo captions; without it only the memory's own text is searched. */
+    fun filterTimeline(memories: List<Memory>, f: TimelineFilter, data: LinkData? = null): List<Memory> = memories.filter { m ->
+        matchesWords(m, f.query, data) &&
+            (f.personId == null || f.personId in m.personIds) &&
             (f.eraId == null || f.eraId in m.eraIds) &&
             (f.fromYear == null || (m.date.year ?: Int.MIN_VALUE) >= f.fromYear) &&
             (f.toYear == null || (m.date.year ?: Int.MAX_VALUE) <= f.toYear)
+    }
+
+    private fun matchesWords(m: Memory, query: String, data: LinkData?): Boolean {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return true
+        val text = buildList {
+            add(m.title); add(m.note); add(m.place)
+            if (data != null) {
+                m.personIds.forEach { id -> data.people.firstOrNull { it.id == id }?.let { add(displayName(it)) } }
+                photosOf(data, m.id).forEach { add(it.caption) }
+            }
+        }
+        return text.any { needle in it.lowercase() }
     }
 
     /** The people most recently added, newest first (the Me card is not "recent"). Only the order records were created in; nothing is counted. */

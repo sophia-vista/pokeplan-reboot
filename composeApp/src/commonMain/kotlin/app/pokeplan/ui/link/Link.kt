@@ -186,10 +186,15 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         PeopleScreen(model)
         return
     }
+    // Memories draws its own scaffold: its timeline opens a search and filters on a pull down, which needs the scroll state.
+    if (section == LinkSection.MEMORIES) {
+        MemoriesScreen(model)
+        return
+    }
     SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header) {
         when (section) {
             LinkSection.PEOPLE -> Unit
-            LinkSection.MEMORIES -> MemoriesScreen(model)
+            LinkSection.MEMORIES -> Unit
             LinkSection.DATES -> DatesView(model)
             LinkSection.FOLLOW_UPS -> FollowUpsView(model)
             LinkSection.ONEDRIVE -> OneDriveScreen(model)
