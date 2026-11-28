@@ -24,14 +24,17 @@ object LinkRules {
 
     const val DATES_SOON_DAYS = 30
 
-    /** The words the main category offers first; the player can still write their own. */
-    val STARTING_CATEGORIES = listOf("Family", "Friends", "Work", "School", "Services")
+    /**
+     * The main categories (Colleagues added, owner's Sprint list, 28 November 2026). The player no longer makes new ones; a category a person
+     * already carries from before, as a word of their own, stays on them and is still offered ([categories]).
+     */
+    val STARTING_CATEGORIES = listOf("Family", "Friends", "Colleagues", "Work", "School", "Services")
 
     /** The words a category could have held before 0.240.0 turned categories into groups, used once to give it back. */
-    val LEGACY_CATEGORIES = STARTING_CATEGORIES + listOf("Friend", "Colleague", "Service provider")
+    val LEGACY_CATEGORIES = listOf("Family", "Friends", "Work", "School", "Services", "Friend", "Colleague", "Service provider")
 
     /** Suggested first groups; none is made until the player taps one. */
-    val STARTING_GROUPS = STARTING_CATEGORIES
+    val STARTING_GROUPS = listOf("Family", "Friends", "Work", "School", "Services")
 
     const val GROUPS_MAX = 30
     const val CONNECTION_LABEL_MAX = 30
@@ -413,26 +416,59 @@ object LinkRules {
         }
     }
 
-    fun search(data: LinkData, text: String): List<Hit> {
+    fun search(data: LinkData, text: String, filter: SearchFilter = SearchFilter()): List<Hit> {
         val query = app.pokeplan.kit.SearchQuery.of(text)
         if (query.isEmpty) return emptyList()
         fun has(vararg parts: String?): Boolean = query.matchesAny(*parts)
         fun person(id: String?): String? = id?.let { i -> data.people.firstOrNull { it.id == i }?.let(::displayName) }
+        fun wanted(kind: HitKind) = filter.kinds.isEmpty() || kind in filter.kinds
         val hits = mutableListOf<Hit>()
-        data.people.filter { matches(it, query.text) }
-            .forEach { hits += Hit(HitKind.PERSON, it.id, displayName(it), it.organization.ifBlank { it.category }) }
-        data.notes.filter { has(it.text) }.forEach { n -> hits += Hit(HitKind.NOTE, n.personId, person(n.personId) ?: "Note", n.text.lineSequence().first().take(80)) }
-        data.dates.filter { has(it.title, it.note, person(it.personId)) }.forEach { hits += Hit(HitKind.DATE, it.id, it.title, person(it.personId).orEmpty()) }
-        data.followUps.filter { has(it.title, it.note, person(it.personId)) }.forEach { hits += Hit(HitKind.FOLLOW_UP, it.id, it.title, person(it.personId).orEmpty()) }
-        data.memories.filter { m -> has(m.title, m.note, m.place, *m.personIds.map(::person).toTypedArray()) }
-            .forEach { m -> hits += Hit(HitKind.MEMORY, m.id, memoryLabel(m, photosOf(data, m.id).size), memoryContext(data, m)) }
-        data.eras.filter { has(it.title, it.note) }.forEach { e -> hits += Hit(HitKind.ERA, e.id, e.title, eraRangeLabel(e)) }
-        data.photos.filter { it.caption.isNotBlank() && has(it.caption) }.forEach { p ->
-            val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
-            hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size))
+        if (wanted(HitKind.PERSON)) data.people.filter { matches(it, query.text) }.forEach { p ->
+            // When a slambook answer is what matched, the line shows that question and answer.
+            val answer = p.profile.answers.firstOrNull { it.answer.lowercase().contains(query.text) && !has(p.name, p.preferred, p.organization) }
+            hits += Hit(HitKind.PERSON, p.id, displayName(p), answer?.let { "${it.question}: ${it.answer}".take(80) } ?: p.organization.ifBlank { p.category }, personIds = listOf(p.id))
         }
-        return hits.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
+        if (wanted(HitKind.NOTE)) data.notes.filter { has(it.text) }.forEach { n -> hits += Hit(HitKind.NOTE, n.personId, person(n.personId) ?: "Note", n.text.lineSequence().first().take(80), personIds = listOf(n.personId)) }
+        if (wanted(HitKind.DATE)) data.dates.filter { has(it.title, it.note, person(it.personId)) }
+            .forEach { hits += Hit(HitKind.DATE, it.id, it.title, person(it.personId).orEmpty(), personIds = listOfNotNull(it.personId), year = it.year, status = SearchStatus.OPEN) }
+        if (wanted(HitKind.FOLLOW_UP)) data.followUps.filter { has(it.title, it.note, person(it.personId)) }.forEach {
+            hits += Hit(HitKind.FOLLOW_UP, it.id, it.title, person(it.personId).orEmpty(), personIds = listOfNotNull(it.personId), year = it.due?.year,
+                status = if (it.status == FollowUpStatus.OPEN) SearchStatus.OPEN else SearchStatus.DONE)
+        }
+        if (wanted(HitKind.MEMORY)) data.memories.filter { m -> has(m.title, m.note, m.place, *m.personIds.map(::person).toTypedArray()) }
+            .forEach { m -> hits += Hit(HitKind.MEMORY, m.id, memoryLabel(m, photosOf(data, m.id).size), memoryContext(data, m), personIds = m.personIds, eraIds = m.eraIds, year = m.date.year) }
+        if (wanted(HitKind.ERA)) data.eras.filter { has(it.title, it.note) }.forEach { e -> hits += Hit(HitKind.ERA, e.id, e.title, eraRangeLabel(e), eraIds = listOf(e.id)) }
+        if (wanted(HitKind.PHOTO)) data.photos.filter { it.caption.isNotBlank() && has(it.caption) }.forEach { p ->
+            val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
+            hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size), personIds = memory.personIds, eraIds = memory.eraIds, year = memory.date.year)
+        }
+        val kept = hits.filter { h ->
+            (filter.category == null || h.personIds.any { id -> data.people.firstOrNull { it.id == id }?.category.equals(filter.category, ignoreCase = true) }) &&
+                (filter.personId == null || filter.personId in h.personIds) &&
+                (filter.eraId == null || filter.eraId in h.eraIds) &&
+                (filter.year == null || h.year == filter.year) &&
+                (filter.status == null || h.status == filter.status)
+        }
+        return kept.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
+
+    fun filterTimeline(memories: List<Memory>, f: TimelineFilter): List<Memory> = memories.filter { m ->
+        (f.personId == null || f.personId in m.personIds) &&
+            (f.eraId == null || f.eraId in m.eraIds) &&
+            (f.fromYear == null || (m.date.year ?: Int.MIN_VALUE) >= f.fromYear) &&
+            (f.toYear == null || (m.date.year ?: Int.MAX_VALUE) <= f.toYear)
+    }
+
+    /** The people most recently added, newest first (the Me card is not "recent"). Only the order records were created in; nothing is counted. */
+    fun recentPeople(data: LinkData, limit: Int = RECENT_SHOWN): List<Person> = data.people.filter { !it.isMe && it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
+
+    /** The memories most recently added, newest first, by when they were kept (not by the day they are about). */
+    fun recentMemories(data: LinkData, limit: Int = RECENT_SHOWN): List<Memory> = data.memories.filter { it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
+
+    const val RECENT_SHOWN = 3
+
+    /** The years the archive's memories fall in, newest first: what the search's Year filter offers. */
+    fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 
     /** The line that tells two memories apart in a list: its date, its place and who was there. */
     fun memoryContext(data: LinkData, m: Memory): String {
@@ -443,4 +479,43 @@ object LinkRules {
     /** Whether the archive holds anything at all, so LINK shows its search: a memory-only archive counts. */
     fun hasRecords(data: LinkData): Boolean =
         data.people.isNotEmpty() || data.dates.isNotEmpty() || data.followUps.isNotEmpty() || data.memories.isNotEmpty() || data.eras.isNotEmpty()
+
+    /** Looks for references to people, chapters, memories and groups that are no longer there, and for repeated ids. Reads ids only. */
+    fun integrity(d: LinkData): IntegrityReport {
+        val people = d.people.map { it.id }.toSet()
+        val eras = d.eras.map { it.id }.toSet()
+        val memories = d.memories.map { it.id }.toSet()
+        val groups = d.settings.groups.map { it.id }.toSet()
+        val missingPeople = d.memories.sumOf { m -> m.personIds.count { it !in people } } +
+            d.dates.count { it.personId != null && it.personId !in people } + d.followUps.count { it.personId != null && it.personId !in people } +
+            d.notes.count { it.personId !in people } + d.connections.count { it.aId !in people || it.bId !in people } +
+            d.settings.order.count { it !in people }
+        val ids = listOf(d.people.map { it.id }, d.memories.map { it.id }, d.eras.map { it.id }, d.photos.map { it.id }, d.notes.map { it.id }, d.dates.map { it.id }, d.followUps.map { it.id }, d.connections.map { it.id })
+        return IntegrityReport(
+            missingPeople = missingPeople,
+            missingChapters = d.memories.sumOf { m -> m.eraIds.count { it !in eras } },
+            orphanPhotos = d.photos.count { it.memoryId !in memories },
+            missingGroups = d.people.sumOf { p -> p.groupIds.count { it !in groups } },
+            duplicateIds = ids.sumOf { list -> list.size - list.toSet().size },
+        )
+    }
+
+    /**
+     * The archive with every reference to something that is gone dropped. A record is never deleted for this except a connection (it
+     * needs both people) and a note (it belongs to one person); orphan photos are not touched here (the store re-homes them).
+     */
+    fun withoutDanglingLinks(d: LinkData): LinkData {
+        val people = d.people.map { it.id }.toSet()
+        val eras = d.eras.map { it.id }.toSet()
+        val groups = d.settings.groups.map { it.id }.toSet()
+        return d.copy(
+            people = d.people.map { p -> if (p.groupIds.all { it in groups }) p else p.copy(groupIds = p.groupIds.filter { it in groups }) },
+            memories = d.memories.map { m -> if (m.personIds.all { it in people } && m.eraIds.all { it in eras }) m else m.copy(personIds = m.personIds.filter { it in people }, eraIds = m.eraIds.filter { it in eras }) },
+            dates = d.dates.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            followUps = d.followUps.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            notes = d.notes.filter { it.personId in people },
+            connections = d.connections.filter { it.aId in people && it.bId in people },
+            settings = d.settings.copy(order = d.settings.order.filter { it in people }),
+        )
+    }
 }

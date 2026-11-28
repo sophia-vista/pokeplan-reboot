@@ -4,8 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.pokeplan.link.LinkRules
 import app.pokeplan.link.Memory
 import app.pokeplan.link.MemoryPhoto
@@ -28,7 +27,6 @@ import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
@@ -51,42 +49,41 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
     // The PLAN events this memory is attached to, as far as they still exist; a gone event simply is not listed.
     val events = if (linkMemoriesAvailable(model)) model.integrations.eventsOfMemory(memory.id).mapNotNull { k -> model.data.events.firstOrNull { it.id == k } } else emptyList()
     TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(link.memoryLabel(memory))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            // Like a person's name on their card, the title wraps instead of being cut off.
+            Text(link.memoryLabel(memory), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+            Spacer(Modifier.height(Spacing.XS))
             if (whenLine.isNotBlank()) Text(whenLine, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             if (memory.place.isNotBlank()) Text(memory.place, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             // A memory named by its note would show it twice; the page shows it once, in full.
-            if (memory.note.isNotBlank()) Text(memory.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
-        }
-    }
-    if (photos.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FieldLabel("Photos")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                photos.forEach { ph ->
-                    Column(Modifier.width(96.dp), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        PhotoThumb(ph, 96.dp) { openPhotos(model, photos, ph) }
-                        if (ph.caption.isNotBlank()) Text(ph.caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            if (memory.note.isNotBlank()) {
+                Spacer(Modifier.height(Spacing.XS))
+                Text(memory.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
             }
         }
     }
+    // The photos are the page's main content: an even grid straight after the name.
+    if (photos.isNotEmpty()) TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            FieldLabel("Photos")
+            PhotoGrid(photos) { openPhotos(model, photos, it) }
+        }
+    }
     if (people.isNotEmpty() || chapters.isNotEmpty() || events.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (people.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("People")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     people.forEach { p -> PixelButton(LinkRules.displayName(p), { onPerson(p.id) }, color = accent, compact = true) }
                 }
             }
-            if (chapters.isNotEmpty()) {
+            if (chapters.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("Chapters")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, color = accent, compact = true) }
+                    chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, Modifier.fillMaxWidth(), accent, compact = true) }
                 }
             }
-            if (events.isNotEmpty()) {
+            if (events.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("Calendar events")
                 events.forEach { e -> RecordRow(e.title, e.day.short()) }
             }

@@ -338,11 +338,66 @@ class LinkStoreTest {
     }
 
     @Test
+    fun groupsMoveUpAndDownKeepingMembersAndTheDirectoryFollowsTheOrder() {
+        val s = setup()
+        val a = assertNotNull(s.link.addGroup("Climbing").record)
+        val b = assertNotNull(s.link.addGroup("Choir").record)
+        val c = assertNotNull(s.link.addGroup("Cousins").record)
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        s.link.setGroups(ana.id, listOf(a.id, c.id))
+        s.link.setGroups(ben.id, listOf(b.id))
+        s.link.moveGroup(c.id, -1)
+        assertEquals(listOf("Climbing", "Cousins", "Choir"), s.link.data.settings.groups.map { it.name })
+        s.link.moveGroup(a.id, -1)
+        s.link.moveGroup(b.id, 1)
+        assertEquals(listOf("Climbing", "Cousins", "Choir"), s.link.data.settings.groups.map { it.name }, "the ends do not move past themselves")
+        s.link.moveGroup(b.id, -1)
+        s.link.moveGroup(b.id, -1)
+        assertEquals(listOf("Choir", "Climbing", "Cousins"), s.link.data.settings.groups.map { it.name })
+        assertEquals(listOf("Ben", "Ana"), s.link.directory(sort = app.pokeplan.link.Sort.GROUP).map { it.name }, "people follow the group order")
+        assertEquals(listOf(a.id, c.id), s.link.data.people.first { it.id == ana.id }.groupIds, "membership is untouched")
+        s.reopen()
+        assertEquals(listOf("Choir", "Climbing", "Cousins"), s.link.data.settings.groups.map { it.name })
+    }
+
+    @Test
+    fun theArchiveCheckFindsDanglingLinksAndTheRepairKeepsEveryPhoto() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        assertTrue(s.link.checkIntegrity().isClean, "a fresh archive is clean")
+        val m = assertNotNull(s.link.addMemory("Lunch", app.pokeplan.link.PartialDate(2024), personIds = listOf(ana.id, ben.id)).record)
+        s.link.addPhoto(m.id, "AQID")
+        s.link.addConnection(ana.id, ben.id, "Friend")
+        s.link.addFollowUp("Call", personId = ben.id)
+        // Break it the way a bad restore or an old bug could: references left pointing at nothing.
+        val broken = s.link.data.copy(
+            people = s.link.data.people.filterNot { it.id == ben.id },
+            memories = s.link.data.memories.map { it.copy(eraIds = listOf("gone-era")) },
+            photos = s.link.data.photos + app.pokeplan.link.MemoryPhoto("orphan", "gone-memory", data = "AQID"),
+        )
+        s.link.restore(broken)
+        val found = s.link.checkIntegrity()
+        assertEquals(1, found.missingChapters)
+        assertEquals(1, found.orphanPhotos)
+        assertTrue(found.missingPeople >= 3, "the memory's reference, the connection and the follow-up")
+        assertFalse(found.isClean)
+        s.link.repair()
+        assertTrue(s.link.checkIntegrity().isClean, "repaired")
+        assertEquals(setOf("orphan", s.link.data.photos.first { it.id != "orphan" }.id), s.link.data.photos.map { it.id }.toSet(), "no photo is lost")
+        val home = s.link.data.memories.first { it.id == s.link.data.photos.first { p -> p.id == "orphan" }.memoryId }
+        assertEquals("Recovered photos", home.title, "an orphan photo is kept in a memory of its own")
+        assertEquals(listOf(ana.id), s.link.data.memories.first { it.id == m.id }.personIds)
+        assertTrue(s.link.data.followUps.single().personId == null, "a follow-up stays, with no person on it")
+        assertTrue(s.link.data.connections.isEmpty())
+    }
+
+    @Test
     fun theDocumentIsKeptBetweenOpenings() {
         val s = setup()
         val p = assertNotNull(s.link.addPerson("Ana", tags = listOf("choir")).record)
         s.link.addFollowUp("Call", personId = p.id)
-        s.link.addCategory("Neighbour")
         s.link.markTutorialSeen()
         val before = s.link.data
         s.reopen()

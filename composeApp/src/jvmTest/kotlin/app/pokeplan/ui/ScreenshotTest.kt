@@ -1824,6 +1824,42 @@ class ScreenshotTest {
     }
 
     @Test
+    fun linkMemoryDetailBusy() {
+        fun seed(m: AppModel) {
+            val names = listOf("Casey", "Jehm", "Kim", "Isis", "Marie Antoinette Villanueva")
+            val ids = names.map { m.link.addPerson(it).record!!.id }
+            val era = m.link.addEra("MITDC DSF Mid-Year Overnight Retreat of the Whole Group").record!!
+            val memory = m.link.addMemory("DQ Q4 Overnight with the whole team at the house", app.pokeplan.link.PartialDate(2026, 11, 27), place = "Jehm House", personIds = ids, eraIds = listOf(era.id)).record!!
+            m.link.addPhoto(memory.id, photo64(0xFF9BD3F0.toInt(), 0xFF6E8F52.toInt()), caption = "exchange gift hauls")
+            m.link.addPhoto(memory.id, photo64(0xFFF5C58A.toInt(), 0xFF8C5A3C.toInt()), caption = "5am eepy, everyone asleep on the couch by the window")
+            m.link.addPhoto(memory.id, photo64(0xFF7E6BC4.toInt(), 0xFF3B2E63.toInt()), caption = "pikelbol")
+            m.store.markRewardsSeen()
+            app.pokeplan.ui.link.openMemory(m, memory.id)
+        }
+        link("link-memory-detail-busy", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1800, prepare = ::seed)
+        link("link-memory-detail-busy-dark", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1800, dark = true, prepare = ::seed)
+    }
+
+    @Test
+    fun linkSearchFilters() {
+        for (dark in listOf(false, true)) {
+            val m = AppModel(storeWithTeam())
+            val ana = m.link.addPerson("Ana Reyes", category = "Friend").record!!
+            m.link.addEra("College years")
+            m.link.addMemory("Lunch", app.pokeplan.link.PartialDate(2024, 3, 14), personIds = listOf(ana.id))
+            render("link-search-filters${if (dark) "-dark" else ""}", height = 1300) {
+                PixelTheme(dark = dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        Column(Modifier.padding(20.dp)) {
+                            app.pokeplan.ui.link.SearchFilters(m, app.pokeplan.link.SearchFilter(kinds = setOf(app.pokeplan.link.HitKind.MEMORY), year = 2024)) {}
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun linkQuestionSets() {
         fun seed(m: AppModel) {
             m.link.setQuestions("Family", listOf("Nickname", "Favourite food", "One word for me", "What do you want everyone to remember about the summer we spent together by the lake"))
@@ -1871,10 +1907,10 @@ class ScreenshotTest {
         })
         // A timeline row opens the read-first Memory Detail; its Edit key opens the form (the screenshot below taps through to it).
         link("link-memory-detail", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1500, prepare = ::seed, interact = { scene ->
-            tapAt(scene, 270f, 700f)
+            tapAt(scene, 270f, 775f)
         })
         link("link-memory-detail-dark", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1500, dark = true, prepare = ::seed, interact = { scene ->
-            tapAt(scene, 270f, 700f)
+            tapAt(scene, 270f, 775f)
         })
         // The form on one memory, so the date editor and its delete key have a screenshot of their own.
         val store = storeWithTeam()

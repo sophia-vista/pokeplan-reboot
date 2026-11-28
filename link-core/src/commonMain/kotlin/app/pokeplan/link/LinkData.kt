@@ -186,6 +186,59 @@ enum class HitKind(val label: String, val plural: String) {
     PHOTO("Photo caption", "Photo captions"), DATE("Date", "Dates"), FOLLOW_UP("Follow-up", "Follow-ups"),
 }
 
-data class Hit(val kind: HitKind, val id: String, val title: String, val detail: String = "")
+/**
+ * One search result. The fields after [detail] say what the record belongs to, so a [SearchFilter] can narrow results: the people it
+ * names, the chapters it is in, the year it falls in and, for a date or follow-up, whether it is still open.
+ */
+data class Hit(
+    val kind: HitKind, val id: String, val title: String, val detail: String = "",
+    val personIds: List<String> = emptyList(), val eraIds: List<String> = emptyList(), val year: Int? = null, val status: SearchStatus? = null,
+)
+
+/** Whether a date or follow-up is still ahead ([OPEN]: a date, or a follow-up not yet finished) or finished ([DONE]: completed or cancelled). */
+enum class SearchStatus(val label: String) { OPEN("Open"), DONE("Done") }
+
+/**
+ * Narrows a search (LINK.md 2.5). An empty [kinds] means every kind. Each other field keeps only the results that belong to it; a result
+ * with nothing to compare (a chapter has no person, a person has no year) is left out when that field is set.
+ */
+data class SearchFilter(
+    val kinds: Set<HitKind> = emptySet(),
+    val category: String? = null,
+    val personId: String? = null,
+    val eraId: String? = null,
+    val year: Int? = null,
+    val status: SearchStatus? = null,
+) {
+    val isEmpty: Boolean get() = this == SearchFilter()
+}
 
 data class Upcoming(val date: ImportantDate, val day: LocalDate, val daysAway: Int, val years: Int?)
+
+/**
+ * Narrows the Memories timeline (owner's Sprint list, 28 November 2026): a person who was there, a chapter, and a range of years. A
+ * memory with no year is left out once a year bound is set, since it cannot be placed in the range.
+ */
+data class TimelineFilter(val personId: String? = null, val eraId: String? = null, val fromYear: Int? = null, val toYear: Int? = null) {
+    val isEmpty: Boolean get() = this == TimelineFilter()
+}
+
+/**
+ * What an archive check found (owner's Sprint list, 28 November 2026): references that point at something that is not there. Counting
+ * only; the check never reads a name, a note or a photo.
+ */
+data class IntegrityReport(
+    /** A memory, date, follow-up, note, connection, group or ordering entry that names a person who is gone. */
+    val missingPeople: Int = 0,
+    /** A memory that names a chapter that is gone. */
+    val missingChapters: Int = 0,
+    /** A photo whose memory is gone: it is kept, in a "Recovered photos" memory, never deleted. */
+    val orphanPhotos: Int = 0,
+    /** A person that carries a group that is gone. */
+    val missingGroups: Int = 0,
+    /** Two records of one kind sharing an id: reported, never changed. */
+    val duplicateIds: Int = 0,
+) {
+    val fixable: Int get() = missingPeople + missingChapters + orphanPhotos + missingGroups
+    val isClean: Boolean get() = fixable == 0 && duplicateIds == 0
+}
