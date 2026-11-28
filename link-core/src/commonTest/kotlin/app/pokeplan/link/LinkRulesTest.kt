@@ -255,19 +255,21 @@ class LinkRulesTest {
     }
 
     @Test
-    fun theTimelineFiltersByGroupOfPeople() {
+    fun theTimelineSearchesTitleNotePlaceAndPeopleNames() {
         val data = LinkData(
-            people = listOf(person("1", "Ana").copy(groupIds = listOf("fam")), person("2", "Ben").copy(groupIds = listOf("club")), person("3", "Cy")),
+            people = listOf(person("1", "Ana"), person("2", "Ben")),
             memories = listOf(
-                Memory("a", "A", personIds = listOf("1", "2")), Memory("b", "B", personIds = listOf("2")),
-                Memory("c", "C", personIds = listOf("3")), Memory("d", "D"),
+                Memory("a", "Lunch", personIds = listOf("1")), Memory("b", "Walk", note = "By the RIVER", personIds = listOf("2")),
+                Memory("c", "Trip", place = "Baguio"), Memory("d", "Nothing"),
             ),
         )
-        fun ids(g: String?) = LinkRules.filterTimeline(data.memories, TimelineFilter(groupId = g), data).map { it.id }
-        assertEquals(listOf("a", "b", "c", "d"), ids(null))
-        assertEquals(listOf("a"), ids("fam"))
-        assertEquals(listOf("a", "b"), ids("club"))
-        assertEquals(emptyList(), ids("gone"))
+        fun ids(q: String, withData: Boolean = true) = LinkRules.filterTimeline(data.memories, TimelineFilter(query = q), data.takeIf { withData }).map { it.id }
+        assertEquals(listOf("a", "b", "c", "d"), ids("  "))
+        assertEquals(listOf("b"), ids("river"), "the note, ignoring case")
+        assertEquals(listOf("c"), ids("bagu"), "the place")
+        assertEquals(listOf("a"), ids("ana"), "a person's name")
+        assertEquals(emptyList(), ids("ana", withData = false), "names need the data")
+        assertEquals(listOf("a"), LinkRules.filterTimeline(data.memories, TimelineFilter(query = "lunch", personId = "1"), data).map { it.id }, "the words and the other filters both apply")
     }
 
     @Test

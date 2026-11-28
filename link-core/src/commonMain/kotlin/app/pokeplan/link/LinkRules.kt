@@ -467,13 +467,26 @@ object LinkRules {
         return kept.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 
-    /** [data] is only needed to resolve a group filter into the people in that group; without it a group filter keeps nothing out. */
+    /** [data] is only needed for the words to find to reach the people's names and the photo captions; without it only the memory's own text is searched. */
     fun filterTimeline(memories: List<Memory>, f: TimelineFilter, data: LinkData? = null): List<Memory> = memories.filter { m ->
-        (f.personId == null || f.personId in m.personIds) &&
-            (f.groupId == null || data == null || m.personIds.any { id -> data.people.firstOrNull { it.id == id }?.let { f.groupId in it.groupIds } == true }) &&
+        matchesWords(m, f.query, data) &&
+            (f.personId == null || f.personId in m.personIds) &&
             (f.eraId == null || f.eraId in m.eraIds) &&
             (f.fromYear == null || (m.date.year ?: Int.MIN_VALUE) >= f.fromYear) &&
             (f.toYear == null || (m.date.year ?: Int.MAX_VALUE) <= f.toYear)
+    }
+
+    private fun matchesWords(m: Memory, query: String, data: LinkData?): Boolean {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return true
+        val text = buildList {
+            add(m.title); add(m.note); add(m.place)
+            if (data != null) {
+                m.personIds.forEach { id -> data.people.firstOrNull { it.id == id }?.let { add(displayName(it)) } }
+                photosOf(data, m.id).forEach { add(it.caption) }
+            }
+        }
+        return text.any { needle in it.lowercase() }
     }
 
     /** The people most recently added, newest first (the Me card is not "recent"). Only the order records were created in; nothing is counted. */

@@ -11,6 +11,12 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.screens.PullRevealSlot
+import app.pokeplan.ui.screens.SearchFieldRow
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.pullReveal
+import app.pokeplan.ui.screens.rememberPullReveal
+import app.pokeplan.ui.screens.Module
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -341,71 +347,86 @@ internal fun MemoriesScreen(model: AppModel) {
     var adding by remember { mutableStateOf(model.addMemoryRequested) }
     androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false }
 
-    // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
     val detail = detailId?.let { id -> data.memories.firstOrNull { it.id == id } }
     if (detailId != null && detail == null) androidx.compose.runtime.LaunchedEffect(detailId) { detailId = null; editingDetail = false }
-    if (detail != null) {
-        UpTo { if (editingDetail) editingDetail = false else detailId = null }
-        if (editingDetail) FormBox { MemoryForm(model, existing = detail, onDone = { editingDetail = false }) }
-        else MemoryDetail(
-            model, detail, onEdit = { editingDetail = true },
-            onPerson = { id -> openPerson(model, id) }, onChapter = { id -> detailId = null; tab = MEMORIES_CHAPTERS; openEraId = id },
-        )
-        return
-    }
+    val scroll = rememberScrollState()
+    var filter by remember { mutableStateOf(TimelineFilter()) }
+    val reveal = rememberPullReveal(scroll, keepOpen = { !filter.isEmpty }, onClose = { filter = TimelineFilter() })
+    val timelineOn = tab == 0 && detail == null
+    // Another tab, or a memory's page, puts the search away: it belongs to the timeline.
+    androidx.compose.runtime.LaunchedEffect(timelineOn) { if (!timelineOn) reveal.close() }
+    // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
+    SectionScaffold(
+        LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
+        scrollState = scroll, bodyModifier = if (timelineOn) Modifier.pullReveal(reveal) else Modifier,
+    ) {
+        if (detail != null) {
+            UpTo { if (editingDetail) editingDetail = false else detailId = null }
+            if (editingDetail) FormBox { MemoryForm(model, existing = detail, onDone = { editingDetail = false }) }
+            else MemoryDetail(
+                model, detail, onEdit = { editingDetail = true },
+                onPerson = { id -> openPerson(model, id) }, onChapter = { id -> detailId = null; tab = MEMORIES_CHAPTERS; openEraId = id },
+            )
+            return@SectionScaffold
+        }
 
-    val onThisDay = link.onThisDay()
-    if (onThisDay.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("On this day")
-            onThisDay.forEach { m ->
-                RecordRow(
-                    link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), peopleLine(data, m.personIds)).filter { it.isNotBlank() }.joinToString(" · "),
-                    onClick = { detailId = m.id }, onClickLabel = "Open the memory",
-                )
+        val onThisDay = link.onThisDay()
+        if (onThisDay.isNotEmpty()) TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelTitle("On this day")
+                onThisDay.forEach { m ->
+                    RecordRow(
+                        link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), peopleLine(data, m.personIds)).filter { it.isNotBlank() }.joinToString(" · "),
+                        onClick = { detailId = m.id }, onClickLabel = "Open the memory",
+                    )
+                }
             }
         }
-    }
-    ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
-    if (tab == 0) {
-        var filter by remember { mutableStateOf(TimelineFilter()) }
-        val shown = LinkRules.filterTimeline(memories, filter, data)
-        if (memories.size > 1) TimelineFilters(model, filter) { filter = it }
-        if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else TimelineList(model, data, shown) { detailId = it }
-        if (adding) FormBox { MemoryForm(model, existing = null, onDone = { adding = false }) }
-        else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
-    } else if (tab == 1) {
-        if (eras.isEmpty()) Text("No chapters yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                eras.forEach { era ->
-                    RecordRow(
-                        era.title, eraLine(data, era),
-                        onClick = { openEraId = if (openEraId == era.id) null else era.id },
-                        onClickLabel = if (openEraId == era.id) "Close the chapter" else "Open the chapter",
-                    )
-                    if (openEraId == era.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-                        link.memoriesInEra(era.id).forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { detailId = m.id }, onClickLabel = "Open the memory") }
-                        EraForm(model, era, onDone = { openEraId = null })
+        ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
+        if (tab == 0) {
+            val shown = LinkRules.filterTimeline(memories, filter, data)
+            // Search and filters stay put away until the page is pulled down at its top (the pull-down the People list uses).
+            if (memories.size > 1) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+                SearchFieldRow(filter.query, { filter = filter.copy(query = it) }, reveal::close, "Search memories", 40)
+                TimelineFilters(model, filter) { filter = it }
+            }
+            if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else TimelineList(model, data, shown) { detailId = it }
+            if (adding) FormBox { MemoryForm(model, existing = null, onDone = { adding = false }) }
+            else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+        } else if (tab == 1) {
+            if (eras.isEmpty()) Text("No chapters yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    eras.forEach { era ->
+                        RecordRow(
+                            era.title, eraLine(data, era),
+                            onClick = { openEraId = if (openEraId == era.id) null else era.id },
+                            onClickLabel = if (openEraId == era.id) "Close the chapter" else "Open the chapter",
+                        )
+                        if (openEraId == era.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
+                            link.memoriesInEra(era.id).forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { detailId = m.id }, onClickLabel = "Open the memory") }
+                            EraForm(model, era, onDone = { openEraId = null })
+                        }
+                    }
+                }
+            }
+            if (adding) FormBox { EraForm(model, existing = null, onDone = { adding = false }) }
+            else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+        } else {
+            val photos = data.photos.sortedByDescending { it.addedMillis }
+            if (photos.isEmpty()) Text("No photos yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else TextBox {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    photos.forEach { p ->
+                        val memory = data.memories.firstOrNull { it.id == p.memoryId }
+                        PhotoTile(p, memory?.let { link.memoryLabel(it) } ?: "Photo", p.caption.ifBlank { memory?.let { LinkRules.dateLabel(it.date) }.orEmpty() }) { openPhotos(model, photos, p) { id -> detailId = id } }
                     }
                 }
             }
         }
-        if (adding) FormBox { EraForm(model, existing = null, onDone = { adding = false }) }
-        else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
-    } else {
-        val photos = data.photos.sortedByDescending { it.addedMillis }
-        if (photos.isEmpty()) Text("No photos yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else TextBox {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                photos.forEach { p ->
-                    val memory = data.memories.firstOrNull { it.id == p.memoryId }
-                    PhotoTile(p, memory?.let { link.memoryLabel(it) } ?: "Photo", p.caption.ifBlank { memory?.let { LinkRules.dateLabel(it.date) }.orEmpty() }) { openPhotos(model, photos, p) { id -> detailId = id } }
-                }
-            }
-        }
+    }
     }
 }
 

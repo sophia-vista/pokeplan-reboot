@@ -1873,8 +1873,6 @@ class ScreenshotTest {
         fun seed(m: AppModel) {
             val ana = m.linkData.people.firstOrNull()
             val today = m.store.today
-            // A group, so the timeline shows the Groups keys People uses.
-            m.link.addGroup("Choir friends").record?.let { g -> ana?.let { m.link.setGroups(it.id, listOf(g.id)) } }
             val college = m.link.addEra("College years", start = app.pokeplan.link.PartialDate(2020), end = app.pokeplan.link.PartialDate(2024)).record
             val lunch = m.link.addMemory("Lunch by the choir room", app.pokeplan.link.PartialDate(2024, 3, 14), place = "Choir room", personIds = listOfNotNull(ana?.id), eraIds = listOfNotNull(college?.id)).record
             val ramen = m.link.addMemory("Ramen after the recital", app.pokeplan.link.PartialDate(2023), place = "Kichitora", personIds = listOfNotNull(ana?.id), eraIds = listOfNotNull(college?.id)).record
@@ -1890,6 +1888,9 @@ class ScreenshotTest {
         }
         link("link-memories", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1600, prepare = ::seed)
         link("link-memories-dark", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1600, dark = true, prepare = ::seed)
+        // Pulled down at the top: the search field and the filters come out of hiding (the timeline's own state).
+        link("link-memories-search", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1900, prepare = ::seed, interact = ::pullToSearch)
+        link("link-memories-search-dark", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1900, dark = true, prepare = ::seed, interact = ::pullToSearch)
         link("link-memories-chapters", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1900, prepare = ::seed, interact = { scene ->
             tapAt(scene, 270f, 374f)
             tapAt(scene, 270f, 500f)
@@ -1909,10 +1910,10 @@ class ScreenshotTest {
         })
         // A timeline row opens the read-first Memory Detail; its Edit key opens the form (the screenshot below taps through to it).
         link("link-memory-detail", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1500, prepare = ::seed, interact = { scene ->
-            tapAt(scene, 270f, 775f)
+            tapAt(scene, 270f, 880f)
         })
         link("link-memory-detail-dark", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1500, dark = true, prepare = ::seed, interact = { scene ->
-            tapAt(scene, 270f, 775f)
+            tapAt(scene, 270f, 880f)
         })
         // The form on one memory, so the date editor and its delete key have a screenshot of their own.
         val store = storeWithTeam()

@@ -216,13 +216,13 @@ data class SearchFilter(
 data class Upcoming(val date: ImportantDate, val day: LocalDate, val daysAway: Int, val years: Int?)
 
 /**
- * Narrows the Memories timeline (owner's Sprint list, 28 November 2026): a person who was there, a group of people (the groups People
- * uses; a memory stays when anyone it names is in the group), a chapter, and a range of years. A memory with no year is left out once a
- * year bound is set, since it cannot be placed in the range.
+ * Narrows the Memories timeline (owner's Sprint list, 28 November 2026; search added 29 November 2026): words to find (in a memory's
+ * title, note, place, the names of the people it names and its photo captions), a person who was there, a chapter, and a range of years.
+ * A memory with no year is left out once a year bound is set, since it cannot be placed in the range.
  */
 data class TimelineFilter(
     val personId: String? = null, val eraId: String? = null, val fromYear: Int? = null, val toYear: Int? = null,
-    val groupId: String? = null,
+    val query: String = "",
 ) {
     val isEmpty: Boolean get() = this == TimelineFilter()
 }
