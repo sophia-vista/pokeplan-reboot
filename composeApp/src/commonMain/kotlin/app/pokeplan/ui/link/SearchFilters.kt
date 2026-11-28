@@ -18,6 +18,7 @@ import app.pokeplan.link.SearchStatus
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -56,14 +57,25 @@ internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (Sea
 }
 
 /**
- * The Memories timeline's filter: by a person who was there, by chapter and by a range of years. It narrows what the timeline lists and
- * stores nothing; **Clear filters** brings every memory back.
+ * The Memories timeline's filter: by a group of people (the group keys People uses, always on show, tap again to drop it), and under
+ * **Filter the timeline** by a person who was there, by chapter and by a range of years. It narrows what the timeline lists and stores
+ * nothing; **Clear filters** brings every memory back.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TimelineFilters(model: AppModel, filter: app.pokeplan.link.TimelineFilter, onChange: (app.pokeplan.link.TimelineFilter) -> Unit) {
     val data = model.linkData
     var open by remember { mutableStateOf(!filter.isEmpty) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        val groups = data.settings.groups.filter { g ->
+            data.memories.any { m -> m.personIds.any { id -> data.people.firstOrNull { it.id == id }?.let { g.id in it.groupIds } == true } }
+        }
+        if (groups.isNotEmpty()) {
+            FieldLabel("Groups")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                groups.forEach { g -> ChoiceChip(g.name, filter.groupId == g.id, { onChange(filter.copy(groupId = if (filter.groupId == g.id) null else g.id)) }, key = accent) }
+            }
+        }
         PixelButton(if (open) "Fewer filters" else "Filter the timeline", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (open) {
             val people = data.people.filter { p -> data.memories.any { p.id in it.personIds } }

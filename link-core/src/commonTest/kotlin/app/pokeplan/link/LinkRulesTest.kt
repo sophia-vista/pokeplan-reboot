@@ -255,6 +255,32 @@ class LinkRulesTest {
     }
 
     @Test
+    fun theTimelineFiltersByGroupOfPeople() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana").copy(groupIds = listOf("fam")), person("2", "Ben").copy(groupIds = listOf("club")), person("3", "Cy")),
+            memories = listOf(
+                Memory("a", "A", personIds = listOf("1", "2")), Memory("b", "B", personIds = listOf("2")),
+                Memory("c", "C", personIds = listOf("3")), Memory("d", "D"),
+            ),
+        )
+        fun ids(g: String?) = LinkRules.filterTimeline(data.memories, TimelineFilter(groupId = g), data).map { it.id }
+        assertEquals(listOf("a", "b", "c", "d"), ids(null))
+        assertEquals(listOf("a"), ids("fam"))
+        assertEquals(listOf("a", "b"), ids("club"))
+        assertEquals(emptyList(), ids("gone"))
+    }
+
+    @Test
+    fun aTimelineRowNamesTheWeekdayOnlyForAFullExactDate() {
+        assertEquals("28 Nov 2026 · Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28)))
+        assertEquals("Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11)))
+        assertEquals("Around 28 Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11, 28, approximate = true)))
+        assertEquals("2026", LinkRules.timelineDateLine(PartialDate(2026)))
+        assertEquals("Unknown date", LinkRules.timelineDateLine(PartialDate()))
+        assertEquals(null, LinkRules.weekdayLabel(PartialDate(2026, 2, 30)), "an impossible date has no weekday")
+    }
+
+    @Test
     fun recentlyAddedListsTheNewestPeopleAndMemoriesByWhenTheyWereKept() {
         val data = LinkData(
             people = listOf(person("1", "Ana").copy(createdMillis = 10), person("2", "Ben").copy(createdMillis = 30), person("3", "Me").copy(createdMillis = 50, isMe = true), person("4", "Cy").copy(createdMillis = 20), person("5", "Di").copy(createdMillis = 40)),
