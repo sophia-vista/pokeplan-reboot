@@ -212,7 +212,7 @@ data class Settings(
     val haptics: Boolean = true,
     val weekStartsOnMonday: Boolean = true,
     val weekStartDay: String = "",
-    val dateFormat: String = "SHORT",
+    val dateFormat: String = app.pokeplan.kit.DatePattern.DEFAULT,
     val clock12Hour: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val appBackground: String = "day",

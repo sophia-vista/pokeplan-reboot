@@ -111,4 +111,19 @@ class ExactInputTest {
         assertEquals("2 h", ExactInput.formatMinutes(120))
         assertEquals("1 h 30 min", ExactInput.formatMinutes(90))
     }
+    @Test fun aNumericDateReadsInTheOrderOfTheChosenFormat() {
+        assertEquals(LocalDate(2026, 11, 7), ExactInput.parseDate("07/11/2026", today))
+        assertEquals(LocalDate(2026, 7, 11), ExactInput.parseDate("07/11/2026", today, monthFirst = true))
+        assertEquals(LocalDate(2026, 11, 28), ExactInput.parseDate("11/28/2026", today, monthFirst = true))
+        assertNull(ExactInput.parseDate("11/28/2026", today))
+        assertEquals(LocalDate(2026, 11, 7), ExactInput.parseDate("7.11.26", today))
+        assertEquals(LocalDate(2026, 11, 7), ExactInput.parseDate("2026-11-07", today, monthFirst = true))
+    }
+
+    @Test fun timesShowInTheChosenClock() {
+        assertEquals("21:05", ExactInput.formatTime(LocalTime(21, 5)))
+        assertEquals("9:05 PM", ExactInput.formatTime(LocalTime(21, 5), hour12 = true))
+        assertEquals(LocalTime(21, 5), ExactInput.parseTime("9:05 PM"))
+        assertEquals("7:30 AM", ExactInput.formatMinuteOfDay(7 * 60 + 30, hour12 = true))
+    }
 }

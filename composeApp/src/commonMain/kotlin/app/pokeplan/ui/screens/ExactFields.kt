@@ -72,15 +72,15 @@ fun PixelTimeField(
         if (noneLabel != null || presets.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (noneLabel != null) TabButton(noneLabel, value == null, { onChange(null) }, key = accent)
-                presets.forEach { p -> TabButton(ExactInput.formatTime(p), value == p, { onChange(p) }, key = accent) }
+                presets.forEach { p -> TabButton(app.pokeplan.ui.AppFormats.time(p), value == p, { onChange(p) }, key = accent) }
             }
         }
         if (value == null && noneLabel != null) {
             PixelButton("Set a time", { onChange(defaultTime) }, color = Pixel.InkSoft, compact = true)
         } else {
             TypedValueField(
-                value, onChange, { ExactInput.parseTime(it) }, { ExactInput.formatTime(it) },
-                placeholder = "HH:MM", takes = "Type a time such as 9:30, 21:05 or 9pm",
+                value, onChange, { ExactInput.parseTime(it) }, { app.pokeplan.ui.AppFormats.time(it) },
+                placeholder = if (app.pokeplan.ui.AppFormats.hour12) "h:mm AM" else "HH:MM", takes = "Type a time such as 9:30, 21:05 or 9pm",
                 allowEmpty = noneLabel != null, reject = reject,
             )
         }

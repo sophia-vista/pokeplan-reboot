@@ -11,11 +11,12 @@ object ExactInput {
 
     private val ISO = Regex("""(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})""")
     private val COMPACT = Regex("""(\d{4})(\d{2})(\d{2})""")
-    private val DAY_FIRST = Regex("""(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})""")
+    private val DAY_FIRST = Regex("""(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})""")
     private val DAY_NAME = Regex("""(\d{1,2})(?:st|nd|rd|th)?\s*-?\s*([a-z]{3,9})\.?,?\s*(\d{4})?""")
     private val NAME_DAY = Regex("""([a-z]{3,9})\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?""")
 
-    fun parseDate(text: String, reference: LocalDate): LocalDate? {
+    /** [monthFirst]: read `11/07/2026` as 7 November (the player's date format puts the month first). */
+    fun parseDate(text: String, reference: LocalDate, monthFirst: Boolean = false): LocalDate? {
         val s = text.trim().lowercase()
         if (s.isEmpty()) return null
         when (s) {
@@ -25,7 +26,10 @@ object ExactInput {
         }
         ISO.matchEntire(s)?.destructured?.let { (y, m, d) -> return date(y.toInt(), m.toInt(), d.toInt()) }
         COMPACT.matchEntire(s)?.destructured?.let { (y, m, d) -> return date(y.toInt(), m.toInt(), d.toInt()) }
-        DAY_FIRST.matchEntire(s)?.destructured?.let { (d, m, y) -> return date(y.toInt(), m.toInt(), d.toInt()) }
+        DAY_FIRST.matchEntire(s)?.destructured?.let { (a, b, y) ->
+            val year = if (y.length == 2) 2000 + y.toInt() else y.toInt()
+            return if (monthFirst) date(year, a.toInt(), b.toInt()) else date(year, b.toInt(), a.toInt())
+        }
         DAY_NAME.matchEntire(s)?.destructured?.let { (d, name, y) ->
             val month = month(name) ?: return null
             return date(y.toIntOrNull() ?: reference.year, month, d.toInt())
@@ -87,9 +91,9 @@ object ExactInput {
 
     fun parseTime(text: String): LocalTime? = parseMinuteOfDay(text)?.let { LocalTime(it / 60, it % 60) }
 
-    fun formatTime(t: LocalTime): String = formatMinuteOfDay(t.hour * 60 + t.minute)
+    fun formatTime(t: LocalTime, hour12: Boolean = false): String = formatMinuteOfDay(t.hour * 60 + t.minute, hour12)
 
-    fun formatMinuteOfDay(minute: Int): String = (minute / 60).toString().padStart(2, '0') + ":" + (minute % 60).toString().padStart(2, '0')
+    fun formatMinuteOfDay(minute: Int, hour12: Boolean = false): String = app.pokeplan.kit.ClockText.ofMinute(minute, hour12)
 
     private val TOKEN = Regex("""(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)?""")
     private val COLONS = Regex("""(\d+):(\d{1,2})(?::(\d{1,2}))?""")
