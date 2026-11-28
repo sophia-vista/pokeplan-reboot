@@ -159,9 +159,9 @@ private fun ClockWidget(env: WidgetEnv) {
         stamp
         val now = env.model.store.now
         val cells = LocalCells.current
-        val time = formatTime(now.hour, now.minute, if (env.prefs.showSeconds && !env.saver) now.second else null, env.model.data.settings.clock12Hour)
+        val time = app.pokeplan.ui.AppFormats.time(now.hour, now.minute, if (env.prefs.showSeconds && !env.saver) now.second else null)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PmdText(if (cells.w >= 3) "${formatDate(now.date, env.model.data.settings.dateStyle)}   $time" else time, env.pixel, gap)
+            PmdText(if (cells.w >= 3) "${app.pokeplan.ui.AppFormats.dateAsChosen(now.date)}   $time" else time, env.pixel, gap)
             Box(Modifier.weight(1f))
             if (cells.w >= 4) battery?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -359,10 +359,10 @@ private fun AgendaWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val pad = pmdRowPad(pixel, density)
     val day = state.day
     val open = model.data.tasks.filter { it.state == TaskState.OPEN }
-    fun eventsOn(d: LocalDate): List<AgendaLine> = (model.data.events.flatMap { it.occurrences(d, d) }.map { e -> AgendaLine(if (e.allDay) "All day" else formatTime(e.start.hour, e.start.minute, null, env.model.data.settings.clock12Hour), e.title, if (e.allDay) -1 else e.start.hour * 60 + e.start.minute) } +
+    fun eventsOn(d: LocalDate): List<AgendaLine> = (model.data.events.flatMap { it.occurrences(d, d) }.map { e -> AgendaLine(if (e.allDay) "All day" else app.pokeplan.ui.AppFormats.time(e.start.hour, e.start.minute), e.title, if (e.allDay) -1 else e.start.hour * 60 + e.start.minute) } +
         state.device.filter { it.isOn(d) }.map { e ->
             val from = e.span(d)?.first
-            AgendaLine(if (e.allDay || from == null) "All day" else formatTime(from / 60, from % 60, null, env.model.data.settings.clock12Hour), e.shownTitle, if (e.allDay || from == null) -1 else from)
+            AgendaLine(if (e.allDay || from == null) "All day" else app.pokeplan.ui.AppFormats.time(from / 60, from % 60), e.shownTitle, if (e.allDay || from == null) -1 else from)
         }).sortedBy { it.sort }
     fun tasksOn(d: LocalDate) = if (d == today) model.store.todayTasks().filter { it.state == TaskState.OPEN } else open.filter { it.planned == d || it.due?.date == d }
     val lines = eventsOn(day)

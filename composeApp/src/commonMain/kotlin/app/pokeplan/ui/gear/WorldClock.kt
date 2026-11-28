@@ -46,12 +46,7 @@ object WorldClock {
         return "UTC" + (if (minutes < 0) "-" else "+") + a / 60 + if (a % 60 != 0) ":" + (a % 60).toString().padStart(2, '0') else ""
     }
 
-    fun clockText(t: LocalDateTime, hour12: Boolean): String {
-        val mm = t.minute.toString().padStart(2, '0')
-        if (!hour12) return "${t.hour.toString().padStart(2, '0')}:$mm"
-        val h = if (t.hour % 12 == 0) 12 else t.hour % 12
-        return "$h:$mm ${if (t.hour < 12) "AM" else "PM"}"
-    }
+    fun clockText(t: LocalDateTime, hour12: Boolean): String = app.pokeplan.kit.ClockText.format(t.hour, t.minute, hour12)
 
     fun dayWord(date: LocalDate, home: LocalDate): String = when (val d = home.daysUntil(date)) {
         0 -> "today"; 1 -> "tomorrow"; -1 -> "yesterday"
