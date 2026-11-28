@@ -61,6 +61,7 @@ import app.pokeplan.base.Warranty
 import app.pokeplan.base.WarrantyState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Notice
@@ -723,7 +724,7 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
                 label = when (change) { StockChange.SET -> "New quantity$unit"; StockChange.ADD -> "How much to add$unit"; StockChange.REMOVE -> "How much to remove$unit" },
             )
             FormLabel("Reason, optional")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 BaseRules.ADJUSTMENT_REASONS.forEach { r -> ChoiceChip(r, reason == r, onClick = { reason = if (reason == r) "" else r }, key = accent) }
             }
         }
@@ -1364,7 +1365,7 @@ private fun BaseSettingsView(model: AppModel) {
             val files = model.files
             if (files != null) {
                 PixelButton("Export everything", { note = files.save("pokelife-home.json", home.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     BaseKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-home-${k.name.lowercase()}.json", home.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
                 }
             }

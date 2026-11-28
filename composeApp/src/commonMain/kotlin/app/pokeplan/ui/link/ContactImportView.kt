@@ -29,6 +29,7 @@ import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
@@ -113,7 +114,7 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
                 }
                 PixelField(query, { query = it.take(40); shown = IMPORT_PAGE }, Modifier.fillMaxWidth(), label = "Search contacts", singleLine = true)
                 val news = plan.rows.filter { it.kind == ImportKind.NEW }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (news.isNotEmpty()) PixelButton("Pick ${news.size} new", { picked = picked + news.map { it.key() } }, color = accent, compact = true)
                     if (picked.isNotEmpty()) PixelButton("Clear", { picked = emptySet() }, color = Pixel.InkSoft, compact = true)
                 }

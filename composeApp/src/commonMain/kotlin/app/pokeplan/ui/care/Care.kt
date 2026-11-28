@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.drawPixelDisc
@@ -211,7 +212,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Calm", { model.carePracticeCalm = true; model.careSection = CareSection.PRACTICE }, color = ModuleAccent.CARE.accent, compact = true)
                 PixelButton("Check in", { model.careSection = CareSection.REFLECT }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Write", { model.reflectJournal = true; model.careSection = CareSection.REFLECT }, color = Pixel.InkSoft, compact = true)

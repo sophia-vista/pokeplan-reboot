@@ -71,6 +71,27 @@ fun Modifier.pixelFrame(face: Color, edge: Color, visible: Dp? = null): Modifier
 
 class KeyPreview(val state: KeyState, val focused: Boolean = false)
 
+/** True inside a [PillFlow]: keys there fill their 48 dp target instead of floating inside it (DESIGN_SYSTEM.md 5, keys in wrapped rows). */
+val LocalWrappedKeys = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
+ * A wrapping row of keys (pills, chips, small buttons). Keys in it fill their 48 dp target, so the space between two rows is the
+ * `verticalArrangement` and nothing hidden: a compact key used to sit 32 dp tall inside a 48 dp target, which left 16 dp of invisible
+ * space between wrapped rows on top of the gap. Use it wherever keys wrap; spacing is [Spacing.S] both ways unless set.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun PillFlow(
+    modifier: Modifier = Modifier,
+    horizontalArrangement: androidx.compose.foundation.layout.Arrangement.Horizontal = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S),
+    verticalArrangement: androidx.compose.foundation.layout.Arrangement.Vertical = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S),
+    content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalWrappedKeys provides true) {
+        androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = horizontalArrangement, verticalArrangement = verticalArrangement, content = content)
+    }
+}
+
 @Composable
 fun PixelKey(
     onClick: (() -> Unit)?,
@@ -101,7 +122,8 @@ fun PixelKey(
         else -> KeyState.Rest
     }
     val look = keyLook(key, state, selected)
-    val visible = if (fill) null else if (compact) 32.dp else 38.dp
+    // In a wrapped row ([PillFlow]) a key fills its 48 dp target, so the gap a person sees between rows is the gap the row sets.
+    val visible = if (fill || LocalWrappedKeys.current) null else if (compact) 32.dp else 38.dp
     val ringed = preview?.focused
     Box(
         modifier

@@ -18,6 +18,7 @@ import app.pokeplan.link.SearchStatus
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -35,7 +36,7 @@ internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (Sea
     val data = model.linkData
     var open by remember { mutableStateOf(!filter.isEmpty && filter.copy(kinds = emptySet()) != SearchFilter()) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             HitKind.entries.forEach { k ->
                 ChoiceChip(k.plural, k in filter.kinds, { onChange(filter.copy(kinds = if (k in filter.kinds) filter.kinds - k else filter.kinds + k)) }, key = accent)
             }

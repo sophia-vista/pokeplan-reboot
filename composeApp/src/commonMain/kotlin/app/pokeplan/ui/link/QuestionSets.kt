@@ -21,6 +21,7 @@ import app.pokeplan.link.LinkRules
 import app.pokeplan.link.ProfileKit
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.ChoiceChip
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
@@ -66,7 +67,7 @@ internal fun QuestionSetsBox(model: AppModel) {
             }
             if (hidden.isNotEmpty()) {
                 FieldLabel("Hidden")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     hidden.forEach { q -> PixelButton(q, { link.setQuestions(shown, questions + q) }, color = accent, compact = true) }
                 }
             }

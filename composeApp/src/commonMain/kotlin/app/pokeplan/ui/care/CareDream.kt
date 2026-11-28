@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
@@ -369,7 +370,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
             val running = activity
             if (running == null) {
                 val suggested = care.suggestion(pokemon.id)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelDropdown(
                         PlayActivity.entries.toList(), suggested, { it?.label ?: "" },
                         { a -> if (a != null) { activity = a; taps = 0; result = null } },

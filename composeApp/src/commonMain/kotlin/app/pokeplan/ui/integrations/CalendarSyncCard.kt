@@ -23,6 +23,7 @@ import app.pokeplan.app.integrations.SyncReport
 import app.pokeplan.app.integrations.TargetCalendar
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.CalendarWriteAccess
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -72,7 +73,7 @@ internal fun CalendarSyncCard(model: AppModel) {
             when {
                 state.enabled && turningOff -> {
                     Text("Turn off for ${state.calendarName}?", style = MaterialTheme.typography.bodyLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Keep the events there", { sync.disable(removeFromCalendar = false); turningOff = false }, color = Pixel.InkSoft, compact = true)
                         PixelButton("Remove them", {
                             working = true
@@ -89,7 +90,7 @@ internal fun CalendarSyncCard(model: AppModel) {
                         }
                     }
                     app.pokeplan.ui.theme.ToggleRow("Bring in events I make there", state.importNew) { sync.setImport(it) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Sync now", {
                             working = true
                             scope.launch { runCalendarSync(model, sync); working = false }

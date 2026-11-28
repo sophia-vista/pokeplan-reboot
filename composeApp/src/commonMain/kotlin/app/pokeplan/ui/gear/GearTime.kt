@@ -28,6 +28,7 @@ import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.gear.QUICK_TIMER_MINUTES
 import app.pokeplan.ui.gear.formatStopwatch
 import app.pokeplan.ui.gear.formatTimer
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -101,7 +102,7 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("A new timer (up to ${GearTimers.MAX_TIMERS})")
             PixelField(label, { label = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = "Name (optional)")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 QUICK_TIMER_MINUTES.forEach { m ->
                     PixelButton("$m min", { store.timerAdd(label, m * 60_000L)?.let { store.timerStart(it.id); label = "" }; onUse() }, color = Pixel.Tone, compact = true, enabled = timers.size < GearTimers.MAX_TIMERS)
                 }

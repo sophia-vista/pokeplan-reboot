@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +95,7 @@ private fun UseItemBox(model: AppModel, id: String, holdable: Boolean, close: ()
         when {
             who != null && id == Items.BOTTLE_CAP -> {
                 Text("Which stat should ${who.nickname} max out?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Stat.entries.filter { who.ivs[it] < StatCalculator.MAX_IV }.forEach { st ->
                         PixelButton(st.label, { done(store.useItem(ItemUse.BottleCap(st), who.id)) }, color = Pixel.Tone, compact = true)
                     }
@@ -102,7 +103,7 @@ private fun UseItemBox(model: AppModel, id: String, holdable: Boolean, close: ()
             }
             who != null && id == Items.NATURE_MINT -> {
                 Text("Which nature for ${who.nickname}?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Nature.entries.filter { it != who.nature }.forEach { n ->
                         val detail = if (n.raised == null) "" else " (+${n.raised!!.label} -${n.lowered!!.label})"
                         PixelButton(n.name.lowercase().replaceFirstChar { it.uppercase() } + detail, { done(store.useItem(ItemUse.NatureMint(n), who.id)) }, color = Pixel.Tone, compact = true)

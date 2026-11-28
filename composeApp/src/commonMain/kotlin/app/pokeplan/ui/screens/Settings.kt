@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.HoldToConfirm
 import app.pokeplan.ui.theme.FieldLabel
@@ -395,7 +396,7 @@ internal fun ModuleExportsCard(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Accordion("Export one module", summary = "6") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Plan and Pokémon", { note = files.save("pokeplan-export-$today.json", model.store.exportJson()) }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Care", { note = files.save("pokeplan-care-$today.json", model.care.exportJson()) }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Heal", { note = files.save("pokelife-heal.json", model.heal.export()) }, color = Pixel.InkSoft, compact = true)

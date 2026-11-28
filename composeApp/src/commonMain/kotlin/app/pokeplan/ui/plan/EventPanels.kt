@@ -2,6 +2,7 @@ package app.pokeplan.ui.plan
 
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.plan.PlanDays
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.DialogueShape
 
 import app.pokeplan.ui.theme.PixelShape
@@ -173,7 +174,7 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
             }
             if (event.allDay) {
                 DaySpanPicker(event.day, event.endDay, store.today, { follow(store.updateEvent(event.id, day = it)) }) { store.updateEvent(event.id, lastDay = it) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("At a time", { store.updateEvent(event.id, allDay = false); close() }, color = Pixel.InkSoft, compact = true)
                     deletes()
                     PixelIconButton("check", "Done", { store.updateEvent(event.id, title = title); close() }, Pixel.Tone)
@@ -190,7 +191,7 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
                 presets = listOf(30, 60, 90, 120),
                 max = 24 * 60 - (event.start.hour * 60 + event.start.minute), min = 1,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("All day", { store.updateEvent(event.id, allDay = true) }, color = Pixel.InkSoft, compact = true)
                 deletes()
                 PixelIconButton("check", "Done", { store.updateEvent(event.id, title = title); close() }, Pixel.Tone)
