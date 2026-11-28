@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.Emote
@@ -370,10 +371,10 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
         line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
-    if (doing == CareAction.WORDS) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    if (doing == CareAction.WORDS) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         kindWords.forEach { words -> PixelButton(words, { act(CareAction.WORDS) }, color = Pixel.Tone, compact = true) }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (visit != null) {
             CareAction.entries.forEach { given ->
                 val chosen = doing == given

@@ -60,6 +60,7 @@ import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
@@ -391,7 +392,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                 )
             }
             if (i.state != InstallmentState.PAID && i.state != InstallmentState.CANCELLED) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (i.feeMinor > 0 && !i.feeRecorded) PixelButton("Bill it", { refused = mint.billInstallmentFee(planId, i.no).note(); problem(refused) }, color = Pixel.InkSoft, compact = true)
                     PixelButton("Late fee", { action = if (action == i.no to "late") null else i.no to "late"; late = "" }, color = Pixel.InkSoft, compact = true)
                     if (mint.installmentLockReason(planId, i.no) == null) PixelButton("Edit", {

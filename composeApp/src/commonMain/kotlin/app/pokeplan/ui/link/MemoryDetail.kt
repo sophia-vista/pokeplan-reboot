@@ -23,6 +23,7 @@ import app.pokeplan.ui.integrations.linkMemoriesAvailable
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
@@ -73,13 +74,13 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("People")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     people.forEach { p -> PixelButton(LinkRules.displayName(p), { onPerson(p.id) }, color = accent, compact = true) }
                 }
             }
             if (chapters.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("Chapters")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, Modifier.fillMaxWidth(), accent, compact = true) }
                 }
             }

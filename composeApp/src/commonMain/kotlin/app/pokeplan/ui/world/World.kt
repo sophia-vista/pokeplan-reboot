@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.background
@@ -351,7 +352,7 @@ private fun WorldMapView(model: AppModel) {
                             val fit = WorldSim.suitability(d, members, world.guardianDone, world.legendFaster(d, model.data.player.pokemon))
                             Text("Team ${team.id}: a floor takes about ${fit.floorMillis / 60_000} min; ${fit.favored} of ${fit.size} like this place.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             ready.forEach { team -> PixelButton("Send team ${team.id}", { if (model.store.worldStart(team.id, d.id)) model.effect(Sfx.STAIRS_DOWN) }, color = Module.WORLD.look.accent, compact = true) }
                         }
                     }
@@ -681,7 +682,7 @@ private fun WorldTownView(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Berry swap", style = MaterialTheme.typography.titleSmall)
             FieldLabel("Give")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 app.pokeplan.world.SwapShop.flavors.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         ItemIcon(app.pokeplan.world.PmdArt.town(Items.berry(f)), size = Sizes.IconS, description = null)
@@ -690,7 +691,7 @@ private fun WorldTownView(model: AppModel) {
                 }
             }
             FieldLabel("Get")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 app.pokeplan.world.SwapShop.flavors.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         ItemIcon(app.pokeplan.world.PmdArt.town(Items.berry(f)), size = Sizes.IconS, description = null)
@@ -804,9 +805,9 @@ private fun WorldTeamsView(model: AppModel) {
                     } else {
                         val d = chosen ?: fallback
                         Text("Sending to ${d.name}, ${d.floors} floors", style = MaterialTheme.typography.bodyLarge)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { d.favored.forEach { TypePlate(it, width = 56.dp) } }
+                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { d.favored.forEach { TypePlate(it, width = 56.dp) } }
                         FieldLabel("Team")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             readySlots.forEach { t -> PixelButton(t.title, { slot = t.id }, color = if (t.id == slot) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
                         }
                         val members = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
@@ -892,12 +893,12 @@ internal fun TeamEditor(
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (showDungeonPicker) {
             FieldLabel("Suit the team to")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 (enterable + chosen).distinctBy { it.id }.forEach { d ->
                     PixelButton(d.name, { model.worldTeamDungeon = d.id; advice = null }, color = if (d.id == chosen.id) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { chosen.favored.forEach { TypePlate(it, width = 56.dp) } }
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { chosen.favored.forEach { TypePlate(it, width = 56.dp) } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Recommend team", { advice = store.worldRecommend(chosen.id, team.id)?.also { setPicked(it.ids) } }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true)

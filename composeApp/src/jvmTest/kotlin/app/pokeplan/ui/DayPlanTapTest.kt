@@ -34,9 +34,9 @@ class DayPlanTapTest {
         fun tap(x: Float, y: Float) { scene.sendPointerEvent(PointerEventType.Press, Offset(x, y)); settle(2); scene.sendPointerEvent(PointerEventType.Release, Offset(x, y)); settle() }
         settle()
         shot("daytap-0")
-        tap(180f, 651f)
+        tap(180f, 592f)
         shot("daytap-1")
-        tap(300f, 1766f)
+        tap(300f, 1708f)
         shot("daytap-2")
         scene.close()
         val picked = store.data.tasks.first { it.title == "Finish your first task" }

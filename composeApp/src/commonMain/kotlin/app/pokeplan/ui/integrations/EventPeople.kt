@@ -23,6 +23,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.screens.PlanSection
 import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
@@ -60,7 +61,7 @@ internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange
     val accent = ModuleAccent.LINK.accent
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FieldLabel("People")
-        if (selected.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (selected.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             selected.forEach { id ->
                 val person = data.people.firstOrNull { it.id == id } ?: return@forEach
                 PixelButton("${LinkRules.displayName(person)}  ×", { onChange(selected - id) }, color = accent, compact = true)
@@ -70,7 +71,7 @@ internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange
             PixelField(query, { query = it }, Modifier.fillMaxWidth(), label = "Add a person", singleLine = true)
             if (query.isNotBlank()) {
                 val matches = LinkRules.directory(data, query).filter { !it.isMe && it.id !in selected }.take(SUGGESTIONS)
-                if (matches.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (matches.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     matches.forEach { p -> PixelButton(LinkRules.displayName(p), { onChange(selected + p.id); query = "" }, color = Pixel.InkSoft, compact = true) }
                 }
             }

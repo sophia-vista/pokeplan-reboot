@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
@@ -386,7 +387,7 @@ private fun HydrationView(model: AppModel) {
             }
             FormGroup {
                 FormLabel("Add a drink")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     listOf(150, 250, 330, 500).forEach { v -> PixelButton("+$v ml", { add(v) }, color = Pixel.Tone, compact = true) }
                     if (!otherAmount) PixelButton("Other amount", { otherAmount = true }, color = Pixel.InkSoft, compact = true)
                 }
@@ -841,7 +842,7 @@ private fun MedicationRow(
                 }
             }
         } else if (m.status == MedicationStatus.ACTIVE) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 val nowTime = model.store.nowMillis.localTime()
                 PixelButton("Taken now", {
                     val out = heal.logDose(m.id, today, nowTime, DoseStatus.TAKEN)
@@ -878,7 +879,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
                 if (count == null) onMessage("Enter a count." to NoticeTone.WARNING) else heal.refillMedication(m.id, count)
             }, color = Pixel.Tone, compact = true)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             PixelButton("Edit", onEdit, color = Pixel.Tone, compact = true)
             when (m.status) {
                 MedicationStatus.ACTIVE -> PixelButton("Pause", { heal.setMedicationStatus(m.id, MedicationStatus.PAUSED) }, color = Pixel.InkSoft, compact = true)
@@ -1050,7 +1051,7 @@ private fun HealSettingsView(model: AppModel) {
             if (files != null) {
                 PixelButton("Export everything", { note = files.save("pokelife-heal.json", heal.export()) }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
                 Accordion("Export") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         HealKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-heal-${k.name.lowercase()}.json", heal.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
                     }
                 }

@@ -29,6 +29,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.gear.LightColors
 import app.pokeplan.ui.gear.Sos
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -91,7 +92,7 @@ internal fun FlashlightTool(model: AppModel, onUse: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Color(color.argb(gear.lightBrightness))), contentAlignment = Alignment.BottomCenter) {
             Column(Modifier.fillMaxWidth().padding(Spacing.L).background(Color(0xCC000000)).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("Colour")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     LightColors.all.forEach { c -> PixelButton(c.label, { store.changeGear { it.copy(lightColor = c.id) } }, color = if (c.id == color.id) Pixel.Tone else Pixel.InkSoft, compact = true) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

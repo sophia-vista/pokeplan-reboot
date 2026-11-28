@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.theme.ModuleAccent
@@ -84,7 +85,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                     PixelField(query, { query = it.take(30) }, Modifier.weight(1f), singleLine = true, label = "Search")
                     PixelIconButton("close", "Close search", { reveal.close() }, Pixel.InkSoft)
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("All", { category = null }, color = if (category == null) Pixel.Tone else Pixel.InkSoft, compact = true)
                     ToolCategory.entries.forEach { c ->
                         PixelButton(c.label, { category = c }, color = if (category == c) Pixel.Tone else Pixel.InkSoft, compact = true)

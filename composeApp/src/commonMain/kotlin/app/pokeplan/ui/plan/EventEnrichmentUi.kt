@@ -37,6 +37,7 @@ import app.pokeplan.ui.integrations.linkPeopleAvailable
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -92,14 +93,14 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         val tasks = model.data.tasks.filter { it.state != TaskState.DELETED }
         val linked = saved?.taskIds.orEmpty().mapNotNull { id -> tasks.firstOrNull { it.id == id } }
         var query by remember(key) { mutableStateOf("") }
-        if (linked.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (linked.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             linked.forEach { t -> PixelButton("${t.title}  ×", { store.unlinkTask(key, t.id) }, color = Pixel.Tone, compact = true) }
         }
         if (linked.size < IntegrationStore.MAX_LINKS) {
             PixelField(query, { query = it }, Modifier.fillMaxWidth(), label = "Link a task", singleLine = true)
             if (query.isNotBlank()) {
                 val matches = tasks.filter { it.isOpen && it.id !in linked.map { l -> l.id } && it.title.contains(query.trim(), ignoreCase = true) }.take(5)
-                if (matches.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (matches.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     matches.forEach { t -> PixelButton(t.title, { store.linkTask(key, t.id, snapshot); query = "" }, color = Pixel.InkSoft, compact = true) }
                 }
             }
@@ -110,7 +111,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         val linkedGoals = saved?.records.orEmpty().filter { it.module == GOAL }.mapNotNull { r -> goals.firstOrNull { it.id == r.id }?.let { r to it } }
         if (goals.isNotEmpty()) {
             FieldLabel("Goals")
-            if (linkedGoals.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (linkedGoals.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 linkedGoals.forEach { (r, g) -> PixelButton("${g.title}  ×", { store.unlinkRecord(key, r) }, color = Pixel.Tone, compact = true) }
             }
             val open = goals.filter { g -> linkedGoals.none { it.second.id == g.id } && g.completedAtMillis == null }

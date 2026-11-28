@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.gear.WorldClock
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -62,7 +63,7 @@ internal fun WorldClockTool(model: AppModel, onUse: () -> Unit) {
                 }
             }
             PixelButton(if (adding) "Done adding" else "Add a place", { adding = !adding }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            if (adding) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (adding) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 WorldClock.places.filter { it.id !in ids }.forEach { p -> PixelButton(p.name, { save(ids + p.id) }, color = Pixel.InkSoft, compact = true) }
             }
         }

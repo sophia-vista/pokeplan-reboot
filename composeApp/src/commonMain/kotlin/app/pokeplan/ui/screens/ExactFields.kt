@@ -18,6 +18,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import app.pokeplan.app.ExactInput
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -70,7 +71,7 @@ fun PixelTimeField(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (label != null) FieldLabel(label)
         if (noneLabel != null || presets.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (noneLabel != null) TabButton(noneLabel, value == null, { onChange(null) }, key = accent)
                 presets.forEach { p -> TabButton(app.pokeplan.ui.AppFormats.time(p), value == p, { onChange(p) }, key = accent) }
             }

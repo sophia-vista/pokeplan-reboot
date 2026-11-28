@@ -25,6 +25,7 @@ import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.PixelButton
@@ -63,7 +64,7 @@ internal fun EventMemoryLinks(model: AppModel, key: String, snapshot: SourceSnap
     if (linked.isEmpty() && !canSave && (options.isEmpty() || full)) return
     var adding by remember(key) { mutableStateOf(false) }
     FieldLabel("Memories")
-    if (linked.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    if (linked.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         linked.forEach { m ->
             PixelButton("${link.memoryLabel(m)}  ×", {
                 store.unlinkMemory(key, m.id)
