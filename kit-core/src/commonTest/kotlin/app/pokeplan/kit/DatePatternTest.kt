@@ -85,6 +85,7 @@ class DatePatternTest {
     @Test fun aTypedFieldShowsOnlyWhatItCanReadBack() {
         assertEquals("d MMM yyyy", DatePattern.forTyping("EEE d MMM yyyy"))
         assertEquals("dd/MM/yyyy", DatePattern.forTyping("dd/MM/yyyy"))
+        assertEquals("dd/MM/yyyy", DatePattern.forTyping("dd/MM/yy"))
         assertEquals("yyyy-MM-dd", DatePattern.forTyping("EEE d MMM"))
         assertEquals("yyyy-MM-dd", DatePattern.forTyping("'Day' d MMM yyyy"))
     }

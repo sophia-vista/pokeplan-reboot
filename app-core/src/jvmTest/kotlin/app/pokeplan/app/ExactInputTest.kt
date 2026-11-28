@@ -116,7 +116,7 @@ class ExactInputTest {
         assertEquals(LocalDate(2026, 7, 11), ExactInput.parseDate("07/11/2026", today, monthFirst = true))
         assertEquals(LocalDate(2026, 11, 28), ExactInput.parseDate("11/28/2026", today, monthFirst = true))
         assertNull(ExactInput.parseDate("11/28/2026", today))
-        assertEquals(LocalDate(2026, 11, 7), ExactInput.parseDate("7.11.26", today))
+        assertNull(ExactInput.parseDate("7.11.26", today))
         assertEquals(LocalDate(2026, 11, 7), ExactInput.parseDate("2026-11-07", today, monthFirst = true))
     }
 

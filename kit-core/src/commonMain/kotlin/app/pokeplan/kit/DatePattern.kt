@@ -85,7 +85,7 @@ object DatePattern {
     /** The form a typed date field shows: a full date with no weekday, in the player's order, that the field can read back. */
     fun forTyping(pattern: String): String =
         if (pattern.contains('\'') || !hasField(pattern, 'y') || !hasField(pattern, 'd') || !hasField(pattern, 'M')) "yyyy-MM-dd"
-        else withoutWeekday(pattern)
+        else withoutWeekday(pattern).replace(Regex("y+"), "yyyy")
 
     fun hasField(pattern: String, letter: Char): Boolean =
         parse(pattern)?.any { it is Part.Field && it.letter == letter } == true

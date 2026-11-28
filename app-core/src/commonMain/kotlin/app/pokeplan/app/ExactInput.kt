@@ -11,7 +11,7 @@ object ExactInput {
 
     private val ISO = Regex("""(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})""")
     private val COMPACT = Regex("""(\d{4})(\d{2})(\d{2})""")
-    private val DAY_FIRST = Regex("""(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})""")
+    private val DAY_FIRST = Regex("""(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})""")
     private val DAY_NAME = Regex("""(\d{1,2})(?:st|nd|rd|th)?\s*-?\s*([a-z]{3,9})\.?,?\s*(\d{4})?""")
     private val NAME_DAY = Regex("""([a-z]{3,9})\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?""")
 
@@ -27,8 +27,7 @@ object ExactInput {
         ISO.matchEntire(s)?.destructured?.let { (y, m, d) -> return date(y.toInt(), m.toInt(), d.toInt()) }
         COMPACT.matchEntire(s)?.destructured?.let { (y, m, d) -> return date(y.toInt(), m.toInt(), d.toInt()) }
         DAY_FIRST.matchEntire(s)?.destructured?.let { (a, b, y) ->
-            val year = if (y.length == 2) 2000 + y.toInt() else y.toInt()
-            return if (monthFirst) date(year, a.toInt(), b.toInt()) else date(year, b.toInt(), a.toInt())
+            return if (monthFirst) date(y.toInt(), a.toInt(), b.toInt()) else date(y.toInt(), b.toInt(), a.toInt())
         }
         DAY_NAME.matchEntire(s)?.destructured?.let { (d, name, y) ->
             val month = month(name) ?: return null
