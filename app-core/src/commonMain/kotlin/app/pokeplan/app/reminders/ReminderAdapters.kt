@@ -1,5 +1,6 @@
 package app.pokeplan.app.reminders
 
+import app.pokeplan.kit.ClockText
 import app.pokeplan.care.CareData
 import app.pokeplan.plan.Streaks
 import app.pokeplan.plan.EventReminders
@@ -160,7 +161,7 @@ class PlanReminderAdapter(
     private fun eventText(request: ReminderRequest): NudgeText? {
         val e = app().events.firstOrNull { it.id == request.sourceRef } ?: return null
         val day = runCatching { LocalDate.parse(request.occurrence) }.getOrNull() ?: return null
-        val body = if (e.allDay) "All day" else EventReminders.startOf(e, day).time.let { "Starts at ${it.hour}:${it.minute.toString().padStart(2, '0')}" }
+        val body = if (e.allDay) "All day" else EventReminders.startOf(e, day).time.let { "Starts at " + ClockText.format(it.hour, it.minute, app().settings.clock12Hour) }
         return NudgeText(e.title, body)
     }
 

@@ -777,7 +777,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
             onClick = { editingId = if (editingId == e.id) null else e.id },
             onClickLabel = if (editingId == e.id) "Close the entry" else "Edit the entry",
         ) {
-            Text(e.day.short() + " " + ExactInput.formatMinuteOfDay(e.atMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }), style = MaterialTheme.typography.bodyMedium)
+            Text(e.day.short() + " " + app.pokeplan.ui.AppFormats.minuteOfDay(e.atMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }), style = MaterialTheme.typography.bodyMedium)
             e.promptId?.let { Prompts.byId(it) }?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
             Text(e.text, style = MaterialTheme.typography.bodyLarge, maxLines = 8, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (e.tags.isNotEmpty()) Text(e.tags.sorted().joinToString(", "), style = MaterialTheme.typography.bodyMedium)

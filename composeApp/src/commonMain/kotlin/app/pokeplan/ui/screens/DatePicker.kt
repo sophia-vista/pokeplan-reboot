@@ -56,8 +56,8 @@ fun PixelDateField(
         }
         if (typed && open) {
             TypedValueField(
-                value, onChange, { ExactInput.parseDate(it, today) }, { ExactInput.formatDate(it) },
-                placeholder = "2026-11-07 or 7 Nov 2026", takes = "Type a date such as 2026-11-07, 7/11/2026 or 7 Nov 2026",
+                value, onChange, { ExactInput.parseDate(it, today, app.pokeplan.ui.AppFormats.monthFirst) }, { app.pokeplan.ui.AppFormats.dateTyped(it) },
+                placeholder = app.pokeplan.ui.AppFormats.dateTypedPattern, takes = "Type a date such as ${app.pokeplan.ui.AppFormats.dateTyped(today)} or 7 Nov 2026",
                 allowEmpty = noneLabel != null,
                 reject = { d ->
                     when {

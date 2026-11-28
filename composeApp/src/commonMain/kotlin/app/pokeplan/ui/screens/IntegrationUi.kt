@@ -28,5 +28,5 @@ internal fun IntegrationCard(info: IntegrationInfo) {
 
 internal fun Long.shortDate(zone: kotlinx.datetime.TimeZone = kotlinx.datetime.TimeZone.currentSystemDefault()): String {
     val t = toLocalDateTime(zone)
-    return "${t.date} ${t.hour.toString().padStart(2, '0')}:${t.minute.toString().padStart(2, '0')}"
+    return t.date.long() + " " + app.pokeplan.ui.AppFormats.time(t.time)
 }

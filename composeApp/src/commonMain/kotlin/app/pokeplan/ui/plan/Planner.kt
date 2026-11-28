@@ -854,7 +854,7 @@ private fun PlannedTime(model: AppModel, task: Task) {
 
 private val TIME_PRESETS = listOf(LocalTime(9, 0), LocalTime(12, 0), LocalTime(15, 0), LocalTime(19, 0))
 
-fun clock(t: LocalTime) = "${t.hour}:${t.minute.toString().padStart(2, '0')}"
+fun clock(t: LocalTime) = app.pokeplan.ui.AppFormats.time(t)
 
 internal fun shifted(t: LocalTime, minutes: Int): LocalTime {
     val total = (t.hour * 60 + t.minute + minutes).coerceIn(0, 23 * 60 + 45)

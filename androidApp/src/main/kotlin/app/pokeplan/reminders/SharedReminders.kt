@@ -227,7 +227,7 @@ object SharedReminders {
 
     private fun eventBody(data: AppData, request: ReminderRequest): String {
         val e = data.events.firstOrNull { it.id == request.sourceRef } ?: return ""
-        return if (e.allDay) "All day" else "Starts at ${e.start.hour}:${e.start.minute.toString().padStart(2, '0')}"
+        return if (e.allDay) "All day" else "Starts at " + app.pokeplan.kit.ClockText.format(e.start.hour, e.start.minute, data.settings.clock12Hour)
     }
 
     /** Plans again after a reboot or a clock/time-zone change: the alarms are gone even if their times did not move. */
