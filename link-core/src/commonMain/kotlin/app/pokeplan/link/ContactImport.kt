@@ -1,5 +1,7 @@
 package app.pokeplan.link
 
+import app.pokeplan.kit.Names
+
 data class ContactBirthday(val month: Int, val day: Int, val year: Int? = null)
 
 data class ContactCard(
@@ -56,16 +58,16 @@ object ContactImport {
     }
 
     fun newPerson(c: ContactCard, id: String, nowMillis: Long): Person = Person(
-        id = id, name = c.name.trim().take(LinkRules.NAME_MAX), phone = c.phones.firstOrNull().orEmpty().trim().take(LinkRules.FIELD_MAX),
-        email = c.emails.firstOrNull().orEmpty().trim().take(LinkRules.FIELD_MAX), organization = c.organization.trim().take(LinkRules.FIELD_MAX),
+        id = id, name = Names.tidy(c.name, LinkRules.NAME_MAX), phone = Names.tidy(c.phones.firstOrNull().orEmpty(), LinkRules.FIELD_MAX),
+        email = Names.tidy(c.emails.firstOrNull().orEmpty(), LinkRules.FIELD_MAX), organization = Names.tidy(c.organization, LinkRules.FIELD_MAX),
         createdMillis = nowMillis, updatedMillis = nowMillis, sourceId = c.sourceId,
     )
 
     fun fill(p: Person, c: ContactCard, nowMillis: Long): Person {
         val next = p.copy(
-            phone = p.phone.ifBlank { c.phones.firstOrNull().orEmpty().trim().take(LinkRules.FIELD_MAX) },
-            email = p.email.ifBlank { c.emails.firstOrNull().orEmpty().trim().take(LinkRules.FIELD_MAX) },
-            organization = p.organization.ifBlank { c.organization.trim().take(LinkRules.FIELD_MAX) },
+            phone = p.phone.ifBlank { Names.tidy(c.phones.firstOrNull().orEmpty(), LinkRules.FIELD_MAX) },
+            email = p.email.ifBlank { Names.tidy(c.emails.firstOrNull().orEmpty(), LinkRules.FIELD_MAX) },
+            organization = p.organization.ifBlank { Names.tidy(c.organization, LinkRules.FIELD_MAX) },
             sourceId = p.sourceId.ifBlank { c.sourceId },
         )
         return if (next == p) p else next.copy(updatedMillis = nowMillis)

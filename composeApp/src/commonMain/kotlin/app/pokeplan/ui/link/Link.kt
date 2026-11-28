@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -832,9 +833,8 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
         FormGroup {
             PixelChoice(DateKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; if (title.isBlank() || DateKind.entries.any { it.label == title }) title = k.label } }, label = "Kind", key = accent)
             PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
-            val monthNames = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelDropdown((1..12).toList(), month.toIntOrNull(), { m -> if (m == null) "" else monthNames[m - 1] }, { m -> if (m != null) month = m.toString() }, Modifier.weight(1.2f), key = accent, label = "Month")
+                PixelDropdown((1..12).toList(), month.toIntOrNull(), { m -> if (m == null) "" else Calendars.monthName(m, short = true) }, { m -> if (m != null) month = m.toString() }, Modifier.weight(1.2f), key = accent, label = "Month")
                 DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
                 DigitsField(year, { year = it }, 4, Modifier.weight(1f), label = "Year", placeholder = "unknown")
             }

@@ -71,7 +71,7 @@ import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.PullRevealSlot
 import app.pokeplan.ui.screens.pullReveal

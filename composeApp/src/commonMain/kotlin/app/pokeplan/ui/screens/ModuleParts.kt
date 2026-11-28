@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -104,5 +105,27 @@ internal fun DateField(label: String, value: LocalDate?, onChange: (LocalDate?) 
             presets = if (past) listOf("Today" to 0, "Yesterday" to -1, "A week ago" to -7) else listOf("Today" to 0, "Tomorrow" to 1, "In a week" to 7),
             noneLabel = if (optional) "None" else null, max = if (past) today else null,
         )
+    }
+}
+
+@Composable
+internal fun LabelValueRow(label: String, value: String, soft: Boolean = false) {
+    // Both sides get a share of the row: an unweighted value used to take its full width first and leave the label a
+    // single character wide, which stacked "Cash flow" one letter per line on a long value (27 November 2026).
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Text(label, Modifier.weight(1f).alignByBaseline(), style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = if (soft) Pixel.InkSoft else Pixel.Ink)
+        Text(
+            value, Modifier.weight(1.2f).alignByBaseline(), textAlign = TextAlign.End,
+            style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+        )
+    }
+}
+
+/** A label on the left and its figure on the right, one line. */
+@Composable
+internal fun StatRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }

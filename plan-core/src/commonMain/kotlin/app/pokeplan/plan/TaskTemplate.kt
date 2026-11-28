@@ -1,5 +1,6 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.RewardFocus
 import kotlinx.serialization.Serializable
 
@@ -31,7 +32,7 @@ object TaskTemplates {
 
     /** The template a task makes: [name] defaults to the task's own title. A step's done mark is not kept. */
     fun from(task: Task, id: String, name: String = task.title): TaskTemplate = TaskTemplate(
-        id = id, name = name.trim().take(MAX_NAME).ifBlank { task.title.trim().take(MAX_NAME) }, title = task.title.trim(), notes = task.notes,
+        id = id, name = Names.tidy(name, MAX_NAME).ifBlank { Names.tidy(task.title, MAX_NAME) }, title = task.title.trim(), notes = task.notes,
         rank = task.rank, listId = task.listId, estimateMinutes = task.estimateMinutes, steps = task.subtasks.map { it.title }, reward = task.reward,
     )
 

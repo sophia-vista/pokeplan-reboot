@@ -63,7 +63,7 @@ import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.RegionLook
 import app.pokeplan.ui.theme.SectionLabel
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuList
 import app.pokeplan.ui.screens.QuestsView

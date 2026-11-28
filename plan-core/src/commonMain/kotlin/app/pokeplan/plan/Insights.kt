@@ -1,5 +1,6 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -43,7 +44,7 @@ object Insights {
     data class WeekPoint(val weekStart: LocalDate, val focusMinutes: Int, val tasksDone: Int)
 
     fun weeklyTrend(tasks: List<Task>, focus: List<FocusRecord>, weeks: Int, today: LocalDate, zone: TimeZone, weekStart: DayOfWeek = DayOfWeek.MONDAY): List<WeekPoint> {
-        val current = Streaks.weekStartOf(today, weekStart)
+        val current = Periods.weekStartOf(today, weekStart)
         return (weeks - 1 downTo 0).map { back ->
             val start = current.plus(DatePeriod(days = -7 * back))
             val end = start.plus(DatePeriod(days = 6))

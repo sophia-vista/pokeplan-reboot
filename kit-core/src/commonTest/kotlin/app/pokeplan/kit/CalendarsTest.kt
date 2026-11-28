@@ -36,4 +36,17 @@ class CalendarsTest {
         assertEquals(LocalDate(2027, 1, 1), Calendars.plusDays(LocalDate(2026, 12, 31), 1))
         assertEquals(LocalDate(2026, 11, 28), Calendars.plusDays(LocalDate(2026, 12, 1), -3))
     }
+
+    @Test fun addMonthsClampsTheDayAndCrossesYears() {
+        assertEquals(LocalDate(2027, 2, 28), Calendars.addMonths(LocalDate(2026, 12, 31), 2))
+        assertEquals(LocalDate(2028, 2, 29), Calendars.addMonths(LocalDate(2026, 8, 31), 18))
+        assertEquals(LocalDate(2025, 11, 30), Calendars.addMonths(LocalDate(2026, 11, 30), -12))
+        assertEquals(LocalDate(2026, 12, 15), Calendars.addMonths(LocalDate(2026, 11, 3), 1, day = 15))
+    }
+
+    @Test fun inMonthIndexRoundTripsMonthIndex() {
+        val d = LocalDate(2026, 11, 5)
+        assertEquals(d, Calendars.inMonthIndex(Calendars.monthIndex(d), 5))
+        assertEquals(LocalDate(2026, 2, 28), Calendars.inMonthIndex(Calendars.monthIndex(LocalDate(2026, 2, 1)), 31))
+    }
 }

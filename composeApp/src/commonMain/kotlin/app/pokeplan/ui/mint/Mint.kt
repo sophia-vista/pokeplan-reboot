@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.LabelValueRow
+import app.pokeplan.kit.Periods
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -110,7 +112,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.pokemon.MintPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.Confirm
@@ -161,19 +163,6 @@ internal fun MintLine(onClick: (() -> Unit)? = null, onClickLabel: String? = nul
     ) {
         Column(Modifier.weight(1f)) { content() }
         trail()
-    }
-}
-
-@Composable
-internal fun MintValueRow(label: String, value: String, soft: Boolean = false) {
-    // Both sides get a share of the row: an unweighted value used to take its full width first and leave the label a
-    // single character wide, which stacked "Cash flow" one letter per line on a long value (27 November 2026).
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f).alignByBaseline(), style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = if (soft) Pixel.InkSoft else Pixel.Ink)
-        Text(
-            value, Modifier.weight(1.2f).alignByBaseline(), textAlign = TextAlign.End,
-            style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
-        )
     }
 }
 
@@ -313,16 +302,16 @@ internal fun OverviewCard(model: AppModel) {
             }
             if (leadsWithAvailable) {
                 Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
-                position.forEach { (cur, minor) -> MintValueRow("Net position", mint.show(minor, cur), soft = true) }
-                if (available.installmentsCount > 0) MintValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
+                position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur), soft = true) }
+                if (available.installmentsCount > 0) LabelValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
             } else position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
             if (data.settings.overviewUpcoming) {
                 upcoming.forEach { o ->
-                    MintValueRow(o.bill.name, if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short(), soft = true)
+                    LabelValueRow(o.bill.name, if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short(), soft = true)
                 }
                 // A card's own statement cycle is an obligation too, so it shows beside the bills (MINT.md 5.6D).
                 mint.cardObligationsWithin(days).take(3).forEach { (account, cycle) ->
-                    MintValueRow(
+                    LabelValueRow(
                         account.name + " statement",
                         if (cycle.dueDay == today) "Today" else if (cycle.state(today) == app.pokeplan.mint.CardCycles.State.OVERDUE) "Overdue" else cycle.dueDay.short(),
                         soft = true,
@@ -335,7 +324,7 @@ internal fun OverviewCard(model: AppModel) {
             }
             if (data.settings.overviewAccounts && accounts.isNotEmpty()) {
                 SectionLabel("Accounts")
-                accounts.forEach { b -> MintValueRow(b.account.name, mint.show(b.postedMinor, b.account.currency), soft = true) }
+                accounts.forEach { b -> LabelValueRow(b.account.name, mint.show(b.postedMinor, b.account.currency), soft = true) }
             }
             val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.take(3)
             if (data.settings.overviewBudgets && budgets.isNotEmpty()) {
@@ -343,7 +332,7 @@ internal fun OverviewCard(model: AppModel) {
                 budgets.forEach { b ->
                     val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
                     val label = data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything"
-                    MintValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
+                    LabelValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
                     PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
                 }
             }
@@ -1958,17 +1947,17 @@ private fun MintReviewView(model: AppModel) {
             PixelTitle("This month")
             if (data.transactions.none { it.day >= from && it.day < end && it.currency == currency }) Text("Nothing recorded in ${Money.label(currency)} yet.", style = MaterialTheme.typography.bodyLarge)
             else {
-                MintValueRow("Money in", mint.show(earned, currency))
-                MintValueRow("Spent", mint.show(spent.coerceAtLeast(0), currency))
-                MintValueRow("Difference", mint.show(earned - spent, currency))
+                LabelValueRow("Money in", mint.show(earned, currency))
+                LabelValueRow("Spent", mint.show(spent.coerceAtLeast(0), currency))
+                LabelValueRow("Difference", mint.show(earned - spent, currency))
                 val flow = Installments.cashFlow(data, from, end, currency)
                 // Three figures, one row each: a long sentence in the value column read badly on a phone (27 November 2026).
-                MintValueRow("Cash in", mint.show(flow.inflowMinor, currency))
-                MintValueRow("Cash out", mint.show(flow.outflowMinor, currency))
-                MintValueRow("Net movement", mint.show(flow.netMinor, currency))
+                LabelValueRow("Cash in", mint.show(flow.inflowMinor, currency))
+                LabelValueRow("Cash out", mint.show(flow.outflowMinor, currency))
+                LabelValueRow("Net movement", mint.show(flow.netMinor, currency))
                 Text("Money that really moved through your wallets and banks; repaying a card or pay later counts as out.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 MintRules.spendingByCategory(data, from, end, currency).take(6).forEach { (id, minor) ->
-                    MintValueRow(data.categories.firstOrNull { it.id == id }?.name ?: "No category", mint.show(minor, currency), soft = true)
+                    LabelValueRow(data.categories.firstOrNull { it.id == id }?.name ?: "No category", mint.show(minor, currency), soft = true)
                 }
             }
         }
@@ -1986,7 +1975,7 @@ private fun MintReviewView(model: AppModel) {
                 if (recurring.isNotEmpty()) {
                     SectionLabel("Looks like a subscription")
                     recurring.take(4).forEach { r ->
-                        MintValueRow(r.payee, mint.show(r.averageMinor, currency) + " · about every " + r.everyDays + " days", soft = true)
+                        LabelValueRow(r.payee, mint.show(r.averageMinor, currency) + " · about every " + r.everyDays + " days", soft = true)
                     }
                 }
                 if (changes.isNotEmpty()) {
@@ -1994,18 +1983,18 @@ private fun MintReviewView(model: AppModel) {
                     changes.forEach { c ->
                         val name = data.categories.firstOrNull { it.id == c.categoryId }?.name ?: "No category"
                         val sign = if (c.differenceMinor >= 0) "+" else "-"
-                        MintValueRow(name, sign + mint.show(kotlin.math.abs(c.differenceMinor), currency) + (c.percent?.let { " (" + it + "%)" } ?: ""), soft = true)
+                        LabelValueRow(name, sign + mint.show(kotlin.math.abs(c.differenceMinor), currency) + (c.percent?.let { " (" + it + "%)" } ?: ""), soft = true)
                     }
                 }
                 if (merchants.isNotEmpty()) {
                     SectionLabel("Where it goes")
-                    merchants.forEach { m -> MintValueRow(m.payee, mint.show(m.totalMinor, currency) + " in " + m.count + (if (m.count == 1) " record" else " records"), soft = true) }
+                    merchants.forEach { m -> LabelValueRow(m.payee, mint.show(m.totalMinor, currency) + " in " + m.count + (if (m.count == 1) " record" else " records"), soft = true) }
                 }
                 SectionLabel("Next 30 days")
-                MintValueRow("Known payments", mint.show(forecast.comingOutMinor, currency), soft = true)
-                MintValueRow("Usual spending", mint.show(forecast.usualSpendingMinor, currency), soft = true)
-                if (forecast.comingInMinor > 0) MintValueRow("Expected in", mint.show(forecast.comingInMinor, currency), soft = true)
-                MintValueRow("Likely left", mint.show(forecast.netMinor, currency), soft = true)
+                LabelValueRow("Known payments", mint.show(forecast.comingOutMinor, currency), soft = true)
+                LabelValueRow("Usual spending", mint.show(forecast.usualSpendingMinor, currency), soft = true)
+                if (forecast.comingInMinor > 0) LabelValueRow("Expected in", mint.show(forecast.comingInMinor, currency), soft = true)
+                LabelValueRow("Likely left", mint.show(forecast.netMinor, currency), soft = true)
                 Text("A forecast from what is recorded, not a promise.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             Accordion("How available money is worked out") {
@@ -2053,7 +2042,7 @@ private fun MintReviewView(model: AppModel) {
             }
             HorizontalDivider(color = Pixel.Border)
             val first = model.data.settings.weekStart
-            val weekDone = data.reviews.any { MintRules.weekStartOf(it.day, first) == MintRules.weekStartOf(today, first) }
+            val weekDone = data.reviews.any { Periods.weekStartOf(it.day, first) == Periods.weekStartOf(today, first) }
             PixelButton(if (weekDone) "Reviewed this week" else "Mark this week reviewed", { mint.finishReview(); model.effect(Sfx.ITEM_GET); model.say("Saved.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !weekDone && data.accounts.isNotEmpty())
             Text("Optional: the inbox above is the review.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
@@ -2094,7 +2083,7 @@ private fun ReconcileCard(model: AppModel) {
         PixelDropdown(open.map { it.id }, account.id, { id -> open.firstOrNull { it.id == id }?.name ?: "" }, { id ->
             if (id != null) { accountId = id; check = null; reason = ""; message = null }
         }, Modifier.fillMaxWidth(), key = accent, label = "Account")
-        MintValueRow("In Mint", mint.show(book, cur))
+        LabelValueRow("In Mint", mint.show(book, cur))
         DecimalField(
             statement, { statement = it; check = null; message = null }, 16, Modifier.fillMaxWidth(),
             label = "Your statement says", large = true, prefix = cur, placeholder = "0.00",
@@ -2147,7 +2136,7 @@ private fun ReconcileCard(model: AppModel) {
             SectionLabel("Earlier checks")
             history.forEach { r ->
                 val adjusted = r.adjustmentTxId != null
-                MintValueRow(
+                LabelValueRow(
                     r.day.short() + " \u00b7 " + (if (adjusted) "adjusted" else "matched"),
                     "statement " + mint.show(r.statementMinor, cur) + " \u00b7 Mint " + mint.show(r.bookMinor, cur),
                     soft = true,

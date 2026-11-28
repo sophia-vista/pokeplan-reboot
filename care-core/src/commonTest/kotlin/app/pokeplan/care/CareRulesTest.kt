@@ -1,5 +1,6 @@
 package app.pokeplan.care
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -64,8 +65,8 @@ class CareRulesTest {
 
     @Test
     fun weeksCanStartOnSunday() {
-        assertEquals(day(-1), CareRules.weekStartOf(day(3), DayOfWeek.SUNDAY))
-        assertEquals(monday, CareRules.weekStartOf(day(6), DayOfWeek.MONDAY))
+        assertEquals(day(-1), Periods.weekStartOf(day(3), DayOfWeek.SUNDAY))
+        assertEquals(monday, Periods.weekStartOf(day(6), DayOfWeek.MONDAY))
     }
 
     @Test

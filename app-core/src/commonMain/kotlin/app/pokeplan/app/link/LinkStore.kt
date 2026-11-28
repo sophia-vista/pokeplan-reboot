@@ -44,7 +44,7 @@ import app.pokeplan.app.heal.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 
 class LinkStore(
     storage: Storage,
@@ -102,7 +102,7 @@ class LinkStore(
     ): Logged<Person> {
         val p = Person(
             newId(), name.trim(), preferred.trim(), phone.trim(), email.trim(), organization.trim(), role.trim(), address.trim(), category.trim(),
-            tags.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }, favorite, nowMillis, nowMillis,
+            Names.distinct(tags), favorite, nowMillis, nowMillis,
         )
         (LinkRules.checkPerson(p) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(people = it.people + p) }
@@ -114,7 +114,7 @@ class LinkStore(
         val old = data.people.firstOrNull { it.id == p.id } ?: return Logged(null, "That person is gone.")
         val next = old.copy(
             name = p.name.trim(), preferred = p.preferred.trim(), phone = p.phone.trim(), email = p.email.trim(), organization = p.organization.trim(),
-            role = p.role.trim(), address = p.address.trim(), category = p.category.trim(), tags = p.tags.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() },
+            role = p.role.trim(), address = p.address.trim(), category = p.category.trim(), tags = Names.distinct(p.tags),
             favorite = p.favorite, updatedMillis = nowMillis,
             groupIds = p.groupIds.filter { id -> data.settings.groups.any { it.id == id } }.distinct(),
         )
@@ -372,7 +372,7 @@ class LinkStore(
 
     fun updatePhotoCaption(id: String, caption: String): Logged<MemoryPhoto> {
         val old = data.photos.firstOrNull { it.id == id } ?: return Logged(null, "That picture is gone.")
-        val next = old.copy(caption = caption.trim().take(LinkRules.PHOTO_CAPTION_MAX))
+        val next = old.copy(caption = Names.tidy(caption, LinkRules.PHOTO_CAPTION_MAX))
         update { d -> d.copy(photos = d.photos.map { if (it.id == id) next else it }) }
         return Logged(next)
     }

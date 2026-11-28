@@ -1,5 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.StatRow
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.clickable
@@ -75,7 +77,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.math.roundToInt
-import app.pokeplan.ui.plan.EmptyState
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.HealPartyPanel
 import app.pokeplan.ui.pokemon.label
@@ -212,14 +214,6 @@ private fun TodayCard(model: AppModel) {
                 PixelButton("Add a drink", { model.healWellnessTab = 0; model.healSection = HealSection.WELLNESS }, Modifier.weight(1f), Pixel.Tone, compact = true)
             }
         }
-    }
-}
-
-@Composable
-private fun StatRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -1066,19 +1060,11 @@ private fun HealSettingsView(model: AppModel) {
               Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             HealKinds.entries.forEach { k ->
                 if (asking == k) {
-                    Text("Erase all ${k.label.lowercase()} records? This cannot be undone.", style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Erase", { heal.erase(k); asking = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
-                        PixelButton("Keep them", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
+                    Confirm("Erase all ${k.label.lowercase()} records? This cannot be undone.", "Erase", "Keep them", { heal.erase(k); asking = null }, { asking = null })
                 } else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
             if (askingAll) {
-                Text("Erase every Heal record? This cannot be undone.", style = MaterialTheme.typography.bodyLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton("Erase all", { heal.eraseAll(); askingAll = false }, Modifier.weight(1f), Pixel.Danger, compact = true)
-                    PixelButton("Keep them", { askingAll = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
+                Confirm("Erase every Heal record? This cannot be undone.", "Erase all", "Keep them", { heal.eraseAll(); askingAll = false }, { askingAll = false })
             } else PixelButton("Erase all Heal records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
               }
             }

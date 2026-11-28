@@ -124,13 +124,6 @@ internal fun TimerLength(seconds: Long?, onChange: (Long?) -> Unit) {
     )
 }
 
-internal fun formatHms(totalSeconds: Long): String {
-    val h = totalSeconds / 3600
-    val m = totalSeconds % 3600 / 60
-    val s = totalSeconds % 60
-    return if (h > 0) "$h:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}" else "$m:${s.toString().padStart(2, '0')}"
-}
-
 @Composable
 private fun TimerEditor(t: GearTimer, onSave: (String, Long) -> Unit) {
     var name by remember(t.id) { mutableStateOf(t.label) }

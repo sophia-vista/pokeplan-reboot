@@ -1,5 +1,7 @@
 package app.pokeplan.app
 
+import app.pokeplan.kit.Periods
+import app.pokeplan.kit.Names
 import app.pokeplan.app.quest.Quest
 import app.pokeplan.app.quest.Quests
 import app.pokeplan.app.quest.Requirement
@@ -128,7 +130,7 @@ import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
-import app.pokeplan.app.storage.newId
+import app.pokeplan.kit.newId
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.world.worldTrain
@@ -350,7 +352,7 @@ class GameStore(
     override fun mint(event: MintEvent): List<Reward>? {
         if (!data.onboarded || event.id in data.mintPaid) return null
         val tally = Counters.mint(event.kind)
-        val period = if (event.kind == MintKind.REVIEW) app.pokeplan.mint.MintRules.weekStartOf(today) else today
+        val period = if (event.kind == MintKind.REVIEW) Periods.weekStartOf(today) else today
         val paidInPeriod = tally.get(data.counters, period)
         if (paidInPeriod >= MINT_CAPS.getValue(event.kind)) return null
         val outcome = RewardEngine.mint(data.player, event, rng)
@@ -670,7 +672,7 @@ class GameStore(
         name: String, color: Long = TaskList.COLORS.first(), icon: String = TaskList.ICONS.first(),
         kind: ListKind = ListKind.TASKS, startFrom: String? = null,
     ): TaskList? {
-        val clean = name.trim().take(TaskList.MAX_NAME).ifEmpty { return null }
+        val clean = Names.tidy(name, TaskList.MAX_NAME).ifEmpty { return null }
         val items = startFrom?.let { id -> data.lists.firstOrNull { it.id == id }?.template }.orEmpty()
         val list = TaskList(
             newId(), clean, color, icon, kind = if (items.isEmpty()) kind else ListKind.CHECKLIST,
@@ -706,7 +708,7 @@ class GameStore(
     }
 
     fun updateList(list: TaskList) = update { d ->
-        d.copy(lists = d.lists.map { if (it.id == list.id) list.copy(name = list.name.trim().take(TaskList.MAX_NAME).ifEmpty { it.name }) else it })
+        d.copy(lists = d.lists.map { if (it.id == list.id) list.copy(name = Names.tidy(list.name, TaskList.MAX_NAME).ifEmpty { it.name }) else it })
     }
 
     fun deleteList(id: String) = update { d ->
@@ -779,7 +781,7 @@ class GameStore(
         d.copy(events = d.events.map { e ->
             if (e.id != series) e
             else e.copy(
-                description = description.trim().take(PlanEvent.MAX_TEXT), location = location.trim().take(PlanEvent.MAX_TEXT),
+                description = Names.tidy(description, PlanEvent.MAX_TEXT), location = Names.tidy(location, PlanEvent.MAX_TEXT),
                 reminderMinutes = reminderMinutes?.takeIf { it in 0..PlanEvent.MAX_REMINDER_MINUTES },
             )
         })
@@ -1105,7 +1107,7 @@ class GameStore(
     }
 
     val weekStart: LocalDate
-        get() = Streaks.weekStartOf(today, firstDayOfWeek)
+        get() = Periods.weekStartOf(today, firstDayOfWeek)
 
     fun pickForMe(): Task? {
         val open = openTodayTasks()

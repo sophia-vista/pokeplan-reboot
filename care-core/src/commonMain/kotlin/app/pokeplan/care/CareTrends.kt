@@ -1,5 +1,6 @@
 package app.pokeplan.care
 
+import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -9,7 +10,7 @@ object CareTrends {
     data class FeelingWeek(val weekStart: LocalDate, val averages: Map<Emotion, Double>, val cards: Int)
 
     fun feelingWeeks(cards: List<DiaryCard>, today: LocalDate, weeks: Int, weekStart: DayOfWeek = DayOfWeek.MONDAY): List<FeelingWeek> {
-        val current = CareRules.weekStartOf(today, weekStart)
+        val current = Periods.weekStartOf(today, weekStart)
         return (weeks - 1 downTo 0).map { back ->
             val start = current.plus(DatePeriod(days = -7 * back))
             val end = start.plus(DatePeriod(days = 7))
@@ -36,7 +37,7 @@ object CareTrends {
     }
 
     fun bestWeek(routines: List<Routine>, weekStart: DayOfWeek = DayOfWeek.MONDAY): Int =
-        routines.flatMap { it.completions }.groupingBy { CareRules.weekStartOf(it, weekStart) }.eachCount().values.maxOrNull() ?: 0
+        routines.flatMap { it.completions }.groupingBy { Periods.weekStartOf(it, weekStart) }.eachCount().values.maxOrNull() ?: 0
 
     fun calmMinutesLast7Days(breaks: List<CalmBreak>, today: LocalDate): Int {
         val from = today.plus(DatePeriod(days = -6))

@@ -1,6 +1,7 @@
 package app.pokeplan.app
 
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.kit.SearchQuery
 import app.pokeplan.core.pokemon.OwnedPokemon
 
 enum class PcSort(val label: String) {
@@ -50,14 +51,14 @@ data class PcView(
     }
 
     fun apply(pokemon: List<OwnedPokemon>, placeOf: (String) -> PcPlace = { PcPlace.PC }, isStarred: (String) -> Boolean): List<OwnedPokemon> {
-        val text = search.trim().lowercase()
+        val query = SearchQuery.of(search)
         val kept = pokemon.filter { p ->
             val at = placeOf(p.id)
             (if (everyone) where == null || at == where else at == PcPlace.PC) &&
                 (type == null || type in p.form.types) &&
                 (!shinyOnly || p.isShiny) &&
                 (!starredOnly || isStarred(p.id)) &&
-                (text.isEmpty() || p.nickname.lowercase().contains(text) || p.species.name.lowercase().contains(text))
+                (query.isEmpty || query.matchesAny(p.nickname, p.species.name))
         }
         return when (sort) {
             PcSort.NEWEST -> kept.sortedByDescending { it.caughtAtMillis }
