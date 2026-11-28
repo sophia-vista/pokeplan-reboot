@@ -98,7 +98,7 @@ fun PixelField(
         !enabled -> Pixel.Border.copy(alpha = 0.5f)
         else -> Pixel.Border
     }
-    val body = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off, baselineShift = androidx.compose.ui.text.style.BaselineShift.None)
+    val body = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off, baselineShift = androidx.compose.ui.text.style.BaselineShift(if (large) -0.08f else -0.12f))
     val soft = MaterialTheme.typography.bodyMedium
     Column(modifier.semantics { if (error != null) error(error) }, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         if (label != null) Text(label, style = soft, color = if (error != null) Pixel.Danger else Pixel.InkSoft)
