@@ -79,6 +79,7 @@ internal fun FlashlightTool(model: AppModel, onUse: () -> Unit) {
             if (torch != null) {
                 if (!sos) {
                     PixelButton("SOS signal", { warned = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !reduce)
+                    if (reduce) Text("Off while Reduce motion is on", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     if (warned) {
                         Text("This flashes the light on and off. Do not use it if flashing lights bother you. It stops when you tap Stop, leave the tool, or after five minutes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red) // copy-ok: result
                         PixelButton("Start the SOS", { warned = false; sos = true; onUse() }, Modifier.fillMaxWidth(), Pixel.Red, compact = true)

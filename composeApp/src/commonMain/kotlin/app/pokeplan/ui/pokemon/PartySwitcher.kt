@@ -129,7 +129,15 @@ internal fun GuardianChoice(model: AppModel, p: OwnedPokemon) {
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Guardians.MODULES.forEach { module ->
             val holds = model.data.player.guardianOf(module)?.id == p.id
-            TabButton(moduleNameOf(module), holds, { if (holds) store.unslotGuardian(module) else store.slotGuardian(p.id, module) })
+            TabButton(moduleNameOf(module), holds, {
+                if (holds) {
+                    store.unslotGuardian(module)
+                    model.say("${p.nickname} is no longer ${moduleNameOf(module)}'s Guardian")
+                } else {
+                    val from = Places.label(model.data, p.id)
+                    if (store.slotGuardian(p.id, module)) model.say("${p.nickname} guards ${moduleNameOf(module)} (was: $from)")
+                }
+            })
         }
     }
     if (model.data.player.moduleGuardians.containsValue(p.id)) Text(guardianPerkText(p, model.data.player.moduleGuardians.entries.first { it.value == p.id }.key), style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
@@ -159,12 +167,16 @@ internal fun GuardianSlot(model: AppModel, region: Region, accent: Color) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (candidates.isNotEmpty()) PixelButton(if (picking) "Hide the list" else if (current == null) "Choose a Guardian" else "Change", { picking = !picking }, Modifier.weight(1f), accent, compact = true)
-                if (current != null) PixelButton("Remove", { store.unslotGuardian(partyId) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                if (current != null) PixelButton("Remove", { store.unslotGuardian(partyId); model.say("${current.nickname} left the Guardian slot") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             if (picking) candidates.forEach { c ->
                 ListRow(
                     lead = { Sprite(c.form.id, c.isShiny, c.nickname, size = Sizes.IconL) },
-                    onClick = { store.slotGuardian(c.id, partyId); picking = false },
+                    onClick = {
+                        val from = Places.label(model.data, c.id)
+                        if (store.slotGuardian(c.id, partyId)) model.say("${c.nickname} guards ${moduleName(region)} (was: $from)")
+                        picking = false
+                    },
                 ) {
                     Text(c.nickname, style = MaterialTheme.typography.titleMedium)
                     Text(guardianPerkText(c, partyId) + " · " + Places.label(model.data, c.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

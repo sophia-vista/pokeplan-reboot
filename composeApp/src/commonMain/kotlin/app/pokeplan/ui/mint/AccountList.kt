@@ -68,7 +68,7 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
         apply(groups.mapIndexed { k, g -> if (k != gi) g else AccountGroup(g.name, g.rows.toMutableList().also { it.add(ri + by, it.removeAt(ri)) }) })
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (balances.size >= 2) PixelButton(if (mode) "Done" else "Arrange", { arranging = !arranging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (balances.size >= 2) PixelButton(if (mode) "Done" else "Arrange", { arranging = !arranging }, Modifier, Pixel.InkSoft, compact = true)
         TextBox {
             Column {
                 var first = true

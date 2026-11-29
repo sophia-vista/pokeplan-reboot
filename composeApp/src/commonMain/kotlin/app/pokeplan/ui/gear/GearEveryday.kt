@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,6 +84,7 @@ internal fun EverydayTool(model: AppModel, onUse: () -> Unit) {
                     if (d == null || e == null || p == null) null else Everyday.tripCost(d, e, p)?.let { listOf("The trip costs ${Everyday.money(it)}") }
                 }
             }
+            if (!answer.isNullOrEmpty()) Spacer(Modifier.height(Spacing.M))
             answer?.forEach { Text(it, style = MaterialTheme.typography.titleSmall) }
         }
     }

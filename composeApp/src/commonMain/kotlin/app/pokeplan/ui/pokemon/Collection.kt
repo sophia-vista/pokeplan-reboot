@@ -5,7 +5,10 @@ import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -260,7 +263,11 @@ private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, tot
                     Box(
                         Modifier.clip(PixelShape).alpha(if (on || view.type == null) 1f else 0.35f)
                             .clickable(role = Role.Button, onClickLabel = "Show only ${t.label}") { change(view.copy(type = if (on) null else t)) }
+                            .semantics { this.selected = on }
+                            .then(if (on) Modifier.border(2.dp, Pixel.Ink, PixelShape) else Modifier)
+                            .defaultMinSize(minHeight = Spacing.Target)
                             .padding(2.dp),
+                        contentAlignment = Alignment.Center,
                     ) { TypePlate(t, width = 56.dp) }
                 }
             }

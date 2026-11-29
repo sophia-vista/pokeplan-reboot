@@ -48,7 +48,7 @@ internal suspend fun decodeAsset(path: String): ImageBitmap? = withContext(Dispa
 
 /** The real game icon of a bag item (Rare Candy, a berry, an evolution stone...). Draws nothing if there is no icon for [itemId]. */
 @Composable
-fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, description: String? = itemId) {
+fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, description: String? = app.pokeplan.core.pokemon.Items.name(itemId)) {
     // A Mega Stone has no item icon in the sprite set: it shows the Mega form it unlocks.
     if (itemId.startsWith("mega-stone-")) {
         val form = app.pokeplan.core.pokemon.Items.megaStoneForm(itemId)

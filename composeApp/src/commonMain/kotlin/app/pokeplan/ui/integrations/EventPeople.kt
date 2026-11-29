@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.integrations.IntegrationStore
 import app.pokeplan.link.LinkRules
 import app.pokeplan.plan.PlanEvent
@@ -64,7 +66,11 @@ internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange
         if (selected.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             selected.forEach { id ->
                 val person = data.people.firstOrNull { it.id == id } ?: return@forEach
-                PixelButton("${LinkRules.displayName(person)}  ×", { onChange(selected - id) }, color = accent, compact = true)
+                PixelButton(
+                    "${LinkRules.displayName(person)}  ×",
+                    { onChange(selected - id); model.offerUndo("Removed ${LinkRules.displayName(person)}") { onChange(selected) } },
+                    Modifier.semantics { contentDescription = "Remove ${LinkRules.displayName(person)}" }, color = accent, compact = true,
+                )
             }
         }
         if (selected.size < IntegrationStore.MAX_PEOPLE) {
@@ -102,7 +108,10 @@ internal fun PersonEvents(model: AppModel, personId: String) {
         upcoming.forEach { e ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2)
-                PixelButton(whenText(e, today), { model.open(Place.PLAN, focusTab = false); model.planSection = PlanSection.CALENDAR }, color = ModuleAccent.PLAN.accent, compact = true)
+                PixelButton(
+                    whenText(e, today), { model.open(Place.PLAN, focusTab = false); model.planSection = PlanSection.CALENDAR },
+                    Modifier.semantics { contentDescription = "Open ${e.title} in the calendar" }, color = Pixel.InkSoft, compact = true,
+                )
             }
         }
     }

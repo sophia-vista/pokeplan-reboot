@@ -47,7 +47,7 @@ internal fun TaskFilterBox(model: AppModel, filter: TaskFilter, onChange: (TaskF
                     placeholder = "Search",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
-                if (withStatus) TabButton("Done", filter.status == TaskFilter.Status.FINISHED, { onChange(filter.copy(status = if (filter.status == TaskFilter.Status.FINISHED) TaskFilter.Status.OPEN else TaskFilter.Status.FINISHED)) })
+                if (withStatus) TabButton("Done", filter.status == TaskFilter.Status.FINISHED, { onChange(filter.copy(status = if (filter.status == TaskFilter.Status.FINISHED) TaskFilter.Status.OPEN else TaskFilter.Status.FINISHED)) }, role = androidx.compose.ui.semantics.Role.Checkbox)
                 PixelButton("Filter", { filtering = !filtering }, compact = true)
             }
             if (filtering) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

@@ -17,7 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.PcPlace
 import app.pokeplan.app.Places
 import app.pokeplan.core.pokemon.EvolutionRules
@@ -59,11 +60,7 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
                     val focus = ItemGuides.of(id).kind == ItemUseKind.FOCUS
                     val press = { if (focus) model.open(Place.FOCUS, true) else open = if (open == id) null else id }
                     if (index > 0) HorizontalDivider(color = Pixel.Border)
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .let { if (action != null) it.clickable(onClickLabel = "$action ${Items.name(id)}", role = Role.Button, onClick = press) else it }
-                            .padding(vertical = Spacing.S),
-                    ) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
                         Row(
                             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -71,9 +68,9 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
                             ItemIcon(id, size = Sizes.IconL)
                             Text(Items.name(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             Text("x$n", style = MaterialTheme.typography.titleMedium)
-                            if (action != null) PixelButton(if (open == id) "Close" else action, press, color = Pixel.InkSoft, compact = true)
+                            if (action != null) PixelButton(if (open == id) "Close" else action, press, Modifier.semantics { contentDescription = (if (open == id) "Close " else "$action ") + Items.name(id) }, color = Pixel.InkSoft, compact = true)
                         }
-                        Text(ItemGuides.of(id).how, Modifier.padding(start = Sizes.IconL + Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        if (action == null || open == id) Text(ItemGuides.of(id).how, Modifier.padding(start = Sizes.IconL + Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                     if (open == id) Column(Modifier.padding(bottom = Spacing.S)) {
                         WhomBox(model, id, openPokemon) { open = null }

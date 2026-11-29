@@ -177,7 +177,7 @@ private fun EditFrame(
         Box(
             Modifier.align(Alignment.TopEnd).size(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Remove $title") { removeIt(env, w) },
             contentAlignment = Alignment.Center,
-        ) { PmdText("X", env.pixel) }
+        ) { app.pokeplan.ui.Glyph("close", Color.White, size = 24.dp) }
         Box(
             Modifier.align(Alignment.BottomEnd).size(Spacing.Target)
                 .pointerInput(w.kind, w.arg) { detectDragGestures(onDragStart = { onStart(true, it.x) }, onDragEnd = onEnd, onDragCancel = onCancel) { change, amount -> change.consume(); onDrag(amount.x, amount.y) } }
@@ -200,7 +200,7 @@ internal fun GridEditBar(env: WidgetEnv, page: WidgetPage, modifier: Modifier = 
                 PmdMenuLine("Add", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
                 if (env.prefs.canDeletePage(page)) {
                     val at = env.prefs.pageOrder.indexOf(page)
-                    PmdMenuLine("Page-", env.pixel, Modifier.weight(1f), center = true) {
+                    PmdMenuLine("Page-", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Delete this page" }, center = true) {
                         val next = env.prefs.deletePage(page)
                         env.onPrefs(next)
                         env.goToPage(at.coerceAtMost(next.pageOrder.size - 1))
@@ -209,8 +209,8 @@ internal fun GridEditBar(env: WidgetEnv, page: WidgetPage, modifier: Modifier = 
                 PmdMenuLine("Done", env.pixel, Modifier.weight(1f), center = true, onClick = env.onDone)
             }
             if (env.pages < WidgetPage.MAX) Row(Modifier.fillMaxWidth()) {
-                PmdMenuLine("Left+", env.pixel, Modifier.weight(1f), center = true) { env.onPrefs(env.prefs.addPage(left = true)); env.goToPage(0) }
-                PmdMenuLine("Right+", env.pixel, Modifier.weight(1f), center = true) { env.onPrefs(env.prefs.addPage(left = false)); env.goToPage(env.pages) }
+                PmdMenuLine("Left+", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a page on the left" }, center = true) { env.onPrefs(env.prefs.addPage(left = true)); env.goToPage(0) }
+                PmdMenuLine("Right+", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a page on the right" }, center = true) { env.onPrefs(env.prefs.addPage(left = false)); env.goToPage(env.pages) }
             }
         }
     }

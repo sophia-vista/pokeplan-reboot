@@ -14,6 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.Sizes
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.DatePeriod
@@ -46,13 +51,13 @@ fun PixelDateField(
     var offset by remember(value, open) { mutableStateOf((shown.year * 12 + shown.monthNumber) - (today.year * 12 + today.monthNumber)) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (noneLabel != null) TabButton(noneLabel, value == null, { onChange(null); open = false }, key = accent)
+            if (noneLabel != null) TabButton(noneLabel, value == null, { onChange(null); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
             presets.forEach { (label, days) ->
                 val day = today.plus(DatePeriod(days = days))
-                TabButton(label, value == day, { onChange(day); open = false }, key = accent)
+                TabButton(label, value == day, { onChange(day); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
             }
             val custom = value != null && presets.none { today.plus(DatePeriod(days = it.second)) == value }
-            TabButton(if (custom) value!!.short() else pickLabel, custom || open, { open = !open }, key = accent)
+            TabButton(if (custom) value!!.short() else pickLabel, custom || open, { open = !open }, key = accent, role = androidx.compose.ui.semantics.Role.Checkbox)
         }
         if (typed && open) {
             TypedValueField(
@@ -81,13 +86,17 @@ fun PixelDateField(
                 }
             }
             grid.weeks.forEach { week ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     week.forEach { day ->
                         val allowed = (max == null || day <= max) && (min == null || day >= min)
                         val inMonth = day.monthNumber == grid.first.monthNumber
                         TabButton(
                             day.dayOfMonth.toString(), day == value, { onChange(day); open = false },
-                            Modifier.weight(1f), enabled = allowed && inMonth, key = if (day == today) Pixel.InkSoft else accent,
+                            Modifier.weight(1f)
+                                .then(if (day == today) Modifier.border(Sizes.Hairline, Pixel.Ink, PixelShape) else Modifier)
+                                .semantics { contentDescription = day.long() + if (day == today) ", today" else "" },
+                            enabled = allowed && inMonth, key = if (day == today) Pixel.InkSoft else accent,
+                            role = androidx.compose.ui.semantics.Role.RadioButton,
                         )
                     }
                 }

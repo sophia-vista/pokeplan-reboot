@@ -13,6 +13,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +83,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(Spacing.M), verticalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.Page, vertical = Spacing.M), verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when (step) {
                 Step.STARTER -> StarterPicker(starter) { starter = it }
@@ -114,7 +116,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
             }
             Step.STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("Now, ${name.trim()}, choose your first partner.") {}
-                PixelButton("Choose ${Dex.species(starter).name}", { step = Step.CONFIRM_STARTER }, Modifier.fillMaxWidth(), Pixel.Red)
+                PixelButton("Choose ${Dex.species(starter).name}", { step = Step.CONFIRM_STARTER }, Modifier.fillMaxWidth(), Pixel.Green)
             }
             Step.CONFIRM_STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("So, you want ${Dex.species(starter).name}? It will be yours.") {}
@@ -162,7 +164,8 @@ private fun StarterPicker(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun Dialogue(text: String, onNext: () -> Unit) {
-    var shown by remember(text) { mutableStateOf(0) }
+    val reduce = LocalReduceMotion.current
+    var shown by remember(text) { mutableStateOf(if (reduce) text.length else 0) }
     val done = shown >= text.length
     LaunchedEffect(text) {
         while (shown < text.length) {
@@ -170,10 +173,10 @@ private fun Dialogue(text: String, onNext: () -> Unit) {
             shown++
         }
     }
-    val blink = rememberInfiniteTransition().animateFloat(0.2f, 1f, infiniteRepeatable(tween(500), RepeatMode.Reverse)).value
+    val blink = if (reduce) 1f else rememberInfiniteTransition().animateFloat(0.2f, 1f, infiniteRepeatable(tween(500), RepeatMode.Reverse)).value
     GameBox(Modifier.clickable(onClickLabel = if (done) "Next" else "Show all", role = Role.Button) { if (!done) shown = text.length else onNext() }) {
         Box(Modifier.fillMaxWidth().padding(bottom = Spacing.XS)) {
-            Text(text.take(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(end = 28.dp, bottom = Spacing.M))
+            Text(text.take(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(end = 28.dp, bottom = Spacing.M).semantics { contentDescription = text })
             if (done) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd).alpha(blink), size = Sizes.IconS)
         }
     }

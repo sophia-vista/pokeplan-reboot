@@ -24,6 +24,7 @@ import app.pokeplan.heal.ImportPlan
 import app.pokeplan.heal.ProviderRead
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.Pixel
@@ -52,6 +53,7 @@ internal fun HealConnectionsView(model: AppModel) {
     var allowing by remember { mutableStateOf(false) }
     var revoking by remember { mutableStateOf(false) }
     var askingDelete by remember { mutableStateOf<String?>(null) }
+    var askingDisconnect by remember { mutableStateOf(false) }
     LaunchedEffect(health, settings.healthKinds) { health?.granted { granted = it } }
 
     TextBox {
@@ -107,13 +109,15 @@ internal fun HealConnectionsView(model: AppModel) {
                     onAdd = { val p = heal.importFromProvider(read); pending = null; note = "Added ${p.candidates.size} ${if (p.candidates.size == 1) "record" else "records"}." },
                     onCancel = { pending = null })
                 note?.let { Report(model, it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                if (askingDisconnect) Confirm("Stop Heal reading Health Connect?", "Disconnect", onConfirm = {
+                    askingDisconnect = false
+                    heal.setHealthKinds(emptySet()); pending = null
+                    revoking = true
+                    health.revoke { ok -> revoking = false; granted = emptySet(); note = if (ok) "Disconnected. Heal reads nothing now. The records already added stay until you delete them." else "Heal stopped reading. Android did not take the permissions back: open Health Connect to do that." } // copy-ok: result
+                }, onKeep = { askingDisconnect = false })
+                else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("Open Health Connect", { health.openSettings() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    if (connected) PixelButton("Disconnect", {
-                        heal.setHealthKinds(emptySet()); pending = null
-                        revoking = true
-                        health.revoke { ok -> revoking = false; granted = emptySet(); note = if (ok) "Disconnected. Heal reads nothing now. The records already added stay until you delete them." else "Heal stopped reading. Android did not take the permissions back: open Health Connect to do that." } // copy-ok: result
-                    }, Modifier.weight(1f), Pixel.Danger, compact = true, loading = revoking)
+                    if (connected) PixelButton("Disconnect", { askingDisconnect = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true, loading = revoking)
                 }
             }
         }
@@ -165,7 +169,7 @@ internal fun HealConnectionsView(model: AppModel) {
                                 HealKindOf.STEPS -> heal.deleteSteps(id)
                                 HealKindOf.VITALS -> heal.deleteVital(id)
                             }
-                        }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }

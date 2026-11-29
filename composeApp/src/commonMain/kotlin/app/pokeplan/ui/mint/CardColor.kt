@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,7 +91,7 @@ internal fun CardColorPicker(selected: String, onPick: (String) -> Unit) {
                 Swatch(cardColor(c), on, c.label) { open = false; onPick(c.id) }
             }
             Row(
-                Modifier.size(width = 108.dp, height = 36.dp).border(if (open || customNow != null) 3.dp else 2.dp, if (open || customNow != null) Pixel.Ink else Pixel.Border)
+                Modifier.size(width = 108.dp, height = Spacing.Target).border(if (open || customNow != null) 3.dp else 2.dp, if (open || customNow != null) Pixel.Ink else Pixel.Border)
                     .clickable(role = Role.Button) { open = true; pickHsv() }.semantics { contentDescription = "Custom colour" },
                 horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -118,15 +120,17 @@ internal fun CardColorPicker(selected: String, onPick: (String) -> Unit) {
 @Composable
 private fun Swatch(color: Color, on: Boolean, label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(36.dp).border(if (on) 3.dp else 2.dp, if (on) Pixel.Ink else Pixel.Border).padding(3.dp).background(color)
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$label colour" },
-    )
+        Modifier.size(Spacing.Target).selectable(selected = on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = "$label colour" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(36.dp).border(if (on) 3.dp else 2.dp, if (on) Pixel.Ink else Pixel.Border).padding(3.dp).background(color))
+    }
 }
 
 @Composable
 private fun SliderRow(label: String, value: Float, max: Float, onChange: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.size(width = 92.dp, height = 24.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+        Text(label, Modifier.widthIn(min = 92.dp), style = MaterialTheme.typography.bodyMedium)
         PixelSlider(value, onChange, Modifier.weight(1f), valueRange = 0f..max)
     }
 }

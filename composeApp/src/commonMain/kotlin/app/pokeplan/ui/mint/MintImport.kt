@@ -125,7 +125,7 @@ internal fun MintImportView(model: AppModel) {
                                 StatementImport.RowState.PROBLEM -> "Line ${r.line}"
                             }
                             val togglable = r.state == StatementImport.RowState.NEW || r.state == StatementImport.RowState.POSSIBLE
-                            MintLine(onClick = if (togglable) ({ flipped = if (r.line in flipped) flipped - r.line else flipped + r.line }) else null) {
+                            MintLine(onClick = if (togglable) ({ flipped = if (r.line in flipped) flipped - r.line else flipped + r.line }) else null, onClickLabel = if (!togglable) null else if (included) "Leave this record out" else "Add this record") {
                                 if (r.state == StatementImport.RowState.PROBLEM) Text(r.problem, style = MaterialTheme.typography.bodyLarge)
                                 else {
                                     Text(r.description.ifBlank { "No description" }, style = MaterialTheme.typography.bodyLarge)

@@ -161,7 +161,7 @@ private fun RegionCard(
                 if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = Sizes.SpriteM, animate = !still, ground = 4.dp)
                 else ItemIcon(icon, size = Sizes.SpriteS, description = null, modifier = Modifier.align(Alignment.Center))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 PixelTitle(name)
                 if (lead != null) Text(leadLine(lead), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
                 if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium)
@@ -480,11 +480,11 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                     if (Module.CARE.name !in locked) {
                         PixelButton("Routine", {
                             val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
-                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id) } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
+                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done.") } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
                         }, color = ModuleAccent.CARE.accent, compact = true)
                     }
                     if (Module.HEAL.name !in locked) {
-                        PixelButton("+250 ml", { model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL) }, color = ModuleAccent.HEAL.accent, compact = true)
+                        PixelButton("+250 ml", { model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = ModuleAccent.HEAL.accent, compact = true)
                         PixelButton("Health record", { go(Place.HEAL); model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, color = ModuleAccent.HEAL.accent, compact = true)
                     }
                     if (Module.BASE.name !in locked) PixelButton("Base chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = ModuleAccent.BASE.accent, compact = true)

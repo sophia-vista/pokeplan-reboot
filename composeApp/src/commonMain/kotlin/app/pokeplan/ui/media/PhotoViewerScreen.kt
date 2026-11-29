@@ -46,7 +46,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,7 +144,7 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
             PixelIconButton("arrow-left", "Close", onClose)
             val counter = if (config.showImageCounter && state.items.size > 1) "${state.index + 1} / ${state.items.size}" else ""
             Text(
-                counter, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, textAlign = TextAlign.Center,
+                counter, if (counter.isEmpty()) Modifier.weight(1f) else Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, textAlign = TextAlign.Center,
             )
             if (hasDetails) PixelIconButton("more-horizontal", if (state.infoOpen) "Hide details" else "Show details", { state.toggleInfo() })
             else Spacer(Modifier.width(Spacing.Target))
@@ -197,7 +199,7 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
             item.title?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
             item.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
             item.dateLabel?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
-            state.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
+            state.notice?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
         }
     }
 }

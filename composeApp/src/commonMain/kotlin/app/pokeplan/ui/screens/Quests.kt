@@ -12,6 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,7 +40,9 @@ internal fun QuestsView(model: AppModel) {
     val available = store.availableQuests
     val done = data.quests.count { it.value.completedAtMillis != null }
     val locked = Quests.all.filter { it.id !in data.quests && Quests.lockedReason(it, data) != null }.sortedBy { it.unlockRank }.take(3)
-    val questSpecies = (active + available.take(12)).map { it.speciesId }
+    var showAll by remember { mutableStateOf(false) }
+    val shownAvailable = if (showAll) available else available.take(12)
+    val questSpecies = (active + shownAvailable).map { it.speciesId }
     LaunchedEffect(questSpecies) { store.markSeen(questSpecies) }
 
     val world = data.world
@@ -52,8 +58,8 @@ internal fun QuestsView(model: AppModel) {
     if (active.isNotEmpty()) SectionLabel("In progress")
     active.forEach { q -> QuestCard(model, q) }
     if (available.isNotEmpty()) SectionLabel("Available")
-    available.take(12).forEach { q -> QuestCard(model, q) }
-    if (available.size > 12) TextBox { Text("${available.size - 12} more open", style = MaterialTheme.typography.bodyMedium) }
+    shownAvailable.forEach { q -> QuestCard(model, q) }
+    if (!showAll && available.size > 12) PixelButton("Show ${available.size - 12} more", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (locked.isNotEmpty()) {
         SectionLabel("Coming up")
         locked.forEach { q ->
@@ -88,7 +94,7 @@ private fun QuestCard(model: AppModel, quest: Quest) {
                 PixelBar(shown.toFloat() / req.target, color = if (shown >= req.target) Pixel.Green else Pixel.Tone, label = "${req.text}: $shown of ${req.target}")
             }
             when {
-                state == null -> PixelButton("Take on this quest", { store.acceptQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = store.activeQuests.size < Quests.MAX_ACTIVE, compact = true)
+                state == null -> PixelButton(if (store.activeQuests.size < Quests.MAX_ACTIVE) "Take on this quest" else "Finish one quest first", { store.acceptQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = store.activeQuests.size < Quests.MAX_ACTIVE, compact = true)
                 ready -> PixelButton("Welcome ${Dex.species(quest.speciesId).name}", { store.claimQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Green)
             }
         }

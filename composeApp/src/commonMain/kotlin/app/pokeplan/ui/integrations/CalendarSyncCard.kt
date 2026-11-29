@@ -93,13 +93,17 @@ internal fun CalendarSyncCard(model: AppModel) {
                     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Sync now", {
                             working = true
-                            scope.launch { runCalendarSync(model, sync); working = false }
-                        }, color = accent, compact = true, enabled = !working)
+                            scope.launch {
+                                val report = runCalendarSync(model, sync)
+                                if (report != null && !report.changedPlan) model.say("The calendar is up to date")
+                                working = false
+                            }
+                        }, color = accent, compact = true, enabled = !working, loading = working)
                         PixelButton("Turn off", { turningOff = true }, color = Pixel.InkSoft, compact = true)
                     }
                 }
                 !permitted -> PixelButton("Allow calendar access", { access.requestWritePermission { permitted = it } }, Modifier.fillMaxWidth(), accent, compact = true)
-                calendars == null -> Unit
+                calendars == null -> Text("Looking for calendars", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 calendars.orEmpty().isEmpty() -> Text("No calendar you can write to.", style = MaterialTheme.typography.bodyMedium)
                 else -> {
                     Text("Send my events to", style = MaterialTheme.typography.bodyLarge)
@@ -112,7 +116,7 @@ internal fun CalendarSyncCard(model: AppModel) {
                             PixelButton("Use", {
                                 working = true
                                 scope.launch { val r = withContext(Dispatchers.Default) { sync.enable(c) }; if (r != null) announce(model, r); working = false }
-                            }, color = accent, compact = true, enabled = !working)
+                            }, color = accent, compact = true, enabled = !working, loading = working)
                         }
                     }
                 }

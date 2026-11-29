@@ -56,6 +56,9 @@ import kotlinx.coroutines.withContext
 import kotlin.time.TimeSource
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TabButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
@@ -74,6 +77,7 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<String?>(null) }
     fun locate(save: Boolean) {
         busy = true; message = "Looking for a fix…"
         feed.fix { fix, reason ->
@@ -117,8 +121,9 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelIconButton("pencil", "Rename ${w.name}", { editing = w.id; editText = w.name })
                     PixelIconButton("copy", "Copy the map link for ${w.name}", { clipboard.setText(AnnotatedString(Geo.mapLink(w.latitude, w.longitude))) })
-                    PixelIconButton("trash", "Delete ${w.name}", { store.changeGear { g -> g.copy(waypoints = g.waypoints.filterNot { it.id == w.id }) } })
+                    PixelIconButton("trash", "Delete ${w.name}", { deleting = w.id })
                 }
+                if (deleting == w.id) Confirm("Delete ${w.name}?", "Delete", "Keep it", { deleting = null; store.changeGear { g -> g.copy(waypoints = g.waypoints.filterNot { it.id == w.id }) } }, { deleting = null })
             }
         }
     }
@@ -207,7 +212,7 @@ internal fun QrTool(model: AppModel, onUse: () -> Unit) {
             )
             if (text.isNotEmpty() && code == null) Text("That is too long for a code at this level (${text.encodeToByteArray().size} bytes; the most is ${QrCode.capacity(level)}). Pick Low repair or shorten it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red) // copy-ok: result
             code?.let { c ->
-                Canvas(Modifier.size(240.dp).background(Color.White)) {
+                Canvas(Modifier.size(240.dp).background(Color.White).semantics { contentDescription = "QR code for the text" }) {
                     val quiet = 4; val cells = c.size + quiet * 2; val cell = size.minDimension / cells
                     for (y in 0 until c.size) for (x in 0 until c.size) if (c.dark(x, y)) drawRect(Color.Black, Offset((x + quiet) * cell, (y + quiet) * cell), Size(cell + 0.5f, cell + 0.5f))
                 }
