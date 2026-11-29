@@ -22,13 +22,28 @@ object DexLocations {
     /** The module region whose list holds this species: every species is in exactly one, and no line is split. */
     fun moduleRegion(speciesId: Int): Region? = Region.entries.firstOrNull { it.isModule && Dex.regionDex(it).any { s -> s.id == speciesId } }
 
+    /**
+     * How a module gives a Pokémon, as a verb phrase (MODULES specs, POKEMON_ECOSYSTEM.md 10.1): only PLAN hatches eggs; every other
+     * module has its own method. The rarity still applies to all of them, since each rolls within its own region's list.
+     */
+    fun method(region: Region): String = when (region) {
+        Region.PLAN -> "hatches from a Focus Egg or Task Egg"
+        Region.CARE -> "arrives through Care"
+        Region.HEAL -> "is found by Field Research"
+        Region.MINT -> "is found by Ledger Research"
+        Region.BASE -> "is found by Habitat Discovery"
+        Region.LINK -> "is found by Postcard Trail or in a Friend Safari"
+        else -> "arrives in its own region"
+    }
+
     private fun eggSpots(speciesId: Int): List<Spot> {
         val region = moduleRegion(speciesId) ?: return emptyList()
         val species = Dex.species(speciesId)
         if (species.isSpecial) return listOf(Spot(region.label, "Earned by quest"))
         val rarity = HatchRules.rarity(speciesId)?.let { " (${it.label})" }.orEmpty()
         val root = Dex.lineRoot(speciesId)
-        val how = if (root == speciesId) "Hatches from an egg$rarity" else "Evolves from ${Dex.species(root).name}, which hatches from an egg$rarity"
+        val method = method(region)
+        val how = if (root == speciesId) method.replaceFirstChar { it.uppercase() } + rarity else "Evolves from ${Dex.species(root).name}, which $method$rarity"
         return listOf(Spot(region.label, how))
     }
 

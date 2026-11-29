@@ -188,7 +188,7 @@ One global National Pokédex tracks catalog knowledge separately from ownership:
 
 Exact display labels may be adapted to UI, but seen/discovered and owned must remain distinct. Hatching, recruitment, direct gifts and other origins update the same canonical dex state.
 
-The Dex entry shows "Where to find" for any seen or caught species, derived from the egg regions, WORLD wild lists, rescue missions and legend quests, never from the save.
+The Dex entry shows "Where to find" for any seen or caught species, derived from the module regions, WORLD wild lists, rescue missions and legend quests, never from the save. An egg is mainly PLAN's: each module names its own method from 10.1 (PLAN hatches from a Focus Egg or Task Egg, CARE arrives through Care, HEAL is found by Field Research, MINT by Ledger Research, BASE by Habitat Discovery, LINK by Postcard Trail or in a Friend Safari), with the rarity in brackets, and an evolution reads "Evolves from <root>, which <method>"; a patron says "Earned by quest".
 
 ### 5.2 Regional dexes
 
