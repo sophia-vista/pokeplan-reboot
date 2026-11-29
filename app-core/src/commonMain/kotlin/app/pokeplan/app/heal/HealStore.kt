@@ -44,7 +44,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.random.Random
-import app.pokeplan.app.World
+import app.pokeplan.app.HealWorld
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
@@ -56,7 +56,7 @@ data class HuaweiPreview(val read: ProviderRead, val plan: HealImportPlan, val r
 class HealStore(
     storage: Storage,
     private val clock: Clock,
-    private val world: World,
+    private val world: HealWorld,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val weekStart: () -> DayOfWeek = { DayOfWeek.MONDAY },
     private val rng: Random = Random,

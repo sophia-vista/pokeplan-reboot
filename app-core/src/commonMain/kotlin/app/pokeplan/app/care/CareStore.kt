@@ -43,7 +43,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.random.Random
-import app.pokeplan.app.World
+import app.pokeplan.app.CareWorld
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
@@ -52,7 +52,7 @@ import app.pokeplan.kit.newId
 class CareStore(
     storage: Storage,
     private val clock: Clock,
-    private val world: World,
+    private val world: CareWorld,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val weekStart: () -> DayOfWeek = { DayOfWeek.MONDAY },
     private val rng: Random = Random,

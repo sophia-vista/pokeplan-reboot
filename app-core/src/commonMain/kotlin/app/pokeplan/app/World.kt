@@ -11,26 +11,9 @@ import app.pokeplan.core.reward.SafariEvent
 
 data class SafariDay(val visited: Boolean, val left: Int)
 
-interface World {
+/** What CARE asks of the rest of the app: pay an event, and the friends, berries and luck a visit uses. */
+interface CareWorld {
     fun care(event: CareEvent): List<Reward>?
-
-    fun heal(event: HealEvent): List<Reward>? = null
-
-    fun mint(event: MintEvent): List<Reward>? = null
-
-    fun base(event: BaseEvent): List<Reward>? = null
-
-    fun ownedDecorations(): Set<String> = emptySet()
-
-    fun link(event: LinkEvent): List<Reward>? = null
-
-    fun safari(event: SafariEvent): List<Reward>? = null
-
-    fun safariDay(eventId: String): SafariDay = SafariDay(false, 0)
-
-    fun followUpTask(followUpId: String): FollowUpTask? = null
-
-    fun planFollowUp(followUpId: String, title: String, planned: kotlinx.datetime.LocalDate?): FollowUpTask? = null
 
     fun befriend(event: BefriendEvent): List<Reward>? = null
 
@@ -43,5 +26,38 @@ interface World {
 
     fun spendBerry(berry: String): Boolean = false
 }
+
+/** What HEAL asks of the rest of the app: pay an event. */
+interface HealWorld {
+    fun heal(event: HealEvent): List<Reward>? = null
+}
+
+/** What MINT asks of the rest of the app: pay an event. */
+interface MintWorld {
+    fun mint(event: MintEvent): List<Reward>? = null
+}
+
+/** What BASE asks of the rest of the app: pay an event, and which decorations the player owns. */
+interface BaseWorld {
+    fun base(event: BaseEvent): List<Reward>? = null
+
+    fun ownedDecorations(): Set<String> = emptySet()
+}
+
+/** What LINK asks of the rest of the app: pay an event, run the Safari, and the PLAN follow-up tasks it keeps in step. */
+interface LinkWorld {
+    fun link(event: LinkEvent): List<Reward>? = null
+
+    fun safari(event: SafariEvent): List<Reward>? = null
+
+    fun safariDay(eventId: String): SafariDay = SafariDay(false, 0)
+
+    fun followUpTask(followUpId: String): FollowUpTask? = null
+
+    fun planFollowUp(followUpId: String, title: String, planned: kotlinx.datetime.LocalDate?): FollowUpTask? = null
+}
+
+/** Everything the module stores may ask of the app; [GameStore] is the one implementation. A store takes only its own slice. */
+interface World : CareWorld, HealWorld, MintWorld, BaseWorld, LinkWorld
 
 data class FollowUpTask(val taskId: String, val done: Boolean, val doneAtMillis: Long? = null)

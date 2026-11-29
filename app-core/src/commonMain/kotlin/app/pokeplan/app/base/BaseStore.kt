@@ -40,7 +40,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
-import app.pokeplan.app.World
+import app.pokeplan.app.BaseWorld
 import app.pokeplan.app.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
@@ -50,7 +50,7 @@ import app.pokeplan.kit.newId
 class BaseStore(
     storage: Storage,
     private val clock: Clock,
-    private val world: World,
+    private val world: BaseWorld,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val rng: Random = Random,
 ) {

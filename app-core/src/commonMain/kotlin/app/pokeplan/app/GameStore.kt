@@ -189,29 +189,14 @@ class GameStore(
 
     internal fun newId(): String = newId(nowMillis, rng)
 
-    fun tutorialOffered(id: String, careBreaks: Int = 0, healActivities: Int = 0, mintRecords: Int = 0, homeRecords: Int = 0, linkRecords: Int = 0): Boolean = data.onboarded && id !in data.tutorials && when (id) {
-        Tutorials.PLAN_FOCUS -> data.focusHistory.none { it.completed }
-        Tutorials.CARE_BREATH -> careBreaks == 0
-        Tutorials.HEAL_WALK -> healActivities == 0
-        Tutorials.MINT_TALLY -> mintRecords == 0
-        Tutorials.BASE_TIDY -> homeRecords == 0
-        Tutorials.LINK_POSTCARD -> linkRecords == 0
-        else -> false
-    }
+    fun tutorialOffered(id: String, careBreaks: Int = 0, healActivities: Int = 0, mintRecords: Int = 0, homeRecords: Int = 0, linkRecords: Int = 0): Boolean =
+        TutorialEggs.offered(data, id, careBreaks, healActivities, mintRecords, homeRecords, linkRecords)
 
     fun completeTutorial(id: String): List<Reward>? {
         if (!data.onboarded || id in data.tutorials) return null
-        val (region, party, how) = when (id) {
-            Tutorials.PLAN_FOCUS -> Triple(data.settings.region.open, PartyIds.PLAN, Origin.How.FOCUS_EGG)
-            Tutorials.CARE_BREATH -> Triple(Region.CARE, PartyIds.CARE, Origin.How.CARE_EGG)
-            Tutorials.HEAL_WALK -> Triple(Region.HEAL, PartyIds.HEAL, Origin.How.FIELD_EGG)
-            Tutorials.MINT_TALLY -> Triple(Region.MINT, PartyIds.MINT, Origin.How.LEDGER_EGG)
-            Tutorials.BASE_TIDY -> Triple(Region.BASE, PartyIds.BASE, Origin.How.HABITAT_EGG)
-            Tutorials.LINK_POSTCARD -> Triple(Region.LINK, PartyIds.LINK, Origin.How.POSTCARD_EGG)
-            else -> return null
-        }
-        val outcome = RewardEngine.tutorialEgg(data.player, region, party, newId(), nowMillis, rng)
-        update { d -> log((if (id == Tutorials.CARE_BREATH) CARE_LOG_PREFIX else if (id == Tutorials.HEAL_WALK) HEAL_LOG_PREFIX else if (id == Tutorials.MINT_TALLY) MINT_LOG_PREFIX else if (id == Tutorials.BASE_TIDY) BASE_LOG_PREFIX else if (id == Tutorials.LINK_POSTCARD) LINK_LOG_PREFIX else "") + "first egg", outcome.rewards, d.copy(player = outcome.state, tutorials = d.tutorials + id), origin = Origin(how, region)) }
+        val egg = TutorialEggs.eggFor(data, id) ?: return null
+        val outcome = RewardEngine.tutorialEgg(data.player, egg.region, egg.party, newId(), nowMillis, rng)
+        update { d -> log(egg.logPrefix + "first egg", outcome.rewards, d.copy(player = outcome.state, tutorials = d.tutorials + id), origin = Origin(egg.how, egg.region)) }
         return outcome.rewards
     }
 
@@ -237,19 +222,11 @@ class GameStore(
 
     fun changeSettings(change: (Settings) -> Settings) = update { it.copy(settings = change(it.settings).clamped()) }
 
-    private fun log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null): AppData {
-        val joined = rewards.filterIsInstance<Reward.Hatched>()
-            .associate { it.pokemon.id to (origin ?: Origin(Origin.How.TASK_EGG, d.settings.region.open)) }
-        return d.copy(rewardLog = (d.rewardLog + RewardEntry(nowMillis, source, rewards, seen)).takeLast(LOG_SIZE), origins = d.origins + joined)
-    }
+    private fun log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null): AppData =
+        RewardLog.add(d, nowMillis, source, rewards, seen, origin)
 
-    internal fun noted(before: AppData, after: AppData, id: String, module: String, ref: String, kind: String, at: Long, extraPoke: Int = 0): AppData {
-        val poke = (after.player.coins - before.player.coins + extraPoke).toLong()
-        val items = (before.player.inventory.counts.keys + after.player.inventory.counts.keys)
-            .associateWith { (after.player.inventory[it] - before.player.inventory[it]).toLong() }.filterValues { it != 0L }
-        if (poke == 0L && items.isEmpty()) return after
-        return after.copy(ledgerNotes = (after.ledgerNotes + LedgerNote(id, module.uppercase(), ref, kind, at, poke, items)).takeLast(LEDGER_NOTES_KEPT))
-    }
+    internal fun noted(before: AppData, after: AppData, id: String, module: String, ref: String, kind: String, at: Long, extraPoke: Int = 0): AppData =
+        RewardLog.noted(before, after, id, module, ref, kind, at, extraPoke)
 
     fun markRewardsSeen() = update { d -> d.copy(rewardLog = d.rewardLog.map { it.copy(seen = true) }) }
 
@@ -1599,7 +1576,7 @@ class GameStore(
 
         const val MINI_QUEST_SOURCE = "Mini-quest"
 
-        const val LOG_SIZE = 50
+        const val LOG_SIZE = RewardLog.LOG_SIZE
 
         const val BEFRIEND_DAILY_CAP = 4
 
@@ -1644,7 +1621,7 @@ class GameStore(
 
         const val HOME_PAID_KEPT = 1000
 
-        const val LEDGER_NOTES_KEPT = 50
+        const val LEDGER_NOTES_KEPT = RewardLog.LEDGER_NOTES_KEPT
 
         const val MINT_PAID_KEPT = 1000
 
