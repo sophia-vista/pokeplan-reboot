@@ -170,6 +170,12 @@ AppData.streakAt is the single place the daily streak is computed, for the app a
 
 StepWalk tracks a steps evolution from the phone's step counter (steps since it was switched on). A counter that goes down means the phone restarted; the walk then continues from the new count and nothing is lost.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/AppDataMigrations.kt`
+
+### AppDataMigrations
+
+An internal class over two lambdas, `nowMillis` and `today`: each migration takes an `AppData` and returns an `AppData`, and the clock is the only thing it reads, so a test can run one without a `GameStore`, storage or a real clock. Moved out of `GameStore` in 0.282.3 with no change in what any of them does.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/BuddyMood.kt`
 
 ### BuddyScene
@@ -1527,6 +1533,12 @@ Documented in `docs/pokelife/MODULES/BASE.md 2.1`.
 ### LinkOwner.undo
 
 Documented in `docs/pokelife/MODULES/BASE.md 9.2 Qualifying activities`.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/`
+
+### Platform ports
+
+The 13 platform port files (backup, calendars, capabilities, contacts, device gate, file saver, haptics, integrations, message capture, motion, sensors, services, torch) are not UI, so they live in app-core and the stores can use them without depending on composeApp. `ui/media/MediaItem.kt` stayed in composeApp because `PhotoViewerConfig` takes the UI type `ModuleAccent`.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/quest/Quests.kt`
 
