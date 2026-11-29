@@ -119,14 +119,14 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     override fun saveCopy(millis: Long?, passphrase: String?, onDone: (String) -> Unit) {
         val s = store ?: return onDone("The data could not be opened.")
-        val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }).toMap()
+        val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }).toMap()
         val sealer = Pbkdf2Sealer()
         Thread {
             val note = runCatching {
                 val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot()) ?: return@runCatching "That backup is gone." to null
                 val made = if (passphrase == null) docs else {
                     app.pokeplan.data.PassphraseSealer.refusal(passphrase)?.let { return@runCatching it to null }
-                    BackupBundle.portable(docs, keys, passphrase, sealer) ?: return@runCatching "Mint or Heal in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
+                    BackupBundle.portable(docs, keys, passphrase, sealer) ?: return@runCatching "Mint, Heal or Care in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
                 }
                 null to BackupBundle.encode(made, DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis())
             }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." to null }

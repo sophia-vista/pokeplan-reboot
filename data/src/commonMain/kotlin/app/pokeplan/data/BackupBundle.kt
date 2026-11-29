@@ -15,7 +15,7 @@ object BackupBundle {
 
     val KNOWN = setOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS)
 
-    val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL)
+    val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL, LiveDocuments.CARE)
 
     sealed interface Staged {
         data class Ready(val documents: Map<String, String>, val schema: Int, val createdAtMillis: Long) : Staged {

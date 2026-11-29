@@ -13,7 +13,10 @@ import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.Storage
 fun saveStorage(context: Context): Storage = LiveStore.storage(context, "save", "save.json")
 
-fun careStorage(context: Context): Storage = LiveStore.storage(context, "care", "care.json")
+fun careStorage(context: Context): Storage {
+    val s = LiveStore.get(context)
+    return if (s != null && s.careTables.isSealed() && s.careCipher == null) MemoryStorage() else LiveStore.storage(context, "care", "care.json")
+}
 
 fun careStore(context: Context, world: GameStore = widgetStore(context)): CareStore =
     CareStore(

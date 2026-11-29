@@ -41,9 +41,9 @@ Focus time brings new Pokémon. Finished tasks make Pokémon stronger. The buddy
 - **Two emergency pauses per day**, up to 3 minutes each, started by the player before leaving. Anything else that takes the player out of the app fails the egg after the grace period.
 - **No-blame recovery:** a failed session shows a neutral screen ("That egg went cold. Try again?") with a one-tap 5 minute retry. No red, no scolding.
 - Sweet spot is built in: Super Rares per focus-hour peak at about 60 minutes.
-- **Allowed apps (0.285.0):** the setup screen has an Allowed apps box (up to 3, chosen like Mint's app list; no Usage Access). While a session runs, Open <app> buttons start an allowed app; leaving this way is a hand-off of up to 5 minutes (the status reads Away in an allowed app) instead of the 10 second grace, which stays for any other way of leaving.
-- **Ongoing notification (0.285.0):** only while a session runs, Android shows a foreground-service notification with a countdown, a hidden title on the lock screen, Give up, and Open <first allowed app>.
-- **Break offer (0.285.0):** after a completed hatch (not under Magic Guard) Take a 5 min break starts a break view; a new session ends it. The break pays nothing.
+- **Allowed apps (0.286.0):** the setup screen has an Allowed apps box (up to 3, chosen like Mint's app list; no Usage Access). While a session runs, Open <app> buttons start an allowed app; leaving this way is a hand-off of up to 5 minutes (the status reads Away in an allowed app) instead of the 10 second grace, which stays for any other way of leaving.
+- **Ongoing notification (0.286.0):** only while a session runs, Android shows a foreground-service notification with a countdown, a hidden title on the lock screen, Give up, and Open <first allowed app>.
+- **Break offer (0.286.0):** after a completed hatch (not under Magic Guard) Take a 5 min break starts a break view; a new session ends it. The break pays nothing.
 
 ## Tasks
 
