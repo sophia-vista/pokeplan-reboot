@@ -246,6 +246,14 @@ Remain reliable through app backgrounding, screen lock, incoming calls, process 
 
 **Owner decision: focus is strict.** A focus session must hold: leaving the app for more than ten seconds, or the phone moving in Deep Focus, ends the session as not completed, and nothing is paid. The allowances are the existing ones: two emergency pauses a day of up to three minutes, a pause for a phone call, and Magic Guard. Gentle pause and resume belong to the Care calm break, not to focus. A session can still be ended by the player and the app can be returned to. Before starting, the Deep Focus **info key** states those rules once, without a wall of caption text (owner, 27 November 2026). A failed session is reported neutrally — what ended it and the time focused — never with blame; the Just 5 min retry and Magic Guard stay. When a session ends, publish the focus-state change so the shared reminder feature can re-evaluate eligible deferred requests under its policy.
 
+### 6.3A Focus as Forest: the ongoing notification, allowed apps and the break offer (owner, 29 November 2026; backlog item 19)
+
+**Ongoing notification.** While a session is running, paused or away, a foreground service (`INTEGRATIONS_AND_PRIVACY.md` 4.2) shows one ongoing notification: the time left, the task name if there is one, and a **Give up** action. It reads its state from the persisted session (6.2), never from a UI timer, and stops the moment the session is completed or failed. It carries no sound and no private text beyond the task title the player chose to focus on, and it hides the title on the lock screen. The halfway and end alerts of section 13 stay as they are.
+
+**Allowed apps.** The player may pick a few apps (the Focus setup's **Allowed apps**, from the launcher's installed-app list; none by default). The app never reads which app is in front (no Usage Access). Instead, a running session offers an **Open an allowed app** action in the screen and in the notification; opening an app that way records a hand-off, and the session may stay away for up to **5 minutes** *(tune)* per hand-off without failing, instead of the 10 seconds of 6.3. Leaving any other way keeps the strict 10 seconds. A phone call still pauses (6.3). A hand-off never pauses the clock: the time away counts as focused time, so the allowance cannot be used to farm.
+
+**Break offer.** When a session completes and its egg hatches, the summary offers one **5 minute break** *(tune)*. Accepting starts a plain countdown that pays nothing, cannot fail and can be ended at any time; declining or ignoring it costs nothing and the offer is not repeated. A failed or given-up session offers no break. There is no automatic cycle; a longer Pomodoro-style cycle is not part of the baseline.
+
 ### 6.4 History and rewards
 
 Record start/end, planned duration, actual elapsed focus time, completion/cancellation state, and optional linked task. Do not require a note/rating after every session.
