@@ -16,7 +16,7 @@ data class FocusRecord(
     val deepFocus: Boolean = false,
 )
 
-object Insights {
+object PlanInsights {
     const val MINUTES_PER_TASK_POINT = 30
 
     private fun dayOf(millis: Long, zone: TimeZone): LocalDate = millis.toLocalDateTime(zone).date

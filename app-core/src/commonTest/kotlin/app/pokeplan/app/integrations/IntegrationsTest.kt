@@ -1,5 +1,7 @@
 package app.pokeplan.app.integrations
 
+import app.pokeplan.integrations.LinkInPlan
+import app.pokeplan.integrations.LinkTarget
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.link.DateKind
 import app.pokeplan.link.FollowUp

@@ -79,7 +79,7 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
     var remind by remember { mutableStateOf<Int?>(null) }
     var result by remember { mutableStateOf<ImportResult?>(null) }
     var sameAs by remember { mutableStateOf(mapOf<String, String>()) }
-    var plan by remember { mutableStateOf<app.pokeplan.link.ImportPlan?>(null) }
+    var plan by remember { mutableStateOf<app.pokeplan.link.ContactImportPlan?>(null) }
 
     LaunchedEffect(stage) {
         if (stage == Stage.PICK && plan == null) plan = withContext(Dispatchers.Default) { model.link.planImport(source.contacts()) }

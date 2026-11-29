@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import app.pokeplan.app.IntegrationInfo
+import app.pokeplan.integrations.IntegrationInfo
 import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTitle
@@ -18,7 +18,7 @@ internal fun IntegrationCard(info: IntegrationInfo) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle(info.name)
-            Text(if (info.cls == app.pokeplan.app.IntegrationClass.UNSUPPORTED) info.cls.label else "${info.cls.label}  ·  ${info.status.label}", style = MaterialTheme.typography.bodyLarge)
+            Text(if (info.cls == app.pokeplan.integrations.IntegrationClass.UNSUPPORTED) info.cls.label else "${info.cls.label}  ·  ${info.status.label}", style = MaterialTheme.typography.bodyLarge)
             Text(info.does, style = MaterialTheme.typography.bodyMedium)
             Text("Reads: ${info.data}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(info.limits, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

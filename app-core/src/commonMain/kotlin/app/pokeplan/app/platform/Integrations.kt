@@ -1,6 +1,6 @@
 package app.pokeplan.app.platform
 
-import app.pokeplan.app.ProviderAvailability
+import app.pokeplan.integrations.ProviderAvailability
 import app.pokeplan.heal.HealthKind
 import app.pokeplan.heal.ProviderRead
 
@@ -58,7 +58,7 @@ data class HuaweiReaderState(
 interface HuaweiReader {
     fun state(): HuaweiReaderState
 
-    fun seen(): app.pokeplan.app.heal.HuaweiSeen
+    fun seen(): app.pokeplan.integrations.huawei.HuaweiSeen
 
     fun clear()
 
@@ -67,7 +67,7 @@ interface HuaweiReader {
      * and is off again afterwards. [known] is what HEAL already holds; a [HuaweiWalk.Scan.NEW] read skips what has nothing new, while a [HuaweiWalk.Scan.ALL] read
      * opens every page and its All data again. [done] gets null, or what stopped it in words, on the main thread.
      */
-    fun walk(known: app.pokeplan.app.heal.HuaweiWalk.Known, done: (String?) -> Unit, scan: app.pokeplan.app.heal.HuaweiWalk.Scan = app.pokeplan.app.heal.HuaweiWalk.Scan.NEW)
+    fun walk(known: app.pokeplan.integrations.huawei.HuaweiWalk.Known, done: (String?) -> Unit, scan: app.pokeplan.integrations.huawei.HuaweiWalk.Scan = app.pokeplan.integrations.huawei.HuaweiWalk.Scan.NEW)
 
     fun turnOff()
 

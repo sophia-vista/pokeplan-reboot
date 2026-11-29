@@ -1974,10 +1974,10 @@ private fun MintReviewView(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Insights")
-            val recurring = remember(data, today) { app.pokeplan.mint.Insights.recurring(data, today) }
-            val changes = remember(data, today) { app.pokeplan.mint.Insights.changes(data, BudgetPeriod.MONTHLY, today, model.data.settings.weekStart).take(4) }
-            val merchants = remember(data, today) { app.pokeplan.mint.Insights.merchants(data, today) }
-            val forecast = remember(data, today) { app.pokeplan.mint.Insights.forecast(data, today, 30) }
+            val recurring = remember(data, today) { app.pokeplan.mint.MintInsights.recurring(data, today) }
+            val changes = remember(data, today) { app.pokeplan.mint.MintInsights.changes(data, BudgetPeriod.MONTHLY, today, model.data.settings.weekStart).take(4) }
+            val merchants = remember(data, today) { app.pokeplan.mint.MintInsights.merchants(data, today) }
+            val forecast = remember(data, today) { app.pokeplan.mint.MintInsights.forecast(data, today, 30) }
             if (data.transactions.isEmpty()) {
                 Text("Record a few expenses and this fills itself.", style = MaterialTheme.typography.bodyLarge)
             } else {
@@ -2008,7 +2008,7 @@ private fun MintReviewView(model: AppModel) {
             }
             Accordion("How available money is worked out") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    app.pokeplan.mint.Insights.availableLines(data, currency, today, app.pokeplan.mint.OverviewCounts.days(data, today))
+                    app.pokeplan.mint.MintInsights.availableLines(data, currency, today, app.pokeplan.mint.OverviewCounts.days(data, today))
                         .forEach { line -> Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                 }
             }

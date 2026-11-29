@@ -28,7 +28,7 @@ class InsightsTest {
             tx("4", TxType.EXPENSE, 5_000, today, "Coffee"),
             tx("5", TxType.EXPENSE, 5_000, today.minus(DatePeriod(days = 3)), "Coffee"),
         )
-        val recurring = Insights.recurring(d, today).single()
+        val recurring = MintInsights.recurring(d, today).single()
         assertEquals("Netflix", recurring.payee)
         assertEquals(3, recurring.count)
         assertEquals(10_000L, recurring.averageMinor)
@@ -41,7 +41,7 @@ class InsightsTest {
             tx("2", TxType.EXPENSE, 40_000, today.minus(DatePeriod(months = 1)), "Shop"),
             tx("3", TxType.EXPENSE, 1_000, today, "Shop"),
         )
-        assertTrue(Insights.recurring(d, today).isEmpty())
+        assertTrue(MintInsights.recurring(d, today).isEmpty())
     }
 
     @Test
@@ -51,11 +51,11 @@ class InsightsTest {
             tx("1", TxType.EXPENSE, 3_000, lastMonth, "Old"),
             tx("2", TxType.EXPENSE, 5_000, today, "New"),
         )
-        val change = Insights.changes(d, BudgetPeriod.MONTHLY, today).single { it.categoryId == "cat-food" }
+        val change = MintInsights.changes(d, BudgetPeriod.MONTHLY, today).single { it.categoryId == "cat-food" }
         assertEquals(5_000L, change.nowMinor)
         assertEquals(3_000L, change.beforeMinor)
         assertEquals(2_000L, change.differenceMinor)
-        assertTrue(Insights.trends(d, today).any { it.categoryId == "cat-food" })
+        assertTrue(MintInsights.trends(d, today).any { it.categoryId == "cat-food" })
     }
 
     @Test
@@ -65,7 +65,7 @@ class InsightsTest {
             tx("2", TxType.EXPENSE, 2_000, today, "Coffee"),
             tx("3", TxType.EXPENSE, 12_000, today, "Lazada"),
         )
-        val merchants = Insights.merchants(d, today)
+        val merchants = MintInsights.merchants(d, today)
         assertEquals("Lazada", merchants.first().payee, "the largest total first")
         assertEquals(16_000L, merchants.sumOf { it.totalMinor })
     }
@@ -76,7 +76,7 @@ class InsightsTest {
         val income = Bill("i", "Salary", "PHP", Frequency.MONTHLY, today.plus(DatePeriod(days = 10)), expectedMinor = 100_000, income = true)
         val daily = data(tx("1", TxType.EXPENSE, 9_000, today.minus(DatePeriod(days = 10))))
         val d = daily.copy(bills = listOf(bill, income))
-        val forecast = Insights.forecast(d, today, 30)
+        val forecast = MintInsights.forecast(d, today, 30)
         assertEquals(10_000L, forecast.comingOutMinor)
         assertEquals(100_000L, forecast.comingInMinor)
         assertTrue(forecast.usualSpendingMinor > 0, "the recent pace counts too")
@@ -85,7 +85,7 @@ class InsightsTest {
 
     @Test
     fun availableMoneyIsSpelledOutAsItsCalculation() {
-        val lines = Insights.availableLines(MintData(accounts = listOf(account("a", 100_000)), categories = MintRules.seedCategories()), "PHP", today, 30)
+        val lines = MintInsights.availableLines(MintData(accounts = listOf(account("a", 100_000)), categories = MintRules.seedCategories()), "PHP", today, 30)
         assertTrue(lines.first().contains("1,000.00"), lines.toString())
         assertTrue(lines.any { it.startsWith("Available:") }, lines.toString())
         assertTrue(lines.last().contains("never promises"), lines.last())

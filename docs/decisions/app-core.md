@@ -648,20 +648,6 @@ GameStore.normalizeDocument(text, nowMillis) returns a save as the app would hol
 
 GameStore.json uses the class discriminator "kind" because the rewards already have a field called "type". It is the same setting the reward engine uses over JSON.
 
-## `app-core/src/commonMain/kotlin/app/pokeplan/app/Integrations.kt`
-
-### IntegrationClass
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 2`.
-
-### IntegrationStatus
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 2`.
-
-### IntegrationInfo
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 14`.
-
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/Places.kt`
 
 ### Place: one place only
@@ -684,6 +670,18 @@ Places.guardiansToModules migrates a save from before Guardians were per module 
 
 Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2.3`.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/RewardLog.kt`
+
+### RewardLog holds the pure reward-log rules (REP-107)
+
+`RewardLog` (`add`, `noted`, `LOG_SIZE`, `LEDGER_NOTES_KEPT`) holds the rules that trim the reward log and the kept ledger notes; `GameStore` delegates to it. The grant, achieve and log call sites (about 20 callers of `log`) stay in `GameStore` and are left for a later pass. No rule or save change.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/TutorialEggs.kt`
+
+### TutorialEggs holds the pure tutorial egg rules (REP-107)
+
+`TutorialEggs` (`offered`, `eggFor`) decides which tutorial egg is offered and which egg a tutorial gives; `GameStore` delegates to it. No rule or save change.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/World.kt`
 
 ### World interface boundary
@@ -693,6 +691,10 @@ Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.1`.
 ### World.care null result
 
 `World.care` returns null, not an empty list, when nothing was paid (Care not started yet, or today's share is used up), so a caller can tell "paid nothing" from "paid a reward list".
+
+### World is an aggregate of five ports (REP-101)
+
+`World` extends `CareWorld`, `HealWorld`, `MintWorld`, `BaseWorld` and `LinkWorld`, one port per module, and `GameStore` still implements `World`. Each module store takes only its own port, so a store can reach only the effort-event call meant for its module. Behaviour, rewards and the save are unchanged.
 
 ### World.heal minimal event
 
@@ -1073,54 +1075,6 @@ Documented in `docs/pokelife/MODULES/HEAL.md 22A`.
 ### HealStore.eraseAll
 
 `HealStore.eraseAll` erases all of Heal's records but keeps its settings and what Field Research paid. `resetAll` is the separate full-device reset that also clears the settings.
-
-## `app-core/src/commonMain/kotlin/app/pokeplan/app/heal/HuaweiProbe.kt`
-
-### Huawei provider sessions pay like manual ones
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
-
-### HuaweiHealth.hideNumbers
-
-`hideNumbers` replaces every digit with `#`: the layout of a Huawei Health capture without its values is the only form that leaves the phone's screen (shared as a sample); the numbers themselves never do.
-
-### HuaweiSeen.sample
-
-The shareable text of a capture hides every digit of what Huawei Health showed (texts, descriptions, titles, notification fields) with `HuaweiHealth.hideNumbers`; only view ids and the probe's own headings keep theirs. There is deliberately no variant with the numbers.
-
-### HuaweiHome page has no times
-
-Huawei Health's own Health page gives no times: sleep is a length and a get-up time, weight has no date, exercise is the day's distance. Each `HuaweiHome` field is null when absent (missing is never zero), and nothing in it becomes a Heal record by itself; the detail pages carry the times.
-
-### Resting heart rate card not in capture
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
-
-### HuaweiHome.stress
-
-Only Huawei's own stress number from the summary is kept. The word beside it (such as "Normal") is Huawei's judgement and is deliberately not stored.
-
-## `app-core/src/commonMain/kotlin/app/pokeplan/app/heal/HuaweiRecords.kt`
-
-### HuaweiRecords layout and rules
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-### Steps: largest count wins
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
-
-### Vitals one per day
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
-
-### Huawei sleep score timestamp
-
-A sleep score read from the Sleep page is stamped with the capture time, or with noon of the night's own morning if the capture is later, so the reading lands on the night's day rather than the day it was captured.
-
-### Huawei exercise history year
-
-On the exercise history page the sticky header (listed last in the capture) names the month and year of the sessions shown above the first group header, so it supplies the year for those sessions.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/link/LinkReminders.kt`
 
@@ -1919,12 +1873,6 @@ Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.1 Health
 ### Huawei steps and vitals records
 
 Documented in `docs/pokelife/MODULES/HEAL.md 10. Integrations and data import`.
-
-## `app-core/src/commonTest/kotlin/app/pokeplan/app/heal/HuaweiProbeTest.kt`
-
-### Huawei Health page layout
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2 Reading Huawei Health on the phone`.
 
 ## `app-core/src/commonTest/kotlin/app/pokeplan/app/heal/HuaweiRecordsTest.kt`
 

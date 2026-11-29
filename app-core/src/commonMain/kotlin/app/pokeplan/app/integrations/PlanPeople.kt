@@ -1,5 +1,11 @@
 package app.pokeplan.app.integrations
 
+import app.pokeplan.integrations.CalendarSyncState
+import app.pokeplan.integrations.ChecklistLine
+import app.pokeplan.integrations.EventEnrichment
+import app.pokeplan.integrations.EventKeys
+import app.pokeplan.integrations.RecordRef
+import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.kit.Names
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
@@ -170,3 +176,5 @@ class IntegrationStore(storage: Storage) {
         }
     }
 }
+
+fun IntegrationData.enrichmentOf(key: String): EventEnrichment? = enrichments.firstOrNull { it.key == key }

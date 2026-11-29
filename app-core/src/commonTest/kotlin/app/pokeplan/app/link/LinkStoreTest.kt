@@ -553,7 +553,7 @@ class LinkStoreTest {
         val birthdays = s.link.data.dates.filter { it.personId == p.id && it.kind == DateKind.BIRTHDAY }
         assertEquals(1, birthdays.size)
         assertEquals(2, birthdays.single().day)
-        val insights = app.pokeplan.link.Insights.of(s.link.data, s.link.data.people.first { it.id == p.id })
+        val insights = app.pokeplan.link.LinkInsights.of(s.link.data, s.link.data.people.first { it.id == p.id })
         assertEquals(LocalDate(1990, 11, 2), insights.date)
         assertEquals("Horse", insights.zodiac!!.animal)
         assertNull(insights.western!!.rising)

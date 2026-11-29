@@ -1,10 +1,10 @@
 package app.pokeplan.huawei
 
-import app.pokeplan.app.heal.HuaweiProbe
-import app.pokeplan.app.heal.HuaweiSeen
-import app.pokeplan.app.heal.HuaweiVisit
-import app.pokeplan.app.heal.NotificationCapture
-import app.pokeplan.app.heal.ScreenCapture
+import app.pokeplan.integrations.huawei.HuaweiProbe
+import app.pokeplan.integrations.huawei.HuaweiSeen
+import app.pokeplan.integrations.huawei.HuaweiVisit
+import app.pokeplan.integrations.huawei.NotificationCapture
+import app.pokeplan.integrations.huawei.ScreenCapture
 internal object HuaweiCapture {
     private val probe = HuaweiProbe()
 

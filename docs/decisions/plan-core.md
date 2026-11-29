@@ -106,9 +106,9 @@ Documented in `docs/pokelife/MODULES/PLAN.md 11.2`.
 
 A daily or weekday habit counts days (with the free miss per week). A per-week or per-month habit counts successful weeks or months, and a period that is one completion short still counts, so one slip never breaks the streak. The current period is ignored until it is over.
 
-## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/Insights.kt`
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/PlanInsights.kt`
 
-### Insights
+### PlanInsights
 
 Documented in `docs/design.md Growth: goals, habits, insights`.
 

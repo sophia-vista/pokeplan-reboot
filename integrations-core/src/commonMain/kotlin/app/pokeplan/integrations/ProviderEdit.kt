@@ -1,4 +1,4 @@
-package app.pokeplan.app.integrations
+package app.pokeplan.integrations
 
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.Instant

@@ -1,4 +1,4 @@
-package app.pokeplan.app.heal
+package app.pokeplan.integrations.huawei
 
 /**
  * Which controls of Huawei Health's pages the reader found it could tap or scroll (INTEGRATIONS_AND_PRIVACY.md 5.2.2, debug aid), worked out from the captures

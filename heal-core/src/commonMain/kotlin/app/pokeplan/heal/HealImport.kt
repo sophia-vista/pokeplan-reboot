@@ -64,7 +64,7 @@ data class ProviderRead(val records: List<Imported>, val fromMillis: Long, val t
 
 data class Candidate(val record: Imported, val possibleDuplicateOf: String? = null, val updates: String? = null)
 
-data class ImportPlan(val candidates: List<Candidate>, val alreadyHere: Int, val rejected: Int) {
+data class HealImportPlan(val candidates: List<Candidate>, val alreadyHere: Int, val rejected: Int) {
     fun count(kind: HealthKind) = candidates.count { it.record.kind == kind && it.updates == null }
     fun count(family: HealKindOf) = candidates.count { it.record.family == family && it.updates == null }
     val updated: Int get() = candidates.count { it.updates != null }
@@ -83,7 +83,7 @@ object HealImport {
 
     const val MAX_DAYS_BACK = 30
 
-    fun plan(data: HealData, read: List<Imported>, nowMillis: Long): ImportPlan {
+    fun plan(data: HealData, read: List<Imported>, nowMillis: Long): HealImportPlan {
         val have = (data.activities.mapNotNull { it.provenance } + data.hydration.mapNotNull { it.provenance } + data.sleep.mapNotNull { it.provenance } + data.measurements.mapNotNull { it.provenance } +
             data.steps.mapNotNull { it.provenance } + data.vitals.mapNotNull { it.provenance })
             .map { it.provider to it.externalId }.toHashSet()
@@ -101,7 +101,7 @@ object HealImport {
             }
             out += Candidate(r, duplicateOf(data, r))
         }
-        return ImportPlan(out, already, rejected)
+        return HealImportPlan(out, already, rejected)
     }
 
     private fun newerThanStored(data: HealData, r: Imported): String? = when (r) {
@@ -149,7 +149,7 @@ object HealImport {
         is Imported.Steps, is Imported.Vital -> null
     }
 
-    fun apply(data: HealData, plan: ImportPlan, nowMillis: Long, newId: () -> String, dayOf: (Long) -> LocalDate): HealData {
+    fun apply(data: HealData, plan: HealImportPlan, nowMillis: Long, newId: () -> String, dayOf: (Long) -> LocalDate): HealData {
         var d = data
         for (c in plan.candidates) {
             val r = c.record

@@ -59,7 +59,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
-import app.pokeplan.app.World
+import app.pokeplan.app.MintWorld
 import app.pokeplan.app.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
@@ -69,7 +69,7 @@ import app.pokeplan.kit.newId
 class MintStore(
     storage: Storage,
     private val clock: Clock,
-    private val world: World,
+    private val world: MintWorld,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val weekStart: () -> DayOfWeek = { DayOfWeek.MONDAY },
     private val rng: Random = Random,

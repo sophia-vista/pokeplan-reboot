@@ -1,5 +1,11 @@
 package app.pokeplan.app.heal
 
+import app.pokeplan.integrations.huawei.HuaweiHealth
+import app.pokeplan.integrations.huawei.HuaweiRecords
+import app.pokeplan.integrations.huawei.HuaweiSeen
+import app.pokeplan.integrations.huawei.NotificationCapture
+import app.pokeplan.integrations.huawei.ScreenCapture
+import app.pokeplan.integrations.huawei.ScreenNode
 import app.pokeplan.app.testing.FakeClock
 import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind

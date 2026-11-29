@@ -64,7 +64,7 @@ import app.pokeplan.plan.FocusRecord
 import app.pokeplan.plan.FocusRules
 import app.pokeplan.plan.FocusSession
 import app.pokeplan.plan.Goal
-import app.pokeplan.plan.Insights
+import app.pokeplan.plan.PlanInsights
 import app.pokeplan.plan.GoalRules
 import app.pokeplan.plan.Habit
 import app.pokeplan.plan.EventRepeat

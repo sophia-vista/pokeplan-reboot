@@ -1,5 +1,9 @@
 package app.pokeplan.app.integrations
 
+import app.pokeplan.integrations.EventKeys
+import app.pokeplan.integrations.EventSources
+import app.pokeplan.integrations.RecordRef
+import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.plan.PlanEvent
 import app.pokeplan.plan.EventReminders
@@ -68,13 +72,13 @@ class EventEnrichmentTest {
         store.setNotes(key, "n", snap)
         val range = LocalDate(2026, 11, 22)..LocalDate(2026, 11, 29)
         fun run(loaded: Map<String, SourceSnapshot>, shown: Set<Long> = setOf(3), exists: (Long, Long) -> Boolean?) =
-            EventSources.reconcile(store.data, loaded, range, shown, exists)
+            EventSources.reconcile(store.data.enrichments, loaded, range, shown, exists)
         assertTrue(run(emptyMap()) { _, _ -> true }.missing.isEmpty(), "it still exists, so it only moved")
         assertTrue(run(emptyMap()) { _, _ -> null }.missing.isEmpty(), "cannot tell: nothing is marked")
         assertTrue(run(emptyMap(), shown = setOf(9)) { _, _ -> false }.missing.isEmpty(), "its calendar was not read")
         assertEquals(setOf(key), run(emptyMap()) { _, _ -> false }.missing)
         assertTrue(run(mapOf(key to snap)) { _, _ -> false }.missing.isEmpty(), "it is in the read")
-        val outside = EventSources.reconcile(store.data, emptyMap(), LocalDate(2026, 12, 1)..LocalDate(2026, 12, 7), setOf(3)) { _, _ -> false }
+        val outside = EventSources.reconcile(store.data.enrichments, emptyMap(), LocalDate(2026, 12, 1)..LocalDate(2026, 12, 7), setOf(3)) { _, _ -> false }
         assertTrue(outside.missing.isEmpty(), "last seen outside the days that were read")
 
         store.markUnavailable(setOf(key))

@@ -1,4 +1,4 @@
-package app.pokeplan.app.heal
+package app.pokeplan.integrations.huawei
 
 object HuaweiHealth {
     const val PACKAGE = "com.huawei.health"

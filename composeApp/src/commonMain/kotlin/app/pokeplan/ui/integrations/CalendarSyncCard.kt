@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import app.pokeplan.app.integrations.PlanCalendarSync
 import app.pokeplan.app.integrations.SyncReport
-import app.pokeplan.app.integrations.TargetCalendar
+import app.pokeplan.integrations.TargetCalendar
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.ModuleAccent

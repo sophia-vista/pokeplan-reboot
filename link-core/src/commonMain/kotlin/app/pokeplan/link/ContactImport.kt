@@ -18,7 +18,7 @@ enum class ImportKind(val label: String) { NEW("New"), KNOWN("Already in Link"),
 
 data class ImportRow(val card: ContactCard, val kind: ImportKind, val matches: List<Person> = emptyList())
 
-data class ImportPlan(val rows: List<ImportRow>, val unnamed: Int = 0)
+data class ContactImportPlan(val rows: List<ImportRow>, val unnamed: Int = 0)
 
 data class ImportPick(val card: ContactCard, val linkTo: String? = null)
 
@@ -43,7 +43,7 @@ object ContactImport {
         return if (LinkRules.checkDate(probe) == Check.Ok) ContactBirthday(month, day, year) else null
     }
 
-    fun plan(data: LinkData, cards: List<ContactCard>): ImportPlan {
+    fun plan(data: LinkData, cards: List<ContactCard>): ContactImportPlan {
         val named = cards.filter { it.name.isNotBlank() }.distinctBy { it.sourceId.ifBlank { it.name + it.phones } }
         val rows = named.map { c ->
             val known = c.sourceId.isNotBlank().let { has -> if (has) data.people.firstOrNull { it.sourceId == c.sourceId } else null }
@@ -55,7 +55,7 @@ object ContactImport {
                 if (maybe.isEmpty()) ImportRow(c, ImportKind.NEW) else ImportRow(c, ImportKind.MAYBE, maybe)
             }
         }
-        return ImportPlan(rows, cards.count { it.name.isBlank() })
+        return ContactImportPlan(rows, cards.count { it.name.isBlank() })
     }
 
     fun newPerson(c: ContactCard, id: String, nowMillis: Long): Person = Person(

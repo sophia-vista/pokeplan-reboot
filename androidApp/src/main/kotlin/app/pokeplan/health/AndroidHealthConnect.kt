@@ -17,7 +17,7 @@ import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.lifecycle.lifecycleScope
-import app.pokeplan.app.ProviderAvailability
+import app.pokeplan.integrations.ProviderAvailability
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.HealImport
 import app.pokeplan.heal.HealthKind

@@ -1,4 +1,4 @@
-package app.pokeplan.app.integrations
+package app.pokeplan.integrations
 
 import app.pokeplan.plan.EventRepeat
 import app.pokeplan.plan.PlanEvent

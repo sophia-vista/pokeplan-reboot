@@ -15,12 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.pokeplan.app.Integrations
-import app.pokeplan.app.ProviderAvailability
+import app.pokeplan.integrations.Integrations
+import app.pokeplan.integrations.ProviderAvailability
 import app.pokeplan.heal.HealImport
 import app.pokeplan.heal.HealKindOf
 import app.pokeplan.heal.HealthKind
-import app.pokeplan.heal.ImportPlan
+import app.pokeplan.heal.HealImportPlan
 import app.pokeplan.heal.ProviderRead
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
@@ -62,7 +62,7 @@ internal fun HealConnectionsView(model: AppModel) {
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     Text(info.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text(if (info.cls == app.pokeplan.app.IntegrationClass.UNSUPPORTED) "Not supported" else info.status.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(if (info.cls == app.pokeplan.integrations.IntegrationClass.UNSUPPORTED) "Not supported" else info.status.label, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -178,7 +178,7 @@ internal fun HealConnectionsView(model: AppModel) {
 }
 
 @Composable
-internal fun ImportPreview(plan: ImportPlan, onAdd: () -> Unit, onCancel: () -> Unit) {
+internal fun ImportPreview(plan: HealImportPlan, onAdd: () -> Unit, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelTitle("Ready to add")
         if (plan.isEmpty) Text("Nothing new", style = MaterialTheme.typography.bodyLarge)

@@ -1,4 +1,4 @@
-package app.pokeplan.app.integrations
+package app.pokeplan.integrations
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -74,11 +74,11 @@ object EventSources {
      * An event that merely moved to another day is therefore never taken for a deleted one.
      */
     fun reconcile(
-        data: IntegrationData, loaded: Map<String, SourceSnapshot>, range: ClosedRange<LocalDate>, shown: Set<Long>,
+        enrichments: List<EventEnrichment>, loaded: Map<String, SourceSnapshot>, range: ClosedRange<LocalDate>, shown: Set<Long>,
         exists: (calendarId: Long, providerId: Long) -> Boolean?,
     ): Result {
-        val seen = loaded.filter { (key, snap) -> data.enrichmentOf(key)?.let { it.seen != snap || it.unavailable } ?: false }
-        val missing = data.enrichments.filter { e ->
+        val seen = loaded.filter { (key, snap) -> enrichments.firstOrNull { it.key == key }?.let { it.seen != snap || it.unavailable } ?: false }
+        val missing = enrichments.filter { e ->
             val ids = EventKeys.parse(e.key)
             ids != null && !e.unavailable && e.key !in loaded && ids.first in shown &&
                 e.seen?.day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { it in range } == true &&
@@ -87,5 +87,3 @@ object EventSources {
         return Result(seen, missing)
     }
 }
-
-fun IntegrationData.enrichmentOf(key: String): EventEnrichment? = enrichments.firstOrNull { it.key == key }
