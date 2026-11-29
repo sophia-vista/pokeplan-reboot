@@ -46,6 +46,7 @@ MINT must be useful without bank integrations and without Pokémon progression. 
 - Financial summaries, reports and exports.
 - Financial-provider connection metadata and local mapping.
 - Currency conversion records used in financial reporting.
+- A manually typed record of holdings the player already owns, with a gain computed from typed figures (4.7).
 
 ### 2.2 MINT does not own
 
@@ -67,7 +68,7 @@ A bill can link to a PLAN task when the user chooses. MINT remains the canonical
 - Executing bank transfers, bill payments or purchases.
 - Storing banking passwords, PINs, OTPs or card security codes.
 - Unsupported bank scraping or security circumvention.
-- Investment portfolio trading, stock brokerage, crypto custody or financial recommendations.
+- Investment portfolio trading, stock brokerage, crypto custody or financial recommendations. **One narrow carve-out (owner, 15 November 2026; backlog REP-062):** a manual list of what the player already holds, with quantity, cost and a typed current value (4.7). It is a record, not a trade, a price feed or advice; everything else on this line stays excluded.
 - Credit scoring, loan eligibility or automated debt collection.
 - Shared household finance or multi-user account access in the initial scope.
 - Mandatory online accounts, cloud sync, telemetry or subscriptions.
@@ -241,6 +242,35 @@ Available money is a configurable estimate, not a provider-guaranteed balance. I
 ### 4.6 Account lifecycle
 
 Create, edit, archive and restore where supported (D7: there is no separate Close action; a legacy stored `CLOSED` account shows as Archived). Archiving hides an account from default active views but preserves history. A legacy closed account (`FinancialAccount.closedDay`, `closeAccount`/`reopenAccount` kept in core) prevents new ordinary transactions until restored; the account's own options show it as Archived and **Restore** brings an archived or legacy closed account back, and **Delete** shows the reason it cannot be deleted beside it (records, installment plans or an active savings target — archive instead) rather than failing without a word (`MintStore.closeAccount`, `reopenAccount`, `accountDeletionReason`). An account with an installment plan cannot be deleted or changed to a type that cannot hold plans. An archived or closed credit account still accepts repayments for its existing plans; it accepts no new purchases. Deletion is restricted when history or a plan exists; offer archive instead. Destructive deletion must explain dependent records and require confirmation.
+
+### 4.7 Holdings: a manual record of what you own (backlog REP-062)
+
+*Spec only; nothing here is built.* The owner decided (15 November 2026) on a **manual holdings list**: the player types what they hold and MINT adds up what was typed. Section 2.3 keeps excluding trading, brokerage, crypto custody and recommendations. Research and a price feed are a later, separate review with their own decision; no decision row exists for them yet.
+
+- **What a holding is.** One record of one thing the player owns outside the ordinary accounts of 4.1: a fund, a bond, a stock, a coin, a time deposit certificate or anything else the player names. It is **not** an account (no balance snapshot, no transactions, no reconciliation), **not** a transaction (adding, editing or archiving one moves no money and writes nothing to Activity) and **not** a position at any broker.
+- **Fields (`Holding`).** Stable id; name (free text, required); optional kind label from a short list (Stock, Fund, Bond, Crypto, Other), display only; optional account (the MINT account that holds it, a reference only: it changes no balance, and archiving the account leaves the holding alone); currency (one code, default the Overview's); **quantity** (an exact decimal, at most 8 decimal places *(tune)*, with an optional unit word such as "shares" or "units"); **cost** (the total paid for the whole holding, in minor units, fees included if the player wants them counted); **current value** (the total the player says the whole holding is worth now, in minor units) with **the day it was typed** (default today, editable); status (active or archived, one word **Archive**, D7); created and updated timestamps. No ticker, no ISIN, no price-per-unit field and no link to any website, so nothing invites a lookup.
+- **Typed, never fetched.** No price feed, no exchange rate, no market data, no network call and no permission for any of it. A value is what the player last typed, and it says when. Updating a value replaces the earlier one: no value history and no chart (not built; a chart of typed figures would imply a market).
+- **The gain is computed, never stored.** Gain = current value less cost, in the holding's currency, in exact integer minor units (15.2). It is shown as an amount and a percentage of cost (one decimal *(tune)*, only when cost is above zero), in the neutral ink with a sign and the word "up" or "down", never red and green (`../FEATURES/DESIGN_SYSTEM.md` 5.1), and with its day: "Up 4,200 as of 12 Nov (from the values you typed)".
+- **Missing is not zero.** A holding with no typed value reads "No value typed" and shows no gain; it is left out of every value and gain total (its cost still counts in the cost total). A total says how many holdings it covers ("value of 4 of 5 holdings"). A value typed more than 30 days ago *(tune)* is marked in the softer ink ("typed 45 days ago") and still counts. Nothing nags: no reminder to update a value exists unless the owner asks for one (section 12).
+- **Currencies stay apart.** Totals are per currency, as in 3.2A. A holding in a currency other than the Overview's is never converted: there are no rates, and a missing rate never becomes 1:1 (11).
+- **Where it lives.** Under **Accounts**, as a second view behind one row of pills (`Accounts | Holdings`), shown only after the player turns on "Holdings" in Settings (off by default: most players have none, `../FEATURES/DESIGN_SYSTEM.md` 12B). A list of rows (name, quantity, value, gain) with one "Add a holding" key, which is also the empty state's single action. The add form asks for name, quantity, cost and value; the rest sits under More. A row opens its edit form; **Archive** takes it out of the list and the totals; **Delete** removes it, with Undo. Pixel-drawn controls, 48 dp targets, spoken labels as in the shared catalogue.
+- **Not in the position totals.** Until the owner answers question 1 below, holdings are in **no** total: not net position, not available money (4.5), not the Overview or its breakdown, not the Mint widgets (3.2A, 3.2B). The Holdings view has its own totals box, and nothing else in MINT reads a holding: no report, review inbox item or Insight (9, 9.1, 9.2).
+- **No advice, no timing.** MINT never says to buy, sell, hold or wait; never ranks holdings or calls one good or bad; never compares with a benchmark or another person; never projects a future value; never shows a "best" or "worst". Copy follows `../FEATURES/DESIGN_SYSTEM.md` 12A. The figures are the player's, and so is the reading (as 9.2 already says).
+- **Privacy and storage.** Holdings are MINT rows and obey section 13 and `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 7.4 and 11: **sealed** (AES-256-GCM, Android Keystore, with every other MINT row), never written unsealed, never logged (no name, quantity, cost or value), and never in a notification, widget, the launcher, WORLD, a share image or an accessibility label while values are hidden. **Hide values (3.3)** covers every holding amount and every quantity, and while values are hidden the edit form opens with its amount fields empty (not the pre-fill gap noted in section 19). A holding's name is a label like an account's name. Holdings are in the daily backup and the backup bundle, sealed like the rest of MINT; they are exported as their own kind in the MINT export (13.3: documented fields, original currency and the "as of" day kept) and erased with MINT's erase or on their own. Nothing leaves the phone.
+- **No reward.** Holdings pay nothing and are not an eligible activity family (16.2): no `MintEvent`, no meter point, no cap use, and no change to `RewardRules` or `docs/economy.md`. A gain or loss never touches a reward, a rank or a Pokémon (1.1, 2.3).
+- **Where the list is stored is open** (question 2); this section states what is stored, not where.
+
+**Open questions for the owner (REP-062).** Until answered, a build follows the default in bold.
+
+1. **Do holdings count in net position and the Overview?** A typed value can be months old, and one stale figure would move the number the player trusts most (4.5).
+   A. **No: holdings have their own totals only (default).** B. Yes, per holding behind a switch "Count in net position", off by default; the Overview then says how many typed values it uses and the oldest date. C. Yes, every active holding.
+   *Recommendation: A; revisit B once the list has been in use for a while.*
+2. **Where is the list stored?** A new table is a schema migration, which needs the owner's go-ahead.
+   A. **Inside `mint_state`'s sealed JSON (default): no table, no migration, an older save opens with an empty list.** B. A new sealed table `mint_holding` (one family that can be read, exported or erased alone; a migration and a new `DATA_AND_MIGRATIONS.md` 7.4 row).
+   *Recommendation: A while the list is small (a handful to a few dozen rows); B only if holdings gain history or per-holding records.*
+3. **What happens when the player sells?** It decides whether MINT keeps a realised gain, which is closer to portfolio accounting.
+   A. **Nothing special: the player archives the holding or edits quantity and cost; no realised gain is kept (default).** B. A "Sold" action asks what was received, archives the holding and keeps a realised gain on that row. C. A sale is an ordinary Income transaction the player links by hand.
+   *Recommendation: A; B adds a second kind of gain, and C creates the link between holdings and Activity that 4.7 avoids.*
 
 ## 5. Transactions and activity
 
@@ -750,6 +780,7 @@ Logical domain entities (physical table/collection names may differ):
 - `ImportBatch`
 - `FinancialProviderConnection`
 - `ExchangeRateSnapshot`
+- `Holding` (4.7; spec only)
 
 All records have stable IDs and appropriate created/updated timestamps. Records requiring history use soft deletion/archive or append-only audit records as appropriate. Repository APIs must not expose mutable shared objects across module boundaries.
 
@@ -780,6 +811,7 @@ All records have stable IDs and appropriate created/updated timestamps. Records 
 8. Reconciliation adjustments are explicit records.
 9. A budget's actual amount is derived from eligible transactions and cannot mutate them.
 10. Currency conversion never destroys the original amount/currency.
+11. A holding (4.7) is a typed record, not an account or a transaction: it has no balance snapshot, creates no transaction and moves no balance, and its gain is derived from two typed figures and never stored.
 
 ## 16. Shared Pokémon progression: Ledger Research
 
@@ -937,6 +969,15 @@ Provider integrations must not block complete manual finance functionality, and 
 - [x] Privacy mode is consistent.
 - [ ] Empty, loading, offline, stale and error states are clear. — partial: empty and refusal states exist; loading, offline, stale and connection states do not (REP-039)
 - [x] No redundant cards, captions or decorative Pokémon compete with finance tasks.
+
+### Holdings (REP-062; spec only, nothing built)
+- [ ] A holding records name, quantity, cost, a typed current value and the day it was typed; no price, ticker or network call exists. — not built
+- [ ] The gain is computed from the typed figures in exact minor units, never stored, and shown with its "as of" day in neutral ink. — not built
+- [ ] A holding with no typed value shows "No value typed", never zero, and is left out of value and gain totals, which say how many holdings they cover. — not built
+- [ ] Totals are per currency and nothing is converted. — not built
+- [ ] Holdings are in no net position, available money, Overview, widget, report or review item unless the owner decides otherwise (4.7 question 1). — not built
+- [ ] Holdings are sealed, never logged, covered by hide values (including the edit form), exported and erased with MINT, and pay nothing. — not built
+- [ ] No sentence about a holding advises, ranks, grades or projects. — not built
 
 ## 20. Reuse policy
 
