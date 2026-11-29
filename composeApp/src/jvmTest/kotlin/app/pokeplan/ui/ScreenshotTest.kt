@@ -729,6 +729,33 @@ class ScreenshotTest {
         }
     }
 
+    /** The Berry plots panel (BASE.md 9.6): one plot a stage, then the same four after eight hours with one watered. */
+    @Test
+    fun berryPlots() {
+        val hour = 3_600_000L
+        val start = 1_000_000_000_000L
+        val plots = listOf(
+            app.pokeplan.base.Plot("plot-1", "spicy", start),
+            app.pokeplan.base.Plot("plot-2", "sour", start - 3 * hour, watered = true),
+            app.pokeplan.base.Plot("plot-3", "sweet", start - 5 * hour),
+            app.pokeplan.base.Plot("plot-4", "bitter", start - 7 * hour - 12 * 60_000L),
+        )
+        listOf(false, true).forEach { dark ->
+            listOf("growing" to start, "ripe" to start + 8 * hour).forEach { (label, now) ->
+                render("berryplots-$label-${if (dark) "dark" else "light"}", frames = 3, width = 1080, height = 1000, density = 3f) {
+                    PixelTheme(dark) {
+                        Box(Modifier.fillMaxSize()) {
+                            DayBackground(12, 0, dark = dark)
+                            Box(Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) {
+                                app.pokeplan.ui.base.BerryPlotsPanel(plots, now, if (label == "ripe") "Gathered 2 sour berries." else null) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun dayBackgrounds() {
         render("day-backgrounds", frames = 3) {

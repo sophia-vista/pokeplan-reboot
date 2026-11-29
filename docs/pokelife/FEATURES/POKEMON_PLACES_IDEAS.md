@@ -35,7 +35,7 @@ Limits that shape the ideas:
 
 | # | Module | Idea (game) | What happens | Art | Verdict |
 |---|---|---|---|---|---|
-| A2 | BASE | Berry plots (Gen 3 soil) | Upkeep done waters a plot; berries grow in real hours and go to the Bag. They never wilt | pokeemerald trees, PokeAPI icons | Buildable (chunk 4) |
+| A2 | BASE | Berry plots (Gen 3 soil) | Upkeep done waters a plot; berries grow in real hours and go to the Bag. They never wilt | pokeemerald trees, PokeAPI icons | Built (chunk 4; `MODULES/BASE.md` 9.6) |
 | A4 | LINK | Mail (Gen 2 to 4) | A party Pokémon carries a follow-up as a Mail item; finishing it delivers the letter. The paper is a cosmetic choice | PokeAPI icons, pret papers | Buildable |
 | A5 | MINT | Gimmighoul coins | One coin per paid Mint action; 999 evolve Gimmighoul into Gholdengo. The coin exists as an item (Kecleon Shop, Paldea floors); a coin per paid Mint action is not built | In `assets/items` | Buildable |
 | A6 | MINT | Mom's savings (Gold/Silver) | Reconciling and reviewing fill a jar; Mom sometimes sends a decoration or an item | pokecrystal sprite, the decorations | Chunk 6 |
@@ -85,7 +85,7 @@ Still not decided: every number (how many chores a decoration takes, prices, how
 
 ## 7. Build plan (chunks for the next sessions)
 
-Chunks 1 to 3 (the art fetch, the scale test, the Secret Base room) and 5 (goal badges) are built; 4, 6 and 7 are open. One chunk per session. Each starts with `.claude/hooks/claim.sh "REP-053 <chunk>"` and ends by updating the REP-053 row. **A chunk that adds a rule writes it into the owning spec first** (`MODULES/BASE.md`, `MODULES/MINT.md`), with its numbers marked *(tune)*, and asks the owner the numbered questions before building.
+Chunks 1 to 3 (the art fetch, the scale test, the Secret Base room), 4 (Berry plots) and 5 (goal badges) are built; 6 and 7 are open. One chunk per session. Each starts with `.claude/hooks/claim.sh "REP-053 <chunk>"` and ends by updating the REP-053 row. **A chunk that adds a rule writes it into the owning spec first** (`MODULES/BASE.md`, `MODULES/MINT.md`), with its numbers marked *(tune)*, and asks the owner the numbered questions before building.
 
 | # | Chunk | What to do | Done when |
 |---|---|---|---|

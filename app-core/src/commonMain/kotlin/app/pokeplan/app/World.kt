@@ -42,6 +42,9 @@ interface BaseWorld {
     fun base(event: BaseEvent): List<Reward>? = null
 
     fun ownedDecorations(): Set<String> = emptySet()
+
+    /** Puts [count] berries of a plot's [flavor] (spicy, sour, sweet, dry, bitter) in the Bag; false when it cannot. */
+    fun grantBerries(flavor: String, count: Int): Boolean = false
 }
 
 /** What LINK asks of the rest of the app: pay an event, run the Safari, and the PLAN follow-up tasks it keeps in step. */

@@ -377,6 +377,17 @@ class GameStore(
         return true
     }
 
+    /** Berries gathered from the Berry plots (`MODULES/BASE.md` 9.6.4): into the Bag, and a berry the stack cannot hold pays 1 Poké, as the Mini-quest berries do. */
+    override fun grantBerries(flavor: String, count: Int): Boolean {
+        if (!data.onboarded || flavor !in app.pokeplan.base.Plots.FLAVORS || count <= 0) return false
+        val berry = Items.berry(flavor)
+        update { d ->
+            val (bag, overflow) = d.player.inventory.addCapped(berry, count)
+            log(BASE_PLOTS_SOURCE, listOf(Reward.ItemDrop(berry, count - overflow)), d.copy(player = d.player.copy(inventory = bag, coins = d.player.coins + overflow)), seen = true)
+        }
+        return true
+    }
+
     fun decorationMeter(): Int = data.counters[Counters.HOME_DECOR_METER] ?: 0
 
     fun homeEggMeter(): Int = data.counters[Counters.HOME_EGG_METER] ?: 0
@@ -1442,7 +1453,7 @@ class GameStore(
 
     fun moduleEvent(prefix: String?): BuddyEventNow? = eventWhere { source ->
         if (prefix != null) source.startsWith(prefix)
-        else MODULE_LOG_PREFIXES.none { source.startsWith(it) } && source != WORLD_SOURCE && source != MINI_QUEST_SOURCE
+        else MODULE_LOG_PREFIXES.none { source.startsWith(it) } && source != WORLD_SOURCE && source != MINI_QUEST_SOURCE && source != BASE_PLOTS_SOURCE
     }
 
     private fun eventWhere(counts: (String) -> Boolean): BuddyEventNow? {
@@ -1611,6 +1622,8 @@ class GameStore(
         val BASE_CAPS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to app.pokeplan.base.BaseRules.CHORES_PAID_PER_DAY, BaseKind.MAINTENANCE to app.pokeplan.base.BaseRules.MAINTENANCE_PAID_PER_DAY)
 
         const val BASE_LOG_PREFIX = "Base: "
+
+        const val BASE_PLOTS_SOURCE = "Berry plots"
 
         const val OLD_BASE_LOG_PREFIX = "Home: "
         private val BASE_SOURCES = mapOf(BaseKind.CHORE to "Habitat Discovery", BaseKind.MAINTENANCE to "Habitat Discovery").mapValues { BASE_LOG_PREFIX + it.value }

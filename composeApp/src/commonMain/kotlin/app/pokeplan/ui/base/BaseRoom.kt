@@ -68,7 +68,7 @@ private const val SPRITE_BOX_PX = 48
 private val bitmaps = mutableMapOf<String, ImageBitmap?>()
 
 @Composable
-private fun rememberHoenn(path: String): ImageBitmap? {
+internal fun rememberHoenn(path: String): ImageBitmap? {
     val image by produceState(bitmaps[path], path) {
         value = bitmaps[path]
         if (value == null) {
@@ -213,4 +213,5 @@ internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHel
             }
         }
     }
+    BerryPlotsView(model)
 }

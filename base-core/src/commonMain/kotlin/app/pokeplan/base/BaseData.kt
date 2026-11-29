@@ -177,6 +177,7 @@ data class BaseData(
     val references: List<Reference> = emptyList(),
     val settings: BaseSettings = BaseSettings(),
     val room: List<Placement> = emptyList(),
+    val plots: List<Plot> = emptyList(),
 )
 
 enum class BaseKinds(val label: String) {
@@ -186,4 +187,5 @@ enum class BaseKinds(val label: String) {
     ASSETS("Belongings, maintenance and warranties"),
     REFERENCES("Reference notes"),
     ROOM("Secret Base room"),
+    PLOTS("Berry plots"),
 }

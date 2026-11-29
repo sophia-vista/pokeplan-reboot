@@ -28,6 +28,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/items")) { include("*.png"); exclude("*-berry.png", "*-mail.png"); into("files/items") }
     from(rootProject.file("assets/badges")) { include(*(1..40).map { "$it.png" }.toTypedArray()); into("files/badges") }
     from(rootProject.file("assets/hoenn/room")) { include("*.png", "decorations/*.png"); into("files/hoenn") }
+    from(rootProject.file("assets/hoenn/plots")) { include("*.png"); into("files/hoenn/plots") }
     from(rootProject.file("assets/pixelarticons")) { include("*.png"); into("files/pixelarticons") }
     val pmdForms = rootProject.file("assets/pmd/pmd.tsv").readLines().filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
     from(rootProject.file("assets/animated")) {
