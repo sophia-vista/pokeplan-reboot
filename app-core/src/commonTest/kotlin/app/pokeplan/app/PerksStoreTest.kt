@@ -77,6 +77,16 @@ class PerksStoreTest {
     }
 
     @Test
+    fun canHoldTellsWhoCanTakeAnItemBeforeTheBagIsAsked() {
+        assertTrue(s.canHold(buddy.id, "lucky-egg"), "holdable, whether or not one is in the bag")
+        assertFalse(s.canHold(buddy.id, "protein"), "a vitamin is used, not held")
+        give("lucky-egg")
+        s.holdItem(buddy.id, "lucky-egg")
+        assertFalse(s.canHold(buddy.id, "lucky-egg"), "already holding it")
+        assertFalse(s.canHold("nobody", "lucky-egg"))
+    }
+
+    @Test
     fun aBottleCapAndAMintNeedAChoice() {
         editBuddy { it.withIv(Stat.SPEED, 3) }
         give(Items.BOTTLE_CAP); give(Items.NATURE_MINT)

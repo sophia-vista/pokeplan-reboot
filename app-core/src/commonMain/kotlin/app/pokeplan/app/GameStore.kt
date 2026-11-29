@@ -1537,9 +1537,15 @@ class GameStore(
         return gained
     }
 
+    /** Whether [itemId] could be given to [pokemonId] to hold (the Bag having one is checked by [holdItem]). */
+    fun canHold(pokemonId: String, itemId: String): Boolean {
+        val p = data.player.pokemon.firstOrNull { it.id == pokemonId } ?: return false
+        return Items.holdable(itemId) && !Guardians.canBe(p) && p.heldItem != itemId
+    }
+
     fun holdItem(pokemonId: String, itemId: String): Boolean {
         val p = pokemon(pokemonId)
-        if (!data.player.inventory.has(itemId) || !Items.holdable(itemId) || Guardians.canBe(p) || p.heldItem == itemId) return false
+        if (!data.player.inventory.has(itemId) || !canHold(pokemonId, itemId)) return false
         update { d ->
             var bag = d.player.inventory.remove(itemId)
             p.heldItem?.let { bag = bag.add(it) }
