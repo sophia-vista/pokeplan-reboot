@@ -48,6 +48,7 @@ import kotlin.random.Random
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.app.gear.changeGear
 import app.pokeplan.app.gear.setPickerOptions
 
@@ -65,6 +66,7 @@ internal fun PickerTool(model: AppModel, onUse: () -> Unit) {
     var selected by remember { mutableStateOf<Int?>(null) }
     var editText by remember { mutableStateOf("") }
     var count by remember { mutableStateOf(1) }
+    var clearPicks by remember { mutableStateOf(false) }
     val reduce = model.data.settings.reduceMotion
     val scope = rememberCoroutineScope()
     fun moveWeights(old: String, new: String) = store.changeGear { g -> g.copy(pickerWeights = (g.pickerWeights - old).let { w -> g.pickerWeights[old]?.let { w + (new to it) } ?: w }) }
@@ -129,7 +131,8 @@ internal fun PickerTool(model: AppModel, onUse: () -> Unit) {
             if (answer.isNotEmpty()) Text(answer, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "Picked: " + shown.joinToString(", ") }, style = MaterialTheme.typography.headlineSmall)
             PixelButton(if (picking) "Picking" else if (count == 1) "Pick one" else "Pick $count", { pick() }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = options.size >= 2 && !picking)
             PixelButton("Shuffle the order", { store.setPickerOptions(Randomizer.shuffle(options, Random)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = options.size >= 2)
-            PixelButton(if (gear.pickerHistoryOn) "Keeping the last picks" else "Not keeping the last picks", { store.changeGear { it.copy(pickerHistoryOn = !it.pickerHistoryOn, pickerHistory = if (it.pickerHistoryOn) emptyList() else it.pickerHistory) } }, Modifier.fillMaxWidth(), if (gear.pickerHistoryOn) Pixel.Green else Pixel.InkSoft, compact = true)
+            PixelButton(if (gear.pickerHistoryOn) "Keeping the last picks" else "Not keeping the last picks", { if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) clearPicks = true else store.changeGear { it.copy(pickerHistoryOn = !it.pickerHistoryOn) } }, Modifier.fillMaxWidth(), if (gear.pickerHistoryOn) Pixel.Green else Pixel.InkSoft, compact = true)
+            if (clearPicks) Confirm("Stop keeping picks and forget them?", "Forget", "Keep them", { clearPicks = false; store.changeGear { it.copy(pickerHistoryOn = false, pickerHistory = emptyList()) } }, { clearPicks = false })
             if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) Text("Lately: " + gear.pickerHistory.take(8).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
@@ -146,6 +149,7 @@ internal fun CoinTool(model: AppModel, onUse: () -> Unit) {
     var dice by remember { mutableStateOf("2d6") }
     var rolled by remember { mutableStateOf<String?>(null) }
     var count by remember { mutableStateOf(1) }
+    var clearRolls by remember { mutableStateOf(false) }
     val historyOn = gear.diceHistoryOn
     val reduce = model.data.settings.reduceMotion
     val scope = rememberCoroutineScope()
@@ -190,7 +194,8 @@ internal fun CoinTool(model: AppModel, onUse: () -> Unit) {
                 PixelButton("Roll", { roll(dice) }, Modifier.weight(0.5f), Pixel.Tone, compact = true)
             }
             rolled?.let { Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium) }
-            PixelButton(if (historyOn) "Keeping the last rolls" else "Not keeping the last rolls", { store.changeGear { it.copy(diceHistoryOn = !it.diceHistoryOn, diceHistory = if (it.diceHistoryOn) emptyList() else it.diceHistory) } }, Modifier.fillMaxWidth(), if (historyOn) Pixel.Green else Pixel.InkSoft, compact = true)
+            PixelButton(if (historyOn) "Keeping the last rolls" else "Not keeping the last rolls", { if (historyOn && gear.diceHistory.isNotEmpty()) clearRolls = true else store.changeGear { it.copy(diceHistoryOn = !it.diceHistoryOn) } }, Modifier.fillMaxWidth(), if (historyOn) Pixel.Green else Pixel.InkSoft, compact = true)
+            if (clearRolls) Confirm("Stop keeping rolls and forget them?", "Forget", "Keep them", { clearRolls = false; store.changeGear { it.copy(diceHistoryOn = false, diceHistory = emptyList()) } }, { clearRolls = false })
             if (historyOn) gear.diceHistory.take(8).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         }
     }

@@ -90,6 +90,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -635,7 +636,7 @@ private fun Chip(label: String, count: String, selected: Boolean, pixel: Int, ic
     val shape = DialogueShape
     Row(
         Modifier.height(Spacing.Target).clip(shape).background(if (selected) Color.White else Color.White.copy(alpha = 0.14f), shape)
-            .clickable(role = Role.Tab, onClick = onClick).padding(horizontal = Spacing.L),
+            .clickable(role = Role.Tab, onClick = onClick).semantics { this.selected = selected }.padding(horizontal = Spacing.L),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         if (icon != null) ItemIcon(icon, size = 20.dp, description = null)
@@ -688,7 +689,8 @@ internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (Launcher
                                     row.forEach { item ->
                                         Box(
                                             Modifier.weight(1f).height(48.dp).clip(rowShape).then(if (prefs.icons[app.key] == item) Modifier.border(2.dp, Pixel.Blue, rowShape) else Modifier)
-                                                .clickable(role = Role.RadioButton, onClickLabel = "Use $item") { onPrefs(prefs.withIcon(app.key, item)); onClose() },
+                                                .clickable(role = Role.RadioButton, onClickLabel = "Use $item") { onPrefs(prefs.withIcon(app.key, item)); onClose() }
+                                                .semantics { this.selected = prefs.icons[app.key] == item },
                                             contentAlignment = Alignment.Center,
                                         ) { ItemIcon(item, size = 32.dp, description = null) }
                                     }
@@ -702,7 +704,7 @@ internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (Launcher
                         PixelButton("Category: ${prefs.categoryOf(app).label}", { moving = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, sound = Sfx.MOVE_PICKUP)
                         if (pinned) PixelButton("Icon on the home page", { choosingIcon = true }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                         PixelButton("App info", { host.appInfo(app.key); onClose() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-                        if (app.removable) PixelButton("Uninstall", { host.uninstall(app.key); onClose() }, Modifier.fillMaxWidth(), Pixel.Danger, sound = Sfx.UNINSTALL_WARN)
+                        if (app.removable) PixelButton("Uninstall", { host.uninstall(app.key); onClose() }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true, sound = Sfx.UNINSTALL_WARN)
                     } else {
                         Text("Move to", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
                         AppCategory.entries.forEach { c ->
@@ -725,14 +727,13 @@ internal fun TownPicker(current: String, onPick: (String) -> Unit, onClose: () -
             verticalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             Text("Where is your town?", style = MaterialTheme.typography.titleSmall)
-            Column(Modifier.height(420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("Scenes", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
                 TownChoices(TownScenes.scenes, current, onPick)
                 listOf("Dungeons" to TownScenes.dungeons, "Rescue Team dungeons" to TownScenes.rescueTeam, "Explorers of Sky dungeons" to TownScenes.explorers).forEach { (heading, list) ->
                     app.pokeplan.ui.ChoiceGroup(heading, list.size, initiallyOpen = heading == "Dungeons" || list.any { it.first == current }) { TownChoices(list, current, onPick) }
                 }
             }
-            Text("Press and hold the town any time to change it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
@@ -744,7 +745,8 @@ private fun TownChoices(choices: List<Pair<String, String>>, current: String, on
             row.forEach { (name, label) ->
                 Box(
                     Modifier.weight(1f).height(96.dp).clip(rowShape).then(if (name == current) Modifier.border(3.dp, Pixel.Blue, rowShape) else Modifier)
-                        .clickable(role = Role.RadioButton, onClickLabel = "Set the town in $label") { onPick(name) },
+                        .clickable(role = Role.RadioButton, onClickLabel = "Set the town in $label") { onPick(name) }
+                        .semantics { this.selected = name == current },
                 ) {
                     TownBackdrop(name, Modifier.fillMaxSize())
                     Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = 2.dp))
@@ -761,7 +763,7 @@ internal fun PokemonMenu(mon: OwnedPokemon, isBuddy: Boolean, pixel: Int, onOpen
     Box(Modifier.fillMaxSize().background(Pixel.Scrim.copy(alpha = 0.4f)).clickable(indication = null, interactionSource = none, onClick = onClose), contentAlignment = Alignment.Center) {
         PmdBox(pixel, Modifier.padding(horizontal = Spacing.XXL).clickable(indication = null, interactionSource = none) {}) {
             Column(Modifier.widthIn(min = 200.dp)) {
-                PmdMenuLine("${mon.nickname}  Lv. ${mon.level}", pixel, dim = true) {}
+                PmdTitle("${mon.nickname}  Lv. ${mon.level}", pixel)
                 PmdRule(pixel)
                 PmdMenuLine("Open profile", pixel, onClick = onOpen)
                 if (!isBuddy) PmdMenuLine("Make buddy", pixel, onClick = onBuddy)
@@ -790,14 +792,14 @@ internal fun LauncherSettings(
                 Column {
                     PmdMenuLine("Back", pixel, onClick = onClose)
                     PmdRule(pixel)
-                    PmdMenuLine("Launcher settings", pixel, dim = true, icon = "pa-sliders") {}
+                    PmdTitle("Launcher settings", pixel, icon = "pa-sliders")
                 }
             }
             @Composable
             fun Section(title: String, glyph: String, content: @Composable () -> Unit) {
                 PmdBox(pixel, Modifier.fillMaxWidth()) {
                     Column {
-                        PmdMenuLine(title, pixel, dim = true, icon = "pa-$glyph") {}
+                        PmdTitle(title, pixel, icon = "pa-$glyph")
                         PmdRule(pixel)
                         content()
                     }

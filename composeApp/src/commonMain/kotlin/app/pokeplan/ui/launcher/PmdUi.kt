@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -114,7 +116,7 @@ internal fun PmdMenuLine(text: String, pixel: Int, modifier: Modifier = Modifier
     val ui = app.pokeplan.ui.LocalUiSound.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        modifier.pressScale(source).fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(PixelShape, Color.White).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = onHold?.let { h -> { ui(app.pokeplan.ui.Sfx.LONG_PRESS); h() } }, onClick = { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }).semantics(mergeDescendants = true) {},
+        modifier.pressScale(source).fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(PixelShape, Color.White).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = onHold?.let { h -> { ui(app.pokeplan.ui.Sfx.LONG_PRESS); h() } }, onClick = { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }).semantics(mergeDescendants = true) { if (selected) this.selected = true },
         contentAlignment = if (center) Alignment.Center else Alignment.CenterStart,
     ) {
         if (selected) Canvas(Modifier.padding(start = (2 * pixel / density).dp).size((3 * pixel / density).dp, (5 * pixel / density).dp)) {
@@ -126,6 +128,23 @@ internal fun PmdMenuLine(text: String, pixel: Int, modifier: Modifier = Modifier
             if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), Color.White, size = 24.dp, modifier = Modifier.alpha(if (dim) 0.75f else 1f))
             else app.pokeplan.ui.ItemIcon(icon, size = (9 * pixel / density).dp.coerceAtLeast(24.dp), description = null, modifier = Modifier.alpha(if (dim) 0.75f else 1f))
             PmdText(text, pixel, alpha = if (dim) 0.75f else 1f)
+        }
+    }
+}
+
+/** A box's title line: the look of a dim [PmdMenuLine], but a heading for TalkBack, with no click and no sound. */
+@Composable
+internal fun PmdTitle(text: String, pixel: Int, modifier: Modifier = Modifier, icon: String? = null) {
+    val density = LocalDensity.current.density
+    Box(
+        modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).semantics(mergeDescendants = true) { heading() },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (icon == null) PmdText(text, pixel, Modifier.padding(horizontal = pmdRowPad(pixel, density)), alpha = 0.75f)
+        else Row(Modifier.padding(horizontal = pmdRowPad(pixel, density)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((3 * pixel / density).dp)) {
+            if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), Color.White, size = 24.dp, modifier = Modifier.alpha(0.75f))
+            else app.pokeplan.ui.ItemIcon(icon, size = (9 * pixel / density).dp.coerceAtLeast(24.dp), description = null, modifier = Modifier.alpha(0.75f))
+            PmdText(text, pixel, alpha = 0.75f)
         }
     }
 }

@@ -46,7 +46,7 @@ internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int,
                 Column {
                     PmdMenuLine("Back", pixel, onClick = onClose)
                     PmdRule(pixel)
-                    PmdMenuLine("Forecast", pixel, dim = true) {}
+                    PmdTitle("Forecast", pixel)
                 }
             }
             if (forecast == null) {
@@ -102,7 +102,7 @@ internal fun PlacePage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, h
                 Column {
                     PmdMenuLine("Back", pixel, onClick = onClose)
                     PmdRule(pixel)
-                    PmdMenuLine(prefs.place?.let { "Place: ${it.name}" } ?: "Choose a place", pixel, dim = true) {}
+                    PmdTitle(prefs.place?.let { "Place: ${it.name}" } ?: "Choose a place", pixel)
                 }
             }
             PmdBox(pixel, Modifier.fillMaxWidth()) {

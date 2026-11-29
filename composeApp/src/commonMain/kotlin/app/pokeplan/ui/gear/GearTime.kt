@@ -41,6 +41,7 @@ import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TypedValueField
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.gear.stopwatchLap
 import app.pokeplan.app.gear.stopwatchPause
@@ -67,14 +68,15 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
     var label by remember { mutableStateOf("") }
     var typedSeconds by remember { mutableStateOf<Long?>(null) }
     var editingId by remember { mutableStateOf<String?>(null) }
+    var deletingId by remember { mutableStateOf<String?>(null) }
     val ringing = timers.filter { it.finished }
 
     if (ringing.isNotEmpty()) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Time is up: ${ringing.joinToString(", ") { it.label }}", style = MaterialTheme.typography.titleSmall, color = Pixel.Red)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelIconButton("stop", "Stop", { store.timersDismissFinished(); onUse() }, Pixel.Red)
-                PixelButton("+1 min", { ringing.forEach { store.timerAddTime(it.id, 60_000) }; onUse() }, Modifier.weight(1f), Pixel.Tone, compact = true)
+                PixelButton("Stop", { store.timersDismissFinished(); onUse() }, Modifier.weight(1f), Pixel.Red, compact = true)
+                PixelButton("+1 min", { ringing.forEach { store.timerAddTime(it.id, 60_000) }; onUse() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -92,8 +94,9 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelIconButton("reload", "Reset", { store.timerReset(t.id) }, Pixel.InkSoft)
                     PixelIconButton("pencil", "Edit", { editingId = if (editingId == t.id) null else t.id }, Pixel.InkSoft)
-                    PixelIconButton("trash", "Delete", { store.timerRemove(t.id) }, Pixel.InkSoft)
+                    PixelIconButton("trash", "Delete", { if (t.running) deletingId = t.id else store.timerRemove(t.id) }, Pixel.InkSoft)
                 }
+                if (deletingId == t.id && t.running) Confirm("Delete the running timer?", "Delete", "Keep it", { deletingId = null; store.timerRemove(t.id) }, { deletingId = null })
                 if (editingId == t.id) TimerEditor(t) { name, ms -> store.timerEdit(t.id, name, ms); editingId = null; onUse() }
             }
         }
@@ -150,10 +153,10 @@ internal fun StopwatchTool(model: AppModel, onUse: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(formatStopwatch(elapsed), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineLarge, maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                if (watch.running) PixelIconButton("pause", "Pause", { store.stopwatchPause(); onUse() }, Pixel.InkSoft)
+                if (watch.running) PixelButton("Pause", { store.stopwatchPause(); onUse() }, Modifier.weight(1f), Pixel.Tone, compact = true)
                 else PixelButton(if (watch.accumulatedMs > 0) "Resume" else "Start", { store.stopwatchStart(); onUse() }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                PixelButton("Lap", { store.stopwatchLap(); onUse() }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = watch.running)
-                PixelIconButton("reload", "Reset", { store.stopwatchReset() }, Pixel.InkSoft, enabled = watch.running || watch.accumulatedMs > 0 || watch.laps.isNotEmpty())
+                PixelButton("Lap", { store.stopwatchLap(); onUse() }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = watch.running)
+                PixelIconButton("reload", "Reset", { store.stopwatchReset() }, Pixel.InkSoft, enabled = !watch.running && (watch.accumulatedMs > 0 || watch.laps.isNotEmpty()))
             }
             if (splits.isNotEmpty()) {
                 val fastest = splits.min()

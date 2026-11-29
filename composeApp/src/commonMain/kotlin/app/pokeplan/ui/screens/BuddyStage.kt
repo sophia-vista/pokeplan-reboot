@@ -166,10 +166,10 @@ fun BuddyStage(
         if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).padding(bottom = feet).size(spriteSize))
 
         Column(
-            Modifier.align(Alignment.BottomStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.33f))
+            Modifier.align(Alignment.BottomStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.6f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onClick = onOpen)
                 .defaultMinSize(minHeight = Spacing.Target)
-                .padding(horizontal = Spacing.M, vertical = 7.dp)
+                .padding(horizontal = Spacing.M, vertical = Spacing.S)
                 .semantics(mergeDescendants = true) { contentDescription = "${buddy.nickname}, level ${buddy.level}, ${(progress * 100).toInt()} percent to the next level" },
             verticalArrangement = Arrangement.Center,
         ) {

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,7 +40,7 @@ internal fun WidgetsPage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit,
                 Column {
                     PmdMenuLine("Back", pixel, onClick = onClose)
                     PmdRule(pixel)
-                    PmdMenuLine("Widgets", pixel, dim = true) {}
+                    PmdTitle("Widgets", pixel)
                 }
             }
             if (prefs.gridMode) GridSections(prefs, onPrefs, host, pixel)
@@ -54,6 +56,7 @@ internal fun WidgetsPage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit,
                                 PmdText(if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { host.widgetLabel(it) } ?: slot.title else slot.title, pixel, Modifier.weight(1f).padding(horizontal = pad))
                                 Action("Up", enabled = i > 0, pixel) { onPrefs(prefs.moveWidget(slot, -1)) }
                                 Action("Down", enabled = i < slots.lastIndex, pixel) { onPrefs(prefs.moveWidget(slot, 1)) }
+                                Spacer(Modifier.width(Spacing.L))
                                 Action("Remove", enabled = true, pixel) { if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { host.releaseWidget(it) }; onPrefs(prefs.removeWidget(slot)) }
                             }
                         }
@@ -76,7 +79,7 @@ internal fun WidgetsPage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit,
 @Composable
 private fun Action(label: String, enabled: Boolean, pixel: Int, onClick: () -> Unit) {
     Box(
-        Modifier.height(Spacing.Target).let { if (enabled) it.clickable(role = Role.Button, onClickLabel = label, onClick = onClick) else it }.padding(horizontal = Spacing.S),
+        Modifier.height(Spacing.Target).clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = Spacing.S),
         contentAlignment = Alignment.Center,
     ) { PmdText(label, pixel, alpha = if (enabled) 0.9f else 0.3f) }
 }

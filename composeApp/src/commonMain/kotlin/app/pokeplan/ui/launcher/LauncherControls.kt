@@ -95,7 +95,7 @@ private fun PmdModal(pixel: Int, onClose: () -> Unit, content: @Composable () ->
 internal fun <T> PmdChoiceDialog(title: String, options: List<ChoiceOption<T>>, current: T, pixel: Int, onPick: (T) -> Unit, onClose: () -> Unit) {
     val density = LocalDensity.current.density
     PmdModal(pixel, onClose) {
-        PmdMenuLine(title, pixel, dim = true) {}
+        PmdTitle(title, pixel)
         PmdRule(pixel)
         options.forEach { option ->
             val chosen = option.value == current
@@ -113,7 +113,7 @@ internal fun <T> PmdChoiceDialog(title: String, options: List<ChoiceOption<T>>, 
 internal fun PmdConfirmDialog(title: String, note: String, confirm: String, pixel: Int, onConfirm: () -> Unit, onClose: () -> Unit) {
     val density = LocalDensity.current.density
     PmdModal(pixel, onClose) {
-        PmdMenuLine(title, pixel, dim = true) {}
+        PmdTitle(title, pixel)
         PmdRule(pixel)
         PmdText(note, pixel, Modifier.padding(horizontal = pmdRowPad(pixel, density), vertical = Spacing.M), alpha = 0.85f)
         PmdRule(pixel)

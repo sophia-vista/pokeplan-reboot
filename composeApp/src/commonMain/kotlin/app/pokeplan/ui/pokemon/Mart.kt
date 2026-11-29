@@ -49,7 +49,13 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
     val have = model.data.player.inventory[id]
     val room = (if (Items.category(id) == ItemCategory.CANDY) Inventory.MAX_CANDIES else Inventory.MAX_STACK) - have
     val afford = minOf(model.data.player.coins / price, room).coerceAtLeast(0)
-    val buy = { n: Int -> if (store.martBuy(id, n) > 0) model.effect(if (Items.category(id) == ItemCategory.CANDY) Sfx.CANDY else Sfx.CONFIRM) }
+    val buy = { n: Int ->
+        val got = store.martBuy(id, n)
+        if (got > 0) {
+            model.effect(if (Items.category(id) == ItemCategory.CANDY) Sfx.CANDY else Sfx.CONFIRM)
+            model.say("Bought $got ${Items.name(id)}")
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             ItemIcon(id, size = Sizes.IconL)

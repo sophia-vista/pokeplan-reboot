@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.integrations.IntegrationStore
 import app.pokeplan.app.integrations.RecordRef
 import app.pokeplan.app.integrations.SourceSnapshot
@@ -69,7 +71,7 @@ internal fun EventMemoryLinks(model: AppModel, key: String, snapshot: SourceSnap
             PixelButton("${link.memoryLabel(m)}  ×", {
                 store.unlinkMemory(key, m.id)
                 model.offerUndo("Detached a memory") { store.linkMemory(key, m.id, snapshot) }
-            }, color = accent, compact = true)
+            }, Modifier.semantics { contentDescription = "Detach ${link.memoryLabel(m)}" }, color = accent, compact = true)
         }
     }
     if (adding && draft != null) {
@@ -121,7 +123,7 @@ internal fun MemoryEventLinks(model: AppModel, memoryId: String) {
             PixelButton("${e.title} · ${e.day.short()}  ×", {
                 store.unlinkMemory(e.id, memoryId)
                 model.offerUndo("Detached from an event") { store.linkMemory(e.id, memoryId) }
-            }, Modifier.fillMaxWidth(), accent, compact = true)
+            }, Modifier.fillMaxWidth().semantics { contentDescription = "Detach from ${e.title}" }, accent, compact = true)
         }
     }
     if (options.isNotEmpty()) PixelDropdown(

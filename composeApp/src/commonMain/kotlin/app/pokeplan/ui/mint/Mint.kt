@@ -296,16 +296,21 @@ internal fun OverviewCard(model: AppModel) {
     }
     val hidden = data.settings.hideValues
     TextBox {
-        Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PixelTitle("Overview") }
                 app.pokeplan.ui.theme.PixelIconButton(if (hidden) "eye-off" else "eye", if (hidden) "Show values" else "Hide values", { mint.setHideValues(!hidden) }, Pixel.InkSoft)
             }
+            Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (leadsWithAvailable) {
+                SectionLabel("Available")
                 Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
                 position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur), soft = true) }
                 if (available.installmentsCount > 0) LabelValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
-            } else position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
+            } else {
+                SectionLabel("Net position")
+                position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
+            }
             if (data.settings.overviewUpcoming) {
                 upcoming.forEach { o ->
                     LabelValueRow(o.bill.name, if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short(), soft = true)
@@ -336,6 +341,7 @@ internal fun OverviewCard(model: AppModel) {
                     LabelValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
                     PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
                 }
+            }
             }
         }
     }
@@ -420,7 +426,7 @@ private fun AccountsView(model: AppModel) {
         FormStack {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PixelTitle("Where is this money?") }
-                PixelButton("?", { typesInfo = true }, color = Pixel.InkSoft, compact = true)
+                PixelButton("?", { typesInfo = true }, Modifier.semantics { contentDescription = "How account types work" }, Pixel.InkSoft, compact = true)
             }
             PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", placeholder = "GCash", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
             FormDivider()
@@ -614,7 +620,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 PixelButton("Cancel", { editing = false; refused = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         } else if (asking) {
-            Confirm("Delete only works without records or installment plans.", "Delete", onConfirm = { refused = mint.deleteAccount(a.id); asking = false; if (refused == null) onDone() }, onKeep = { asking = false })
+            Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { refused = mint.deleteAccount(a.id); asking = false; if (refused == null) onDone() }, onKeep = { asking = false })
         } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (Installments.allowedFor(a.type)) {
                 CreditLine(model, a) { refused = it }
@@ -1149,8 +1155,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     Modifier.fillMaxWidth(), key = accent, label = "Category for the selected",
                 )
                 PixelButton("Categorise ${selected.size}", {
+                    val before = model.mintData
                     val changed = mint.categorise(selected, bulkCategory)
                     model.say(if (changed == 0) "Nothing to change." else "Categorised $changed records.")
+                    if (changed > 0) model.offerUndo("Categorised: $changed records") { mint.restore(before) }
                     selected = emptySet()
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty())
                 Text("Transfers and adjustments are never categorised.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -1539,90 +1547,90 @@ private fun BudgetsView(model: AppModel) {
                             PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                         }
-                        val targets = data.savingsTargets.filter { it.status != PlanStatus.ARCHIVED }
-                        if (targets.isNotEmpty()) {
-                        TextBox {
-                            Column {
-                                PixelTitle("Savings targets")
-                                targets.forEachIndexed { index, target ->
-                                    if (index > 0) HorizontalDivider(color = Pixel.Border)
-                                    val progress = MintRules.savingsProgress(data, target)
-                                    Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                        MintLine(
-                                            trail = { Text(if (target.status == PlanStatus.PAUSED) "paused" else "${progress.percent}%") },
-                                            onClick = {
-                                                openTargetId = if (openTargetId == target.id) null else target.id
-                                                editTargetName = target.name
-                                                editTargetAmount = Money.plain(target.targetMinor, target.currency)
-                                                editTargetAccounts = target.accountIds
-                                                editTargetHasDay = target.targetDay != null
-                                                editTargetDay = target.targetDay ?: today
-                                                editTargetMessage = null
-                                            },
-                                            onClickLabel = "Show savings target options",
-                                        ) { Text(target.name, style = MaterialTheme.typography.bodyLarge) }
-                                        val contributed = mint.savingsContributed(target.id)
-                                        Text(
-                                            "${mint.show(progress.savedMinor, target.currency)} of ${mint.show(target.targetMinor, target.currency)}" +
-                                                (target.targetDay?.let { " · by ${it.short()}" } ?: "") +
-                                                (if (contributed > 0) " · moved in " + mint.show(contributed, target.currency) + " in 30 days" else ""),
-                                            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                    }
+                }
+            }
+        }
+    }
+    val targets = data.savingsTargets.filter { it.status != PlanStatus.ARCHIVED }
+    if (targets.isNotEmpty()) {
+    TextBox {
+        Column {
+            PixelTitle("Savings targets")
+            targets.forEachIndexed { index, target ->
+                if (index > 0) HorizontalDivider(color = Pixel.Border)
+                val progress = MintRules.savingsProgress(data, target)
+                Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    MintLine(
+                        trail = { Text(if (target.status == PlanStatus.PAUSED) "paused" else "${progress.percent}%") },
+                        onClick = {
+                            openTargetId = if (openTargetId == target.id) null else target.id
+                            editTargetName = target.name
+                            editTargetAmount = Money.plain(target.targetMinor, target.currency)
+                            editTargetAccounts = target.accountIds
+                            editTargetHasDay = target.targetDay != null
+                            editTargetDay = target.targetDay ?: today
+                            editTargetMessage = null
+                        },
+                        onClickLabel = "Show savings target options",
+                    ) { Text(target.name, style = MaterialTheme.typography.bodyLarge) }
+                    val contributed = mint.savingsContributed(target.id)
+                    Text(
+                        "${mint.show(progress.savedMinor, target.currency)} of ${mint.show(target.targetMinor, target.currency)}" +
+                            (target.targetDay?.let { " · by ${it.short()}" } ?: "") +
+                            (if (contributed > 0) " · moved in " + mint.show(contributed, target.currency) + " in 30 days" else ""),
+                        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                    )
+                    PixelBar(progress.percent / 100f, color = ModuleAccent.MINT.accent, label = "${target.name}: ${progress.percent} percent saved")
+                    if (openTargetId == target.id) {
+                        FormStack {
+                            PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
+                            DecimalField(
+                                editTargetAmount, { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
+                                prefix = target.currency,
+                            )
+                            Text("Progress uses these balances.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
+                            ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
+                            if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
+                            FormSave("Save target", {
+                                val amountMinor = Money.parse(editTargetAmount, target.currency)
+                                val result = if (amountMinor == null) null else mint.updateSavingsTarget(
+                                    target.copy(name = editTargetName, targetMinor = amountMinor, accountIds = editTargetAccounts, targetDay = editTargetDay.takeIf { editTargetHasDay }),
+                                )
+                                editTargetMessage = if (amountMinor == null) "Check the amount." else result?.refused
+                                if (result?.record != null) openTargetId = null
+                            }, ModuleAccent.MINT.accent, enabled = editTargetName.isNotBlank() && Money.parse(editTargetAmount, target.currency) != null)
+                            editTargetMessage?.let { Report(model, it, NoticeTone.WARNING) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                PixelButton(
+                                    if (target.status == PlanStatus.PAUSED) "Resume" else "Pause",
+                                    {
+                                        editTargetMessage = mint.setSavingsTargetStatus(
+                                            target.id, if (target.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED,
                                         )
-                                        PixelBar(progress.percent / 100f, color = ModuleAccent.MINT.accent, label = "${target.name}: ${progress.percent} percent saved")
-                                        if (openTargetId == target.id) {
-                                            FormStack {
-                                                PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
-                                                DecimalField(
-                                                    editTargetAmount, { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
-                                                    prefix = target.currency,
-                                                )
-                                                Text("Progress uses these balances.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                                Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                                SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
-                                                ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
-                                                if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
-                                                FormSave("Save target", {
-                                                    val amountMinor = Money.parse(editTargetAmount, target.currency)
-                                                    val result = if (amountMinor == null) null else mint.updateSavingsTarget(
-                                                        target.copy(name = editTargetName, targetMinor = amountMinor, accountIds = editTargetAccounts, targetDay = editTargetDay.takeIf { editTargetHasDay }),
-                                                    )
-                                                    editTargetMessage = if (amountMinor == null) "Check the amount." else result?.refused
-                                                    if (result?.record != null) openTargetId = null
-                                                }, ModuleAccent.MINT.accent, enabled = editTargetName.isNotBlank() && Money.parse(editTargetAmount, target.currency) != null)
-                                                editTargetMessage?.let { Report(model, it, NoticeTone.WARNING) }
-                                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                                    PixelButton(
-                                                        if (target.status == PlanStatus.PAUSED) "Resume" else "Pause",
-                                                        {
-                                                            editTargetMessage = mint.setSavingsTargetStatus(
-                                                                target.id, if (target.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED,
-                                                            )
-                                                            if (editTargetMessage == null) openTargetId = null
-                                                        },
-                                                        Modifier.weight(1f), Pixel.InkSoft, compact = true,
-                                                    )
-                                                    PixelButton("Archive", {
-                                                        editTargetMessage = mint.setSavingsTargetStatus(target.id, PlanStatus.ARCHIVED)
-                                                        if (editTargetMessage == null) openTargetId = null
-                                                    }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                                                }
-                                                PixelButton("Delete target", {
-                                                    val before = model.mintData
-                                                    mint.deleteSavingsTarget(target.id)
-                                                    openTargetId = null
-                                                    model.offerUndo("Deleted: savings target") { mint.restore(before) }
-                                                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                                            }
-                                        }
-                                    }
-                                }
+                                        if (editTargetMessage == null) openTargetId = null
+                                    },
+                                    Modifier.weight(1f), Pixel.InkSoft, compact = true,
+                                )
+                                PixelButton("Archive", {
+                                    editTargetMessage = mint.setSavingsTargetStatus(target.id, PlanStatus.ARCHIVED)
+                                    if (editTargetMessage == null) openTargetId = null
+                                }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             }
-                        }
+                            PixelButton("Delete target", {
+                                val before = model.mintData
+                                mint.deleteSavingsTarget(target.id)
+                                openTargetId = null
+                                model.offerUndo("Deleted: savings target") { mint.restore(before) }
+                            }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         }
                     }
                 }
             }
         }
+    }
     }
     if (!adding) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -1898,11 +1906,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         )
                         FormSave("Save", { if (mint.updateBill(b.copy(name = editName, expectedMinor = minor, firstDue = editFirst ?: b.firstDue, frequency = editFrequency, days = if (editFrequency == Frequency.SEMI_MONTHLY) listOf(editDay1.toIntOrNull() ?: 15, editDay2.toIntOrNull() ?: 30) else b.days, workday = editWorkday, estimate = editEstimate && b.income)).let { r -> message = r.refused; r.record != null }) editId = null }, ModuleAccent.MINT.accent, enabled = editName.isNotBlank() && (editAmount.isBlank() || minor != null))
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    if (data.settings.billReminders) PixelButton(if (b.remind) "Reminders on" else "Reminders off", { mint.setBillRemind(b.id, !b.remind) }, Modifier.weight(1f), if (b.remind) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        if (data.settings.billReminders) PixelButton(if (b.remind) "Reminders on" else "Reminders off", { mint.setBillRemind(b.id, !b.remind) }, Modifier.weight(1f), if (b.remind) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
+                        PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    }
                 }
             }
         }
@@ -2014,10 +2022,6 @@ private fun MintReviewView(model: AppModel) {
             if (items.isEmpty()) {
                 Text("Nothing needs you right now.", style = MaterialTheme.typography.bodyLarge)
             } else {
-                Text(
-                    if (items.size == 1) "One thing to look at. Open it, put it off for a week, or dismiss it for a month." else items.size.toString() + " things to look at. Each one is optional: open it, put it off for a week, or dismiss it for a month.",
-                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                )
                 items.forEach { item ->
                     HorizontalDivider(color = Pixel.Border)
                     MintLine(trail = { PixelButton("Open", { openReviewItem(model, item) }, color = ModuleAccent.MINT.accent, compact = true) }) {
@@ -2035,7 +2039,10 @@ private fun MintReviewView(model: AppModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     snoozed.forEach { snooze ->
                         MintLine(trail = { PixelButton("Bring back", { mint.unsnoozeReview(snooze.id) }, color = Pixel.InkSoft, compact = true) }) {
-                            Text(snooze.id.removePrefix("balance:").replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                snooze.id.removePrefix("balance:").let { rest -> if (snooze.id.startsWith("balance:")) data.accounts.firstOrNull { it.id == rest }?.let { "Check ${it.name}'s balance" } ?: "Balance check" else rest.replaceFirstChar { it.uppercase() } },
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
                             Text("Back on " + snooze.until.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         }
                     }
@@ -2045,7 +2052,6 @@ private fun MintReviewView(model: AppModel) {
             val first = model.data.settings.weekStart
             val weekDone = data.reviews.any { Periods.weekStartOf(it.day, first) == Periods.weekStartOf(today, first) }
             PixelButton(if (weekDone) "Reviewed this week" else "Mark this week reviewed", { mint.finishReview(); model.effect(Sfx.ITEM_GET); model.say("Saved.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !weekDone && data.accounts.isNotEmpty())
-            Text("Optional: the inbox above is the review.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
@@ -2230,7 +2236,7 @@ private fun MintSettingsView(model: AppModel) {
                         model.capture?.let { c -> scope.launch { c.erase() } }
                         askingAll = false
                     }, onKeep = { askingAll = false })
-                    else PixelButton("Erase all Mint records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
+                    else PixelButton("Erase all Mint records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
         }
@@ -2354,7 +2360,7 @@ private fun CategoriesContent(model: AppModel) {
                         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton("Rename", { editing = c.id; draft = c.name; deleting = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             PixelButton(if (c.archived) "Bring back" else "Put away", { mint.setCategoryArchived(c.id, !c.archived); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { deleting = c.id; note = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                            PixelButton("Delete", { deleting = c.id; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                     }
                 }

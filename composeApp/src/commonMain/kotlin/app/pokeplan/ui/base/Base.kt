@@ -1365,19 +1365,25 @@ private fun BaseSettingsView(model: AppModel) {
             val files = model.files
             if (files != null) {
                 PixelButton("Export everything", { note = files.save("pokelife-home.json", home.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    BaseKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-home-${k.name.lowercase()}.json", home.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
+                Accordion("Export") {
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        BaseKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-home-${k.name.lowercase()}.json", home.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
+                    }
                 }
             }
             note?.let { Report(model, it) }
-            BaseKinds.entries.forEach { k ->
-                if (asking == k) Confirm(
-                    if (k == BaseKinds.ASSETS) "Erase all belongings with their maintenance and warranties? This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
-                    "Erase", "Keep them", onConfirm = { home.erase(k); asking = null }, onKeep = { asking = null },
-                ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            Accordion("Erase data", startOpen = asking != null || askingAll) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    BaseKinds.entries.forEach { k ->
+                        if (asking == k) Confirm(
+                            if (k == BaseKinds.ASSETS) "Erase all belongings with their maintenance and warranties? This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
+                            "Erase", "Keep them", onConfirm = { home.erase(k); asking = null }, onKeep = { asking = null },
+                        ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    }
+                    if (askingAll) Confirm("Erase every Base record? This cannot be undone.", "Erase all", "Keep them", onConfirm = { home.eraseAll(); askingAll = false }, onKeep = { askingAll = false })
+                    else PixelButton("Erase all Base records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
+                }
             }
-            if (askingAll) Confirm("Erase every Base record? This cannot be undone.", "Erase all", "Keep them", onConfirm = { home.eraseAll(); askingAll = false }, onKeep = { askingAll = false })
-            else PixelButton("Erase all Base records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
         }
     }
 }

@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.EmptyState
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,6 +48,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.PixelTitle
+import app.pokeplan.ui.theme.PixelToggle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.focusRing
@@ -83,7 +87,7 @@ internal fun OneDriveScreen(model: AppModel) {
     val source = model.oneDrive
     if (source == null) {
         // The Sections entry is hidden without a source; this is only the desktop and web fallback.
-        Text("OneDrive isn't available here.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        EmptyState("OneDrive isn't available here")
         return
     }
     var state by remember(source) { mutableStateOf(source.state()) }
@@ -98,7 +102,7 @@ internal fun OneDriveScreen(model: AppModel) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         when (state) {
-            OneDriveState.NOT_SET_UP -> Text("OneDrive isn't set up on this build.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            OneDriveState.NOT_SET_UP -> EmptyState("OneDrive isn't set up on this build")
             OneDriveState.DISCONNECTED, OneDriveState.NEEDS_SIGN_IN -> PixelButton("Connect OneDrive", connect, Modifier.fillMaxWidth(), accent, compact = true)
             OneDriveState.CONNECTING -> {
                 Text("Waiting for Microsoft…", style = MaterialTheme.typography.bodyLarge)
@@ -114,7 +118,7 @@ internal fun OneDriveScreen(model: AppModel) {
                 OneDriveBrowser(model, source)
             }
             OneDriveState.UNAVAILABLE -> {
-                Text("OneDrive isn't available right now.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                EmptyState("OneDrive isn't available right now")
                 PixelButton("Connect again", connect, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
@@ -158,7 +162,7 @@ private fun OneDriveBrowser(model: AppModel, source: OneDriveSource) {
     when {
         trouble != null -> Report(model, trouble, NoticeTone.WARNING)
         loading -> Text("Loading…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        items.isEmpty() -> Text("Nothing here.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        items.isEmpty() -> EmptyState("Nothing here")
         else -> TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 folders.forEach { item ->
@@ -248,9 +252,9 @@ private fun AddToMemoryPanel(model: AppModel, source: OneDriveSource, item: OneD
                     val people = m.personIds.mapNotNull { id -> link.data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
                     RecordRow(
                         link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), people.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" · "),
-                        lead = { Text(if (m.id == memoryId) "●" else "○", color = accent) },
+                        trail = { Box(Modifier.semantics { stateDescription = if (m.id == memoryId) "Selected" else "Not selected" }) { PixelToggle(m.id == memoryId) } },
                         onClick = { memoryId = m.id; message = null },
-                        onClickLabel = if (m.id == memoryId) "Selected" else "Choose this memory",
+                        onClickLabel = "Choose this memory",
                     )
                 }
                 if (found == null && !showAll && memories.size > DESTINATIONS_SHOWN) PixelButton("Show all ${memories.size}", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

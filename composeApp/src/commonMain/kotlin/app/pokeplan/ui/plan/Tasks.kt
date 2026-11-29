@@ -101,7 +101,7 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
             if (list != null && list.kind != ListKind.TASKS) {
                 val items = live.filter { it.listId == list.id && narrowed.copy(status = TaskFilter.Status.ANY).matches(it) }
                     .sortedWith(compareBy<Task>({ !it.isOpen }, { it.createdAtMillis }))
-                if (items.isEmpty()) EmptyState("Nothing in ${list.name}", icon = list.icon)
+                if (items.isEmpty()) EmptyState("Nothing in ${list.name}", icon = list.icon, action = "Add a task" to { model.addTaskRequested = true })
                 else TaskGroup(groupTitle(model, list), items, card = inList)
             } else {
                 val groups = TaskViews.outstanding(live, lists.map { it.id }, narrowed)
@@ -125,7 +125,10 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
             PullRevealSlot(reveal, reduce) { TaskFilterBox(model, filter, onFilter, withStatus = false) }
             val found = filter.copy(status = TaskFilter.Status.FINISHED).apply(live)
             if (found.size > SHOWN) Text("Showing the first $SHOWN of ${found.size}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (found.isEmpty()) EmptyState(if (filter.isNarrowed || list != null) "Nothing matches" else "Nothing finished yet", icon = "scope-lens")
+            if (found.isEmpty()) EmptyState(
+                if (filter.isNarrowed || list != null) "Nothing matches" else "Nothing finished yet", icon = "scope-lens",
+                action = if (filter.isNarrowed) "Clear filters" to { onFilter(TaskFilter()) } else "Show today" to { model.tasksView = TasksView.TODAY },
+            )
             else TaskGroup(null, found.take(SHOWN), card = card)
         }
     }

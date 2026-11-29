@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -440,15 +441,15 @@ private fun PlacePicker(model: AppModel, p: OwnedPokemon) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("PC", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (place == app.pokeplan.app.Place.Pc) Text("Here", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            else PixelButton("Move here", { moved(store.sendToPc(p.id), true) }, color = Pixel.InkSoft, enabled = place != app.pokeplan.app.Place.Buddy, compact = true)
+            else PixelButton("Move here", { moved(store.sendToPc(p.id), true) }, Modifier.semantics { contentDescription = "Move ${p.nickname} to the PC" }, color = Pixel.InkSoft, enabled = place != app.pokeplan.app.Place.Buddy, compact = true)
         }
         slots.forEach { slot ->
             val count = player.partyOf(slot.partyId).size
             val full = count >= OwnedPokemon.PARTY_SIZE
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("${slot.label} · $count of ${OwnedPokemon.PARTY_SIZE}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (full && here != slot.partyId) Pixel.InkSoft else Pixel.Ink)
-                if (here == slot.partyId) PixelButton(if (slot.lead == p.id) "Is lead" else "Make lead", slot.makeLead, color = slot.accent, enabled = slot.lead != p.id, compact = true)
-                else PixelButton("Move here", { moved(store.setInParty(p.id, true, slot.partyId), false) }, color = slot.accent, enabled = !full, compact = true)
+                if (here == slot.partyId) PixelButton(if (slot.lead == p.id) "Is lead" else "Make lead", slot.makeLead, Modifier.semantics { contentDescription = (if (slot.lead == p.id) "Lead of the " else "Make lead of the ") + slot.label }, color = slot.accent, enabled = slot.lead != p.id, compact = true)
+                else PixelButton("Move here", { moved(store.setInParty(p.id, true, slot.partyId), false) }, Modifier.semantics { contentDescription = "Move ${p.nickname} to the ${slot.label}" }, color = Pixel.InkSoft, enabled = !full, compact = true)
             }
         }
     }

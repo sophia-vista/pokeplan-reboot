@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -224,7 +225,7 @@ private fun HistoryBox(content: @Composable () -> Unit) = TextBox { Column { con
 @Composable
 private fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClickLabel = onClickLabel, onClick = onClick) else it }.padding(vertical = Spacing.S),
+        Modifier.fillMaxWidth().let { if (onClick != null) it.defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = onClickLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         Column(Modifier.weight(1f)) { content() }
@@ -720,7 +721,7 @@ private fun GoalsHealView(model: AppModel) {
                 val p = HealRules.progress(g, data, model.store.today, model.data.settings.weekStart)
                 val figure = if (g.status == GoalStatus.PAUSED) "Paused" else "${p.done ?: "—"} / ${g.target} ${g.kind.unit}"
                 Column(
-                    Modifier.fillMaxWidth().clickable(onClickLabel = "Show options") { open = if (open == g.id) null else g.id }.padding(vertical = Spacing.S),
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button) { open = if (open == g.id) null else g.id }.padding(vertical = Spacing.S),
                     verticalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -803,7 +804,7 @@ private fun MedicationRow(
     val data = model.healData
     val times = HealRules.medicationTimesOn(m, today)
     Column(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Show options", onClick = onToggle).padding(vertical = Spacing.S),
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle).padding(vertical = Spacing.S),
         verticalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -862,6 +863,7 @@ private fun MedicationRow(
 private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit, onMessage: (Pair<String, NoticeTone>) -> Unit) {
     val heal = model.heal
     var refillText by remember(m.id, m.supplyLeft) { mutableStateOf(m.supplyLeft?.toString().orEmpty()) }
+    var asking by remember(m.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (m.instructions.isNotBlank()) Text(m.instructions, style = MaterialTheme.typography.bodyMedium)
         if (m.note.isNotBlank()) Text(m.note, style = MaterialTheme.typography.bodyMedium)
@@ -879,7 +881,12 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
                 if (count == null) onMessage("Enter a count." to NoticeTone.WARNING) else heal.refillMedication(m.id, count)
             }, color = Pixel.Tone, compact = true)
         }
-        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        if (asking) Confirm("Delete this medication?", "Delete", onConfirm = {
+            val before = model.healData
+            heal.deleteMedication(m.id)
+            model.offerUndo("Deleted: medication") { heal.restore(before) }
+        }, onKeep = { asking = false })
+        else PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             PixelButton("Edit", onEdit, color = Pixel.Tone, compact = true)
             when (m.status) {
                 MedicationStatus.ACTIVE -> PixelButton("Pause", { heal.setMedicationStatus(m.id, MedicationStatus.PAUSED) }, color = Pixel.InkSoft, compact = true)
@@ -888,11 +895,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
             if (m.status != MedicationStatus.STOPPED) {
                 PixelButton("Stop", { heal.setMedicationStatus(m.id, MedicationStatus.STOPPED) }, color = Pixel.InkSoft, compact = true)
             }
-            PixelButton("Delete", {
-                val before = model.healData
-                heal.deleteMedication(m.id)
-                model.offerUndo("Deleted: medication") { heal.restore(before) }
-            }, color = Pixel.Danger, compact = true)
+            PixelButton("Delete", { asking = true }, color = Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -1023,6 +1026,10 @@ private fun HealSettingsView(model: AppModel) {
                 PixelButton("Save target", { heal.setHydrationTarget(target.toIntOrNull()) }, Modifier.weight(1f), Pixel.Tone, compact = true)
                 PixelButton("No target", { target = ""; heal.setHydrationTarget(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
+        }
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Water reminders")
             settings.hydrationReminders.forEach { t ->
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

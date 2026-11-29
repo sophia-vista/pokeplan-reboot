@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.AppVersion
 import app.pokeplan.ui.HuaweiReader
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.ModuleAccent
@@ -49,6 +51,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     var note by remember { mutableStateOf<String?>(null) }
     var showing by remember { mutableStateOf(startShowing) }
     var scanAll by remember { mutableStateOf(false) }
+    var askingClear by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val heal = model.heal
     val settings = model.healData.settings
@@ -131,7 +134,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 onAdd = { val p = heal.importFromProvider(read); note = "Added ${plural(p.candidates.size, "record")}" }, // copy-ok: result
                 onCancel = { dismissed = seen.screens.size })
             if (state.installed) {
-                PixelTitle("Remind me to read")
+                PixelTitle("Remind me to read", Modifier.padding(top = Spacing.S))
                 val every = settings.huaweiEveryDays
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     TabButton("Off", every == null, { heal.setHuaweiReminder(null, settings.huaweiRemindAt) }, Modifier.weight(1f))
@@ -171,7 +174,8 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                     val text = seen.sample(AppVersion.NAME)
                     note = model.files?.save("pokelife-huawei-probe.txt", text) ?: run { clipboard.setText(AnnotatedString(text)); "Copied with every number hidden" } // copy-ok: result
                 }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
-                PixelButton("Clear", { reader.clear(); seen = reader.seen(); showing = false; note = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
+                if (askingClear) Confirm("Clear everything seen? This cannot be undone.", "Clear", onConfirm = { reader.clear(); seen = reader.seen(); showing = false; note = null; askingClear = false }, onKeep = { askingClear = false })
+                else PixelButton("Clear", { askingClear = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
               }
             }
             note?.let { Report(model, it) }

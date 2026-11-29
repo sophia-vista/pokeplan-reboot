@@ -56,6 +56,7 @@ import app.pokeplan.ui.theme.FieldLabel
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
@@ -100,6 +101,7 @@ import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.WorldSettings
 import app.pokeplan.ui.screens.label
@@ -459,6 +461,7 @@ private fun missionIcon(kind: MissionKind): String = when (kind) {
 @Composable
 private fun WorldMissionsView(model: AppModel) {
     val store = model.store
+    var givingUp by remember { mutableStateOf<String?>(null) }
     val world = model.data.world
     if (!Missions.boardOpen(world)) {
         WorldBanner("map:sky-g01p02a", "The mission board", "Opens at Bronze rank", sky = Color(0xFF101038), top = true)
@@ -498,7 +501,8 @@ private fun WorldMissionsView(model: AppModel) {
                 val haveIt = needed == null || model.data.player.inventory.has(needed.first, needed.second)
                 if (p.done && !haveIt) Text("Needs ${needed!!.second} x ${Items.name(needed.first)} in your Bag.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red)
                 if (p.done) PixelButton("Report back", { if (store.worldClaimMission(p.id)) model.effect(Sfx.MISSION_SUCCESS) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, enabled = haveIt, compact = true)
-                else PixelButton("Give up", { store.worldAbandonMission(p.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                else if (givingUp == p.id) Confirm("Give up ${m.title}?", "Give up", "Keep it", { givingUp = null; store.worldAbandonMission(p.id) }, { givingUp = null })
+                else PixelButton("Give up", { givingUp = p.id }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -741,7 +745,7 @@ private fun WorldTeamsView(model: AppModel) {
                 TeamHeading(team, dungeon, members)
                 Text("Exploring ${dungeon.name}: floor ${floor + 1} of ${dungeon.floors}", style = MaterialTheme.typography.bodyLarge)
                 app.pokeplan.world.DungeonModifiers.at(dungeon.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
-                    Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
+                    Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA8E6C1))
                 }
                 PixelBar(floor.toFloat() / dungeon.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "floor ${floor + 1} of ${dungeon.floors}")
                 Text("A floor takes about ${per / 1000 / 60} min ${per / 1000 % 60} s", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
@@ -789,7 +793,7 @@ private fun WorldTeamsView(model: AppModel) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                                 Text(d.name, style = MaterialTheme.typography.bodyLarge)
                                 Text("${d.region.label}, ${d.floors} floors, ${d.needs.label} rank", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFFB4A8)) }
+                                reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
                                 if (open) trialSites[d.id]?.let { names -> Text("Evolution Trial: ${names.distinct().take(3).joinToString(", ")}", style = MaterialTheme.typography.bodyMedium, color = Module.WORLD.look.accent) }
                             }
                             val deepest = world.deepest[d.id] ?: 0
@@ -813,7 +817,7 @@ private fun WorldTeamsView(model: AppModel) {
                         val members = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
                         PixelButton("Send my strongest now", {
                             if (store.worldQuickSend(d.id)) { model.effect(Sfx.STAIRS_DOWN); reset() } else model.effect(Sfx.CONFIRM)
-                        }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
+                        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         if (app.pokeplan.world.TeamAdvice.isPoorMatch(d, members)) Text("Few of this team suit ${d.name}. Recommend team or Replace team below changes the whole team at once.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
                         TeamEditor(
                             model, team, d, enterable,
@@ -889,6 +893,7 @@ internal fun TeamEditor(
     var search by remember(team.id) { mutableStateOf(initialSearch) }
     var ownPicked by remember(team.id, team.members) { mutableStateOf(if (initialAdvice) advice?.ids ?: team.members else team.members) }
     val picked = pickedIds ?: ownPicked
+    var confirming by remember(team.id) { mutableStateOf<String?>(null) }
     fun setPicked(next: List<String>) { if (onPickedChange != null) onPickedChange(next) else ownPicked = next }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (showDungeonPicker) {
@@ -901,9 +906,10 @@ internal fun TeamEditor(
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { chosen.favored.forEach { TypePlate(it, width = 56.dp) } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Recommend team", { advice = store.worldRecommend(chosen.id, team.id)?.also { setPicked(it.ids) } }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true)
-            PixelButton("Replace team", { if (store.worldReplaceTeam(team.id, chosen.id)) onDone() }, Modifier.weight(1f), Pixel.InkSoft, enabled = team.expedition == null, compact = true)
+            PixelButton("Recommend team", { advice = store.worldRecommend(chosen.id, team.id)?.also { setPicked(it.ids) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Replace team", { confirming = "replace" }, Modifier.weight(1f), Pixel.InkSoft, enabled = team.expedition == null, compact = true)
         }
+        if (confirming == "replace") Confirm("Replace the whole team?", "Replace", "Keep it", { confirming = null; if (store.worldReplaceTeam(team.id, chosen.id)) onDone() }, { confirming = null })
         if (advice?.noMatch == true) Text("No one free likes ${chosen.name}: the strongest instead.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
         FieldLabel("Up to ${WorldTeam.MAX_MEMBERS} Pokémon")
         PixelField(search, { search = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = "Search the PC")
@@ -931,7 +937,8 @@ internal fun TeamEditor(
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             repeat(WorldTeam.ACCENTS) { i ->
                 Box(
-                    Modifier.size(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Colour ${i + 1}") { store.worldRecolourTeam(team.id, i) }.padding(10.dp)
+                    Modifier.size(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Colour ${i + 1}") { store.worldRecolourTeam(team.id, i) }
+                        .semantics { contentDescription = "Colour ${i + 1}"; stateDescription = if (i == team.accent) "Selected" else "Not selected" }.padding(10.dp)
                         .background(teamAccent(i)).then(if (i == team.accent) Modifier.border(Sizes.Line, Pixel.Ink) else Modifier),
                 )
             }
@@ -941,8 +948,9 @@ internal fun TeamEditor(
             world.presets.forEach { pre ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("${pre.name} (${pre.members.size})", { if (store.worldApplyPreset(team.id, pre.name)) onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelIconButton("trash", "Delete ${pre.name}", { store.worldDeletePreset(pre.name) })
+                    PixelIconButton("trash", "Delete ${pre.name}", { confirming = "preset:${pre.name}" })
                 }
+                if (confirming == "preset:${pre.name}") Confirm("Delete ${pre.name}?", "Delete", "Keep it", { confirming = null; store.worldDeletePreset(pre.name) }, { confirming = null })
             }
         }
         if (team.members.isNotEmpty() && world.presets.size < WorldData.MAX_PRESETS + 1) PixelButton("Save this team as a preset", { store.worldSavePreset(team.id, team.title) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -1110,7 +1118,7 @@ private fun ChoicesCard(model: AppModel) {
                     Text("${kind.title}, floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
                     Text("${kind.story} The first way is taken in ${left / 60} h ${left % 60} min.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
                     PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
+                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
         }

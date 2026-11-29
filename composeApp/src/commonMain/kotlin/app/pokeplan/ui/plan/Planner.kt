@@ -436,11 +436,11 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
                 val keyed = PlanDays.presets(today).map { (label, ahead) -> label to today.plus(DatePeriod(days = ahead)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     keyed.forEach { (label, d) ->
-                        TabButton(label, day == d, { day = if (day == d) null else d; noDate = false; picking = false })
+                        TabButton(label, day == d, { day = if (day == d) null else d; noDate = false; picking = false }, role = Role.Checkbox)
                     }
                     val other = day?.takeIf { d -> keyed.none { it.second == d } }
-                    TabButton(other?.short() ?: "Pick a day", other != null || picking, { picking = !picking })
-                    TabButton("No date", noDate, { noDate = !noDate; day = null; picking = false })
+                    TabButton(other?.short() ?: "Pick a day", other != null || picking, { picking = !picking }, role = Role.Checkbox)
+                    TabButton("No date", noDate, { noDate = !noDate; day = null; picking = false }, role = Role.Checkbox)
                 }
                 if (picking) {
                     PixelDatePicker(
@@ -468,15 +468,18 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
             }
             if (text.isBlank() && model.data.taskTemplates.isNotEmpty()) {
                 PixelButton(if (templates) "Hide templates" else "From a template", { templates = !templates }, color = Pixel.InkSoft, compact = true)
+                var deleting by remember { mutableStateOf<String?>(null) }
                 if (templates) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     model.data.taskTemplates.forEach { tpl ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        if (deleting == tpl.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            app.pokeplan.ui.screens.Confirm("Delete ${tpl.name}?", "Delete", "Keep it", { model.store.deleteTaskTemplate(tpl.id); deleting = null }, { deleting = null })
+                        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton(tpl.name, {
                                 val planned = if (noDate) null else day ?: if (addTo == AddTo.TODAY) model.store.today else null
                                 val made = model.store.useTaskTemplate(tpl.id, planned)
                                 if (made != null) { model.say("Added ${tpl.name}"); templates = false }
                             }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                            PixelIconButton("trash", "Delete template ${tpl.name}", { model.store.deleteTaskTemplate(tpl.id) }, Pixel.InkSoft)
+                            PixelIconButton("trash", "Delete template ${tpl.name}", { deleting = tpl.id }, Pixel.InkSoft)
                         }
                     }
                 }

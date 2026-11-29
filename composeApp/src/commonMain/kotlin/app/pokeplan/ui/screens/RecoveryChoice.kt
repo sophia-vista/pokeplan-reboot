@@ -35,8 +35,8 @@ fun RecoveryChoice(olderFromMillis: Long?, onOlder: () -> Unit, onFresh: () -> U
                     Text(if (olderFromMillis != null) "Older files from ${date(olderFromMillis)} are here." else "Older files are here.", style = MaterialTheme.typography.bodyMedium)
                     Text("They miss everything done since.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text("Nothing is deleted either way.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    PixelButton("Use the older data", onOlder, Modifier.fillMaxWidth(), Pixel.Warning)
-                    PixelButton("Start fresh", onFresh, Modifier.fillMaxWidth(), Pixel.Danger)
+                    PixelButton("Use the older data", onOlder, Modifier.fillMaxWidth(), Pixel.Green)
+                    PixelButton("Start fresh", onFresh, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
             }
         }

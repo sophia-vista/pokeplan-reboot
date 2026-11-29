@@ -79,7 +79,7 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
         ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header)
         if (session == null) SetupView(model) { Ends(model, openPokemon) }
         else Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -169,7 +169,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         -2.5f, 2.5f, infiniteRepeatable(tween(1_800, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
     Column(
-        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
         verticalArrangement = Arrangement.spacedBy(Spacing.M),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -250,7 +250,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         }
 
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Start $minutes min", {
             model.effect(Sfx.FOCUS_START)
             if (settings.defaultFocusMinutes != minutes || settings.deepFocus != deep) store.changeSettings { it.copy(defaultFocusMinutes = minutes, deepFocus = deep) }

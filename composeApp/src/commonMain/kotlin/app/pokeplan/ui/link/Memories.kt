@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -411,13 +412,13 @@ internal fun MemoriesScreen(model: AppModel) {
                 SearchFieldRow(filter.query, { filter = filter.copy(query = it) }, reveal::close, "Search memories", 40)
                 TimelineFilters(model, filter) { filter = it }
             }
-            if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (memories.isEmpty()) EmptyState("No memories yet")
             else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else TimelineList(model, data, shown) { detailId = it }
             if (adding) FormBox { MemoryForm(model, existing = null, onDone = { adding = false }) }
             else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
         } else if (tab == 1) {
-            if (eras.isEmpty()) Text("No chapters yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (eras.isEmpty()) EmptyState("No chapters yet")
             else TextBox {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     eras.forEach { era ->
@@ -437,7 +438,7 @@ internal fun MemoriesScreen(model: AppModel) {
             else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
         } else {
             val photos = data.photos.sortedByDescending { it.addedMillis }
-            if (photos.isEmpty()) Text("No photos yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (photos.isEmpty()) EmptyState("No photos yet")
             else TextBox {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     photos.forEach { p ->

@@ -80,7 +80,7 @@ internal fun GrowthView(model: AppModel) {
     val trend = model.store.trend(6)
 
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        growthRanges.forEach { d -> TabButton("$d days", d == days, { days = d }, Modifier.weight(1f)) }
+        growthRanges.forEach { d -> TabButton("$d days", d == days, { days = d }, Modifier.weight(1f), role = androidx.compose.ui.semantics.Role.RadioButton) }
     }
     Accordion("Where your effort went", startOpen = true) {
     TextBox {
@@ -115,8 +115,8 @@ internal fun GrowthView(model: AppModel) {
                 val pct = (acc.averageRatio * 100).roundToInt()
                 Text(
                     when (acc.bias) {
-                        Insights.Bias.UNDERESTIMATES -> "Tasks take about $pct% of what you guess" // copy-ok: result
-                        Insights.Bias.OVERESTIMATES -> "Tasks take about $pct% of what you guess" // copy-ok: result
+                        Insights.Bias.UNDERESTIMATES -> "Tasks take longer: about $pct% of what you guess" // copy-ok: result
+                        Insights.Bias.OVERESTIMATES -> "Tasks take less: about $pct% of what you guess" // copy-ok: result
                         Insights.Bias.ABOUT_RIGHT -> "Your guesses are about right ($pct% of the estimate)." // copy-ok: result
                     },
                     style = MaterialTheme.typography.bodyLarge,
@@ -214,7 +214,7 @@ internal fun GoalsView(model: AppModel) {
                     )
                 }
             }
-            FormSave("Add goal", ::add, Pixel.InkSoft, enabled = title.isNotBlank())
+            FormSave("Add goal", ::add, Pixel.Tone, enabled = title.isNotBlank())
         }
     }
     val (done, open) = model.data.goals.partition { it.completedAtMillis != null }
@@ -300,7 +300,11 @@ private fun GoalEditor(model: AppModel, g: Goal, onClose: () -> Unit) {
         g.milestones.forEach { m ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelField(names[m.id].orEmpty(), { names[m.id] = it }, Modifier.weight(1f), singleLine = true, placeholder = "Milestone")
-                PixelIconButton("trash", "Delete milestone", { store.deleteMilestone(g.id, m.id); names.remove(m.id) }, Pixel.InkSoft)
+                PixelIconButton("trash", "Delete milestone", {
+                    val before = model.data.goals
+                    store.deleteMilestone(g.id, m.id); names.remove(m.id)
+                    model.offerUndo("Deleted: ${m.title}") { store.restoreGoals(before); names[m.id] = m.title }
+                }, Pixel.InkSoft)
             }
         }
         PixelButton("Save", {

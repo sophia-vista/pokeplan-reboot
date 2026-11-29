@@ -239,7 +239,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
     BoxWithConstraints(modifier) {
     val widthPx = maxWidth.value * LocalDensity.current.density
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Box(Modifier.weight(1f).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null) { if (typing) fast = true else if (question == null) taps.trySend(Unit) }) {
+        Box(Modifier.weight(1f).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Continue", role = androidx.compose.ui.semantics.Role.Button) { if (typing) fast = true else if (question == null) taps.trySend(Unit) }) {
             when (scene.type) {
                 SceneType.DIALOGUE -> DialogueView(model, scene, state, still)
                 SceneType.CINEMATIC -> Box(Modifier.fillMaxSize().offset(x = shake.dp)) { CinematicView(model, scene, state, positions, walking, still) }
