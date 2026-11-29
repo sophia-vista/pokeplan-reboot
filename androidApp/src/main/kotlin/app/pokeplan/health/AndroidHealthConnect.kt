@@ -1,5 +1,6 @@
 package app.pokeplan.health
 
+import app.pokeplan.app.platform.HealthSource
 import android.content.Intent
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -23,7 +24,6 @@ import app.pokeplan.heal.HealthKind
 import app.pokeplan.heal.Imported
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.heal.ProviderRead
-import app.pokeplan.ui.HealthSource
 import kotlinx.coroutines.launch
 import java.time.Instant
 import kotlin.math.roundToInt

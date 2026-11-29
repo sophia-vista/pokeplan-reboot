@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.app.platform.HuaweiReader
 import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.kit.plural
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,6 @@ import app.pokeplan.app.heal.HuaweiWalk
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.AppVersion
-import app.pokeplan.ui.HuaweiReader
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion

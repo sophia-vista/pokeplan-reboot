@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.app.platform.NetworkInfo
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin

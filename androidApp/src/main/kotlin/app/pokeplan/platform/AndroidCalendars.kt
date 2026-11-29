@@ -1,5 +1,7 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.CalendarSource
+import app.pokeplan.app.platform.CalendarWriteAccess
 import android.Manifest
 import android.content.ContentUris
 import android.content.pm.PackageManager
@@ -13,8 +15,6 @@ import app.pokeplan.app.integrations.CalendarWriter
 import app.pokeplan.app.integrations.ProviderEvent
 import app.pokeplan.app.integrations.ProviderRow
 import app.pokeplan.app.integrations.TargetCalendar
-import app.pokeplan.ui.CalendarSource
-import app.pokeplan.ui.CalendarWriteAccess
 import android.content.ContentValues
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.Instant

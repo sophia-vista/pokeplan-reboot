@@ -1,9 +1,9 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.FileSaver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
-import app.pokeplan.ui.FileSaver
 import java.io.File
 
 class AndroidFileSaver(private val context: Context) : FileSaver {

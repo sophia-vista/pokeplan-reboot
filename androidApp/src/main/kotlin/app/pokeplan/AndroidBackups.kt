@@ -1,5 +1,9 @@
 package app.pokeplan
 
+import app.pokeplan.app.platform.BackupAccess
+import app.pokeplan.app.platform.BackupEntry
+import app.pokeplan.app.platform.OffPhoneState
+import app.pokeplan.app.platform.StagedBackup
 import android.net.Uri
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -9,10 +13,6 @@ import app.pokeplan.data.DataStore
 import app.pokeplan.data.LiveDocuments
 import app.pokeplan.data.PassphraseSealer
 import app.pokeplan.data.Pbkdf2Sealer
-import app.pokeplan.ui.BackupAccess
-import app.pokeplan.ui.BackupEntry
-import app.pokeplan.ui.OffPhoneState
-import app.pokeplan.ui.StagedBackup
 
 class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     private val tag = "AndroidBackups"

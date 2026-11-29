@@ -262,7 +262,7 @@ internal fun BackupsCard(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var entries by remember { mutableStateOf(backups.automatic()) }
     var asking by remember { mutableStateOf<Long?>(null) }
-    var chosen by remember { mutableStateOf<app.pokeplan.ui.StagedBackup?>(null) }
+    var chosen by remember { mutableStateOf<app.pokeplan.app.platform.StagedBackup?>(null) }
     var portable by remember { mutableStateOf(false) }
     var pass by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
@@ -351,7 +351,7 @@ internal fun BackupsCard(model: AppModel) {
 }
 
 @Composable
-internal fun OffPhoneSection(backups: app.pokeplan.ui.BackupAccess, nowMillis: Long, onNote: (String) -> Unit, onStaged: (app.pokeplan.ui.StagedBackup?, String?) -> Unit, startSetting: Boolean = false) {
+internal fun OffPhoneSection(backups: app.pokeplan.app.platform.BackupAccess, nowMillis: Long, onNote: (String) -> Unit, onStaged: (app.pokeplan.app.platform.StagedBackup?, String?) -> Unit, startSetting: Boolean = false) {
     var state by remember { mutableStateOf(backups.offPhone()) }
     var setting by remember { mutableStateOf(startSetting) }
     var pass by remember { mutableStateOf("") }

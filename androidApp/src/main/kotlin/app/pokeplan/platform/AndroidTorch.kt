@@ -1,11 +1,11 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.Torch
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Handler
 import android.os.Looper
-import app.pokeplan.ui.Torch
 
 class AndroidTorch(context: Context) : Torch {
     private val cameras = context.applicationContext.getSystemService(Context.CAMERA_SERVICE) as CameraManager

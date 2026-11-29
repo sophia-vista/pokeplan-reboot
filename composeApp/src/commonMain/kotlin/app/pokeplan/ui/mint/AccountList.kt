@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.app.platform.AppLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.AccountBalance
 import app.pokeplan.mint.MintRules
-import app.pokeplan.ui.AppLauncher
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent

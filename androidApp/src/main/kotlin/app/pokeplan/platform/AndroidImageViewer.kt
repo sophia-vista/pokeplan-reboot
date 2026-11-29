@@ -1,10 +1,10 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.ImageViewer
 import android.content.Intent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
-import app.pokeplan.ui.ImageViewer
 import java.io.File
 
 class AndroidImageViewer(private val activity: ComponentActivity) : ImageViewer {

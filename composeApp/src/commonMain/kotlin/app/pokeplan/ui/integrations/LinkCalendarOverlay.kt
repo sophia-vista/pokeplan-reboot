@@ -1,10 +1,10 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.app.platform.CalendarOverlay
 import androidx.compose.ui.graphics.toArgb
 import app.pokeplan.app.integrations.LinkInPlan
 import app.pokeplan.plan.CalendarEvent
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.CalendarOverlay
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.link.LinkSection
 import app.pokeplan.ui.screens.Module

@@ -1,4 +1,4 @@
-package app.pokeplan.ui
+package app.pokeplan.app.platform
 
 interface MotionSource {
     fun start(onMoved: () -> Unit)

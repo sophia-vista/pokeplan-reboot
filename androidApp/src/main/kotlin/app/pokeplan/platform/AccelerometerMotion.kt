@@ -1,11 +1,11 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.MotionSource
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import app.pokeplan.ui.MotionSource
 import kotlin.math.abs
 import kotlin.math.sqrt
 

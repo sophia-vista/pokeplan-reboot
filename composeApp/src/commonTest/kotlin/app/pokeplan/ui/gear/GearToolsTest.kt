@@ -1,5 +1,10 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.app.platform.describe
+import app.pokeplan.app.platform.Capability
+import app.pokeplan.app.platform.CapabilityStatus
+import app.pokeplan.app.platform.NoCapabilities
+import app.pokeplan.app.platform.PermissionNeed
 import app.pokeplan.app.GearRates
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError

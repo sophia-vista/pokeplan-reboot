@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.app.platform.ContactSource
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import app.pokeplan.link.ImportResult
 import app.pokeplan.link.ImportRow
 import app.pokeplan.link.LinkRules
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.ContactSource
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.screens.Actions
 import app.pokeplan.ui.screens.PixelChoice

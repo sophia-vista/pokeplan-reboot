@@ -1,4 +1,4 @@
-package app.pokeplan.ui.mint
+package app.pokeplan.app.platform
 
 import app.pokeplan.mint.CaptureCandidate
 

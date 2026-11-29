@@ -1,11 +1,11 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.DeviceGate
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import app.pokeplan.ui.DeviceGate
 
 class AndroidDeviceGate(private val activity: ComponentActivity) : DeviceGate {
     private var waiting: ((Boolean) -> Unit)? = null

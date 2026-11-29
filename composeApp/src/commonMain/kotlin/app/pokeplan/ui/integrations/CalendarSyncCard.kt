@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.app.platform.CalendarWriteAccess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,7 +23,6 @@ import app.pokeplan.app.integrations.PlanCalendarSync
 import app.pokeplan.app.integrations.SyncReport
 import app.pokeplan.app.integrations.TargetCalendar
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.CalendarWriteAccess
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
