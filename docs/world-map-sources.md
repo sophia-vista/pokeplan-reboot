@@ -1,0 +1,19 @@
+# Map pictures for the later World layers: where to get them (issue #408, 29 November 2026)
+
+Found and checked on 29 November 2026; nothing here is in `assets/` yet. All images are © Nintendo / Game Freak: private use only, like the other game art (`docs/assets.md`). No site grants a licence. pret has no decompilation of Gen 5 or later, so these are downloads, not extractions, and `tools/sprites` would need a `fetch_<region>_map.py` that downloads, checks the size and converts each one.
+
+Bulbapedia, Bulbagarden Archives and The Spriters Resource return 403 from the cloud sandbox. WikiDex's `Especial:FilePath` is behind a bot check, but the full-size URLs on `images.wikidexcdn.net` download.
+
+| Layer | Best source | Size | What it is | Note |
+|---|---|---|---|---|
+| Unova | https://www.pokewiki.de/images/9/91/Map_Einall_%28S2W2%29.png (Black 2 / White 2; Black / White: https://www.pokewiki.de/images/3/36/Map_Einall.png; same B2W2 map on https://www.serebii.net/pokearth/unova.png) | 256 x 168 | The DS Town Map bitmap | Native pixel art, same look as the Sinnoh map. Has fly nodes and green location squares, no text. Clean larger art: https://images.wikidexcdn.net/mwuploads/wikidex/2/29/latest/20160818015101/Teselia_N2B2.png (1536 x 1006, painted). |
+| Kalos | https://www.serebii.net/pokearth/kalos.png (same file: https://www.pokewiki.de/images/7/7c/XY-Map_Kalos.png) | 320 x 210 | The X/Y Fly map (3DS bottom screen) | Low-res bitmap with fly nodes. Clean painted art: https://images.wikidexcdn.net/mwuploads/wikidex/0/05/latest/20160917035956/Mapa_Kalos.png (1032 x 676). |
+| Alola | https://images.wikidexcdn.net/mwuploads/wikidex/6/6c/latest/20160602144055/Alola.png (Ultra Sun / Ultra Moon: https://images.wikidexcdn.net/mwuploads/wikidex/e/e5/latest/20170819025541/Alola_USUL.png) | 3200 x 2262 (3406 x 2408) | Official region art | In-game view https://www.serebii.net/pokearth/alola.png is 400 x 240 with a banner and a ship icon. |
+| Galar | https://www.pokewiki.de/images/1/17/SWSH-Ingame-Karte_Galar_Pok%C3%A9mon_Schwert_Version_3.png | 1920 x 4932 | The Sword/Shield in-game map screen | Clean, routes only, mainland only (no Isle of Armor or Crown Tundra). https://www.serebii.net/pokearth/galar.jpg (728 x 1420) has the Isle of Armor inset but carries Serebii's overlays. |
+| Paldea | `https://www.serebii.net/pokearth/paldea/map/tile_3-{x}-{y}.png`, x and y 0 to 15, 256 px tiles, stitched | 4096 x 4096 | Flat surface render, no markers | Same map: https://www.wikidex.net file `Mapa_de_Paldea.png` on images.wikidexcdn.net (5000 x 5000). Not confirmed to be the game's own UI screen. Promo art: https://images.wikidexcdn.net/mwuploads/wikidex/a/a1/latest/20220803152242/Paldea.jpg. |
+| Hisui | https://images.wikidexcdn.net/mwuploads/wikidex/5/5b/latest/20210819111244/Hisui.png | 3840 x 2133 | The painted Hisui region map (ink and paper, parchment border) | Not confirmed to be the in-game screen. Serebii's https://www.serebii.net/pokearth/hisui.jpg is a 640 x 360 screenshot with game UI over it. |
+
+## What it would take
+- **Look:** Unova (and Kalos) are native low-res bitmaps that match the existing Kanto, Johto, Hoenn and Sinnoh maps (144 to 256 px wide). Alola, Galar, Paldea and Hisui are high-resolution painted maps; shrinking them to about 256 px wide with a limited palette is a conversion of a real asset (as the Sinnoh map was cropped and halved), not drawing, but it will not look as crisp as the bitmaps. The owner decides whether that is wanted.
+- **Code:** per layer, `mapName`, `mapWidth` and `mapHeight` in `WorldLayer` (`world-core/.../Layers.kt`) and a marker position for each of its nine dungeons (the table in `composeApp/.../ui/world/World.kt`), placed by the dungeon's real location.
+- **Docs:** a row in `docs/assets.md` per map, and the `WORLD.md` 14.1 note.
