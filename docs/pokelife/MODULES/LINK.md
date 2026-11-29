@@ -241,7 +241,7 @@ A person's profile is also a **slambook page**: the details the player chooses t
 ### 3.4 Link a PLAN event to a memory
 
 1. After a scheduled PLAN calendar event, choose **Save as Memory** on the event.
-2. The memory form opens with the event's title and day already filled, and the people already linked to the event (at most 12) offered; the player can change everything.
+2. The memory form opens with the event's title and day already filled, the event's location as the memory's Place (a private phone-calendar event's location is never copied), and the people already linked to the event (at most 12) offered; the player can change everything.
 3. Save the memory. LINK records a reference to the PLAN event in the integration layer; it does not create a second calendar event.
 4. Or attach an existing memory to a PLAN event from the memory's page.
 5. Edit or delete the PLAN event, or the memory, without changing the other; a broken link is detached explicitly, never by deleting a record silently.
@@ -419,7 +419,7 @@ An optional photo source for the archive. The connection and the first photo flo
 The existing LINK-PLAN integration stays: dates and open follow-ups appear as read-only all-day entries in PLAN's calendar, and people can be tied to a PLAN event (2.4).
 
 The archive direction adds a memory link (built 0.263.0, owner, 25 November 2026):
-- After a scheduled PLAN calendar event, **Save as Memory** creates a LINK memory pre-filled from the event's title, day and linked people.
+- After a scheduled PLAN calendar event, **Save as Memory** creates a LINK memory pre-filled from the event's title, day, location (as the place) and linked people.
 - An existing memory can be attached to a PLAN event instead; the link is a reference stored in the integration layer (`app.pokeplan.app.integrations`), not a duplicated calendar record.
 - A memory and its PLAN event are independent: editing or deleting the event never edits or deletes the memory, and deleting the memory never deletes the event. Breaking the link is explicit and recoverable.
 - Nothing here pays; a memory is not a reward input today (9.2, 9.6).

@@ -490,7 +490,7 @@ private fun PartialDateEditor(input: DateInput, label: String) {
 }
 
 /** What a memory form starts with when it is made from something else (a PLAN event, REP-088): the player can change all of it. */
-internal data class MemoryPreset(val title: String, val date: PartialDate, val personIds: List<String> = emptyList())
+internal data class MemoryPreset(val title: String, val date: PartialDate, val personIds: List<String> = emptyList(), val place: String = "")
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalEncodingApi::class)
 @Composable
@@ -504,7 +504,7 @@ internal fun MemoryForm(
     var title by remember(key) { mutableStateOf(existing?.title ?: preset?.title.orEmpty()) }
     var note by remember(key) { mutableStateOf(existing?.note.orEmpty()) }
     val date = remember(key) { DateInput(existing?.date ?: preset?.date ?: PartialDate()) }
-    var place by remember(key) { mutableStateOf(existing?.place.orEmpty()) }
+    var place by remember(key) { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
     var time by remember(key) { mutableStateOf(existing?.time.orEmpty()) }
     var personIds by remember(key) { mutableStateOf(existing?.personIds ?: preset?.personIds ?: listOfNotNull(presetPersonId)) }
     var eraIds by remember(key) { mutableStateOf(existing?.eraIds.orEmpty()) }

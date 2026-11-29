@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.279.0
+
+- **Save as Memory fills in the place too (REP-088, LINK.md 3.4, owner, 29 November 2026).** The memory form that opens from a PLAN event now starts with the event's location as the memory's Place, beside the title, the day and the people tied to the event that it already took. It works for PLAN's own events (the location as typed, including words typed a moment ago) and for phone-calendar events, except a private one, which keeps its location to itself. Everything stays editable and nothing is stored on the event: only the memory's id is linked, as before.
+
 ## 0.278.0
 
 - **Tighter spacing everywhere (owner, 28 November 2026).** Wrapped text, captions and titles had loose lines (the pixel font's letters are small for their em, so a line a little taller than the font looked spaced out): every text style now sets its line height to its font size (24, 18, 16 and 14 sp), so a wrapped name, note, caption or title reads as one block. And a wrapping row of pills had a much bigger gap between rows than between pills, because a compact key sat 32 dp tall inside a 48 dp target: new `PillFlow` (`theme/Controls.kt`), a `FlowRow` whose keys fill their 48 dp target (`LocalWrappedKeys`), so the gap between rows is the row's own 8 dp, the same as between pills on a line. Applied to the 29 files whose wrapped rows hold compact keys (LINK, PLAN, CARE, HEAL, MINT, BASE, GEAR, WORLD, Pokémon, integrations, Home, Settings). No rule, reward or data change. `DESIGN_SYSTEM.md` 5.5 and 5.8 say so. Not run: a device (every screen's spacing changes by a few dp; a pass on a phone is wanted).
