@@ -1524,11 +1524,12 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
-    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0) {
+    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0, weightOn: Boolean = false) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(healParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.HEAL) }
         val model = AppModel(store)
+        if (weightOn) model.heal.setTodayMetric(app.pokeplan.heal.TodayMetric.WEIGHT, true)
         if (!empty) {
             val heal = model.heal
             heal.setFieldResearch(true)
@@ -1569,6 +1570,17 @@ class ScreenshotTest {
         model.healActivityTab = if (sleep) 1 else 0
         model.healWellnessTab = wellness
         render(name, fontScale = fontScale, height = height) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+    }
+
+    /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
+    @Test
+    fun healFirstUse() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        heal("heal-first-use-$tone", null, height = 2600, fontScale = 1.3f, dark = dark, empty = true)
+        heal("heal-first-use-weight-$tone", null, height = 2800, fontScale = 1.3f, dark = dark, empty = true, weightOn = true)
+        heal("heal-first-use-used-$tone", null, height = 3200, fontScale = 1.3f, dark = dark, weightOn = true)
+        heal("heal-first-use-settings-$tone", app.pokeplan.ui.heal.HealSection.SETTINGS, height = 2600, fontScale = 1.3f, dark = dark, empty = true)
+        heal("heal-first-use-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2000, fontScale = 1.3f, dark = dark, empty = true, wellness = 1)
     }
 
     @Test
