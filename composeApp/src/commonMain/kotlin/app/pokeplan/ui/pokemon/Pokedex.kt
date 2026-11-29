@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.Glyph
 import app.pokeplan.app.BuddyScene
+import app.pokeplan.app.DexLocations
 import app.pokeplan.app.DexState
 import app.pokeplan.app.FormDex
 import androidx.compose.ui.text.style.TextOverflow
@@ -245,7 +246,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
             if (state.caught) {
                 FormsBox(model, id, form.id, shinyView, { shinyView = it }) { picked = it }
                 CaughtEntry(model, s, form, open)
-            }
+            } else if (state != DexState.UNKNOWN) LocationBox(id)
         }
     }
 }
@@ -303,6 +304,7 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, open: (
             Text(Dex.entry(id), style = MaterialTheme.typography.bodyLarge)
         }
     }
+    LocationBox(id)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Abilities")
@@ -347,6 +349,24 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, open: (
         }
     }
     credit?.let { CreditLine(it) }
+}
+
+/** Where to find the species: its egg region, the WORLD floors it is wild on, its rescue and its legend quest. */
+@Composable
+private fun LocationBox(speciesId: Int) {
+    val spots = remember(speciesId) { DexLocations.of(speciesId) }
+    if (spots.isEmpty()) return
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Where to find")
+            spots.forEach { spot ->
+                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Text(spot.place, style = MaterialTheme.typography.titleMedium)
+                    Text(spot.how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+            }
+        }
+    }
 }
 
 @Composable
