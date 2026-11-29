@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.280.0
+
+- **Pokédex "Where to find" box (REP-048, owner, 29 November 2026).** A Pokédex entry now has a "Where to find" box for a caught species and for one only seen (an unknown one shows none). It lists the species' module egg region with "Hatches from an egg (Rarity)", or "Evolves from <root>, which hatches from an egg (Rarity)", or "Earned by quest" for a legendary-class or mythical patron; the WORLD legend quests that give it (layer, dungeon, clears); the WORLD rescue missions that rescue it; and the WORLD dungeons where it is wild, grouped by layer, one line per dungeon with its floor range. New `DexLocations` in app-core is a pure view over the existing rules and reads no save. No reward or economy change, so `RewardRules.VERSION` stays.
+
 ## 0.279.0
 
 - **Save as Memory fills in the place too (REP-088, LINK.md 3.4, owner, 29 November 2026).** The memory form that opens from a PLAN event now starts with the event's location as the memory's Place, beside the title, the day and the people tied to the event that it already took. It works for PLAN's own events (the location as typed, including words typed a moment ago) and for phone-calendar events, except a private one, which keeps its location to itself. Everything stays editable and nothing is stored on the event: only the memory's id is linked, as before.

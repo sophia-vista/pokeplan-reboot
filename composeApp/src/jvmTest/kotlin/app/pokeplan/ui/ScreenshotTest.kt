@@ -931,6 +931,17 @@ class ScreenshotTest {
     }
 
     @Test
+    fun pokedexEntrySeenOnly() {
+        val store = storeWithTeam()
+        store.markSeen(listOf(41))
+        val model = AppModel(store)
+        val rows = app.pokeplan.core.dex.Dex.species.filter { it.id in 1..151 }.map { it.id to it }
+        render("pokedex-entry-seen", height = 1100) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.DexEntryScreen(model, rows, 41, {}, {}) } }
+        }
+    }
+
+    @Test
     fun pokedexForms() {
         val store = storeWithTeam()
         store.grantPokemon(3, "test")
