@@ -8,6 +8,7 @@ import app.pokeplan.core.reward.Reward
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.plan.FailReason
 import app.pokeplan.plan.FocusEvent
+import app.pokeplan.plan.FocusRules
 import app.pokeplan.plan.HabitTarget
 import app.pokeplan.plan.Rank
 import app.pokeplan.plan.Recurrence
@@ -224,6 +225,21 @@ class GameStoreTest {
 
 
 
+
+    @Test
+    fun aBreakAfterAHatchPaysNothingAndEndsWithTheNextSession() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        clock.advance(25 * 60_000L + 1)
+        s.tickFocus()
+        val before = s.data.player.pokemon.size
+        s.startFocusBreak()
+        assertNull(s.data.lastFocusEnd)
+        assertEquals(clock.millis + FocusRules.BREAK_MILLIS, s.data.focusBreakEndsAt)
+        s.startFocus(25, deepFocus = false)
+        assertNull(s.data.focusBreakEndsAt)
+        assertEquals(before, s.data.player.pokemon.size)
+    }
 
     @Test
     fun leavingTheAppForTooLongFailsTheSession() {

@@ -427,7 +427,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null)
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null, val focusHandOff: String? = null)
 
 @Composable
 fun App(
@@ -637,6 +637,10 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             model.addTaskRequested = launch.addTask
             model.sharedText = launch.sharedText
             launch.place?.let(go)
+            // Focus as Forest (PLAN 6.3A): only an app on the player's own allowed list can be handed off to.
+            launch.focusHandOff?.takeIf { it in model.data.settings.focusAllowedApps }?.let { pkg ->
+                if (model.appLauncher?.open(pkg) == true) model.store.focusEvent(app.pokeplan.plan.FocusEvent.HandedOff)
+            }
         }
     }
 

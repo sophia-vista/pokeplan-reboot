@@ -77,7 +77,11 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
     val session = model.data.focus
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header)
-        if (session == null) SetupView(model) { Ends(model, openPokemon) }
+        if (session == null && model.data.focusBreakEndsAt != null) Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
+            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) { BreakView(model) }
+        else if (session == null) SetupView(model) { Ends(model, openPokemon) }
         else Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -108,7 +112,23 @@ private fun Ends(model: AppModel, openPokemon: ((String) -> Unit)?) {
                 PixelButton("OK", { model.store.dismissFocusEnd() }, Modifier.fillMaxWidth())
             }
         }
+        // PLAN 6.3A: one gentle offer after a hatch; a Magic Guard hatch was a failed session and offers none.
+        if (!end.guarded) PixelButton("Take a ${FocusRules.BREAK_MILLIS / 60_000} min break", { model.store.startFocusBreak() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
+}
+
+@Composable
+private fun BreakView(model: AppModel) {
+    val endsAt = model.data.focusBreakEndsAt ?: return
+    val remaining = (endsAt - model.now).coerceAtLeast(0)
+    LaunchedEffect(remaining == 0L) { if (remaining == 0L) model.effect(Sfx.FOCUS_START) }
+    SpeakerBox(model, Emotion.JOYOUS) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth()) {
+            Text(if (remaining == 0L) "Break's over. Ready when you are." else "Break time. Stretch, sip some water.", style = MaterialTheme.typography.bodyLarge)
+            if (remaining > 0) Text(clock(remaining), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    PixelButton(if (remaining == 0L) "Done" else "End break", { model.store.endFocusBreak() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
 }
 
 @Composable
@@ -203,6 +223,8 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                 )
             }
         }
+
+        model.appLauncher?.let { launcher -> AllowedApps(model, launcher) }
 
         val everyOpen = planTasks(model).filter { it.isOpen }
         if (everyOpen.isNotEmpty()) {
@@ -331,10 +353,23 @@ private fun RunningView(model: AppModel) {
             val status = when {
                 paused && (session.phase as Phase.Paused).reason == app.pokeplan.plan.PauseReason.CALL -> "Paused for a call"
                 paused -> "Paused. Resume within ${FocusRules.EMERGENCY_PAUSE_MILLIS / 60_000} minutes."
+                away && (session.phase as Phase.Away).handedOff -> "Away in an allowed app. Come back within ${FocusRules.HAND_OFF_MILLIS / 60_000} minutes."
                 away -> "Away. Return to continue."
                 else -> null
             }
             if (status != null) Text(status, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    val allowed = model.data.settings.focusAllowedApps
+    val launcher = model.appLauncher
+    if (launcher != null && allowed.isNotEmpty() && session.phase is Phase.Running) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            allowed.forEach { pkg ->
+                PixelButton("Open ${launcher.label(pkg) ?: pkg}", {
+                    if (launcher.open(pkg)) store.focusEvent(FocusEvent.HandedOff)
+                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
         }
     }
 
@@ -356,3 +391,32 @@ private fun clock(millis: Long): String {
     val total = (millis + 999) / 1000
     return "${(total / 60).toString().padStart(2, '0')}:${(total % 60).toString().padStart(2, '0')}"
 }
+
+@Composable
+private fun AllowedApps(model: AppModel, launcher: app.pokeplan.app.platform.AppLauncher) {
+    val store = model.store
+    val allowed = model.data.settings.focusAllowedApps
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) app.pokeplan.ui.mint.AppChooser(launcher, { choosing = false }) { pkg ->
+        if (pkg.isNotEmpty() && pkg !in allowed) store.changeSettings { it.copy(focusAllowedApps = (it.focusAllowedApps + pkg).take(MAX_ALLOWED_APPS)) }
+        choosing = false
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Allowed apps")
+            Text(
+                "Open one from Focus and the session waits up to ${FocusRules.HAND_OFF_MILLIS / 60_000} minutes for you. Any other app still ends it after 10 seconds.",
+                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+            )
+            allowed.forEach { pkg ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(launcher.label(pkg) ?: pkg, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    PixelButton("Remove", { store.changeSettings { s -> s.copy(focusAllowedApps = s.focusAllowedApps - pkg) } }, color = Pixel.InkSoft, compact = true)
+                }
+            }
+            if (allowed.size < MAX_ALLOWED_APPS) PixelButton("Add an app", { choosing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+}
+
+private const val MAX_ALLOWED_APPS = 3

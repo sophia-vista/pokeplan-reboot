@@ -15,7 +15,7 @@ sealed interface Phase {
     data object Running : Phase
 
     @Serializable
-    data class Away(val since: Long) : Phase
+    data class Away(val since: Long, val handedOff: Boolean = false) : Phase
 
     @Serializable
     data class Paused(val reason: PauseReason, val since: Long) : Phase
@@ -31,6 +31,9 @@ sealed interface FocusEvent {
     data object Left : FocusEvent
 
     data object Returned : FocusEvent
+
+    /** The player opened one of their allowed apps from Focus (PLAN 6.3A): the away time gets the longer allowance. */
+    data object HandedOff : FocusEvent
 
     data object ScreenLocked : FocusEvent
 
@@ -88,8 +91,9 @@ data class FocusSession(
         }
         (s.phase as? Phase.Away)?.let { a ->
             val doneAt = s.startedAtMillis + s.pausedMillis + s.durationMillis
-            if (now - a.since > FocusRules.GRACE_MILLIS && doneAt > a.since + FocusRules.GRACE_MILLIS) {
-                return s.copy(phase = Phase.Failed(FailReason.LEFT_APP, a.since + FocusRules.GRACE_MILLIS))
+            val grace = if (a.handedOff) FocusRules.HAND_OFF_MILLIS else FocusRules.GRACE_MILLIS
+            if (now - a.since > grace && doneAt > a.since + grace) {
+                return s.copy(phase = Phase.Failed(FailReason.LEFT_APP, a.since + grace))
             }
         }
         if (s.phase is Phase.Running || s.phase is Phase.Away) {
@@ -106,6 +110,7 @@ data class FocusSession(
         if (s.isFinished) return s
         return when (event) {
             FocusEvent.Left -> if (s.phase is Phase.Running) s.copy(phase = Phase.Away(now)) else s
+            FocusEvent.HandedOff -> if (s.phase is Phase.Running) s.copy(phase = Phase.Away(now, handedOff = true)) else s
             FocusEvent.Returned -> if (s.phase is Phase.Away) s.copy(phase = Phase.Running) else s
             FocusEvent.ScreenLocked -> if (s.phase is Phase.Away) s.copy(phase = Phase.Running) else s
             FocusEvent.CallStarted -> when (s.phase) {
@@ -145,6 +150,12 @@ data class FocusSession(
 
 object FocusRules {
     const val GRACE_MILLIS = 10_000L
+
+    /** Away time allowed per hand-off to an allowed app (PLAN 6.3A) *(tune)*. */
+    const val HAND_OFF_MILLIS = 5 * 60_000L
+
+    /** The break offered after a hatch (PLAN 6.3A) *(tune)*. */
+    const val BREAK_MILLIS = 5 * 60_000L
 
     const val EMERGENCY_PAUSES_PER_DAY = 2
     const val EMERGENCY_PAUSE_MILLIS = 3 * 60_000L

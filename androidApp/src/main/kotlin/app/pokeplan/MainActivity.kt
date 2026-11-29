@@ -172,8 +172,20 @@ class MainActivity : ComponentActivity() {
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
     }
 
+    private var focusSignature: Int? = null
+
+    /** Focus as Forest (PLAN 6.3A): the ongoing notification follows the session, and only changes when the session does. */
+    private fun keepFocusNotification(data: AppData) {
+        val f = data.focus
+        val signature = listOf(f?.id, f?.phase, f?.pausedMillis, data.settings.focusAllowedApps).hashCode()
+        if (signature == focusSignature) return
+        focusSignature = signature
+        runCatching { app.pokeplan.reminders.FocusService.sync(applicationContext, data, System.currentTimeMillis()) }
+    }
+
     private fun keepWidgetsCurrent(data: AppData) {
         keepScreenOn(data.focus != null)
+        keepFocusNotification(data)
         keepRemindersCurrent(data)
         // Any change to the save (World's timers, a task, the buddy) may show on a widget, whether or not it moved the signature below.
         if (appData != null && data !== appData) widgetsDirty = true
@@ -353,6 +365,7 @@ class MainActivity : ComponentActivity() {
             pokemon = intent?.getStringExtra(EXTRA_POKEMON),
             addTask = intent?.extras?.get(EXTRA_ADD_TASK)?.toString() == "true",
             sharedText = shared,
+            focusHandOff = intent?.getStringExtra(EXTRA_FOCUS_HAND_OFF),
         )
     }
 
@@ -392,6 +405,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "app.pokeplan.TAB"
         const val EXTRA_POKEMON = "app.pokeplan.POKEMON"
         const val EXTRA_ADD_TASK = "app.pokeplan.ADD_TASK"
+        const val EXTRA_FOCUS_HAND_OFF = "app.pokeplan.FOCUS_HAND_OFF"
         private const val STARTUP_PREFS = "startup"
         private const val KEY_DARK = "dark"
         /** `Pixel.Paper` in each palette: the colour the window shows behind the first frame. */
