@@ -1,6 +1,7 @@
 package app.pokeplan.app
 
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.Region
 import app.pokeplan.world.Legends
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,15 +18,32 @@ class DexLocationsTest {
         assertTrue(none.isEmpty(), "in no module region: $none")
     }
 
-    @Test fun anEntryPointHatchesFromAnEgg() {
+    @Test fun anEntryPointUsesItsModulesOwnMethod() {
         val spot = DexLocations.of(4).first()
-        assertEquals(DexLocations.moduleRegion(4)!!.label, spot.place)
-        assertTrue(spot.how.startsWith("Hatches from an egg"), spot.how)
+        val region = DexLocations.moduleRegion(4)!!
+        assertEquals(region.label, spot.place)
+        assertTrue(spot.how.startsWith(DexLocations.method(region).replaceFirstChar { it.uppercase() }), spot.how)
     }
 
-    @Test fun anEvolutionNamesTheLineItHatchesFrom() {
+    @Test fun onlyPlanHatchesEggs() {
+        val moduleRegions = Region.entries.filter { it.isModule }
+        assertEquals(listOf(Region.PLAN), moduleRegions.filter { DexLocations.method(it).contains("egg", ignoreCase = true) })
+        val methods = moduleRegions.map { DexLocations.method(it) }
+        assertEquals(methods.size, methods.toSet().size, "each module has its own method")
+    }
+
+    @Test fun everyModuleWithSpeciesNamesItsMethodNotAnEgg() {
+        for (region in Region.entries.filter { it.isModule && it != Region.PLAN }) {
+            val entry = Dex.regionDex(region).first { !it.isSpecial && it.evolvesFrom == null }
+            val how = DexLocations.of(entry.id).first().how
+            assertTrue(!how.contains("egg", ignoreCase = true), "${region.label}: $how")
+        }
+    }
+
+    @Test fun anEvolutionNamesTheLineItComesFrom() {
+        val region = DexLocations.moduleRegion(6)!!
         val spot = DexLocations.of(6).first()
-        assertTrue(spot.how.startsWith("Evolves from Charmander"), spot.how)
+        assertTrue(spot.how.startsWith("Evolves from Charmander, which ${DexLocations.method(region)}"), spot.how)
     }
 
     @Test fun aPatronIsEarnedByQuestAndNamesItsWorldQuest() {
