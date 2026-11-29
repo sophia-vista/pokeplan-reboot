@@ -5,7 +5,7 @@ import app.pokeplan.core.reward.BaseEvent
 import app.pokeplan.core.reward.BaseKind
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.base.Asset
-import app.pokeplan.base.Check
+import app.pokeplan.kit.Check
 import app.pokeplan.base.Chore
 import app.pokeplan.base.ChoreEntry
 import app.pokeplan.base.ChoreState
@@ -41,7 +41,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import app.pokeplan.app.World
-import app.pokeplan.app.heal.Logged
+import app.pokeplan.app.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage

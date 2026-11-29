@@ -1,5 +1,6 @@
 package app.pokeplan.heal
 
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Periods
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate

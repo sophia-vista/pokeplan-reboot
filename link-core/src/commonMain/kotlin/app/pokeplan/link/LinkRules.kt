@@ -1,14 +1,10 @@
 package app.pokeplan.link
 
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Calendars
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlin.io.encoding.Base64
-
-sealed interface Check {
-    data object Ok : Check
-    data class Refused(val reason: String) : Check
-}
 
 enum class Sort { NAME, RECENT, MANUAL, GROUP }
 

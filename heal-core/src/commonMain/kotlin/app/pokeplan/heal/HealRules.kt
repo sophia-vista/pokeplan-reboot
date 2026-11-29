@@ -1,5 +1,6 @@
 package app.pokeplan.heal
 
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -8,11 +9,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-sealed interface Check {
-    data object Ok : Check
-    data class Refused(val reason: String) : Check
-}
 
 object HealRules {
 

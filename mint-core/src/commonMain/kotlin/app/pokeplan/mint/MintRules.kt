@@ -1,5 +1,6 @@
 package app.pokeplan.mint
 
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Calendars
 import app.pokeplan.kit.Periods
 import kotlinx.datetime.DatePeriod
@@ -9,11 +10,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-
-sealed interface Check {
-    data object Ok : Check
-    data class Refused(val reason: String) : Check
-}
 
 data class AccountBalance(val account: FinancialAccount, val postedMinor: Long, val pendingMinor: Long)
 

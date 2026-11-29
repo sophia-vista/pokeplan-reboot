@@ -8,7 +8,7 @@ import app.pokeplan.core.reward.SafariEvent
 import app.pokeplan.core.reward.SafariRules
 import app.pokeplan.core.reward.OutbreakOption
 import app.pokeplan.app.SafariDay
-import app.pokeplan.link.Check
+import app.pokeplan.kit.Check
 import app.pokeplan.link.DateKind
 import app.pokeplan.link.Era
 import app.pokeplan.link.FollowUp
@@ -40,7 +40,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import app.pokeplan.app.FollowUpTask
 import app.pokeplan.app.World
-import app.pokeplan.app.heal.Logged
+import app.pokeplan.app.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage

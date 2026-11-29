@@ -1,5 +1,6 @@
 package app.pokeplan.base
 
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Calendars
 import app.pokeplan.kit.Periods
 import kotlinx.datetime.DateTimeUnit
@@ -8,11 +9,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-
-sealed interface Check {
-    data object Ok : Check
-    data class Refused(val reason: String) : Check
-}
 
 object Schedules {
     private const val MAX_WEEK_SCAN = 7 * 100 + 7

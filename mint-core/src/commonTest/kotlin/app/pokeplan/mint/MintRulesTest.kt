@@ -1,5 +1,6 @@
 package app.pokeplan.mint
 
+import app.pokeplan.kit.Check
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
