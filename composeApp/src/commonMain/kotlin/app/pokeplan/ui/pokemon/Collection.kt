@@ -195,7 +195,7 @@ fun CollectionScreen(
                     }
                 }
                 Section.DEX -> PokedexView(model, dexView, { dexView = it }) { dexEntry = it }
-                Section.BAG -> BagView(model)
+                Section.BAG -> BagView(model) { selected = it }
                 Section.MART -> MartView(model)
                 Section.QUESTS -> QuestsView(model)
             }

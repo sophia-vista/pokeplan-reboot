@@ -896,8 +896,9 @@ class ScreenshotTest {
         return store
     }
 
-    private fun collection(name: String, section: Int, open: Boolean = false, hatched: Int = 4, fontScale: Float = 1f, height: Int = 1080, everyone: Boolean = false, dark: Boolean = false, setup: (GameStore) -> Unit = {}) {
-        val store = storeWithTeam(hatched).also(setup)
+    private fun collection(name: String, section: Int, open: Boolean = false, hatched: Int = 4, fontScale: Float = 1f, height: Int = 1080, everyone: Boolean = false, dark: Boolean = false, rank: Boolean = false, setup: (GameStore) -> Unit = {}) {
+        val made = storeWithTeam(hatched).also(setup)
+        val store = if (!rank) made else GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), made.data.copy(player = made.data.player.copy(trainerPoints = 700)))), clock)
         val model = AppModel(store)
         render(name, fontScale = fontScale, height = height) {
             PixelTheme(dark = dark) {
@@ -1233,6 +1234,42 @@ class ScreenshotTest {
 
     @Test
     fun collectionBag() = collection("collection-bag", 3)
+
+    private fun bagStocked(s: GameStore) {
+        listOf("super-candy", "thunder-stone", "link-cord", "lure-fire", "everstone", "bottle-cap", "nature-mint", "ability-capsule", "tera-shard-fire", "lucky-egg").forEach { s.grant(it, 2) }
+    }
+
+    @Test
+    fun collectionBagItems() = collection("collection-bag-items", 3, hatched = 6, height = 2600, rank = true, setup = ::bagStocked)
+
+    @Test
+    fun collectionBagItemsDark() = collection("collection-bag-items-dark", 3, hatched = 6, height = 2600, dark = true, rank = true, setup = ::bagStocked)
+
+    private fun whom(name: String, item: String, dark: Boolean = false, hatched: Int = 12) {
+        val base = storeWithTeam(hatched).also(::bagStocked)
+        val text = GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(player = base.data.player.copy(trainerPoints = 700)))
+        val store = GameStore(MemoryStorage(text), clock)
+        val model = AppModel(store)
+        render(name, height = 1500) {
+            PixelTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(Spacing.M)) {
+                    app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.pokemon.WhomBox(model, item, {}) {} }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun bagWhomUse() = whom("bag-whom-use", "protein")
+
+    @Test
+    fun bagWhomHoldDark() = whom("bag-whom-hold-dark", "lucky-egg", dark = true)
+
+    @Test
+    fun bagWhomEvolve() = whom("bag-whom-evolve", "super-candy", hatched = 3)
+
+    @Test
+    fun bagWhomNobody() = whom("bag-whom-nobody", "thunder-stone", hatched = 1)
 
     @Test
     fun collectionMart() = collection("collection-mart", 4, height = 1600)

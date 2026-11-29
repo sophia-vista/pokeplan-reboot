@@ -187,6 +187,11 @@ object EvolutionRules {
         else -> mapOf(SUPER_CANDY to 1)
     }
 
+    /** Whether any evolution [p] could take spends [itemId] (a stone, a Link Cord, a Super Candy, a coin). */
+    fun spends(p: OwnedPokemon, itemId: String): Boolean = applicable(p).any { spends(it, itemId) }
+
+    fun spends(e: Evolution, itemId: String): Boolean = itemId in cost(e).keys
+
     fun evolve(p: OwnedPokemon, option: EvolutionOption): EvolutionResult {
         check(option.available) { "${p.nickname} still needs ${option.missing.joinToString()}" }
         val e = option.evolution

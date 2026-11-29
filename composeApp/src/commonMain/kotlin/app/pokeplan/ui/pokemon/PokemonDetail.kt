@@ -39,6 +39,8 @@ import app.pokeplan.core.pokemon.BondStyle
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.pokemon.Stat
 import app.pokeplan.core.pokemon.CandyRules
+import app.pokeplan.core.pokemon.ItemGuides
+import app.pokeplan.core.pokemon.ItemUseKind
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
@@ -139,6 +141,7 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
             IdentityBox(model, p)
             TraitsBox(p, stats)
             GrowthBox(model, p, isGuardian, stats)
+            UseItemsBox(model, p)
             EvolutionBox(model, p)
             RoleBox(model, p, isGuardian)
             MovesBox(model, p)
@@ -285,6 +288,36 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
                     Text("${values[i]}", Modifier.widthIn(min = 44.dp), style = soft, textAlign = TextAlign.End)
                 }
             }
+        }
+    }
+}
+
+/** The Bag's items that can be used on this Pokémon, so a player can pick the Pokémon first and the item second. */
+@Composable
+private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
+    val store = model.store
+    if (!store.sees(Feature.BAG)) return
+    val ids = model.data.player.inventory.counts.filter { it.value > 0 && ItemGuides.of(it.key).kind == ItemUseKind.USE && fitsPokemon(store, it.key, p) }
+        .keys.sortedWith(compareBy({ Items.category(it)?.ordinal ?: 99 }, { it }))
+    if (ids.isEmpty()) return
+    var choosing by remember(p.id) { mutableStateOf<String?>(null) }
+    DetailBox("Items") {
+        ids.forEach { id ->
+            val action = if (choosing == id) "Close" else "Use"
+            val press = {
+                if (needsChoice(id)) choosing = if (choosing == id) null else id
+                else useOn(model, id, p)
+                Unit
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                ItemIcon(id, size = Sizes.IconL)
+                Column(Modifier.weight(1f)) {
+                    Text("${Items.name(id)} x${model.data.player.inventory[id]}", style = MaterialTheme.typography.bodyLarge)
+                    Text(ItemGuides.of(id).how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                PixelButton(action, press, color = Pixel.Tone, compact = true)
+            }
+            if (choosing == id) ItemChoice(model, id, p) { choosing = null }
         }
     }
 }
