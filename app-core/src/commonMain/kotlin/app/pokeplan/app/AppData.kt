@@ -40,6 +40,8 @@ data class AppData(
     val lists: List<TaskList> = emptyList(),
     /** Tasks the player makes again and again (PLAN 3.5B). No day, deadline or reminder; never paid for. */
     val taskTemplates: List<app.pokeplan.plan.TaskTemplate> = emptyList(),
+    /** Repeats the player sets again and again (PLAN 5.1A). Just the repeat; never paid for. */
+    val repeatPresets: List<app.pokeplan.plan.RepeatPreset> = emptyList(),
     val events: List<PlanEvent> = emptyList(),
     val series: List<TaskSeries> = emptyList(),
     val habits: List<Habit> = emptyList(),

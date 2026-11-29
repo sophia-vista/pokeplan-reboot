@@ -243,6 +243,30 @@ class ScreenshotTest {
         }
     }
 
+    /** The shared repeat editor with saved repeats (PLAN 5.1A): on a task card and in the quick add's More options, at 1.3x text. */
+    @Test
+    fun savedRepeatsInTheRepeatEditor() {
+        val store = started()
+        val week = app.pokeplan.plan.Repeat.Weekly(every = 2, days = setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.THURSDAY))
+        store.saveRepeatPreset(week, store.today)
+        store.saveRepeatPreset(app.pokeplan.plan.Repeat.Monthly(1, app.pokeplan.plan.MonthlyRule.DayOfMonth(30)), store.today)
+        store.saveRepeatPreset(app.pokeplan.plan.Repeat.Monthly(3, app.pokeplan.plan.MonthlyRule.NthWeekday(2, kotlinx.datetime.DayOfWeek.WEDNESDAY)), store.today)
+        store.saveRepeatPreset(app.pokeplan.plan.Repeat.Weekly(days = setOf(kotlinx.datetime.DayOfWeek.FRIDAY)), store.today)
+        val task = store.addTask("Water the plants", planned = store.today)
+        store.makeRepeating(task.id, week)
+        val model = AppModel(store)
+        listOf(false, true).forEach { dark ->
+            render("repeat-presets-${if (dark) "dark" else "light"}", height = 2200, fontScale = 1.3f, frames = 8) {
+                PixelTheme(dark) {
+                    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == task.id })
+                        app.pokeplan.ui.plan.QuickAddBox(model, app.pokeplan.ui.plan.AddTo.TODAY, optionsOpen = true)
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun rewardFocusAndEventCompanion() {
         val store = started()

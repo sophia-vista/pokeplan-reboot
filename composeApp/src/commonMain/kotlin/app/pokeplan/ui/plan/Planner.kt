@@ -51,6 +51,7 @@ import app.pokeplan.plan.QuickAdd
 import app.pokeplan.plan.Rank
 import app.pokeplan.plan.ReminderOffset
 import app.pokeplan.plan.Reminders
+import app.pokeplan.plan.RepeatPresets
 import app.pokeplan.plan.Repeat
 import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskState
@@ -453,7 +454,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
                 PixelButton(if (more) "Fewer options" else "More options", { more = !more }, color = Pixel.InkSoft, compact = true)
                 if (more) {
                     DifficultyPicker(rank) { rank = it }
-                    RepeatEditor(repeat, day ?: today, model.store.data.settings.weekStart) { r ->
+                    RepeatEditor(repeat, day ?: today, model.store.data.settings.weekStart, model.store, { repeatAnchor = null }) { r ->
                         val before = repeat
                         if (RepeatKind.of(r) != RepeatKind.of(before)) repeatAnchor = day ?: today
                         else if (r is Repeat.Monthly && before is Repeat.Monthly && r.rule != before.rule) repeatAnchor = null
@@ -786,12 +787,15 @@ private fun IntervalRow(every: Int, presets: List<Int>, unit: String, max: Int, 
  * weekdays; a repeat the keys cannot show is said in words instead.
  */
 @Composable
-internal fun RepeatEditor(repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, onChange: (Repeat?) -> Unit) {
+internal fun RepeatEditor(
+    repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, store: GameStore? = null, onPreset: () -> Unit = {}, onChange: (Repeat?) -> Unit,
+) {
     val kind = RepeatKind.of(repeat)
     val kinds = if (kind == RepeatKind.CUSTOM) RepeatKind.PICKABLE + RepeatKind.CUSTOM else RepeatKind.PICKABLE
     PixelChoice(kinds, kind, { it?.label ?: "" }, { k ->
         if (k != null && k != kind) onChange(if (k == RepeatKind.NEVER) null else k.toRepeat(start))
     }, label = "Repeat")
+    if (store != null) SavedRepeats(store, repeat, start, onPreset, onChange)
     if (repeat == null) return
     if (kind == RepeatKind.CUSTOM) {
         Text("Repeats ${repeat.words(start)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -822,6 +826,23 @@ internal fun RepeatEditor(repeat: Repeat?, start: LocalDate, weekStart: DayOfWee
     }
 }
 
+/** The saved repeats (PLAN 5.1A): a key each, then Save this repeat or Forget this repeat for the one on screen. */
+@Composable
+private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, onPreset: () -> Unit, onChange: (Repeat?) -> Unit) {
+    val all = store.data.repeatPresets
+    val current = RepeatPresets.matching(all, repeat, start)
+    if (all.isNotEmpty()) {
+        FieldLabel("Saved")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            all.forEach { p ->
+                TabButton(RepeatPresets.label(p.repeat), p == current, { if (p != current) { onChange(p.repeat); onPreset() } })
+            }
+        }
+    }
+    if (current != null) PixelButton("Forget this repeat", { store.forgetRepeatPreset(current.id) }, color = Pixel.InkSoft, compact = true)
+    else if (repeat != null && all.size < RepeatPresets.MAX) PixelButton("Save this repeat", { store.saveRepeatPreset(repeat, start) }, color = Pixel.InkSoft, compact = true)
+}
+
 @Composable
 private fun WeekdayKeys(weekly: Repeat.Weekly, start: LocalDate, weekStart: DayOfWeek, onChange: (Repeat?) -> Unit) {
     FieldLabel("On")
@@ -840,7 +861,7 @@ private fun WeekdayKeys(weekly: Repeat.Weekly, start: LocalDate, weekStart: DayO
 internal fun RepeatRow(model: AppModel, task: Task) {
     val store = model.store
     val recurrence = store.seriesOf(task)?.recurrence
-    RepeatEditor(recurrence?.repeat, recurrence?.start ?: task.planned ?: store.today, store.data.settings.weekStart) { r ->
+    RepeatEditor(recurrence?.repeat, recurrence?.start ?: task.planned ?: store.today, store.data.settings.weekStart, store) { r ->
         if (r == null) store.stopRepeating(task.id) else store.makeRepeating(task.id, r)
     }
 }

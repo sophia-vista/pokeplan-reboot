@@ -26,6 +26,22 @@ class PlanP2StoreTest {
     private val utc = TimeZone.UTC
     private fun store() = GameStore(MemoryStorage(), FakeClock(LocalDateTime(2026, 10, 19, 9, 0).toInstant(utc).toEpochMilliseconds()), utc, Random(7)).also { it.start("Sophia", 25) }
 
+    @Test fun savedRepeatsPayNothingAndForgetCleanly() {
+        val s = store()
+        val before = s.data.player
+        val weekly = app.pokeplan.plan.Repeat.Weekly(2, setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.THURSDAY))
+        assertTrue(s.saveRepeatPreset(weekly, s.today))
+        assertTrue(!s.saveRepeatPreset(weekly, s.today), "the same repeat twice changes nothing")
+        assertTrue(s.saveRepeatPreset(app.pokeplan.plan.Repeat.Monthly(1, app.pokeplan.plan.MonthlyRule.DayOfMonth(30)), s.today))
+        assertEquals(2, s.data.repeatPresets.size)
+        assertEquals(before, s.data.player, "saving a repeat pays nothing")
+        val task = s.addTask("Water", planned = s.today)
+        s.makeRepeating(task.id, s.data.repeatPresets.first().repeat)
+        assertEquals(weekly, s.seriesOf(s.data.tasks.first { it.id == task.id })?.recurrence?.repeat)
+        s.forgetRepeatPreset(s.data.repeatPresets.first().id)
+        assertEquals(1, s.data.repeatPresets.size)
+    }
+
     @Test fun aTemplateMakesAFreshTaskWithItsStepsAndNoDates() {
         val s = store()
         val list = assertNotNull(s.addList("Work"))
