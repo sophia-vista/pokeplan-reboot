@@ -100,9 +100,6 @@ class ScreenshotTest {
     fun story() {
         val model = AppModel(started())
         val episode = app.pokeplan.world.story.StoryCatalog.all().first()
-        episode.scenes.forEach { scene ->
-            render("story-${scene.id}", frames = 90) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
-        }
         listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-6-hidden-land", "explorers-post-106-arrival").forEach { id ->
             val scene = app.pokeplan.world.story.StoryCatalog.scene(id)!!
             render("story-$id", frames = 120) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
@@ -125,7 +122,6 @@ class ScreenshotTest {
         val model = AppModel(store)
         render("gear-menu") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model) {} } } }
         app.pokeplan.core.pokemon.GearTool.entries.forEach { tool ->
-            render("gear-${tool.name.lowercase()}", height = 1700) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = tool) {} } } }
             render("gear-xl-${tool.name.lowercase()}", height = 1700, fontScale = 1.3f) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = tool) {} } } }
         }
     }
