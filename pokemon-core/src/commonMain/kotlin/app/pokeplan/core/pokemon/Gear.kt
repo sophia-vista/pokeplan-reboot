@@ -5,7 +5,6 @@ enum class GearTool(val label: String, val icon: String, val signature: Set<Int>
     CALCULATOR("Calculator", "link-cord", setOf(137, 233, 474)),
     CURRENCY("Currency", "amulet-coin", setOf(52, 53, 863)),
     PICKER("Picker", "star-piece", setOf(173, 35, 36)),
-    COIN("Coin and dice", "bottle-cap", setOf(999, 1000)),
 
     UNITS("Units", "scope-lens", setOf(81, 82, 462)),
     TIMER("Timer", "timer-ball", setOf(358, 433)),
@@ -15,8 +14,6 @@ enum class GearTool(val label: String, val icon: String, val signature: Set<Int>
     WORLD_CLOCK("World clock", "dawn-stone", setOf(163, 164)),
     COMPASS("Compass", "explorer-kit", setOf(21, 22)),
     LEVEL("Level", "moon-stone", setOf(436, 437)),
-    BAROMETER("Barometer", "water-stone", setOf(351, 334)),
-    DEVICE("Device check", "shiny-stone", setOf(479)),
 
     WAYPOINTS("Waypoints", "dusk-stone", setOf(16, 17, 18)),
     SOUND("Sound meter", "gb-sounds", setOf(293, 294, 295)),

@@ -28,13 +28,13 @@ class PlacesTest {
                 pokemon = d0.player.pokemon.map { if (it.id == a.id || it.id == b.id) it.copy(inParty = true, partyId = PartyIds.PLAN) else it },
             ),
             world = d0.world.copy(teams = listOf(WorldTeam(1, members = listOf(a.id)))),
-            gearHelpers = mapOf("FLASHLIGHT" to b.id, "COIN" to c.id),
+            gearHelpers = mapOf("FLASHLIGHT" to b.id, "CALCULATOR" to c.id),
             placesVersion = 0,
         )
         val resolved = Places.resolve(old)
         assertEquals(Place.WorldTeam(1), Places.of(resolved, a.id), "a team beats a party, a helper and the buddy")
         assertEquals(Place.Party(PartyIds.PLAN), Places.of(resolved, b.id), "a party beats a helper")
-        assertEquals(Place.GearHelper("COIN"), Places.of(resolved, c.id))
+        assertEquals(Place.GearHelper("CALCULATOR"), Places.of(resolved, c.id))
         assertEquals(old.player.pokemon.size, resolved.player.pokemon.size, "nobody leaves the collection")
         assertEquals(Places.VERSION, resolved.placesVersion)
         val claims = buildList {
