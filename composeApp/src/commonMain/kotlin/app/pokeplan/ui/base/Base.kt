@@ -117,17 +117,17 @@ import app.pokeplan.ui.screens.short
 
 enum class BaseSection(val label: String, val icon: String) {
     CHORES("Chores", "cracked-pot"), BELONGINGS("Belongings", "seal-bag"), MAINTENANCE("Maintenance", "iron"),
-    NOTES("Notes", "oaks-letter"), ROOM("Room", "star-piece"), SETTINGS("Settings", "storage-key"),
+    PROJECTS("Projects", "journal"), NOTES("Notes", "oaks-letter"), ROOM("Room", "star-piece"), SETTINGS("Settings", "storage-key"),
 }
 
-private val accent: androidx.compose.ui.graphics.Color @Composable get() = ModuleAccent.BASE.accent
+internal val accent: androidx.compose.ui.graphics.Color @Composable get() = ModuleAccent.BASE.accent
 
-private val wordKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+internal val wordKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+internal val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExampleChips(examples: List<String>, onPick: (String) -> Unit) {
+internal fun ExampleChips(examples: List<String>, onPick: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         examples.forEach { e -> ChoiceChip(e, false, { onPick(e) }, key = accent) }
     }
@@ -154,6 +154,11 @@ private fun go(model: AppModel, section: BaseSection, id: String? = null, tab: I
     pendingJump = Jump(section, id, tab)
     model.baseSection = section
 }
+
+/** Opens a household project in its section on the next draw (links and tests). */
+internal fun openProject(model: AppModel, id: String) = go(model, BaseSection.PROJECTS, id)
+
+internal fun takeProjectJump(): String? = takeJump(BaseSection.PROJECTS)?.id
 
 private fun takeJump(section: BaseSection): Jump? = pendingJump?.takeIf { it.section == section }?.also { pendingJump = null }
 
@@ -190,6 +195,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
             BaseSection.CHORES -> ChoresView(model)
             BaseSection.BELONGINGS -> BelongingsView(model)
             BaseSection.MAINTENANCE -> MaintenanceView(model)
+            BaseSection.PROJECTS -> ProjectsView(model)
             BaseSection.NOTES -> NotesView(model, notesQuery, { notesQuery = it }, reveal)
             BaseSection.ROOM -> RoomView(model)
             BaseSection.SETTINGS -> BaseSettingsView(model)
@@ -207,6 +213,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         MenuEntry(BaseSection.CHORES.name, BaseSection.CHORES.icon, "Chores", if (data.chores.isEmpty()) "add one" else "${overview.chores.size} to do today", tint = tint),
         MenuEntry(BaseSection.BELONGINGS.name, BaseSection.BELONGINGS.icon, "Belongings", belongingsDetail(data, overview), tint = tint),
         MenuEntry(BaseSection.MAINTENANCE.name, BaseSection.MAINTENANCE.icon, "Maintenance", if (data.schedules.isEmpty()) "add one" else "${overview.maintenance.size} due or soon", tint = tint),
+        MenuEntry(BaseSection.PROJECTS.name, BaseSection.PROJECTS.icon, "Projects", if (data.projects.isEmpty()) "add one" else "${data.projects.count { it.status == app.pokeplan.base.ProjectStatus.THINKING || it.status == app.pokeplan.base.ProjectStatus.PLANNED }} open", tint = tint),
         MenuEntry(BaseSection.NOTES.name, BaseSection.NOTES.icon, "Notes", if (data.references.isEmpty()) "add one" else "${data.references.size} notes", tint = tint),
         MenuEntry(BaseSection.ROOM.name, BaseSection.ROOM.icon, "Room", "${data.room.size} placed", tint = tint),
         MenuEntry(BaseSection.SETTINGS.name, BaseSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft),
@@ -366,7 +373,7 @@ private fun repeatText(r: Recurrence): String {
     return if (r.kind == RepeatKind.WEEKLY && r.weekdays.isNotEmpty()) "$base on ${r.weekdays.sorted().joinToString(", ") { dayNames[it - 1] }}" else base
 }
 
-private fun areaName(data: app.pokeplan.base.BaseData, id: String?): String? = id?.let { a -> data.areas.firstOrNull { it.id == a }?.name }
+internal fun areaName(data: app.pokeplan.base.BaseData, id: String?): String? = id?.let { a -> data.areas.firstOrNull { it.id == a }?.name }
 
 private fun quantityText(s: Supply): String {
     val unit = if (s.quantityMilli == 1000L && s.unit.length > 3 && s.unit.endsWith("s")) s.unit.dropLast(1) else s.unit
@@ -425,7 +432,7 @@ private fun RepeatEditor(r: Recurrence, onChange: (Recurrence) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AreaChips(areas: List<BaseArea>, selected: String?, onPick: (String?) -> Unit) {
+internal fun AreaChips(areas: List<BaseArea>, selected: String?, onPick: (String?) -> Unit) {
     val shown = areas.filter { !it.archived || it.id == selected }
     if (shown.isEmpty()) return
     PixelDropdown(listOf<String?>(null) + shown.map { it.id }, selected, { id -> shown.firstOrNull { it.id == id }?.name ?: "None" }, onPick, Modifier.fillMaxWidth(), key = accent, label = "Area")
