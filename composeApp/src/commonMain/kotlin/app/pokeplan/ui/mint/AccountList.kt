@@ -135,7 +135,7 @@ private fun AccountRow(
         onClick = if (arranging) null else ({ setOpen(if (open == a.id) null else a.id) }), onClickLabel = "Show options",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Box(Modifier.size(10.dp).background(accountColor(a.card)))
+            CardChip(a.card)
             Text(a.name, style = MaterialTheme.typography.bodyLarge)
         }
         val meta = listOfNotNull(

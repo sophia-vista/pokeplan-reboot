@@ -48,6 +48,9 @@ import app.pokeplan.heal.Measurement
 import app.pokeplan.heal.Medication
 import app.pokeplan.heal.MedicationStatus
 import app.pokeplan.heal.SleepRecord
+import app.pokeplan.heal.TodayLine
+import app.pokeplan.heal.TodayMetric
+import app.pokeplan.heal.TodayState
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.heal.ReadingGroup
 import app.pokeplan.heal.ReadingGroups
@@ -180,22 +183,12 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 @Composable
 private fun TodayCard(model: AppModel) {
     val data = model.healData
-    val today = model.store.today
-    val activity = HealRules.activeMinutes(data, today)
-    val water = HealRules.hydrationOn(data, today)
-    val sleep = HealRules.latestSleep(data)
+    val lines = HealRules.todayLines(data, model.store.today)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Today")
-            StatRow("Activity", activity?.let { HealRules.duration(it) } ?: "—")
-            StatRow("Water", water?.let { ml(it) } ?: "—")
-            StatRow("Last sleep", sleep?.let { HealRules.duration(it.minutes) } ?: "—")
-            if (data.settings.showMeasurementsOnToday) {
-                val w = HealRules.latestMeasurement(data, MeasureType.WEIGHT)
-                if (w != null) StatRow("Weight", HealUnits.show(w, data.settings.weightUnit))
-            }
-            val scheduled = HealRules.medicationScheduledOn(data, today)
-            if (scheduled > 0) StatRow("Medications", "${HealRules.medicationTakenOn(data, today)} of $scheduled taken")
+            lines.forEach { TodayRow(it) }
+            if (lines.isEmpty()) PixelButton("Choose what shows", { model.healSection = HealSection.SETTINGS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             if (data.settings.fieldResearch) {
                 val size = app.pokeplan.core.reward.RewardEngine.HEAL_EGG_METER_SIZE
                 val points = model.store.healEggMeter()
@@ -203,19 +196,68 @@ private fun TodayCard(model: AppModel) {
             }
         }
     }
+    QuickActions(model)
+}
+
+/** One Today line (HEAL.md 2.2A): a value reads as ink, "Not logged" and a stale age read softer, and nothing is ever shown as a zero it is not. */
+@Composable
+private fun TodayRow(line: TodayLine) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Text(line.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(line.text, style = MaterialTheme.typography.bodyLarge, color = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
+    }
+}
+
+/**
+ * Quick add and repeat-last (HEAL.md 2.2A). One block per metric the player shows on Today: the key that opens its place and, once there is a newest record,
+ * a quiet key that logs another like it at once. With nothing logged yet, the drink leads and the rest are quiet.
+ */
+@Composable
+private fun QuickActions(model: AppModel) {
+    val data = model.healData
+    val today = model.store.today
+    val heal = model.heal
+    val first = data.activities.isEmpty() && data.hydration.isEmpty() && data.measurements.isEmpty()
+    fun repeated(refused: String?, saved: Boolean, text: String) {
+        if (saved) { model.say("Added $text."); model.haptic(); model.effect(Sfx.HEAL) }
+        else model.say(refused ?: "That could not be saved.", app.pokeplan.ui.FeedbackKind.ERROR)
+    }
     TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Quick actions")
             // Import first: where the phone has a provider, reading it in is the first action, and logging by hand follows (HEAL.md 10).
             if (model.health != null || model.huawei != null) {
                 val importLabel = if (model.health != null) "Import from Health Connect" else "Read Huawei Health"
                 PixelButton(importLabel, { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                PixelButton("Add a drink", { model.healWellnessTab = 0; model.healSection = HealSection.WELLNESS }, Modifier.weight(1f), Pixel.Tone, compact = true)
+            if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
+                val last = HealRules.lastActivity(data)
+                val what = last?.let { "${it.type.label} ${HealRules.duration(it.minutes)}" }
+                QuickRow("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, if (first) Pixel.InkSoft else Pixel.Tone, what?.let { "Again: $it" }) {
+                    val out = heal.repeatActivity(); repeated(out.refused, out.record != null, what.orEmpty())
+                }
+            }
+            if (HealRules.onToday(data.settings, TodayMetric.WATER)) {
+                val what = HealRules.lastDrink(data)?.let { ml(it.ml) }
+                QuickRow("Add a drink", { model.healWellnessTab = 0; model.healSection = HealSection.WELLNESS }, Pixel.Tone, what?.let { "Again: $it" }) {
+                    val out = heal.repeatDrink(); repeated(out.refused, out.record != null, what.orEmpty())
+                }
+            }
+            if (HealRules.onToday(data.settings, TodayMetric.WEIGHT)) {
+                val what = HealRules.lastWeightToRepeat(data, today)?.let { HealUnits.show(it, data.settings.weightUnit) }
+                QuickRow("Log weight", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (first) Pixel.InkSoft else Pixel.Tone, what?.let { "Again: $it" }) {
+                    val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun QuickRow(addLabel: String, onAdd: () -> Unit, color: androidx.compose.ui.graphics.Color, repeatLabel: String?, onRepeat: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton(addLabel, onAdd, Modifier.fillMaxWidth(), color, compact = true)
+        if (repeatLabel != null) PixelButton(repeatLabel, onRepeat, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -584,7 +626,7 @@ private fun BodyView(model: AppModel) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                 DecimalField(
-                    value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = "0",
+                    value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = if (type == MeasureType.WEIGHT) (if (unit == "lb") "150.8" else "68.4") else null,
                     large = true,
                 )
                 if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
@@ -1012,6 +1054,12 @@ private fun HealSettingsView(model: AppModel) {
     var askingAll by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Show on Today")
+            TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } }
+        }
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Field Research")
             ToggleRow("Find Pokémon from logging and goals", settings.fieldResearch) { heal.setFieldResearch(it) }
         }
@@ -1047,7 +1095,6 @@ private fun HealSettingsView(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Body")
-            ToggleRow("Show my weight on Today", settings.showMeasurementsOnToday) { heal.setShowMeasurementsOnToday(it) }
             PixelChoice(listOf("kg", "lb"), settings.weightUnit, { it ?: "" }, { u -> if (u != null) heal.setWeightUnit(u) }, label = "Weight unit", key = ModuleAccent.HEAL.accent)
         }
     }

@@ -268,6 +268,38 @@ class ScreenshotTest {
     }
 
     @Test
+    fun taskSelectionOrderAndArchived() {
+        val store = started()
+        val list = store.addList("Groceries and household shopping run", app.pokeplan.plan.TaskList.COLORS[2], "sweet-apple")!!
+        val first = store.addTask("Oat milk", Rank.E, listId = list.id)
+        val long = store.addTask("Collect the parcel from the neighbour who signed for it while we were away on the long trip", Rank.D, listId = list.id)
+        val gone = store.addTask("Renew the library card", Rank.C)
+        store.archiveTasks(setOf(gone.id))
+        val model = AppModel(store)
+        val open = store.data.tasks.filter { it.isOpen && it.listId == list.id }
+        listOf(false, true).forEach { dark ->
+            render("task-select-${if (dark) "dark" else "light"}", height = 1900, frames = 8, fontScale = 1.3f) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        androidx.compose.foundation.layout.Column(Modifier.padding(app.pokeplan.ui.theme.Spacing.XL), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
+                            app.pokeplan.ui.plan.BulkBar(model, open, setOf(first.id, long.id)) {}
+                            app.pokeplan.ui.plan.TaskGroup("Groceries", open, card = { t, _ -> app.pokeplan.ui.plan.SelectableTaskRow(model, t, t.id == long.id) {} })
+                            app.pokeplan.ui.plan.TaskGroup(
+                                "Groceries", open,
+                                card = { t, day -> app.pokeplan.ui.plan.TaskCard(model, t, day, t.id == first.id, {}, {}, showList = false, startTab = app.pokeplan.ui.plan.CardTab.MORE, reorder = true) },
+                            )
+                            app.pokeplan.ui.plan.TaskGroup(
+                                null, store.data.tasks.filter { it.state == app.pokeplan.plan.TaskState.ARCHIVED },
+                                card = { t, day -> app.pokeplan.ui.plan.TaskCard(model, t, day, true, {}, {}) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun outstandingAndMonthlyRepeat() {
         val store = started()
         val longest = "Groceries and household shopping run"
@@ -1524,11 +1556,12 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
-    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0) {
+    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0, weightOn: Boolean = false) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(healParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.HEAL) }
         val model = AppModel(store)
+        if (weightOn) model.heal.setTodayMetric(app.pokeplan.heal.TodayMetric.WEIGHT, true)
         if (!empty) {
             val heal = model.heal
             heal.setFieldResearch(true)
@@ -1569,6 +1602,17 @@ class ScreenshotTest {
         model.healActivityTab = if (sleep) 1 else 0
         model.healWellnessTab = wellness
         render(name, fontScale = fontScale, height = height) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+    }
+
+    /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
+    @Test
+    fun healFirstUse() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        heal("heal-first-use-$tone", null, height = 2600, fontScale = 1.3f, dark = dark, empty = true)
+        heal("heal-first-use-weight-$tone", null, height = 2800, fontScale = 1.3f, dark = dark, empty = true, weightOn = true)
+        heal("heal-first-use-used-$tone", null, height = 3200, fontScale = 1.3f, dark = dark, weightOn = true)
+        heal("heal-first-use-settings-$tone", app.pokeplan.ui.heal.HealSection.SETTINGS, height = 2600, fontScale = 1.3f, dark = dark, empty = true)
+        heal("heal-first-use-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2000, fontScale = 1.3f, dark = dark, empty = true, wellness = 1)
     }
 
     @Test
@@ -2151,6 +2195,47 @@ class ScreenshotTest {
     fun mintActivityAndAccounts() {
         mint("mint-activity", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2800)
         mint("mint-accounts", app.pokeplan.ui.mint.MintSection.ACCOUNTS, height = 2200)
+    }
+
+    private val longAccountName = "Metropolitan Bank and Trust Savings Plus".take(app.pokeplan.mint.MintRules.NAME_MAX)
+    private val longCategoryName = "Groceries, household and personal care items".take(app.pokeplan.mint.MintRules.NAME_MAX)
+
+    /** The Activity form with the longest account and category names the fields can show (REP-059), at 1.3x text. */
+    private fun mintShortForm(name: String, dark: Boolean, startType: app.pokeplan.mint.TxType = app.pokeplan.mint.TxType.EXPENSE) = mint(
+        name, app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2600, fontScale = 1.3f, dark = dark,
+        settings = { model ->
+            val long = model.mint.addAccount(longAccountName, app.pokeplan.mint.AccountType.BANK, "PHP", 1_000_000, card = "blue/dots").record!!
+            val cat = model.mint.addCategory(longCategoryName, app.pokeplan.mint.CategoryKind.EXPENSE)!!
+            model.mint.record(app.pokeplan.mint.TxType.EXPENSE, 45_000, long.id, categoryId = cat.id, payee = "Supermarket", atMillis = model.store.nowMillis + 60_000)
+            model.mintStartType = startType
+        },
+    )
+
+    @Test
+    fun mintShortActivityForm() {
+        mintShortForm("mint-activity-short", dark = false)
+        mintShortForm("mint-activity-short-dark", dark = true)
+        mintShortForm("mint-activity-more", dark = false, startType = app.pokeplan.mint.TxType.TRANSFER)
+    }
+
+    private fun mintCardLook(name: String, dark: Boolean, card: String) {
+        val model = AppModel(storeWithTeam())
+        val a = model.mint.addAccount(longAccountName, app.pokeplan.mint.AccountType.BANK, "PHP", 1_000_000, card = card, group = longCategoryName).record!!
+        render(name, fontScale = 1.3f, height = 3000, minBytes = 5_000) {
+            PixelTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    androidx.compose.foundation.layout.Column(Modifier.padding(Spacing.L)) {
+                        app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.mint.AccountOptions(model, a, startEditing = true) {} }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun mintAccountCardLook() {
+        mintCardLook("mint-card-look", dark = false, card = "#3A7BD5/diamonds")
+        mintCardLook("mint-card-look-dark", dark = true, card = "violet/weave")
     }
 
     @Test

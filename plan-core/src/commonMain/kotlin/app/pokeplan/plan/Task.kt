@@ -17,7 +17,7 @@ enum class Rank(val letter: Char, val tier: Int, val minAgeMinutes: Int) {
     }
 }
 
-enum class TaskState { OPEN, DONE, WONT_DO, DELETED }
+enum class TaskState { OPEN, DONE, WONT_DO, DELETED, ARCHIVED }
 
 @Serializable
 enum class LinkKind(val ownsCompletion: Boolean) {
@@ -62,6 +62,8 @@ data class Task(
     val reminders: List<ReminderOffset> = emptyList(),
     val link: TaskLink? = null,
     val nudge: LocalDateTime? = null,
+    /** Place in its list when the player has ordered it by hand (smaller first); null until then (PLAN.md 4.8). */
+    val manualOrder: Int? = null,
     val reward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
 ) {
     init {

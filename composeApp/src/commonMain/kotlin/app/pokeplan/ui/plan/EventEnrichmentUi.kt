@@ -91,7 +91,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         }
 
         // Related tasks.
-        val tasks = model.data.tasks.filter { it.state != TaskState.DELETED }
+        val tasks = model.data.tasks.filter { it.state != TaskState.DELETED && it.state != TaskState.ARCHIVED }
         val linked = saved?.taskIds.orEmpty().mapNotNull { id -> tasks.firstOrNull { it.id == id } }
         var query by remember(key) { mutableStateOf("") }
         if (linked.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

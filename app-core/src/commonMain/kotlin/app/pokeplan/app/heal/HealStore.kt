@@ -35,6 +35,7 @@ import app.pokeplan.heal.Medication
 import app.pokeplan.heal.MedicationDose
 import app.pokeplan.heal.MedicationStatus
 import app.pokeplan.heal.SleepRecord
+import app.pokeplan.heal.TodayMetric
 import app.pokeplan.plan.toLocalDateTime
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -277,6 +278,22 @@ class HealStore(
     fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in 100..20_000 }) }
 
     fun setShowMeasurementsOnToday(on: Boolean) = settings { it.copy(showMeasurementsOnToday = on) }
+
+    /** Turns one Today line on or off (HEAL.md 2.2A). Only the choice is stored, inside the sealed Heal document; no record changes. */
+    fun setTodayMetric(metric: TodayMetric, on: Boolean) = settings {
+        if (metric == TodayMetric.WEIGHT) it.copy(showMeasurementsOnToday = on)
+        else it.copy(todayHidden = if (on) it.todayHidden - metric else it.todayHidden + metric)
+    }
+
+    /** Repeat-last (HEAL.md 2.2A): a new record like the newest one, now, through the ordinary log call so the same checks and caps apply. */
+    fun repeatActivity(): Logged<ActivityRecord> =
+        HealRules.lastActivity(data)?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters) } ?: Logged(null, "Nothing to repeat.")
+
+    fun repeatDrink(): Logged<HydrationEntry> =
+        HealRules.lastDrink(data)?.let { logDrink(it.ml, it.drink) } ?: Logged(null, "Nothing to repeat.")
+
+    fun repeatWeight(today: LocalDate): Logged<Measurement> =
+        HealRules.lastWeightToRepeat(data, today)?.let { logMeasurement(it.type, it.value, it.unit, it.label) } ?: Logged(null, "Nothing to repeat.")
 
     fun setWeightUnit(unit: String) = settings { it.copy(weightUnit = if (unit == "lb") "lb" else "kg") }
 

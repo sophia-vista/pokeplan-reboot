@@ -44,8 +44,10 @@ object MintRules {
 
     fun cardId(raw: String): String {
         val t = raw.trim()
-        if (t.length == 7 && t[0] == '#' && t.drop(1).all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return t.uppercase()
-        return CardStyle.of(t).id
+        val colour = CardStyle.colourPart(t).trim().let { c ->
+            if (c.length == 7 && c[0] == '#' && c.drop(1).all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) c.uppercase() else CardStyle.of(c).id
+        }
+        return CardStyle.join(colour, CardDesign.of(t))
     }
 
     const val NOTE_MAX = 500

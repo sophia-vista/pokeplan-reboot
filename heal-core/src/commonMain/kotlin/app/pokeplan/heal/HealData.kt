@@ -143,12 +143,20 @@ data class MedicationDose(
     val atMillis: Long,
 )
 
+/** A line the player can choose to show on Heal's Today card (HEAL.md 2.2A). */
+@Serializable
+enum class TodayMetric(val label: String) {
+    ACTIVITY("Activity"), WATER("Water"), SLEEP("Sleep"), WEIGHT("Weight"), MEDICATIONS("Medications"),
+}
+
 @Serializable
 data class HealSettings(
     val fieldResearch: Boolean = true,
     val hydrationTargetMl: Int? = null,
     val hydrationReminders: List<LocalTime> = emptyList(),
     val showMeasurementsOnToday: Boolean = false,
+    /** Today lines the player turned off. Weight is the one line that starts off, kept in [showMeasurementsOnToday]. */
+    val todayHidden: Set<TodayMetric> = emptySet(),
     val weightUnit: String = "kg",
     val tutorialSeen: Boolean = false,
     val healthKinds: Set<HealthKind> = emptySet(),
