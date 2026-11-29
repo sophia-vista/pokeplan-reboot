@@ -312,13 +312,11 @@ private fun LinkOverview(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
-            var adding by remember { mutableStateOf(false) }
-            if (!adding) PixelButton("Add", { adding = true }, Modifier.fillMaxWidth(), compact = true)
-            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Person", { go(model, LinkSection.PEOPLE) }, Modifier.weight(1f), compact = true)
-                PixelButton("Date", { go(model, LinkSection.DATES) }, Modifier.weight(1f), compact = true)
-                PixelButton("Follow-up", { go(model, LinkSection.FOLLOW_UPS) }, Modifier.weight(1f), compact = true)
-                PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), compact = true)
+                PixelButton("Date", { go(model, LinkSection.DATES) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Follow-up", { go(model, LinkSection.FOLLOW_UPS) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -511,7 +509,7 @@ private fun GroupsManager(model: AppModel) {
                         PixelButton("Up", { link.moveGroup(g.id, -1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0, compact = true)
                         PixelButton("Down", { link.moveGroup(g.id, 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at < data.settings.groups.lastIndex, compact = true)
                         PixelButton("Rename", { renaming = g.id; text = g.name; deleting = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Delete", { deleting = g.id; renaming = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                        PixelButton("Delete", { deleting = g.id; renaming = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }
@@ -611,6 +609,14 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     }
     val lines = listOf("Phone" to p.phone, "Email" to p.email, "Address" to p.address).filter { it.second.isNotBlank() }
     lines.forEach { (k, v) -> RecordRow(v, k) }
+    val contact = model.phone?.takeIf { it.canContact }
+    if (contact != null && (p.phone.isNotBlank() || p.email.isNotBlank())) Actions {
+        if (p.phone.isNotBlank()) {
+            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.Tone, compact = true)
+            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.Tone, compact = true)
+        }
+        if (p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.weight(1f), Pixel.Tone, compact = true)
+    }
     if (p.tags.isNotEmpty()) Text(p.tags.joinToString("  ") { "#$it" }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     profileSummary(model, p).takeIf { it.isNotEmpty() }?.let { RecordRow(it, "Sign, animal, type") }
     dates.forEach { d -> LinkRules.next(d, today)?.let { u -> RecordRow(d.title, dateLine(u)) } ?: RecordRow(d.title, "${d.day}/${d.month}${d.year?.let { "/$it" }.orEmpty()}") }
@@ -631,14 +637,6 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     }
     PersonConnections(model, p)
     app.pokeplan.ui.integrations.PersonEvents(model, p.id)
-    val contact = model.phone?.takeIf { it.canContact }
-    if (contact != null && (p.phone.isNotBlank() || p.email.isNotBlank())) Actions {
-        if (p.phone.isNotBlank()) {
-            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.Tone, compact = true)
-            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.Tone, compact = true)
-        }
-        if (p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.weight(1f), Pixel.Tone, compact = true)
-    }
     Actions {
         PixelButton("Edit", onEdit, Modifier.weight(1f), accent, compact = true)
         PixelButton(if (p.favorite) "Unpin" else "Pin", { link.setFavorite(p.id, !p.favorite) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1011,13 +1009,19 @@ private fun LinkSettingsView(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Your data")
             val files = model.files
-            if (files != null) {
-                PixelButton("Export everything", { note = files.save("pokelife-link.json", link.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    LinkKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-link-${k.name.lowercase()}.json", link.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
+            Accordion("Export") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (files != null) {
+                        PixelButton("Export everything", { note = files.save("pokelife-link.json", link.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
+                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            LinkKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-link-${k.name.lowercase()}.json", link.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
+                        }
+                    }
+                    note?.let { Report(model, it) }
                 }
             }
-            note?.let { Report(model, it) }
+            Accordion("Erase data", startOpen = asking != null || askingAll) {
+              Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             LinkKinds.entries.forEach { k ->
                 if (asking == k) Confirm(
                     if (k == LinkKinds.PEOPLE) "Erase all people and their notes? Dates, follow-ups and memories stay, with no person on them. This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
@@ -1025,7 +1029,9 @@ private fun LinkSettingsView(model: AppModel) {
                 ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
             if (askingAll) Confirm("Erase every Link record? This cannot be undone.", "Erase all", "Keep them", onConfirm = { link.eraseAll(); askingAll = false }, onKeep = { askingAll = false })
-            else PixelButton("Erase all Link records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
+            else PixelButton("Erase all Link records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+              }
+            }
         }
     }
 }

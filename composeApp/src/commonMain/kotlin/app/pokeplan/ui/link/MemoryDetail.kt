@@ -75,13 +75,13 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
             if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("People")
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    people.forEach { p -> PixelButton(LinkRules.displayName(p), { onPerson(p.id) }, color = accent, compact = true) }
+                    people.forEach { p -> PixelButton(LinkRules.displayName(p), { onPerson(p.id) }, color = Pixel.InkSoft, compact = true) }
                 }
             }
             if (chapters.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("Chapters")
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, Modifier.fillMaxWidth(), accent, compact = true) }
+                    chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true) }
                 }
             }
             if (events.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
