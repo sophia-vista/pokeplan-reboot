@@ -82,8 +82,8 @@ class LiveBackup(
         val fresh = take(live, nowMillis) ?: return false
         for (f in complete()) {
             if (f == fresh) continue
-            val heal = File(f, "heal.json")
-            if (heal.exists() && read(heal)?.let { !RowCipher.isSealed(it) } == true) f.deleteRecursively()
+            val inClear = listOf("heal.json", "care.json").any { name -> File(f, name).let { it.exists() && read(it)?.let { text -> !RowCipher.isSealed(text) } == true } }
+            if (inClear) f.deleteRecursively()
         }
         return true
     }
