@@ -45,6 +45,7 @@ The Sections key lists the four places with their state for today. Prior diary c
 ### 3.1 Today and routines
 
 - Make the next useful action obvious without explanatory paragraphs.
+- **First use (REP-056):** with no routine yet, Today's lead box is the one next action, "Add a routine" under a title and nothing else; once routines exist the checklist is that action. Calm is always one tap away, the first button of the Quick actions box; the lead never repeats it.
 - Show a compact routine checklist and quiet daily reward progress where applicable (for example, `2/5 today` if the existing reward rule remains in force).
 - Completion gives immediate, compact feedback. Support undo and skip where appropriate.
 - Routine reminders are optional and individually configured; no time is required to create a routine. Scheduling and delivery use `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture`.
@@ -62,6 +63,7 @@ Diary Card and Journal remain separate data concepts and records while sharing o
 - **Diary Card:** structured, optional daily check-in for feelings, urges, skills used and optional note. Use a compact form with collapsible optional sections and one save action. An independently configurable, optional once-daily reminder may be offered; shared scheduling and delivery follow `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture`.
 - **Journal:** free writing, prompts, tags and past entries. Search, edit, delete, export and linking should be straightforward.
 - A saved-state indicator and one clear action should make today's check-in status visible.
+- **"Not logged today" (REP-056):** while today's Diary Card has no save, the Diary Card tab shows a quiet one-line "Not logged today" in the soft ink colour above the form: no icon, no badge, no count, no streak, no colour change and no reminder; it goes away on save, and past days show none. The Journal tab shows no such line (free writing has no daily expectation).
 - No streak or penalty for missing a check-in.
 - Never inspect or reward the emotion values, urge ratings, note content, positivity, or amount of personal disclosure. Saving a diary card or journal entry pays nothing at all (the contents are never inputs to rewards; a module's first-record egg is the only reward).
 

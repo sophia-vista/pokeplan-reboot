@@ -551,6 +551,8 @@ private fun DiaryView(model: AppModel) {
     var moreCard by remember { mutableStateOf(false) }
     val tracked = data.settings.urges
     val dayWord = if (cardDay == care.today) "today's" else "the ${cardDay.short()}"
+    // CARE.md 3.3: today's check-in status, quiet (no streak, no shame): shown only while today has no card.
+    if (cardDay == care.today && saved == null) Text("Not logged today", Modifier.padding(horizontal = Spacing.XS), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     FormBox {
         FormStack {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
