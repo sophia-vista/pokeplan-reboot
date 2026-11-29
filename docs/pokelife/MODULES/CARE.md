@@ -67,7 +67,7 @@ Diary Card and Journal remain separate data concepts and records while sharing o
 
 ### 3.4 Privacy boundary
 
-Diary entries, journal text, mood data, urges, therapy-related content, skills responses and other sensitive personal records remain private CARE data. They must never be sent to World, the launcher, other modules, a shared profile, analytics, or the Pokémon reward engine. Only explicitly documented non-sensitive activity metadata may cross into shared progression. No content-derived rewards. Local-first storage and export/backup follow the Product Bible's privacy and data rules.
+Diary cards and journal entries (and the journal draft) are sealed at rest with the phone's own Android Keystore key, like HEAL's rows (`../ARCHITECTURE/DATA_AND_MIGRATIONS.md` 10.4.1); search, edit, delete and export work as before while the phone has its key, and without it Care shows nothing and writes nothing. Diary entries, journal text, mood data, urges, therapy-related content, skills responses and other sensitive personal records remain private CARE data. They must never be sent to World, the launcher, other modules, a shared profile, analytics, or the Pokémon reward engine. Only explicitly documented non-sensitive activity metadata may cross into shared progression. No content-derived rewards. Local-first storage and export/backup follow the Product Bible's privacy and data rules.
 
 ## 4. Care Play
 

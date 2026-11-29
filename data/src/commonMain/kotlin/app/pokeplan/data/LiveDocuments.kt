@@ -23,7 +23,7 @@ class LiveDocuments(private val store: DataStore) {
     private fun pokemonSplit(name: String): Boolean = planSplit(name) && store.pokemonTables.isActive()
 
     fun read(name: String): String? = when {
-        name == CARE && inTables(name) -> store.careTables.read()
+        name == CARE && inTables(name) -> store.careTables.readOrNull()
         name == HEAL && inTables(name) -> store.healTables.readOrNull()
         name == MINT && inTables(name) -> store.mintTables.readOrNull()
         name == BASE && inTables(name) -> store.baseTables.read()
@@ -168,6 +168,7 @@ class LiveDocuments(private val store: DataStore) {
 
     private fun asideText(name: String, json: String): String = when {
         name == MINT -> store.mintCipher!!.seal(json)
+        name == CARE && store.careTables.isSealed() -> (store.careCipher ?: throw CareLockedException()).seal(json)
         name == HEAL && store.healTables.isSealed() -> (store.healCipher ?: throw HealLockedException()).seal(json)
         else -> json
     }
@@ -175,6 +176,7 @@ class LiveDocuments(private val store: DataStore) {
     private fun cipherFor(name: String): RowCipher? = when (name) {
         MINT -> store.mintCipher
         HEAL -> store.healCipher
+        CARE -> store.careCipher
         else -> null
     }
 
@@ -183,11 +185,11 @@ class LiveDocuments(private val store: DataStore) {
         q.holdDeleteAll()
     }
 
-    fun names(): List<String> = (q.liveNames().executeAsList() + listOfNotNull(CARE.takeIf { store.careTables.isActive() && store.careTables.read() != null }, HEAL.takeIf { store.healTables.isActive() && store.healTables.readOrNull() != null }, MINT.takeIf { store.mintTables.isActive() && store.mintTables.readOrNull() != null }, BASE.takeIf { store.baseTables.isActive() && store.baseTables.read() != null }, LINK.takeIf { store.linkTables.isActive() && store.linkTables.read() != null })).distinct().sorted()
+    fun names(): List<String> = (q.liveNames().executeAsList() + listOfNotNull(CARE.takeIf { store.careTables.isActive() && store.careTables.readOrNull() != null }, HEAL.takeIf { store.healTables.isActive() && store.healTables.readOrNull() != null }, MINT.takeIf { store.mintTables.isActive() && store.mintTables.readOrNull() != null }, BASE.takeIf { store.baseTables.isActive() && store.baseTables.read() != null }, LINK.takeIf { store.linkTables.isActive() && store.linkTables.read() != null })).distinct().sorted()
 
     fun snapshot(): Map<String, String> = store.transaction {
         val docs = q.liveNames().executeAsList().filter { !it.startsWith(ASIDE) }.associateWith { q.liveRead(it).executeAsOne() }.toMutableMap()
-        if (store.careTables.isActive()) store.careTables.read()?.let { docs[CARE] = it }
+        if (store.careTables.isActive()) store.careTables.snapshot()?.let { docs[CARE] = it }
         if (store.healTables.isActive()) store.healTables.snapshot()?.let { docs[HEAL] = it }
         if (store.baseTables.isActive()) store.baseTables.read()?.let { docs[BASE] = it }
         if (store.linkTables.isActive()) store.linkTables.read()?.let { docs[LINK] = it }
@@ -201,7 +203,7 @@ class LiveDocuments(private val store: DataStore) {
         store.transaction {
             for ((name, json0) in docs) {
                 read(name)?.let { q.liveWrite("$ASIDE$name:$nowMillis", asideText(name, it), nowMillis) }
-                val json = if ((name == MINT || name == HEAL) && RowCipher.isSealed(json0)) {
+                val json = if ((name == MINT || name == HEAL || name == CARE) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
                 write(name, if (pokemonSplit(name)) normalizer?.invoke(json, nowMillis) ?: json else json, nowMillis)

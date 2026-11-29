@@ -22,6 +22,8 @@ class DataStore private constructor(internal val driver: SqlDriver) {
     @Volatile var mintCipher: RowCipher? = null
 
     @Volatile var healCipher: RowCipher? = null
+
+    @Volatile var careCipher: RowCipher? = null
     val pokemonTables = PokemonTables(this)
     val live = LiveDocuments(this)
     val reminders = ReminderRepository(this)

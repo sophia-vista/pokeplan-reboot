@@ -14,6 +14,10 @@ object KeystoreHealKey {
     fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.heal.v1", "pokelife-heal")
 }
 
+object KeystoreCareKey {
+    fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.care.v1", "pokelife-care")
+}
+
 object KeystoreBackupKey {
     fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.backup.v1", "pokelife-backup")
 }
