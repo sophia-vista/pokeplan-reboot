@@ -55,6 +55,20 @@ object TaskRules {
         return task.copy(state = TaskState.WONT_DO, completedAtMillis = nowMillis)
     }
 
+    /** Open tasks nobody else owns and that are not one instance of a repeating series (PLAN.md 4.8). */
+    fun canArchive(task: Task): Boolean = task.isOpen && task.link == null && task.seriesId == null
+
+    /** Archive pays nothing and keeps `paid`, so restoring can never pay a second time. */
+    fun archive(task: Task): Task {
+        check(canArchive(task)) { "this task cannot be archived" }
+        return task.copy(state = TaskState.ARCHIVED, manualOrder = null)
+    }
+
+    fun unarchive(task: Task): Task {
+        check(task.state == TaskState.ARCHIVED) { "only archived tasks can be restored" }
+        return task.copy(state = TaskState.OPEN)
+    }
+
     fun delete(task: Task, nowMillis: Long): Task = task.copy(state = TaskState.DELETED, deletedAtMillis = nowMillis)
 
     fun canRestore(task: Task, nowMillis: Long): Boolean =

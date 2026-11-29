@@ -17,13 +17,16 @@ object TaskViews {
 
     fun inList(tasks: List<Task>, listId: String): List<Task> = open(tasks).filter { it.listId == listId }
 
+    /** [tasks] (already in their usual order) with the hand-ordered ones first by `manualOrder`; the rest keep their place (PLAN.md 4.8). */
+    fun manualSorted(tasks: List<Task>): List<Task> = tasks.sortedBy { it.manualOrder ?: Int.MAX_VALUE }
+
     data class OutstandingGroup(val listId: String?, val tasks: List<Task>)
 
     fun outstanding(tasks: List<Task>, listOrder: List<String>, filter: TaskFilter = TaskFilter()): List<OutstandingGroup> {
         val found = filter.copy(status = TaskFilter.Status.OPEN).apply(tasks)
         val known = listOrder.toSet()
         val byList = found.groupBy { t -> t.listId?.takeIf { it in known } }
-        return (listOf<String?>(null) + listOrder).mapNotNull { id -> byList[id]?.let { OutstandingGroup(id, it) } }
+        return (listOf<String?>(null) + listOrder).mapNotNull { id -> byList[id]?.let { OutstandingGroup(id, manualSorted(it)) } }
     }
 
     enum class When(val label: String) { BEFORE("From before"), TODAY("Today"), TOMORROW("Tomorrow"), WEEK("Next 7 days"), LATER("Later"), NO_DATE("No date") }

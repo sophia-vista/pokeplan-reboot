@@ -253,7 +253,7 @@ private fun GoalCard(model: AppModel, g: Goal) {
             }
             if (editing) GoalEditor(model, g) { editing = false }
             g.targetDate?.let { Text("aiming for ${it.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            val linked = model.data.tasks.filter { it.id in g.linkedTaskIds && it.state != TaskState.DELETED && it.state != TaskState.WONT_DO }
+            val linked = model.data.tasks.filter { it.id in g.linkedTaskIds && it.state != TaskState.DELETED && it.state != TaskState.WONT_DO && it.state != TaskState.ARCHIVED }
             val progress = if (g.milestones.isEmpty() && linked.isNotEmpty()) "${linked.count { it.state == TaskState.DONE }} of ${linked.size} tasks"
                 else "${g.milestones.count { it.isDone }} of ${g.milestones.size} milestones"
             PixelBar(GoalRules.progress(g, model.data.tasks).toFloat(), color = Pixel.Tone, label = progress)

@@ -69,6 +69,7 @@ import app.pokeplan.plan.ListKind
 import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.LinkKind
 import app.pokeplan.plan.TaskLink
+import app.pokeplan.plan.TaskBulk
 import app.pokeplan.plan.FailReason
 import app.pokeplan.plan.FocusEvent
 import app.pokeplan.plan.FocusRecord
@@ -508,7 +509,7 @@ class GameStore(
         val src = data.tasks.firstOrNull { it.id == id && it.state != TaskState.DELETED && it.link == null } ?: return null
         val copy = src.copy(
             id = newId(), seriesId = null, tutorial = false, state = TaskState.OPEN, createdAtMillis = nowMillis, completedAtMillis = null,
-            deletedAtMillis = null, focusedMinutes = 0, paid = false, link = null,
+            deletedAtMillis = null, focusedMinutes = 0, paid = false, link = null, manualOrder = null,
             subtasks = src.subtasks.map { it.copy(id = newId(), done = false, paid = false, createdAtMillis = nowMillis) },
         )
         update { it.copy(tasks = it.tasks + copy) }
@@ -630,7 +631,7 @@ class GameStore(
     }
 
     fun saveTemplate(listId: String) = update { d ->
-        val items = d.tasks.filter { it.listId == listId && it.state != TaskState.DELETED }.sortedBy { it.createdAtMillis }.map { it.title }.take(MAX_TEMPLATE_ITEMS)
+        val items = d.tasks.filter { it.listId == listId && it.state != TaskState.DELETED && it.state != TaskState.ARCHIVED }.sortedBy { it.createdAtMillis }.map { it.title }.take(MAX_TEMPLATE_ITEMS)
         d.copy(lists = d.lists.map { if (it.id == listId) it.copy(template = items) else it })
     }
 
@@ -689,8 +690,39 @@ class GameStore(
     fun newEventId(): String = newId()
 
     fun moveToList(taskId: String, listId: String?) = update { d ->
-        d.copy(tasks = d.tasks.map { if (it.id == taskId) it.copy(listId = listId?.takeIf { id -> d.lists.any { l -> l.id == id } }) else it })
+        d.copy(tasks = TaskBulk.moveToList(d.tasks, setOf(taskId), listId?.takeIf { id -> d.lists.any { l -> l.id == id } }))
     }
+
+    /** Moves an open task one place up (-1) or down (+1) among its list's tasks (PLAN.md 4.8). */
+    fun moveTaskInList(taskId: String, delta: Int) = update { d -> d.copy(tasks = TaskBulk.move(d.tasks, taskId, delta)) }
+
+    fun canMoveTask(taskId: String, delta: Int): Boolean = TaskBulk.canMove(data.tasks, taskId, delta)
+
+    /** Bulk actions (PLAN.md 4.8); archive and delete return the ids they changed so one Undo puts exactly those back. Nothing here pays. */
+    fun moveTasksToList(ids: Set<String>, listId: String?) = update { d ->
+        d.copy(tasks = TaskBulk.moveToList(d.tasks, ids, listId?.takeIf { id -> d.lists.any { l -> l.id == id } }))
+    }
+
+    fun planTasksFor(ids: Set<String>, day: LocalDate?) = update { d -> d.copy(tasks = TaskBulk.planFor(d.tasks, ids, day)) }
+
+    fun archiveTasks(ids: Set<String>): Set<String> {
+        val (tasks, did) = TaskBulk.archive(data.tasks, ids)
+        if (did.isNotEmpty()) update { it.copy(tasks = tasks) }
+        return did
+    }
+
+    fun unarchiveTasks(ids: Set<String>) = update { d -> d.copy(tasks = TaskBulk.unarchive(d.tasks, ids)) }
+
+    fun deleteTasks(ids: Set<String>): Set<String> {
+        val (tasks, did) = TaskBulk.delete(data.tasks, ids, nowMillis)
+        if (did.isNotEmpty()) update { it.copy(tasks = tasks) }
+        return did
+    }
+
+    fun restoreTasks(ids: Set<String>) = update { d -> d.copy(tasks = TaskBulk.restore(d.tasks, ids, nowMillis)) }
+
+    /** Puts tasks back as they were before a bulk move or plan (Undo). */
+    fun restoreTaskStates(before: List<Task>) = update { d -> val by = before.associateBy { it.id }; d.copy(tasks = d.tasks.map { by[it.id] ?: it }) }
 
     fun setPlannedTime(taskId: String, time: LocalTime?) = update { d ->
         d.copy(tasks = d.tasks.map { t ->
