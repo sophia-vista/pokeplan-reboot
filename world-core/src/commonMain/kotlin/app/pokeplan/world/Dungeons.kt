@@ -19,7 +19,6 @@ data class DungeonDef(
     val needs: ExplorerRank,
     val wild: List<WildEntry>,
     val milestones: Map<Int, MilestoneReward>,
-    val canon: Boolean = true,
     val chapter: Int = 1,
     val guardian: Boolean = false,
     val postStory: Boolean = false,
@@ -65,7 +64,7 @@ object Dungeons {
         ),
         DungeonDef(
             "waterfall-cave", "Waterfall Cave", WorldRegion.AQUATIC, floors = 12, favored = setOf(PokemonType.WATER, PokemonType.ICE, PokemonType.GROUND),
-            baseFloorSeconds = 5400, needs = ExplorerRank.SILVER, chapter = 3, canon = true,
+            baseFloorSeconds = 5400, needs = ExplorerRank.SILVER, chapter = 3,
             wild = listOf(WildEntry(54, 5), WildEntry(60, 5), WildEntry(118, 4), WildEntry(129, 3), WildEntry(194, 4, fromFloor = 3), WildEntry(131, 1, fromFloor = 9)),
             milestones = mapOf(6 to MilestoneReward(Items.berry("sour"), 3), 12 to MilestoneReward(Items.RARE_CANDY, 3, poke = 700)),
         ),
@@ -76,15 +75,15 @@ object Dungeons {
             milestones = mapOf(6 to MilestoneReward(Items.berry("dry"), 3), 12 to MilestoneReward(Items.RARE_CANDY, 3, poke = 750)),
         ),
         DungeonDef(
-            "glacier-palace", "Glacier Palace", WorldRegion.FROZEN, floors = 14, favored = setOf(PokemonType.ICE, PokemonType.WATER, PokemonType.STEEL),
-            baseFloorSeconds = 7200, needs = ExplorerRank.GOLD, chapter = 4, canon = false,
-            wild = listOf(WildEntry(220, 5), WildEntry(361, 5), WildEntry(215, 3, fromFloor = 4), WildEntry(225, 3), WildEntry(363, 4), WildEntry(362, 1, fromFloor = 10)),
+            "glacier-palace", "Crevice Cave", WorldRegion.FROZEN, floors = 14, favored = setOf(PokemonType.ICE, PokemonType.WATER, PokemonType.STEEL),
+            baseFloorSeconds = 7200, needs = ExplorerRank.GOLD, chapter = 4,
+            wild = listOf(WildEntry(220, 5), WildEntry(361, 5), WildEntry(215, 3, fromFloor = 4), WildEntry(225, 3), WildEntry(221, 4, fromFloor = 3), WildEntry(461, 1, fromFloor = 10)),
             milestones = mapOf(7 to MilestoneReward(Items.berry("bitter"), 3), 14 to MilestoneReward(Items.RARE_CANDY, 4, poke = 1_000)),
         ),
         DungeonDef(
-            "ancient-ruins", "Ancient Ruins", WorldRegion.ANCIENT, floors = 16, favored = setOf(PokemonType.ROCK, PokemonType.PSYCHIC, PokemonType.GROUND),
-            baseFloorSeconds = 9000, needs = ExplorerRank.PLATINUM, chapter = 5, canon = false,
-            wild = listOf(WildEntry(177, 5), WildEntry(343, 5), WildEntry(63, 3, fromFloor = 3), WildEntry(347, 3, fromFloor = 5), WildEntry(345, 3, fromFloor = 5), WildEntry(138, 2, fromFloor = 7), WildEntry(140, 2, fromFloor = 7), WildEntry(246, 1, fromFloor = 12)),
+            "ancient-ruins", "Sealed Ruin", WorldRegion.ANCIENT, floors = 16, favored = setOf(PokemonType.STEEL, PokemonType.ROCK, PokemonType.POISON),
+            baseFloorSeconds = 9000, needs = ExplorerRank.PLATINUM, chapter = 5,
+            wild = listOf(WildEntry(89, 5), WildEntry(205, 5), WildEntry(372, 4, fromFloor = 3), WildEntry(375, 4, fromFloor = 3), WildEntry(465, 3, fromFloor = 5), WildEntry(476, 3, fromFloor = 5), WildEntry(442, 1, fromFloor = 14)),
             milestones = mapOf(8 to MilestoneReward(Items.berry("dry"), 4), 16 to MilestoneReward(Items.RARE_CANDY, 5, poke = 1_500)),
         ),
         DungeonDef(
@@ -95,7 +94,7 @@ object Dungeons {
         ),
         DungeonDef(
             "sky-tower", "Sky Tower", WorldRegion.SKY, floors = 18, favored = setOf(PokemonType.FLYING, PokemonType.DRAGON, PokemonType.PSYCHIC),
-            baseFloorSeconds = 10800, needs = ExplorerRank.PLATINUM, chapter = 5, canon = true, guardian = true, layer = WorldLayer.RESCUE,
+            baseFloorSeconds = 10800, needs = ExplorerRank.PLATINUM, chapter = 5, guardian = true, layer = WorldLayer.RESCUE,
             wild = listOf(WildEntry(276, 5), WildEntry(278, 5), WildEntry(333, 4), WildEntry(371, 2, fromFloor = 6), WildEntry(334, 1, fromFloor = 12), WildEntry(147, 1, fromFloor = 14)),
             milestones = mapOf(9 to MilestoneReward(Items.berry("spicy"), 4), 18 to MilestoneReward(Items.RARE_CANDY, 6, poke = 2_000)),
         ),
@@ -107,14 +106,14 @@ object Dungeons {
         ),
         DungeonDef(
             "temporal-tower", "Temporal Tower", WorldRegion.OTHERWORLDLY, floors = 20, favored = setOf(PokemonType.PSYCHIC, PokemonType.GHOST, PokemonType.DRAGON, PokemonType.STEEL),
-            baseFloorSeconds = 14400, needs = ExplorerRank.DIAMOND, chapter = 7, canon = true, guardian = true,
+            baseFloorSeconds = 14400, needs = ExplorerRank.DIAMOND, chapter = 7, guardian = true,
             wild = listOf(WildEntry(92, 5), WildEntry(355, 4), WildEntry(353, 4), WildEntry(200, 3, fromFloor = 5), WildEntry(374, 2, fromFloor = 8), WildEntry(436, 3, fromFloor = 8)),
             milestones = mapOf(10 to MilestoneReward(Items.berry("sweet"), 5), 20 to MilestoneReward(Items.RARE_CANDY, 8, poke = 4_000)),
         ),
         DungeonDef(
-            "distortion-rift", "Distortion Rift", WorldRegion.OTHERWORLDLY, floors = 25, favored = setOf(PokemonType.PSYCHIC, PokemonType.GHOST, PokemonType.DARK, PokemonType.DRAGON),
-            baseFloorSeconds = 18000, needs = ExplorerRank.DIAMOND, chapter = 7, canon = false, postStory = true,
-            wild = listOf(WildEntry(147, 4), WildEntry(246, 4), WildEntry(374, 4), WildEntry(371, 3), WildEntry(443, 3, fromFloor = 8), WildEntry(633, 3, fromFloor = 8)),
+            "distortion-rift", "Spacial Rift", WorldRegion.OTHERWORLDLY, floors = 25, favored = setOf(PokemonType.PSYCHIC, PokemonType.GHOST, PokemonType.DARK, PokemonType.ELECTRIC),
+            baseFloorSeconds = 18000, needs = ExplorerRank.DIAMOND, chapter = 7, postStory = true,
+            wild = listOf(WildEntry(64, 4), WildEntry(302, 4), WildEntry(358, 4), WildEntry(207, 3, fromFloor = 6), WildEntry(462, 3, fromFloor = 8), WildEntry(430, 3, fromFloor = 8), WildEntry(477, 2, fromFloor = 14)),
             milestones = mapOf(13 to MilestoneReward(Items.berry("bitter"), 5), 25 to MilestoneReward(Items.RARE_CANDY, 10, poke = 8_000)),
         ),
     )
