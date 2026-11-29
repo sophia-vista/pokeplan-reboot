@@ -9,7 +9,7 @@ Release what `main` has merged since the last `vX.Y.Z` tag. Arguments: `$ARGUMEN
 steps 1 to 4 read-only, say which commands steps 5 and 6 would run, and print the report (the end of this file) with the
 changelog entry as it would be written.
 
-How releases already work here (CLAUDE.md, Versioning): `VERSION` is the only version source (Gradle derives the Android
+How releases already work here (the `ship-pr` skill and `androidApp/build.gradle.kts`): `VERSION` is the only version source (Gradle derives the Android
 `versionName` and `AppVersion`). `release-apk.yml` publishes every merge to `main` and creates the `vX.Y.Z` tag and release
 the first time a `VERSION` is seen. Most PRs bump `VERSION` and write their own changelog entry, so this command is for the
 merges that did not (docs, content, small fixes gathered up), or for a version the workflow never published. **Never tag by

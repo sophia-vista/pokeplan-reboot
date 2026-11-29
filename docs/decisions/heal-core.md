@@ -8,7 +8,7 @@ already holds the rule and the entry only points to it.
 
 ### heal-core module boundary
 
-Documented in `CLAUDE.md Layout`.
+Documented in `docs/code-map.md`.
 
 ## `heal-core/src/commonMain/kotlin/app/pokeplan/heal/HealData.kt`
 

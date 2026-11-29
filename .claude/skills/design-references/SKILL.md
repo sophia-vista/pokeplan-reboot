@@ -10,7 +10,7 @@ from each site's home page only. The galleries change daily, so a named example 
 so you can look the pattern up again. They are websites and PokéLife is an app, so every idea in the reference files is already
 translated to a screen, a tab or a moment in the app.
 
-**Order of authority:** `CLAUDE.md`, `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` (sections 5.1 and 12A) and the
+**Order of authority:** `CLAUDE.md` and the `compose-ui` skill, `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` (sections 5.1 and 12A) and the
 `docs/pokelife/` spec of the module win; then `docs/design.md` (what the code does today: Look and feel, ADHD-friendly
 design, Ideas adopted from other apps). This file
 only gives ideas. Nothing here changes a game rule, a reward or a number. If an idea needs a new dependency or a new kind of

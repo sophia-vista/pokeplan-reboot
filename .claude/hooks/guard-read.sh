@@ -23,7 +23,7 @@ except Exception:
 if size > LIMIT:
     sys.stderr.write(
         "Blocked: %s is %d KB (about %d tokens). Grep it for the heading or symbol you need, then Read a range "
-        "with offset and limit. See CLAUDE.md, Swarm workflow and token use.\n" % (p, size // 1024, size // 4000 * 1000))
+        "with offset and limit. See the swarm-workflow skill.\n" % (p, size // 1024, size // 4000 * 1000))
     sys.exit(2)
 sys.exit(0)
 '

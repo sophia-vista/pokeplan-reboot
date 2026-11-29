@@ -8,7 +8,7 @@ already holds the rule and the entry only points to it.
 
 ### VERSION file and POKEPLAN_BUILD
 
-Documented in `CLAUDE.md Layout (Versioning)`.
+Documented in the `ship-pr` skill and `androidApp/build.gradle.kts`.
 
 ### versionCode comes from VERSION, never from a build number
 

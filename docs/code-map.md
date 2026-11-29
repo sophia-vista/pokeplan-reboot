@@ -1,6 +1,6 @@
 # Code map
 
-Where everything lives and what each module's storage looks like. `CLAUDE.md` holds the short version and the rules; this file holds
+Where everything lives and what each module's storage looks like. `CLAUDE.md` holds the standing rules; this file holds
 the detail that used to sit in its Layout section (moved here on 11 November 2026 so it is not loaded into every session).
 **Grep this file for the module you are about to touch; do not read it whole.** Update it in the same change as the code it describes.
 Decisions, rules and constraints that the code alone does not show live in `docs/decisions/` (one page per module, grouped by source file; they used to be code comments, moved there in the 21 November 2026 comment audit).
