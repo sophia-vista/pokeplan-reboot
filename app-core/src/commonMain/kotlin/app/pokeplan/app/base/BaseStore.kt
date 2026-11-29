@@ -18,6 +18,8 @@ import app.pokeplan.base.Decoration
 import app.pokeplan.base.Placement
 import app.pokeplan.base.Plot
 import app.pokeplan.base.Plots
+import app.pokeplan.base.Project
+import app.pokeplan.base.ProjectStatus
 import app.pokeplan.base.Room
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.BaseSettings
@@ -144,6 +146,7 @@ class BaseStore(
             supplies = d.supplies.map { if (it.areaId == id) it.copy(areaId = null) else it },
             assets = d.assets.map { if (it.areaId == id) it.copy(areaId = null) else it },
             references = d.references.map { if (it.areaId == id) it.copy(areaId = null) else it },
+            projects = d.projects.map { if (it.areaId == id) it.copy(areaId = null) else it },
         )
     }
 
@@ -338,6 +341,7 @@ class BaseStore(
             schedules = d.schedules.map { if (it.assetId == id) it.copy(assetId = null) else it },
             maintenance = d.maintenance.map { if (it.assetId == id) it.copy(assetId = null) else it },
             references = d.references.map { if (it.assetId == id) it.copy(assetId = null) else it },
+            projects = d.projects.map { if (it.assetId == id) it.copy(assetId = null) else it },
         )
     }
 
@@ -446,6 +450,51 @@ class BaseStore(
 
     fun deleteReference(id: String) = update { d -> d.copy(references = d.references.filterNot { it.id == id }) }
 
+    /** A household project (`MODULES/BASE.md` 4.4A): a name and, at most, a typed rough budget. It pays nothing and tells World nothing. */
+    fun addProject(name: String, budget: String = ""): Logged<Project> {
+        (BaseRules.checkTitle(name, "project") as? Check.Refused)?.let { return Logged(null, it.reason) }
+        val p = Project(newId(), name.trim(), Names.tidy(budget, BaseRules.BUDGET_MAX), createdMillis = nowMillis, updatedMillis = nowMillis)
+        update { it.copy(projects = it.projects + p) }
+        return Logged(p)
+    }
+
+    /** Saves a project's own fields; whether the asset offer was answered and the item it made are kept as they are. */
+    fun updateProject(p: Project): Logged<Project> {
+        val old = data.projects.firstOrNull { it.id == p.id } ?: return Logged(null, "That project is gone.")
+        (BaseRules.checkTitle(p.name, "project") as? Check.Refused)?.let { return Logged(null, it.reason) }
+        if (p.note.length > BaseRules.NOTE_MAX) return Logged(null, "That note is too long.")
+        val next = old.copy(
+            name = p.name.trim(), budget = Names.tidy(p.budget, BaseRules.BUDGET_MAX), status = p.status, areaId = p.areaId, targetDay = p.targetDay,
+            note = Names.tidy(p.note, BaseRules.NOTE_MAX), mintRef = p.mintRef?.takeIf { it.isNotBlank() }, updatedMillis = nowMillis,
+        )
+        update { d -> d.copy(projects = d.projects.map { if (it.id == p.id) next else it }) }
+        return Logged(next)
+    }
+
+    fun setProjectStatus(id: String, status: ProjectStatus) = update { d -> d.copy(projects = d.projects.map { if (it.id == id) it.copy(status = status, updatedMillis = nowMillis) else it }) }
+
+    /** True while a Done project has not yet answered the "Add as an asset" offer (4.4A): once per project. */
+    fun assetOffered(p: Project): Boolean = p.status == ProjectStatus.DONE && !p.offered && p.assetId == null
+
+    /** Declining the offer leaves the project as a record and the offer is not made again. */
+    fun declineAsset(id: String) = update { d -> d.copy(projects = d.projects.map { if (it.id == id) it.copy(offered = true) else it }) }
+
+    /**
+     * Accepts the offer: an item with the project's name and area, bought today, and optionally one maintenance schedule ("Check <name>", first due one interval from today).
+     * Pays nothing; the offer is used up.
+     */
+    fun addProjectAsset(id: String, schedule: Recurrence? = null): Logged<Asset> {
+        val p = data.projects.firstOrNull { it.id == id } ?: return Logged(null, "That project is gone.")
+        if (!assetOffered(p)) return Logged(null, "That project is already answered.")
+        val asset = addAsset(p.name, areaId = p.areaId, purchaseDay = today)
+        val made = asset.record ?: return asset
+        if (schedule != null) addSchedule("Check ${p.name}".take(BaseRules.TITLE_MAX), null, schedule, SchedulePolicy.AFTER_DONE, made.id)
+        update { d -> d.copy(projects = d.projects.map { if (it.id == id) it.copy(offered = true, assetId = made.id, updatedMillis = nowMillis) else it }) }
+        return asset
+    }
+
+    fun deleteProject(id: String) = update { d -> d.copy(projects = d.projects.filterNot { it.id == id }) }
+
     fun search(text: String) = BaseRules.search(data, text)
 
     private fun settings(change: (BaseSettings) -> BaseSettings) = update { it.copy(settings = change(it.settings)) }
@@ -509,6 +558,7 @@ object BaseExport {
         BaseKinds.REFERENCES to listOf("references"),
         BaseKinds.ROOM to listOf("room"),
         BaseKinds.PLOTS to listOf("plots"),
+        BaseKinds.PROJECTS to listOf("projects"),
     )
 
     fun json(data: BaseData, kinds: Set<BaseKinds>): String {
@@ -519,17 +569,18 @@ object BaseExport {
 
     fun without(d: BaseData, kind: BaseKinds): BaseData = when (kind) {
         BaseKinds.AREAS -> d.copy(
-            areas = emptyList(), chores = d.chores.map { it.copy(areaId = null) }, supplies = d.supplies.map { it.copy(areaId = null) },
+            areas = emptyList(), chores = d.chores.map { it.copy(areaId = null) }, supplies = d.supplies.map { it.copy(areaId = null) }, projects = d.projects.map { it.copy(areaId = null) },
             assets = d.assets.map { it.copy(areaId = null) }, references = d.references.map { it.copy(areaId = null) },
         )
         BaseKinds.CHORES -> d.copy(chores = emptyList(), entries = emptyList())
         BaseKinds.SUPPLIES -> d.copy(supplies = emptyList(), adjustments = emptyList(), restock = emptyList())
         BaseKinds.ASSETS -> d.copy(
             assets = emptyList(), schedules = emptyList(), maintenance = emptyList(), warranties = emptyList(),
-            references = d.references.map { it.copy(assetId = null) },
+            references = d.references.map { it.copy(assetId = null) }, projects = d.projects.map { it.copy(assetId = null) },
         )
         BaseKinds.REFERENCES -> d.copy(references = emptyList())
         BaseKinds.ROOM -> d.copy(room = emptyList())
         BaseKinds.PLOTS -> d.copy(plots = emptyList())
+        BaseKinds.PROJECTS -> d.copy(projects = emptyList())
     }
 }

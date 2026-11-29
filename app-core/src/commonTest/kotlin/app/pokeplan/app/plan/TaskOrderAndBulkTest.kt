@@ -67,4 +67,23 @@ class TaskOrderAndBulkTest {
         assertEquals(listOf("B", "A", "B"), titles(null).takeLast(3))
         assertEquals(copy.id, TaskBulk.shownInList(s.data.tasks, null).last().id)
     }
+
+    @Test
+    fun completeTasksPaysPerTaskSkipsNonOpenAndUndoRestores() {
+        val a = s.addTask("A"); val b = s.addTask("B"); val c = s.addTask("C")
+        s.archiveTasks(setOf(c.id))
+        val alone = GameStore(MemoryStorage(), object : Clock { override fun nowMillis() = now }).also { it.start("A", 25) }
+        val x = alone.addTask("A"); alone.addTask("B")
+        val single = alone.completeTask(x.id)
+        val done = s.completeTasks(listOf(a.id, b.id, c.id, "missing", a.id))
+        assertEquals(2, done.size)
+        assertEquals(single.pays, done.first().pays)
+        assertEquals(single.tier, done.first().tier)
+        assertEquals(2, s.data.pending.size)
+        assertEquals(TaskState.ARCHIVED, state(c.id))
+        assertEquals(listOf(a.id, b.id), s.undoCompletions(listOf(a.id, b.id)))
+        assertEquals(TaskState.OPEN, state(a.id))
+        assertTrue(s.data.pending.isEmpty())
+        assertTrue(s.undoCompletions(listOf(a.id)).isEmpty())
+    }
 }

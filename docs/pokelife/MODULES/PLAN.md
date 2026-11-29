@@ -197,7 +197,7 @@ Built as a first slice; the rest of PLAN depth (projects, "this and future" edit
 
 **Bulk actions.** All has a **Select** key that turns its rows into tick rows (a tap ticks, no card opens), with a bar giving the count and the actions (a group's header has All / None to tick its tasks):
 - **Move to list** (any active list or No list), **Plan for** (the day keys of 4.7 and No date), **Archive** (the ticked tasks that can be, 4.8 above) and **Delete** (30-day restore as for one task). Each offers one Undo for the whole batch.
-- **Not in this slice: bulk Done.** Completing pays per task with its own undo window and reward moment; whether a batch of completions pays one by one, or how a batch shows its pay-off, is a game-rule decision for the owner (see game-rules). Until then a task is completed one at a time.
+- **Done** (owner, 29 November 2026: a batch pays per task). The bar's **Done** completes each ticked open task exactly as completing it alone does: every task pays by its own tier, on time and focus rules and goes through its own undo window, so a batch pays what the same completions made one by one would, and no number, cap or `RewardRules.VERSION` changes. Linked tasks complete through their owner as they do alone. The bar shows one Undo for the whole batch (it undoes each task still inside its window) and the reward moment is one summary line, not one pop-up per task. A repeating task completes as it does alone (its next occurrence follows).
 - Selection is only of open, visible tasks; it clears after an action, on leaving All and on Cancel.
 
 ## 5. Recurring tasks
@@ -218,6 +218,17 @@ Examples:
 Calendar recurrence: daily, selected weekdays, weekly on selected days, monthly by date, monthly by weekday position if reliable, and yearly if required by existing use cases. Avoid custom recurrence expressions initially.
 
 The task card's Repeat offers Never, Daily, Weekdays, Weekly, Monthly (on the start's day of the month) and Yearly. Every kind keeps an **Every** row: the common intervals as keys (the weekdays preset, 1 to 4 weeks, 1, 2, 3 or 6 months, 1 to 3 years) and **Other** for a typed interval (daily 1 to 365, weekly 1 to 52, monthly 1 to 24, yearly 1 to 10). Weekly keeps the **weekday keys** (several days, at least one stays chosen) and the card reads the repeat in words ("repeats every 2 weeks on Mon, Thu"). The same controls sit under the quick add's **More options**, so a repeat is configured before the task is made (owner, 27 November 2026). A repeat the keys cannot show (a monthly weekday position) is said in words. Moving one day of a repeating task moves that day only, and its When tab says so ("Moved from Tue 17 Nov: this one only.").
+
+### 5.1A Saved repeats (owner priority 2; backlog REP-057)
+
+A repeat the player sets again and again can be kept as a **saved repeat** and applied with one tap. A saved repeat is a `Repeat` and nothing else: weekly on chosen days, every N weeks, monthly on a date (or the last day), every N days or years. It keeps no start day, end, time, reminder or title, so applying it changes only a task's repeat. Examples: "weekly on Mon, Thu", "every 2 weeks on Fri", "monthly on the 30th".
+
+- **Where.** The shared repeat editor (the task card's Repeat and the quick add's More options) shows a **Saved** row of keys under the Repeat choice when at least one exists; a tap sets that repeat exactly as if its keys had been tapped one by one. While a repeat is set, **Save this repeat** keeps it; when it already matches a saved one the key reads **Forget this repeat** and removes it. Every precise control (the intervals, **Other**, the weekday keys, the day of the month, **Last day**) stays and still edits the repeat after a saved one was applied.
+- **Naming.** There is no name to type: a key reads the repeat in words ("weekly on Mon, Thu"). A weekly repeat saved with no day chosen keeps the start's weekday, so it means the same thing on any task. Saving a repeat that is already saved changes nothing.
+- **Limit.** At most 12; stored in `AppData.repeatPresets` (the save's JSON document, no migration). A saved monthly date applied in the quick add keeps that date; it does not follow the task's day the way a fresh Monthly key does.
+- **Pays nothing.** Saving, applying and forgetting a repeat are not reward events and change no number (no `RewardRules` change); completing the repeating task pays as before (5.4).
+- **Not in this section.** A frequency target ("3 a week") is not a repeat and does not exist (section 5, `GameStore.convertTargets`), so it is not a saved repeat; "weekly on" several days covers it. Tags, quick-add routes and the rest of REP-057 are separate.
+- Rules: `RepeatPresets` (plan-core), `GameStore.saveRepeatPreset` / `forgetRepeatPreset`.
 
 ### 5.2 Occurrence model
 

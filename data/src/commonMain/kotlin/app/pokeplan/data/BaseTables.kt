@@ -102,6 +102,7 @@ class BaseTables(private val store: DataStore) {
             Slice("references", "home_reference", "day"),
             Slice("room", "home_room", "day"),
             Slice("plots", "home_plot", "day"),
+            Slice("projects", "home_project", "targetDay"),
         )
 
         val KINDS: List<String> = SLICES.map { it.field }

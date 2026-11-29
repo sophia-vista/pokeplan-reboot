@@ -114,6 +114,7 @@ data class Overview(val chores: List<ChoreView>, val maintenance: List<ScheduleV
 
 object BaseRules {
     const val TITLE_MAX = 80
+    const val BUDGET_MAX = 24
     const val NOTE_MAX = 2000
     const val TEXT_MAX = 8000
     const val EVERY_MAX = 99

@@ -6,6 +6,13 @@ This README is orientation only; it specifies nothing.
 
 `evidence/` holds the owner's interview of 15 November 2026. It is evidence, not authority: what it decided is in the specifications and the backlog.
 
+## Design notes awaiting the owner
+
+Proposals that change no rule until the owner agrees. Each ends in numbered questions.
+
+- `REWARDS_LONG_TERM_EFFORT.md`: what could reward goals, milestones, weekly effort and sustained use without grinding (REP-063).
+- `FEATURES/LAUNCHER.md` section 8.5: one-tap capture from the launcher and the "Not logged today" cue (REP-066).
+
 ## How it relates to the repository's older documents
 
 Precedence follows the Product Bible (section 10). The older documents in `docs/` are **evidence of current behaviour, not authority**. Where one disagrees with this folder, this folder wins.

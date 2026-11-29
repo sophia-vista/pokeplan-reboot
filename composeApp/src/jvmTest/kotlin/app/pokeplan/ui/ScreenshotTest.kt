@@ -243,6 +243,30 @@ class ScreenshotTest {
         }
     }
 
+    /** The shared repeat editor with saved repeats (PLAN 5.1A): on a task card and in the quick add's More options, at 1.3x text. */
+    @Test
+    fun savedRepeatsInTheRepeatEditor() {
+        val store = started()
+        val week = app.pokeplan.plan.Repeat.Weekly(every = 2, days = setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.THURSDAY))
+        store.saveRepeatPreset(week, store.today)
+        store.saveRepeatPreset(app.pokeplan.plan.Repeat.Monthly(1, app.pokeplan.plan.MonthlyRule.DayOfMonth(30)), store.today)
+        store.saveRepeatPreset(app.pokeplan.plan.Repeat.Monthly(3, app.pokeplan.plan.MonthlyRule.NthWeekday(2, kotlinx.datetime.DayOfWeek.WEDNESDAY)), store.today)
+        store.saveRepeatPreset(app.pokeplan.plan.Repeat.Weekly(days = setOf(kotlinx.datetime.DayOfWeek.FRIDAY)), store.today)
+        val task = store.addTask("Water the plants", planned = store.today)
+        store.makeRepeating(task.id, week)
+        val model = AppModel(store)
+        listOf(false, true).forEach { dark ->
+            render("repeat-presets-${if (dark) "dark" else "light"}", height = 2200, fontScale = 1.3f, frames = 8) {
+                PixelTheme(dark) {
+                    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == task.id })
+                        app.pokeplan.ui.plan.QuickAddBox(model, app.pokeplan.ui.plan.AddTo.TODAY, optionsOpen = true)
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun rewardFocusAndEventCompanion() {
         val store = started()
@@ -1729,6 +1753,32 @@ class ScreenshotTest {
                 }
             }
         }
+    }
+
+    private fun baseProjects(name: String, dark: Boolean, empty: Boolean = false, edit: Boolean = false) {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val home = model.base
+        if (!empty) {
+            val aircon = home.addProject("Replace the living room air conditioner and its wall bracket", "About 1,200 incl. fitting").record!!
+            home.updateProject(aircon.copy(status = app.pokeplan.base.ProjectStatus.PLANNED, areaId = home.data.areas.first().id, targetDay = model.store.today.plus(40, DateTimeUnit.DAY), mintRef = "gone"))
+            home.addProject("Paint the hall")
+            val sofa = home.addProject("New sofa", "600").record!!
+            home.setProjectStatus(sofa.id, app.pokeplan.base.ProjectStatus.DONE)
+            if (edit) app.pokeplan.ui.base.openProject(model, aircon.id)
+        }
+        model.module = app.pokeplan.ui.screens.Module.BASE
+        model.baseSection = app.pokeplan.ui.base.BaseSection.PROJECTS
+        render(name, fontScale = 1.3f, height = if (edit) 2600 else 1700, width = 540) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+    }
+
+    @Test
+    fun baseProjectsScreens() = listOf(false, true).forEach { dark ->
+        val d = if (dark) "dark" else "light"
+        baseProjects("base-projects-list-$d", dark)
+        baseProjects("base-projects-empty-$d", dark, empty = true)
+        baseProjects("base-projects-edit-$d", dark, edit = true)
     }
 
     @Test

@@ -150,6 +150,29 @@ data class Reference(
 )
 
 @Serializable
+enum class ProjectStatus(val label: String) { THINKING("Thinking"), PLANNED("Planned"), DONE("Done"), DROPPED("Dropped") }
+
+/**
+ * A household project (`MODULES/BASE.md` 4.4A): a planned purchase or improvement. [budget] is text the player typed and [mintRef] is only
+ * the id of a MINT transaction (never a figure); [offered] says the "Add as an asset" offer has been answered, and [assetId] is the item it made.
+ */
+@Serializable
+data class Project(
+    val id: String,
+    val name: String,
+    val budget: String = "",
+    val status: ProjectStatus = ProjectStatus.THINKING,
+    val areaId: String? = null,
+    val targetDay: LocalDate? = null,
+    val note: String = "",
+    val mintRef: String? = null,
+    val assetId: String? = null,
+    val offered: Boolean = false,
+    val createdMillis: Long = 0,
+    val updatedMillis: Long = 0,
+)
+
+@Serializable
 data class BaseSettings(
     val progression: Boolean = true,
     val tutorialSeen: Boolean = false,
@@ -178,6 +201,7 @@ data class BaseData(
     val settings: BaseSettings = BaseSettings(),
     val room: List<Placement> = emptyList(),
     val plots: List<Plot> = emptyList(),
+    val projects: List<Project> = emptyList(),
 )
 
 enum class BaseKinds(val label: String) {
@@ -188,4 +212,5 @@ enum class BaseKinds(val label: String) {
     REFERENCES("Reference notes"),
     ROOM("Secret Base room"),
     PLOTS("Berry plots"),
+    PROJECTS("Household projects"),
 }

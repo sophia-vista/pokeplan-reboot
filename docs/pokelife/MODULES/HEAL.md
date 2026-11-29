@@ -96,6 +96,63 @@ History is a consolidated, searchable timeline with filters for activity, workou
 
 An insight is one factual sentence about the player's own logged data, shown beside the trend it describes, with its period and its source: "Weight is 0.4 kg lower than four weeks ago (7 readings)", "Hydration reached your target on 4 of the last 7 days". It states what the data shows and how much data there is; it never says what the player should do, never grades a day, never names a cause and never appears when the data is too thin to say anything. Unknown and missing days are stated, not counted as zero. HEAL gives insights only; a recommendation would need its own decision. Insights are off for a metric the player has hidden (2.2), are computed on the phone and are never sent anywhere (section 14).
 
+*Spec only; no insight is built. 2.4A to 2.4C make the paragraph above buildable (REP-064).*
+
+### 2.4A Insight rules
+
+- **Derived, in memory, never saved.** An insight is a derived projection (11.1) computed when its view opens, from rows HEAL has already read. It is stored nowhere: no table, no cache, no migration, no backup or export entry (the records are exported, 14), no log line (14). Deleting or editing a record changes the next sentence and nothing else.
+- **Shape.** One sentence: the metric, the fact, the comparison period and **how much data stands behind it** ("Hydration reached your target on 4 of the last 7 days (3 days not logged)"). It names its source as the records' own source kind (11.1): "from your entries", "from Health Connect", or a count split by source when mixed ("7 readings, 5 from Health Connect").
+- **Words.** Allowed: numbers, "is", "was", "reached", "lower than", "higher than", "the same as", "not logged". Never: good, bad, better, worse, improved, on track, behind, only, just, should, try, aim, healthy, a streak, a score, "goal missed" or "failed", and never a cause or a reason ("because", "due to", "after"). A direction is a fact and carries no colour: neutral ink, no red or green, no arrow glyph that reads as good or bad (`../FEATURES/DESIGN_SYSTEM.md` 5.1 and 12A).
+- **Enough data, or silence.** An insight shows only when its minimum is met (2.4B). Below it, nothing appears: no "not enough data" caption and no placeholder (12A rule 1). The minimums are *(tune)* values.
+- **Missing is stated, not zero.** A day with no record is "not logged" and is left out of an average, never counted as zero; a zero the player typed is a day with a record (2.2, 11.1). An average says over how many days it was taken ("the 5 days you logged").
+- **Fixed periods only.** Last 7 days, the last 28 days *(tune)*, and this week against last week, counted in the phone's local calendar days, whatever time zone a record was made in.
+- **Units.** A measurement kept in the unit entered is converted only through its stored conversion metadata (11.1) and the sentence uses the player's current unit.
+- **One line per view.** Each place's view (2.1) shows at most one insight at a time *(tune)*, in the softer ink, beside the trend it describes, chosen by a fixed order in 2.4B, not at random and not by what might please. It is the text alternative of that trend (`../FEATURES/DESIGN_SYSTEM.md` 9) and is read whole by TalkBack. The sentence templates are data lines, not captions; the builder checks them against `CopyBudgetTest` (12A rule 11) and shortens them or lists them there.
+- **Where insights never appear.** Not on Today (2.2 avoids a composite or a pass/fail reading of the day), and never in a notification, widget, launcher surface, lock screen, share image, WORLD or any other module (11.2, 14).
+- **Off switches.** A metric hidden from Today (2.2A, `HealSettings.todayHidden`) has no insight; Settings has one "Show insights" switch, on by default (a field inside the sealed Heal settings, so no table and no migration, and an older save opens with insights on). Turning either off hides sentences and keeps every record.
+- **No game effect.** Insights pay nothing, are not an eligible event (12.2, 12.3) and change no `RewardRules` or `docs/economy.md` number. A goal shown in a sentence follows section 9: a missed target erases nothing, and body weight is never compared with a target.
+
+### 2.4B Catalogue and minimums (first set)
+
+One sentence per row, in the order of its view; the first whose minimum is met is shown. Quantities are *(tune)*.
+
+| Metric | Sentence (examples) | Shown when |
+|---|---|---|
+| Hydration | "Hydration reached your target on 4 of the last 7 days (3 days not logged)" (a target exists); otherwise "Drinks averaged 1.6 L over the 5 days you logged in the last 7" | At least 4 *(tune)* logged days in the last 7 |
+| Activity | "Active time was 140 minutes this week and 95 minutes last week (5 and 3 days logged)" | At least 3 *(tune)* logged days in each week |
+| Steps (provider, 22B) | "Steps averaged 6,200 a day over the last 7 days (2 days have no reading)" | At least 4 *(tune)* days with a reading |
+| Sleep | "The last 5 finished nights averaged 7 h 10 min (2 nights not recorded)"; duration only, never stages or a score (22) | At least 4 *(tune)* finished nights in the last 7 |
+| Weight | "Weight is 0.4 kg lower than four weeks ago (7 readings)" | At least 3 comparable readings (as 22) with one in each half of the 28 days *(tune)* |
+| Goal (section 9, as built in 22) | "Weekly active minutes: 95 of 150 so far this week" | An active goal; reads "so far", never "failed" |
+| Medications | None in the first set (question 2) | n/a |
+| Readings (22B), nutrition (5) | None: a reading has no reference range here and HEAL does not infer health status (5.3, 20); nutrition waits for REP-060, then totals only, with a day that has an unknown part reading incomplete (5.2A) | n/a |
+
+### 2.4C The owner's five asks (interview, 15 November 2026)
+
+The owner wants a dashboard, trends, a place to record, goals and insights, working together. Where each stands in the spec, and what is open:
+
+| Ask | Spec | State |
+|---|---|---|
+| A place to record | Section 3 to 8; quick add and repeat-last (2.2A) | Manual slice built (22); workouts, meals and the rest of section 8 not built |
+| Dashboard | Today (2.2, 2.2A) | Built; reordering Today not built (22) |
+| Trends | History and trends (2.3) | Only the weight sentence from three entries exists (22); a consolidated History and any trend view are not built, which leaves insights nothing to sit beside outside Weight (question 3) |
+| Goals | Section 9 | Weekly active minutes, weekly active days and a daily drink total built; workout frequency, walking, strength and nutrition targets wait for their records |
+| Insights | 2.4 to 2.4B | Spec only (this section) |
+
+The gap that matters is trends: until a metric has a trend view, its insight is the one line at the top of that metric's view, and the build of REP-064 must not wait for a chart.
+
+**Open questions for the owner (REP-064).** Until answered, a build follows the default in bold.
+
+1. **Insights say what the data shows; should HEAL also recommend?** The owner asked for "recommendations or insights"; a recommendation about health is advice, so it needs its own safety decision (section 20 rules out coaching and clinical support).
+   A. **Facts only, no recommendation (default; the default already applied in 2.4).** B. Facts plus a neutral prompt about the data itself ("No weight logged for 14 days"), still never saying what to do about health. C. General suggestions ("try a short walk"); this needs a written safety and wording rule first.
+   *Recommendation: A, then B only if the owner finds the facts alone too quiet.*
+2. **Should the first set include medications?** A sentence such as "Taken on 12 of 14 scheduled days" is a fact, yet it reads as a grade of the player's care and medication adherence is excluded from rewards (12.3, 20).
+   A. **No medication insight (default).** B. Counts of logged doses against scheduled doses, stated plainly, with unlogged days named "not logged" and never "missed".
+   *Recommendation: A for now; the log's own history already shows each dose.*
+3. **How should a trend look?** Section 2.3 forbids a large analytics dashboard and requires text summaries; insights need a trend to sit beside.
+   A. **Text only: a short list of weekly totals per metric with the insight above it (default).** B. A small pixel-drawn chart per metric, with the insight as its text alternative and a table behind it. C. Both, the chart behind a pull-down.
+   *Recommendation: B for hydration, activity and weight, after A ships; charts add the most code and the most layout risk.*
+
 ## 3. Activity tracking
 
 Support activity and movement records including:
@@ -490,6 +547,13 @@ Dependency-first order; do not start a later phase while the preceding foundatio
 - Historical backfill, duplicate import, edit, deletion and migration cannot replay rewards.
 - Deleting HEAL data does not delete shared Pokémon, currency or unrelated module records.
 
+### Insights (REP-064; spec only, nothing built)
+- [ ] An insight is one factual sentence with its period, count and source; it never advises, grades, names a cause or counts a missing day as zero (2.4A).
+- [ ] Below its minimum data, or for a hidden metric or with "Show insights" off, no sentence and no placeholder shows.
+- [ ] Insights are computed in memory, stored nowhere, logged nowhere, and appear in no notification, widget, launcher surface, share image or other module.
+- [ ] Insights pay nothing and change no reward rule.
+- [ ] Every sentence is readable whole by TalkBack, in neutral ink, and passes the copy budget (2.4A).
+
 ### Reliability and accessibility
 - Manual workflows function offline.
 - Interrupted workouts and imports recover safely.
@@ -509,6 +573,7 @@ Not in scope unless separately approved:
 - Automatic access to CARE mood/journal data or MINT financial records.
 - Rewarding weight change, calorie burn, biomarkers, sleep quality, medication adherence or clinical outcomes.
 - Complex coaching plans, advanced sports analytics or medical-grade reporting without a demonstrated need.
+- Recommendations, grades, causes or pass/fail wording in insights (2.4A), unless the owner decides otherwise (2.4C question 1).
 - A separate HEAL Pokémon collection, currency, Bag, egg system or reward engine.
 
 ## 21. Documentation alignment

@@ -526,6 +526,16 @@ class GameStore(
         return all.first { it.name.equals(template.name, ignoreCase = true) }
     }
 
+    /** Keeps [repeat] as a saved repeat (PLAN 5.1A), read with [start]. False when it was already saved or the limit is reached. */
+    fun saveRepeatPreset(repeat: app.pokeplan.plan.Repeat, start: LocalDate): Boolean {
+        val all = app.pokeplan.plan.RepeatPresets.saved(data.repeatPresets, repeat, start, newId())
+        if (all == data.repeatPresets) return false
+        update { it.copy(repeatPresets = all) }
+        return true
+    }
+
+    fun forgetRepeatPreset(id: String) = update { d -> d.copy(repeatPresets = d.repeatPresets.filterNot { it.id == id }) }
+
     fun deleteTaskTemplate(id: String) = update { d -> d.copy(taskTemplates = d.taskTemplates.filterNot { it.id == id }) }
 
     /** A fresh task from a template, planned for [planned] (no day when null). The list is dropped if it no longer exists. */
@@ -826,6 +836,13 @@ class GameStore(
         update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) c.task else it }, pending = d.pending + pending) }
         return pending
     }
+
+    /** The bar's Done (PLAN.md 4.8): each ticked open task completes as it does alone; ids not open or not found are skipped. */
+    fun completeTasks(ids: List<String>): List<PendingCompletion> =
+        ids.distinct().filter { id -> data.tasks.any { it.id == id && it.isOpen } }.map { completeTask(it) }
+
+    /** Undoes each of these that is still inside its window; returns the ids undone. */
+    fun undoCompletions(ids: List<String>): List<String> = ids.filter { undoCompletion(it) }
 
     private fun completeLinked(task: Task, link: TaskLink): PendingCompletion {
         val nothing = PendingCompletion(task, task, false, task.rank.tier, false, false, nowMillis)
