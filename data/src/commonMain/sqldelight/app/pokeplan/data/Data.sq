@@ -707,6 +707,13 @@ CREATE TABLE home_plot (
     json TEXT NOT NULL
 );
 
+CREATE TABLE home_project (
+    key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    day TEXT,
+    json TEXT NOT NULL
+);
+
 CREATE TABLE home_state (
     key TEXT NOT NULL PRIMARY KEY,
     json TEXT NOT NULL

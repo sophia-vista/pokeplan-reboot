@@ -1755,6 +1755,32 @@ class ScreenshotTest {
         }
     }
 
+    private fun baseProjects(name: String, dark: Boolean, empty: Boolean = false, edit: Boolean = false) {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val home = model.base
+        if (!empty) {
+            val aircon = home.addProject("Replace the living room air conditioner and its wall bracket", "About 1,200 incl. fitting").record!!
+            home.updateProject(aircon.copy(status = app.pokeplan.base.ProjectStatus.PLANNED, areaId = home.data.areas.first().id, targetDay = model.store.today.plus(40, DateTimeUnit.DAY), mintRef = "gone"))
+            home.addProject("Paint the hall")
+            val sofa = home.addProject("New sofa", "600").record!!
+            home.setProjectStatus(sofa.id, app.pokeplan.base.ProjectStatus.DONE)
+            if (edit) app.pokeplan.ui.base.openProject(model, aircon.id)
+        }
+        model.module = app.pokeplan.ui.screens.Module.BASE
+        model.baseSection = app.pokeplan.ui.base.BaseSection.PROJECTS
+        render(name, fontScale = 1.3f, height = if (edit) 2600 else 1700, width = 540) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+    }
+
+    @Test
+    fun baseProjectsScreens() = listOf(false, true).forEach { dark ->
+        val d = if (dark) "dark" else "light"
+        baseProjects("base-projects-list-$d", dark)
+        baseProjects("base-projects-empty-$d", dark, empty = true)
+        baseProjects("base-projects-edit-$d", dark, edit = true)
+    }
+
     @Test
     fun baseRoomLightAndDark() {
         baseRoom("home-room")
