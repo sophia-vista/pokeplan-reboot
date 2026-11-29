@@ -1026,9 +1026,9 @@ Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
 
 `SensorMath.Tilt` is in degrees from gravity: `pitch` is positive when the top edge is up and `roll` is positive when the right edge is down.
 
-### Barometer altitude is a guide
+### Barometer removed
 
-Documented in `docs/pokelife/MODULES/GEAR.md 5.13 Barometer`.
+The Barometer tool was removed on 29 November 2026 (`docs/pokelife/MODULES/GEAR.md 5.13`).
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Services.kt`
 
