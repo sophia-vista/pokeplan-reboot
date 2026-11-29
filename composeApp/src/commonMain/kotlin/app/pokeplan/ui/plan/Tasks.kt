@@ -92,7 +92,15 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
         }
     }
     val card = taskCards(model, host, onFocus = onFocus)
-    val inList = taskCards(model, host, showList = false, onFocus = onFocus)
+    // Up and Down need the whole list in view, so they wait for a search or a difficulty filter to be cleared (PLAN.md 4.8).
+    val inList = taskCards(model, host, showList = false, onFocus = onFocus, reorder = filter.query.isBlank() && filter.rank == null)
+    var selecting by remember { mutableStateOf(false) }
+    var ticked by remember { mutableStateOf(emptySet<String>()) }
+    if (view != TasksView.ALL && selecting) { selecting = false; ticked = emptySet() }
+    val pickable: @Composable (Task, LocalDate?) -> Unit = { t, _ ->
+        SelectableTaskRow(model, t, t.id in ticked) { on -> ticked = if (on) ticked + t.id else ticked - t.id }
+    }
+    val rows = if (selecting) pickable else inList
     when (view) {
         TasksView.TODAY -> TodayList(model, onFocus, listId = null)
         TasksView.ALL -> {
@@ -109,11 +117,21 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
                     if (filter.isNarrowed || list != null) "Nothing matches" else "No open tasks",
                     icon = "journal",
                     action = if (filter.isNarrowed) "Clear filters" to { onFilter(TaskFilter()) } else "Add a task" to { model.addTaskRequested = true },
-                ) else groups.forEach { g ->
-                    val l = g.listId?.let { id -> lists.firstOrNull { it.id == id } }
-                    val title = if (l != null) groupTitle(model, l) else if (lists.isEmpty() || list != null) null else "No list"
-                    TaskGroup(title, g.tasks, card = inList)
+                ) else {
+                    if (selecting) BulkBar(model, groups.flatMap { it.tasks }, ticked) { selecting = false; ticked = emptySet() }
+                    else PixelButton("Select", { selecting = true }, color = Pixel.InkSoft, compact = true)
+                    groups.forEach { g ->
+                        val l = g.listId?.let { id -> lists.firstOrNull { it.id == id } }
+                        val title = if (l != null) groupTitle(model, l) else if (lists.isEmpty() || list != null) null else "No list"
+                        val ids = g.tasks.map { it.id }.toSet()
+                        val all = ids.isNotEmpty() && ids.all { it in ticked }
+                        TaskGroup(
+                            title, g.tasks, card = rows,
+                            action = if (selecting) (if (all) "None" else "All") to { ticked = if (all) ticked - ids else ticked + ids } else null,
+                        )
+                    }
                 }
+                if (!selecting) ArchivedBox(model, filter, card)
             }
         }
         TasksView.UPCOMING -> {
@@ -134,9 +152,19 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
     }
 }
 
+/** The archived tasks, closed until opened, at the foot of All (PLAN.md 4.8). */
+@Composable
+private fun ArchivedBox(model: AppModel, filter: TaskFilter, card: @Composable (Task, LocalDate?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val archived = filter.copy(status = TaskFilter.Status.ARCHIVED).apply(model.data.tasks)
+    if (archived.isEmpty()) return
+    PixelButton(if (open) "Hide archived" else "Archived (${archived.size})", { open = !open }, color = Pixel.InkSoft, compact = true)
+    if (open) TaskGroup(null, archived, card = card)
+}
+
 private fun groupTitle(model: AppModel, l: TaskList): String {
     if (l.kind == ListKind.TASKS) return l.name
-    val items = model.data.tasks.filter { it.listId == l.id && it.state != TaskState.DELETED }
+    val items = model.data.tasks.filter { it.listId == l.id && it.state != TaskState.DELETED && it.state != TaskState.ARCHIVED }
     return "${l.name}, ${items.count { it.state == TaskState.DONE }} of ${items.size} done"
 }
 

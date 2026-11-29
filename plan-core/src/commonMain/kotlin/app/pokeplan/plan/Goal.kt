@@ -84,7 +84,7 @@ object GoalRules {
 
     fun progress(goal: Goal, tasks: List<Task>): Double {
         if (goal.milestones.isNotEmpty()) return goal.milestones.count { it.isDone }.toDouble() / goal.milestones.size
-        val linked = tasks.filter { it.id in goal.linkedTaskIds && it.state != TaskState.DELETED && it.state != TaskState.WONT_DO }
+        val linked = tasks.filter { it.id in goal.linkedTaskIds && it.state != TaskState.DELETED && it.state != TaskState.WONT_DO && it.state != TaskState.ARCHIVED }
         return if (linked.isEmpty()) 0.0 else linked.count { it.state == TaskState.DONE }.toDouble() / linked.size
     }
 

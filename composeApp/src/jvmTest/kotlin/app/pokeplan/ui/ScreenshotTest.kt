@@ -268,6 +268,38 @@ class ScreenshotTest {
     }
 
     @Test
+    fun taskSelectionOrderAndArchived() {
+        val store = started()
+        val list = store.addList("Groceries and household shopping run", app.pokeplan.plan.TaskList.COLORS[2], "sweet-apple")!!
+        val first = store.addTask("Oat milk", Rank.E, listId = list.id)
+        val long = store.addTask("Collect the parcel from the neighbour who signed for it while we were away on the long trip", Rank.D, listId = list.id)
+        val gone = store.addTask("Renew the library card", Rank.C)
+        store.archiveTasks(setOf(gone.id))
+        val model = AppModel(store)
+        val open = store.data.tasks.filter { it.isOpen && it.listId == list.id }
+        listOf(false, true).forEach { dark ->
+            render("task-select-${if (dark) "dark" else "light"}", height = 1900, frames = 8, fontScale = 1.3f) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        androidx.compose.foundation.layout.Column(Modifier.padding(app.pokeplan.ui.theme.Spacing.XL), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
+                            app.pokeplan.ui.plan.BulkBar(model, open, setOf(first.id, long.id)) {}
+                            app.pokeplan.ui.plan.TaskGroup("Groceries", open, card = { t, _ -> app.pokeplan.ui.plan.SelectableTaskRow(model, t, t.id == long.id) {} })
+                            app.pokeplan.ui.plan.TaskGroup(
+                                "Groceries", open,
+                                card = { t, day -> app.pokeplan.ui.plan.TaskCard(model, t, day, t.id == first.id, {}, {}, showList = false, startTab = app.pokeplan.ui.plan.CardTab.MORE, reorder = true) },
+                            )
+                            app.pokeplan.ui.plan.TaskGroup(
+                                null, store.data.tasks.filter { it.state == app.pokeplan.plan.TaskState.ARCHIVED },
+                                card = { t, day -> app.pokeplan.ui.plan.TaskCard(model, t, day, true, {}, {}) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun outstandingAndMonthlyRepeat() {
         val store = started()
         val longest = "Groceries and household shopping run"

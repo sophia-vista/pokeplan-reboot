@@ -157,7 +157,7 @@ Keep the default editor short; advanced fields are optional.
 
 ### 4.2 States
 
-Minimum persisted states: open, completed, archived. Overdue is derived, not a persisted state. Avoid a large workflow state machine without a real use case.
+Minimum persisted states: open, completed, archived (the Archived state is built, see 4.8; Won't do and deleted are the other two stored states). Overdue is derived, not a persisted state. Avoid a large workflow state machine without a real use case.
 
 ### 4.3 Due date versus scheduled date
 
@@ -178,6 +178,27 @@ Available from Today and other main PLAN destinations. Title entry is immediate;
 ### 4.7 Dates
 
 One set of day keys wherever a task or a Plan event gets a day (Move to, Deadline, quick add, a new or edited event): **Today, Tomorrow, This weekend** (the coming Saturday), **Next week** (the coming Monday), **Pick a day** (the shared month picker, `PixelDateField`) and, for a task's day or deadline, **No date**. A key that names the same day as an earlier one is left out (on a Friday, Tomorrow is the weekend), so two keys never light up together (`PlanDays`). A time is typed (`9`, `930`, `9pm`) or picked from four common times. Reminders: At the time, 10 min, 30 min, 1 hour, 2 hours, 1 day before, or **Other**, a typed length up to a week; three at most per task. Goals keep their own long horizons (In a month, In 3 months, In 6 months).
+
+### 4.8 Manual order, bulk actions and the Archived state (REP-030, REP-035; backlog item 18)
+
+Built as a first slice; the rest of PLAN depth (projects, "this and future" edits, statistics) stays in REP-035.
+
+**Archived.** `TaskState` gains `ARCHIVED` (4.2 named it; no schema step, the state is stored in the task's JSON, and a save made before reads as before).
+- **What can be archived:** an open task that is not owned by another module (`link == null`) and is not an instance of a repeating series. Archiving a task someone else owns, or one instance of a series, would either fight its owner or be regenerated, so those keep Won't do and Delete.
+- **What it does:** the task leaves Today, Upcoming, All, the calendar, the day plan, reminders, nudges, widgets, Focus's task picker and Review. It is not incomplete work: it is left out of a goal's linked-task progress (as Won't do is) and out of a checklist's counts. It keeps its notes, subtasks, list, dates and focused minutes.
+- **Pays nothing, costs nothing:** archive and restore never pay, and restoring never re-opens payment (`paid` is kept, so a task that already paid cannot pay twice). `RewardRules.VERSION` does not change. A finished task cannot be archived; Done and Won't do keep their own view.
+- **Where:** an "Archived" box at the foot of All (closed until opened, with its count, like archived lists). A row there has Restore (back to open, as it was, planned and listed) and Delete. "Archive" sits beside Delete in a task's More tab and in the bulk bar. Archiving offers Undo.
+- **Search and filters:** the Status filter has an Archived key; "Any" means open and finished only.
+
+**Manual order.** A task has an optional `manualOrder` (an integer in the task's JSON; no schema step). Inside one list's group in All (and the No list group) the open tasks show by `manualOrder` first (smallest first), then those without one in the usual order (day, then created). A new task has none, so it joins the end of its group; moving a task to another list clears it for the same reason.
+- **Moving:** an expanded open task in All has Up and Down keys. A move renumbers every open task of that list 0 to n-1 in the order shown, then swaps the task with its neighbour; it is a no-op at the first or last place. The keys are offered only while the view is not narrowed by a search or difficulty filter (a hidden neighbour would make the move unclear).
+- **Only All:** Today and Upcoming keep their date order (urgency comes from dates, 4.4); manual order never overrides a date view. Checklist and other list kinds keep their own order.
+- **Pays nothing**; order is not a reward input.
+
+**Bulk actions.** All has a **Select** key that turns its rows into tick rows (a tap ticks, no card opens), with a bar giving the count and the actions (a group's header has All / None to tick its tasks):
+- **Move to list** (any active list or No list), **Plan for** (the day keys of 4.7 and No date), **Archive** (the ticked tasks that can be, 4.8 above) and **Delete** (30-day restore as for one task). Each offers one Undo for the whole batch.
+- **Not in this slice: bulk Done.** Completing pays per task with its own undo window and reward moment; whether a batch of completions pays one by one, or how a batch shows its pay-off, is a game-rule decision for the owner (see game-rules). Until then a task is completed one at a time.
+- Selection is only of open, visible tasks; it clears after an action, on leaving All and on Cancel.
 
 ## 5. Recurring tasks
 

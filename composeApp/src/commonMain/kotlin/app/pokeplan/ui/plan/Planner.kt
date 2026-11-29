@@ -85,6 +85,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import app.pokeplan.plan.TaskRules
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -129,16 +130,16 @@ internal enum class AddTo { TODAY, NO_DATE }
 @androidx.compose.runtime.Stable
 internal class CardHost { var expanded by mutableStateOf<String?>(null) }
 
-internal fun taskCards(model: AppModel, host: CardHost, showList: Boolean = true, onFocus: ((Task) -> Unit)? = null): @Composable (Task, LocalDate?) -> Unit = { t, day ->
+internal fun taskCards(model: AppModel, host: CardHost, showList: Boolean = true, onFocus: ((Task) -> Unit)? = null, reorder: Boolean = false): @Composable (Task, LocalDate?) -> Unit = { t, day ->
     TaskCard(
         model, t, day, host.expanded == t.id, { host.expanded = if (host.expanded == t.id) null else t.id },
-        onDeleted = { model.deletedTask = t; host.expanded = null }, showList = showList, onFocus = onFocus,
+        onDeleted = { model.deletedTask = t; host.expanded = null }, showList = showList, onFocus = onFocus, reorder = reorder,
     )
 }
 
 internal fun planTasks(model: AppModel): List<Task> {
     val pending = model.data.pending.map { it.original.id }.toSet()
-    return model.data.tasks.filter { it.state != TaskState.DELETED && it.id !in pending }
+    return model.data.tasks.filter { it.state != TaskState.DELETED && it.state != TaskState.ARCHIVED && it.id !in pending }
 }
 
 @Composable
@@ -496,7 +497,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
 @Composable
 internal fun TaskCard(
     model: AppModel, task: Task, day: LocalDate?, expanded: Boolean, toggle: () -> Unit, onDeleted: () -> Unit,
-    showList: Boolean = true, startTab: CardTab = CardTab.SCHEDULE, onFocus: ((Task) -> Unit)? = null,
+    showList: Boolean = true, startTab: CardTab = CardTab.SCHEDULE, onFocus: ((Task) -> Unit)? = null, reorder: Boolean = false,
 ) {
     val store = model.store
     val list = task.listId?.let { id -> model.data.lists.firstOrNull { it.id == id } }
@@ -512,6 +513,7 @@ internal fun TaskCard(
             when (task.state) {
                 TaskState.OPEN -> PixelIconButton("check", "Done", { model.completeTask(task.id) }, Pixel.Green)
                 TaskState.WONT_DO -> PixelIconButton("close", "Reopen", { store.reopen(task.id) }, Pixel.InkSoft)
+                TaskState.ARCHIVED -> PixelIconButton("undo", "Restore", { store.unarchiveTasks(setOf(task.id)) }, Pixel.InkSoft)
                 else -> PixelIconButton("check", "Reopen", { store.reopen(task.id) }, Pixel.InkSoft)
             }
             Column(Modifier.weight(1f)) {
@@ -539,7 +541,8 @@ internal fun TaskCard(
                     if (task.state != TaskState.OPEN) {
                         if (task.notes.isNotBlank() || task.subtasks.isNotEmpty()) TaskStepsTab(model, task)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            PixelButton("Reopen", { store.reopen(task.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            if (task.state == TaskState.ARCHIVED) PixelButton("Restore", { store.unarchiveTasks(setOf(task.id)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            else PixelButton("Reopen", { store.reopen(task.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             DuplicateButton(model, task)
                             PixelIconButton("trash", "Delete", { store.deleteTask(task.id); onDeleted() }, Pixel.InkSoft)
                         }
@@ -551,7 +554,7 @@ internal fun TaskCard(
                         when (tab) {
                             CardTab.SCHEDULE -> TaskWhenTab(model, task)
                             CardTab.DETAILS -> TaskEditTab(model, task, more = false, onDeleted = onDeleted, onFocus = onFocus)
-                            CardTab.MORE -> TaskEditTab(model, task, more = true, onDeleted = onDeleted, onFocus = onFocus)
+                            CardTab.MORE -> TaskEditTab(model, task, more = true, onDeleted = onDeleted, onFocus = onFocus, onClose = toggle, reorder = reorder)
                         }
                     }
                 }
@@ -644,7 +647,7 @@ private fun TaskStepsTab(model: AppModel, task: Task) {
 }
 
 @Composable
-private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: () -> Unit, onFocus: ((Task) -> Unit)? = null) {
+private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: () -> Unit, onFocus: ((Task) -> Unit)? = null, onClose: () -> Unit = {}, reorder: Boolean = false) {
     val store = model.store
     var title by remember(task.id) { mutableStateOf(task.title) }
     var rank by remember(task.id) { mutableStateOf(task.rank) }
@@ -709,6 +712,19 @@ private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: (
                 PixelButton("Won't do", { store.wontDo(task.id); model.offerUndo("Won't do: ${task.title}") { store.reopen(task.id) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 DuplicateButton(model, task)
                 PixelIconButton("trash", "Delete", { store.deleteTask(task.id); onDeleted() }, Pixel.InkSoft)
+            }
+            val canArchive = TaskRules.canArchive(task)
+            val canUp = reorder && store.canMoveTask(task.id, -1)
+            val canDown = reorder && store.canMoveTask(task.id, +1)
+            if (canArchive || reorder) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                if (canArchive) PixelButton("Archive", {
+                    store.archiveTasks(setOf(task.id)); onClose()
+                    model.offerUndo("Archived: ${task.title}") { store.unarchiveTasks(setOf(task.id)) }
+                }, Modifier.weight(1f), Pixel.InkSoft, compact = true) else Spacer(Modifier.weight(1f))
+                if (reorder) {
+                    PixelIconButton("arrow-up", "Move up", { store.moveTaskInList(task.id, -1) }, Pixel.InkSoft, enabled = canUp)
+                    PixelIconButton("arrow-down", "Move down", { store.moveTaskInList(task.id, +1) }, Pixel.InkSoft, enabled = canDown)
+                }
             }
         }
     }

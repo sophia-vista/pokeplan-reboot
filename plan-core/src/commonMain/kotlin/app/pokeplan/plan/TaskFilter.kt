@@ -6,14 +6,15 @@ data class TaskFilter(
     val rank: Rank? = null,
     val status: Status = Status.OPEN,
 ) {
-    enum class Status(val label: String) { OPEN("Open"), FINISHED("Done"), ANY("Any") }
+    enum class Status(val label: String) { OPEN("Open"), FINISHED("Done"), ANY("Any"), ARCHIVED("Archived") }
 
     fun matches(task: Task): Boolean {
         if (task.state == TaskState.DELETED) return false
         when (status) {
             Status.OPEN -> if (task.state != TaskState.OPEN) return false
             Status.FINISHED -> if (task.state != TaskState.DONE && task.state != TaskState.WONT_DO) return false
-            Status.ANY -> {}
+            Status.ANY -> if (task.state == TaskState.ARCHIVED) return false
+            Status.ARCHIVED -> if (task.state != TaskState.ARCHIVED) return false
         }
         if (rank != null && task.rank != rank) return false
         if (listId != null && (if (listId == INBOX) task.listId != null else task.listId != listId)) return false
