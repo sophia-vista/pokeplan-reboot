@@ -121,7 +121,6 @@ private fun Ends(model: AppModel, openPokemon: ((String) -> Unit)?) {
 private fun BreakView(model: AppModel) {
     val endsAt = model.data.focusBreakEndsAt ?: return
     val remaining = (endsAt - model.now).coerceAtLeast(0)
-    LaunchedEffect(remaining == 0L) { if (remaining == 0L) model.effect(Sfx.FOCUS_START) }
     SpeakerBox(model, Emotion.JOYOUS) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth()) {
             Text(if (remaining == 0L) "Break's over. Ready when you are." else "Break time. Stretch, sip some water.", style = MaterialTheme.typography.bodyLarge)
