@@ -147,7 +147,9 @@ class GameStore(
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val rng: Random = Random,
 ) : World {
-    private val document = SavedDocument(storage, AppData.serializer(), json, tidy = ::tidy) { AppData() }
+    private val migrations = AppDataMigrations(nowMillis = { clock.nowMillis() }, today = { today })
+
+    private val document = SavedDocument(storage, AppData.serializer(), json, tidy = migrations::tidy) { AppData() }
 
     val data: AppData get() = document.value
 
@@ -158,44 +160,10 @@ class GameStore(
     fun sync() = document.sync()
 
     internal fun update(change: (AppData) -> AppData) = document.update { before ->
-        var after = renameBaseLock(foldPoke(before, change(before)))
+        var after = migrations.renameBaseLock(migrations.foldPoke(before, change(before)))
         val shinyNow = after.player.pokemon.filter { it.isShiny }.map { it.speciesId }.toSet()
         if (!after.shinySpecies.containsAll(shinyNow)) after = after.copy(shinySpecies = after.shinySpecies + shinyNow)
         FormDex.record(after)
-    }
-
-    private fun renameBaseLock(d: AppData): AppData =
-        if ("HOME" !in d.settings.lockedModules) d else d.copy(settings = d.settings.copy(lockedModules = d.settings.lockedModules - "HOME" + "BASE"))
-
-    private fun foldPoke(before: AppData, after: AppData): AppData {
-        val migrated = if (before.pokeMigration == null || after.pokeMigration == null) migratePoke(after) else after
-        val earned = migrated.world.pokeEarned
-        if (earned == 0) return migrated
-        return migrated.copy(player = migrated.player.copy(coins = migrated.player.coins + earned), world = migrated.world.copy(pokeEarned = 0))
-    }
-
-    private fun mergeHabits(d: AppData): AppData {
-        if (d.habits.isEmpty()) return d
-        val known = d.series.map { it.template.id }.toSet()
-        val merged = d.habits.filter { it.id !in known }.map { TaskSeries.of(it, nowMillis) }
-        return d.copy(series = d.series + merged, habits = emptyList(), legacyHabits = d.legacyHabits + d.habits, habitsMergedAtMillis = d.habitsMergedAtMillis ?: nowMillis)
-    }
-
-    private fun convertTargets(d: AppData): AppData {
-        if (d.series.none { it.target != null }) return d
-        return d.copy(series = d.series.map { s ->
-            val target = s.target ?: return@map s
-            s.copy(recurrence = TargetConversion.toRecurrence(target, s.createdOn ?: today), target = null)
-        })
-    }
-
-    private fun migratePoke(d: AppData): AppData {
-        if (d.pokeMigration != null) return if (d.world.legacyPoke == 0) d else d.copy(world = d.world.copy(legacyPoke = 0))
-        val total = d.player.coins + d.world.legacyPoke
-        return d.copy(
-            player = d.player.copy(coins = total), world = d.world.copy(legacyPoke = 0),
-            pokeMigration = PokeMigration(d.player.coins, d.world.legacyPoke, nowMillis, RewardRules.VERSION),
-        )
     }
 
     fun exportJson(): String {
@@ -205,17 +173,6 @@ class GameStore(
     }
 
     fun eraseDevice() = update { AppData() }
-
-    private fun tidy(d: AppData): AppData = d.copy(settings = d.settings.clamped(), player = migrateRoles(d.player)).let(::migratePoke).let(Places::resolve).let(Places::guardiansToModules).let(::mergeHabits).let(::convertTargets).let(::startDecorations)
-
-    private fun startDecorations(d: AppData): AppData =
-        if (d.decorationStarters) d else d.copy(decorationStarters = true, decorations = d.decorations + Decorations.STARTERS.filter { it !in d.decorations })
-
-    private fun migrateRoles(p: app.pokeplan.core.reward.PlayerState): app.pokeplan.core.reward.PlayerState {
-        if (p.rolesVersion >= ROLES_VERSION) return p
-        val lead = p.buddyId?.takeIf { id -> p.party.any { it.id == id } }
-        return p.copy(planLeadId = p.planLeadId ?: lead, rolesVersion = ROLES_VERSION)
-    }
 
     fun setShownCalendars(ids: Set<Long>) = update { it.copy(shownCalendars = ids) }
 
@@ -268,7 +225,7 @@ class GameStore(
             id = newId(), title = "Finish your first task", rank = Rank.E, planned = today, tutorial = true, createdAtMillis = nowMillis,
         )
         update {
-            startDecorations(it.copy(
+            migrations.startDecorations(it.copy(
                 trainerName = trainerName.trim().ifEmpty { "Trainer" }, onboarded = true,
                 player = it.player.copy(pokemon = listOf(starter), buddyId = starter.id, rolesVersion = ROLES_VERSION, caught = setOf(starter.speciesId)),
                 placesVersion = Places.VERSION, tasks = listOf(first), origins = mapOf(starter.id to Origin(Origin.How.STARTER)),
