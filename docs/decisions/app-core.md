@@ -100,7 +100,7 @@ An option of the Picker with no entry in GearData.pickerWeights weighs 1; histor
 
 ### GearData.clockZones
 
-GearData.clockZones is empty until the World clock is first opened, which then shows a few default places. seaLevelHpa is the sea-level pressure in hPa the Barometer uses to estimate height.
+GearData.clockZones is empty until the World clock is first opened, which then shows a few default places. seaLevelHpa is the sea-level pressure in hPa the Barometer tool used to estimate height; the tool was removed on 29 November 2026 and the value is kept as saved data only.
 
 ### GearData.soundOffsetDb
 

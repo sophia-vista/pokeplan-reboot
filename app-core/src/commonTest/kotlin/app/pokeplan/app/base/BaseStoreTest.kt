@@ -124,7 +124,7 @@ class BaseStoreTest {
         s.home.setQuantity(sup.id, 500)
         assertTrue(s.spy.events.isEmpty())
         val before = s.candies
-        val out = s.home.complete(c.id, note = "Zorblax-note-55")
+        val out = s.home.complete(c.id)
         val entry = assertNotNull(out.record)
         assertTrue(entry.paid && out.rewards.isNotEmpty() && out.rewards.any { it is Reward.Candies })
         assertTrue(s.candies > before)
