@@ -12,6 +12,8 @@ import app.pokeplan.heal.GoalStatus
 import app.pokeplan.heal.HealData
 import app.pokeplan.heal.HealKinds
 import app.pokeplan.heal.HealRules
+import app.pokeplan.heal.HealSettings
+import app.pokeplan.heal.TodayMetric
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.heal.MedicationStatus
 import kotlinx.datetime.LocalDate
@@ -406,5 +408,58 @@ class HealStoreTest {
         val export = HealExport.json(HealData(medications = listOf(m), doses = listOf()), setOf(HealKinds.MEDICATIONS))
         assertTrue(export.contains("medications") && export.contains("Metformin") && export.contains("doses"))
         assertTrue(!export.contains("activities"))
+    }
+
+    @Test
+    fun repeatLastLogsAnotherLikeTheNewestThroughTheOrdinaryCall() {
+        val s = setup()
+        assertNull(s.heal.repeatDrink().record)
+        assertNull(s.heal.repeatActivity().record)
+        s.heal.logDrink(250, "Tea")
+        val again = assertNotNull(s.heal.repeatDrink().record)
+        assertEquals(250, again.ml)
+        assertEquals("Tea", again.drink)
+        assertEquals(2, s.heal.data.hydration.size)
+        s.heal.logActivity(ActivityType.WALK, 35, note = "Along the river", distanceMeters = 2000)
+        val repeated = assertNotNull(s.heal.repeatActivity().record)
+        assertEquals(35, repeated.minutes)
+        assertEquals(ActivityType.WALK, repeated.type)
+        assertEquals("", repeated.note)
+        assertEquals(2, s.heal.data.activities.size)
+    }
+
+    @Test
+    fun repeatWeightCopiesTheValueButNotTwiceOnTheSameDay() {
+        val s = setup()
+        val today = s.game.today
+        assertNull(s.heal.repeatWeight(today).record)
+        s.heal.logMeasurement(MeasureType.WEIGHT, 68.4, "kg", atMillis = saturday - 3 * 86_400_000L)
+        val again = assertNotNull(s.heal.repeatWeight(today).record)
+        assertEquals(68.4, again.value)
+        assertEquals("kg", again.unit)
+        assertNull(s.heal.repeatWeight(today).record)
+        assertEquals(2, s.heal.data.measurements.size)
+    }
+
+    @Test
+    fun theTodayChoiceIsStoredInTheHealSettingsAndCanBeTurnedBackOn() {
+        val s = setup()
+        s.heal.setTodayMetric(TodayMetric.WATER, false)
+        s.heal.setTodayMetric(TodayMetric.WEIGHT, true)
+        assertFalse(HealRules.onToday(s.heal.data.settings, TodayMetric.WATER))
+        assertTrue(HealRules.onToday(s.heal.data.settings, TodayMetric.WEIGHT))
+        assertTrue(s.heal.data.settings.showMeasurementsOnToday)
+        s.heal.setTodayMetric(TodayMetric.WATER, true)
+        s.heal.setTodayMetric(TodayMetric.WEIGHT, false)
+        assertEquals(HealSettings().todayHidden, s.heal.data.settings.todayHidden)
+        assertFalse(s.heal.data.settings.showMeasurementsOnToday)
+    }
+
+    @Test
+    fun anOlderSaveWithoutTheNewSettingOpensWithTheOldToday() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val old = json.decodeFromString(HealSettings.serializer(), """{"fieldResearch":true,"showMeasurementsOnToday":true}""")
+        assertTrue(old.todayHidden.isEmpty())
+        assertTrue(HealRules.onToday(old, TodayMetric.WEIGHT) && HealRules.onToday(old, TodayMetric.ACTIVITY))
     }
 }

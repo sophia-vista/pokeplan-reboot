@@ -133,6 +133,54 @@ object HealRules {
 
     fun latestMeasurement(data: HealData, type: MeasureType): Measurement? =
         data.measurements.filter { it.type == type }.maxByOrNull { it.atMillis }
+    fun lastActivity(data: HealData): ActivityRecord? = data.activities.maxByOrNull { it.startMillis }
+
+    fun lastDrink(data: HealData): HydrationEntry? = data.hydration.maxByOrNull { it.atMillis }
+
+    /** The weight to offer again: not one already taken today, so a second tap never doubles a reading. */
+    fun lastWeightToRepeat(data: HealData, today: LocalDate): Measurement? =
+        latestMeasurement(data, MeasureType.WEIGHT)?.takeIf { it.day != today }
+
+    fun onToday(settings: HealSettings, metric: TodayMetric): Boolean =
+        if (metric == TodayMetric.WEIGHT) settings.showMeasurementsOnToday else metric !in settings.todayHidden
+
+    /**
+     * HEAL.md 2.2A: the state of every metric the player chose, never a bare zero. A value, a value older than its period (stale, with its age) or not logged.
+     * Medications show only once one exists, since nothing has to be set up.
+     */
+    fun todayLines(data: HealData, today: LocalDate): List<TodayLine> = TodayMetric.entries.filter { onToday(data.settings, it) }.mapNotNull { metric ->
+        fun age(day: LocalDate): String = when (val d = today.toEpochDays() - day.toEpochDays()) {
+            0L -> "today"
+            1L -> "yesterday"
+            else -> "$d days ago"
+        }
+        when (metric) {
+            TodayMetric.ACTIVITY -> activeMinutes(data, today)?.let { TodayLine(metric, "Activity", duration(it), TodayState.VALUE) }
+                ?: TodayLine(metric, "Activity", NOT_LOGGED_TODAY, TodayState.NOT_LOGGED)
+            TodayMetric.WATER -> hydrationOn(data, today)?.let { TodayLine(metric, "Water", if (it >= 1000) format(it / 1000.0) + " L" else "$it ml", TodayState.VALUE) }
+                ?: TodayLine(metric, "Water", NOT_LOGGED_TODAY, TodayState.NOT_LOGGED)
+            TodayMetric.SLEEP -> latestSleep(data)?.let { s ->
+                val old = today.toEpochDays() - s.day.toEpochDays() > 1L
+                TodayLine(metric, "Last sleep", duration(s.minutes) + if (old) ", ${age(s.day)}" else "", if (old) TodayState.STALE else TodayState.VALUE)
+            } ?: TodayLine(metric, "Last sleep", NOT_LOGGED, TodayState.NOT_LOGGED)
+            TodayMetric.WEIGHT -> latestMeasurement(data, MeasureType.WEIGHT)?.let { m ->
+                val shown = HealUnits.show(m, data.settings.weightUnit)
+                if (m.day == today) TodayLine(metric, "Weight", shown, TodayState.VALUE) else TodayLine(metric, "Weight", "$shown, ${age(m.day)}", TodayState.STALE)
+            } ?: TodayLine(metric, "Weight", NOT_LOGGED, TodayState.NOT_LOGGED)
+            TodayMetric.MEDICATIONS -> {
+                val scheduled = medicationScheduledOn(data, today)
+                when {
+                    data.medications.isEmpty() -> null
+                    scheduled == 0 -> TodayLine(metric, "Medications", "None due today", TodayState.VALUE)
+                    else -> TodayLine(metric, "Medications", "${medicationTakenOn(data, today)} of $scheduled taken", TodayState.VALUE)
+                }
+            }
+        }
+    }
+
+    const val NOT_LOGGED_TODAY = "Not logged today"
+    const val NOT_LOGGED = "Not logged"
+
     private fun weekDays(start: LocalDate): ClosedRange<LocalDate> = start..LocalDate.fromEpochDays(start.toEpochDays() + 6)
 
     data class Progress(val done: Int?, val target: Int, val met: Boolean) {
@@ -208,6 +256,10 @@ object HealRules {
     fun medicationLowSupply(m: Medication): Boolean =
         m.status != MedicationStatus.STOPPED && m.supplyLeft != null && m.refillAt != null && m.supplyLeft <= m.refillAt
 }
+
+enum class TodayState { VALUE, STALE, NOT_LOGGED }
+
+data class TodayLine(val metric: TodayMetric, val label: String, val text: String, val state: TodayState)
 
 object HealUnits {
     private const val LB_PER_KG = 2.2046226218
