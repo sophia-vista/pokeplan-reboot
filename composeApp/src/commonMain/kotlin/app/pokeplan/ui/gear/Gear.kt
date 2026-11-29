@@ -93,6 +93,12 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 }
             }
             fun entry(t: ToolInfo) = MenuEntry(t.tool.name, t.tool.icon, t.tool.label)
+            if (query.isBlank()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelButton(GearTool.UNITS.label, { open = GearTool.UNITS }, Modifier.weight(1f), Pixel.Tone)
+                    PixelButton(GearTool.CURRENCY.label, { open = GearTool.CURRENCY }, Modifier.weight(1f), Pixel.Tone)
+                }
+            }
             if (query.isNotBlank()) {
                 val found = ToolCatalog.search(query, gear.favorites, gear.recents)
                 if (found.isEmpty()) {
@@ -130,7 +136,6 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.CALCULATOR -> CalculatorTool(model, onUse)
                 GearTool.CURRENCY -> CurrencyTool(model, onUse)
                 GearTool.PICKER -> PickerTool(model, onUse)
-                GearTool.COIN -> CoinTool(model, onUse)
                 GearTool.UNITS -> UnitsTool(model, onUse)
                 GearTool.TIMER -> TimerTool(model, onUse)
                 GearTool.STOPWATCH -> StopwatchTool(model, onUse)
@@ -138,8 +143,6 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.WORLD_CLOCK -> WorldClockTool(model, onUse)
                 GearTool.COMPASS -> CompassTool(model, onUse)
                 GearTool.LEVEL -> LevelTool(model, onUse)
-                GearTool.BAROMETER -> BarometerTool(model, onUse)
-                GearTool.DEVICE -> DeviceTool(model)
                 GearTool.WAYPOINTS -> WaypointsTool(model, onUse)
                 GearTool.SOUND -> SoundTool(model, onUse)
                 GearTool.QR -> QrTool(model, onUse)
@@ -191,7 +194,6 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.CALCULATOR -> false to "check"
     GearTool.CURRENCY -> true to "amulet-coin"
     GearTool.PICKER -> true to "star-piece"
-    GearTool.COIN -> true to "heart-scale"
     GearTool.UNITS -> false to "sliders"
     GearTool.TIMER -> false to "clock"
     GearTool.STOPWATCH -> false to "clock"
@@ -199,8 +201,6 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.WORLD_CLOCK -> false to "globe"
     GearTool.COMPASS -> true to "town-map"
     GearTool.LEVEL -> false to "sliders"
-    GearTool.BAROMETER -> false to "cloud"
-    GearTool.DEVICE -> false to "battery"
     GearTool.WAYPOINTS -> false to "map-pin"
     GearTool.SOUND -> false to "volume-2"
     GearTool.QR -> false to "grid-2x2-2"

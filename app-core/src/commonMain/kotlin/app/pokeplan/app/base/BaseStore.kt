@@ -162,19 +162,19 @@ class BaseStore(
 
     private fun putEntry(e: ChoreEntry) = update { d -> d.copy(entries = BaseRules.trimEntries(d.entries.filterNot { it.choreId == e.choreId && it.dueDay == e.dueDay } + e, today)) }
 
-    fun complete(choreId: String, note: String = ""): Logged<ChoreEntry> {
+    fun complete(choreId: String): Logged<ChoreEntry> {
         val (chore, occurrence) = openOccurrence(choreId) ?: return Logged(null, "That chore is not waiting.")
         val before = data
-        val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis, Names.tidy(note, BaseRules.NOTE_MAX))
+        val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis)
         putEntry(entry)
         val rewards = if (BaseRules.chorePays(before, today)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
         if (rewards != null) update { d -> d.copy(entries = d.entries.map { if (it.id == entry.id) it.copy(paid = true) else it }) }
         return Logged(data.entries.first { it.id == entry.id }, rewards = rewards.orEmpty())
     }
 
-    fun skip(choreId: String, note: String = ""): Boolean {
+    fun skip(choreId: String): Boolean {
         val (chore, occurrence) = openOccurrence(choreId) ?: return false
-        putEntry(ChoreEntry(newId(), chore.id, occurrence, EntryStatus.SKIPPED, today, nowMillis, Names.tidy(note, BaseRules.NOTE_MAX)))
+        putEntry(ChoreEntry(newId(), chore.id, occurrence, EntryStatus.SKIPPED, today, nowMillis))
         return true
     }
 

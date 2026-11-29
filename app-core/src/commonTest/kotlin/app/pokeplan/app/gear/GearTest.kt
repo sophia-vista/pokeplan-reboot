@@ -41,7 +41,7 @@ class GearTest {
         assertTrue(store.assignGearHelper(GearTool.FLASHLIGHT, ampharos.id))
         assertEquals(ampharos.id, assertIs<GearHelper.Owned>(store.gearHelper(GearTool.FLASHLIGHT)).pokemon.id)
         assertEquals(Place.Pc, store.placeOf(mareep.id), "the one it replaced goes back to the PC")
-        assertFalse(store.assignGearHelper(GearTool.COIN, ampharos.id))
+        assertFalse(store.assignGearHelper(GearTool.CALCULATOR, ampharos.id))
         assertFalse(store.assignGearHelper(GearTool.FLASHLIGHT, "nobody"))
         store.clearGearHelper(GearTool.FLASHLIGHT)
         assertEquals(Place.Pc, store.placeOf(ampharos.id))

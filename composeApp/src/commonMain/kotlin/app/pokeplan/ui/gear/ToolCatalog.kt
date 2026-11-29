@@ -36,15 +36,12 @@ object ToolCatalog {
         ToolInfo(GearTool.STOPWATCH, ToolCategory.TIME, "Time something, with laps", listOf("laps", "lap", "race", "split", "timing", "run")),
         ToolInfo(GearTool.WORLD_CLOCK, ToolCategory.TIME, "The time in other places, a time converted, and date sums", listOf("time zone", "timezone", "zone", "tokyo", "london", "new york", "utc", "gmt", "date", "days", "countdown", "difference", "jet lag", "meeting")),
         ToolInfo(GearTool.FLASHLIGHT, ToolCategory.UTILITIES, "The phone's torch, a screen light and an SOS signal", listOf("torch", "light", "lamp", "night", "dark", "sos", "red", "screen light")),
-        ToolInfo(GearTool.PICKER, ToolCategory.UTILITIES, "Pick from your list, with weights", listOf("choose", "decide", "random", "list", "dinner", "who", "draw", "shuffle", "lottery", "eat")),
-        ToolInfo(GearTool.COIN, ToolCategory.UTILITIES, "Heads or tails, and dice", listOf("flip", "toss", "heads", "tails", "dice", "die", "roll", "d20", "d6", "random")),
-        ToolInfo(GearTool.DEVICE, ToolCategory.UTILITIES, "What this phone can do for Gear", listOf("sensors", "hardware", "capabilities", "permissions", "check", "support", "gps", "nfc", "camera", "battery")),
+        ToolInfo(GearTool.PICKER, ToolCategory.UTILITIES, "Pick from your list, with weights, or toss a coin and roll dice", listOf("flip", "toss", "heads", "tails", "dice", "die", "roll", "d20", "d6", "coin", "choose", "decide", "random", "list", "dinner", "who", "draw", "shuffle", "lottery", "eat")),
         ToolInfo(GearTool.WAYPOINTS, ToolCategory.UTILITIES, "Save where you are and see how far and which way it is", listOf("gps", "location", "place", "park", "car", "parked", "find", "way back", "coordinates", "latitude", "map", "hike", "trail")),
         ToolInfo(GearTool.QR, ToolCategory.UTILITIES, "Make a QR code from text, or scan one with the camera", listOf("qr", "barcode", "scan", "scanner", "camera", "wifi", "link", "share", "code")),
         ToolInfo(GearTool.NETWORK, ToolCategory.UTILITIES, "How you are connected and how quickly the internet answers", listOf("wifi", "wi-fi", "internet", "connection", "speed", "ping", "latency", "online", "signal", "mobile data", "network")),
         ToolInfo(GearTool.COMPASS, ToolCategory.SENSORS, "Which way you are facing, from the magnetic sensor", listOf("direction", "north", "heading", "bearing", "magnetic", "navigate", "sensor")),
         ToolInfo(GearTool.LEVEL, ToolCategory.SENSORS, "How far from flat the phone lies, in degrees", listOf("flat", "tilt", "spirit level", "bubble", "angle", "incline", "slope", "sensor", "shelf", "picture")),
-        ToolInfo(GearTool.BAROMETER, ToolCategory.SENSORS, "Air pressure and a rough height", listOf("pressure", "weather", "altitude", "height", "hpa", "elevation", "sensor", "storm")),
         ToolInfo(GearTool.SOUND, ToolCategory.SENSORS, "How loud it is around you, and the pitch of a sound", listOf("noise", "decibel", "db", "loud", "microphone", "mic", "pitch", "tuner", "note", "frequency", "hearing")),
     )
 
