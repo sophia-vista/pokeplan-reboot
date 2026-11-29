@@ -8,6 +8,7 @@ import app.pokeplan.app.storage.Storage
 import app.pokeplan.data.AndroidDatabase
 import app.pokeplan.data.DataStore
 import app.pokeplan.data.KeystoreBackupKey
+import app.pokeplan.data.KeystoreCareKey
 import app.pokeplan.data.KeystoreHealKey
 import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.data.LiveBackup
