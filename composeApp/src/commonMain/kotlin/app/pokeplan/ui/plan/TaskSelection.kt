@@ -63,7 +63,7 @@ internal fun SelectableTaskRow(model: AppModel, task: Task, on: Boolean, toggle:
 
 private enum class BulkMenu { LIST, DAY }
 
-/** The bar over All while selecting: the count and what can be done with the ticked tasks. Done is not here (PLAN.md 4.8). */
+/** The bar over All while selecting: the count and what can be done with the ticked tasks. Done completes each open ticked task as it does alone (PLAN.md 4.8). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, onDone: () -> Unit) {
@@ -71,6 +71,7 @@ internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, 
     var menu by remember { mutableStateOf<BulkMenu?>(null) }
     val chosen = tasks.filter { it.id in selected }
     val canArchive = chosen.any(TaskRules::canArchive)
+    val canDone = chosen.any { it.isOpen }
     val canDelete = chosen.any { !it.ownedElsewhere }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -81,6 +82,15 @@ internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 TabButton("Move to list", menu == BulkMenu.LIST, { menu = if (menu == BulkMenu.LIST) null else BulkMenu.LIST }, enabled = chosen.isNotEmpty())
                 TabButton("Plan for", menu == BulkMenu.DAY, { menu = if (menu == BulkMenu.DAY) null else BulkMenu.DAY }, enabled = chosen.isNotEmpty())
+                PixelButton("Done", {
+                    val ids = chosen.filter { it.isOpen }.map { it.id }
+                    val did = store.completeTasks(ids).filter { it.done.state != it.original.state }.map { it.original.id }
+                    if (did.isNotEmpty()) {
+                        model.effect(app.pokeplan.ui.Sfx.SELECT)
+                        model.offerUndo(if (did.size == 1) "1 task done" else "${did.size} tasks done") { store.undoCompletions(did) }
+                    }
+                    onDone()
+                }, enabled = canDone, color = Pixel.Green, compact = true)
                 PixelButton("Archive", {
                     val did = store.archiveTasks(selected)
                     if (did.isNotEmpty()) model.offerUndo("Archived ${did.size}") { store.unarchiveTasks(did) }

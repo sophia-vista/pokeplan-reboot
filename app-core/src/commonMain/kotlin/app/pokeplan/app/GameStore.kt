@@ -827,6 +827,13 @@ class GameStore(
         return pending
     }
 
+    /** The bar's Done (PLAN.md 4.8): each ticked open task completes as it does alone; ids not open or not found are skipped. */
+    fun completeTasks(ids: List<String>): List<PendingCompletion> =
+        ids.distinct().filter { id -> data.tasks.any { it.id == id && it.isOpen } }.map { completeTask(it) }
+
+    /** Undoes each of these that is still inside its window; returns the ids undone. */
+    fun undoCompletions(ids: List<String>): List<String> = ids.filter { undoCompletion(it) }
+
     private fun completeLinked(task: Task, link: TaskLink): PendingCompletion {
         val nothing = PendingCompletion(task, task, false, task.rank.tier, false, false, nowMillis)
         if (!task.isOpen) return nothing
