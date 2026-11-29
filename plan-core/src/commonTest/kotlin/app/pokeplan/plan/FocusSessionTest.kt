@@ -17,6 +17,35 @@ class FocusSessionTest {
         FocusRules.start("s", minutes, 0, deep, Region.KANTO, "buddy", taskId = "task", lure = lure, emergencyPausesUsedToday = used)
 
     @Test
+    fun anAllowedAppHandOffKeepsTheSessionForFiveMinutes() {
+        val away = start().apply(FocusEvent.HandedOff, 5 * minute)
+        assertEquals(Phase.Away(5 * minute, handedOff = true), away.phase)
+        assertIs<Phase.Away>(away.tick(5 * minute + 4 * minute + 59 * second).phase, "still inside the allowance")
+        val back = away.apply(FocusEvent.Returned, 5 * minute + 4 * minute)
+        assertIs<Phase.Running>(back.phase)
+        assertEquals(9 * minute, back.focusedMillis(9 * minute), "the time away counts as focused time")
+    }
+
+    @Test
+    fun aHandOffThatRunsPastTheAllowanceFailsTheSession() {
+        val away = start().apply(FocusEvent.HandedOff, 5 * minute)
+        assertEquals(Phase.Failed(FailReason.LEFT_APP, 10 * minute), away.tick(10 * minute + second).phase)
+    }
+
+    @Test
+    fun leavingTheAppAnyOtherWayKeepsTheStrictTenSeconds() {
+        val away = start().apply(FocusEvent.Left, 5 * minute)
+        assertEquals(Phase.Failed(FailReason.LEFT_APP, 5 * minute + 10 * second), away.tick(5 * minute + 11 * second).phase)
+        assertEquals(away.phase, away.apply(FocusEvent.HandedOff, 5 * minute + second).phase, "a hand-off only starts from a running session")
+    }
+
+    @Test
+    fun aCallStillPausesAHandOff() {
+        val s = start().apply(FocusEvent.HandedOff, 5 * minute).apply(FocusEvent.CallStarted, 6 * minute)
+        assertIs<Phase.Paused>(s.phase)
+    }
+
+    @Test
     fun aQuietSessionCompletes() {
         val s = start().tick(24 * minute)
         assertIs<Phase.Running>(s.phase)

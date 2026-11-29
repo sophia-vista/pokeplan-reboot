@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Focus: the ongoing notification, only while a session runs (PLAN 6.3A). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <queries><intent><action android:name="android.intent.action.SET_ALARM" /></intent></queries>
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -112,6 +115,10 @@
         <receiver android:name=".reminders.ReminderReceiver" android:exported="false" />
         <receiver android:name=".reminders.NudgeReceiver" android:exported="false" />
         <receiver android:name=".reminders.TimerActionReceiver" android:exported="false" />
+        <receiver android:name=".reminders.FocusActionReceiver" android:exported="false" />
+        <service android:name=".reminders.FocusService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows the countdown of a running Focus session the player started" />
+        </service>
         <receiver android:name=".reminders.RoutineReminderReceiver" android:exported="false" />
         <receiver android:name=".reminders.ReminderBootReceiver" android:exported="false">
             <intent-filter>

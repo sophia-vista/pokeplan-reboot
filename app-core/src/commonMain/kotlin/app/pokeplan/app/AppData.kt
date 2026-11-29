@@ -52,6 +52,8 @@ data class AppData(
     val focusHistory: List<FocusRecord> = emptyList(),
     val focus: FocusSession? = null,
     val lastFocusEnd: FocusEnd? = null,
+    /** When the break offered after a hatch ends (PLAN 6.3A); null when no break is running. A plain countdown that pays nothing. */
+    val focusBreakEndsAt: Long? = null,
     val pending: List<PendingCompletion> = emptyList(),
     val rewardLog: List<RewardEntry> = emptyList(),
     val quests: Map<String, QuestState> = emptyMap(),
@@ -220,6 +222,8 @@ data class Settings(
     val quietHours: QuietHours = QuietHours(),
     val repeatReminders: Boolean = true,
     val focusHalfway: Boolean = true,
+    /** Package names of the apps the player may open from Focus without failing the session (PLAN 6.3A). */
+    val focusAllowedApps: List<String> = emptyList(),
     val focusEnd: Boolean = true,
     val worldJobAlerts: Boolean = true,
     val lockedModules: Set<String> = emptySet(),

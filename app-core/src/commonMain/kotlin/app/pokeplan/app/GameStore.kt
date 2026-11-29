@@ -1191,7 +1191,7 @@ class GameStore(
             id = newId(), durationMinutes = minutes, nowMillis = nowMillis, deepFocus = deepFocus, region = data.settings.region.open,
             leadIdAtStart = data.player.planLead?.id, taskId = taskId, lure = lure, emergencyPausesUsedToday = emergencyPausesToday(),
         )
-        update { d -> d.copy(focus = session) }
+        update { d -> d.copy(focus = session, focusBreakEndsAt = null) }
         return session
     }
 
@@ -1268,6 +1268,11 @@ class GameStore(
     private fun FocusSession.record(minutes: Int, completed: Boolean) = FocusRecord(startedAtMillis, minutes, completed, taskId, deepFocus)
 
     fun dismissFocusEnd() = update { it.copy(lastFocusEnd = null) }
+
+    /** Accepts the break offered after a hatch (PLAN 6.3A): a countdown that pays nothing and cannot fail. */
+    fun startFocusBreak() = update { it.copy(lastFocusEnd = null, focusBreakEndsAt = nowMillis + FocusRules.BREAK_MILLIS) }
+
+    fun endFocusBreak() = update { d -> if (d.focusBreakEndsAt == null) d else d.copy(focusBreakEndsAt = null) }
 
     private fun pokemon(id: String): OwnedPokemon = data.player.pokemon.first { it.id == id }
 
