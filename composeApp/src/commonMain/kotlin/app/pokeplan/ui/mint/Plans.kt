@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import app.pokeplan.app.heal.Logged
+import app.pokeplan.app.Logged
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.AccountType
 import app.pokeplan.mint.BillMonth
@@ -610,7 +610,7 @@ internal fun InstallmentTerms(model: AppModel, a: FinancialAccount, t: TermsStat
     val count = t.count
     val fee = t.fee(cur)
     val firstDue = t.firstDue(a, date)
-    val schedule = if (total != null && total > 0 && count != null && fee != null && Installments.checkRequest(a.type, total, count, fee) == app.pokeplan.mint.Check.Ok) Installments.generate(total, count, t.every, firstDue, fee) else null
+    val schedule = if (total != null && total > 0 && count != null && fee != null && Installments.checkRequest(a.type, total, count, fee) == app.pokeplan.kit.Check.Ok) Installments.generate(total, count, t.every, firstDue, fee) else null
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             DigitsField(t.countText, { t.countText = it }, 2, Modifier.weight(1f), label = "Installments (1 to ${Installments.MAX_COUNT})")

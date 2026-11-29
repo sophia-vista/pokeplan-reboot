@@ -1,5 +1,6 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.ContactSource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
@@ -7,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import app.pokeplan.link.ContactCard
 import app.pokeplan.link.ContactImport
-import app.pokeplan.ui.ContactSource
 
 class AndroidContacts(private val activity: ComponentActivity) : ContactSource {
     private var pending: ((Boolean) -> Unit)? = null

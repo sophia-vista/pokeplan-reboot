@@ -1,5 +1,14 @@
 package app.pokeplan.ui
 
+import app.pokeplan.app.platform.BackupAccess
+import app.pokeplan.app.platform.BackupEntry
+import app.pokeplan.app.platform.CalendarSource
+import app.pokeplan.app.platform.CalendarWriteAccess
+import app.pokeplan.app.platform.ContactSource
+import app.pokeplan.app.platform.HuaweiReader
+import app.pokeplan.app.platform.HuaweiReaderState
+import app.pokeplan.app.platform.OffPhoneState
+import app.pokeplan.app.platform.StagedBackup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -1573,7 +1582,7 @@ class ScreenshotTest {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(mintParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.MINT) }
-        val model = AppModel(store, gate = if (gate) object : app.pokeplan.ui.DeviceGate { override fun available() = true; override fun authenticate(onResult: (Boolean) -> Unit) {}; override fun leftAt() = 0L } else null)
+        val model = AppModel(store, gate = if (gate) object : app.pokeplan.app.platform.DeviceGate { override fun available() = true; override fun authenticate(onResult: (Boolean) -> Unit) {}; override fun leftAt() = 0L } else null)
         if (!empty) {
             val mint = model.mint
             val bank = mint.addAccount("Daily account", app.pokeplan.mint.AccountType.BANK, "PHP", 4_250_000, suffix = "4821", group = "Daily spending", card = "blue").record!!
@@ -1735,8 +1744,8 @@ class ScreenshotTest {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(linkParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.LINK) }
-        val noBatch = object : app.pokeplan.ui.PhotoBatchChooser { override fun choose(max: Int, done: (List<ByteArray>?, String?) -> Unit) {} }
-        val model = AppModel(store, images = object : app.pokeplan.ui.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }, galleryPhotos = noBatch, filePhotos = noBatch, contacts = contacts, oneDrive = oneDrive)
+        val noBatch = object : app.pokeplan.app.platform.PhotoBatchChooser { override fun choose(max: Int, done: (List<ByteArray>?, String?) -> Unit) {} }
+        val model = AppModel(store, images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }, galleryPhotos = noBatch, filePhotos = noBatch, contacts = contacts, oneDrive = oneDrive)
         if (!empty) {
             val link = model.link
             val today = model.store.today
@@ -1974,7 +1983,7 @@ class ScreenshotTest {
         }
         // The same form with photos kept under its fields, and the picker's key.
         val photoStore = storeWithTeam()
-        val photoModel = AppModel(photoStore, images = object : app.pokeplan.ui.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} })
+        val photoModel = AppModel(photoStore, images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} })
         val photoAna = photoModel.link.addPerson("Ana Reyes", organization = "Choir", category = "Friend").record
         val photoEra = photoModel.link.addEra("College years", app.pokeplan.link.PartialDate(2020), app.pokeplan.link.PartialDate(2024)).record
         val photoMemory = photoModel.link.addMemory("Lunch by the choir room", app.pokeplan.link.PartialDate(2024, 3, 14), place = "Choir room", time = "12:30", personIds = listOfNotNull(photoAna?.id), eraIds = listOfNotNull(photoEra?.id)).record
@@ -2184,7 +2193,7 @@ class ScreenshotTest {
         for (dark in listOf(false, true)) {
             val store = storeWithTeam()
             store.markRewardsSeen()
-            val model = AppModel(store, images = object : app.pokeplan.ui.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} })
+            val model = AppModel(store, images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} })
             val acc = model.mint.addAccount("Daily account", app.pokeplan.mint.AccountType.BANK, "PHP", 4_250_000).record!!
             model.mint.setReceiveQr(acc.id, png)
             render("mint-account-qr${if (dark) "-dark" else ""}", height = 1100, minBytes = 3_000) {
@@ -2214,8 +2223,8 @@ class ScreenshotTest {
 
     @Test
     fun mintAccountGroupsArrangeAndApp() {
-        val launcher = object : app.pokeplan.ui.AppLauncher {
-            val apps = listOf(app.pokeplan.ui.InstalledApp("GCash", "com.globe.gcash.android"), app.pokeplan.ui.InstalledApp("Maya", "com.paymaya"))
+        val launcher = object : app.pokeplan.app.platform.AppLauncher {
+            val apps = listOf(app.pokeplan.app.platform.InstalledApp("GCash", "com.globe.gcash.android"), app.pokeplan.app.platform.InstalledApp("Maya", "com.paymaya"))
             override fun installed() = apps
             override fun label(packageName: String) = apps.firstOrNull { it.packageName == packageName }?.label
             override fun open(packageName: String) = true
@@ -2441,7 +2450,7 @@ class ScreenshotTest {
                 app.pokeplan.ui.media.PhotoViewerScreen(state, {}, { _, _ -> "" })
             }
         }
-        val acc = AppModel(storeWithTeam(), images = object : app.pokeplan.ui.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }).let { m -> m to m.mint.addAccount("Daily account", app.pokeplan.mint.AccountType.BANK, "PHP", 4_250_000).record!! }
+        val acc = AppModel(storeWithTeam(), images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }).let { m -> m to m.mint.addAccount("Daily account", app.pokeplan.mint.AccountType.BANK, "PHP", 4_250_000).record!! }
         val enc = { b: org.jetbrains.skia.Image -> kotlin.io.encoding.Base64.encode(b.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes) }
         acc.first.mint.setReceiveQr(acc.second.id, enc(surface.makeImageSnapshot()))
         render("mint-account-qr-portrait", height = 2000, minBytes = 3_000) {
@@ -2450,7 +2459,7 @@ class ScreenshotTest {
         render("mint-account-edit-qr", height = 2000, minBytes = 3_000) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { app.pokeplan.ui.mint.AccountOptions(acc.first, acc.first.mintData.accounts.first(), startEditing = true) {} } }
         }
-        val bare = AppModel(storeWithTeam(), images = object : app.pokeplan.ui.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} })
+        val bare = AppModel(storeWithTeam(), images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} })
         bare.mint.addAccount("Spare wallet", app.pokeplan.mint.AccountType.CASH, "PHP", 10_000)
         render("mint-account-edit-noqr", height = 1700, minBytes = 3_000) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { app.pokeplan.ui.mint.AccountOptions(bare, bare.mintData.accounts.first(), startEditing = true) {} } }
@@ -3171,13 +3180,13 @@ class ScreenshotTest {
 
     @Test
     fun settingsBlockedAndLocks() {
-        val phone = object : app.pokeplan.ui.PhoneState {
+        val phone = object : app.pokeplan.app.platform.PhoneState {
             override val screenOff = false
             override val inCall = false
             override val notificationsAllowed = false
             override val exactAlarms = false
         }
-        val gate = object : app.pokeplan.ui.DeviceGate {
+        val gate = object : app.pokeplan.app.platform.DeviceGate {
             override fun available() = true
             override fun authenticate(onResult: (Boolean) -> Unit) = onResult(true)
             override fun leftAt() = 0L

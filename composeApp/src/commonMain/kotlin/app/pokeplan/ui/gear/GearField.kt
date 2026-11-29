@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.app.platform.SensorMath
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,6 @@ import app.pokeplan.ui.gear.Geo
 import app.pokeplan.ui.gear.NetworkCheck
 import app.pokeplan.ui.gear.QrCode
 import app.pokeplan.ui.gear.RatesClient
-import app.pokeplan.ui.gear.SensorMath
 import app.pokeplan.ui.gear.SoundMath
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
@@ -72,7 +72,7 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
     val store = model.store
     val gear = model.data.gear
     val clipboard = LocalClipboardManager.current
-    var here by remember { mutableStateOf<app.pokeplan.ui.gear.Fix?>(null) }
+    var here by remember { mutableStateOf<app.pokeplan.app.platform.Fix?>(null) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }

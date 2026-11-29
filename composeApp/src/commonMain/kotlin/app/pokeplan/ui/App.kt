@@ -1,5 +1,22 @@
 package app.pokeplan.ui
 
+import app.pokeplan.app.platform.AppLauncher
+import app.pokeplan.app.platform.BackupAccess
+import app.pokeplan.app.platform.CalendarOverlay
+import app.pokeplan.app.platform.CalendarSource
+import app.pokeplan.app.platform.ContactSource
+import app.pokeplan.app.platform.DeviceGate
+import app.pokeplan.app.platform.FileSaver
+import app.pokeplan.app.platform.HapticPlayer
+import app.pokeplan.app.platform.HealthSource
+import app.pokeplan.app.platform.HuaweiReader
+import app.pokeplan.app.platform.ImageChooser
+import app.pokeplan.app.platform.ImageViewer
+import app.pokeplan.app.platform.MotionSource
+import app.pokeplan.app.platform.PhoneState
+import app.pokeplan.app.platform.PhotoBatchChooser
+import app.pokeplan.app.platform.TextFileChooser
+import app.pokeplan.app.platform.Torch
 import app.pokeplan.ui.world.WorldSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -113,9 +130,9 @@ class AppModel(
     val base: BaseStore = BaseStore(MemoryStorage(), Clock { store.nowMillis }, store),
     val link: LinkStore = LinkStore(MemoryStorage(), Clock { store.nowMillis }, store),
     val torch: Torch? = null,
-    val capabilities: app.pokeplan.ui.gear.DeviceCapabilities = app.pokeplan.ui.gear.NoCapabilities,
-    val sensors: app.pokeplan.ui.gear.SensorFeed? = null,
-    val services: app.pokeplan.ui.gear.GearServices = app.pokeplan.ui.gear.GearServices(),
+    val capabilities: app.pokeplan.app.platform.DeviceCapabilities = app.pokeplan.app.platform.NoCapabilities,
+    val sensors: app.pokeplan.app.platform.SensorFeed? = null,
+    val services: app.pokeplan.app.platform.GearServices = app.pokeplan.app.platform.GearServices(),
     val backups: BackupAccess? = null,
     val gate: DeviceGate? = null,
     val health: HealthSource? = null,
@@ -131,7 +148,7 @@ class AppModel(
     val appLauncher: AppLauncher? = null,
     val updates: UpdateAccess? = null,
     /** Reads bank alerts on the phone into MINT's pending review (MINT.md 10.4); null on desktop and web. */
-    val capture: app.pokeplan.ui.mint.MessageCapture? = null,
+    val capture: app.pokeplan.app.platform.MessageCapture? = null,
     /** What ties PLAN and LINK together (people in events, LINK dates in the calendar); neither module holds it. */
     val integrations: app.pokeplan.app.integrations.IntegrationStore = app.pokeplan.app.integrations.IntegrationStore(MemoryStorage()),
 ) {
@@ -435,9 +452,9 @@ fun App(
     calendars: CalendarSource? = null,
     phone: PhoneState? = null,
     torch: Torch? = null,
-    capabilities: app.pokeplan.ui.gear.DeviceCapabilities = app.pokeplan.ui.gear.NoCapabilities,
-    sensors: app.pokeplan.ui.gear.SensorFeed? = null,
-    services: app.pokeplan.ui.gear.GearServices = app.pokeplan.ui.gear.GearServices(),
+    capabilities: app.pokeplan.app.platform.DeviceCapabilities = app.pokeplan.app.platform.NoCapabilities,
+    sensors: app.pokeplan.app.platform.SensorFeed? = null,
+    services: app.pokeplan.app.platform.GearServices = app.pokeplan.app.platform.GearServices(),
     backups: BackupAccess? = null,
     deviceGate: DeviceGate? = null,
     health: HealthSource? = null,
@@ -451,7 +468,7 @@ fun App(
     oneDrive: OneDriveSource? = null,
     appLauncher: AppLauncher? = null,
     updates: UpdateAccess? = null,
-    capture: app.pokeplan.ui.mint.MessageCapture? = null,
+    capture: app.pokeplan.app.platform.MessageCapture? = null,
     onDataChanged: ((AppData) -> Unit)? = null,
     onCareChanged: ((CareData) -> Unit)? = null,
     onHealChanged: ((HealData) -> Unit)? = null,

@@ -1,5 +1,6 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.SensorFeed
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -10,7 +11,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import app.pokeplan.ui.gear.SensorFeed
 
 class AndroidSensorFeed(private val activity: ComponentActivity) : SensorFeed {
     private val manager = activity.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager

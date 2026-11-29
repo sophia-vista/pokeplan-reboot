@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.app.platform.PhotoBatchChooser
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.Image
@@ -69,7 +70,6 @@ import app.pokeplan.link.MemoryPhoto
 import app.pokeplan.link.PartialDate
 import app.pokeplan.link.TimelineFilter
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.PhotoBatchChooser
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.screens.Actions
 import app.pokeplan.ui.screens.FormBox

@@ -1,5 +1,6 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.ImageChooser
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -7,7 +8,6 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import app.pokeplan.ui.ImageChooser
 import java.io.ByteArrayOutputStream
 
 fun fitSides(w: Int, h: Int, max: Int): Pair<Int, Int> {

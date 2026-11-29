@@ -15,7 +15,7 @@ import app.pokeplan.mint.CaptureSource
 import app.pokeplan.mint.Category
 import app.pokeplan.mint.CategoryKind
 import app.pokeplan.mint.CardStyle
-import app.pokeplan.mint.Check
+import app.pokeplan.kit.Check
 import app.pokeplan.mint.CreditActivity
 import app.pokeplan.mint.CreditStatement
 import app.pokeplan.mint.EarnSchedule
@@ -60,7 +60,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import app.pokeplan.app.World
-import app.pokeplan.app.heal.Logged
+import app.pokeplan.app.Logged
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage

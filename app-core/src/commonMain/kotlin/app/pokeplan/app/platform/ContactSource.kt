@@ -1,4 +1,4 @@
-package app.pokeplan.ui
+package app.pokeplan.app.platform
 
 import app.pokeplan.link.ContactCard
 

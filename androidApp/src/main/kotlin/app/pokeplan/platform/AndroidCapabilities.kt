@@ -1,5 +1,9 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.Capability
+import app.pokeplan.app.platform.CapabilityStatus
+import app.pokeplan.app.platform.DeviceCapabilities
+import app.pokeplan.app.platform.PermissionNeed
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -7,10 +11,6 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
-import app.pokeplan.ui.gear.Capability
-import app.pokeplan.ui.gear.CapabilityStatus
-import app.pokeplan.ui.gear.DeviceCapabilities
-import app.pokeplan.ui.gear.PermissionNeed
 
 class AndroidCapabilities(context: Context) : DeviceCapabilities {
     private val app = context.applicationContext

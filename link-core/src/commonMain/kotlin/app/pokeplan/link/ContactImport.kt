@@ -1,5 +1,6 @@
 package app.pokeplan.link
 
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Names
 
 data class ContactBirthday(val month: Int, val day: Int, val year: Int? = null)

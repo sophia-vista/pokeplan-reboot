@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.app.platform.SensorMath
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals

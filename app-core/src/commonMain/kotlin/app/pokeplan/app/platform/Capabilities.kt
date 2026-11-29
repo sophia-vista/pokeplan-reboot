@@ -1,4 +1,4 @@
-package app.pokeplan.ui.gear
+package app.pokeplan.app.platform
 
 enum class Capability(val label: String) {
     TORCH("Flashlight"), CAMERA("Camera"), MICROPHONE("Microphone"), ACCELEROMETER("Accelerometer"), GYROSCOPE("Gyroscope"),

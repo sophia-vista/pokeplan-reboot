@@ -1,9 +1,9 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.AppLauncher
+import app.pokeplan.app.platform.InstalledApp
 import android.content.Context
 import android.content.Intent
-import app.pokeplan.ui.AppLauncher
-import app.pokeplan.ui.InstalledApp
 
 class AndroidAppLauncher(private val context: Context) : AppLauncher {
     override fun installed(): List<InstalledApp> = try {

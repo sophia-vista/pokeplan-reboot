@@ -1,5 +1,6 @@
 package app.pokeplan.capture
 
+import app.pokeplan.app.platform.MessageCapture
 import android.Manifest
 import android.os.Build
 import android.content.ComponentName
@@ -11,7 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import app.pokeplan.mint.CaptureCandidate
-import app.pokeplan.ui.mint.MessageCapture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

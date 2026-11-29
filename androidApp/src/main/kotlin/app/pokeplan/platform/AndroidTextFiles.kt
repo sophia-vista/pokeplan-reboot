@@ -1,10 +1,10 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.TextFileChooser
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import app.pokeplan.ui.TextFileChooser
 import java.nio.charset.CodingErrorAction
 
 class AndroidTextFiles(private val activity: ComponentActivity) : TextFileChooser {

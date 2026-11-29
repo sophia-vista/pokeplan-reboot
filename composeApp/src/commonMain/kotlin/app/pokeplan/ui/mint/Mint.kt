@@ -83,7 +83,7 @@ import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.Sfx
-import app.pokeplan.ui.DeviceGate
+import app.pokeplan.app.platform.DeviceGate
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch

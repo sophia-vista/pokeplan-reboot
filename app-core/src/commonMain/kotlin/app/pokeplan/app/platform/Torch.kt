@@ -1,4 +1,4 @@
-package app.pokeplan.ui
+package app.pokeplan.app.platform
 
 interface Torch {
     fun available(): Boolean

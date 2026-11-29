@@ -1,10 +1,10 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.PhotoBatchChooser
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import app.pokeplan.ui.PhotoBatchChooser
 
 /** Reads every picked picture off the UI thread; a picture that cannot be read does not lose the others. */
 private fun readAll(activity: ComponentActivity, uris: List<Uri>, limit: Int, done: (List<ByteArray>?, String?) -> Unit) {

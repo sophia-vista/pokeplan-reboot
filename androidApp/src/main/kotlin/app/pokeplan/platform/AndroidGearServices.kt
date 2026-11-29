@@ -1,5 +1,12 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.CodeScanner
+import app.pokeplan.app.platform.Fix
+import app.pokeplan.app.platform.GearServices
+import app.pokeplan.app.platform.LocationFeed
+import app.pokeplan.app.platform.NetworkFeed
+import app.pokeplan.app.platform.NetworkInfo
+import app.pokeplan.app.platform.SoundFeed
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -17,13 +24,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import app.pokeplan.ui.gear.CodeScanner
-import app.pokeplan.ui.gear.Fix
-import app.pokeplan.ui.gear.GearServices
-import app.pokeplan.ui.gear.LocationFeed
-import app.pokeplan.ui.gear.NetworkFeed
-import app.pokeplan.ui.gear.NetworkInfo
-import app.pokeplan.ui.gear.SoundFeed
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 fun androidGearServices(activity: ComponentActivity): GearServices = GearServices(

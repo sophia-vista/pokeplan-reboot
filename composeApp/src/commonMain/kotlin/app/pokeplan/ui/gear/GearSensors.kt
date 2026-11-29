@@ -1,5 +1,8 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.app.platform.describe
+import app.pokeplan.app.platform.Capability
+import app.pokeplan.app.platform.SensorMath
 import app.pokeplan.ui.theme.drawPixelDisc
 import app.pokeplan.ui.theme.drawPixelRing
 
@@ -25,9 +28,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.gear.Capability
-import app.pokeplan.ui.gear.SensorMath
-import app.pokeplan.ui.gear.describe
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelIconButton

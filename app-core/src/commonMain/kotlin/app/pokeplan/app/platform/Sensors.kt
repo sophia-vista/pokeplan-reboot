@@ -1,4 +1,4 @@
-package app.pokeplan.ui.gear
+package app.pokeplan.app.platform
 
 import kotlin.math.PI
 import kotlin.math.abs

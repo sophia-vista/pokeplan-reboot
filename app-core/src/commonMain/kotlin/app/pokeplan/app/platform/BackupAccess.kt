@@ -1,4 +1,4 @@
-package app.pokeplan.ui
+package app.pokeplan.app.platform
 
 data class BackupEntry(val millis: Long, val bytes: Long)
 

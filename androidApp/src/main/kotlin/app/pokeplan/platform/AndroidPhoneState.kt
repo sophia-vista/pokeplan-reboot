@@ -1,10 +1,10 @@
 package app.pokeplan.platform
 
+import app.pokeplan.app.platform.PhoneState
 import android.app.KeyguardManager
 import android.content.Context
 import android.media.AudioManager
 import android.os.PowerManager
-import app.pokeplan.ui.PhoneState
 
 class AndroidPhoneState(private val context: Context) : PhoneState {
     private val power = context.getSystemService(PowerManager::class.java)

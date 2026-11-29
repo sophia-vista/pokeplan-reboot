@@ -1,4 +1,4 @@
-package app.pokeplan.ui.gear
+package app.pokeplan.app.platform
 
 data class Fix(val latitude: Double, val longitude: Double, val accuracyMeters: Float, val atMillis: Long)
 

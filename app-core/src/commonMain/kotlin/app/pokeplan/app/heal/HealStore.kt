@@ -1,5 +1,6 @@
 package app.pokeplan.app.heal
 
+import app.pokeplan.app.Logged
 import app.pokeplan.kit.Periods
 import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.HealEvent
@@ -7,7 +8,7 @@ import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.heal.ActivityRecord
 import app.pokeplan.heal.ActivityType
-import app.pokeplan.heal.Check
+import app.pokeplan.kit.Check
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
 import app.pokeplan.heal.GoalStatus
@@ -43,8 +44,6 @@ import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
-
-data class Logged<T>(val record: T?, val refused: String? = null, val rewards: List<Reward> = emptyList())
 
 /** One Huawei Health read in memory: the records it gives, what adding them would do, and what each page gave ([HuaweiSourceReport]). */
 data class HuaweiPreview(val read: ProviderRead, val plan: ImportPlan, val report: List<HuaweiSourceReport>)

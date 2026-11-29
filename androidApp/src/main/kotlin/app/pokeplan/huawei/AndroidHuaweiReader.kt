@@ -1,5 +1,7 @@
 package app.pokeplan.huawei
 
+import app.pokeplan.app.platform.HuaweiReader
+import app.pokeplan.app.platform.HuaweiReaderState
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
@@ -12,8 +14,6 @@ import androidx.activity.ComponentActivity
 import androidx.core.app.NotificationManagerCompat
 import app.pokeplan.app.heal.HuaweiHealth
 import app.pokeplan.app.heal.HuaweiSeen
-import app.pokeplan.ui.HuaweiReader
-import app.pokeplan.ui.HuaweiReaderState
 
 class AndroidHuaweiReader(private val activity: ComponentActivity) : HuaweiReader {
     override fun state() = HuaweiReaderState(
