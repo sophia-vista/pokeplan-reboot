@@ -197,7 +197,7 @@ Built as a first slice; the rest of PLAN depth (projects, "this and future" edit
 
 **Bulk actions.** All has a **Select** key that turns its rows into tick rows (a tap ticks, no card opens), with a bar giving the count and the actions (a group's header has All / None to tick its tasks):
 - **Move to list** (any active list or No list), **Plan for** (the day keys of 4.7 and No date), **Archive** (the ticked tasks that can be, 4.8 above) and **Delete** (30-day restore as for one task). Each offers one Undo for the whole batch.
-- **Not in this slice: bulk Done.** Completing pays per task with its own undo window and reward moment; whether a batch of completions pays one by one, or how a batch shows its pay-off, is a game-rule decision for the owner (see game-rules). Until then a task is completed one at a time.
+- **Done** (owner, 29 November 2026: a batch pays per task). The bar's **Done** completes each ticked open task exactly as completing it alone does: every task pays by its own tier, on time and focus rules and goes through its own undo window, so a batch pays what the same completions made one by one would, and no number, cap or `RewardRules.VERSION` changes. Linked tasks complete through their owner as they do alone. The bar shows one Undo for the whole batch (it undoes each task still inside its window) and the reward moment is one summary line, not one pop-up per task. A repeating task completes as it does alone (its next occurrence follows).
 - Selection is only of open, visible tasks; it clears after an action, on leaving All and on Cancel.
 
 ## 5. Recurring tasks
