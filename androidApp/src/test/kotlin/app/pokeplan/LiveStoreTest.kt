@@ -188,6 +188,29 @@ class LiveStoreTest : AndroidTestBase() {
         assertEquals(listOf("Sealedbank"), mintStore(context, back).data.accounts.map { it.name })
     }
 
+    @Test fun careJournalRowsAreSealedOnTheDiskAndFailClosedWithoutTheKey() {
+        val game = widgetStore(context)
+        val care = careStore(context, game)
+        care.write("Platypusjournalline")
+        care.setJournalDraft("Wombatdraftline")
+        processDeath()
+
+        assertFalse("Platypusjournalline" in databaseBytes(), "a journal entry never reaches the disk in clear")
+        assertFalse("Wombatdraftline" in databaseBytes(), "a journal draft never reaches the disk in clear")
+        assertEquals(listOf("Platypusjournalline"), careStore(context, widgetStore(context)).data.journal.map { it.text })
+
+        processDeath()
+        FakeAndroidKeyStore.available = false
+        val locked = careStore(context, widgetStore(context))
+        assertTrue(locked.data.journal.isEmpty(), "Care shows nothing without its key")
+        locked.write("Typedwhilelockedline")
+        processDeath()
+        assertFalse("Typedwhilelockedline" in databaseBytes(), "nothing is written in clear while the key is missing")
+
+        FakeAndroidKeyStore.available = true
+        assertEquals(listOf("Platypusjournalline"), careStore(context, widgetStore(context)).data.journal.map { it.text }, "the sealed rows are untouched")
+    }
+
     @Test fun theDailyBackupIsSealedAndNotTakenWithoutTheKey() {
         widgetStore(context).addTask("Backupsecretword")
         val backups = assertNotNull(LiveStore.backups(context))
