@@ -1,5 +1,10 @@
 package app.pokeplan.app.heal
 
+import app.pokeplan.integrations.huawei.HuaweiRecords
+import app.pokeplan.integrations.huawei.HuaweiSeen
+import app.pokeplan.integrations.huawei.HuaweiSourceReport
+import app.pokeplan.integrations.huawei.HuaweiSources
+import app.pokeplan.integrations.huawei.HuaweiWalk
 import app.pokeplan.app.Logged
 import app.pokeplan.kit.Periods
 import app.pokeplan.kit.Names

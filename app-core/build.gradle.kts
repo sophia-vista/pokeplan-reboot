@@ -24,6 +24,7 @@ kotlin {
             api(project(":base-core"))
             api(project(":link-core"))
             api(project(":world-core"))
+            api(project(":integrations-core"))
             api(libs.ktor.client.core)
             api(libs.kotlinx.coroutines.core)
         }

@@ -11,10 +11,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import app.pokeplan.plan.CalendarEvent
 import app.pokeplan.plan.DeviceCalendar
 import app.pokeplan.plan.PlanEvent
-import app.pokeplan.app.integrations.CalendarWriter
-import app.pokeplan.app.integrations.ProviderEvent
-import app.pokeplan.app.integrations.ProviderRow
-import app.pokeplan.app.integrations.TargetCalendar
+import app.pokeplan.integrations.CalendarWriter
+import app.pokeplan.integrations.ProviderEvent
+import app.pokeplan.integrations.ProviderRow
+import app.pokeplan.integrations.TargetCalendar
 import android.content.ContentValues
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.Instant

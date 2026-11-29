@@ -2143,32 +2143,32 @@ class ScreenshotTest {
 
     @Test
     fun healHuaweiProbe() {
-        class Fake(val on: Boolean, val seen: app.pokeplan.app.heal.HuaweiSeen) : HuaweiReader {
+        class Fake(val on: Boolean, val seen: app.pokeplan.integrations.huawei.HuaweiSeen) : HuaweiReader {
             override fun state() = HuaweiReaderState(installed = true, screenReading = on, notificationReading = on, walking = false)
             override fun seen() = seen
             override fun clear() {}
-            override fun walk(known: app.pokeplan.app.heal.HuaweiWalk.Known, done: (String?) -> Unit, scan: app.pokeplan.app.heal.HuaweiWalk.Scan) = done(null)
+            override fun walk(known: app.pokeplan.integrations.huawei.HuaweiWalk.Known, done: (String?) -> Unit, scan: app.pokeplan.integrations.huawei.HuaweiWalk.Scan) = done(null)
             override fun turnOff() {}
             override fun openScreenReadingSettings() {}
             override fun openNotificationSettings() {}
             override fun openAppInfo() {}
         }
-        val page = app.pokeplan.app.heal.ScreenCapture(1, "MainActivity", listOf(
-            app.pokeplan.app.heal.ScreenNode("Health", viewId = "com.huawei.health:id/title", type = "TextView", depth = 1),
-            app.pokeplan.app.heal.ScreenNode("12,045", "Steps 12045 of 10000", "com.huawei.health:id/tv_step_value", "TextView", 3, clickable = true),
-            app.pokeplan.app.heal.ScreenNode("Sleep  7 h 12 min", viewId = "com.huawei.health:id/sleep_card", type = "LinearLayout", depth = 3, clickable = true),
-            app.pokeplan.app.heal.ScreenNode(viewId = "com.huawei.health:id/recycler", type = "RecyclerView", depth = 2, scrollable = true),
+        val page = app.pokeplan.integrations.huawei.ScreenCapture(1, "MainActivity", listOf(
+            app.pokeplan.integrations.huawei.ScreenNode("Health", viewId = "com.huawei.health:id/title", type = "TextView", depth = 1),
+            app.pokeplan.integrations.huawei.ScreenNode("12,045", "Steps 12045 of 10000", "com.huawei.health:id/tv_step_value", "TextView", 3, clickable = true),
+            app.pokeplan.integrations.huawei.ScreenNode("Sleep  7 h 12 min", viewId = "com.huawei.health:id/sleep_card", type = "LinearLayout", depth = 3, clickable = true),
+            app.pokeplan.integrations.huawei.ScreenNode(viewId = "com.huawei.health:id/recycler", type = "RecyclerView", depth = 2, scrollable = true),
         ))
-        fun hw(id: String, text: String) = app.pokeplan.app.heal.ScreenNode(text, viewId = "com.huawei.health:id/hw_show_health_running_history_child_item_$id")
-        val sessions = app.pokeplan.app.heal.ScreenCapture(2, "SportHistoryActivity", listOf(
+        fun hw(id: String, text: String) = app.pokeplan.integrations.huawei.ScreenNode(text, viewId = "com.huawei.health:id/hw_show_health_running_history_child_item_$id")
+        val sessions = app.pokeplan.integrations.huawei.ScreenCapture(2, "SportHistoryActivity", listOf(
             hw("chief_sport_type_text", "Outdoor walk"), hw("date", "January 3"), hw("left_date_text", "5:40 PM"), hw("chief_sport_data_text", "3.10"),
             hw("chief_sport_data_unit", "km"), hw("center_text", "00:41:05"),
         ))
-        val seen = app.pokeplan.app.heal.HuaweiSeen(listOf(page, sessions), listOf(app.pokeplan.app.heal.NotificationCapture(2, "12,045 steps", "Goal 10,000 steps · 8.2 km")))
+        val seen = app.pokeplan.integrations.huawei.HuaweiSeen(listOf(page, sessions), listOf(app.pokeplan.integrations.huawei.NotificationCapture(2, "12,045 steps", "Goal 10,000 steps · 8.2 km")))
         listOf(false, true).forEach { dark ->
             val model = AppModel(storeWithTeam())
             render("heal-huawei-off${if (dark) "-dark" else ""}", height = 700) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.heal.HuaweiProbeBox(model, Fake(false, app.pokeplan.app.heal.HuaweiSeen())) } } } }
+                androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.heal.HuaweiProbeBox(model, Fake(false, app.pokeplan.integrations.huawei.HuaweiSeen())) } } } }
             render("heal-huawei-seen${if (dark) "-dark" else ""}", height = 2000) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.heal.HuaweiProbeBox(model, Fake(true, seen), startShowing = true) } } } }
         }
@@ -3272,8 +3272,8 @@ class ScreenshotTest {
     }
 
     /** A phone with a Google calendar (read-only here) and a second one chosen for the sync, holding a repeating invite. */
-    private class EventCalendar : CalendarSource, app.pokeplan.app.integrations.CalendarWriter, CalendarWriteAccess {
-        val rows = mutableMapOf<Long, app.pokeplan.app.integrations.ProviderRow>()
+    private class EventCalendar : CalendarSource, app.pokeplan.integrations.CalendarWriter, CalendarWriteAccess {
+        val rows = mutableMapOf<Long, app.pokeplan.integrations.ProviderRow>()
         override fun permitted() = true
         override fun requestPermission(done: (Boolean) -> Unit) = done(true)
         override fun calendars() = listOf(
@@ -3284,10 +3284,10 @@ class ScreenshotTest {
         override fun eventExists(calendarId: Long, providerId: Long) = rows.containsKey(providerId)
         override fun writePermitted() = true
         override fun requestWritePermission(done: (Boolean) -> Unit) = done(true)
-        override fun writableCalendars() = listOf(app.pokeplan.app.integrations.TargetCalendar(4, "Family", "sophia@example.com"))
-        override fun read(calendarId: Long, ids: Set<Long>): Map<Long, app.pokeplan.app.integrations.ProviderRow>? = rows.filterKeys { it in ids }
-        override fun insert(calendarId: Long, event: app.pokeplan.app.integrations.ProviderEvent): Long? = null
-        override fun update(id: Long, event: app.pokeplan.app.integrations.ProviderEvent) = true
+        override fun writableCalendars() = listOf(app.pokeplan.integrations.TargetCalendar(4, "Family", "sophia@example.com"))
+        override fun read(calendarId: Long, ids: Set<Long>): Map<Long, app.pokeplan.integrations.ProviderRow>? = rows.filterKeys { it in ids }
+        override fun insert(calendarId: Long, event: app.pokeplan.integrations.ProviderEvent): Long? = null
+        override fun update(id: Long, event: app.pokeplan.integrations.ProviderEvent) = true
         override fun delete(id: Long) = true
     }
 
@@ -3310,16 +3310,16 @@ class ScreenshotTest {
             "11@1", 1, "Dentist check-up with Dr. Okafor", at(day, 10), at(day, 11), location = "Maple Street Clinic", description = "Bring the insurance card.",
         )
         val sync = app.pokeplan.plan.CalendarEvent("77@${kotlinx.datetime.TimeZone.currentSystemDefault().let { z -> with(z) { at(day, 15).toInstant().toEpochMilliseconds() } }}", 4, "Team sync", at(day, 15), at(day, 16))
-        phone.rows[77] = app.pokeplan.app.integrations.ProviderRow(
+        phone.rows[77] = app.pokeplan.integrations.ProviderRow(
             77, false,
-            app.pokeplan.app.integrations.ProviderEvent(
+            app.pokeplan.integrations.ProviderEvent(
                 "Team sync", false, kotlinx.datetime.TimeZone.currentSystemDefault().let { z -> with(z) { at(day, 15).toInstant().toEpochMilliseconds() } }, null, "PT1H", zone.id, "FREQ=WEEKLY;COUNT=8", null,
                 description = "Agenda in the doc", location = "Room 4",
             ),
         )
-        model.planSync!!.enable(app.pokeplan.app.integrations.TargetCalendar(4, "Family", "sophia@example.com"))
-        model.integrations.setNotes(app.pokeplan.app.integrations.EventKeys.device(1, 5), "Booked the room for 8 people.", app.pokeplan.app.integrations.SourceSnapshot("Birthday dinner", day.toString(), "Work"))
-        model.integrations.markUnavailable(setOf(app.pokeplan.app.integrations.EventKeys.device(1, 5)))
+        model.planSync!!.enable(app.pokeplan.integrations.TargetCalendar(4, "Family", "sophia@example.com"))
+        model.integrations.setNotes(app.pokeplan.integrations.EventKeys.device(1, 5), "Booked the room for 8 people.", app.pokeplan.integrations.SourceSnapshot("Birthday dinner", day.toString(), "Work"))
+        model.integrations.markUnavailable(setOf(app.pokeplan.integrations.EventKeys.device(1, 5)))
         listOf(false, true).forEach { dark ->
             val mode = if (dark) "dark" else "light"
             render("plan-event-panel-$mode", height = 2300) {
@@ -3337,8 +3337,8 @@ class ScreenshotTest {
         }
     }
 
-    private class FakeCalendar : CalendarSource, app.pokeplan.app.integrations.CalendarWriter, CalendarWriteAccess {
-        val rows = mutableMapOf<Long, app.pokeplan.app.integrations.ProviderRow>()
+    private class FakeCalendar : CalendarSource, app.pokeplan.integrations.CalendarWriter, CalendarWriteAccess {
+        val rows = mutableMapOf<Long, app.pokeplan.integrations.ProviderRow>()
         override fun permitted() = true
         override fun requestPermission(done: (Boolean) -> Unit) = done(true)
         override fun calendars() = emptyList<app.pokeplan.plan.DeviceCalendar>()
@@ -3346,12 +3346,12 @@ class ScreenshotTest {
         override fun writePermitted() = true
         override fun requestWritePermission(done: (Boolean) -> Unit) = done(true)
         override fun writableCalendars() = listOf(
-            app.pokeplan.app.integrations.TargetCalendar(3, "PokéLife", "someone.with.a.long.address@gmail.com"),
-            app.pokeplan.app.integrations.TargetCalendar(4, "Family", "someone.with.a.long.address@gmail.com"),
+            app.pokeplan.integrations.TargetCalendar(3, "PokéLife", "someone.with.a.long.address@gmail.com"),
+            app.pokeplan.integrations.TargetCalendar(4, "Family", "someone.with.a.long.address@gmail.com"),
         )
-        override fun read(calendarId: Long, ids: Set<Long>): Map<Long, app.pokeplan.app.integrations.ProviderRow>? = rows.filterKeys { it in ids }
-        override fun insert(calendarId: Long, event: app.pokeplan.app.integrations.ProviderEvent): Long? = (50L + rows.size).also { rows[it] = app.pokeplan.app.integrations.ProviderRow(it, false, event) }
-        override fun update(id: Long, event: app.pokeplan.app.integrations.ProviderEvent): Boolean = true
+        override fun read(calendarId: Long, ids: Set<Long>): Map<Long, app.pokeplan.integrations.ProviderRow>? = rows.filterKeys { it in ids }
+        override fun insert(calendarId: Long, event: app.pokeplan.integrations.ProviderEvent): Long? = (50L + rows.size).also { rows[it] = app.pokeplan.integrations.ProviderRow(it, false, event) }
+        override fun update(id: Long, event: app.pokeplan.integrations.ProviderEvent): Boolean = true
         override fun delete(id: Long): Boolean = rows.remove(id) != null
     }
 
@@ -3368,7 +3368,7 @@ class ScreenshotTest {
         }
         shot("calendar-sync-off", 1f)
         shot("calendar-sync-off-xl", 1.3f)
-        val on = { m: AppModel -> m.planSync!!.enable(app.pokeplan.app.integrations.TargetCalendar(3, "PokéLife", "someone.with.a.long.address@gmail.com")); Unit }
+        val on = { m: AppModel -> m.planSync!!.enable(app.pokeplan.integrations.TargetCalendar(3, "PokéLife", "someone.with.a.long.address@gmail.com")); Unit }
         shot("calendar-sync-on", 1f, prepare = on)
         shot("calendar-sync-on-xl", 1.3f, prepare = on)
         shot("calendar-sync-turning-off", 1f, prepare = on, interact = { scene -> tapAt(scene, 258f, 228f) })

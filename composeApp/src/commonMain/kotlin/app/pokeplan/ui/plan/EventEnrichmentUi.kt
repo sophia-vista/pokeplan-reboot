@@ -23,12 +23,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.pokeplan.app.integrations.EventKeys
+import app.pokeplan.integrations.EventKeys
 import app.pokeplan.app.integrations.IntegrationStore
-import app.pokeplan.app.integrations.RecordRef
+import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.integrations.EventMemoryDraft
 import app.pokeplan.ui.integrations.EventMemoryLinks
-import app.pokeplan.app.integrations.SourceSnapshot
+import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.app.integrations.enrichmentOf
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel

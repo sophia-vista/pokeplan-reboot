@@ -19,11 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import app.pokeplan.app.integrations.EventKeys
-import app.pokeplan.app.integrations.ProviderEdit
-import app.pokeplan.app.integrations.ProviderFields
-import app.pokeplan.app.integrations.ProviderRow
-import app.pokeplan.app.integrations.SourceSnapshot
+import app.pokeplan.integrations.EventKeys
+import app.pokeplan.integrations.ProviderEdit
+import app.pokeplan.integrations.ProviderFields
+import app.pokeplan.integrations.ProviderRow
+import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.plan.CalendarEvent
 import app.pokeplan.plan.PlanDays
 import app.pokeplan.ui.AppModel

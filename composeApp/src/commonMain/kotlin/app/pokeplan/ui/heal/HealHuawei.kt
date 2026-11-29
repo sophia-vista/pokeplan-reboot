@@ -21,10 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import app.pokeplan.app.heal.HuaweiControls
-import app.pokeplan.app.heal.HuaweiOutcome
-import app.pokeplan.app.heal.HuaweiSourceReport
-import app.pokeplan.app.heal.HuaweiWalk
+import app.pokeplan.integrations.huawei.HuaweiControls
+import app.pokeplan.integrations.huawei.HuaweiOutcome
+import app.pokeplan.integrations.huawei.HuaweiSourceReport
+import app.pokeplan.integrations.huawei.HuaweiWalk
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.AppVersion

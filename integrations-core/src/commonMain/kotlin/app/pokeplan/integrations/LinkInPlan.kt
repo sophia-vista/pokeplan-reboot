@@ -1,4 +1,4 @@
-package app.pokeplan.app.integrations
+package app.pokeplan.integrations
 
 import app.pokeplan.link.DateKind
 import app.pokeplan.link.FollowUpState

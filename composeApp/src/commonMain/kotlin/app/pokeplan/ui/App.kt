@@ -272,18 +272,18 @@ class AppModel(
         val source = calendars ?: return
         val names = source.calendars().associate { it.id to it.name }
         val loaded = events.filter { it.calendarId >= 0 }.mapNotNull { e ->
-            app.pokeplan.app.integrations.EventKeys.ofDeviceEvent(e.calendarId, e.id)?.let { key ->
-                key to app.pokeplan.app.integrations.SourceSnapshot(e.shownTitle, e.start.date.toString(), names[e.calendarId].orEmpty())
+            app.pokeplan.integrations.EventKeys.ofDeviceEvent(e.calendarId, e.id)?.let { key ->
+                key to app.pokeplan.integrations.SourceSnapshot(e.shownTitle, e.start.date.toString(), names[e.calendarId].orEmpty())
             }
         }.toMap()
-        val result = app.pokeplan.app.integrations.EventSources.reconcile(integrations.data, loaded, range, shown) { c, id -> source.eventExists(c, id) }
+        val result = app.pokeplan.integrations.EventSources.reconcile(integrations.data.enrichments, loaded, range, shown) { c, id -> source.eventExists(c, id) }
         integrations.seen(result.seen)
         integrations.markUnavailable(result.missing)
     }
 
     /** The two-way sync of PLAN events with one phone calendar; only where the platform can write to the calendar. */
     val planSync: app.pokeplan.app.integrations.PlanCalendarSync? =
-        (calendars as? app.pokeplan.app.integrations.CalendarWriter)?.let { app.pokeplan.app.integrations.PlanCalendarSync(store, integrations, it) }
+        (calendars as? app.pokeplan.integrations.CalendarWriter)?.let { app.pokeplan.app.integrations.PlanCalendarSync(store, integrations, it) }
 
     /** The phone calendar's copies of PLAN's own events are hidden, so each event shows once (the PLAN one is the one you edit). */
     fun hideSynced(events: List<app.pokeplan.plan.CalendarEvent>): List<app.pokeplan.plan.CalendarEvent> {

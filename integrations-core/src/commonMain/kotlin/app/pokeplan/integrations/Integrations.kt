@@ -1,4 +1,4 @@
-package app.pokeplan.app
+package app.pokeplan.integrations
 
 import app.pokeplan.heal.HealthKind
 

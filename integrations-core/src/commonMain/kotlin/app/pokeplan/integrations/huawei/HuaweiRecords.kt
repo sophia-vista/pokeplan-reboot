@@ -1,4 +1,4 @@
-package app.pokeplan.app.heal
+package app.pokeplan.integrations.huawei
 
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.Imported

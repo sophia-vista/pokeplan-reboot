@@ -3,8 +3,8 @@ package app.pokeplan.huawei
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import app.pokeplan.app.heal.HuaweiHealth
-import app.pokeplan.app.heal.NotificationCapture
+import app.pokeplan.integrations.huawei.HuaweiHealth
+import app.pokeplan.integrations.huawei.NotificationCapture
 class HuaweiNotificationService : NotificationListenerService() {
     override fun onListenerConnected() {
         runCatching { activeNotifications }.getOrNull()?.forEach { take(it) }

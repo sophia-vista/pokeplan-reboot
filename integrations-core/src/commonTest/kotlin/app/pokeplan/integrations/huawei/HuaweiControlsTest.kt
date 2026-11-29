@@ -1,4 +1,4 @@
-package app.pokeplan.app.heal
+package app.pokeplan.integrations.huawei
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
