@@ -106,11 +106,11 @@ An `Imported.Vital` value is in the type's own unit (`VitalType.unit`): bpm, per
 
 Documented in `docs/pokelife/MODULES/HEAL.md 22A. As built: Health Connect, read only`.
 
-### ImportPlan.Candidate
+### HealImportPlan.Candidate
 
 Documented in `docs/pokelife/MODULES/HEAL.md 10.4 Deduplication and reconciliation`.
 
-### ImportPlan
+### HealImportPlan
 
 Documented in `docs/pokelife/MODULES/HEAL.md 22A. As built: Health Connect, read only`.
 

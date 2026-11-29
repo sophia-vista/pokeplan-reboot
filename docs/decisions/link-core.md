@@ -86,9 +86,9 @@ Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
 
 `ImportRow.matches` holds the existing people a contact may be (empty for a new one). A row of kind KNOWN holds the single person the contact was imported as earlier.
 
-### ImportPlan.unnamed
+### ContactImportPlan.unnamed
 
-`ImportPlan.unnamed` counts contacts with no name. They cannot become people, but the preview says how many there were instead of dropping them silently.
+`ContactImportPlan.unnamed` counts contacts with no name. They cannot become people, but the preview says how many there were instead of dropping them silently.
 
 ### Import never overwrites without a pick
 
@@ -106,9 +106,9 @@ Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
 
 Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
 
-## `link-core/src/commonMain/kotlin/app/pokeplan/link/Insights.kt`
+## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkInsights.kt`
 
-### Insights are derived, never stored
+### LinkInsights are derived, never stored
 
 Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
