@@ -35,8 +35,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** What "Save as Memory" starts a memory with: the event's title, its day and the people tied to it. The player can change all of it. */
-internal data class EventMemoryDraft(val title: String, val day: LocalDate, val personIds: List<String>)
+/** What "Save as Memory" starts a memory with: the event's title, its day, its location as the place and the people tied to it. The player can change all of it. */
+internal data class EventMemoryDraft(val title: String, val day: LocalDate, val personIds: List<String>, val place: String = "")
 
 /** Memories can be linked unless LINK is locked (a locked module shows nothing of itself elsewhere). */
 internal fun linkMemoriesAvailable(model: AppModel): Boolean = Module.LINK.name !in model.data.settings.lockedModules
@@ -77,7 +77,7 @@ internal fun EventMemoryLinks(model: AppModel, key: String, snapshot: SourceSnap
         FormBox {
             MemoryForm(
                 model, existing = null,
-                preset = MemoryPreset(draft.title, PartialDate(draft.day.year, draft.day.monthNumber, draft.day.dayOfMonth), draft.personIds.filter { it in live }),
+                preset = MemoryPreset(draft.title, PartialDate(draft.day.year, draft.day.monthNumber, draft.day.dayOfMonth), draft.personIds.filter { it in live }, draft.place.trim().take(LinkRules.FIELD_MAX)),
                 onSaved = { saved -> store.linkMemory(key, saved.id, snapshot) },
                 onDone = { adding = false },
             )
