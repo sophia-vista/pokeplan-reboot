@@ -49,12 +49,23 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.Confirm
+import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.app.gear.changeGear
 import app.pokeplan.app.gear.setPickerOptions
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PickerTool(model: AppModel, onUse: () -> Unit) {
+    var coin by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceChip("Pick", !coin, { coin = false }, Modifier.weight(1f), key = Pixel.Tone)
+        ChoiceChip("Coin and dice", coin, { coin = true }, Modifier.weight(1f), key = Pixel.Tone)
+    }
+    if (coin) CoinTool(model, onUse) else PickFromList(model, onUse)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PickFromList(model: AppModel, onUse: () -> Unit) {
     val store = model.store
     val gear = model.data.gear
     val options = model.data.pickerOptions

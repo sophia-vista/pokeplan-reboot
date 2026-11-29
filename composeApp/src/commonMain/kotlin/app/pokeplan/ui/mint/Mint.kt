@@ -638,14 +638,13 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 when (a.status) {
                     AccountStatus.ACTIVE -> PixelButton("Archive", { mint.setAccountStatus(a.id, AccountStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     AccountStatus.ARCHIVED -> PixelButton("Restore", { mint.setAccountStatus(a.id, AccountStatus.ACTIVE); onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    AccountStatus.CLOSED -> PixelButton("Reopen", { refused = mint.reopenAccount(a.id); if (refused == null) onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                    AccountStatus.CLOSED -> PixelButton("Restore", { refused = mint.reopenAccount(a.id); if (refused == null) onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                if (a.status == AccountStatus.ACTIVE) PixelButton("Close", { refused = mint.closeAccount(a.id, model.store.today); if (refused == null) onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
-            if (a.status == AccountStatus.CLOSED) Text("Closed on " + (a.closedDay?.toString() ?: "a day not kept"), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             mint.accountDeletionReason(a.id)?.let { reason -> Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         }
         refused?.let { Report(model, it, NoticeTone.WARNING) }
@@ -1330,7 +1329,8 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    val excluded = t.status == TxStatus.EXCLUDED
+                    // Stored VOIDED reads as Excluded (D7); Include moves it back to POSTED.
+                    val excluded = t.status == TxStatus.EXCLUDED || t.status == TxStatus.VOIDED
                     PixelButton(if (excluded) "Include" else "Exclude", {
                         if (mint.setTransactionStatus(t.id, if (excluded) TxStatus.POSTED else TxStatus.EXCLUDED)) onDone()
                         else refused = "That record can no longer change status."
@@ -1347,12 +1347,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         else -> {}
                     }
-                    if (t.status == TxStatus.VOIDED) PixelButton("Restore", {
-                        if (mint.setTransactionStatus(t.id, TxStatus.POSTED)) onDone() else refused = "That record can no longer change status."
-                    }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    else PixelButton("Void", {
-                        if (mint.setTransactionStatus(t.id, TxStatus.VOIDED)) onDone() else refused = "That record can no longer change status."
-                    }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
                 if (t.type == TxType.EXPENSE && t.status == TxStatus.POSTED) {
                     if (refunding) {

@@ -19,7 +19,7 @@ class ToolCatalogTest {
         fun first(q: String) = ToolCatalog.search(q).firstOrNull()?.tool
         assertEquals(GearTool.UNITS, first("lbs")); assertEquals(GearTool.CURRENCY, first("yen")); assertEquals(GearTool.FLASHLIGHT, first("torch"))
         assertEquals(GearTool.TIMER, first("countdown")); assertEquals(GearTool.STOPWATCH, first("laps")); assertEquals(GearTool.PICKER, first("dinner"))
-        assertEquals(GearTool.COIN, first("d20")); assertEquals(GearTool.CALCULATOR, first("percent")); assertEquals(GearTool.CALCULATOR, first("Calculator"))
+        assertEquals(GearTool.PICKER, first("d20")); assertEquals(GearTool.CALCULATOR, first("percent")); assertEquals(GearTool.CALCULATOR, first("Calculator"))
         assertEquals(GearTool.FLASHLIGHT, first("flashligt"), "one wrong letter in a longer word")
         assertTrue(ToolCatalog.search("convert").map { it.tool }.containsAll(listOf(GearTool.UNITS, GearTool.CURRENCY)))
         assertTrue(ToolCatalog.search("qqqqq").isEmpty())
@@ -30,11 +30,11 @@ class ToolCatalogTest {
     fun favouritesAndRecentsComeFirstWhenNothingIsTyped() {
         val none = ToolCatalog.search("").map { it.tool }
         assertEquals(ToolCatalog.all.map { it.tool }, none, "the catalogue's own order")
-        val ranked = ToolCatalog.search("", favorites = listOf("COIN"), recents = listOf("TIMER", "UNITS")).map { it.tool }
-        assertEquals(listOf(GearTool.COIN, GearTool.TIMER, GearTool.UNITS), ranked.take(3))
-        val random = ToolCatalog.search("random", favorites = listOf("COIN")).map { it.tool }
-        assertEquals(GearTool.COIN, random.first())
-        assertEquals(GearTool.UNITS, ToolCatalog.search("lbs", favorites = listOf("COIN")).first().tool)
+        val ranked = ToolCatalog.search("", favorites = listOf("FLASHLIGHT"), recents = listOf("TIMER", "UNITS")).map { it.tool }
+        assertEquals(listOf(GearTool.FLASHLIGHT, GearTool.TIMER, GearTool.UNITS), ranked.take(3))
+        val convert = ToolCatalog.search("convert", favorites = listOf("CURRENCY")).map { it.tool }
+        assertEquals(GearTool.CURRENCY, convert.first(), "a favourite that matches the query comes first")
+        assertEquals(GearTool.UNITS, ToolCatalog.search("lbs", favorites = listOf("FLASHLIGHT")).first().tool)
     }
 
     @Test
@@ -52,10 +52,10 @@ class ToolCatalogTest {
 
     @Test
     fun favouritesAndRecentsAreTheirOwnStrips() {
-        assertEquals(listOf(GearTool.COIN, GearTool.TIMER), ToolCatalog.favorites(listOf("COIN", "TIMER", "GONE")).map { it.tool })
+        assertEquals(listOf(GearTool.FLASHLIGHT, GearTool.TIMER), ToolCatalog.favorites(listOf("FLASHLIGHT", "TIMER", "GONE")).map { it.tool })
         assertEquals(emptyList<ToolInfo>(), ToolCatalog.favorites(emptyList()))
-        val recents = ToolCatalog.recents(listOf("TIMER", "UNITS", "QR", "COIN", "SOUND"), favorites = listOf("QR"), limit = 3)
-        assertEquals(listOf(GearTool.TIMER, GearTool.UNITS, GearTool.COIN), recents.map { it.tool }, "newest first, favourites left out, at most three")
+        val recents = ToolCatalog.recents(listOf("TIMER", "UNITS", "QR", "FLASHLIGHT", "SOUND"), favorites = listOf("QR"), limit = 3)
+        assertEquals(listOf(GearTool.TIMER, GearTool.UNITS, GearTool.FLASHLIGHT), recents.map { it.tool }, "newest first, favourites left out, at most three")
         assertEquals(emptyList<ToolInfo>(), ToolCatalog.recents(listOf("GONE")))
     }
 }

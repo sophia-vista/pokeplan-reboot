@@ -46,11 +46,11 @@ GEAR retains five broad catalog groups while allowing search and favorites to be
 | Convert | Currency Converter; Unit Converter |
 | Time | Timer; Stopwatch; World Clock |
 | Light | Flashlight / Screen Light |
-| Choose & Measure | Picker; Coin & Dice; Compass; Level; Barometer; Device Check; Waypoints; Sound Meter; QR; Network Check |
+| Choose & Measure | Picker (with Coin & Dice); Compass; Level; Waypoints; Sound Meter; QR; Network Check |
 
-The current baseline contains 18 tools. This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
+The current baseline contains 15 tools (Barometer and Device check removed and Coin and dice merged into Picker on 29 November 2026). This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
 
-**As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, barometer, sound meter) and Utilities (flashlight, picker, coin and dice, device check, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. Favourites and recent tools have their own strips at the top of the menu.
+**As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, sound meter) and Utilities (flashlight, picker with coin and dice, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. The unit converter and the currency converter are pinned as a top row of two buttons, always shown while the search field is empty (no stored state). Favourites and recent tools have their own strips below it.
 
 ### 3.1 GEAR home
 
@@ -240,7 +240,9 @@ Rules:
 - Random selection is for convenience, not security or cryptographic use.
 - Personal lists must remain local and never uploaded or synchronized. Preserve current local-only semantics and add regression tests around backup, restore and migration.
 
-### 5.10 Coin & Dice
+### 5.10 Coin & Dice (inside Picker)
+
+Picker has a two-chip switch, "Pick" and "Coin and dice"; the second chip shows this tool. The dice history setting and its saved data are unchanged (merged 29 November 2026).
 
 - Coin toss with configurable side labels where appropriate.
 - Standard dice, multiple dice, common polyhedral dice and custom-sided dice.
@@ -267,19 +269,11 @@ Rules:
 
 ### 5.13 Barometer
 
-- Display pressure in common units with sensor availability and sampling time.
-- Optional local history graph with sensible sampling only while the tool is active or while an explicitly enabled low-power sampling policy is in effect.
-- Distinguish raw atmospheric pressure from weather interpretation. Do not claim a weather forecast from a single pressure reading.
-- Altitude estimation is available only with a valid reference pressure and clearly stated assumptions; it is not a surveying instrument.
-- Show unavailable/unsupported hardware states without inventing values.
+Removed 29 November 2026.
 
 ### 5.14 Device Check
 
-- Show only information the platform reliably exposes: Android/app version, device model where available, battery/charging state, supported battery temperature/health fields, storage, screen resolution/density and capability support.
-- Offer focused diagnostics for touch/display, sensors, camera/flash and network where relevant.
-- Sensor/camera tests run only when the user starts them and stop immediately on exit.
-- Do not imply invasive hardware diagnostics, hidden system access, or exact battery-health measurement when Android does not expose it.
-- Keep the screen a diagnostic/reference tool, not an always-on device monitor.
+Removed 29 November 2026; each sensor tool says in plain words what the phone lacks.
 
 ### 5.15 Waypoints
 
@@ -374,8 +368,7 @@ All GEAR records and preferences are local-only. They must not be uploaded, sync
 | Timer/stopwatch | Notifications/alarms as required by Android version and user settings | Core timing local; background delivery may be OS-limited |
 | World clock | No location permission for manually chosen cities | Saved city/time-zone data available offline |
 | Flashlight | Torch capability/permission as required by platform; screen light needs no camera permission | Fully local |
-| Compass/level/barometer | Sensor availability; location only for true-north correction or optional location fields | Sensor readings local; no network required for basic use |
-| Device check | Query only platform-exposed information; no broad permissions | Local |
+| Compass/level | Sensor availability; location only for true-north correction or optional location fields | Sensor readings local; no network required for basic use |
 | Waypoints | Location permission only on explicit capture; manual entry supported | Manual/saved waypoint use offline; new fix depends on location provider |
 | Sound meter | Microphone permission on explicit start | Local estimate; no audio saved or transmitted |
 | QR scan | Camera permission on explicit scan; generation requires none | Local scan/generation where libraries are bundled |
@@ -412,7 +405,7 @@ GEAR uses the **utility presentation** defined by `../FEATURES/DESIGN_SYSTEM.md`
 **Suggested delivery order**
 - **P0 — correctness and privacy:** data ownership, local-only serialization, migrations, arithmetic correctness, currency rate integrity, timer lifecycle/notification policy, permission boundaries, sensor lifecycle and QR safety.
 - **P1 — core tool quality:** GEAR home/catalog; calculator; Currency Converter Pro; unit converter; timer; stopwatch; flashlight; picker and coin/dice.
-- **P2 — specialist tools:** everyday calculators; world clock; compass/level/barometer; device check; waypoints; sound meter; QR; network check.
+- **P2 — specialist tools:** everyday calculators; world clock; compass/level; waypoints; sound meter; QR; network check.
 - **P3 — optional polish:** shortcuts/widgets, additional tool candidates only after the 18-tool core meets acceptance.
 
 Do not start P3 additions while P0 data/privacy or P1 core-tool quality is failing.
@@ -483,7 +476,7 @@ Do not add weather, habit tracking, health tracking, expense tracking or another
 
 **Android adapters** (`androidApp/.../platform/`): `AndroidTorch` (camera flash, no permission), `AndroidSensorFeed` (`SensorManager`), `AndroidCapabilities` (sensors and features read on demand, nothing started), `AndroidGearServices` (location fix on explicit capture, microphone on explicit start, network info, the Google code scanner), and the timers' alarm in `reminders/Alarms.kt`. Each asks its permission only when the tool is used.
 
-**Known gaps** (REP-028 and REP-042 hold the owner's decisions): the tools to drop or merge (Device check, Barometer, Sound meter, Network check, Coin and dice into Picker); Everyday sums lack unit price, ratio, recipe scaling, VAT-inclusive and custom shares, and the date sums sit under World clock; no kept timer presets; the World clock has 28 fixed cities, no search, 24-hour only; timers and the stopwatch use the wall clock, not a monotonic source (a deliberate choice in `GearTimers`); a helper's sprite is not yet the tool's catalogue icon (the reaction fires on real actions only); every `changeGear` writes the whole save (REP-018) and the Stopwatch redraws its lap list continuously; QR codes for Wi-Fi and contacts, Currency history charts, true north and calibration for the Compass, and the document scanner with OCR are not built; the capture minigame (section 7) is not built.
+**Known gaps** (REP-028 and REP-042 hold the owner's decisions): the tools still to drop or merge (Sound meter, Network check; Device check, Barometer and Coin and dice were dealt with on 29 November 2026); Everyday sums lack unit price, ratio, recipe scaling, VAT-inclusive and custom shares, and the date sums sit under World clock; no kept timer presets; the World clock has 28 fixed cities, no search, 24-hour only; timers and the stopwatch use the wall clock, not a monotonic source (a deliberate choice in `GearTimers`); a helper's sprite is not yet the tool's catalogue icon (the reaction fires on real actions only); every `changeGear` writes the whole save (REP-018) and the Stopwatch redraws its lap list continuously; QR codes for Wi-Fi and contacts, Currency history charts, true north and calibration for the Compass, and the document scanner with OCR are not built; the capture minigame (section 7) is not built.
 
 ## Shared Pokémon ecosystem contract
 
