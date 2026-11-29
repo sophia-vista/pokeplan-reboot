@@ -10,7 +10,7 @@ import kotlinx.datetime.minus
  * the period before, where the money usually goes, and what the next month is likely to need. It is all derived, said in
  * plain words, and never a prediction that is presented as a fact.
  */
-object Insights {
+object MintInsights {
     /** A payee charged again and again, about the same amount, about once a month: probably a subscription. */
     data class Recurring(val payee: String, val count: Int, val averageMinor: Long, val lastDay: LocalDate, val everyDays: Int)
 

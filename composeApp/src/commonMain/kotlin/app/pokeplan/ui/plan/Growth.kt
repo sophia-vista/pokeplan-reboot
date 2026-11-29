@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.BadgeImage
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.theme.Sizes
-import app.pokeplan.plan.Insights
+import app.pokeplan.plan.PlanInsights
 import app.pokeplan.plan.Goal
 import app.pokeplan.plan.GoalRules
 import app.pokeplan.plan.TaskState
@@ -108,16 +108,16 @@ internal fun GrowthView(model: AppModel) {
         }
     }
     }
-    Insights.estimateAccuracy(model.data.tasks)?.let { acc ->
+    PlanInsights.estimateAccuracy(model.data.tasks)?.let { acc ->
         Accordion("Your estimates") {
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 val pct = (acc.averageRatio * 100).roundToInt()
                 Text(
                     when (acc.bias) {
-                        Insights.Bias.UNDERESTIMATES -> "Tasks take longer: about $pct% of what you guess" // copy-ok: result
-                        Insights.Bias.OVERESTIMATES -> "Tasks take less: about $pct% of what you guess" // copy-ok: result
-                        Insights.Bias.ABOUT_RIGHT -> "Your guesses are about right ($pct% of the estimate)." // copy-ok: result
+                        PlanInsights.Bias.UNDERESTIMATES -> "Tasks take longer: about $pct% of what you guess" // copy-ok: result
+                        PlanInsights.Bias.OVERESTIMATES -> "Tasks take less: about $pct% of what you guess" // copy-ok: result
+                        PlanInsights.Bias.ABOUT_RIGHT -> "Your guesses are about right ($pct% of the estimate)." // copy-ok: result
                     },
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -142,7 +142,7 @@ internal fun GrowthView(model: AppModel) {
 
 @Composable
 private fun WeekBars(
-    title: String, weeks: List<Insights.WeekPoint>, value: (Insights.WeekPoint) -> Int, label: (Int) -> String, color: Color,
+    title: String, weeks: List<PlanInsights.WeekPoint>, value: (PlanInsights.WeekPoint) -> Int, label: (Int) -> String, color: Color,
 ) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

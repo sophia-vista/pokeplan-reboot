@@ -127,7 +127,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
             // Not while a read is running: pages arrive every second then, and parsing every captured page each time froze the screen (21 November 2026).
             val preview = remember(seen, state.walking, model.healData) { if (state.walking) null else heal.previewHuawei(seen) }
             val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
-            val plan = preview?.plan ?: app.pokeplan.heal.ImportPlan(emptyList(), 0, 0)
+            val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
             // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
             preview?.let { WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty()) }
             if (!plan.isEmpty && dismissed != seen.screens.size) ImportPreview(plan,

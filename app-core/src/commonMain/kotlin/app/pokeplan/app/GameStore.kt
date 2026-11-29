@@ -74,7 +74,7 @@ import app.pokeplan.plan.FocusRecord
 import app.pokeplan.plan.FocusRules
 import app.pokeplan.plan.FocusSession
 import app.pokeplan.plan.Goal
-import app.pokeplan.plan.Insights
+import app.pokeplan.plan.PlanInsights
 import app.pokeplan.plan.GoalPartyMember
 import app.pokeplan.plan.GoalRules
 import app.pokeplan.plan.Habit
@@ -1175,10 +1175,10 @@ class GameStore(
         return reward
     }
 
-    fun wheel(days: Int = 7): Insights.Wheel =
-        Insights.balanceWheel(data.tasks, data.focusHistory, today.minus(DatePeriod(days = days - 1)), today, zone)
+    fun wheel(days: Int = 7): PlanInsights.Wheel =
+        PlanInsights.balanceWheel(data.tasks, data.focusHistory, today.minus(DatePeriod(days = days - 1)), today, zone)
 
-    fun trend(weeks: Int = 6): List<Insights.WeekPoint> = Insights.weeklyTrend(
+    fun trend(weeks: Int = 6): List<PlanInsights.WeekPoint> = PlanInsights.weeklyTrend(
         data.tasks, data.focusHistory, weeks, today, zone, firstDayOfWeek,
     )
 

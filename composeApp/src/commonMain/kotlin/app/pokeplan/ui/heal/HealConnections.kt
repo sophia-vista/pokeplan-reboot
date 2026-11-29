@@ -20,7 +20,7 @@ import app.pokeplan.app.ProviderAvailability
 import app.pokeplan.heal.HealImport
 import app.pokeplan.heal.HealKindOf
 import app.pokeplan.heal.HealthKind
-import app.pokeplan.heal.ImportPlan
+import app.pokeplan.heal.HealImportPlan
 import app.pokeplan.heal.ProviderRead
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
@@ -178,7 +178,7 @@ internal fun HealConnectionsView(model: AppModel) {
 }
 
 @Composable
-internal fun ImportPreview(plan: ImportPlan, onAdd: () -> Unit, onCancel: () -> Unit) {
+internal fun ImportPreview(plan: HealImportPlan, onAdd: () -> Unit, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelTitle("Ready to add")
         if (plan.isEmpty) Text("Nothing new", style = MaterialTheme.typography.bodyLarge)

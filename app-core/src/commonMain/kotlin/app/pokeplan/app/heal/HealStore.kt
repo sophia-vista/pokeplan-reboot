@@ -17,7 +17,7 @@ import app.pokeplan.heal.HealGoal
 import app.pokeplan.heal.HealImport
 import app.pokeplan.heal.HealKindOf
 import app.pokeplan.heal.HealthKind
-import app.pokeplan.heal.ImportPlan
+import app.pokeplan.heal.HealImportPlan
 import app.pokeplan.heal.Imported
 import app.pokeplan.heal.ProviderRead
 import app.pokeplan.heal.HealKinds
@@ -46,7 +46,7 @@ import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
 
 /** One Huawei Health read in memory: the records it gives, what adding them would do, and what each page gave ([HuaweiSourceReport]). */
-data class HuaweiPreview(val read: ProviderRead, val plan: ImportPlan, val report: List<HuaweiSourceReport>)
+data class HuaweiPreview(val read: ProviderRead, val plan: HealImportPlan, val report: List<HuaweiSourceReport>)
 
 class HealStore(
     storage: Storage,
@@ -279,9 +279,9 @@ class HealStore(
 
     fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
-    fun previewImport(read: ProviderRead): ImportPlan = HealImport.plan(data, read.records, nowMillis)
+    fun previewImport(read: ProviderRead): HealImportPlan = HealImport.plan(data, read.records, nowMillis)
 
-    fun importFromProvider(read: ProviderRead): ImportPlan {
+    fun importFromProvider(read: ProviderRead): HealImportPlan {
         val plan = previewImport(read)
         val before = data
         var added = HealImport.apply(before, plan, nowMillis, ::newId, ::dayOf)
@@ -299,7 +299,7 @@ class HealStore(
         return plan
     }
 
-    private fun payStepsAndImports(d: HealData, plan: ImportPlan): HealData {
+    private fun payStepsAndImports(d: HealData, plan: HealImportPlan): HealData {
         var data = d
         val today = dayOf(nowMillis)
         val marks = HashSet(HealRules.pruneMarks(data.settings.paidMarks, today))

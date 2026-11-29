@@ -2,7 +2,7 @@ package app.pokeplan.link
 
 import kotlinx.datetime.LocalDate
 
-data class Insights(
+data class LinkInsights(
     val birthday: ImportantDate?,
     val date: LocalDate?,
     val sunByDate: Sign?,
@@ -14,14 +14,14 @@ data class Insights(
     val chineseOutOfRange: Boolean,
 ) {
     companion object {
-        fun of(data: LinkData, person: Person): Insights {
+        fun of(data: LinkData, person: Person): LinkInsights {
             val b = data.birthdayOf(person.id)
             val date = b?.birthDate()
             val birth = person.profile.birth
             val sunByDate = b?.let { Sign.ofDate(it.month, it.day) }
-            if (date == null) return Insights(b, null, sunByDate, null, null, null, null, null, false)
+            if (date == null) return LinkInsights(b, null, sunByDate, null, null, null, null, null, false)
             val inRange = BaZi.supports(date.year)
-            return Insights(
+            return LinkInsights(
                 birthday = b, date = date, sunByDate = sunByDate,
                 western = Sky.chart(date, birth.minutes, birth.utcOffsetMinutes, birth.place),
                 zodiac = if (inRange) BaZi.zodiacYear(date) else null,

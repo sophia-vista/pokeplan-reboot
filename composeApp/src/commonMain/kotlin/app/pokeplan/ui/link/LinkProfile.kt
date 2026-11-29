@@ -26,7 +26,7 @@ import app.pokeplan.link.Birthplaces
 import app.pokeplan.link.Body
 import app.pokeplan.link.Disc
 import app.pokeplan.link.Element
-import app.pokeplan.link.Insights
+import app.pokeplan.link.LinkInsights
 import app.pokeplan.link.Level
 import app.pokeplan.link.LinkRules
 import app.pokeplan.link.LoreChinese
@@ -226,7 +226,7 @@ private fun fmt(lon: Double): String = "${(((lon % 360.0) + 360.0) % 360.0 % 30.
 private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false) {
     var editing by remember(p.id) { mutableStateOf(startEditing) }
     val data = model.linkData
-    val ins = Insights.of(data, p)
+    val ins = LinkInsights.of(data, p)
     val birth = p.profile.birth
     if (editing) {
         BirthForm(model, p, ins.birthday?.month, ins.birthday?.day, ins.birthday?.year) { editing = false }
@@ -363,7 +363,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
 private const val OTHER = "Other place"
 
 internal fun profileSummary(model: AppModel, p: Person): String {
-    val ins = Insights.of(model.linkData, p)
+    val ins = LinkInsights.of(model.linkData, p)
     val sun = ins.western?.of(Body.SUN)?.sign ?: ins.sunByDate
     return listOfNotNull(sun?.label, ins.zodiac?.animal, p.profile.mbti.takeIf { it.isNotEmpty() }, p.profile.loveLanguages.firstOrNull()?.label).joinToString(" · ")
 }
