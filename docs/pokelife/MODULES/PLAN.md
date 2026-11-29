@@ -361,6 +361,15 @@ Milestones: title, optional target date, status, optional linked tasks, completi
 - **Where.** On each goal card and in the Goals view; there is no new menu card.
 - **Not built:** a Trainer Card in Me (P16) that shows the badges, and a Hall of Fame room scene (P4). Both come after this.
 
+### 9.2 Goal hold and archive (REP-030; backlog item 18)
+
+A goal has a status of **active** (the default), **on hold** or **archived**; a finished goal is still told apart by its finish time (the Hall of Fame, 9.1), not by a status. Stored in `Goal.status` inside the `plan_goal` JSON, so no schema step: a goal saved before has no status and reads as active.
+
+- **On hold.** The goal stays in the Goals view, under the open goals, with an "On hold" label and a Resume key. It is left out of Goal progress on the Progress view and from anything that nudges toward open goals. Its milestones and linked tasks are unchanged and can still be ticked.
+- **Archived.** The goal moves into an "Archived" box at the foot of the Goals view (closed until opened) with a Restore key. Its milestones cannot be ticked while it is archived, and it is left out of Goal progress. An archived goal never pays: a milestone or goal bonus is only given by ticking, which an archived goal does not allow.
+- **Hold and archive pay nothing**, and `RewardRules.VERSION` does not change. Deleting a goal stays as it is (with Undo).
+- **Where.** One "Hold" and one "Archive" key in the goal's edit panel, beside "Delete this goal"; no new menu card.
+
 Project progress derives only from relevant tasks/milestones. Archived tasks are not incomplete work; unrelated tasks do not affect progress. User may complete/on-hold a project independently of task count.
 
 ## 10. Visual presentation
