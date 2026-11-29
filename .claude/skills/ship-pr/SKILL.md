@@ -5,7 +5,7 @@ description: Opening, gating and merging a pull request for PokéLife: branch na
 
 # Shipping a PR
 
-The owner's rules, moved here verbatim from CLAUDE.md (13 November 2026 token trim). CLAUDE.md keeps a short summary; this file is the full text.
+The owner's rules, moved here from CLAUDE.md (13 November 2026 token trim; trimmed again 29 November 2026). This file is the full text; CLAUDE.md keeps only the standing request to open and merge the PR when a session's work is done.
 
 ## Branches and pull requests
 - `main` is the stable branch. Don't push to it directly (the one exception is the first "Initial commit"): every change reaches it through a pull request.
@@ -23,6 +23,9 @@ The owner's rules, moved here verbatim from CLAUDE.md (13 November 2026 token tr
 - **"Merge" means all of it:** commit, push, fetch `main` and merge it in (take the next free `VERSION` and changelog slot, and prefer `main`'s version of a feature both sides built), run the gate, open the PR, merge it once it is clean (see Branches and pull requests), then say what merged. Do not stop after the push, and if something blocks the merge, say exactly what.
 - **Close the record after the merge:** the backlog row, the `CHANGELOG.md` entry and the matching Projects board item (`projects-board` skill) all move together. A merged or closed PR marks itself `Done` on the board; a backlog row that is only partly built stays `In Progress`, never `Done`.
 - **Keep PRs scoped (owner's one-PR-per-session rule still holds):** inside the one branch, commit per item, and split off a separate PR only for something risky or urgent, as that rule says; a small urgent fix (a visible bug) is such a case and should not wait for the rest.
+
+- **Android unit tests are not part of `jvmTest`:** run `./gradlew :androidApp:testDebugUnitTest` (Robolectric on the JVM: `LiveStore`, sealing with `FakeAndroidKeyStore`, reminders, receivers, widgets' save) after touching `androidApp/` or an `androidMain` source set. A cloud sandbox may lack the Android SDK's AAPT2 and the Skia natives; say in the PR body exactly what could not run.
+- **A PR that ships something bumps `VERSION`** (below 1.0 a feature bumps the minor, a fix the patch) and adds an entry to `CHANGELOG.md`. Bump `VERSION` for a build that must outrank one already installed; the `POKEPLAN_BUILD` run number is a label only, never the `versionCode`.
 
 ## CI and Actions
 - **Actions are used sparingly (owner's rule, 6 November 2026):** `ci.yml` runs on a PR only with the `ci`, `android` or `apk` label (or by hand), and **those labels are not to be used: test locally instead (owner, 25 November 2026)**; `release-apk.yml` skips merges that change only docs, notes or `legacy-android/`. The local `./gradlew jvmTest compileKotlinWasmJs` is the normal gate. Apply `ci` to a PR only when its change really needs the runner.

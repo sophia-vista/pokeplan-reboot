@@ -29,3 +29,5 @@ The art rule in `CLAUDE.md` always applies: real game assets only. Sources and l
 
 ## Module region curation
 - `docs/region-curation-prompt.md` (with a brief per region) and `docs/region-candidates.md` (every hatchable line, its tier and the module region it is in): the kit for curating a module region's list in `tools/species/regions/<region>.txt` (`plan.txt`, `care.txt`, `household.txt`, one per `Region` entry with `isModule`; the generator refuses a species in two lists, and a missing file is an empty, uncurated region). Regenerate the candidates table with `./gradlew :pokemon-core:curationReport`.
+- PokeAPI data and sprites are reachable through `raw.githubusercontent.com` (not `pokeapi.co`) in the cloud sandbox.
+- **Which art goes where (owner, 14 November 2026; `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md` 4.0):** Pokémon sprites and portraits are PMD first, with mainline Generation 5 style as the fallback; PMD concepts, places and tilesets are for WORLD and the launcher only; the modules use mainline assets, mostly Generation 3, or whatever fits the 2D pixel look.

@@ -236,7 +236,7 @@ The buddy can be **swapped freely at any time**. Perks apply when a reward is ea
 
 **The buddy and the party leads are separate roles** (`docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md` section 2.2): the buddy is the global companion and is cosmetic; the perks described below come from **Plan's party lead** (slot 1) and its party, and are chosen separately ("Make Plan lead").
 
-The **buddy** lives on the home screen and widget, reacts to real events only (sleeps during focus, one emote when a task pays or an egg hatches; it never droops, nags or shows a mood, as CLAUDE.md and `BuddyMood.kt` say), and gives perks that scale with its level and friendship.
+The **buddy** lives on the home screen and widget, reacts to real events only (sleeps during focus, one emote when a task pays or an egg hatches; it never droops, nags or shows a mood, as the `compose-ui` skill and `BuddyMood.kt` say), and gives perks that scale with its level and friendship.
 
 - **Type perk** (one per type, from the buddy's primary type; second type gives half strength *(tune)*). Starting mapping:
 

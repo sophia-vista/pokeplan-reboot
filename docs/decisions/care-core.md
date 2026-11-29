@@ -8,7 +8,7 @@ already holds the rule and the entry only points to it.
 
 ### care-core module boundary
 
-Documented in `CLAUDE.md Layout`.
+Documented in `docs/code-map.md`.
 
 ## `care-core/src/commonMain/kotlin/app/pokeplan/care/Care.kt`
 

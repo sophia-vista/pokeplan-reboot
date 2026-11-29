@@ -8,11 +8,11 @@ already holds the rule and the entry only points to it.
 
 ### claim.sh
 
-Documented in `CLAUDE.md Parallel sessions`.
+Documented in the `parallel-sessions` skill.
 
 ### claim.sh --release
 
-Documented in `CLAUDE.md Parallel sessions`.
+Documented in the `parallel-sessions` skill.
 
 ### claim.sh clash rule
 
@@ -28,17 +28,17 @@ Documented in `CLAUDE.md Parallel sessions`.
 
 ### in-flight.sh
 
-Documented in `CLAUDE.md Parallel sessions`.
+Documented in the `parallel-sessions` skill.
 
 ## `.claude/hooks/session-start.sh`
 
 ### session-start.sh
 
-Documented in `CLAUDE.md Commands (rewrite, from the repo root)`.
+Documented in `CLAUDE.md` (Cloud sessions).
 
 ### session-start.sh background run
 
-Documented in `CLAUDE.md Commands (rewrite, from the repo root)`.
+Documented in `CLAUDE.md` (Cloud sessions).
 
 ### Android SDK level in session-start.sh
 
@@ -52,17 +52,17 @@ Maven Central rate-limits the shared cloud proxy, so the session start hook writ
 
 ### wait-for-setup.sh
 
-Documented in `CLAUDE.md Commands (rewrite, from the repo root)`.
+Documented in `CLAUDE.md` (Cloud sessions).
 
 ## `.github/workflows/ci.yml`
 
 ### CI runs on labelled PRs only
 
-Documented in `CLAUDE.md Commands (rewrite, from the repo root)`.
+Documented in the `ship-pr` skill.
 
 ### CI paths-ignore
 
-Documented in `CLAUDE.md Commands (rewrite, from the repo root)`.
+Documented in the `ship-pr` skill.
 
 ### CI token scope
 
@@ -86,7 +86,7 @@ Compiling the Android app costs about as much as packaging it (most of it is com
 
 ### Android unit tests in CI
 
-Documented in `CLAUDE.md Commands (rewrite, from the repo root)`.
+Documented in the `ship-pr` skill.
 
 ### APK artifact upload continue-on-error
 
@@ -96,7 +96,7 @@ The APK artifact upload step has `continue-on-error: true`: it is a convenience,
 
 ### Latest APK workflow
 
-Documented in `CLAUDE.md Layout`.
+Documented in the `ship-pr` skill and `androidApp/build.gradle.kts`.
 
 ### Release workflow concurrency
 
@@ -108,7 +108,7 @@ The release workflow runs in one concurrency group (`latest-apk`) with `cancel-i
 
 ### POKEPLAN_BUILD
 
-Documented in `CLAUDE.md Layout`.
+Documented in the `ship-pr` skill and `androidApp/build.gradle.kts`.
 
 ### The update manifests beside the APK
 
