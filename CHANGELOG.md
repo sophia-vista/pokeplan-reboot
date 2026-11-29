@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.284.0
+
+- **PLAN goal hold and archive (backlog item 18, REP-030 / REP-035, first slice).** A goal can be put on hold (shown "On hold", with Resume) or archived (kept in a closed "Archived" box, with Restore); the goal editor has "Put on hold" and "Archive this goal". Goal progress, the goal choice on a task and the event goal picker skip archived goals (progress also skips on-hold ones), and a milestone of an archived goal cannot be ticked. `Goal.status` (`PlanGoalStatus`) is stored in the goal JSON, so there is no schema step and old goals read as active. Nothing pays for hold or archive, so `RewardRules.VERSION` is unchanged. Spec: `MODULES/PLAN.md` 9.2. Still open for item 18: manual order, bulk actions and the Archived task state (spec first).
+
 ## 0.283.0
 
 - **Small backlog items (owner, 29 November 2026: "all S pending items now ... and any that look like easy items").** (1) GEAR (D2, D9 accepted): the Barometer and Device check tools are removed (each sensor tool already says what is missing on the phone), Coin and dice is now a chip inside the Picker, and the unit and currency converters sit as a top row of the Gear home when the search is empty; a saved favourite or helper that names a removed tool stays as a dead id and is skipped, so no migration. (2) MINT (D7 accepted): one word each, Exclude and Archive; the Void and Close buttons are gone, a stored VOIDED reads as Excluded and a stored CLOSED as Archived, the stored values and `closeAccount` are unchanged. (3) BASE: `complete` and `skip` drop the note nobody passed (the stored `ChoreEntry.note` stays). (4) Checked, no change needed: D5 (a call already pauses the timer until the player returns) and the Chores tab ("Later", not clipped); `LiveStoreTest` passes. Open: the favourites widget of REP-028. No `RewardRules.VERSION` change.
