@@ -7,7 +7,6 @@ import app.pokeplan.world.Dungeons
 import app.pokeplan.world.DungeonDef
 import app.pokeplan.world.Legends
 import app.pokeplan.world.Missions
-import app.pokeplan.world.WorldLayer
 
 /**
  * Where a species can be found, for the Pokédex entry (the "Area" box of the games' Pokédexes).
@@ -50,8 +49,8 @@ object DexLocations {
         Dungeons.all
             .mapNotNull { d -> floorsIn(d, speciesId)?.let { d to it } }
             .groupBy({ it.first.layer }, { (d, floors) -> "${d.name}, $floors" })
-            .toSortedMap(compareBy { it.ordinal })
-            .map { (layer: WorldLayer, places) -> Spot(layer.label, places.joinToString("\n")) }
+            .entries.sortedBy { it.key.ordinal }
+            .map { (layer, places) -> Spot(layer.label, places.joinToString("\n")) }
 
     /** The floors of [dungeon] where the species appears, as "floor 3" or "floors 3 to 9"; null when it never does. */
     private fun floorsIn(dungeon: DungeonDef, speciesId: Int): String? {
