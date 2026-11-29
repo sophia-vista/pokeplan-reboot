@@ -188,6 +188,8 @@ One global National Pokédex tracks catalog knowledge separately from ownership:
 
 Exact display labels may be adapted to UI, but seen/discovered and owned must remain distinct. Hatching, recruitment, direct gifts and other origins update the same canonical dex state.
 
+The Dex entry shows "Where to find" for any seen or caught species, derived from the egg regions, WORLD wild lists, rescue missions and legend quests, never from the save.
+
 ### 5.2 Regional dexes
 
 Each life module has a distinct regional identity and regional dex view. WORLD has campaign/region dexes tied to its PMD/mainline/Ranger-inspired exploration structure. The initial module region IDs are stable machine IDs:
