@@ -16,6 +16,8 @@ import app.pokeplan.base.BaseData
 import app.pokeplan.base.BaseKinds
 import app.pokeplan.base.Decoration
 import app.pokeplan.base.Placement
+import app.pokeplan.base.Plot
+import app.pokeplan.base.Plots
 import app.pokeplan.base.Room
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.BaseSettings
@@ -73,8 +75,31 @@ class BaseStore(
 
     private fun newId(): String = newId(nowMillis, rng)
 
+    /** A payment of Habitat Discovery waters one plot (`MODULES/BASE.md` 9.6.3); a payment that did not happen (a replay, a cap, the switch off) waters nothing. */
     private fun pay(kind: BaseKind, id: String, ref: String): List<Reward>? =
-        if (!data.settings.progression) null else world.base(BaseEvent("home:${kind.name.lowercase()}:$id", kind, nowMillis, ref))
+        if (!data.settings.progression) null else world.base(BaseEvent("home:${kind.name.lowercase()}:$id", kind, nowMillis, ref))?.also { water() }
+
+    private fun water() {
+        val plots = Plots.ensure(data.plots, nowMillis, rng)
+        val watered = Plots.water(plots, nowMillis) ?: plots
+        if (watered != data.plots) update { it.copy(plots = watered) }
+    }
+
+    /** The four plots; the first time they are looked at they start growing (9.6.2). */
+    fun plots(): List<Plot> {
+        val seeded = Plots.ensure(data.plots, nowMillis, rng)
+        if (seeded != data.plots) update { it.copy(plots = seeded) }
+        return seeded
+    }
+
+    /** Gathers a ripe plot into the Bag (9.6.4); the plot starts its next cycle. */
+    fun gatherPlot(id: String): Plots.Gathered {
+        val result = Plots.gather(plots(), id, nowMillis, rng)
+        if (result !is Plots.Gathered.Done) return result
+        if (!world.grantBerries(result.flavor, result.count)) return Plots.Gathered.Refused("There is no Bag to put them in yet.")
+        update { it.copy(plots = result.plots) }
+        return result
+    }
 
     val room: List<Placement> get() = data.room.filter { it.id in world.ownedDecorations() }
 
@@ -464,7 +489,7 @@ class BaseStore(
         const val MAX_WARRANTY_LEAD_DAYS = 90
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-        internal fun tidy(d: BaseData): BaseData = (if (d.room.isEmpty()) d else d.copy(room = Room.tidy(d.room.map { it.id }, d.room))).let { d -> if (d.settings.areasSeeded) d else d.copy(
+        internal fun tidy(d: BaseData): BaseData = (if (d.room.isEmpty()) d else d.copy(room = Room.tidy(d.room.map { it.id }, d.room))).let { d -> if (d.plots.isEmpty()) d else d.copy(plots = Plots.tidy(d.plots)) }.let { d -> if (d.settings.areasSeeded) d else d.copy(
             areas = d.areas + BaseRules.STARTING_AREAS.map { name -> BaseArea("area-" + name.lowercase().replace(' ', '-'), name) }.filter { s -> d.areas.none { it.id == s.id } },
             settings = d.settings.copy(areasSeeded = true),
         ) }
@@ -483,6 +508,7 @@ object BaseExport {
         BaseKinds.ASSETS to listOf("assets", "schedules", "maintenance", "warranties"),
         BaseKinds.REFERENCES to listOf("references"),
         BaseKinds.ROOM to listOf("room"),
+        BaseKinds.PLOTS to listOf("plots"),
     )
 
     fun json(data: BaseData, kinds: Set<BaseKinds>): String {
@@ -504,5 +530,6 @@ object BaseExport {
         )
         BaseKinds.REFERENCES -> d.copy(references = emptyList())
         BaseKinds.ROOM -> d.copy(room = emptyList())
+        BaseKinds.PLOTS -> d.copy(plots = emptyList())
     }
 }

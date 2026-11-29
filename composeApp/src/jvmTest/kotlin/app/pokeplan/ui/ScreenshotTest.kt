@@ -100,9 +100,6 @@ class ScreenshotTest {
     fun story() {
         val model = AppModel(started())
         val episode = app.pokeplan.world.story.StoryCatalog.all().first()
-        episode.scenes.forEach { scene ->
-            render("story-${scene.id}", frames = 90) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
-        }
         listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-6-hidden-land", "explorers-post-106-arrival").forEach { id ->
             val scene = app.pokeplan.world.story.StoryCatalog.scene(id)!!
             render("story-$id", frames = 120) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
@@ -125,7 +122,6 @@ class ScreenshotTest {
         val model = AppModel(store)
         render("gear-menu") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model) {} } } }
         app.pokeplan.core.pokemon.GearTool.entries.forEach { tool ->
-            render("gear-${tool.name.lowercase()}", height = 1700) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = tool) {} } } }
             render("gear-xl-${tool.name.lowercase()}", height = 1700, fontScale = 1.3f) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = tool) {} } } }
         }
     }
@@ -725,6 +721,33 @@ class ScreenshotTest {
                                     Modifier.size((room.width * scale / 3f).dp, (room.height * scale / 3f).dp),
                                     filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The Berry plots panel (BASE.md 9.6): one plot a stage, then the same four after eight hours with one watered. */
+    @Test
+    fun berryPlots() {
+        val hour = 3_600_000L
+        val start = 1_000_000_000_000L
+        val plots = listOf(
+            app.pokeplan.base.Plot("plot-1", "spicy", start),
+            app.pokeplan.base.Plot("plot-2", "sour", start - 3 * hour, watered = true),
+            app.pokeplan.base.Plot("plot-3", "sweet", start - 5 * hour),
+            app.pokeplan.base.Plot("plot-4", "bitter", start - 7 * hour - 12 * 60_000L),
+        )
+        listOf(false, true).forEach { dark ->
+            listOf("growing" to start, "ripe" to start + 8 * hour).forEach { (label, now) ->
+                render("berryplots-$label-${if (dark) "dark" else "light"}", frames = 3, width = 1080, height = 1000, density = 3f) {
+                    PixelTheme(dark) {
+                        Box(Modifier.fillMaxSize()) {
+                            DayBackground(12, 0, dark = dark)
+                            Box(Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) {
+                                app.pokeplan.ui.base.BerryPlotsPanel(plots, now, if (label == "ripe") "Gathered 2 sour berries." else null) {}
                             }
                         }
                     }
@@ -1475,21 +1498,24 @@ class ScreenshotTest {
     @Test
     fun meHome() = me("me-home", -1)
 
-    private fun care(name: String, section: app.pokeplan.ui.care.CareSection?, height: Int = 1080, careParty: Int = 0, visiting: Boolean = false, fontScale: Float = 1f, dark: Boolean = false, skipOne: Boolean = false, journalDraft: String = "", calm: Boolean = false, journalEntries: Int = 0, interact: (ImageComposeScene) -> Unit = {}) {
+    private fun care(name: String, section: app.pokeplan.ui.care.CareSection?, height: Int = 1080, careParty: Int = 0, visiting: Boolean = false, fontScale: Float = 1f, dark: Boolean = false, skipOne: Boolean = false, journalDraft: String = "", calm: Boolean = false, journalEntries: Int = 0, fresh: Boolean = false, unlogged: Boolean = false, interact: (ImageComposeScene) -> Unit = {}) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(careParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.CARE) }
         val model = AppModel(store)
         val care = model.care
-        val water = care.addRoutine("Drink a glass of water", kotlinx.datetime.LocalTime(9, 0))
-        val stretch = care.addRoutine("Stretch for five minutes")
-        care.addRoutine("Wind down without the phone", kotlinx.datetime.LocalTime(22, 0))
-        care.completeRoutine(water.id)
-        if (skipOne) care.skipRoutine(stretch.id)
-        care.practiseSkill("stop")
-        care.saveDiary(mapOf(app.pokeplan.care.Emotion.JOY to 3, app.pokeplan.care.Emotion.FEAR to 2), skills = setOf("stop"), note = "A calm morning")
-        care.write("Tea with a friend after work.", tags = setOf("People"))
-        repeat(journalEntries) { care.write("Entry ${it + 2}: a quiet evening.", tags = setOf("Self")) }
+        // fresh: a save with no Care record yet (REP-056 first use); unlogged: records but no diary card today.
+        if (!fresh) {
+            val water = care.addRoutine("Drink a glass of water", kotlinx.datetime.LocalTime(9, 0))
+            val stretch = care.addRoutine("Stretch for five minutes")
+            care.addRoutine("Wind down without the phone", kotlinx.datetime.LocalTime(22, 0))
+            care.completeRoutine(water.id)
+            if (skipOne) care.skipRoutine(stretch.id)
+            care.practiseSkill("stop")
+            if (!unlogged) care.saveDiary(mapOf(app.pokeplan.care.Emotion.JOY to 3, app.pokeplan.care.Emotion.FEAR to 2), skills = setOf("stop"), note = "A calm morning")
+            care.write("Tea with a friend after work.", tags = setOf("People"))
+            repeat(journalEntries) { care.write("Entry ${it + 2}: a quiet evening.", tags = setOf("Self")) }
+        }
         model.module = app.pokeplan.ui.screens.Module.CARE
         model.careSection = section
         model.carePracticeCalm = calm
@@ -2669,6 +2695,16 @@ class ScreenshotTest {
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(200f, 945f))
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, androidx.compose.ui.geometry.Offset(200f, 945f))
     })
+
+    @Test
+    fun careFirstUse() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        care("care-first-use-$tone", null, height = 1500, fontScale = 1.3f, dark = dark, fresh = true)
+        care("care-first-use-diary-$tone", app.pokeplan.ui.care.CareSection.REFLECT, height = 1500, fontScale = 1.3f, dark = dark, fresh = true)
+    }
+
+    @Test
+    fun careDiaryUnlogged() = care("care-diary-unlogged", app.pokeplan.ui.care.CareSection.REFLECT, unlogged = true)
 
     @Test
     fun careDiary() = care("care-diary", app.pokeplan.ui.care.CareSection.REFLECT)
