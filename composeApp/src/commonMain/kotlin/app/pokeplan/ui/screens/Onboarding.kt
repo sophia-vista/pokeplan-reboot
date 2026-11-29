@@ -114,7 +114,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
             }
             Step.STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("Now, ${name.trim()}, choose your first partner.") {}
-                PixelButton("Choose ${Dex.species(starter).name}", { step = Step.CONFIRM_STARTER }, Modifier.fillMaxWidth(), Pixel.Red)
+                PixelButton("Choose ${Dex.species(starter).name}", { step = Step.CONFIRM_STARTER }, Modifier.fillMaxWidth(), Pixel.Green)
             }
             Step.CONFIRM_STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("So, you want ${Dex.species(starter).name}? It will be yours.") {}

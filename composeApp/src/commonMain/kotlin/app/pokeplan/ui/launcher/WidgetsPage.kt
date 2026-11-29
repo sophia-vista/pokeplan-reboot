@@ -38,7 +38,7 @@ internal fun WidgetsPage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit,
                 Column {
                     PmdMenuLine("Back", pixel, onClick = onClose)
                     PmdRule(pixel)
-                    PmdMenuLine("Widgets", pixel, dim = true) {}
+                    PmdTitle("Widgets", pixel)
                 }
             }
             if (prefs.gridMode) GridSections(prefs, onPrefs, host, pixel)

@@ -435,7 +435,8 @@ private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boo
                 .background(
                     when { chosen && isToday -> Pixel.Red; chosen -> Pixel.Ink; else -> Color.Transparent },
                     PixelShape,
-                ),
+                )
+                .border(if (isToday && !chosen) Sizes.Line else 0.dp, if (isToday && !chosen) Pixel.Red else Color.Transparent, PixelShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(

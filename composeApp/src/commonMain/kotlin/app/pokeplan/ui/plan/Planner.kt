@@ -436,11 +436,11 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
                 val keyed = PlanDays.presets(today).map { (label, ahead) -> label to today.plus(DatePeriod(days = ahead)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     keyed.forEach { (label, d) ->
-                        TabButton(label, day == d, { day = if (day == d) null else d; noDate = false; picking = false })
+                        TabButton(label, day == d, { day = if (day == d) null else d; noDate = false; picking = false }, role = Role.Checkbox)
                     }
                     val other = day?.takeIf { d -> keyed.none { it.second == d } }
-                    TabButton(other?.short() ?: "Pick a day", other != null || picking, { picking = !picking })
-                    TabButton("No date", noDate, { noDate = !noDate; day = null; picking = false })
+                    TabButton(other?.short() ?: "Pick a day", other != null || picking, { picking = !picking }, role = Role.Checkbox)
+                    TabButton("No date", noDate, { noDate = !noDate; day = null; picking = false }, role = Role.Checkbox)
                 }
                 if (picking) {
                     PixelDatePicker(

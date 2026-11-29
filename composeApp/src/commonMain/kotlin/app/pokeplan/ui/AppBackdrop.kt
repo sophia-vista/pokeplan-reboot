@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.BuddyScene
@@ -81,7 +85,8 @@ private fun BackgroundRow(row: List<Pair<String, String>>, current: String, hour
         row.forEach { (name, label) ->
             Box(
                 Modifier.weight(1f).height(72.dp).clip(shape).then(if (name == current) Modifier.border(3.dp, Pixel.Blue, shape) else Modifier)
-                    .clickable(role = Role.RadioButton, onClickLabel = "Use $label as the background") { onPick(name) },
+                    .clickable(role = Role.RadioButton, onClickLabel = "Use $label as the background") { onPick(name) }
+                    .semantics { this.selected = name == current },
             ) {
                 if (name == "day") DayBackground(hour, minute, dark = dark) else TownBackdrop(name, Modifier.fillMaxSize())
                 Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = 2.dp))
@@ -95,10 +100,15 @@ private fun BackgroundRow(row: List<Pair<String, String>>, current: String, hour
 internal fun ChoiceGroup(heading: String?, count: Int, initiallyOpen: Boolean, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(initiallyOpen) }
     if (heading != null) {
-        Text(
-            (if (open) "▾ " else "▸ ") + "$heading ($count)", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft,
-            modifier = Modifier.padding(top = Spacing.S).clickable(role = Role.Button, onClickLabel = if (open) "Close $heading" else "Open $heading") { open = !open },
-        )
+        Row(
+            Modifier.padding(top = Spacing.S).defaultMinSize(minHeight = Spacing.Target)
+                .clickable(role = Role.Button, onClickLabel = if (open) "Close $heading" else "Open $heading") { open = !open }
+                .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
+        ) {
+            Glyph(if (open) "chevron-down" else "chevron-right", Pixel.InkSoft, size = 20.dp)
+            Text("$heading ($count)", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+        }
     }
     if (open || heading == null) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
 }

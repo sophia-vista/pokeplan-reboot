@@ -54,6 +54,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
+import androidx.compose.foundation.layout.defaultMinSize
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -172,7 +173,7 @@ private fun MonthWeek(
                     ) {
                         Text(
                             "${d.day}", style = MaterialTheme.typography.labelMedium,
-                            color = when { isToday -> Color.White; d.monthNumber != monthNumber -> Pixel.Gray; else -> Pixel.Ink },
+                            color = when { isToday -> Color.White; d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
                         )
                     }
                 }
@@ -237,7 +238,7 @@ private fun DayAgenda(
             }
             timed.forEach { e ->
                 Row(
-                    Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
+                    Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
                     Box(Modifier.size(10.dp).background(eventColor(e), PixelShape))

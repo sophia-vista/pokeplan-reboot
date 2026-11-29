@@ -237,13 +237,14 @@ private fun RepeatEnd(series: PlanEvent, shown: PlanEvent, set: (LocalDate?) -> 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EventColors(selected: Long?, pick: (Long) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         TaskList.COLORS.forEachIndexed { i, c ->
             val on = c == (selected ?: TaskList.COLORS[4])
             Box(
-                Modifier.size(36.dp).clip(DialogueShape).selectable(on, role = Role.RadioButton) { pick(c) }
+                Modifier.size(Spacing.Target).clip(DialogueShape).selectable(on, role = Role.RadioButton) { pick(c) }
                     .semantics { contentDescription = taskColorNames[i] },
                 contentAlignment = Alignment.Center,
             ) {

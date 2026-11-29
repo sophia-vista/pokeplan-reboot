@@ -48,8 +48,8 @@ import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.pokemon.label
 
 @Composable
-fun TabButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, key: Color = LocalFrameTone.current?.band ?: Pixel.Blue) {
-    PixelKey(onClick, modifier, key = key, selected = selected, enabled = enabled, fill = true, role = Role.Tab, horizontal = Spacing.M) { look -> KeyLabel(label, look) }
+fun TabButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, key: Color = LocalFrameTone.current?.band ?: Pixel.Blue, role: Role = Role.Tab) {
+    PixelKey(onClick, modifier, key = key, selected = selected, enabled = enabled, fill = true, role = role, horizontal = Spacing.M) { look -> KeyLabel(label, look) }
 }
 
 /** A module's choice chip: [TabButton] drawn in that module's [key] colour. */
