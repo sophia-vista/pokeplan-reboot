@@ -19,6 +19,10 @@ data class GoalPartyMember(val formId: Int, val level: Int, val shiny: Boolean =
 
 data class BadgeSlot(val badgeId: Int, val earned: Boolean)
 
+/** A goal's standing (PLAN.md 9.2). A finished goal is told apart by `completedAtMillis`, not here. */
+@Serializable
+enum class PlanGoalStatus { ACTIVE, ON_HOLD, ARCHIVED }
+
 @Serializable
 data class Goal(
     val id: String,
@@ -32,6 +36,7 @@ data class Goal(
     val completedAtMillis: Long? = null,
     val bonusGiven: Boolean = false,
     val hallOfFameParty: List<GoalPartyMember> = emptyList(),
+    val status: PlanGoalStatus = PlanGoalStatus.ACTIVE,
 ) {
     init {
         require(title.isNotBlank()) { "a goal needs a title" }
@@ -64,6 +69,15 @@ object GoalRules {
     fun badgeCase(goal: Goal): List<BadgeSlot> =
         if (goal.milestones.isEmpty()) listOf(BadgeSlot(badgeId(goal.id, 0), goal.completedAtMillis != null))
         else goal.milestones.mapIndexed { i, m -> BadgeSlot(badgeId(goal.id, i), m.isDone) }
+
+    /** Goals that count as live work: active and not finished (an on-hold or archived goal is left out of progress). */
+    fun inProgress(goals: List<Goal>): List<Goal> =
+        goals.filter { it.status == PlanGoalStatus.ACTIVE && it.completedAtMillis == null }
+
+    fun withStatus(goal: Goal, status: PlanGoalStatus): Goal = goal.copy(status = status)
+
+    /** An archived goal cannot be ticked, so it can never pay (PLAN.md 9.2). */
+    fun canTick(goal: Goal): Boolean = goal.status != PlanGoalStatus.ARCHIVED
 
     fun hallOfFame(goals: List<Goal>): List<Goal> =
         goals.filter { it.completedAtMillis != null }.sortedByDescending { it.completedAtMillis }

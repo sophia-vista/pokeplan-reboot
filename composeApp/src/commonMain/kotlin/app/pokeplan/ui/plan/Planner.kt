@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.app.GameStore
 import app.pokeplan.plan.MonthlyRule
 import app.pokeplan.plan.PlanDays
+import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.instanceDay
 import app.pokeplan.plan.movedOccurrence
 import app.pokeplan.plan.words
@@ -717,7 +718,7 @@ private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: (
 private fun GoalChoice(model: AppModel, task: Task) {
     val store = model.store
     val linked = store.goalOf(task.id)
-    val goals = model.data.goals.filter { it.completedAtMillis == null || it.id == linked?.id }
+    val goals = model.data.goals.filter { (it.completedAtMillis == null && it.status != PlanGoalStatus.ARCHIVED) || it.id == linked?.id }
     if (goals.isEmpty()) return
     PixelDropdown(
         listOf<String?>(null) + goals.map { it.id }, linked?.id,

@@ -45,6 +45,7 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.plan.PlanInsights
 import app.pokeplan.plan.Goal
 import app.pokeplan.plan.GoalRules
+import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.TaskState
 import androidx.compose.runtime.mutableStateMapOf
 import app.pokeplan.plan.Reviews
@@ -170,10 +171,12 @@ private fun WeekBars(
 private fun GoalsSummary(model: AppModel) {
     val goals = model.data.goals
     if (goals.isEmpty()) return
+    val live = GoalRules.inProgress(goals)
+    if (live.isEmpty()) return
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Goal progress")
-            goals.filter { it.completedAtMillis == null }.take(5).forEach { g ->
+            live.take(5).forEach { g ->
                 val pct = (GoalRules.progress(g, model.data.tasks) * 100).roundToInt()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(g.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -217,8 +220,19 @@ internal fun GoalsView(model: AppModel) {
             FormSave("Add goal", ::add, Pixel.Tone, enabled = title.isNotBlank())
         }
     }
-    val (done, open) = model.data.goals.partition { it.completedAtMillis != null }
-    open.forEach { g -> GoalCard(model, g) }
+    val (done, notDone) = model.data.goals.partition { it.completedAtMillis != null }
+    val (archived, open) = notDone.partition { it.status == PlanGoalStatus.ARCHIVED }
+    open.sortedBy { it.status == PlanGoalStatus.ON_HOLD }.forEach { g -> GoalCard(model, g) }
+    if (archived.isNotEmpty()) {
+        var showArchived by remember { mutableStateOf(false) }
+        TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelTitle("Archived")
+                PixelButton(if (showArchived) "Hide ${archived.size}" else "Show ${archived.size}", { showArchived = !showArchived }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+        if (showArchived) archived.forEach { g -> GoalCard(model, g) }
+    }
     if (done.isNotEmpty()) {
         TextBox { PixelTitle("Hall of Fame") }
         GoalRules.hallOfFame(done).forEach { g -> GoalCard(model, g) }
@@ -234,6 +248,7 @@ private fun GoalCard(model: AppModel, g: Goal) {
             var editing by remember(g.id) { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Text(g.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (g.status == PlanGoalStatus.ON_HOLD) Text("On hold", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelIconButton("pencil", if (editing) "Close edit" else "Edit goal", { editing = !editing }, Pixel.InkSoft)
             }
             if (editing) GoalEditor(model, g) { editing = false }
@@ -253,12 +268,15 @@ private fun GoalCard(model: AppModel, g: Goal) {
             g.milestones.forEach { m ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     Text(m.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (m.isDone) Pixel.InkSoft else Pixel.Ink)
-                    if (m.isDone) PixelIconButton("undo", "Untick ${m.title}", { store.reopenMilestone(g.id, m.id) }, Pixel.InkSoft)
+                    if (!GoalRules.canTick(g)) Unit
+                    else if (m.isDone) PixelIconButton("undo", "Untick ${m.title}", { store.reopenMilestone(g.id, m.id) }, Pixel.InkSoft)
                     else PixelIconButton("check", "Done", { store.completeMilestone(g.id, m.id) }, Pixel.Green)
                 }
             }
             var step by remember(g.id) { mutableStateOf("") }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            if (g.status == PlanGoalStatus.ARCHIVED) PixelButton("Restore", { store.setGoalStatus(g.id, PlanGoalStatus.ACTIVE) }, Modifier.fillMaxWidth(), color = Pixel.Tone)
+            else if (g.status == PlanGoalStatus.ON_HOLD) PixelButton("Resume", { store.setGoalStatus(g.id, PlanGoalStatus.ACTIVE) }, Modifier.fillMaxWidth(), color = Pixel.Tone)
+            if (g.status != PlanGoalStatus.ARCHIVED) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelField(
                     step, { step = it }, Modifier.weight(1f), singleLine = true,
                     placeholder = "Add a milestone",
@@ -313,6 +331,10 @@ private fun GoalEditor(model: AppModel, g: Goal, onClose: () -> Unit) {
             model.say("Saved.")
             onClose()
         }, Modifier.fillMaxWidth())
+        if (g.completedAtMillis == null) {
+            if (g.status == PlanGoalStatus.ACTIVE) PixelButton("Put on hold", { store.setGoalStatus(g.id, PlanGoalStatus.ON_HOLD); onClose() }, color = Pixel.InkSoft, compact = true)
+            PixelButton("Archive this goal", { store.setGoalStatus(g.id, PlanGoalStatus.ARCHIVED); onClose() }, color = Pixel.InkSoft, compact = true)
+        }
         PixelButton("Delete this goal", { val before = model.data.goals; store.deleteGoal(g.id); model.offerUndo("Deleted: ${g.title}") { store.restoreGoals(before) } }, color = Pixel.InkSoft, compact = true)
     }
 }

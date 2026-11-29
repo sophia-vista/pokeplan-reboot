@@ -113,4 +113,28 @@ class GoalTest {
         val open = goal(0).copy(id = "c")
         assertEquals(listOf("b", "a"), GoalRules.hallOfFame(listOf(a, open, b)).map { it.id })
     }
+
+    @Test
+    fun onlyActiveUnfinishedGoalsCountAsInProgress() {
+        val active = goal(0)
+        val hold = active.copy(id = "h", status = PlanGoalStatus.ON_HOLD)
+        val archived = active.copy(id = "a", status = PlanGoalStatus.ARCHIVED)
+        val finished = active.copy(id = "f", completedAtMillis = 5)
+        assertEquals(listOf("g"), GoalRules.inProgress(listOf(active, hold, archived, finished)).map { it.id })
+    }
+
+    @Test
+    fun anArchivedGoalCannotBeTickedButAHeldOneCan() {
+        val g = goal(0)
+        assertTrue(GoalRules.canTick(g))
+        assertTrue(GoalRules.canTick(GoalRules.withStatus(g, PlanGoalStatus.ON_HOLD)))
+        assertFalse(GoalRules.canTick(GoalRules.withStatus(g, PlanGoalStatus.ARCHIVED)))
+    }
+
+    @Test
+    fun aGoalSavedBeforeStatusReadsAsActive() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val old = json.decodeFromString(Goal.serializer(), """{"id":"g","title":"Old","createdAtMillis":1}""")
+        assertEquals(PlanGoalStatus.ACTIVE, old.status)
+    }
 }
