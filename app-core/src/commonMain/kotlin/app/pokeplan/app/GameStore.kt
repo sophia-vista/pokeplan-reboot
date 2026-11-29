@@ -66,6 +66,7 @@ import app.pokeplan.plan.EventCompanions
 import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.plan.ChecklistReset
 import app.pokeplan.plan.ListKind
+import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.LinkKind
 import app.pokeplan.plan.TaskLink
 import app.pokeplan.plan.FailReason
@@ -977,6 +978,10 @@ class GameStore(
         update { d -> d.copy(goals = d.goals.map { g -> if (g.id == goalId) g.copy(title = title.trim().ifEmpty { g.title }, targetDate = targetDate) else g }) }
     }
 
+    fun setGoalStatus(goalId: String, status: PlanGoalStatus) {
+        update { d -> d.copy(goals = d.goals.map { if (it.id == goalId) GoalRules.withStatus(it, status) else it }) }
+    }
+
     fun goalOf(taskId: String): Goal? = data.goals.firstOrNull { taskId in it.linkedTaskIds }
 
     fun linkTaskToGoal(taskId: String, goalId: String?) {
@@ -1014,6 +1019,7 @@ class GameStore(
 
     fun completeMilestone(goalId: String, milestoneId: String): MilestoneResult {
         val goal = data.goals.first { it.id == goalId }
+        check(GoalRules.canTick(goal)) { "an archived goal cannot be ticked" }
         val paidToday = Counters.MILESTONES.get(data.counters, today)
         val party = data.player.pokemon.filter { it.inParty && it.partyId == PartyIds.PLAN }
             .sortedBy { if (it.id == data.player.planLeadId) 0 else 1 }.take(OwnedPokemon.PARTY_SIZE)
