@@ -30,6 +30,7 @@ import app.pokeplan.ui.integrations.EventMemoryDraft
 import app.pokeplan.ui.integrations.EventMemoryLinks
 import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.app.integrations.enrichmentOf
+import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.integrations.EventPeoplePicker
@@ -114,7 +115,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
             if (linkedGoals.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 linkedGoals.forEach { (r, g) -> PixelButton("${g.title}  ×", { store.unlinkRecord(key, r) }, color = Pixel.Tone, compact = true) }
             }
-            val open = goals.filter { g -> linkedGoals.none { it.second.id == g.id } && g.completedAtMillis == null }
+            val open = goals.filter { g -> linkedGoals.none { it.second.id == g.id } && g.completedAtMillis == null && g.status != PlanGoalStatus.ARCHIVED }
             if (open.isNotEmpty() && linkedGoals.size < IntegrationStore.MAX_LINKS) PixelDropdown(
                 listOf<String?>(null) + open.map { it.id }, null,
                 { id -> if (id == null) "Link a goal" else open.firstOrNull { it.id == id }?.title ?: "" },

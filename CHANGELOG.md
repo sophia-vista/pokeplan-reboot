@@ -5,9 +5,13 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.284.0
+## 0.285.0
 
 - **Focus as Forest (owner, 29 November 2026: allowed apps without Usage Access; a foreground service only while a session runs; one 5 minute break offer after a hatch; REP-035, REP-048).** Focus has an **Allowed apps** box (up to 3, chosen like Mint's app list) and Open <app> buttons while a session runs; opening one of them hands the session off for up to 5 minutes (`FocusEvent.HandedOff`, `Phase.Away(handedOff)`, `FocusRules.HAND_OFF_MILLIS`) and the status reads Away in an allowed app. A running session shows an ongoing notification (Android foreground service `FocusService`, only while a session runs, with a countdown, a hidden title on the lock screen, Give up and Open <first allowed app>). After a completed hatch, except under Magic Guard, a Take a 5 min break button starts a break (`FocusRules.BREAK_MILLIS`, `GameStore.startFocusBreak`/`endFocusBreak`, `AppData.focusBreakEndsAt`; a new session clears it); the break pays nothing. Unchanged: rewards, the strict 10 second rule for any other way of leaving, the economy (`RewardRules.VERSION`) and the save format (new fields are defaulted, no migration).
+
+## 0.284.0
+
+- **PLAN goal hold and archive (backlog item 18, REP-030 / REP-035, first slice).** A goal can be put on hold (shown "On hold", with Resume) or archived (kept in a closed "Archived" box, with Restore); the goal editor has "Put on hold" and "Archive this goal". Goal progress, the goal choice on a task and the event goal picker skip archived goals (progress also skips on-hold ones), and a milestone of an archived goal cannot be ticked. `Goal.status` (`PlanGoalStatus`) is stored in the goal JSON, so there is no schema step and old goals read as active. Nothing pays for hold or archive, so `RewardRules.VERSION` is unchanged. Spec: `MODULES/PLAN.md` 9.2. Still open for item 18: manual order, bulk actions and the Archived task state (spec first).
 
 ## 0.283.0
 
