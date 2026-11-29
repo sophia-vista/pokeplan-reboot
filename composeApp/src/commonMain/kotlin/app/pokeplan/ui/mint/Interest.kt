@@ -110,7 +110,11 @@ internal fun PendingReview(model: AppModel) {
                     amount = Money.plain(t.amountMinor, t.currency)
                 }, { message = it }) { adjusting = null }
             }
-            if (waiting.size > 1) PixelButton("Confirm all", { mint.confirmAllPending(); model.haptic() }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+            if (waiting.size > 1) PixelButton("Confirm all", {
+                val before = model.mintData
+                mint.confirmAllPending(); model.haptic()
+                model.offerUndo("Confirmed: ${waiting.size} records") { mint.restore(before) }
+            }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
             // An alert MINT could not place is only said while there is nothing else in the box to show.
             if (waiting.isEmpty()) captureProblem?.let { Report(model, it, NoticeTone.WARNING) }
@@ -143,6 +147,6 @@ private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amou
             }
         }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
         PixelButton(if (adjusting) "Cancel" else "Adjust", toggle, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        if (!adjusting) PixelButton("Skip", { mint.skipPending(t.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        if (!adjusting) PixelButton("Skip", { val before = model.mintData; mint.skipPending(t.id); model.offerUndo("Skipped: record") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }

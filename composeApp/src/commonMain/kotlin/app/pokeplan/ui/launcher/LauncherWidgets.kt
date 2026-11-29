@@ -192,10 +192,14 @@ private fun StatusWidget(env: WidgetEnv) {
     val gap = Modifier.padding(horizontal = pmdRowPad(env.pixel, density))
     PmdBox(env.pixel, Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PmdText("${buddy.nickname}  Lv. ${buddy.level}", env.pixel, gap.clickable(role = Role.Button, onClickLabel = "Open PokéLife") { env.host.openApp(Place.HOME) })
+            Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Open PokéLife") { env.host.openApp(Place.HOME) }, contentAlignment = Alignment.CenterStart) {
+                PmdText("${buddy.nickname}  Lv. ${buddy.level}", env.pixel, gap)
+            }
             Box(Modifier.weight(1f))
             val forecast = env.forecast
-            if (forecast != null) PmdText("${degrees(forecast.temperature, env.prefs.fahrenheit)}  ${WeatherCodes.label(forecast.code)}", env.pixel, gap.clickable(role = Role.Button, onClickLabel = "Open the forecast") { env.onForecast() }, alpha = 0.9f)
+            if (forecast != null) Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Open the forecast") { env.onForecast() }, contentAlignment = Alignment.CenterEnd) {
+                PmdText("${degrees(forecast.temperature, env.prefs.fahrenheit)}  ${WeatherCodes.label(forecast.code)}", env.pixel, gap, alpha = 0.9f)
+            }
             else PmdText(if (data.focus != null) "Focusing" else "${data.player.pokemon.size} Pokémon", env.pixel, gap, alpha = 0.75f)
         }
     }

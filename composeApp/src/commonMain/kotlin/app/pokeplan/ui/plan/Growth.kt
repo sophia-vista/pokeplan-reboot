@@ -300,7 +300,11 @@ private fun GoalEditor(model: AppModel, g: Goal, onClose: () -> Unit) {
         g.milestones.forEach { m ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelField(names[m.id].orEmpty(), { names[m.id] = it }, Modifier.weight(1f), singleLine = true, placeholder = "Milestone")
-                PixelIconButton("trash", "Delete milestone", { store.deleteMilestone(g.id, m.id); names.remove(m.id) }, Pixel.InkSoft)
+                PixelIconButton("trash", "Delete milestone", {
+                    val before = model.data.goals
+                    store.deleteMilestone(g.id, m.id); names.remove(m.id)
+                    model.offerUndo("Deleted: ${m.title}") { store.restoreGoals(before); names[m.id] = m.title }
+                }, Pixel.InkSoft)
             }
         }
         PixelButton("Save", {

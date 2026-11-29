@@ -468,15 +468,18 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
             }
             if (text.isBlank() && model.data.taskTemplates.isNotEmpty()) {
                 PixelButton(if (templates) "Hide templates" else "From a template", { templates = !templates }, color = Pixel.InkSoft, compact = true)
+                var deleting by remember { mutableStateOf<String?>(null) }
                 if (templates) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     model.data.taskTemplates.forEach { tpl ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        if (deleting == tpl.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            app.pokeplan.ui.screens.Confirm("Delete ${tpl.name}?", "Delete", "Keep it", { model.store.deleteTaskTemplate(tpl.id); deleting = null }, { deleting = null })
+                        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton(tpl.name, {
                                 val planned = if (noDate) null else day ?: if (addTo == AddTo.TODAY) model.store.today else null
                                 val made = model.store.useTaskTemplate(tpl.id, planned)
                                 if (made != null) { model.say("Added ${tpl.name}"); templates = false }
                             }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                            PixelIconButton("trash", "Delete template ${tpl.name}", { model.store.deleteTaskTemplate(tpl.id) }, Pixel.InkSoft)
+                            PixelIconButton("trash", "Delete template ${tpl.name}", { deleting = tpl.id }, Pixel.InkSoft)
                         }
                     }
                 }

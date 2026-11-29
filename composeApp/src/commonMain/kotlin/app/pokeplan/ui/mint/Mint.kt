@@ -1906,6 +1906,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         )
                         FormSave("Save", { if (mint.updateBill(b.copy(name = editName, expectedMinor = minor, firstDue = editFirst ?: b.firstDue, frequency = editFrequency, days = if (editFrequency == Frequency.SEMI_MONTHLY) listOf(editDay1.toIntOrNull() ?: 15, editDay2.toIntOrNull() ?: 30) else b.days, workday = editWorkday, estimate = editEstimate && b.income)).let { r -> message = r.refused; r.record != null }) editId = null }, ModuleAccent.MINT.accent, enabled = editName.isNotBlank() && (editAmount.isBlank() || minor != null))
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        if (data.settings.billReminders) PixelButton(if (b.remind) "Reminders on" else "Reminders off", { mint.setBillRemind(b.id, !b.remind) }, Modifier.weight(1f), if (b.remind) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
+                        PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    }
                 }
             }
         }
@@ -2017,10 +2022,6 @@ private fun MintReviewView(model: AppModel) {
             if (items.isEmpty()) {
                 Text("Nothing needs you right now.", style = MaterialTheme.typography.bodyLarge)
             } else {
-                Text(
-                    if (items.size == 1) "One thing to look at. Open it, put it off for a week, or dismiss it for a month." else items.size.toString() + " things to look at. Each one is optional: open it, put it off for a week, or dismiss it for a month.",
-                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                )
                 items.forEach { item ->
                     HorizontalDivider(color = Pixel.Border)
                     MintLine(trail = { PixelButton("Open", { openReviewItem(model, item) }, color = ModuleAccent.MINT.accent, compact = true) }) {
@@ -2038,7 +2039,10 @@ private fun MintReviewView(model: AppModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     snoozed.forEach { snooze ->
                         MintLine(trail = { PixelButton("Bring back", { mint.unsnoozeReview(snooze.id) }, color = Pixel.InkSoft, compact = true) }) {
-                            Text(snooze.id.removePrefix("balance:").replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                snooze.id.removePrefix("balance:").let { rest -> if (snooze.id.startsWith("balance:")) data.accounts.firstOrNull { it.id == rest }?.let { "Check ${it.name}'s balance" } ?: "Balance check" else rest.replaceFirstChar { it.uppercase() } },
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
                             Text("Back on " + snooze.until.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         }
                     }
@@ -2048,7 +2052,6 @@ private fun MintReviewView(model: AppModel) {
             val first = model.data.settings.weekStart
             val weekDone = data.reviews.any { Periods.weekStartOf(it.day, first) == Periods.weekStartOf(today, first) }
             PixelButton(if (weekDone) "Reviewed this week" else "Mark this week reviewed", { mint.finishReview(); model.effect(Sfx.ITEM_GET); model.say("Saved.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !weekDone && data.accounts.isNotEmpty())
-            Text("Optional: the inbox above is the review.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
@@ -2233,7 +2236,7 @@ private fun MintSettingsView(model: AppModel) {
                         model.capture?.let { c -> scope.launch { c.erase() } }
                         askingAll = false
                     }, onKeep = { askingAll = false })
-                    else PixelButton("Erase all Mint records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
+                    else PixelButton("Erase all Mint records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
         }
@@ -2357,7 +2360,7 @@ private fun CategoriesContent(model: AppModel) {
                         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton("Rename", { editing = c.id; draft = c.name; deleting = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             PixelButton(if (c.archived) "Bring back" else "Put away", { mint.setCategoryArchived(c.id, !c.archived); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { deleting = c.id; note = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                            PixelButton("Delete", { deleting = c.id; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                     }
                 }

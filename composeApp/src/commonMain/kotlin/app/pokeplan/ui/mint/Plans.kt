@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -126,7 +128,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PixelTitle("Credit line") }
-                PixelButton("?", { howItWorks = true }, color = Pixel.InkSoft, compact = true)
+                PixelButton("?", { howItWorks = true }, Modifier.semantics { contentDescription = "How a card works" }, Pixel.InkSoft, compact = true)
             }
             if (a.limitMinor > 0) LabelValueRow("Limit", mint.show(a.limitMinor, a.currency))
             LabelValueRow("Owed now", mint.show(owed, a.currency))
@@ -244,7 +246,7 @@ private fun PlanRow(model: AppModel, v: PlanView, open: Boolean, toggle: () -> U
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
         v.next?.let { n ->
-            Text("Next: ${n.dueDay.compact()} ${mint.show(n.remainingMinor, cur)}", style = MaterialTheme.typography.bodyMedium, color = if (n.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft)
+            Text((if (n.state == InstallmentState.OVERDUE) "Overdue · " else "") + "Next: ${n.dueDay.compact()} ${mint.show(n.remainingMinor, cur)}", style = MaterialTheme.typography.bodyMedium, color = if (n.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft)
         }
     }
     if (open) PlanOptions(model, v.plan.id, problem)
@@ -263,7 +265,7 @@ internal fun BillRow(model: AppModel, bill: MonthlyBill, open: Boolean, toggle: 
     MintLine(onClick = toggle, onClickLabel = if (open) "Hide bill" else "Show bill", trail = { Text(mint.show(bill.remainingMinor, cur), style = MaterialTheme.typography.titleSmall) }) {
         Text(bill.month.label(), style = MaterialTheme.typography.bodyLarge)
         Text(
-            listOf("Due ${bill.dueDay.compact()}", if (bill.lines.size == 1) "1 purchase" else "${bill.lines.size} purchases").joinToString(" · "),
+            listOfNotNull("Overdue".takeIf { bill.state == InstallmentState.OVERDUE }, "Due ${bill.dueDay.compact()}", if (bill.lines.size == 1) "1 purchase" else "${bill.lines.size} purchases").joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium, color = if (bill.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft,
         )
         if (bill.paidMinor > 0) Text("Paid ${mint.show(bill.paidMinor, cur)} of ${mint.show(bill.totalMinor, cur)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

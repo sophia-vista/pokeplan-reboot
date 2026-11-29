@@ -88,7 +88,7 @@ private fun QuestCard(model: AppModel, quest: Quest) {
                 PixelBar(shown.toFloat() / req.target, color = if (shown >= req.target) Pixel.Green else Pixel.Tone, label = "${req.text}: $shown of ${req.target}")
             }
             when {
-                state == null -> PixelButton("Take on this quest", { store.acceptQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = store.activeQuests.size < Quests.MAX_ACTIVE, compact = true)
+                state == null -> PixelButton(if (store.activeQuests.size < Quests.MAX_ACTIVE) "Take on this quest" else "Finish one quest first", { store.acceptQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = store.activeQuests.size < Quests.MAX_ACTIVE, compact = true)
                 ready -> PixelButton("Welcome ${Dex.species(quest.speciesId).name}", { store.claimQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Green)
             }
         }

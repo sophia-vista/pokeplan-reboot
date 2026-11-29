@@ -134,7 +134,10 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
                     line.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
                     color = if (line.done) Pixel.InkSoft else Pixel.Ink, textDecoration = if (line.done) TextDecoration.LineThrough else TextDecoration.None,
                 )
-                PixelIconButton("trash", "Remove ${line.text}", { store.removeLine(key, line.id) }, Pixel.InkSoft)
+                PixelIconButton("trash", "Remove ${line.text}", {
+                    store.removeLine(key, line.id)
+                    model.offerUndo("Removed: ${line.text}") { store.addLine(key, line.text, line.id, snapshot); if (line.done) store.tickLine(key, line.id) }
+                }, Pixel.InkSoft)
             }
         }
         if ((saved?.checklist?.size ?: 0) < IntegrationStore.MAX_LINES) {
