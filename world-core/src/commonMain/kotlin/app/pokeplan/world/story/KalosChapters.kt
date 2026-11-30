@@ -86,6 +86,10 @@ internal object KalosChapters {
         },
         dialogue("kalos-2-story", "The old stones", "dampcave", listOf(buddy, fenn)) {
             narr("They make camp in the crystal glow. Fenn has taken the stone off her ribbon and set it between them, where it hums like a sleepy cat.")
+            narr("Fenn glares at the stone for a full minute. It glows exactly as much as before, which is not at all.")
+            say("fenn", "It is shy.", WORRIED)
+            say(BUDDY, "It is a rock.", NORMAL)
+            say("fenn", "It is a KEY. Do not insult keys.", ANGRY)
             say("fenn", "The old Delcatty told me this. A bond between two friends can shine so brightly that one of them changes.", NORMAL)
             say(BUDDY, "Only for a moment?", SURPRISED)
             say("fenn", "Yes. Then it settles, like a bubble, and everyone is a bit sleepy and very hungry.", HAPPY)
@@ -93,6 +97,8 @@ internal object KalosChapters {
             say(BUDDY, "Why would anyone want it to stay?", NORMAL)
             say("fenn", "Because it is beautiful. I would want it to stay. {pause}I am not saying he is right.", SAD)
             say("fenn", "I am saying I understand it, and I do not like that I do.", SAD)
+            say("fenn", "If it ever hums for you, will you tell me? So I know it is not only me being silly about stones.", WORRIED)
+            say(BUDDY, "It is not only you.", HAPPY)
             narr("{buddy} leans against her. The stone hums a little louder, and somewhere far off a crystal hums back.")
         },
     ))
@@ -151,6 +157,9 @@ internal object KalosChapters {
             say("fenn", "My twig has frozen. It is now only a stick. I did not know I could feel this betrayed.", SAD)
             say("fenn", "I cannot feel my paws. But something up ahead feels warm, like a heartbeat.", SURPRISED)
             say("fenn", "And I cannot smell anything. Not one galette. This is the saddest place I have ever been.", SAD)
+            say("fenn", "I would give a galette for one of Pancham's glares. That is how bad it is. A whole galette.", SAD)
+            say(BUDDY, "You would give up a galette?", SURPRISED)
+            say("fenn", "...Half a galette.", NORMAL)
             say(BUDDY, "The tree of life. We are close.", DETERMINED)
             shake(500)
         },
@@ -161,6 +170,9 @@ internal object KalosChapters {
             say("fenn", "Come here. I have a great deal of warm and it is not being used.", HAPPY)
             narr("{buddy} tucks in against her side, and the glow of her tail grows a little braver.")
             say("fenn", "Do not mention this to Pancham. He would say I was cute.", NORMAL)
+            narr("Far ahead something thumps up through the ice, slow, huge and kind.")
+            say(BUDDY, "Can you feel that?", SURPRISED)
+            say("fenn", "In my teeth.", SURPRISED)
             narr("Ahead the tunnel brightens, and the ice goes from blue to the pale gold of a morning.")
         },
         cinematic("kalos-4-xerneas", "The life tree", "meadow", listOf(buddy, xerneas), dungeonId = "victory-road-kalos") {
@@ -171,6 +183,9 @@ internal object KalosChapters {
             say("big_xerneas", "I give life without asking. Why does someone try to take it back?", SAD)
             say(BUDDY, "We want to stop him, not to take anything from you.", DETERMINED)
             say("big_xerneas", "Everyone who comes asks me for something. You ask for nothing. How strange. How restful.", NORMAL)
+            say("big_xerneas", "Forgive the rain. It falls when I am sad. I never learned to stop it.", SAD)
+            say(BUDDY, "It is a good rain.", HAPPY)
+            say("big_xerneas", "...Nobody has said that to me before.", HAPPY)
             say("big_xerneas", "Then walk down, small ones, and do not be afraid of the dark.", NORMAL)
             narr("The great antlers bend. The rain stops falling on {buddy} alone, a small circle of dry in the downpour.")
         },
@@ -218,7 +233,8 @@ internal object KalosChapters {
         dialogue("kalos-5-end", "Morning in Lumiose", "city", listOf(buddy, fenn)) {
             narr("Morning in Lumiose City. The tower on the horizon has gone back to its old gold, and the whole street smells of butter.")
             say("fenn", "I ate the galette first. I want you to know I considered you. Briefly.", HAPPY)
-            narr("On a far bench the commander sits with his scarf off. A very small, very wet Goomy has climbed up beside him and is telling him, at length, about frogs. He is pretending to mind.")
+            narr("On a far bench the commander sits with his scarf off. A very small, very wet Goomy has climbed up beside him.")
+            narr("She is telling him, at length, about frogs. He is pretending to mind.")
             say("fenn", "A petal landed on my tail a minute ago.", NORMAL)
             say("fenn", "I did not do anything. I just stood there and let it be a petal.", JOYOUS)
             narr("Another petal lands on her tail. She holds very still, and it stays a petal.")

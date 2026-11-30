@@ -482,6 +482,7 @@ internal object RescueChapters {
             hide("gengar")
             say(BUDDY, "He's not sorry yet.", SAD)
             say("alakazam", "No. But he has stopped laughing, and with that one, it is where sorry begins. Leave him the road. He will need it to come back by.", NORMAL)
+            narr("The square goes back to its noise. {buddy} finds your sleeve and holds on, the way you hold something after a week of keeping very still.")
         },
         stage("rescue-6-home", "Back at the loft", StoryPlaces.SQUARE_VILLAGE, listOf(buddy, absol, caterpie, persian, mew)) {
             show(BUDDY, 4.0f, 3.2f)
@@ -489,15 +490,21 @@ internal object RescueChapters {
             show("persian", 6.8f, 1.8f, Facing.DOWN)
             tone(Tint.DUSK)
             narr("Evening. The loft is still small. The beam is still low. But there are fresh berries on the stair, and nine thank-you notes on the nail.")
+            narr("Persian sits on the stair with the ledger, recounting the thank-you notes and losing count on purpose, just to begin again.")
             show("caterpie", 9.0f, 0.8f, Facing.LEFT)
             walk("caterpie", 6.0f to 3.4f)
             say("caterpie", "You're back! I told everyone you'd come back! Metapod said so too! Metapod said it twice!", JOYOUS)
             say(BUDDY, "Twice! That's practically a speech.", HAPPY)
+            say("caterpie", "Metapod is coming! Metapod left at lunchtime!", JOYOUS)
+            narr("Down the lane, a small green shape is climbing the hill at the speed of a very patient glacier.")
             say("persian", "The loft is yours for as long as you want it. I have grown used to the footsteps. They are bad for my counting. I find I do not mind.", HAPPY)
             nod("persian")
+            say("persian", "...Tell no one I said that. My reputation is for thrift, not sentiment.", NORMAL)
             say("absol", "The Rescue Team has asked me to stay on with them. Nobody has ever asked me to stay anywhere.", NORMAL)
             say(BUDDY, "What did you say?", NORMAL)
             say("absol", "That I would need a moment. Then I said yes before the moment was over.", HAPPY)
+            say(BUDDY, "That's the best 'yes' I've ever heard.", HAPPY)
+            narr("Absol, who does not blush, turns slightly to the left to look at the hill.")
             narr("On the hill, the lamp is lit in the base window. In the loft's round window, something small and pink is sitting, swinging its tail.")
             show("mew", 3.0f, 2.0f, Facing.RIGHT)
             say(BUDDY, "...Oh. It's time, isn't it. These days are over. They were over long before we got here.", SAD)
@@ -507,6 +514,7 @@ internal object RescueChapters {
             say(BUDDY, "Come on, {player}. There's a board at home with our name on it. And we never did get that breakfast.", HAPPY)
             tone(Tint.NONE)
             together { cry("mew"); flash() }
+            narr("On the stair, a berry bun lifts itself into the air, wobbles, and goes with the light. Persian looks at the empty step and enters it in the ledger as paid.")
             narr("Green light, and the smell of bread. Behind you, faintly, a small voice is still telling everyone that you will come back. Mew has left the door open.")
         },
     ))
