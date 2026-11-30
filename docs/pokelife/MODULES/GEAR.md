@@ -43,7 +43,7 @@ GEAR retains five broad catalog groups while allowing search and favorites to be
 | Group | Tools |
 |---|---|
 | Calculate | Calculator; Everyday Calculators |
-| Convert | Currency Converter; Unit Converter |
+| Convert | Currency Converter; Unit Converter; Image Converter; GIF Maker |
 | Time | Timer; Stopwatch; World Clock |
 | Light | Flashlight / Screen Light |
 | Choose & Measure | Picker (with Coin & Dice); Compass; Level; Waypoints; Sound Meter; QR; Network Check |
@@ -313,6 +313,34 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 - Add throughput testing only if a reliable endpoint, data-use disclosure, cancellation, timeout and clear measurement methodology are available. Never run repeated high-volume tests in the background.
 - Explain that captive portals, VPNs, firewalls and provider routing can affect results.
 
+### 5.19 Image Converter
+
+**Purpose:** change the format and size of a picture the user already has, on the phone, with nothing uploaded. Added 30 November 2026 at the owner's request (a tool idea, not from the interview).
+
+- Input: one or more images chosen with the system photo picker (no storage permission). Read PNG, JPEG, WebP, GIF (first frame) and, where the platform decodes it, HEIC/HEIF.
+- Output: PNG, JPEG or WebP. Quality slider for JPEG and lossy WebP; PNG is lossless and says so.
+- Resize: keep original, a longest-edge preset (for example 1080, 2048) or a custom width/height with the aspect ratio locked by default. Never upscale without saying so.
+- Show the before and after size in bytes and the output dimensions before saving. A transparent source converted to JPEG shows the background colour it will be flattened onto (white by default) before it is saved.
+- Strip location and camera metadata from the output by default, with a visible switch to keep it. Orientation is applied to the pixels, never lost.
+- Save through `MediaStore` into the Pictures folder (no permission) or share. The original is never modified or deleted.
+- Batch: up to 20 images per run, processed one at a time off the main thread with progress and a cancel button. Decode with a bounded sample size so a large photo cannot exhaust memory; refuse with a plain message above the cap rather than crash.
+- No network, no account, no history of file names. Nothing here pays, and nothing reads the game save.
+
+### 5.20 GIF Maker
+
+**Purpose:** turn a few pictures into a looping animated GIF, offline.
+
+- Input: 2 to 60 images from the system photo picker, in a reorderable strip (drag or move left/right buttons for accessibility). Duplicate and remove a frame.
+- Settings: delay per frame (50 ms to 5 s, one value for all with an optional per-frame override), loop count (forever or a number), output width from presets (240, 360, 480, 720 px; default 360) and fit mode (fit with a background colour, or crop to the first frame's shape). Optional ping-pong (play forward then back).
+- Encoder: a small bundled pure Kotlin/Java GIF encoder with a 256-colour palette per frame, dithering switchable on. No native library and no network. The tool says plainly that GIF is limited to 256 colours.
+- Limits: a hard cap on total pixels across frames and on the estimated file size, shown before encoding. Above the cap the tool offers a smaller width instead of failing. Encoding runs off the main thread with progress and cancel, and stops at once when the screen is left.
+- Preview: play the result in the tool before saving, honouring Reduce motion (it starts paused and shows the first frame).
+- Save to Pictures with `MediaStore` (no permission) or share. Show the final file size.
+- Video to GIF, screen recording to GIF and animated WebP/APNG output are out of scope for this version (see section 13).
+- No network, no history of file names, nothing paid, nothing read from the game save.
+
+**Shared contract for 5.19 and 5.20:** both live in the Convert group, appear in search under their names and the keywords image, photo, picture, png, jpg, jpeg, webp, gif, animation, resize, convert, compress. Both work fully offline, ask for no runtime permission, keep user pictures out of the save, backups and logs, and delete any temporary file on completion, cancel or error.
+
 ## 6. Helper Pokémon — visual-only policy
 
 Helper Pokémon are an optional visual identity element, not a GEAR system of progression or capability.
@@ -449,6 +477,7 @@ GEAR is accepted only when all applicable criteria pass:
 
 These are not part of the approved 18-tool core. Consider only after the core passes its acceptance criteria and a real use case is demonstrated:
 - Screen ruler/protractor, magnifier, tally counter, color picker, metronome, sensor dashboard, document scanner/OCR and secure password generator.
+- Image-adjacent follow-ons to 5.19 and 5.20: images to PDF and PDF to images (built-in `PdfDocument` and `PdfRenderer`), and video to GIF (frame extraction with a strict length and resolution cap). Audio and video format conversion is not planned: it needs ffmpeg-class native libraries (tens of MB, licensing).
 - Interval timer may be promoted within Timer if the base timer is reliable.
 
 Do not add weather, habit tracking, health tracking, expense tracking or another task manager to GEAR. Do not introduce crypto/metals in the default fiat currency board. Do not add background tracking or invasive monitoring.
