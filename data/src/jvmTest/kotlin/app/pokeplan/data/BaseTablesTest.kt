@@ -22,7 +22,7 @@ class BaseTablesTest {
 
     private val tables = listOf(
         "home_area", "home_chore", "home_entry", "home_supply", "home_adjustment", "home_restock",
-        "home_asset", "home_schedule", "home_maintenance", "home_warranty", "home_reference", "home_room", "home_plot", "home_project",
+        "home_asset", "home_schedule", "home_maintenance", "home_warranty", "home_reference", "home_room", "home_plot", "home_project", "home_recipe",
     )
 
     private fun countWrites(s: DataStore) {
@@ -50,6 +50,7 @@ class BaseTablesTest {
         "room":[{"id":"snorlax_doll","x":4,"y":4}],
         "plots":[{"id":"plot-1","flavor":"sweet","startedMillis":10,"watered":false}],
         "projects":[{"id":"pj1","name":"Air conditioner","budget":"about 600","status":"PLANNED","targetDay":"2027-05-01","mintRef":"tx9","offered":false,"createdMillis":6,"updatedMillis":6}],
+        "recipes":[{"id":"rc1","name":"Lentil soup","category":"Dinner","source":"https://example.com/soup","servings":4,"cookMinutes":40,"ingredients":["1 cup lentils","2 carrots"],"steps":["Simmer."],"createdMillis":7,"updatedMillis":7}],
         "settings":{"progression":true,"tutorialSeen":true,"units":["kg","pcs"],"hidden":["supplies"]},
         "future":{"x":1}
     }""".trimIndent()
@@ -132,7 +133,7 @@ class BaseTablesTest {
         assertEquals(saveBefore, s.live.read("save"), "the game's save is untouched")
         assertEquals("[]", s.baseTables.readKind("supplies"))
         assertTrue(s.baseTables.readKind("assets").contains("SN-123"))
-        assertEquals(listOf("areas", "chores", "entries", "supplies", "adjustments", "restock", "assets", "schedules", "maintenance", "warranties", "references", "room", "plots", "projects"), BaseTables.KINDS)
+        assertEquals(listOf("areas", "chores", "entries", "supplies", "adjustments", "restock", "assets", "schedules", "maintenance", "warranties", "references", "room", "plots", "projects", "recipes"), BaseTables.KINDS)
         assertFailsWith<IllegalStateException> { s.baseTables.erase("nonsense") }
         s.baseTables.clear()
         assertEquals(0L, tables.sumOf { count(s, it) } + count(s, "home_state"))
@@ -181,7 +182,7 @@ class BaseTablesTest {
         val text = BackupBundle.encode(docs, DataStore.SCHEMA_VERSION, 7)
         val staged = BackupBundle.stage(text, DataStore.SCHEMA_VERSION)
         assertTrue(staged is BackupBundle.Staged.Ready && staged.documents.keys == setOf("save", "home"))
-        assertEquals(15, DataStore.SCHEMA_VERSION)
+        assertEquals(16, DataStore.SCHEMA_VERSION)
         val bad = BackupBundle.encode(mapOf("save" to "{}"), 9, 7).replace("\"save\"", "\"household\"")
         assertTrue(BackupBundle.stage(bad, 9) is BackupBundle.Staged.Refused)
     }

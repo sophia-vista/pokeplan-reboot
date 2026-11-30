@@ -1,0 +1,294 @@
+package app.pokeplan.ui.base
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.KeyboardType
+import app.pokeplan.base.PageRecipe
+import app.pokeplan.base.Recipe
+import app.pokeplan.base.RecipeImport
+import app.pokeplan.base.RecipeRules
+import app.pokeplan.kit.Check
+import app.pokeplan.kit.SearchQuery
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Report
+import app.pokeplan.ui.screens.Actions
+import app.pokeplan.ui.screens.ChoiceChip
+import app.pokeplan.ui.screens.FormDisclosure
+import app.pokeplan.ui.screens.FormGroup
+import app.pokeplan.ui.screens.FormLabel
+import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.FormStack
+import app.pokeplan.ui.screens.RecordRow
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.DigitsField
+import app.pokeplan.ui.theme.NoticeTone
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelField
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.ToggleRow
+import kotlinx.coroutines.launch
+
+private enum class Panel { LIST, NEW, IMPORT }
+
+private const val SEARCH_FROM = 6
+
+private val linkKeys = KeyboardOptions(keyboardType = KeyboardType.Uri)
+
+/** The Recipes tab of Belongings (`MODULES/BASE.md` 4.4B): the book, a cooking view, the form, and the import from a link. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> Unit) {
+    val home = model.base
+    val data = model.baseData
+    var panel by remember { mutableStateOf(if (model.recipeLink != null) Panel.IMPORT else Panel.LIST) }
+    var link by remember { mutableStateOf(model.recipeLink.orEmpty()) }
+    var auto by remember { mutableStateOf(model.recipeLink != null) }
+    var draft by remember { mutableStateOf<Recipe?>(null) }
+    var editId by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    // A link shared to Recipe (PokéLife) opens the import and fetches it once: sharing is the explicit action (4.4B).
+    LaunchedEffect(model.recipeLink) {
+        model.recipeLink?.let { shared ->
+            link = shared; auto = true; draft = null; editId = null; panel = Panel.IMPORT; onOpen(null)
+            model.recipeLink = null
+        }
+    }
+    fun backToList() { panel = Panel.LIST; draft = null; link = ""; auto = false }
+    fun delete(id: String) {
+        val before = model.baseData
+        home.deleteRecipe(id)
+        model.offerUndo("Deleted: recipe") { home.restore(before) }
+        if (openId == id) onOpen(null)
+    }
+    val pending = draft
+    when {
+        pending != null -> {
+            RecipeEditor(model, pending, isNew = true, onSaved = { saved -> backToList(); onOpen(saved.id) }, onCancel = ::backToList)
+            return
+        }
+        panel == Panel.NEW -> {
+            RecipeEditor(model, Recipe("", ""), isNew = true, onSaved = { saved -> backToList(); onOpen(saved.id) }, onCancel = ::backToList)
+            return
+        }
+        panel == Panel.IMPORT -> {
+            androidx.compose.runtime.key(link) {
+                ImportPanel(
+                    model, link, auto,
+                    onFound = { draft = it },
+                    onExisting = { id -> backToList(); onOpen(id); message = "That page is already in your book." },
+                    onCancel = ::backToList,
+                )
+            }
+            return
+        }
+    }
+    val recipes = data.recipes.sortedBy { it.name.lowercase() }
+    val categories = RecipeRules.categories(recipes)
+    val picked = category?.takeIf { c -> categories.any { it.equals(c, ignoreCase = true) } }
+    val q = SearchQuery.of(query)
+    val shown = recipes.filter { r ->
+        (picked == null || r.category.equals(picked, ignoreCase = true)) && (q.isEmpty || RecipeRules.matches(r, q))
+    }
+    if (recipes.isEmpty()) {
+        Text("Your recipes live here: add one by hand, or import one from a web page.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        PixelButton("Import from a link", { link = ""; auto = false; panel = Panel.IMPORT }, Modifier.fillMaxWidth(), accent)
+        PixelButton("Add a recipe", { panel = Panel.NEW }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+        return
+    }
+    Actions {
+        PixelButton("Import from a link", { link = ""; auto = false; panel = Panel.IMPORT }, Modifier.weight(1f), accent, compact = true)
+        PixelButton("Add a recipe", { panel = Panel.NEW }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
+    if (recipes.size >= SEARCH_FROM) PixelField(query, { query = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Search recipes", singleLine = true)
+    if (categories.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceChip("All", picked == null, { category = null }, key = accent)
+        categories.forEach { c -> ChoiceChip(c, picked.equals(c, ignoreCase = true), { category = c }, key = accent) }
+    }
+    message?.let { Report(model, it, NoticeTone.INFO) }
+    if (shown.isEmpty()) Text("No recipe matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    shown.forEachIndexed { i, r ->
+        if (i > 0) Rule()
+        androidx.compose.runtime.key(r.id) {
+            app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.data.settings.reduceMotion) {
+                RecordRow(
+                    r.name, listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(" · "),
+                    onClick = { onOpen(if (openId == r.id) null else r.id); editId = null },
+                    onClickLabel = if (openId == r.id) "Close the recipe" else "Open the recipe",
+                )
+            }
+            if (openId == r.id) {
+                if (editId == r.id) RecipeEditor(model, r, isNew = false, onSaved = { editId = null }, onCancel = { editId = null })
+                else RecipeView(model, r, onEdit = { editId = r.id }, onClose = { onOpen(null) }, onDelete = { delete(r.id) })
+            }
+        }
+    }
+}
+
+/** The cooking view: servings that scale the quantities on screen, the steps, and the way to Shopping. Nothing here changes the saved recipe. */
+@Composable
+private fun RecipeView(model: AppModel, r: Recipe, onEdit: () -> Unit, onClose: () -> Unit, onDelete: () -> Unit) {
+    var servings by remember(r.id, r.servings) { mutableStateOf(r.servings) }
+    var picking by remember(r.id) { mutableStateOf(false) }
+    val uri = LocalUriHandler.current
+    val lines = RecipeRules.scaled(r, servings)
+    FormStack(Modifier.padding(bottom = Spacing.S)) {
+        val base = r.servings
+        val now = servings
+        if (base != null && now != null) FormGroup {
+            FormLabel("Servings")
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                PixelButton("−", { servings = (now - 1).coerceAtLeast(1) }, color = accent, enabled = now > 1, compact = true)
+                Text("$now", Modifier.padding(horizontal = Spacing.S), style = MaterialTheme.typography.titleMedium)
+                PixelButton("+", { servings = (now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX) }, color = accent, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
+                if (now != base) PixelButton("Back to $base", { servings = base }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+        FormGroup(title = "Ingredients") {
+            if (lines.isEmpty()) Text("None yet. Tap Edit to add them.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            lines.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge) }
+        }
+        if (r.steps.isNotEmpty()) FormGroup(title = "Steps") {
+            r.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = MaterialTheme.typography.bodyLarge) }
+        }
+        if (r.note.isNotBlank()) FormGroup(title = "Note") { Text(r.note, style = MaterialTheme.typography.bodyLarge) }
+        if (picking) ShoppingPicker(model, lines) { picking = false }
+        else if (lines.isNotEmpty()) PixelButton("Add ingredients to Shopping", { picking = true }, Modifier.fillMaxWidth(), accent)
+        if (r.source.isNotBlank()) PixelButton("Open the page (${RecipeRules.site(r.source).ifEmpty { "link" }})", { uri.openUri(r.source) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        Actions {
+            PixelButton("Close", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+    }
+}
+
+/** The ingredient lines as shown, all ticked; the player unticks what is already in the cupboard (4.4B). */
+@Composable
+private fun ShoppingPicker(model: AppModel, lines: List<String>, onDone: () -> Unit) {
+    val home = model.base
+    var ticked by remember(lines) { mutableStateOf(lines.indices.toSet()) }
+    FormGroup(title = "Add to Shopping") {
+        lines.forEachIndexed { i, line -> ToggleRow(line, i in ticked) { on -> ticked = if (on) ticked + i else ticked - i } }
+        Actions {
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Add ${ticked.size}", {
+                val before = model.baseData
+                val added = home.addToShopping(lines.filterIndexed { i, _ -> i in ticked })
+                if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added") { home.restore(before) } }
+                else model.showFeedback("Those are already on the list.", app.pokeplan.ui.FeedbackKind.SAVED, sticky = false)
+                onDone()
+            }, Modifier.weight(1f), accent, enabled = ticked.isNotEmpty(), compact = true)
+        }
+    }
+}
+
+/** Paste or confirm a link, fetch it on a tap (or once, when it was shared), and hand what was read to the form (4.4B). */
+@Composable
+private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: (Recipe) -> Unit, onExisting: (String) -> Unit, onCancel: () -> Unit) {
+    var text by remember { mutableStateOf(start) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var linkOnly by remember { mutableStateOf<Recipe?>(null) }
+    val client = remember { RecipeClient() }
+    val scope = rememberCoroutineScope()
+    fun get(raw: String) {
+        if (busy) return
+        val url = RecipeRules.findLink(raw) ?: raw.trim()
+        (RecipeRules.checkLink(url) as? Check.Refused)?.let { message = it.reason; return }
+        model.base.recipeFromLink(url)?.let { onExisting(it.id); return }
+        text = url; busy = true; message = null; linkOnly = null
+        scope.launch {
+            when (val page = client.fetch(url)) {
+                is PageFetch.Failed -> message = page.reason
+                is PageFetch.Page -> when (val read = RecipeImport.parse(page.html)) {
+                    is PageRecipe.Found -> { onFound(read.recipe.toRecipe("", url, 0)); model.haptic() }
+                    is PageRecipe.None -> {
+                        message = "That page has no recipe the phone can read."
+                        linkOnly = Recipe("", read.title.orEmpty().ifEmpty { RecipeRules.site(url) }, source = url)
+                    }
+                }
+            }
+            busy = false
+        }
+    }
+    LaunchedEffect(Unit) { if (auto && start.isNotBlank()) get(start) }
+    FormStack {
+        FormGroup {
+            Text("Paste a recipe's web address, or share one from your browser to Recipe (PokéLife).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            PixelField(text, { text = it.take(RecipeRules.LINK_MAX); linkOnly = null }, Modifier.fillMaxWidth(), label = "Web address", placeholder = "https://", singleLine = true, keyboardOptions = linkKeys)
+        }
+        Actions {
+            PixelButton("Cancel", onCancel, Modifier.weight(1f), Pixel.InkSoft)
+            FormSave("Get recipe", { get(text) }, accent, Modifier.weight(1f), enabled = text.isNotBlank() && !busy, loading = busy)
+        }
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+        linkOnly?.let { stub -> PixelButton("Save the link only", { onFound(stub) }, Modifier.fillMaxWidth(), Pixel.InkSoft) }
+    }
+}
+
+/** The recipe form. A name is all it needs; everything else sits under More, which opens by itself when there is something to check (an import, an edit). */
+@Composable
+private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved: (Recipe) -> Unit, onCancel: () -> Unit) {
+    val home = model.base
+    var name by remember(start) { mutableStateOf(start.name) }
+    var category by remember(start) { mutableStateOf(start.category) }
+    var source by remember(start) { mutableStateOf(start.source) }
+    var servings by remember(start) { mutableStateOf(start.servings?.toString().orEmpty()) }
+    var prep by remember(start) { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
+    var cook by remember(start) { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
+    var ingredients by remember(start) { mutableStateOf(start.ingredients.joinToString("\n")) }
+    var steps by remember(start) { mutableStateOf(start.steps.joinToString("\n")) }
+    var note by remember(start) { mutableStateOf(start.note) }
+    var more by remember(start) { mutableStateOf(start.name.isNotBlank()) }
+    var message by remember(start) { mutableStateOf<String?>(null) }
+    FormStack(Modifier.padding(bottom = Spacing.S)) {
+        FormGroup {
+            PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", placeholder = "Add a recipe", singleLine = true, keyboardOptions = sentenceKeys)
+        }
+        FormDisclosure("More", more, { more = !more }) {
+            FormGroup {
+                PixelField(category, { category = it.take(app.pokeplan.base.BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    DigitsField(servings, { servings = it }, 3, Modifier.weight(1f), label = "Servings")
+                    DigitsField(prep, { prep = it }, 4, Modifier.weight(1f), label = "Prep, min")
+                    DigitsField(cook, { cook = it }, 4, Modifier.weight(1f), label = "Cook, min")
+                }
+                PixelField(ingredients, { ingredients = it }, Modifier.fillMaxWidth(), label = "Ingredients, one per line", minLines = 4)
+                PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, one per line", minLines = 4, keyboardOptions = sentenceKeys)
+                PixelField(note, { note = it.take(app.pokeplan.base.BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note, optional", minLines = 2, keyboardOptions = sentenceKeys)
+                PixelField(source, { source = it.take(RecipeRules.LINK_MAX) }, Modifier.fillMaxWidth(), label = "Web address, optional", singleLine = true, keyboardOptions = linkKeys)
+            }
+        }
+        FormSave(if (isNew) "Add" else "Save", {
+            val r = start.copy(
+                name = name, category = category, source = source, servings = servings.toIntOrNull(), prepMinutes = prep.toIntOrNull(), cookMinutes = cook.toIntOrNull(),
+                ingredients = RecipeRules.ingredientLines(ingredients), steps = RecipeRules.stepLines(steps), note = note,
+            )
+            val out = if (isNew) home.addRecipe(r) else home.updateRecipe(r)
+            val saved = out.record
+            if (saved == null) message = out.refused ?: "That could not be saved." else { model.haptic(); onSaved(saved) }
+        }, accent, enabled = name.isNotBlank())
+        PixelButton("Cancel", onCancel, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+    }
+}

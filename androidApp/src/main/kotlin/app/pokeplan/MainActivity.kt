@@ -25,6 +25,7 @@ import app.pokeplan.mint.MintData
 import app.pokeplan.app.base.BaseReminders
 import app.pokeplan.app.mint.MintReminders
 import app.pokeplan.base.BaseData
+import app.pokeplan.base.RecipeRules
 import app.pokeplan.link.LinkData
 import app.pokeplan.app.link.LinkReminders
 import app.pokeplan.app.upcomingReminders
@@ -360,11 +361,14 @@ class MainActivity : ComponentActivity() {
     private fun launchFrom(intent: Intent?): AppLaunch {
         val shared = intent?.takeIf { it.action == Intent.ACTION_SEND && it.type?.startsWith("text/") == true }
             ?.let { it.getStringExtra(Intent.EXTRA_TEXT) ?: it.getStringExtra(Intent.EXTRA_SUBJECT) }?.takeIf { it.isNotBlank() }
+        // Shared to "Recipe (PokéLife)" (the share-sheet alias in the manifest), the text goes to the recipe import, not to Plan (BASE.md 4.4B).
+        val recipe = shared != null && intent?.component?.className?.endsWith(RECIPE_SHARE) == true
         return AppLaunch(
-            place = if (shared != null) Place.PLANNER else intent?.getStringExtra(EXTRA_TAB)?.let { name -> Place.entries.firstOrNull { it.name == name } },
+            place = if (recipe) Place.BASE else if (shared != null) Place.PLANNER else intent?.getStringExtra(EXTRA_TAB)?.let { name -> Place.entries.firstOrNull { it.name == name } },
             pokemon = intent?.getStringExtra(EXTRA_POKEMON),
             addTask = intent?.extras?.get(EXTRA_ADD_TASK)?.toString() == "true",
-            sharedText = shared,
+            sharedText = if (recipe) null else shared,
+            recipeLink = if (recipe) RecipeRules.findLink(shared.orEmpty()) ?: shared else null,
             focusHandOff = intent?.getStringExtra(EXTRA_FOCUS_HAND_OFF),
         )
     }
@@ -406,6 +410,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_POKEMON = "app.pokeplan.POKEMON"
         const val EXTRA_ADD_TASK = "app.pokeplan.ADD_TASK"
         const val EXTRA_FOCUS_HAND_OFF = "app.pokeplan.FOCUS_HAND_OFF"
+        /** The manifest's share-sheet alias "Recipe (PokéLife)": it reaches this activity under its own component name. */
+        const val RECIPE_SHARE = ".RecipeShareActivity"
         private const val STARTUP_PREFS = "startup"
         private const val KEY_DARK = "dark"
         /** `Pixel.Paper` in each palette: the colour the window shows behind the first frame. */

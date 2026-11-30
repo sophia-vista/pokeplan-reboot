@@ -20,6 +20,8 @@ import app.pokeplan.base.Plot
 import app.pokeplan.base.Plots
 import app.pokeplan.base.Project
 import app.pokeplan.base.ProjectStatus
+import app.pokeplan.base.Recipe
+import app.pokeplan.base.RecipeRules
 import app.pokeplan.base.Room
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.BaseSettings
@@ -495,6 +497,43 @@ class BaseStore(
 
     fun deleteProject(id: String) = update { d -> d.copy(projects = d.projects.filterNot { it.id == id }) }
 
+    /**
+     * Saves a new recipe (`MODULES/BASE.md` 4.4B) from a form or an import: [draft]'s own id and times are ignored, its text is kept within the limits.
+     * It pays nothing and tells World nothing.
+     */
+    fun addRecipe(draft: Recipe): Logged<Recipe> {
+        val r = RecipeRules.tidy(draft.copy(id = newId(), createdMillis = nowMillis, updatedMillis = nowMillis))
+        (RecipeRules.check(r) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        if (data.recipes.size >= RecipeRules.RECIPES_MAX) return Logged(null, "The recipe book is full (${RecipeRules.RECIPES_MAX}).")
+        update { it.copy(recipes = it.recipes + r) }
+        return Logged(r)
+    }
+
+    fun updateRecipe(r: Recipe): Logged<Recipe> {
+        val old = data.recipes.firstOrNull { it.id == r.id } ?: return Logged(null, "That recipe is gone.")
+        val next = RecipeRules.tidy(r.copy(createdMillis = old.createdMillis, updatedMillis = nowMillis))
+        (RecipeRules.check(next) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        update { d -> d.copy(recipes = d.recipes.map { if (it.id == r.id) next else it }) }
+        return Logged(next)
+    }
+
+    fun deleteRecipe(id: String) = update { d -> d.copy(recipes = d.recipes.filterNot { it.id == id }) }
+
+    /** The saved recipe that came from this page, if any: the same page is never fetched twice (4.4B). */
+    fun recipeFromLink(link: String): Recipe? = RecipeRules.findBySource(data.recipes, link)
+
+    /**
+     * Puts ingredient lines on the restocking list as hand-written lines (4.4B), skipping any whose name is already on it. Returns how many were added;
+     * creates nothing in PLAN or MINT and matches no supply.
+     */
+    fun addToShopping(lines: List<String>): Int {
+        val fresh = RecipeRules.newShoppingLines(lines, BaseRules.restockList(data).map { it.name })
+        if (fresh.isEmpty()) return 0
+        val entries = fresh.map { RestockEntry(newId(), it, null, nowMillis) }
+        update { it.copy(restock = it.restock + entries) }
+        return entries.size
+    }
+
     fun search(text: String) = BaseRules.search(data, text)
 
     private fun settings(change: (BaseSettings) -> BaseSettings) = update { it.copy(settings = change(it.settings)) }
@@ -559,6 +598,7 @@ object BaseExport {
         BaseKinds.ROOM to listOf("room"),
         BaseKinds.PLOTS to listOf("plots"),
         BaseKinds.PROJECTS to listOf("projects"),
+        BaseKinds.RECIPES to listOf("recipes"),
     )
 
     fun json(data: BaseData, kinds: Set<BaseKinds>): String {
@@ -582,5 +622,6 @@ object BaseExport {
         BaseKinds.ROOM -> d.copy(room = emptyList())
         BaseKinds.PLOTS -> d.copy(plots = emptyList())
         BaseKinds.PROJECTS -> d.copy(projects = emptyList())
+        BaseKinds.RECIPES -> d.copy(recipes = emptyList())
     }
 }
