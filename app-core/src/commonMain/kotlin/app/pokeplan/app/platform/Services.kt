@@ -25,4 +25,5 @@ class GearServices(
     val sound: SoundFeed? = null,
     val network: NetworkFeed? = null,
     val scanner: CodeScanner? = null,
+    val images: ImageWorkshop? = null,
 )
