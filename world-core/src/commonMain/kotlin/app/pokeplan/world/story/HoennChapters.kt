@@ -21,7 +21,7 @@ internal object HoennChapters {
 
     private fun c1() = StoryEpisode(WorldLayer.HOENN, 1, "Littleroot Town", listOf(
         dialogue("hoenn-1-littleroot", "Littleroot Town", "meadow", listOf(buddy, cloud)) {
-            narr("Littleroot Town smells of warm bread and wet grass. It is raining on half the square and baking on the other half, with a sharp line down the middle.")
+            narr("Littleroot Town smells of wet grass and hot stone. It is raining on half the square and baking on the other half, with a sharp line down the middle.")
             say("cloud", "Ah, travellers! I am Cloud. Yes, like the thing on my wings. Yes, I have heard every joke.", NORMAL)
             say(BUDDY, "We were not going to say anything.", NORMAL)
             say("cloud", "Seventy percent of travellers were. I keep count. It is the only maths I like.", HAPPY)
@@ -35,7 +35,7 @@ internal object HoennChapters {
             say("cloud", "One is for the road. The other is also for the road. I am bad at sharing, but I am practising.", HAPPY)
             say(BUDDY, "If it rains on you, I will hold a leaf over your wings. Deal?", HAPPY)
             nod("cloud")
-            say("cloud", "...Deal. Nobody has offered me an umbrella before. I do not know what to do with my face.", JOYOUS)
+            say("cloud", "...Deal. A leaf. I will hold it at forty percent, in case of wind. I do not know what to do with my face.", JOYOUS)
         },
         dungeon("hoenn-1-woods", "Petalburg Woods", "petalburg-woods", listOf(buddy, cloud, wingull, castform)) {
             enter(BUDDY, 3.5f, 2.8f)
@@ -97,7 +97,6 @@ internal object HoennChapters {
             say("cloud", "Claydol told me something once, when I was small and soggy. 'The beasts cannot be kept asleep forever.'", NORMAL)
             say(BUDDY, "It took one sentence to say that?", SURPRISED)
             say("cloud", "It took until supper. I got a berry for staying awake through the second half.", HAPPY)
-            say(BUDDY, "Then someone must reach them first and keep the peace.", DETERMINED)
             say(BUDDY, "Do you think the teams know what they are doing?", WORRIED)
             say("cloud", "I have flown over both of their camps. Red thinks more land is a kindness. Blue thinks more sea is a kindness.", NORMAL)
             say("cloud", "Nobody is lying. That is the worst part.", SAD)
@@ -116,7 +115,7 @@ internal object HoennChapters {
             show("numel", 10.0f, 2.4f, Facing.LEFT); show("camerupt", 10.9f, 3.1f, Facing.LEFT)
             walk("numel", 7.6f to 2.4f); walk("camerupt", 8.6f to 3.1f)
             say("numel", "Halt! ...Hold on, I have a card.", SURPRISED)
-            narr("Numel digs a creased card out of its cloak, holds it at arm's length, and reads with its whole face.")
+            narr("Numel digs a creased card out of its cloak, holds it out on its nose, and reads with its whole face.")
             say("numel", "Team Magma will make more land for every Pokémon. Step aside!", ANGRY)
             say(BUDDY, "Was that all on the card?", NORMAL)
             say("numel", "...Even the 'step aside'. I said it too soft, didn't I.", SAD)
@@ -159,7 +158,7 @@ internal object HoennChapters {
             say("cloud", "The teams are the problem. The beasts are the weather.", NORMAL)
             narr("A wave pulls back. A warm wind pushes forward. For one breath they are exactly equal, and somewhere down the shore a Wingull stops arguing with the sky.")
             say(BUDDY, "Eat something, Cloud. We climb tomorrow.", HAPPY)
-            say("cloud", "Ninety percent sure I will. The other ten is the blue berry. It is too pretty to eat.", HAPPY)
+            say("cloud", "I will eat it. The blue one I am keeping. It is too pretty.", HAPPY)
         },
     ))
 
@@ -178,7 +177,6 @@ internal object HoennChapters {
             shout("big_kyogre", "The sea will spread!", ANGRY)
             narr("Above, the sky roars. The sun burns and the sea rises at once.")
             whisper(BUDDY, "...Do we say hello? Do we wave?", WORRIED)
-            say(BUDDY, "They are fighting! Everything is being torn apart!", SURPRISED)
             narr("They do not even glance down. Two beasts that have been arguing for a thousand years can hardly spare a look for one small team.")
             narr("Only the sky itself can end this.")
         },
@@ -225,7 +223,7 @@ internal object HoennChapters {
             say("big_rayquaza", "Two quarrelling beasts and two foolish teams. I have watched them long enough.", NORMAL)
             say(BUDDY, "Will you stop them?", DETERMINED)
             say("big_rayquaza", "I have not left this height in a very long time. The air below is thick, and everyone in it is shouting.", NORMAL)
-            say("big_rayquaza", "With you beside me. Hold fast!", HAPPY)
+            say("big_rayquaza", "...But I will go down. Once. With you beside me. Hold fast!", HAPPY)
             flash(); shake(600)
             narr("A green light cuts across Hoenn. The storm quiets, and the sun and the sea go back to their places.")
             say("big_rayquaza", "Remember this quiet. It is not guaranteed.", NORMAL)
@@ -244,13 +242,13 @@ internal object HoennChapters {
             say("sharpedo", "We wanted to protect our home.", NORMAL)
             say(BUDDY, "You can care about the world and still hurt it.", NORMAL)
             narr("Neither answers right away. A wave comes in and goes out. Somebody's tail scratches circles in the sand.")
-            say("numel", "I did not understand the plan. I want that said. I understood the volcano. It was warm.", SAD)
+            say("numel", "I did not understand the plan. I understood the volcano. It was warm.", SAD)
             say("carvanha", "I understood the plan! ...Mostly. I understood the loud part.", NORMAL)
             say("sharpedo", "Carvanha, bite nothing today.", NORMAL)
             say("carvanha", "Not even the reed?", SURPRISED)
             say("sharpedo", "Especially not the reed.", NORMAL)
             say("camerupt", "I have a question for our boss. About where the water goes. Numel wrote it down for me.", NORMAL)
-            narr("Numel holds up a creased card. This one is in its own wobbly hand: 'Where does the water go?'")
+            narr("Numel holds up a creased card. This one is in its own wobbly scrawl: 'Where does the water go?'")
             say("cloud", "Forecast: clear skies tomorrow, with a chance of apologies.", HAPPY)
             say("camerupt", "Allow me.", HAPPY)
             narr("Camerupt lies down beside a flat rock and the hump gives off a gentle heat. Sharpedo, after a long moment, drops a fish on it. It begins to sizzle.")

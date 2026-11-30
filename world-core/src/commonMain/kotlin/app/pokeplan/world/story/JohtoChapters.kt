@@ -21,7 +21,7 @@ internal object JohtoChapters {
         dialogue("johto-1-bark", "New Bark Town", "meadow", listOf(buddy, marin)) {
             narr("The wind off New Bark Town smells of the sea and, more specifically, of somebody's breakfast.")
             say("marin", "Hello! Hello! I'm Marin! Welcome to New Bark! It's small, but everything in it is a little bit the best.", HAPPY)
-            say(BUDDY, "Hoopa's ring left us in your field again. It's getting better at landing us near food.", NORMAL)
+            say(BUDDY, "We came in on the morning wind. It smelled of your breakfast, so we followed it.", NORMAL)
             say("marin", "Oh, good! Then you'll stay for the tales! Gran tells the best ones. The old tales say the sky and the sea keep each other in balance.", HAPPY)
             say("marin", "Pokémon forget those tales. But the towers remember.", NORMAL)
             say(BUDDY, "Towers can remember?", SURPRISED)
@@ -110,7 +110,7 @@ internal object JohtoChapters {
             narr("The Unown spell one last shape in the air, a single wavy line, and scatter like startled birds.")
         },
         dialogue("johto-3-well", "The Slowpoke Well", "dampcave", listOf(buddy, slowpoke)) {
-            narr("The Slowpoke Well is damp and echoing and entirely without hurry. A single Slowpoke sits by the water, looking at it. It may have been looking since last week.")
+            narr("The Slowpoke Well is damp and echoing and entirely without hurry. A single Slowpoke sits by the water, looking at it. It may have been looking since the last full moon, or the one before.")
             say("slowpoke", "...Oh... hello... it is raining... no... it is not...", NORMAL)
             say(BUDDY, "Are you all right?", WORRIED)
             narr("The answer arrives a full breath later, so closely tied to the question it is almost a conversation.")
@@ -120,10 +120,9 @@ internal object JohtoChapters {
             say("slowpoke", "...Yesterday... or maybe a long time ago... it went... up. It was very rude... of the water.", NORMAL)
             narr("The ripples drift lazily across the pool. Then, against all sense, they climb the wall in a neat line and slide back down.")
             say(BUDDY, "...Okay. That is definitely not normal.", WORRIED)
-            say("slowpoke", "...I told the others... they said 'Slowpoke, it's Tuesday'... It was not Tuesday...", SAD)
+            say("slowpoke", "...I told the others... they said 'Slowpoke, it's only Wednesday'... It was not Wednesday...", SAD)
             say(BUDDY, "Thank you. We'll find out why.", HAPPY)
             say("slowpoke", "...Oh... you're welcome... I'll remember that... in a bit.", HAPPY)
-            narr("Even the slowest of Pokémon can feel it: the balance is slipping.")
         },
     ))
 
@@ -159,7 +158,7 @@ internal object JohtoChapters {
             say("big_lugia", "The sea and the sky do not command one another. They answer one another.", NORMAL)
             say("big_lugia", "A promise was broken when the tower fell. I have waited a long time for an answer.", SAD)
             say(BUDDY, "Then we'll carry it for you. Tell us what to say.", DETERMINED)
-            say("big_lugia", "Then go to the Tin Tower. My sister of the sky waits there.", NORMAL)
+            say("big_lugia", "Then go to the Tin Tower. The one of the sky waits there.", NORMAL)
             say("big_lugia", "...You smell of the elder's biscuits. I have not had one in a hundred years. Do not tell anyone I mentioned it.", HAPPY)
             say(BUDDY, "Your secret's safe.", HAPPY)
         },
@@ -170,7 +169,7 @@ internal object JohtoChapters {
             enter(BUDDY, 3.5f, 2.8f)
             enter("marin", 2.0f, 3.2f)
             narr("The Tin Tower rises in tier after tier of bells. Every one is silent. Every one looks as if it is thinking about it.")
-            say("marin", "The elder said nobody has reached the top in a hundred years.", WORRIED)
+            say("marin", "The elder said nobody has reached the top in ever so long.", WORRIED)
             say("marin", "Which is a very nice round number. And I'm fine. It's falling I mind. Heights are only the run-up.", WORRIED)
             say(BUDDY, "Then we'll be the first. And I'm right behind you. Tail-touching close.", DETERMINED)
             narr("The first bell rings by itself as {player} passes. Then a second. By the sixth floor it is a slow, round tune, and Marin has stopped looking down.")
@@ -178,7 +177,7 @@ internal object JohtoChapters {
             say(BUDDY, "Maybe it's the one tune everyone knows and nobody remembers learning.", HAPPY)
             shake(400)
             narr("The tower shivers once from top to bottom, like something stretching after a very long sleep.")
-            say("marin", "That wasn't me. I want that on the record.", WORRIED)
+            say("marin", "That wasn't me. That was the tower. I was holding very still.", WORRIED)
             say(BUDDY, "It wasn't.", HAPPY)
             narr("Marin takes a breath, then another, and puts one paw on the next stair. And the next.")
         },
@@ -196,7 +195,7 @@ internal object JohtoChapters {
             say("big_hooh", "...It is more than I have been given in a hundred years.", NORMAL)
             tone(Tint.DAWN)
             say("big_hooh", "The sky will answer the sea again. Not as it was. As it can be.", HAPPY)
-            say("big_hooh", "Then I will fly with you. The balance is whole once more.", HAPPY)
+            say("big_hooh", "Then I will fly over the sea tomorrow. Tell it to look up.", HAPPY)
             narr("A rainbow, thin and then not thin, lays itself across Johto from the tower to the sea.")
             flash()
             tone(Tint.NONE)

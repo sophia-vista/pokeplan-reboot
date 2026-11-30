@@ -19,7 +19,7 @@ internal object UnovaChapters {
 
     private fun c1() = StoryEpisode(WorldLayer.UNOVA, 1, "Nuvema Town", listOf(
         dialogue("unova-1-nuvema", "Nuvema Town", "meadow", listOf(buddy, osh)) {
-            narr("Wind turns the little windmills along the bridges of Nuvema Town. The square smells of warm bread and wax, and grey posters flutter on every railing.")
+            narr("Wind turns the little windmills along the bridges of Nuvema Town. The square smells of river water and fresh paint, and grey posters flutter on every railing.")
             narr("FREE YOURSELF, they say. Under each one a small crowd is arguing, and nobody is buying bread.")
             say("osh", "Greetings! I am Osh! Osh of Nuvema, third bridge from the bakery, scalchop polished daily!", HAPPY)
             hop("osh")
@@ -31,7 +31,7 @@ internal object UnovaChapters {
             say("osh", "I think a bond can be heavy. {pause}But nothing else has ever lifted me, either.", NORMAL)
             say("osh", "Something is making the forest Pokémon go quiet. I want to know what, before somebody else decides for them.", WORRIED)
             say(BUDDY, "Then we will see for ourselves.", DETERMINED)
-            narr("Osh breaks his bread roll in two and holds out the bigger half without being asked.")
+            narr("Osh breaks his bread roll in two, studies both halves for a long time, and gives you the one with more crust.")
             say("osh", "Take it. A guide who walks hungry shortens the wrong path.", HAPPY)
         },
         dungeon("unova-1-forest", "Pinwheel Forest", "pinwheel-forest", listOf(buddy, osh, sewaddle)) {
@@ -51,14 +51,14 @@ internal object UnovaChapters {
             say("sewaddle", "They all marched deeper in, in a line, and nobody laughed. Even the Woobat stopped. Woobat always laughs.", SAD)
             hide("sewaddle")
             narr("The leaf folds around the Sewaddle again, gently, like a door shut by someone not sure it is safe to ask you in.")
-            say(BUDDY, "Tracks. Small, neat, all the same size, all pointing deeper in. Nobody walks that tidily on their own.", SURPRISED)
+            say(BUDDY, "Tracks. Small, neat, all the same size, all pointing deeper in.", SURPRISED)
             say("osh", "And a grey thread on that branch. Too clean to be bark.", SURPRISED)
         },
         dialogue("unova-1-rest", "Bridge at dusk", "meadow", listOf(buddy, osh)) {
             narr("They stop on a wide rope bridge as the light goes gold. Osh takes his scalchop off and polishes it with great ceremony.")
             say("osh", "This is Scal. We have been through a great deal together.", HAPPY)
             say(BUDDY, "You named your shell.", SURPRISED)
-            say("osh", "Everyone names something. I talk to it every night. It listens better than most.", NORMAL)
+            say("osh", "Everyone names something. I talk to it every night. It has heard all my worst ideas and kept every one of them.", NORMAL)
             say("osh", "And it has never once told me to be free of it.", NORMAL)
             narr("The bridge sways. From somewhere below the leaves comes a small, off-key hum. Someone has gone back to sewing, and nobody mentions it.")
         },
@@ -105,7 +105,7 @@ internal object UnovaChapters {
             say("osh", "My grandmother told it this way. Long ago one dragon split in two, because two brothers could not agree.", NORMAL)
             say(BUDDY, "And when the brothers agreed?", WORRIED)
             say("osh", "Then the dragon was whole again. The legend does not say what came after.", WORRIED)
-            say(BUDDY, "A Zoroark in Nimbasa heard my heart, Osh. He said he gave the grey ones their words.", SURPRISED)
+            say(BUDDY, "I met someone at the wheel, Osh. He listens like you do.", SURPRISED)
             say("osh", "The King? They say he never speaks to anyone.", SURPRISED)
             say(BUDDY, "He spoke for a whole turn of the wheel.", HAPPY)
             narr("Osh looks at his scalchop for a while. Then he swaps the dripping cone for the dry one without a word.")
@@ -197,7 +197,6 @@ internal object UnovaChapters {
             narr("The great white head tilts. A very small, very hot puff of air comes out of its nose. It might be a laugh.")
             say("big_reshiram", "Good. That one did not burn you.", HAPPY)
             say("big_reshiram", "The one in the castle was told a great deal in a very kind voice. Be gentle with him. He has not been asked a real question in years.", NORMAL)
-            say("big_reshiram", "Then go to the castle, small ones, and see what is built on a lie.", NORMAL)
             narr("Far below, a small otter on the bottom step is sitting very straight, keeping it warm.")
         },
     ))
@@ -210,7 +209,7 @@ internal object UnovaChapters {
             say(BUDDY, "Because there is a snack on the table and a friend in the next room?", HAPPY)
             emote("n", "?")
             say("n", "A friend in the next room. {pause}I did not think of that. I did not have one.", SAD)
-            say(BUDDY, "You have one loud heart on your side now. Mine. That is a start.", HAPPY)
+            say(BUDDY, "You have one loud heart on your side now. That is a start.", HAPPY)
             say("n", "Liepard says the two dragons will pick a side, and whoever they pick decides for everyone.", NORMAL)
             say(BUDDY, "Does it have to be a fight?", NORMAL)
             narr("N turns round at last. His eyes are very wide and very tired.")
@@ -224,7 +223,7 @@ internal object UnovaChapters {
             say("big_zekrom", "Ideals are a storm. They strike where the sky is clearest.", NORMAL)
             say(BUDDY, "Then strike with us, not against us!", DETERMINED)
             say("big_zekrom", "...With. {pause}That is new. I will try it. Stand back. I do not know my own strength.", SURPRISED)
-            say("big_zekrom", "I do. I like it.", HAPPY)
+            say("big_zekrom", "...No, I do know it. I like it.", HAPPY)
             flash(); shake(600)
             narr("The storm bows to your team, and the sky above Unova clears.")
             narr("Behind the broken wall a Zoroark is laughing, very quietly, for the first time in years. A grey-robed Liepard leaves by a window, tail high, still grooming.")
@@ -236,7 +235,7 @@ internal object UnovaChapters {
             say("big_kyurem", "Nobody came for the empty part of the dragon. Why do you?", SAD)
             say(BUDDY, "Because nobody should be left in the cold.", DETERMINED)
             say("osh", "I know what it is to be the one left. It is very quiet. The quiet is mostly your own thinking.", SAD)
-            say("big_kyurem", "You are shivering, little otter.", NORMAL)
+            say("big_kyurem", "You are shivering, small warm thing.", NORMAL)
             say("osh", "I am. It is cold. I am here anyway.", DETERMINED)
             say("big_kyurem", "Then take my cold with you, and let it guard your road. It is the only gift I have. It is not warm. It is very faithful.", HAPPY)
             flash()

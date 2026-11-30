@@ -23,14 +23,14 @@ internal object KantoChapters {
         dialogue("kanto-1-pallet", "Pallet Town", "meadow", listOf(buddy, nia)) {
             narr("A quiet morning in Pallet Town. The grass is bright, somebody's window smells of toast, and not one wild Pokémon is singing.")
             say("nia", "Hi! I'm Nia! I know every path from here to Viridian Forest. Every one. Well. Most. The good ones.", HAPPY)
-            say(BUDDY, "Hello, Nia. I'm {buddy}, and this is {player}. Hoopa's ring dropped us in your field. It's getting better at landing us near breakfast.", NORMAL)
-            say("nia", "Breakfast! Oh, I like you already. There's an apple tree behind the old gate, third branch from the left. Don't tell the Pidgey.", JOYOUS)
+            say(BUDDY, "Hello, Nia. I'm {buddy}, and this is {player}. Hoopa's ring dropped us in your field.", NORMAL)
+            say("nia", "A field! You landed in my field. Oh, I like you already. There's an apple tree behind the old gate, third branch from the left. Don't tell the Pidgey.", JOYOUS)
             nod("nia")
             say("nia", "Right. Business. The forest Pokémon have been acting strange. They run from nothing. Yesterday a whole row of Caterpie climbed one tree and just sat.", NORMAL)
             say(BUDDY, "All on one tree?", SURPRISED)
             say("nia", "Same branch. Very polite about it. They took turns being on top.", NORMAL)
             think(BUDDY, "Bug Pokémon who won't say what scared them. That isn't nothing. That's a very loud sort of quiet.")
-            say(BUDDY, "Something is frightening them, and they don't want to talk about it. We should hear that for ourselves.", DETERMINED)
+            say(BUDDY, "Then let's go and be quiet near them for a while.", DETERMINED)
             say("nia", "Then follow me. I know a shortcut.{pause} It's longer. But it's got berries.", HAPPY)
             narr("It is, in fact, longer. It has seven berries. Nia counts them out loud, twice, in case the first count got any smaller.")
         },
@@ -50,7 +50,7 @@ internal object KantoChapters {
             say("clefairy", "Six. Seven, if you count Pippa, who is a rock we all liked very much.", SAD)
             say("nia", "Mt. Moon. That is where the strange behaviour starts. I've always gone round it. Too many Zubat. Too much dark.", NORMAL)
             say(BUDDY, "Then that is where we go next. But you first, Clefairy. Are you hurt?", DETERMINED)
-            narr("Clefairy shakes her head, then produces a star-shaped biscuit from nowhere and breaks it in three. The biggest piece goes to {player}, unasked.")
+            narr("Clefairy shakes her head, then produces a star-shaped biscuit from nowhere and breaks it in three. The biggest piece goes to {buddy}, unasked.")
             narr("A drift of purple gas comes out of the trees. Slowly. Almost apologetically.")
             show("koffing", 9.6f, 3.0f, Facing.LEFT)
             say("koffing", "Stay out of the forest. Stay out of the mountain. Boss says. ...Sorry. That came out meaner than I meant. I've been practising.", ANGRY)
@@ -107,7 +107,7 @@ internal object KantoChapters {
             say("nia", "Which is worse, if you think about it. Anything you can't see is always bigger than it is.", NORMAL)
             say(BUDDY, "Did you see Koffing's face when the boss came in? It looked like me when somebody says 'bath'.", WORRIED)
             say("nia", "It looked like me in a tunnel. ...It said it only holds the door. Somebody has to be behind the door.", NORMAL)
-            say("nia", "Then we follow the tracks. They will lead us to whoever is behind it.", HAPPY)
+            say(BUDDY, "Then we follow the tracks. They will lead us to whoever is behind it.", HAPPY)
             narr("Nia pushes the last dumpling across the table to {player}. 'For courage,' she says, and looks very hard at the lamps so it doesn't count as a kindness.")
         },
     ))
@@ -125,11 +125,11 @@ internal object KantoChapters {
             hop("nia")
             say("gastly", "Oh, that was a good one. I'm putting that in the stories. 'Eevee, jumped, three feet.'", JOYOUS)
             say("nia", "It was two feet. ...Fine. Please, just let us pass. We are not here to bother anyone.", NORMAL)
-            say("gastly", "Bother? You're the most interesting thing on floor four since Tuesday. Nobody comes up to complain at me.", HAPPY)
+            say("gastly", "Bother? You're the most interesting thing on floor four since the rain started. Nobody comes up to complain at me.", HAPPY)
             say(BUDDY, "We're following a trail of red scarves. Muddy ones.", NORMAL)
-            say("gastly", "Oh, those! They took three sleepers off floor six and left muddy prints on my carpet. Rude. I haunted their shoes all the way out. Best work of my life.", ANGRY)
+            say("gastly", "Oh, those! They took three sleepers off floor six and left muddy prints on my carpet. Rude. I haunted their scarves all the way out. Best work of my life.", ANGRY)
             say(BUDDY, "Did you hear where they went?", NORMAL)
-            say("gastly", "North. Something about a cave. Something about the Boss being 'so close'.{pause} Hee hee. It's all in the shoes.", HAPPY)
+            say("gastly", "North. Something about a cave. Something about the Boss being 'so close'.{pause} Hee hee. It's all in the scarves.", HAPPY)
             say("gastly", "Fine, I like you. Free tip: the birds are restless. Something woke them.", SURPRISED)
             say(BUDDY, "Thank you, Gastly.", HAPPY)
             say("gastly", "Don't thank me! I'll get embarrassed and go see-through.{pause} More see-through.", SURPRISED)
@@ -155,7 +155,6 @@ internal object KantoChapters {
             say("big_moltres", "It is frightening, little one. I would rather it were not. But it is calling, and we go.", SAD)
             narr("They pass in a rush of cold, heat and crackle. Zapdos mutters 'sorry' to a cloud it cuts through. The plain smells of rain that has not happened yet.")
             think(BUDDY, "Even the legends were scared. All three of them. And they went anyway.")
-            narr("Whatever stirs them, it is stronger than any one of them.")
         },
     ))
 
@@ -172,7 +171,7 @@ internal object KantoChapters {
             say(BUDDY, "Point as much as you like. I'll carry the berries.", HAPPY)
             narr("The tracks are plain in the ash: small round prints, a row of crate corners, and the scuff of a Meowth who has kicked a rock out of pure bad temper.")
             say("nia", "That's the twelfth rock. I've been counting.", NORMAL)
-            say("nia", "Then keep your head up. Rocket's trail goes all the way to Cerulean Cave.", DETERMINED)
+            say(BUDDY, "Then keep your head up. Rocket's trail goes all the way to Cerulean Cave.", DETERMINED)
         },
         dialogue("kanto-4-grunts", "The other fire", "mountain", listOf(meowth, koffing)) {
             narr("Higher up the same ridge, two Rocket grunts have a fire of their own. It is a smaller fire. According to Meowth, a better one.")
@@ -253,7 +252,7 @@ internal object KantoChapters {
             flash()
         },
         dialogue("kanto-5-end", "After the cave", "meadow", listOf(buddy, nia)) {
-            say("nia", "Mewtwo is free. The experiments are over for good.", JOYOUS)
+            say("nia", "I keep thinking about the dumpling. We have to pick a good one.", JOYOUS)
             say(BUDDY, "And the shadows are gone from Mt. Moon.", HAPPY)
             narr("Down the hill, six Clefairy and one very well-loved rock are dancing in a ring. It is the brave dance, the real one, and it looks nothing like shaking.")
             say("nia", "Something is still strange, though. Mewtwo came from somewhere. Someone's notes said 'fragments of an old legend'.", WORRIED)
