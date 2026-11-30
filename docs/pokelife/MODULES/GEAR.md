@@ -340,6 +340,19 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 - Video to GIF, screen recording to GIF and animated WebP/APNG output are out of scope for this version (see section 13). The encoder is written in Kotlin in `GifEncoder.kt` (median-cut palette per frame, optional Floyd-Steinberg dithering, GIF LZW) and is tested by reading its output back with a standard GIF reader.
 - No network, no history of file names, nothing paid, nothing read from the game save.
 
+### 5.21 Photo EXIF Editor (planned, not built)
+
+**Purpose:** see what a photo says about itself and remove or correct it before sharing. Added 30 November 2026 at the owner's request; specified here, built in a later session.
+
+- Pick one photo. Edit a temporary copy; save the result as a new picture through `MediaStore`. The original is never modified (same rule as 5.19).
+- Show: camera make and model, date taken, whether the photo carries a location (and say so in plain words), exposure details, orientation.
+- Edit: date taken, description, camera make/model, orientation. Setting a new location is out of scope for v1.
+- One-tap **Remove location** and **Remove all details**, each with a before/after list of what was removed.
+- Formats: JPEG, PNG and WebP are read and written with `androidx.exifinterface`. HEIC is read-only in v1 (writing depends on the Android version); offer a converted JPEG copy instead.
+- Open question to settle on a phone before building: whether the photo picker hides the location from the app. If it does, this tool uses the system file picker (`OpenDocument`), which returns the original file.
+- When the date taken is changed, set the `MediaStore` date as well, or the gallery will not move the photo.
+- No network, no permission beyond the system pickers, no file names remembered. Nothing pays and nothing reads the game save.
+
 **Shared contract for 5.19 and 5.20:** both live in the Convert group, appear in search under their names and the keywords image, photo, picture, png, jpg, jpeg, webp, gif, animation, resize, convert, compress. Both work fully offline, ask for no runtime permission, keep user pictures out of the save, backups and logs, and delete any temporary file on completion, cancel or error.
 
 ## 6. Helper Pokémon — visual-only policy

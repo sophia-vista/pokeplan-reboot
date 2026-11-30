@@ -127,7 +127,7 @@ object GifEncoder {
             var cur = IntArray((width + 2) * 3)
             var next = IntArray((width + 2) * 3)
             for (y in 0 until height) {
-                java.util.Arrays.fill(next, 0)
+                next.fill(0)
                 for (x in 0 until width) {
                     val p = rgb[y * width + x]
                     val o = (x + 1) * 3
@@ -177,9 +177,9 @@ object GifEncoder {
                 }
             }
 
-            fun clearTable() { java.util.Arrays.fill(hashKey, -1); free = CLEAR + 2; clearPending = true; put(CLEAR) }
+            fun clearTable() { hashKey.fill(-1); free = CLEAR + 2; clearPending = true; put(CLEAR) }
 
-            java.util.Arrays.fill(hashKey, -1)
+            hashKey.fill(-1)
             put(CLEAR)
             if (pixels.isEmpty()) { put(END); if (held > 0) out.byte(acc and 0xFF); return out.toByteArray() }
             var prefix = pixels[0].toInt() and 255

@@ -39,6 +39,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import kotlin.coroutines.coroutineContext
 import kotlin.math.roundToInt
 
 private const val WHITE = 0xFFFFFF
@@ -276,7 +277,7 @@ private suspend fun makeGif(
     val previews = ArrayList<ByteArray>(jobs.size)
     val unreadable = ArrayList<String>()
     for ((n, job) in jobs.withIndex()) {
-        ensureActive()
+        coroutineContext.ensureActive()
         if (stopped()) return null to "Stopped."
         val picture = images.decode(job.handle, maxOf(width, height) * 2)
         if (picture == null) { unreadable += job.name; progress(n + 1); continue }
