@@ -337,7 +337,7 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 - Limits: a hard cap on total pixels across frames and on the estimated file size, shown before encoding. Above the cap the tool offers a smaller width instead of failing. Encoding runs off the main thread with progress and cancel, and stops at once when the screen is left.
 - Preview: play the result in the tool before saving, honouring Reduce motion (it starts paused and shows the first frame).
 - Save to Pictures with `MediaStore` (no permission) or share. Show the final file size.
-- Video to GIF, screen recording to GIF and animated WebP/APNG output are out of scope for this version (see section 13). The encoder is written in Kotlin in `GifEncoder.kt` (median-cut palette per frame, optional Floyd-Steinberg dithering, GIF LZW) and is tested by reading its output back with a standard GIF reader.
+- **From a video** (added 30 November 2026): a second source beside pictures. One video from the system video picker; a start (slider), a clip length (1, 2, 3, 5, 8 or 10 s) and a smoothness (5, 8, 10, 12 or 15 pictures a second), at most 120 frames; the frames are taken with the phone's own `MediaMetadataRetriever` (no ffmpeg), at the final size where the phone allows, and go through the same palette, dithering, ping-pong, loop and size rules. The frame delay follows the rate in whole hundredths of a second. The ffmpeg Media Converter (5.22) can also make a GIF with a better palette. Animated WebP/APNG output stays out of scope. The encoder is written in Kotlin in `GifEncoder.kt` (median-cut palette per frame, optional Floyd-Steinberg dithering, GIF LZW) and is tested by reading its output back with a standard GIF reader.
 - No network, no history of file names, nothing paid, nothing read from the game save.
 
 ### 5.21 Photo EXIF Editor (planned, not built)
@@ -352,6 +352,33 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 - Open question to settle on a phone before building: whether the photo picker hides the location from the app. If it does, this tool uses the system file picker (`OpenDocument`), which returns the original file.
 - When the date taken is changed, set the `MediaStore` date as well, or the gallery will not move the photo.
 - No network, no permission beyond the system pickers, no file names remembered. Nothing pays and nothing reads the game save.
+
+### 5.22 Media Converter (ffmpeg)
+
+**Purpose:** convert and trim a video or an audio file on the phone, including AVI. Added 30 November 2026 at the owner's request ("bundle ffmpeg and maximize"). Decision D16 default applied: `dev.ffmpegkit-maintained:ffmpeg-kit-min` (LGPL-3.0).
+
+**What the bundled build can and cannot do** (read from the AAR on 30 November 2026: configured `--enable-version3` with no `--enable-gpl`, no external codec libraries, MediaCodec enabled; minSdk 24; arm64-v8a and x86_64 only, about 7 MB of the APK per ABI):
+- Writes these containers: MP4, MKV, MOV, AVI, GIF, M4A (AAC), WAV, FLAC. WebM and Ogg can only be copied into, not encoded for.
+- Video encoders: H.264 and H.265 through the phone's own MediaCodec hardware encoder (a phone with no such encoder falls back to MPEG-4 Part 2), MPEG-4, MJPEG, GIF. Audio encoders: AAC, AC-3, MP2, FLAC, PCM. There is **no MP3, Opus, Vorbis or VP9 encoder** (they need external libraries, which are GPL or patent-encumbered); say so on the screen instead of hiding the choice. MP3, Opus and the rest still play as input.
+- Reads almost any common input (AVI, MKV, MOV, MP4, WebM, 3GP, FLV, MPEG, MP3, AAC, FLAC, WAV, OGG).
+
+**What the tool offers** (each is a setting on one screen, nothing is a separate mode to find):
+- **Output:** MP4, MKV, MOV, AVI (MPEG-4 video with AC-3 audio, which older players accept), GIF, or audio only (M4A, WAV, FLAC).
+- **Change the container without re-encoding** ("Copy, don't re-encode"): fast and lossless; if the streams cannot go into that container, say so and offer to convert.
+- **Trim:** start and length. **Size:** keep, 1080, 720, 480 or 360 px high (never enlarged). **Frame rate:** keep, 30, 24, 15 or 10. **Quality:** high, medium or low, set from the picture size and frame rate. **Compress to a size:** a target size in MB that sets the video bit rate.
+- **Mute**, **rotate** (90 degrees either way, 180) and **flip** (left-right, up-down), **speed** (0.5x to 4x, with the sound kept in time).
+- **Video to GIF** here uses a made-for-the-clip palette (better colour than the GIF Maker's, which stays the picture and short-clip tool).
+- **Extract the audio** of a video to M4A, WAV or FLAC.
+
+**Behaviour:**
+- Input from the system file picker (`OpenDocument` for video and audio, so AVI and other files the photo picker does not list can be chosen); ffmpeg reads it through the system file protocol, nothing is copied first.
+- Shows the input's length, size, picture size, frame rate and codecs, read with ffprobe, before anything is converted, and an estimate of the output size.
+- Progress from the encoder's own time counter, a Cancel button, and conversion stops the moment the screen is left. It does not run in the background and says to stay in the app.
+- Output is written to the app's cache, then saved through `MediaStore` into Movies/PokéLife or Music/PokéLife (Android 10 and newer); the cache file is deleted on completion, cancel or error. The original is never changed.
+- Failures show the reason in plain words (unsupported stream, no space, cancelled) with the last line of the encoder's own message kept for the person to copy; it is not sent anywhere or logged.
+- The command is built from typed options as an argument list (never from text the person types), so a file name cannot add options.
+
+**Licence and privacy:** FFmpeg is LGPL-3.0; the app credits it and the maintained FFmpegKit fork in About with the licence text and a link to the source, and keeps the libraries as separate shared files so a person can replace them. The library's jar also contains translation-service and speech classes that this app never calls; no network is used by this tool. No file name or path is remembered. On a phone whose architecture the build does not cover (32-bit ARM), the tool says it is not available instead of failing.
 
 **Shared contract for 5.19 and 5.20:** both live in the Convert group, appear in search under their names and the keywords image, photo, picture, png, jpg, jpeg, webp, gif, animation, resize, convert, compress. Both work fully offline, ask for no runtime permission, keep user pictures out of the save, backups and logs, and delete any temporary file on completion, cancel or error.
 
@@ -491,7 +518,7 @@ GEAR is accepted only when all applicable criteria pass:
 
 These are not part of the approved 18-tool core. Consider only after the core passes its acceptance criteria and a real use case is demonstrated:
 - Screen ruler/protractor, magnifier, tally counter, color picker, metronome, sensor dashboard, document scanner/OCR and secure password generator.
-- Image-adjacent follow-ons to 5.19 and 5.20: images to PDF and PDF to images (built-in `PdfDocument` and `PdfRenderer`), and video to GIF (frame extraction with a strict length and resolution cap). Audio and video format conversion, including an AVI converter, is not planned and waits on an owner decision: Android has no AVI reader or writer, so it needs ffmpeg-class native libraries (tens of MB added to the APK and an LGPL/GPL licence to honour), or a hand-written AVI writer limited to Motion-JPEG video with uncompressed audio (files many times larger than MP4).
+- Image-adjacent follow-ons to 5.19 and 5.20: images to PDF and PDF to images (built-in `PdfDocument` and `PdfRenderer`). Audio and video format conversion, including AVI, is specified in 5.22 (owner, 30 November 2026).
 - Interval timer may be promoted within Timer if the base timer is reliable.
 
 Do not add weather, habit tracking, health tracking, expense tracking or another task manager to GEAR. Do not introduce crypto/metals in the default fiat currency board. Do not add background tracking or invasive monitoring.
