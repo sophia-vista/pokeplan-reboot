@@ -1,8 +1,8 @@
 package app.pokeplan.world.story
 
-data class Actor(val id: String, val x: Float, val y: Float, val facing: Facing, val expression: Expression, val emote: String? = null)
+data class Actor(val id: String, val x: Float, val y: Float, val facing: Facing, val expression: Expression, val emote: String? = null, val pose: Pose = Pose.STAND)
 
-data class Line(val who: String?, val text: String, val expression: Expression)
+data class Line(val who: String?, val text: String, val expression: Expression, val voice: Voice = Voice.SAY)
 
 data class SceneState(
     val actors: Map<String, Actor> = emptyMap(),
@@ -13,6 +13,8 @@ data class SceneState(
     val flags: Set<String> = emptySet(),
     val finished: Boolean = false,
     val letterbox: Boolean = false,
+    val camera: Pair<Float, Float>? = null,
+    val tint: Tint = Tint.NONE,
 ) {
     fun apply(event: SceneEvent): SceneState = when (event) {
         is SceneEvent.Show -> copy(actors = actors + (event.who to Actor(event.who, event.x, event.y, event.facing, event.expression)))
@@ -27,7 +29,7 @@ data class SceneState(
         is SceneEvent.Say -> {
             val face = event.expression ?: event.who?.let { actors[it]?.expression } ?: Expression.NORMAL
             val updated = if (event.who != null && event.expression != null) actors[event.who]?.let { actors + (event.who to it.copy(expression = event.expression)) } ?: actors else actors
-            copy(line = Line(event.who, event.text, face), actors = updated)
+            copy(line = Line(event.who, event.text, face, event.voice), actors = updated)
         }
         is SceneEvent.Wait -> this
         is SceneEvent.Fade -> copy(black = event.toBlack)
@@ -39,7 +41,11 @@ data class SceneState(
         is SceneEvent.Letterbox -> copy(letterbox = event.on)
         is SceneEvent.Choice -> event.options.firstOrNull()?.let { copy(flags = flags + it.flag) } ?: this
         is SceneEvent.Branch -> if (event.flag in flags) event.events.fold(this) { s, e -> s.apply(e) } else this
-        is SceneEvent.Shake, is SceneEvent.Flash, is SceneEvent.Cry, is SceneEvent.Sound -> this
+        is SceneEvent.Pose -> actors[event.who]?.let { copy(actors = actors + (event.who to it.copy(pose = event.pose))) } ?: this
+        is SceneEvent.Camera -> copy(camera = if (event.x != null && event.y != null) event.x to event.y else null)
+        is SceneEvent.Tone -> copy(tint = event.tint)
+        is SceneEvent.Together -> event.events.fold(this) { s, e -> s.apply(e) }
+        is SceneEvent.Shake, is SceneEvent.Flash, is SceneEvent.Cry, is SceneEvent.Sound, is SceneEvent.Act -> this
         SceneEvent.End -> copy(finished = true, line = null)
     }
 
@@ -79,11 +85,29 @@ fun StoryScene.problems(): List<String> = buildList {
                 is SceneEvent.Move -> { onStage(e.who); if (e.path.isEmpty()) add("$where: a walk has no path") }
                 is SceneEvent.Say -> {
                     e.who?.let { known(it) }
-                    if (e.text.isBlank()) add("$where: an empty line")
-                    if (e.text.length > 160) add("$where: a line over 160 characters (keep lines short)")
+                    val said = StoryText.parse(e.text).text
+                    if (said.isBlank()) add("$where: an empty line")
+                    if (said.length > 160) add("$where: a line over 160 characters (keep lines short)")
+                    Regex("\\{([a-z_]+)}").findAll(said).map { it.groupValues[1] }.filter { it != "buddy" && it != "player" }.forEach { add("$where: an unknown {$it} mark in a line") }
+                    if (e.who == null && e.voice != Voice.SAY) add("$where: narration has no voice (${e.voice.name.lowercase()} needs a speaker)")
                     if (type != SceneType.STAGE && type != SceneType.DUNGEON && e.who != null && e.who !in shown) add("$where: ${e.who} speaks while not shown")
                 }
                 is SceneEvent.Emote -> onStage(e.who)
+                is SceneEvent.Pose -> onStage(e.who)
+                is SceneEvent.Act -> onStage(e.who)
+                is SceneEvent.Camera -> if ((e.x == null) != (e.y == null)) add("$where: a camera move needs both cells, or neither to follow the characters again")
+                is SceneEvent.Together -> {
+                    if (inBranch) add("$where: a group of simultaneous events inside a branch")
+                    val parts = e.events
+                    if (parts.size < 2) add("$where: a group of simultaneous events needs at least two")
+                    parts.filter { it is SceneEvent.Say || it is SceneEvent.Choice || it is SceneEvent.Branch || it is SceneEvent.End || it is SceneEvent.Together || it is SceneEvent.Background || it is SceneEvent.Letterbox }
+                        .forEach { add("$where: ${it::class.simpleName} cannot happen at the same time as others") }
+                    val who = parts.mapNotNull { p -> when (p) { is SceneEvent.Show -> p.who; is SceneEvent.Hide -> p.who; is SceneEvent.Express -> p.who; is SceneEvent.Face -> p.who; is SceneEvent.Move -> p.who; is SceneEvent.Emote -> p.who; is SceneEvent.Pose -> p.who; is SceneEvent.Act -> p.who; else -> null } }
+                    who.groupBy { it }.filter { it.value.size > 1 }.keys.forEach { add("$where: $it is given two jobs at the same time") }
+                    if (parts.count { it is SceneEvent.Camera } > 1) add("$where: two camera moves at the same time")
+                    if (parts.count { it is SceneEvent.Tone } > 1) add("$where: two tints at the same time")
+                    check(parts.filter { it !is SceneEvent.Say && it !is SceneEvent.Together }, "$at$i.", inBranch)
+                }
                 is SceneEvent.Cry -> known(e.who)
                 is SceneEvent.Item -> if (e.itemId.isBlank()) add("$where: an item with no id")
                 is SceneEvent.Choice -> {

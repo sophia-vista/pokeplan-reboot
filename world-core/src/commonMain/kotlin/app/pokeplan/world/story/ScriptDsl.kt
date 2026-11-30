@@ -6,6 +6,9 @@ internal class Script {
     fun show(who: String, x: Float, y: Float, facing: Facing = Facing.RIGHT) { events += SceneEvent.Show(who, x, y, facing) }
     fun hide(who: String) { events += SceneEvent.Hide(who) }
     fun say(who: String, text: String, e: Expression? = null) { events += SceneEvent.Say(who, text, e) }
+    fun think(who: String, text: String, e: Expression? = null) { events += SceneEvent.Say(who, text, e, Voice.THINK) }
+    fun shout(who: String, text: String, e: Expression? = null) { events += SceneEvent.Say(who, text, e, Voice.SHOUT) }
+    fun whisper(who: String, text: String, e: Expression? = null) { events += SceneEvent.Say(who, text, e, Voice.WHISPER) }
     fun narr(text: String) { events += SceneEvent.Say(null, text) }
     fun walk(who: String, vararg cells: Pair<Float, Float>) { events += SceneEvent.Move(who, cells.toList()) }
     fun face(who: String, facing: Facing) { events += SceneEvent.Face(who, facing) }
@@ -26,6 +29,23 @@ internal class Script {
     }
 
     fun exit(who: String, y: Float = 3.0f, toRight: Boolean = true) { walk(who, (if (toRight) 11f else -1f) to y); hide(who) }
+
+    fun sleep(who: String) { events += SceneEvent.Pose(who, Pose.SLEEP) }
+    fun wake(who: String) { events += SceneEvent.Pose(who, Pose.STAND) }
+    fun hop(who: String) { events += SceneEvent.Act(who, Act.HOP) }
+    fun spin(who: String) { events += SceneEvent.Act(who, Act.SPIN) }
+    fun nod(who: String) { events += SceneEvent.Act(who, Act.NOD) }
+    fun shakeHead(who: String) { events += SceneEvent.Act(who, Act.SHAKE) }
+    fun breathe(who: String) { events += SceneEvent.Act(who, Act.BREATHE) }
+    fun pose(who: String) { events += SceneEvent.Act(who, Act.POSE) }
+    /** The camera goes to a cell of a ground map (cells as in [walk]). */
+    fun camera(x: Float, y: Float, millis: Int = 600) { events += SceneEvent.Camera(x, y, millis) }
+    /** The camera goes back to following the characters. */
+    fun cameraAuto(millis: Int = 600) { events += SceneEvent.Camera(null, null, millis) }
+    fun tone(tint: Tint, millis: Int = 600) { events += SceneEvent.Tone(tint, millis) }
+
+    /** What is written inside happens at the same time: `together { walk(a, ...); walk(b, ...); camera(...) }`. It ends when the longest part has. */
+    fun together(build: Script.() -> Unit) { events += SceneEvent.Together(Script().apply(build).events) }
 
     fun choice(prompt: String?, vararg options: Pair<String, String>) { events += SceneEvent.Choice(prompt, options.map { StoryChoice(it.first, it.second) }) }
 

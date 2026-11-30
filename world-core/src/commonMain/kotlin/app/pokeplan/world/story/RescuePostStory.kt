@@ -28,6 +28,7 @@ internal object RescuePostStory {
 
     private fun e101() = StoryEpisode(WorldLayer.RESCUE, 101, "Gengar's Debt", listOf(
         dialogue("rescue-post-101-cliff", "A quiet cliff at dusk", StoryPlaces.SUNSET_CLIFF, listOf(buddy, gengar)) {
+            tone(Tint.DUSK)
             narr("Dusk settles over the hill. At the cliff's edge, a round purple shape sits very still, which is not like Gengar at all.")
             say(BUDDY, "Gengar? Of all the places, I did not expect to find you up here.", SURPRISED)
             say("gengar", "Ah. The visiting team. Come to ask for your good name back? I'm afraid I've lost the receipt.", HAPPY)
@@ -55,18 +56,21 @@ internal object RescuePostStory {
             say("gengar", "That is the most generous insult I have ever received.", HAPPY)
             narr("The first star appears over the cliff. Gengar gets up, a little unsteadily.")
             say("gengar", "Tomorrow, then. Don't let me turn back.", WORRIED)
+            tone(Tint.NONE)
         },
         stage("rescue-post-101-notice-board", "The notice board", StoryPlaces.SQUARE_TOWN, listOf(buddy, gengar, ekans, medicham)) {
-            show(BUDDY, 2.5f, 3.8f)
-            show("ekans", 6.5f, 3.0f, Facing.LEFT)
-            show("medicham", 8.5f, 3.0f, Facing.LEFT)
+            together {
+                show(BUDDY, 3.2f, 1.8f)
+                show("ekans", 6.2f, 3.5f, Facing.LEFT)
+                show("medicham", 7.6f, 3.5f, Facing.LEFT)
+            }
             narr("Morning in the square. Ekans and Medicham are reading the notice board when Gengar slides in, much more slowly than usual.")
-            enter("gengar", 4.8f, 2.6f)
+            enter("gengar", 4.6f, 2.8f)
             say("ekans", "...Gengar. If this is a new story, I'm going home.", WORRIED)
             say("gengar", "It's the old one. The well. I would like to tell you how it really goes.", NORMAL)
             say("medicham", "You have one minute. After that I stop meditating and start worrying.", NORMAL)
             say("gengar", "The well is just a well. The noise at night is wind in the old pipes. I know, because the first night I made the noise myself with a bucket.", WORRIED)
-            say("ekans", "A BUCKET?", ANGRY)
+            shout("ekans", "A BUCKET?", ANGRY)
             say("gengar", "A bucket. And the lights were fireflies. I told it badly on purpose, because frightened audiences listen closely.", SAD)
             say("medicham", "And the Rescue Team? Was that a bucket too?", ANGRY)
             narr("Gengar's grin does not appear. For a moment, nothing appears in its place either.")
@@ -76,6 +80,7 @@ internal object RescuePostStory {
             say("medicham", "It is honest. It is not forgiven. Those are different jobs.", NORMAL)
             say("gengar", "I know. I'm not asking for the second one.", NORMAL)
             say(BUDDY, "He came by himself. We only stood here.", NORMAL)
+            nod("medicham")
             say("medicham", "Then he can start by carrying every new notice to the board. Each morning. For a good while.", DETERMINED)
             say("gengar", "Each morning? Ghosts do not generally do mornings.", SURPRISED)
             say("medicham", "Then this one will learn.", NORMAL)
@@ -85,13 +90,13 @@ internal object RescuePostStory {
             narr("Gengar glances at {buddy}, the way someone checks whether a bridge will hold.")
             say(BUDDY, "Don't look at us. Look at the notices.", HAPPY)
             narr("It is not forgiveness yet. It is a Gengar carrying a stack of notices across the square, muttering, and that is a beginning.")
-            exit("gengar", 3.0f, toRight = true)
+            exit("gengar", 1.8f, toRight = true)
         },
     ))
 
     private fun e102() = StoryEpisode(WorldLayer.RESCUE, 102, "The Three Birds", listOf(
         cinematic("rescue-post-102-articuno", "Articuno's silence", StoryPlaces.BLIZZARD_ROAD, listOf(buddy, articuno)) {
-            show(BUDDY, 2.5f, 5.0f)
+            show(BUDDY, 1.8f, 3.7f)
             narr("Snow falls without a sound. Somewhere above the frozen road, something very large is being still on purpose.")
             show("big_articuno", 7.0f, 2.8f, Facing.LEFT); cry("big_articuno")
             say(BUDDY, "Articuno? We aren't here to ask for anything. We only wanted to see you.", NORMAL)
@@ -105,7 +110,7 @@ internal object RescuePostStory {
             narr("The two of you stand in the road. The wind picks at your fur. Time stretches thin.")
             wait(900)
             say(BUDDY, "...Is this still the test?", WORRIED)
-            say("big_articuno", "Hush.", ANGRY)
+            whisper("big_articuno", "Hush.", ANGRY)
             narr("The wind drops. The snow settles into a perfect, listening hush.")
             say("big_articuno", "There. Do you hear it?", NORMAL)
             say(BUDDY, "...No. There's nothing.", NORMAL)
@@ -119,18 +124,19 @@ internal object RescuePostStory {
             cry("big_articuno")
         },
         cinematic("rescue-post-102-zapdos", "Zapdos and the storm", StoryPlaces.MT_THUNDER, listOf(buddy, zapdos)) {
+            tone(Tint.STORM)
             show(BUDDY, 2.5f, 5.0f)
             narr("The sky over the mountain crackles. Every hair on your body stands straight up, and {buddy} looks quietly offended by it.")
-            flash(); shake(450); sound("STORY_ELECTRICITY")
-            show("big_zapdos", 7.5f, 2.8f, Facing.LEFT); cry("big_zapdos")
-            say("big_zapdos", "HA! You came! Most turn around at the first bolt. You only jumped a little!", JOYOUS)
+            together { flash(); shake(450); sound("STORY_ELECTRICITY") }
+            show("big_zapdos", 6.5f, 4.0f, Facing.LEFT); cry("big_zapdos")
+            shout("big_zapdos", "HA! You came! Most turn around at the first bolt. You only jumped a little!", JOYOUS)
             say(BUDDY, "I did not jump. The ground moved.", WORRIED)
             say("big_zapdos", "Sure it did! Now. I have a test, and it's very quick, because I have no patience for slow ones.", HAPPY)
             say(BUDDY, "Another test? Everyone warned us about your tests.", SURPRISED)
             say("big_zapdos", "Other birds talk too much. Listen! Left ridge or right ridge? Choose NOW!", ANGRY)
-            say(BUDDY, "Left!", DETERMINED)
+            shout(BUDDY, "Left!", DETERMINED)
             narr("{buddy} is already running. A bolt lands exactly where the two of you were standing a heartbeat ago.")
-            flash(); shake(500)
+            together { flash(); shake(500) }
             say("big_zapdos", "Both ridges were safe! I only wanted to see if you'd pick or freeze!", JOYOUS)
             say(BUDDY, "That is a terrible test.", ANGRY)
             say("big_zapdos", "It's a good one! Last storm, a Pichu got stuck in a tree. The rescuers deliberated over every option, and by the time they chose, I had to do it myself.", ANGRY)
@@ -141,12 +147,13 @@ internal object RescuePostStory {
             say(BUDDY, "...That's actually fair.", HAPPY)
             say("big_zapdos", "Fast and kind. That's the whole trick. Most manage one. Don't trip!", JOYOUS)
             cry("big_zapdos")
+            tone(Tint.NONE)
             narr("The storm rolls away. The static fades from your fur, which is a relief.")
         },
         cinematic("rescue-post-102-moltres", "Moltres and the ember", StoryPlaces.SUMMIT, listOf(buddy, moltres)) {
             show(BUDDY, 2.5f, 5.0f)
             narr("A warm wind climbs the slope. At the summit, the rock is glowing faintly orange, as if it remembers the sun.")
-            show("big_moltres", 7.5f, 2.8f, Facing.LEFT); cry("big_moltres"); sound("STORY_FIRE")
+            show("big_moltres", 6.5f, 3.2f, Facing.LEFT); cry("big_moltres"); sound("STORY_FIRE")
             say("big_moltres", "So you are the two they talk about. Smaller than I imagined. That is no insult. Fires start small.", NORMAL)
             say(BUDDY, "Everyone says you are proud. They say it like a warning.", WORRIED)
             say("big_moltres", "Proud, yes. Warm too. Few notice the second part.", HAPPY)
@@ -173,22 +180,23 @@ internal object RescuePostStory {
 
     private fun e103() = StoryEpisode(WorldLayer.RESCUE, 103, "The Buried Chamber", listOf(
         stage("rescue-post-103-chamber", "The room that was not there", StoryPlaces.LUMINOUS_CAVE, listOf(buddy, mew)) {
-            show(BUDDY, 2.5f, 3.4f)
+            show(BUDDY, 5.4f, 2.9f)
             narr("The passage ends at a wall of plain grey stone. A draft comes through it anyway, smelling of rain and cinnamon.")
             say(BUDDY, "There's no door here. But the air is going somewhere.", WORRIED)
             narr("{buddy} presses a paw to the wall. It is warm, like something sleeping.")
-            flash()
+            together { flash(); tone(Tint.DREAM) }
             narr("The stone is not a wall anymore. A round chamber opens, lit from nowhere, its floor covered in patterns that move when nobody looks at them.")
             say(BUDDY, "That was not here a second ago.", SURPRISED)
-            show("mew", 7.0f, 1.8f, Facing.LEFT); cry("mew")
+            show("mew", 6.0f, 1.9f, Facing.LEFT); cry("mew")
             say("mew", "Mew!", JOYOUS)
+            hop("mew")
             say(BUDDY, "...Mew? Again? Do you follow us, or do we keep following you?", SURPRISED)
             say("mew", "Mew mew.", HAPPY)
             narr("Mew drifts in a slow circle around the room, tracing the glowing patterns with one finger.")
             say(BUDDY, "Is this where you hide when you aren't bothering us?", NORMAL)
             hide("mew")
             emote(BUDDY, "?")
-            show("mew", 1.2f, 3.4f, Facing.RIGHT)
+            show("mew", 4.4f, 2.7f, Facing.RIGHT)
             say("mew", "Found you.", HAPPY)
             say(BUDDY, "You were over there! I was looking right at you!", SURPRISED)
             say("mew", "Mew! Mew mew mew!", JOYOUS)
@@ -206,7 +214,7 @@ internal object RescuePostStory {
             narr("Mew's face is hard to read. It might be pride. It might be a joke that is still being told.")
             say(BUDDY, "You never explain anything.", WORRIED)
             say("mew", "You don't need it explained. You walked here anyway.", NORMAL)
-            flash(); cry("mew")
+            together { flash(); cry("mew"); tone(Tint.NONE) }
             hide("mew")
             narr("The chamber folds away like paper. {buddy} is standing in the passage, facing a plain grey wall, as if nothing had happened.")
             say(BUDDY, "...Did that happen?", WORRIED)
@@ -216,6 +224,7 @@ internal object RescuePostStory {
 
     private fun e104() = StoryEpisode(WorldLayer.RESCUE, 104, "The Wish", listOf(
         dungeon("rescue-post-104-ascent", "A note written in light", "sky-tower", listOf(buddy, jirachi)) {
+            tone(Tint.NIGHT)
             enter(BUDDY, 3.5f, 2.8f)
             narr("A strange request appeared on the board overnight. No sender, only a few words written in thin, pale light: Seven nights. Please come.")
             say(BUDDY, "Seven nights of what? It doesn't say.", WORRIED)
@@ -233,10 +242,14 @@ internal object RescuePostStory {
             walk("jirachi", 10.5f to 2.2f)
             hide("jirachi")
             say(BUDDY, "Come on. Someone has been waiting a very long time.", DETERMINED)
+            tone(Tint.NONE)
         },
         cinematic("rescue-post-104-wish", "The wish", StoryPlaces.QUIET_STARS, listOf(buddy, jirachi)) {
-            show(BUDDY, 3.0f, 5.0f)
-            show("jirachi", 7.0f, 3.4f, Facing.LEFT)
+            tone(Tint.NIGHT)
+            together {
+                show(BUDDY, 3.0f, 5.0f)
+                show("jirachi", 7.0f, 3.4f, Facing.LEFT)
+            }
             narr("The summit is a small round ledge of cloud. Jirachi floats in the middle, its streamers drifting like thin banners in no wind at all.")
             say("jirachi", "I wake for seven nights, once in a thousand years. Everyone who finds me wishes. It is what I am for.", NORMAL)
             say(BUDDY, "Do they stay?", NORMAL)
@@ -269,12 +282,15 @@ internal object RescuePostStory {
             say("jirachi", "To stay awake until the morning of the seventh day. Just once. With someone.", SAD)
             say(BUDDY, "We can do that. We're very good at being awake. Mostly when we shouldn't be.", HAPPY)
             narr("The seven nights pass in a slow, golden way. The team tells stories. Jirachi tells older ones. Some of them are even funny.")
+            tone(Tint.DAWN)
             narr("On the morning of the seventh day, the first light touches the ledge. Jirachi sways, smiling, its eyes half closed.")
             say("jirachi", "Is it morning already? ...Oh. It is. I was awake for all of it.", HAPPY)
             say("jirachi", "Thank you. I think that was the wish.", NORMAL)
-            say(BUDDY, "Sleep well. We'll be here when you wake. Or somebody will be. We'll tell them to be kind.", NORMAL)
+            whisper(BUDDY, "Sleep well. We'll be here when you wake. Or somebody will be. We'll tell them to be kind.", NORMAL)
             narr("Jirachi curls up in the first light. It looks very small, and not at all alone.")
             cry("jirachi")
+            sleep("jirachi")
+            tone(Tint.NONE)
         },
     ))
 
@@ -299,6 +315,7 @@ internal object RescuePostStory {
             say(BUDDY, "That's an awful lot to carry by yourself.", SAD)
             say("whiscash", "It is. That is why a tale like this should be told warmly, and not for fright.", NORMAL)
             say(BUDDY, "We'll tell it that way.", DETERMINED)
+            nod("whiscash")
             say("whiscash", "Then I may sleep a little easier. Though I will not sleep soon. The pond has so many stories.", HAPPY)
             say(BUDDY, "Whiscash.", NORMAL)
             say("whiscash", "Yes, young one?", NORMAL)
@@ -324,8 +341,9 @@ internal object RescuePostStory {
             say(BUDDY, "I'm glad someone was watching. And sorry nobody told her.", SAD)
             say("ninetales", "You can tell her yourself. She hears what is felt, even when it is not said.", HAPPY)
             narr("{buddy} turns toward the open sky, and the cloud sea beneath it.")
-            say(BUDDY, "Thank you, Gardevoir. For staying. And for the dream. We should have known to listen.", NORMAL)
+            whisper(BUDDY, "Thank you, Gardevoir. For staying. And for the dream. We should have known to listen.", NORMAL)
             narr("A warm breeze moves through the grass and settles around {buddy}'s shoulders. It may be nothing. Wind does that.")
+            nod("ninetales")
             say("ninetales", "Or it may not.", HAPPY)
             say(BUDDY, "...I'm choosing 'may not'.", HAPPY)
             say("ninetales", "A good choice. Go home. The square is lighter than it was, and some of that is yours.", NORMAL)

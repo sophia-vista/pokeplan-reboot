@@ -104,4 +104,44 @@ class StoryEngineTest {
         }
         assertTrue(StoryCatalog.specialsOf(WorldLayer.KANTO).isEmpty())
     }
+
+    private fun staged(vararg events: SceneEvent) = StoryScene(
+        "t", "T", SceneType.STAGE, "city", listOf(StoryCharacter("a", "A", 1), StoryCharacter("b", "B", 4)),
+        listOf(SceneEvent.Show("a", 1f, 3f), SceneEvent.Show("b", 5f, 3f)) + events + SceneEvent.End,
+    )
+
+    @Test
+    fun eventsAtTheSameTimeLandOnTheSameStateAsOneAfterAnother() {
+        val together = staged(SceneEvent.Together(listOf(SceneEvent.Move("a", listOf(3f to 3f)), SceneEvent.Move("b", listOf(4f to 3f)), SceneEvent.Camera(2f, 3f), SceneEvent.Tone(Tint.DUSK))))
+        assertEquals(emptyList(), together.problems())
+        val end = SceneState.finalOf(together)
+        assertEquals(3f, end.actors.getValue("a").x); assertEquals(4f, end.actors.getValue("b").x)
+        assertEquals(2f to 3f, end.camera); assertEquals(Tint.DUSK, end.tint)
+        assertEquals(listOf(SceneEvent.Move("a", listOf(3f to 3f))), listOf(SceneEvent.Together(listOf(SceneEvent.Move("a", listOf(3f to 3f))))).flat())
+    }
+
+    @Test
+    fun theValidatorCatchesBadGroupsAndNewEvents() {
+        fun problems(vararg e: SceneEvent) = staged(*e).problems()
+        assertTrue(problems(SceneEvent.Together(listOf(SceneEvent.Move("a", listOf(2f to 3f)), SceneEvent.Face("a", Facing.UP)))).any { it.contains("two jobs") })
+        assertTrue(problems(SceneEvent.Together(listOf(SceneEvent.Say("a", "Hi"), SceneEvent.Move("b", listOf(2f to 3f))))).any { it.contains("cannot happen") })
+        assertTrue(problems(SceneEvent.Together(listOf(SceneEvent.Move("a", listOf(2f to 3f))))).any { it.contains("at least two") })
+        assertTrue(problems(SceneEvent.Together(listOf(SceneEvent.Camera(1f, 1f), SceneEvent.Camera(2f, 2f)))).any { it.contains("two camera") })
+        assertTrue(problems(SceneEvent.Camera(1f, null)).any { it.contains("both cells") })
+        assertTrue(problems(SceneEvent.Say(null, "A cold wind.", voice = Voice.WHISPER)).any { it.contains("narration has no voice") })
+        assertTrue(problems(SceneEvent.Say("a", "Hi {nobody}")).any { it.contains("unknown {nobody}") })
+        assertEquals(emptyList(), problems(SceneEvent.Say("a", "Hi {buddy}{pause} and {player}.", voice = Voice.THINK), SceneEvent.Act("b", Act.NOD), SceneEvent.Pose("b", Pose.SLEEP)))
+    }
+
+    @Test
+    fun sleepingStaysUntilWokenAndPausesComeOutOfTheText() {
+        val asleep = SceneState.finalOf(staged(SceneEvent.Pose("a", Pose.SLEEP)))
+        assertEquals(Pose.SLEEP, asleep.actors.getValue("a").pose); assertEquals(Pose.STAND, asleep.actors.getValue("b").pose)
+        assertEquals(Pose.STAND, SceneState.finalOf(staged(SceneEvent.Pose("a", Pose.SLEEP), SceneEvent.Pose("a", Pose.STAND))).actors.getValue("a").pose)
+        val said = SceneState.start(staged()).apply(SceneEvent.Show("a", 0f, 0f)).apply(SceneEvent.Say("a", "Hm.", voice = Voice.SHOUT))
+        assertEquals(Voice.SHOUT, said.line!!.voice)
+        val text = StoryText.parse("Well...{pause} fine.{pause}{pause}")
+        assertEquals("Well... fine.", text.text); assertEquals(setOf(7, 13), text.pauses)
+        assertEquals(StoryText("No marks.", emptySet()), StoryText.parse("No marks."))
+    }
 }

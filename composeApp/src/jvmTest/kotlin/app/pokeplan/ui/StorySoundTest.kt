@@ -3,6 +3,7 @@ package app.pokeplan.ui
 import app.pokeplan.ui.world.StoryCues
 import app.pokeplan.world.story.Expression
 import app.pokeplan.world.story.SceneEvent
+import app.pokeplan.world.story.flat
 import app.pokeplan.world.story.StoryCatalog
 import java.io.File
 import kotlin.test.Test
@@ -25,7 +26,7 @@ class StorySoundTest {
     @Test
     fun everySoundAScriptNamesIsARealOne() {
         val names = Sfx.entries.map { it.name }.toSet()
-        val used = StoryCatalog.all().flatMap { it.scenes }.flatMap { it.events }.filterIsInstance<SceneEvent.Sound>().map { it.name }
+        val used = StoryCatalog.all().flatMap { it.scenes }.flatMap { it.events.flat() }.filterIsInstance<SceneEvent.Sound>().map { it.name }
         used.forEach { assertTrue(it in names, "a script plays $it, which is not a sound") }
     }
 
