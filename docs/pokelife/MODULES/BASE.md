@@ -31,6 +31,7 @@ BASE owns household records and their business rules. It is not a general task m
 - Household assets, maintenance history and schedules.
 - Warranty information.
 - Household-specific notes and reference material.
+- A recipe book with scaling, a shopping shortcut and import from a web page (4.4B).
 - Optional links to PLAN tasks without duplicate ownership.
 - Fast capture, low-maintenance workflows and local search.
 - Optional reminders through the shared reminder feature.
@@ -46,6 +47,7 @@ Initial BASE does not include:
 - Smart-home automation, device control or IoT dashboards.
 - Automatic monitoring of the physical home.
 - Full shopping, procurement or price-comparison workflows.
+- Meal planning, a pantry-to-recipe matcher or recipe nutrition. (The **recipe book** (4.4B) is a collection with a shopping shortcut, nothing more.)
 - Financial accounting, payments or transaction ownership.
 - General project management or a second task manager. (A **household project** (4.4A) is one lightweight record for a planned purchase or improvement, not project management.)
 - A general-purpose notes/wiki application.
@@ -93,7 +95,7 @@ Use a compact navigation structure with five primary destinations, plus a focuse
 5. **Reference** — searchable household notes and practical information.
 6. **Room** — the Secret Base room, a view of Base's party among earned decorations (section 9.5; a menu card, not a tab).
 
-**Shown as:** the app labels the Inventory destination **Belongings** (three tabs: **Stock**, **Shopping**, **Items**) and Reference **Notes**, so consumables, the shopping list and durable items are one destination rather than items living under Maintenance (the as-built list in 9.7 uses the shipped names).
+**Shown as:** the app labels the Inventory destination **Belongings** (four tabs: **Stock**, **Shopping**, **Items**, **Recipes**) and Reference **Notes**, so consumables, the shopping list and durable items are one destination rather than items living under Maintenance (the as-built list in 9.7 uses the shipped names).
 
 Search is available from the BASE shell and covers all BASE-owned record types. Settings remain a secondary destination, not a primary tab.
 
@@ -240,6 +242,32 @@ A household project is one record: a name (the only required field), an optional
 - **Areas, not properties.** A project may name an optional area (4.1) and never needs one. It does not add a second property (1.2 stands): an occasional job at the owner's other home is a project with a note saying where.
 - **Privacy and rewards.** Names, budgets and notes follow section 8. A project emits no reward event of its own and no event to World: creating, finishing, dropping or deleting one pays nothing, and adding the asset or its schedule pays nothing (9.2); finishing the linked maintenance or chore does, as before. Projects are one export and erase category ("Household projects") beside the others (section 8).
 
+### 4.4B Recipe book (backlog REP-112)
+
+A household's recipes, kept on the phone and usable in the kitchen. This is the one cooking feature in BASE: it is a recipe collection with a shopping shortcut, not meal planning, a pantry matcher or nutrition (a recipe's nutrition belongs to HEAL, 5.2A; the two are not linked in this slice).
+
+**The record.** A recipe is one record: a name (the only required field), an optional category, an optional source link, an optional number of servings, optional prep and cook minutes, ingredients (one line each), steps (one line each) and a private note. Lines are free text, as the player or the page wrote them. Limits: a name of 80 letters, 100 ingredient lines of 200 letters, 100 steps of 2000 letters, a note of 2000, a category of 80, a link of 2000, servings 1 to 999, minutes 1 to 1440, 1000 recipes. A recipe also keeps the link of its picture when an import found one; nothing is downloaded or shown (photos are not in this slice).
+
+**Where it lives.** A fourth tab of Belongings, **Recipes**, after Stock, Shopping and Items. The list is searchable by name, category, ingredient and note (it is also found by BASE search, 4.8, as a "Recipe" hit that opens its row), with one chip per category in use. A row shows the name and "serves 4 · 45 min · site name". The create form is a name and, under **More**, everything else; an empty book shows an **Import from a link** button first and "Add a recipe" second.
+
+**Cooking view.** Opening a recipe shows a servings stepper (down to 1, up to 999) that scales the ingredient quantities on screen without changing the saved recipe, the steps numbered, and **Add ingredients to Shopping**.
+
+- **Scaling.** A line scales when it starts with a quantity: a whole number ("2"), a decimal ("1.5", "1,5"), a fraction ("1/2"), a mixed number ("1 1/2"), a unicode fraction ("½", "1½") or a range ("2-3", "2 to 3"). Only that leading quantity changes, by the ratio of the chosen servings to the recipe's servings; the rest of the line, units included, is left as written, and no unit is converted. A result is shown as a whole number, a fraction of eighths or thirds when it is within a hundredth of one, or a decimal to two places. A line with no leading quantity ("salt to taste"), a recipe with no servings, and a ratio of one are left as written. A quantity inside the line ("add 2 eggs") is never touched.
+- **Shopping.** **Add ingredients to Shopping** lists the ingredient lines as they are shown (scaled), all ticked; the player unticks what is already in the cupboard and taps Add. Each ticked line becomes one hand-written restocking line (4.3), its name the line cut to 80 letters. A line already on the list with the same name (ignoring case and spaces) is not added twice. Nothing is created in PLAN or MINT, no supply is matched, and the lines can be bought, removed or edited like any other.
+- **Edit and delete.** Everything can be edited. Delete asks no confirmation and offers Undo, as every other BASE delete does.
+
+**Import from a link (like Paprika).** The player pastes a web address, or shares one from the browser to **Recipe (PokéLife)** in the Android share sheet; the share opens the Recipes tab with the link filled in and fetches it once, because sharing is the explicit action. A pasted link is fetched only when the player taps **Get recipe**. Nothing is fetched at any other time and no recipe is ever refreshed from its page.
+
+- **What is sent.** One GET of the link to its own site, with a plain generic client name, no cookies, no account and no identifier of the player; nothing about the household. HTTP and HTTPS links only (an http link is fetched as https, because Android refuses plain http; the saved source link stays as the player gave it); a link with a user name or password in it is refused. Pages are read as UTF-8. The page is read up to 3 MB and the request is given 15 seconds. The text of the page is not logged and not kept: only the recipe the player saves is.
+- **What is read.** The recipe the page declares in its structured data (schema.org `Recipe` in `application/ld+json`, found as an object, a list or inside `@graph`): name, ingredients, steps (plain text, a list, steps with text, or sections of steps), servings from the yield (the first number in "4 servings"), prep and cook time (ISO 8601 durations; when only a total time is given it is kept as the cook time), category, description (kept as the note) and picture link. Entities such as `&amp;` and `&#39;` are decoded and tags are removed from every value. A page with no readable recipe is not guessed at: the player is told "That page has no recipe the phone can read" and may save the link alone, named by the page title.
+- **Preview before saving.** What was read fills the ordinary recipe form, not yet saved, so the player can correct it; **Save** keeps it, **Cancel** keeps nothing. The source link is kept so the player can open the original page.
+- **Same page twice.** A link already in the book (the same address ignoring a trailing slash, the part after `#` and letter case of the host) is not fetched again: the player is shown the existing recipe.
+- **Failures** say what happened in plain words and never lose what the player typed: no connection, a page that took too long, a page that is too large, a site that answered with an error number (some sites refuse phones; the player may add the recipe by hand and keep the link).
+
+**Privacy and rewards.** Recipes follow section 8 (no analytics, nothing to WORLD or the launcher). The link the player typed or shared is the only thing that leaves the phone, and only on the action above. Creating, importing, editing, scaling, shopping from or deleting a recipe pays nothing, emits no reward event and tells World nothing (9.2). Recipes are one export and erase category (**Recipes**) beside the others; erasing it removes recipes only, never shopping lines already made from them.
+
+**Backlog.** Built as above: the record, the Recipes tab, scaling, shopping, import, search, export and erase. Not in this slice: photos, a built-in browser with a Save button (the share sheet and the paste box are the two ways in), meal plans, tags beyond one category, ratings, a cook timer from a step, unit conversion, a PLAN shopping task, and importing a Paprika or other recipe file.
+
 ### 4.5 Maintenance
 
 Maintenance records track work performed or a maintenance action that is planned. Keep scheduled maintenance distinct from completed history.
@@ -307,6 +335,7 @@ The following are logical domain concepts. They do not require one physical data
 | `MaintenanceSchedule` | Recurrence definition for future maintenance |
 | `WarrantyRecord` | Warranty dates and reference/attachment metadata |
 | `BaseReference` | Household note or reference record |
+| `Recipe` | A saved recipe: name, category, source link, servings, minutes, ingredient and step lines, note (4.4B) |
 | `BaseSettings` | BASE-specific preferences |
 | `BaseResearchState` | BASE-owned Habitat Discovery progress/configuration state |
 | `BaseRewardEvent` | Minimal idempotent eligibility event and shared reward payment reference |
@@ -373,13 +402,13 @@ BASE does not implement its own scheduler, notification channels, quiet-hours en
 
 ## 7. Integrations and permissions
 
-BASE is manual-first and does not require network access or external accounts.
+BASE is manual-first and does not require network access or external accounts. (Importing a recipe from a link, 4.4B, is the one optional network action, and nothing else in BASE needs the network.)
 
 ### 7.1 Android capabilities
 
 - Use Android document/photo pickers for user-selected attachments.
 - Optional camera capture for asset documentation, requested contextually.
-- Android share/import intents may accept user-selected household reference material where safe and supported.
+- Android share/import intents may accept user-selected household reference material where safe and supported. A link shared to **Recipe (PokéLife)** opens the recipe import (4.4B), which is the one network request BASE makes, made only on that action.
 - Local notification delivery uses the shared reminder feature.
 - No location permission is required.
 
@@ -435,6 +464,7 @@ BASE Research progress is BASE-owned progression state, not a separate currency.
 | Add a maintenance schedule or warranty | No | Administrative operation |
 | View or edit reference notes | No | Administrative operation |
 | Add a purchase/restocking list entry | No | Does not prove a purchase or household task completion |
+| Add, import, edit, scale or delete a recipe, or add its ingredients to Shopping | No | Administrative operation (4.4B) |
 
 Do not award for repeated toggling, rapid undo/re-complete loops, duplicate linked PLAN actions or migration replay. If one activity is visible from PLAN and BASE, BASE's canonical completion event is paid once. A PLAN task that is merely linked to a BASE chore must not independently pay a PLAN reward for the same real-world completion.
 
@@ -682,7 +712,7 @@ This module document owns BASE-specific rules only. Shared feature documents rem
 
 ## 16. As built: the manual slice
 
-*Compiled for Android; not yet run on a device. No attachment, camera or import exists.*
+*Compiled for Android; not yet run on a device. No attachment or camera exists; the only import is the recipe import from a link (4.4B).*
 
 Sections 3 and 4 are built, with the differences below and the open items under "Not built" and in REP-061, REP-041 and REP-029 (Overview, Chores, Supplies, Belongings, Maintenance, Warranties, Notes, Settings, search). What differs from, or is decided beyond, the spec:
 - **Search** leaves out what no list shows (archived chores, supplies and items, finished one-time schedules, warranties of an archived item).
@@ -696,6 +726,8 @@ Sections 3 and 4 are built, with the differences below and the open items under 
 - **Stock changes have a screen and a history.** A supply's **Adjust stock** form sets, adds or removes an exact quantity with an optional reason (Counted, Used, Bought, Correction); each change is one `StockAdjustment` and the supply shows the last five, newest first (`BaseStore.recentAdjustments`, `BaseRules.ADJUSTMENT_HISTORY`); negative stock is refused.
 - **Shopping, end to end.** A hand-written restocking line can point at a supply (`BaseStore.addRestock(name, supplyId)`); the list is grouped by household area with "Other" last (`BaseRules.restockGroups`); marking a line **Bought** updates that supply's stock through the same stock adjustment (one adjustment; Undo restores the stock and the line), and a line whose supply has an unknown quantity asks for the quantity bought. One thing to buy is listed once even when a low supply and a linked hand-written line are the same (`BaseRules.restockList`). None of it pays a reward or creates a MINT transaction.
 
+**Recipe book (REP-112, 4.4B).** Belongings has a fourth tab, **Recipes**: a book of `Recipe` records (`base-core` `Recipes.kt`, `home_recipe`, `15.sqm`, schema 16) with a cooking view, a servings stepper that scales the leading quantity of each ingredient line on screen (`RecipeRules.scaleLine`: whole, decimal, fraction, mixed, unicode and range; a figure joined to a word, hyphen or percent sign, or a thousands figure such as "1,000", is left alone), **Add ingredients to Shopping** (tick list; one hand-written restocking line each; a name already on the list is skipped; Undo), a category chip filter, a search box from six recipes, swipe to delete with Undo, and export and erase under **Recipes**. BASE search finds recipes. **Import from a link:** paste a web address, or share one to **Recipe (PokéLife)** (an `activity-alias` of `MainActivity`; `MainActivity.launchFrom` reads the alias name and sends the link to `AppModel.recipeLink`, which opens Belongings on Recipes and fetches it once); `RecipeClient` (ktor, 15 seconds, 3 MB, generic client name) fetches, `RecipeImport.parse` reads the schema.org `Recipe` in `application/ld+json` (object, list, `@graph` or `mainEntity`) and the result fills the ordinary form to check before saving. A page with no recipe offers "Save the link only"; a link already in the book opens that recipe. Not tried on a device: the share-sheet alias reaching `MainActivity` under its own name, and a live fetch.
+
 **Habitat Discovery (section 9)** *(amounts, caps, meter sizes and perks are *(tune)* values owned by `docs/economy.md`, the "Base: ..." rows)*:
 - **On by default**, off in Settings without touching a record. Only a chore done and maintenance done pay; everything in 9.2 marked No never pays.
 - **Idempotent by occurrence.** The event id names the occurrence (`home:chore:<chore id>:<due day>`, `home:maintenance:<schedule id>:<due date>`) and the game remembers it (`AppData.basePaid`, saved as `homePaid`), so undo then done again, a restore or a replay pays once. Nothing is clawed back by an undo. A migration never pays.
@@ -704,7 +736,7 @@ Sections 3 and 4 are built, with the differences below and the open items under 
 
 **Secret Base room (section 9.5).** A **Room** card in Base's menu, drawn flush in the dialogue frame at a whole-number scale (5x on a phone, 4x narrower, 1x at least). **Arrange** shows a dot on every empty cell of the 44 and a box of the owned decorations not placed; each step has an undo. Rules and tests are in `base-core` (`Room.kt`, `RoomTest`), the store side in `BaseStore` and `GameStore` (`grantDecoration`, `ownedDecorations`); the meter is `Counters.HOME_DECOR_METER`. A decoration paid shows as a line in the payment's reward text. *Not built:* choosing a cell without touching the picture for a screen reader (the box and the buttons are labelled; the cells are not), the Department Store and Mom's gifts (REP-053 chunk 6, which add through `GameStore.grantDecoration`).
 
-**Data (section 5).** `home_*` tables: `home_area`, `home_chore`, `home_entry`, `home_supply`, `home_adjustment`, `home_restock`, `home_asset`, `home_schedule`, `home_maintenance`, `home_warranty`, `home_reference`, `home_room` (the room's placements), `home_plot` (13.sqm), `home_project` (household projects, 14.sqm) and `home_state` (settings), each row `key, position, day, json`; `BaseTables` reads, exports or erases one family alone. Home is in the daily backup and the backup bundle. Not sealed: household content follows the shared data-security policy.
+**Data (section 5).** `home_*` tables: `home_area`, `home_chore`, `home_entry`, `home_supply`, `home_adjustment`, `home_restock`, `home_asset`, `home_schedule`, `home_maintenance`, `home_warranty`, `home_reference`, `home_room` (the room's placements), `home_plot` (13.sqm), `home_project` (household projects, 14.sqm), `home_recipe` (the recipe book, 15.sqm) and `home_state` (settings), each row `key, position, day, json`; `BaseTables` reads, exports or erases one family alone. Home is in the daily backup and the backup bundle. Not sealed: household content follows the shared data-security policy.
 
 **Linked PLAN tasks (2.1).** Chore → "Show in Plan" makes one PLAN task per chore, a projection of its current occurrence (`TaskLink(HOME_CHORE, chore id, occurrence)`): the title and day follow the chore, a repeating chore's task moves on to the next occurrence, and a deleted chore takes its projection with it (restorable). Completing, reopening or "won't do" in PLAN run `BaseStore.complete`, `undo` and `skip` (`BaseLinkOwner`), so BASE records the one completion and pays once; PLAN pays nothing for a task another module owns, and a linked task cannot repeat by itself. "Remove from Plan" deletes only the projection. A store that does not know Home (a widget) leaves a linked task untouched. There is no "convert to a PLAN-owned task" action.
 
@@ -712,7 +744,7 @@ Sections 3 and 4 are built, with the differences below and the open items under 
 
 Open questions are REP-029 in `../IMPLEMENTATION_BACKLOG.md`.
 
-**Not built, not offered:** attachments, photos and the camera (7.1), a PLAN shopping task for a supply (4.3), LINK service-provider references, widgets and shortcuts, barcode capture, imports, the "upkeep milestone" event, recurrence scopes other than the schedule definition, and a durable item that is not also an asset.
+**Not built, not offered:** attachments, photos and the camera (7.1), a PLAN shopping task for a supply (4.3), LINK service-provider references, widgets and shortcuts, barcode capture, imports other than the recipe import, the "upkeep milestone" event, recurrence scopes other than the schedule definition, and a durable item that is not also an asset.
 
 ## Shared Pokémon ecosystem contract
 

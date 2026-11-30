@@ -155,6 +155,14 @@ private fun go(model: AppModel, section: BaseSection, id: String? = null, tab: I
     model.baseSection = section
 }
 
+/** A web address shared to Recipe (PokéLife): Belongings opens on its Recipes tab, which fetches the link once (`MODULES/BASE.md` 4.4B). */
+fun openRecipeImport(model: AppModel, link: String) {
+    model.recipeLink = link
+    go(model, BaseSection.BELONGINGS, tab = RECIPES_TAB)
+}
+
+private const val RECIPES_TAB = 3
+
 /** Opens a household project in its section on the next draw (links and tests). */
 internal fun openProject(model: AppModel, id: String) = go(model, BaseSection.PROJECTS, id)
 
@@ -364,6 +372,7 @@ private fun openHit(model: AppModel, kind: HitKind, id: String) {
         HitKind.MAINTENANCE -> go(model, BaseSection.MAINTENANCE, id, 0)
         HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId, 2)
         HitKind.REFERENCE -> go(model, BaseSection.NOTES, id)
+        HitKind.RECIPE -> go(model, BaseSection.BELONGINGS, id, RECIPES_TAB)
     }
 }
 
@@ -615,13 +624,16 @@ private fun BelongingsView(model: AppModel) {
     var openId by remember { mutableStateOf(jump?.id) }
     if (tab == 0) FormBox { SupplyForm(model, null, onDone = {}) }
     if (tab == 2) FormBox { AssetForm(model, null, onDone = {}) }
+    // A link shared while Belongings is already open switches to the Recipes tab, which takes it.
+    LaunchedEffect(model.recipeLink) { if (model.recipeLink != null) { tab = RECIPES_TAB; openId = null } }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ModuleTabs(listOf("Stock", "Shopping", "Items"), tab, accent) { tab = it; openId = null }
+            ModuleTabs(listOf("Stock", "Shopping", "Items", "Recipes"), tab, accent) { tab = it; openId = null }
             when (tab) {
                 0 -> StockList(model, openId, { openId = it }) { tab = 1; openId = null }
                 1 -> RestockTab(model, jump?.id)
-                else -> ItemsTab(model, openId) { openId = it }
+                2 -> ItemsTab(model, openId) { openId = it }
+                else -> RecipesTab(model, openId) { openId = it }
             }
         }
     }

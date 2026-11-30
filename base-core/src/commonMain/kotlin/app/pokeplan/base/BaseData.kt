@@ -172,6 +172,27 @@ data class Project(
     val updatedMillis: Long = 0,
 )
 
+/**
+ * A saved recipe (`MODULES/BASE.md` 4.4B). Ingredients and steps are one free-text line each; [source] is the page it was imported from, and
+ * [imageUrl] is only the picture's link (nothing is downloaded or shown). It pays nothing and tells World nothing.
+ */
+@Serializable
+data class Recipe(
+    val id: String,
+    val name: String,
+    val category: String = "",
+    val source: String = "",
+    val servings: Int? = null,
+    val prepMinutes: Int? = null,
+    val cookMinutes: Int? = null,
+    val ingredients: List<String> = emptyList(),
+    val steps: List<String> = emptyList(),
+    val note: String = "",
+    val imageUrl: String = "",
+    val createdMillis: Long = 0,
+    val updatedMillis: Long = 0,
+)
+
 @Serializable
 data class BaseSettings(
     val progression: Boolean = true,
@@ -202,6 +223,7 @@ data class BaseData(
     val room: List<Placement> = emptyList(),
     val plots: List<Plot> = emptyList(),
     val projects: List<Project> = emptyList(),
+    val recipes: List<Recipe> = emptyList(),
 )
 
 enum class BaseKinds(val label: String) {
@@ -213,4 +235,5 @@ enum class BaseKinds(val label: String) {
     ROOM("Secret Base room"),
     PLOTS("Berry plots"),
     PROJECTS("Household projects"),
+    RECIPES("Recipes"),
 }

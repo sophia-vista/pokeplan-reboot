@@ -92,6 +92,18 @@
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
+        <!-- A second entry in the share sheet: a web address shared here opens the recipe import (BASE.md 4.4B); MainActivity tells it by its name. -->
+        <activity-alias
+            android:name=".RecipeShareActivity"
+            android:exported="true"
+            android:label="Recipe (PokéLife)"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"

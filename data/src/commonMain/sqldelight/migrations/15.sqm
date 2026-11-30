@@ -1,0 +1,6 @@
+CREATE TABLE home_recipe (
+    key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    day TEXT,
+    json TEXT NOT NULL
+);

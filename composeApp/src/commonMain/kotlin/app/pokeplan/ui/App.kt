@@ -68,6 +68,7 @@ import app.pokeplan.app.mint.MintStore
 import app.pokeplan.base.BaseData
 import app.pokeplan.link.LinkData
 import app.pokeplan.ui.base.BaseSection
+import app.pokeplan.ui.base.openRecipeImport
 import app.pokeplan.ui.link.LinkSection
 import app.pokeplan.mint.MintData
 import app.pokeplan.ui.mint.MintSection
@@ -341,6 +342,9 @@ class AppModel(
 
     var sharedText: String? by mutableStateOf(null)
 
+    /** A web address shared to Recipe (PokéLife): the Recipes tab of Belongings takes it, fetches it once and clears it (`MODULES/BASE.md` 4.4B). */
+    var recipeLink: String? by mutableStateOf(null)
+
     var openPokemonId: String? by mutableStateOf(null)
 
     /** The tab a jump to a Pokémon started from: Back from that Pokémon returns there (null for a plain visit to the tab). */
@@ -427,7 +431,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null, val focusHandOff: String? = null)
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null)
 
 @Composable
 fun App(
@@ -637,6 +641,8 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             model.addTaskRequested = launch.addTask
             model.sharedText = launch.sharedText
             launch.place?.let(go)
+            // After the move to Base, which starts at its menu; this opens Belongings on its Recipes tab.
+            launch.recipeLink?.let { link -> openRecipeImport(model, link) }
             // Focus as Forest (PLAN 6.3A): only an app on the player's own allowed list can be handed off to.
             launch.focusHandOff?.takeIf { it in model.data.settings.focusAllowedApps }?.let { pkg ->
                 if (model.appLauncher?.open(pkg) == true) model.store.focusEvent(app.pokeplan.plan.FocusEvent.HandedOff)
