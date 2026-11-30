@@ -18,7 +18,10 @@ enum class GearTool(val label: String, val icon: String, val signature: Set<Int>
     WAYPOINTS("Waypoints", "dusk-stone", setOf(16, 17, 18)),
     SOUND("Sound meter", "gb-sounds", setOf(293, 294, 295)),
     QR("QR codes", "fire-stone", setOf(201)),
-    NETWORK("Network check", "leaf-stone", setOf(125, 466));
+    NETWORK("Network check", "leaf-stone", setOf(125, 466)),
+
+    IMAGES("Image converter", "dubious-disc", setOf(132, 235)),
+    GIF("GIF maker", "prism-scale", setOf(479, 122));
 
     fun helps(speciesId: Int): Boolean = speciesId in signature
 }

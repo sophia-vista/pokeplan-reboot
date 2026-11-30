@@ -135,6 +135,7 @@ Rules:
 - PHP is the initial home/reference currency. The user can change the home currency.
 - Initial suggested watchlist: USD, EUR, JPY, CNY, KRW, SGD, HKD and GBP; all rows are editable and the list is customizable.
 - Editing any currency row makes that row the active source amount and recalculates every other row immediately. The user is not restricted to editing a single designated base row.
+- **Row layout (owner, 30 November 2026, from a reference screenshot):** all rows are equal and all are editable. Each row is one line: the currency code with a chevron on the left (tap it to change that row's currency through a search; choosing a currency already on the board swaps the two rows, so no code shows twice) and the amount, large and right-aligned, on the right. The row being typed in is highlighted. There is no separate home row: the top row is the home currency (used by the Travel section), and a Manage currencies list reorders, removes or adds rows (up to 12). Flags are not drawn (no hand-drawn art).
 - A single active input currency/value is the calculation source of truth. Other rows are derived from normalized reference rates to avoid cumulative rounding drift.
 - Add, remove, search, reorder, pin and favorite currencies. Search by currency name, ISO code, symbol, country and common alias.
 - Support a broad maintained fiat-currency catalog and currency-specific minor-unit formatting. Do not mix cryptoassets, metals or loyalty points into the standard fiat list.
@@ -319,10 +320,10 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 
 - Input: one or more images chosen with the system photo picker (no storage permission). Read PNG, JPEG, WebP, GIF (first frame) and, where the platform decodes it, HEIC/HEIF.
 - Output: PNG, JPEG or WebP. Quality slider for JPEG and lossy WebP; PNG is lossless and says so.
-- Resize: keep original, a longest-edge preset (for example 1080, 2048) or a custom width/height with the aspect ratio locked by default. Never upscale without saying so.
+- Resize: keep the size (up to 4096 px on the longest side) or a longest-side preset (2048, 1080, 720, 480 px), aspect ratio always kept. Pictures are only ever made smaller, never enlarged; a custom width and height is not offered.
 - Show the before and after size in bytes and the output dimensions before saving. A transparent source converted to JPEG shows the background colour it will be flattened onto (white by default) before it is saved.
-- Strip location and camera metadata from the output by default, with a visible switch to keep it. Orientation is applied to the pixels, never lost.
-- Save through `MediaStore` into the Pictures folder (no permission) or share. The original is never modified or deleted.
+- Location and camera metadata are always left out of the new file (a switch to keep it is a follow-on). Orientation is applied to the pixels, never lost (Android 9 and older do not read the orientation tag, so a sideways photo stays sideways there).
+- Save through `MediaStore` into Pictures/PokéLife (Android 10 and newer, no permission; older phones are told saving is not available). Sharing is a follow-on. The original is never modified or deleted.
 - Batch: up to 20 images per run, processed one at a time off the main thread with progress and a cancel button. Decode with a bounded sample size so a large photo cannot exhaust memory; refuse with a plain message above the cap rather than crash.
 - No network, no account, no history of file names. Nothing here pays, and nothing reads the game save.
 
@@ -331,12 +332,12 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 **Purpose:** turn a few pictures into a looping animated GIF, offline.
 
 - Input: 2 to 60 images from the system photo picker, in a reorderable strip (drag or move left/right buttons for accessibility). Duplicate and remove a frame.
-- Settings: delay per frame (50 ms to 5 s, one value for all with an optional per-frame override), loop count (forever or a number), output width from presets (240, 360, 480, 720 px; default 360) and fit mode (fit with a background colour, or crop to the first frame's shape). Optional ping-pong (play forward then back).
+- Settings: one delay for every frame (0.1 to 2 s; a per-frame delay is a follow-on), loop count (forever, once, 2, 3 or 5 times), output width from presets (240, 360, 480, 720 px; default 360) and shape (fill the frame and crop the edges, or fit the whole picture on white bars). The height follows the first picture, at most twice the width. Optional ping-pong (play forward then back, without repeating the end frames).
 - Encoder: a small bundled pure Kotlin/Java GIF encoder with a 256-colour palette per frame, dithering switchable on. No native library and no network. The tool says plainly that GIF is limited to 256 colours.
 - Limits: a hard cap on total pixels across frames and on the estimated file size, shown before encoding. Above the cap the tool offers a smaller width instead of failing. Encoding runs off the main thread with progress and cancel, and stops at once when the screen is left.
 - Preview: play the result in the tool before saving, honouring Reduce motion (it starts paused and shows the first frame).
 - Save to Pictures with `MediaStore` (no permission) or share. Show the final file size.
-- Video to GIF, screen recording to GIF and animated WebP/APNG output are out of scope for this version (see section 13).
+- Video to GIF, screen recording to GIF and animated WebP/APNG output are out of scope for this version (see section 13). The encoder is written in Kotlin in `GifEncoder.kt` (median-cut palette per frame, optional Floyd-Steinberg dithering, GIF LZW) and is tested by reading its output back with a standard GIF reader.
 - No network, no history of file names, nothing paid, nothing read from the game save.
 
 **Shared contract for 5.19 and 5.20:** both live in the Convert group, appear in search under their names and the keywords image, photo, picture, png, jpg, jpeg, webp, gif, animation, resize, convert, compress. Both work fully offline, ask for no runtime permission, keep user pictures out of the save, backups and logs, and delete any temporary file on completion, cancel or error.
@@ -477,7 +478,7 @@ GEAR is accepted only when all applicable criteria pass:
 
 These are not part of the approved 18-tool core. Consider only after the core passes its acceptance criteria and a real use case is demonstrated:
 - Screen ruler/protractor, magnifier, tally counter, color picker, metronome, sensor dashboard, document scanner/OCR and secure password generator.
-- Image-adjacent follow-ons to 5.19 and 5.20: images to PDF and PDF to images (built-in `PdfDocument` and `PdfRenderer`), and video to GIF (frame extraction with a strict length and resolution cap). Audio and video format conversion is not planned: it needs ffmpeg-class native libraries (tens of MB, licensing).
+- Image-adjacent follow-ons to 5.19 and 5.20: images to PDF and PDF to images (built-in `PdfDocument` and `PdfRenderer`), and video to GIF (frame extraction with a strict length and resolution cap). Audio and video format conversion, including an AVI converter, is not planned and waits on an owner decision: Android has no AVI reader or writer, so it needs ffmpeg-class native libraries (tens of MB added to the APK and an LGPL/GPL licence to honour), or a hand-written AVI writer limited to Motion-JPEG video with uncompressed audio (files many times larger than MP4).
 - Interval timer may be promoted within Timer if the base timer is reliable.
 
 Do not add weather, habit tracking, health tracking, expense tracking or another task manager to GEAR. Do not introduce crypto/metals in the default fiat currency board. Do not add background tracking or invasive monitoring.
