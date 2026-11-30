@@ -27,4 +27,5 @@ class GearServices(
     val scanner: CodeScanner? = null,
     val images: ImageWorkshop? = null,
     val media: MediaWorkshop? = null,
+    val exif: ExifWorkshop? = null,
 )

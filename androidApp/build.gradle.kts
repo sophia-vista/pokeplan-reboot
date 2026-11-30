@@ -100,6 +100,8 @@ dependencies {
     // GEAR Media Converter (5.22): FFmpeg 8.1 as the community-maintained FFmpegKit "min" build, LGPL-3.0, no external codecs
     // (the phone's MediaCodec only), 16 KB page aligned. arm64-v8a and x86_64 only; read from the AAR on 30 November 2026.
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.9")
+    // GEAR Photo EXIF Editor (5.21): reads and writes the details inside JPEG, PNG and WebP photos.
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
