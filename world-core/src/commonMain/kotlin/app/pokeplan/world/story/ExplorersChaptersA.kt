@@ -58,7 +58,6 @@ internal object ExplorersChaptersA {
             narr("The cave is cool and damp. Every footstep comes back half a second late, as if the walls are repeating it to check.")
             narr("Beach Cave. Somewhere deeper in, there is a scuffle, a yelp, and a small brave voice saying: Give. It. BACK.")
             say(BUDDY, "They don't need us. Listen to that. The shaky one's furious.", HAPPY)
-            say(BUDDY, "Stay close anyway. If the smell gets worse, that's them. If it gets better, that's us.", NORMAL)
             show("koffing", 11.0f, 2.4f, Facing.LEFT)
             show("zubat", 11.6f, 1.8f, Facing.LEFT)
             together { walk("koffing", 8.0f to 2.4f); walk("zubat", 8.8f to 1.8f) }
@@ -92,8 +91,6 @@ internal object ExplorersChaptersA {
             say("kecleon", "I certainly hope so~! My brother says we are a universal constant.", HAPPY)
             narr("Kecleon's stripe flushes from green to a pleased gold, the way it does when someone laughs at his joke.")
             say("duskull", "Deposits... withdrawals... I keep them safe. I never sleep. It is not as sad as it sounds.", NORMAL)
-            say(BUDDY, "Doesn't it get lonely? All night, with the coins?", WORRIED)
-            say("duskull", "The coins do not snore, so we get along. Also I hear everything in this town. Nobody tells me the interesting parts.", NORMAL)
             show("marill", -1.0f, 2.0f); show("azurill", -1.0f, 2.3f)
             together { walk("marill", 3.0f to 2.0f, 6.0f to 2.0f); walk("azurill", 2.2f to 2.3f, 5.2f to 2.3f) }
             say("azurill", "Marill, wait! My legs are shorter than yours!", WORRIED)
@@ -105,8 +102,6 @@ internal object ExplorersChaptersA {
             say("kecleon", "Shh~. A rumour of generosity is terrible for business. Say I was very firm and they cried and I gave in.", NORMAL)
             say(BUDDY, "It's a nice town. Everyone knows everyone.", HAPPY)
             say("kecleon", "If you need a bed, try Wigglytuff's Guild, up the steps. They take anyone with a brave heart. Or a loud voice. One of the two.", NORMAL)
-            say(BUDDY, "And do they feed people there? I've been living on a bun and spite.", NORMAL)
-            say("kecleon", "They feed everyone. Constantly. It is sort of a problem for the market~.", HAPPY)
             face(BUDDY, Facing.UP)
             narr("On the bluff above the town stands a tent shaped like a very large, very cheerful Wigglytuff.")
             say(BUDDY, "...Of course it is.", NORMAL)
@@ -184,8 +179,6 @@ internal object ExplorersChaptersA {
             say("bidoof", "Golly, you did great! I had to mouth it for my whole first week. I'm Bidoof. I was the newest. Now there's FOUR of you newer than me!", HAPPY)
             say("sunflora", "Oh my gosh, he's been telling everyone since supper. 'I'm a senior now.' Eek! It's adorable.", HAPPY)
             narr("Bidoof, Sunflora and Loudred have drifted into a knot without noticing, the way a family does at the start of a day. Bidoof carries the heavy end of everything.")
-            say("chatot", "Breakfast is berry porridge, and it is pink today. Do not ask why. Loudred knows why.", NORMAL)
-            shout("loudred", "IT WAS ONLY ONE PECHA BERRY! ...MAYBE THREE!", WORRIED)
             show("wigglytuff", 0.7f, 3.7f)
             walk("wigglytuff", 2.2f to 3.6f)
             say("wigglytuff", "Good morning! Your beds remember you already. Beds are very honest.", HAPPY)
@@ -337,7 +330,7 @@ internal object ExplorersChaptersA {
             think(BUDDY, "He didn't run like a thief. He ran like somebody who was already late for something he couldn't stop.", WORRIED)
             tone(Tint.NONE)
         },
-        stage("explorers-4-briefing", "The guild's investigation", StoryPlaces.GUILD_HALL, listOf(buddy, chatot, dusknoir, loudred, sunflora, bidoof)) {
+        stage("explorers-4-briefing", "The guild's investigation", StoryPlaces.GUILD_HALL, listOf(buddy, chatot, dusknoir, loudred, sunflora, bidoof, wigglytuff)) {
             show(BUDDY, 3.5f, 4.5f)
             show("chatot", 5.9f, 2.6f, Facing.LEFT)
             show("loudred", 3.4f, 2.7f); show("sunflora", 7.0f, 2.8f, Facing.LEFT)
