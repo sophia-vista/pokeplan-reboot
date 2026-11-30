@@ -14,6 +14,9 @@ enum class ImageFormat(val label: String, val extension: String, val mime: Strin
 /** What the person picked: a name to show and the size on disk. */
 class PickedImage(val handle: String, val name: String, val bytes: Long)
 
+/** A video's length and picture size (turned upright), read without playing it. */
+class VideoInfo(val durationMs: Long, val width: Int, val height: Int)
+
 /**
  * The phone side of the Image Converter and the GIF Maker (GEAR 5.19 and 5.20). A picture is picked as a
  * handle and only decoded when it is needed, one at a time and never larger than asked, so twenty big photos
@@ -31,4 +34,16 @@ interface ImageWorkshop {
 
     /** Saves [bytes] into the Pictures folder as [name]; returns the place it went, or null with nothing saved. Call off the main thread. */
     fun save(bytes: ByteArray, name: String, mime: String): String?
+
+    /** The system picker for one video; a null result with a null problem means the person backed out. */
+    fun pickVideo(done: (picked: PickedImage?, problem: String?) -> Unit)
+
+    /** The length and size of a picked video, or null if it cannot be read. Call off the main thread. */
+    fun videoInfo(handle: String): VideoInfo?
+
+    /**
+     * Still frames from a picked video at [timesMs], each with its longest side at most [maxEdge]. [each] gets the frame number and
+     * the picture (null if that moment could not be read) and returns false to stop. Call off the main thread.
+     */
+    fun videoFrames(handle: String, timesMs: List<Long>, maxEdge: Int, each: (index: Int, picture: Picture?) -> Boolean)
 }

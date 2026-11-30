@@ -21,6 +21,26 @@ object PictureMath {
 
     const val CONVERT_MAX_PICTURES = 20
 
+    /** A GIF made from a video holds at most this many frames. */
+    const val VIDEO_MAX_FRAMES = 120
+
+    /** How long a clip the GIF Maker takes from a video, in milliseconds, and how many frames a second it keeps. */
+    val VIDEO_LENGTHS_MS = listOf(1000L, 2000L, 3000L, 5000L, 8000L, 10000L)
+    val VIDEO_FPS = listOf(5, 8, 10, 12, 15)
+
+    /** The moments to take a frame at: [fps] a second from [startMs] for [lengthMs], never past the end of the video, at most [VIDEO_MAX_FRAMES]. */
+    fun videoFrameTimes(startMs: Long, lengthMs: Long, durationMs: Long, fps: Int): List<Long> {
+        val end = min(startMs + lengthMs, durationMs)
+        val n = ((end - startMs).coerceAtLeast(0) * fps / 1000).toInt().coerceIn(0, VIDEO_MAX_FRAMES)
+        return List(n) { startMs + (it * 1000.0 / fps).toLong() }
+    }
+
+    /** The delay between frames for [fps], in whole hundredths of a second as the GIF format counts (at least 20 ms). */
+    fun videoDelayMs(fps: Int): Int = (100.0 / fps).roundToInt().coerceAtLeast(2) * 10
+
+    /** "0:07" for 7 seconds, "1:05" for 65 seconds. */
+    fun clock(ms: Long): String = "${ms / 60_000}:${(ms / 1000 % 60).toString().padStart(2, '0')}"
+
     /** The size with the longest side at most [maxEdge] (0 or more than the picture has: unchanged), never enlarged. */
     fun fit(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {
         val longest = max(width, height)
