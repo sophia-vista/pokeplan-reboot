@@ -60,12 +60,12 @@ internal object RescuePostStory {
         },
         stage("rescue-post-101-notice-board", "The notice board", StoryPlaces.SQUARE_TOWN, listOf(buddy, gengar, ekans, medicham)) {
             together {
-                show(BUDDY, 2.5f, 3.8f)
-                show("ekans", 6.5f, 3.0f, Facing.LEFT)
-                show("medicham", 8.5f, 3.0f, Facing.LEFT)
+                show(BUDDY, 3.2f, 1.8f)
+                show("ekans", 6.2f, 3.5f, Facing.LEFT)
+                show("medicham", 7.6f, 3.5f, Facing.LEFT)
             }
             narr("Morning in the square. Ekans and Medicham are reading the notice board when Gengar slides in, much more slowly than usual.")
-            enter("gengar", 4.8f, 2.6f)
+            enter("gengar", 4.6f, 2.8f)
             say("ekans", "...Gengar. If this is a new story, I'm going home.", WORRIED)
             say("gengar", "It's the old one. The well. I would like to tell you how it really goes.", NORMAL)
             say("medicham", "You have one minute. After that I stop meditating and start worrying.", NORMAL)
@@ -90,13 +90,13 @@ internal object RescuePostStory {
             narr("Gengar glances at {buddy}, the way someone checks whether a bridge will hold.")
             say(BUDDY, "Don't look at us. Look at the notices.", HAPPY)
             narr("It is not forgiveness yet. It is a Gengar carrying a stack of notices across the square, muttering, and that is a beginning.")
-            exit("gengar", 3.0f, toRight = true)
+            exit("gengar", 1.8f, toRight = true)
         },
     ))
 
     private fun e102() = StoryEpisode(WorldLayer.RESCUE, 102, "The Three Birds", listOf(
         cinematic("rescue-post-102-articuno", "Articuno's silence", StoryPlaces.BLIZZARD_ROAD, listOf(buddy, articuno)) {
-            show(BUDDY, 2.5f, 5.0f)
+            show(BUDDY, 1.8f, 3.7f)
             narr("Snow falls without a sound. Somewhere above the frozen road, something very large is being still on purpose.")
             show("big_articuno", 7.0f, 2.8f, Facing.LEFT); cry("big_articuno")
             say(BUDDY, "Articuno? We aren't here to ask for anything. We only wanted to see you.", NORMAL)
@@ -128,7 +128,7 @@ internal object RescuePostStory {
             show(BUDDY, 2.5f, 5.0f)
             narr("The sky over the mountain crackles. Every hair on your body stands straight up, and {buddy} looks quietly offended by it.")
             together { flash(); shake(450); sound("STORY_ELECTRICITY") }
-            show("big_zapdos", 7.5f, 2.8f, Facing.LEFT); cry("big_zapdos")
+            show("big_zapdos", 6.5f, 4.0f, Facing.LEFT); cry("big_zapdos")
             shout("big_zapdos", "HA! You came! Most turn around at the first bolt. You only jumped a little!", JOYOUS)
             say(BUDDY, "I did not jump. The ground moved.", WORRIED)
             say("big_zapdos", "Sure it did! Now. I have a test, and it's very quick, because I have no patience for slow ones.", HAPPY)
@@ -153,7 +153,7 @@ internal object RescuePostStory {
         cinematic("rescue-post-102-moltres", "Moltres and the ember", StoryPlaces.SUMMIT, listOf(buddy, moltres)) {
             show(BUDDY, 2.5f, 5.0f)
             narr("A warm wind climbs the slope. At the summit, the rock is glowing faintly orange, as if it remembers the sun.")
-            show("big_moltres", 7.5f, 2.8f, Facing.LEFT); cry("big_moltres"); sound("STORY_FIRE")
+            show("big_moltres", 6.5f, 3.2f, Facing.LEFT); cry("big_moltres"); sound("STORY_FIRE")
             say("big_moltres", "So you are the two they talk about. Smaller than I imagined. That is no insult. Fires start small.", NORMAL)
             say(BUDDY, "Everyone says you are proud. They say it like a warning.", WORRIED)
             say("big_moltres", "Proud, yes. Warm too. Few notice the second part.", HAPPY)
@@ -180,14 +180,14 @@ internal object RescuePostStory {
 
     private fun e103() = StoryEpisode(WorldLayer.RESCUE, 103, "The Buried Chamber", listOf(
         stage("rescue-post-103-chamber", "The room that was not there", StoryPlaces.LUMINOUS_CAVE, listOf(buddy, mew)) {
-            show(BUDDY, 2.5f, 3.4f)
+            show(BUDDY, 5.4f, 2.9f)
             narr("The passage ends at a wall of plain grey stone. A draft comes through it anyway, smelling of rain and cinnamon.")
             say(BUDDY, "There's no door here. But the air is going somewhere.", WORRIED)
             narr("{buddy} presses a paw to the wall. It is warm, like something sleeping.")
             together { flash(); tone(Tint.DREAM) }
             narr("The stone is not a wall anymore. A round chamber opens, lit from nowhere, its floor covered in patterns that move when nobody looks at them.")
             say(BUDDY, "That was not here a second ago.", SURPRISED)
-            show("mew", 7.0f, 1.8f, Facing.LEFT); cry("mew")
+            show("mew", 6.0f, 1.9f, Facing.LEFT); cry("mew")
             say("mew", "Mew!", JOYOUS)
             hop("mew")
             say(BUDDY, "...Mew? Again? Do you follow us, or do we keep following you?", SURPRISED)
@@ -196,7 +196,7 @@ internal object RescuePostStory {
             say(BUDDY, "Is this where you hide when you aren't bothering us?", NORMAL)
             hide("mew")
             emote(BUDDY, "?")
-            show("mew", 1.2f, 3.4f, Facing.RIGHT)
+            show("mew", 4.4f, 2.7f, Facing.RIGHT)
             say("mew", "Found you.", HAPPY)
             say(BUDDY, "You were over there! I was looking right at you!", SURPRISED)
             say("mew", "Mew! Mew mew mew!", JOYOUS)

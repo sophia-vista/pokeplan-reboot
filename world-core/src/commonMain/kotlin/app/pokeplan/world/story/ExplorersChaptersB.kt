@@ -46,7 +46,7 @@ internal object ExplorersChaptersB {
             tone(Tint.NONE)
         },
         stage("explorers-5-celebi", "Celebi", StoryPlaces.FOREST_CLEARING, listOf(buddy, grovyle, celebi)) {
-            show(BUDDY, 3.0f, 3.0f); show("grovyle", 5.0f, 3.2f, Facing.LEFT); show("celebi", 8.0f, 2.8f, Facing.LEFT)
+            show(BUDDY, 3.8f, 3.8f); show("grovyle", 5.2f, 3.4f, Facing.LEFT); show("celebi", 7.0f, 2.6f, Facing.LEFT)
             narr("In a hidden grove, a small pink Pokémon waits beneath a tree. The air around it shimmers.")
             say("celebi", "Grovyle...", WORRIED)
             say("grovyle", "Celebi. We don't have much time.", NORMAL)
@@ -58,7 +58,7 @@ internal object ExplorersChaptersB {
             say(BUDDY, "You came all this way to save it?", SAD)
             say("grovyle", "I came because someone had to.", NORMAL)
             narr("Celebi moves closer to Grovyle.")
-            walk("celebi", 6.2f to 3.0f)
+            walk("celebi", 6.3f to 3.3f)
             say("celebi", "And because he shouldn't have to do it alone.", SAD)
         },
     ))
@@ -80,10 +80,10 @@ internal object ExplorersChaptersB {
             say("grovyle", "But you came this far. That counts for something.", NORMAL)
         },
         cinematic("explorers-6-future", "The passage to the future", StoryPlaces.TEMPORAL_TOWER_RED, listOf(buddy, grovyle, celebi, dusknoir)) {
-            show(BUDDY, 2.5f, 4.6f); show("grovyle", 4.0f, 4.4f); show("celebi", 5.4f, 3.8f)
+            show(BUDDY, 3.2f, 4.3f); show("grovyle", 4.3f, 4.7f); show("celebi", 5.2f, 4.0f)
             narr("The passage opens. A cold wind comes from the other side.")
             together { shake(500); tone(Tint.NIGHT) }
-            show("dusknoir", 10.0f, 4.6f, Facing.LEFT); walk("dusknoir", 8.0f to 4.6f)
+            show("dusknoir", 6.9f, 4.8f, Facing.LEFT); walk("dusknoir", 6.2f to 4.7f)
             say("dusknoir", "You should not have come here.", NORMAL)
             say(BUDDY, "We're not leaving.", ANGRY)
             say("dusknoir", "You don't understand what awaits you.", NORMAL)
