@@ -24,6 +24,7 @@ import app.pokeplan.app.platform.ImageFormat
 import app.pokeplan.app.platform.ImageWorkshop
 import app.pokeplan.app.platform.Picture
 import app.pokeplan.app.platform.PickedImage
+import app.pokeplan.app.platform.VideoInfo
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.theme.Pixel
@@ -159,6 +160,12 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
     val images = model.services.images
     if (images == null) { TextBox { Text(NO_PICKER, style = MaterialTheme.typography.bodyLarge) }; return }
     val picked = remember { mutableStateListOf<PickedImage>() }
+    var fromVideo by remember { mutableStateOf(false) }
+    var video by remember { mutableStateOf<PickedImage?>(null) }
+    var videoInfo by remember { mutableStateOf<VideoInfo?>(null) }
+    var startMs by remember { mutableStateOf(0f) }
+    var clipMs by remember { mutableStateOf(3000L) }
+    var fps by remember { mutableStateOf(10) }
     var delayMs by remember { mutableStateOf(300) }
     var plays by remember { mutableStateOf(0) }
     var wanted by remember { mutableStateOf(360) }
@@ -175,49 +182,89 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
     val scope = rememberCoroutineScope()
     val firstHandle = picked.firstOrNull()?.handle
     LaunchedEffect(firstHandle) {
-        aspect = null
-        if (firstHandle != null) aspect = withContext(Dispatchers.Default) { images.decode(firstHandle, 64)?.let { it.width to it.height } }
+        if (!fromVideo) {
+            aspect = null
+            if (firstHandle != null) aspect = withContext(Dispatchers.Default) { images.decode(firstHandle, 64)?.let { it.width to it.height } }
+        }
     }
-    val frames = picked.size
-    val size = aspect?.let { (w, h) -> PictureMath.gifWidthFor(wanted, w, h, frames.coerceAtLeast(1))?.let { it to PictureMath.gifHeight(it, w, h) } }
+    val videoHandle = video?.handle
+    LaunchedEffect(videoHandle) {
+        videoInfo = null
+        if (videoHandle != null) {
+            val info = withContext(Dispatchers.Default) { images.videoInfo(videoHandle) }
+            videoInfo = info
+            if (info == null) note = "That video could not be read." else { aspect = info.width to info.height; startMs = 0f }
+        }
+    }
+    val info = videoInfo
+    val times = if (fromVideo && info != null) PictureMath.videoFrameTimes(startMs.toLong(), clipMs, info.durationMs, fps) else emptyList()
+    val frames = if (fromVideo) times.size else picked.size
+    val minFrames = PictureMath.GIF_MIN_FRAMES
+    val ready = if (fromVideo) info != null else picked.isNotEmpty()
+    val size = aspect?.takeIf { ready }?.let { (w, h) -> PictureMath.gifWidthFor(wanted, w, h, frames.coerceAtLeast(1))?.let { it to PictureMath.gifHeight(it, w, h) } }
+    val frameDelay = if (fromVideo) PictureMath.videoDelayMs(fps) else delayMs
 
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Pictures stay on this phone. GIFs are limited to 256 colours, so photos look a little rougher than they do in the gallery.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelButton(if (picked.isEmpty()) "Choose pictures" else "Choose different pictures", {
-                if (!busy) images.pick(PictureMath.GIF_MAX_FRAMES) { list, problem ->
-                    if (list != null) { picked.clear(); picked.addAll(list); result = null; saved = ""; note = ""; onUse() } else if (problem != null) note = problem
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelButton("Pictures", { if (!busy) { fromVideo = false; result = null; note = ""; aspect = null; firstHandle?.let { h -> scope.launch { aspect = withContext(Dispatchers.Default) { images.decode(h, 64)?.let { it.width to it.height } } } } } }, Modifier.weight(1f), if (!fromVideo) Pixel.Tone else Pixel.InkSoft, compact = true)
+                PixelButton("A video", { if (!busy) { fromVideo = true; result = null; note = ""; aspect = info?.let { it.width to it.height } } }, Modifier.weight(1f), if (fromVideo) Pixel.Tone else Pixel.InkSoft, compact = true)
+            }
+            Text("Everything stays on this phone. GIFs are limited to 256 colours, so photos and video look a little rougher than they do in the gallery.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (!fromVideo) {
+                PixelButton(if (picked.isEmpty()) "Choose pictures" else "Choose different pictures", {
+                    if (!busy) images.pick(PictureMath.GIF_MAX_FRAMES) { list, problem ->
+                        if (list != null) { picked.clear(); picked.addAll(list); result = null; saved = ""; note = ""; onUse() } else if (problem != null) note = problem
+                    }
+                }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy)
+                if (picked.isNotEmpty()) {
+                    Text("$frames frames, in this order (up to ${PictureMath.GIF_MAX_FRAMES})", style = MaterialTheme.typography.titleSmall)
+                    picked.forEachIndexed { i, p ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            Text("${i + 1}. ${p.name}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                            PixelIconButton("arrow-up", "Move picture ${i + 1} earlier", { picked.add(i - 1, picked.removeAt(i)); result = null }, Pixel.InkSoft, enabled = i > 0 && !busy)
+                            PixelIconButton("arrow-down", "Move picture ${i + 1} later", { picked.add(i + 1, picked.removeAt(i)); result = null }, Pixel.InkSoft, enabled = i < picked.lastIndex && !busy)
+                            PixelIconButton("trash", "Remove picture ${i + 1}", { picked.removeAt(i); result = null }, Pixel.InkSoft, enabled = !busy)
+                        }
+                    }
+                    if (frames < minFrames) Text("Choose at least $minFrames pictures.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
                 }
-            }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy)
-            if (picked.isNotEmpty()) {
-                Text("$frames frames, in this order (up to ${PictureMath.GIF_MAX_FRAMES})", style = MaterialTheme.typography.titleSmall)
-                picked.forEachIndexed { i, p ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        Text("${i + 1}. ${p.name}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                        PixelIconButton("arrow-up", "Move picture ${i + 1} earlier", { picked.add(i - 1, picked.removeAt(i)); result = null }, Pixel.InkSoft, enabled = i > 0 && !busy)
-                        PixelIconButton("arrow-down", "Move picture ${i + 1} later", { picked.add(i + 1, picked.removeAt(i)); result = null }, Pixel.InkSoft, enabled = i < picked.lastIndex && !busy)
-                        PixelIconButton("trash", "Remove picture ${i + 1}", { picked.removeAt(i); result = null }, Pixel.InkSoft, enabled = !busy)
+            } else {
+                PixelButton(if (video == null) "Choose a video" else "Choose a different video", {
+                    if (!busy) images.pickVideo { v, problem ->
+                        if (v != null) { video = v; result = null; saved = ""; note = ""; onUse() } else if (problem != null) note = problem
+                    }
+                }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy)
+                video?.let { v ->
+                    Text(v.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    if (info != null) {
+                        Text("${PictureMath.clock(info.durationMs)} long, ${info.width} x ${info.height}${if (v.bytes > 0) ", " + PictureMath.size(v.bytes) else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("Start at ${PictureMath.clock(startMs.toLong())}", style = MaterialTheme.typography.bodyLarge)
+                        PixelSlider(startMs, { startMs = it; result = null }, Modifier.fillMaxWidth(), valueRange = 0f..(info.durationMs - 1000L).coerceAtLeast(1L).toFloat())
+                        PixelDropdown(PictureMath.VIDEO_LENGTHS_MS, clipMs, { "${(it ?: 0L) / 1000} seconds long" }, { l -> if (l != null) { clipMs = l; result = null } }, Modifier.fillMaxWidth(), label = "Length of the clip")
+                        PixelDropdown(PictureMath.VIDEO_FPS, fps, { "${it ?: 0} pictures a second" }, { f -> if (f != null) { fps = f; result = null } }, Modifier.fillMaxWidth(), label = "Smoothness")
+                        if (frames < minFrames) Text("That clip is too short to make a GIF. Move the start earlier or make it longer.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+                        else Text("$frames pictures from ${PictureMath.clock(startMs.toLong())}; long, smooth clips make big files.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
-                if (frames < PictureMath.GIF_MIN_FRAMES) Text("Choose at least ${PictureMath.GIF_MIN_FRAMES} pictures.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             }
         }
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelDropdown(listOf(100, 200, 300, 500, 1000, 2000), delayMs, { "${(it ?: 0) / 1000.0} seconds per picture" }, { d -> if (d != null) { delayMs = d; result = null } }, Modifier.fillMaxWidth(), label = "Speed")
+            if (!fromVideo) PixelDropdown(listOf(100, 200, 300, 500, 1000, 2000), delayMs, { "${(it ?: 0) / 1000.0} seconds per picture" }, { d -> if (d != null) { delayMs = d; result = null } }, Modifier.fillMaxWidth(), label = "Speed")
             PixelDropdown(listOf(0, 1, 2, 3, 5), plays, { p -> if (p == null || p == 0) "Loop forever" else if (p == 1) "Play once" else "Play $p times" }, { p -> if (p != null) { plays = p; result = null } }, Modifier.fillMaxWidth(), label = "Looping")
             PixelDropdown(PictureMath.GIF_WIDTHS, wanted, { "${it ?: 0} px wide" }, { w -> if (w != null) { wanted = w; result = null } }, Modifier.fillMaxWidth(), label = "Size")
-            PixelDropdown(listOf(true, false), cover, { if (it == true) "Fill the frame (crop the edges)" else "Fit the whole picture (add bars)" }, { c -> if (c != null) { cover = c; result = null } }, Modifier.fillMaxWidth(), label = "Shape")
+            if (!fromVideo) PixelDropdown(listOf(true, false), cover, { if (it == true) "Fill the frame (crop the edges)" else "Fit the whole picture (add bars)" }, { c -> if (c != null) { cover = c; result = null } }, Modifier.fillMaxWidth(), label = "Shape")
             SwitchRow("Play forward, then back", pingPong) { pingPong = it; result = null }
             SwitchRow("Smoother colours (dithering)", dither) { dither = it; result = null }
-            if (size != null && frames >= PictureMath.GIF_MIN_FRAMES) {
+            if (size != null && frames >= minFrames) {
                 val (w, h) = size
                 Text(
                     "${w} x $h px" + (if (w != wanted) ", narrower than you asked so it stays within the size limit" else "") + ". Roughly ${PictureMath.size(PictureMath.gifEstimate(w, h, frames))}, but it can be quite different.",
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                 )
-            } else if (aspect != null && frames >= PictureMath.GIF_MIN_FRAMES) Text("That is too many pixels even at the smallest size. Use fewer pictures.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+            } else if (aspect != null && ready && frames >= minFrames) Text("That is too many pixels even at the smallest size. Use fewer pictures or a shorter clip.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
         }
     }
     TextBox {
@@ -228,14 +275,23 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
             } else PixelButton("Make the GIF", {
                 val target = size ?: return@PixelButton
                 note = ""; saved = ""; result = null; stop = false; done = 0; busy = true; onUse()
-                val jobs = picked.toList(); val speed = delayMs; val loops = plays; val wantPing = pingPong; val smooth = dither; val crop = cover
+                val jobs = picked.toList(); val loops = plays; val wantPing = pingPong; val smooth = dither; val crop = cover; val count = frames
+                val clip = video; val moments = times; val delay = frameDelay; val edge = maxOf(target.first, target.second)
                 scope.launch {
                     try {
-                        val made = withContext(Dispatchers.Default) { makeGif(images, jobs, target.first, target.second, crop, smooth, wantPing, speed, loops, { done = it }, { stop }) }
+                        val made = withContext(Dispatchers.Default) {
+                            if (fromVideo && clip != null) buildGif(
+                                images, count, target.first, target.second, false, smooth, wantPing, delay, loops,
+                                { consume -> images.videoFrames(clip.handle, moments, edge, consume) }, { i -> "frame ${i + 1}" }, { done = it }, { stop },
+                            ) else buildGif(
+                                images, count, target.first, target.second, crop, smooth, wantPing, delay, loops,
+                                { consume -> for ((n, job) in jobs.withIndex()) { if (!consume(n, images.decode(job.handle, edge * 2))) break } }, { i -> jobs[i].name }, { done = it }, { stop },
+                            )
+                        }
                         if (made.second != null) note = made.second!! else result = made.first
                     } finally { busy = false }
                 }
-            }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = size != null && frames >= PictureMath.GIF_MIN_FRAMES)
+            }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = size != null && frames >= minFrames)
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
         }
     }
@@ -266,26 +322,30 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
 }
 
 /**
- * Builds the GIF one picture at a time so only the finished, compressed frames are kept. Returns the result, or null and the
- * reason a person should read. Runs off the main thread; [progress] reports how many pictures are done.
+ * Builds the GIF one picture at a time so only the finished, compressed frames are kept. [source] hands it the pictures (decoded
+ * pictures or video frames) through a callback that returns false to stop; [label] names picture number i for a "could not be read" note.
+ * Returns the result, or null and the reason a person should read. Runs off the main thread; [progress] reports how many are done.
  */
-private suspend fun makeGif(
-    images: ImageWorkshop, jobs: List<PickedImage>, width: Int, height: Int, cover: Boolean, dither: Boolean, pingPong: Boolean,
-    delayMs: Int, plays: Int, progress: (Int) -> Unit, stopped: () -> Boolean,
+private suspend fun buildGif(
+    images: ImageWorkshop, count: Int, width: Int, height: Int, cover: Boolean, dither: Boolean, pingPong: Boolean, delayMs: Int, plays: Int,
+    source: ((Int, Picture?) -> Boolean) -> Unit, label: (Int) -> String, progress: (Int) -> Unit, stopped: () -> Boolean,
 ): Pair<GifResult?, String?> {
-    val frames = ArrayList<GifEncoder.Frame>(jobs.size)
-    val previews = ArrayList<ByteArray>(jobs.size)
+    val context = coroutineContext
+    val frames = ArrayList<GifEncoder.Frame>(count)
+    val previews = ArrayList<ByteArray>(count)
     val unreadable = ArrayList<String>()
-    for ((n, job) in jobs.withIndex()) {
-        coroutineContext.ensureActive()
-        if (stopped()) return null to "Stopped."
-        val picture = images.decode(job.handle, maxOf(width, height) * 2)
-        if (picture == null) { unreadable += job.name; progress(n + 1); continue }
+    var stoppedByPerson = false
+    source(fun(index: Int, picture: Picture?): Boolean {
+        context.ensureActive()
+        if (stopped()) { stoppedByPerson = true; return false }
+        if (picture == null) { unreadable += label(index); progress(index + 1); return true }
         val canvas = PictureMath.compose(picture, width, height, cover, WHITE)
         frames += GifEncoder.frame(canvas, width, height, dither)
         images.encode(Picture(width, height, canvas), ImageFormat.PNG, 100)?.let { previews += it }
-        progress(n + 1)
-    }
+        progress(index + 1)
+        return true
+    })
+    if (stoppedByPerson) return null to "Stopped."
     if (frames.size < PictureMath.GIF_MIN_FRAMES || previews.size != frames.size) return null to "Fewer than ${PictureMath.GIF_MIN_FRAMES} of those pictures could be read."
     val order = if (pingPong) PictureMath.pingPong(frames.size) else frames.indices.toList()
     val bytes = GifEncoder.assemble(width, height, frames, order, order.map { delayMs }, plays)

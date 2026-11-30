@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -15,6 +16,7 @@ import app.pokeplan.app.platform.ImageFormat
 import app.pokeplan.app.platform.ImageWorkshop
 import app.pokeplan.app.platform.Picture
 import app.pokeplan.app.platform.PickedImage
+import app.pokeplan.app.platform.VideoInfo
 import java.io.ByteArrayOutputStream
 
 /**
@@ -34,6 +36,68 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
             val picked = uris.take(limit).map { uri -> PickedImage(uri.toString(), nameOf(uri), sizeOf(uri)) }
             activity.runOnUiThread { done(picked, null) }
         }.start()
+    }
+
+    private var waitingVideo: ((PickedImage?, String?) -> Unit)? = null
+
+    private val pickOneVideo = activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        val done = waitingVideo ?: return@registerForActivityResult
+        waitingVideo = null
+        if (uri == null) return@registerForActivityResult done(null, null)
+        Thread {
+            val picked = PickedImage(uri.toString(), nameOf(uri), sizeOf(uri))
+            activity.runOnUiThread { done(picked, null) }
+        }.start()
+    }
+
+    override fun pickVideo(done: (PickedImage?, String?) -> Unit) {
+        if (waitingVideo != null) return done(null, "A video is already being chosen.")
+        waitingVideo = done
+        runCatching { pickOneVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+            .onFailure { waitingVideo = null; done(null, "This phone has no video picker.") }
+    }
+
+    override fun videoInfo(handle: String): VideoInfo? = try {
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(activity, Uri.parse(handle))
+            fun meta(key: Int) = r.extractMetadata(key)?.toLongOrNull()
+            val duration = meta(MediaMetadataRetriever.METADATA_KEY_DURATION) ?: 0L
+            var w = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt() ?: 0
+            var h = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt() ?: 0
+            if ((meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) ?: 0L).toInt() % 180 != 0) { val t = w; w = h; h = t }
+            if (duration > 0 && w > 0 && h > 0) VideoInfo(duration, w, h) else null
+        } finally { r.release() }
+    } catch (e: Exception) {
+        null
+    }
+
+    override fun videoFrames(handle: String, timesMs: List<Long>, maxEdge: Int, each: (Int, Picture?) -> Boolean) {
+        val r = MediaMetadataRetriever()
+        try {
+            try { r.setDataSource(activity, Uri.parse(handle)) } catch (e: Exception) { each(0, null); return }
+            for ((i, t) in timesMs.withIndex()) {
+                val picture = try { frameAt(r, t, maxEdge) } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+                if (!each(i, picture)) break
+            }
+        } finally { r.release() }
+    }
+
+    /** One frame: asked for at the final size where the phone allows (Android 8.1 and newer), so a 4K video is not decoded whole. */
+    private fun frameAt(r: MediaMetadataRetriever, ms: Long, maxEdge: Int): Picture? {
+        val us = ms * 1000
+        val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val (tw, th) = if (w > 0 && h > 0) fit(w, h, maxEdge) else maxEdge to maxEdge
+            r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, tw, th)
+        } else r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)
+        bitmap ?: return null
+        val (w, h) = fit(bitmap.width, bitmap.height, maxEdge)
+        val use = if (w == bitmap.width && h == bitmap.height) bitmap else Bitmap.createScaledBitmap(bitmap, w, h, true).also { bitmap.recycle() }
+        val pixels = IntArray(use.width * use.height)
+        use.getPixels(pixels, 0, use.width, 0, 0, use.width, use.height)
+        return Picture(use.width, use.height, pixels).also { use.recycle() }
     }
 
     override fun pick(max: Int, done: (List<PickedImage>?, String?) -> Unit) {

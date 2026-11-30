@@ -60,4 +60,22 @@ class PictureMathTest {
         assertEquals("340 KB", PictureMath.size(340_000))
         assertEquals("1.2 MB", PictureMath.size(1_250_000))
     }
+
+    @Test
+    fun videoFramesAreSpacedByTheFrameRateAndStopAtTheEnd() {
+        assertEquals(listOf(0L, 200L, 400L, 600L, 800L), PictureMath.videoFrameTimes(0, 1000, 60_000, 5))
+        assertEquals(listOf(9000L, 9100L, 9200L, 9300L, 9400L), PictureMath.videoFrameTimes(9000, 3000, 9500, 10)) // the video ends at 9.5 s
+        assertEquals(PictureMath.VIDEO_MAX_FRAMES, PictureMath.videoFrameTimes(0, 10_000, 60_000, 15).size) // 150 would be asked for
+        assertEquals(emptyList(), PictureMath.videoFrameTimes(5000, 1000, 4000, 10))
+    }
+
+    @Test
+    fun videoDelayIsWholeHundredths() {
+        assertEquals(200, PictureMath.videoDelayMs(5))
+        assertEquals(100, PictureMath.videoDelayMs(10))
+        assertEquals(70, PictureMath.videoDelayMs(15))
+        assertEquals(80, PictureMath.videoDelayMs(12))
+        assertEquals("0:07", PictureMath.clock(7_400))
+        assertEquals("1:05", PictureMath.clock(65_000))
+    }
 }
