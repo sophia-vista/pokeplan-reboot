@@ -97,6 +97,9 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
+    // GEAR Media Converter (5.22): FFmpeg 8.1 as the community-maintained FFmpegKit "min" build, LGPL-3.0, no external codecs
+    // (the phone's MediaCodec only), 16 KB page aligned. arm64-v8a and x86_64 only; read from the AAR on 30 November 2026.
+    implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.9")
 
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")

@@ -149,6 +149,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.NETWORK -> NetworkTool(model, onUse)
                 GearTool.IMAGES -> ImageConverterTool(model, onUse)
                 GearTool.GIF -> GifMakerTool(model, onUse)
+                GearTool.MEDIA -> MediaConverterTool(model, onUse)
             }
         }
     }
@@ -209,4 +210,5 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.NETWORK -> false to "info-box"
     GearTool.IMAGES -> false to "sliders"
     GearTool.GIF -> false to "reload"
+    GearTool.MEDIA -> false to "sliders"
 }

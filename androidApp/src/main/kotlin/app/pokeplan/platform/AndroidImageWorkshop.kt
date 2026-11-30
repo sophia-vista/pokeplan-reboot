@@ -86,13 +86,13 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
     /** One frame: asked for at the final size where the phone allows (Android 8.1 and newer), so a 4K video is not decoded whole. */
     private fun frameAt(r: MediaMetadataRetriever, ms: Long, maxEdge: Int): Picture? {
         val us = ms * 1000
-        val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        val grabbed: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
             val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             val (tw, th) = if (w > 0 && h > 0) fit(w, h, maxEdge) else maxEdge to maxEdge
             r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, tw, th)
         } else r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)
-        bitmap ?: return null
+        val bitmap = grabbed ?: return null
         val (w, h) = fit(bitmap.width, bitmap.height, maxEdge)
         val use = if (w == bitmap.width && h == bitmap.height) bitmap else Bitmap.createScaledBitmap(bitmap, w, h, true).also { bitmap.recycle() }
         val pixels = IntArray(use.width * use.height)

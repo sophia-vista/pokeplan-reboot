@@ -52,7 +52,7 @@ private fun baseName(name: String): String = name.substringBeforeLast('.').ifBla
 
 /** A row that switches something on or off: the whole row is the target. */
 @Composable
-private fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Switch, onClickLabel = label) { onChange(!on) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),

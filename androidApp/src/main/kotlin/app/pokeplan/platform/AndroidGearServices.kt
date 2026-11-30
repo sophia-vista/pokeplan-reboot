@@ -27,7 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 fun androidGearServices(activity: ComponentActivity): GearServices = GearServices(
-    location = AndroidLocationFeed(activity), sound = AndroidSoundFeed(activity), network = AndroidNetworkFeed(activity), scanner = AndroidCodeScanner(activity), images = AndroidImageWorkshop(activity),
+    location = AndroidLocationFeed(activity), sound = AndroidSoundFeed(activity), network = AndroidNetworkFeed(activity), scanner = AndroidCodeScanner(activity), images = AndroidImageWorkshop(activity), media = AndroidMediaWorkshop(activity),
 )
 
 private class PermissionAsker(private val activity: ComponentActivity, private val permission: String) {
