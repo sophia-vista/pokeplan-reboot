@@ -671,7 +671,7 @@ private fun ReadingsView(model: AppModel) {
     var open by remember { mutableStateOf<ReadingGroup?>(null) }
     val group = open?.takeIf { it in groups }
     if (group != null) { BackHandler(enabled = true, onBack = { open = null }); ReadingList(model, group, onBack = { open = null }); return }
-    if (groups.isEmpty()) { EmptyState("Nothing here", icon = HealSection.WELLNESS.icon); return }
+    if (groups.isEmpty() && data.periods.isEmpty()) { EmptyState("Nothing here", icon = HealSection.WELLNESS.icon); return }
     groups.forEach { g ->
         val latest = ReadingGroups.latest(data, g)
         HistoryBox {
@@ -686,6 +686,31 @@ private fun ReadingsView(model: AppModel) {
             }
         }
     }
+    if (data.periods.isNotEmpty()) PeriodStartsList(model)
+}
+
+/**
+ * Period starts (HEAL.md 8.3): the first day of each cycle read from Huawei Health, newest first, with the cycle's length once known. Dates only: no flow, no symptoms, no
+ * prediction and no word that judges a length. A wrong one is deleted (undoable).
+ */
+@Composable
+private fun PeriodStartsList(model: AppModel) {
+    val heal = model.heal
+    var shown by remember { mutableStateOf(PAGE) }
+    val starts = model.healData.periods.sortedByDescending { it.day }
+    PixelTitle("Period starts")
+    HistoryBox {
+        starts.take(shown).forEachIndexed { i, p ->
+            if (i > 0) HorizontalDivider(color = Pixel.Border)
+            HistoryRow(trail = {
+                PixelButton("Delete", { val before = model.healData; heal.deletePeriod(p.id); model.offerUndo("Deleted: period start") { heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
+            }) {
+                Text(p.day.short(), style = MaterialTheme.typography.bodyLarge)
+                Text(p.cycleDays?.let { "Cycle of $it days" } ?: "Current cycle", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
+    }
+    if (starts.size > shown) ShowOlder { shown += PAGE }
 }
 
 /** One reading's own list: a line per day, newest first, with Delete for a day. */
