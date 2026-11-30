@@ -233,7 +233,7 @@ internal object KantoChapters {
             show(BUDDY, 2.0f, 4.4f); show("nia", 1.0f, 4.6f)
             show("big_mewtwo", 7.2f, 5.2f, Facing.LEFT)
             show("persian", 10.4f, 4.4f, Facing.LEFT); show("meowth", 10.8f, 5.0f, Facing.LEFT); show("koffing", 10.6f, 3.8f, Facing.LEFT)
-            narr("Persian comes in with her small, nervous unit. The machines in the wall hum like a hive.")
+            narr("Persian comes in with a small, nervous unit. The machines in the wall hum like a hive.")
             say("persian", "The experiment belongs to the organization.", NORMAL)
             say("big_mewtwo", "I belong to no one.", ANGRY)
             flash(); shake(700); sound("STORY_OMINOUS")
