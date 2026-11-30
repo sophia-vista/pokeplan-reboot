@@ -40,7 +40,7 @@ object IntroMewChapter {
         emote("furret", "!")
         say("furret", "Did something pink just go through my lane? I'll say this once. I did not charge it for anything.", WORRIED)
         walk(BUDDY, 6.6f to 3.2f)
-        narr("At the far end of the lane another Furret stands waving. The baker is behind them, at her own counter, with her mouth open.")
+        narr("At the far end of the lane another Furret stands waving. The baker is right there at her own counter, with her mouth open.")
         emote(BUDDY, "?")
         narr("The far Furret ripples like a puddle, and is a small pink Pokémon again, swinging a lunch bundle by its knot.")
         show("mew", 9.6f, 2.8f, Facing.LEFT)
