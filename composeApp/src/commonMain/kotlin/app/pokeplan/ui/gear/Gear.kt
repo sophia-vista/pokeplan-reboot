@@ -147,6 +147,8 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.SOUND -> SoundTool(model, onUse)
                 GearTool.QR -> QrTool(model, onUse)
                 GearTool.NETWORK -> NetworkTool(model, onUse)
+                GearTool.IMAGES -> ImageConverterTool(model, onUse)
+                GearTool.GIF -> GifMakerTool(model, onUse)
             }
         }
     }
@@ -205,4 +207,6 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.SOUND -> false to "volume-2"
     GearTool.QR -> false to "grid-2x2-2"
     GearTool.NETWORK -> false to "info-box"
+    GearTool.IMAGES -> false to "sliders"
+    GearTool.GIF -> false to "reload"
 }

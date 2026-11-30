@@ -43,14 +43,14 @@ GEAR retains five broad catalog groups while allowing search and favorites to be
 | Group | Tools |
 |---|---|
 | Calculate | Calculator; Everyday Calculators |
-| Convert | Currency Converter; Unit Converter |
+| Convert | Currency Converter; Unit Converter; Image Converter; GIF Maker |
 | Time | Timer; Stopwatch; World Clock |
 | Light | Flashlight / Screen Light |
 | Choose & Measure | Picker (with Coin & Dice); Compass; Level; Waypoints; Sound Meter; QR; Network Check |
 
-The current baseline contains 15 tools (Barometer and Device check removed and Coin and dice merged into Picker on 29 November 2026). This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
+The current baseline contains 17 tools: 15 after Barometer and Device check were removed and Coin and dice merged into Picker on 29 November 2026, plus the Image Converter and GIF Maker added on 30 November 2026. This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
 
-**As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, sound meter) and Utilities (flashlight, picker with coin and dice, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. The unit converter and the currency converter are pinned as a top row of two buttons, always shown while the search field is empty (no stored state). Favourites and recent tools have their own strips below it.
+**As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter, image converter, GIF maker), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, sound meter) and Utilities (flashlight, picker with coin and dice, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. The unit converter and the currency converter are pinned as a top row of two buttons, always shown while the search field is empty (no stored state). Favourites and recent tools have their own strips below it.
 
 ### 3.1 GEAR home
 
@@ -135,6 +135,7 @@ Rules:
 - PHP is the initial home/reference currency. The user can change the home currency.
 - Initial suggested watchlist: USD, EUR, JPY, CNY, KRW, SGD, HKD and GBP; all rows are editable and the list is customizable.
 - Editing any currency row makes that row the active source amount and recalculates every other row immediately. The user is not restricted to editing a single designated base row.
+- **Row layout (owner, 30 November 2026, from a reference screenshot):** all rows are equal and all are editable. Each row is one line: the currency code with a chevron on the left (tap it to change that row's currency through a search; choosing a currency already on the board swaps the two rows, so no code shows twice) and the amount, large and right-aligned, on the right. The row being typed in is highlighted. There is no separate home row: the top row is the home currency (used by the Travel section), and a Manage currencies list reorders, removes or adds rows (up to 12). Flags are not drawn (no hand-drawn art).
 - A single active input currency/value is the calculation source of truth. Other rows are derived from normalized reference rates to avoid cumulative rounding drift.
 - Add, remove, search, reorder, pin and favorite currencies. Search by currency name, ISO code, symbol, country and common alias.
 - Support a broad maintained fiat-currency catalog and currency-specific minor-unit formatting. Do not mix cryptoassets, metals or loyalty points into the standard fiat list.
@@ -313,6 +314,47 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 - Add throughput testing only if a reliable endpoint, data-use disclosure, cancellation, timeout and clear measurement methodology are available. Never run repeated high-volume tests in the background.
 - Explain that captive portals, VPNs, firewalls and provider routing can affect results.
 
+### 5.19 Image Converter
+
+**Purpose:** change the format and size of a picture the user already has, on the phone, with nothing uploaded. Added 30 November 2026 at the owner's request (a tool idea, not from the interview).
+
+- Input: one or more images chosen with the system photo picker (no storage permission). Read PNG, JPEG, WebP, GIF (first frame) and, where the platform decodes it, HEIC/HEIF.
+- Output: PNG, JPEG or WebP. Quality slider for JPEG and lossy WebP; PNG is lossless and says so.
+- Resize: keep the size (up to 4096 px on the longest side) or a longest-side preset (2048, 1080, 720, 480 px), aspect ratio always kept. Pictures are only ever made smaller, never enlarged; a custom width and height is not offered.
+- Show the before and after size in bytes and the output dimensions before saving. A transparent source converted to JPEG shows the background colour it will be flattened onto (white by default) before it is saved.
+- Location and camera metadata are always left out of the new file (a switch to keep it is a follow-on). Orientation is applied to the pixels, never lost (Android 9 and older do not read the orientation tag, so a sideways photo stays sideways there).
+- Save through `MediaStore` into Pictures/PokéLife (Android 10 and newer, no permission; older phones are told saving is not available). Sharing is a follow-on. The original is never modified or deleted.
+- Batch: up to 20 images per run, processed one at a time off the main thread with progress and a cancel button. Decode with a bounded sample size so a large photo cannot exhaust memory; refuse with a plain message above the cap rather than crash.
+- No network, no account, no history of file names. Nothing here pays, and nothing reads the game save.
+
+### 5.20 GIF Maker
+
+**Purpose:** turn a few pictures into a looping animated GIF, offline.
+
+- Input: 2 to 60 images from the system photo picker, in a reorderable strip (drag or move left/right buttons for accessibility). Duplicate and remove a frame.
+- Settings: one delay for every frame (0.1 to 2 s; a per-frame delay is a follow-on), loop count (forever, once, 2, 3 or 5 times), output width from presets (240, 360, 480, 720 px; default 360) and shape (fill the frame and crop the edges, or fit the whole picture on white bars). The height follows the first picture, at most twice the width. Optional ping-pong (play forward then back, without repeating the end frames).
+- Encoder: a small bundled pure Kotlin/Java GIF encoder with a 256-colour palette per frame, dithering switchable on. No native library and no network. The tool says plainly that GIF is limited to 256 colours.
+- Limits: a hard cap on total pixels across frames and on the estimated file size, shown before encoding. Above the cap the tool offers a smaller width instead of failing. Encoding runs off the main thread with progress and cancel, and stops at once when the screen is left.
+- Preview: play the result in the tool before saving, honouring Reduce motion (it starts paused and shows the first frame).
+- Save to Pictures with `MediaStore` (no permission) or share. Show the final file size.
+- Video to GIF, screen recording to GIF and animated WebP/APNG output are out of scope for this version (see section 13). The encoder is written in Kotlin in `GifEncoder.kt` (median-cut palette per frame, optional Floyd-Steinberg dithering, GIF LZW) and is tested by reading its output back with a standard GIF reader.
+- No network, no history of file names, nothing paid, nothing read from the game save.
+
+### 5.21 Photo EXIF Editor (planned, not built)
+
+**Purpose:** see what a photo says about itself and remove or correct it before sharing. Added 30 November 2026 at the owner's request; specified here, built in a later session.
+
+- Pick one photo. Edit a temporary copy; save the result as a new picture through `MediaStore`. The original is never modified (same rule as 5.19).
+- Show: camera make and model, date taken, whether the photo carries a location (and say so in plain words), exposure details, orientation.
+- Edit: date taken, description, camera make/model, orientation. Setting a new location is out of scope for v1.
+- One-tap **Remove location** and **Remove all details**, each with a before/after list of what was removed.
+- Formats: JPEG, PNG and WebP are read and written with `androidx.exifinterface`. HEIC is read-only in v1 (writing depends on the Android version); offer a converted JPEG copy instead.
+- Open question to settle on a phone before building: whether the photo picker hides the location from the app. If it does, this tool uses the system file picker (`OpenDocument`), which returns the original file.
+- When the date taken is changed, set the `MediaStore` date as well, or the gallery will not move the photo.
+- No network, no permission beyond the system pickers, no file names remembered. Nothing pays and nothing reads the game save.
+
+**Shared contract for 5.19 and 5.20:** both live in the Convert group, appear in search under their names and the keywords image, photo, picture, png, jpg, jpeg, webp, gif, animation, resize, convert, compress. Both work fully offline, ask for no runtime permission, keep user pictures out of the save, backups and logs, and delete any temporary file on completion, cancel or error.
+
 ## 6. Helper Pokémon — visual-only policy
 
 Helper Pokémon are an optional visual identity element, not a GEAR system of progression or capability.
@@ -449,6 +491,7 @@ GEAR is accepted only when all applicable criteria pass:
 
 These are not part of the approved 18-tool core. Consider only after the core passes its acceptance criteria and a real use case is demonstrated:
 - Screen ruler/protractor, magnifier, tally counter, color picker, metronome, sensor dashboard, document scanner/OCR and secure password generator.
+- Image-adjacent follow-ons to 5.19 and 5.20: images to PDF and PDF to images (built-in `PdfDocument` and `PdfRenderer`), and video to GIF (frame extraction with a strict length and resolution cap). Audio and video format conversion, including an AVI converter, is not planned and waits on an owner decision: Android has no AVI reader or writer, so it needs ffmpeg-class native libraries (tens of MB added to the APK and an LGPL/GPL licence to honour), or a hand-written AVI writer limited to Motion-JPEG video with uncompressed audio (files many times larger than MP4).
 - Interval timer may be promoted within Timer if the base timer is reliable.
 
 Do not add weather, habit tracking, health tracking, expense tracking or another task manager to GEAR. Do not introduce crypto/metals in the default fiat currency board. Do not add background tracking or invasive monitoring.
@@ -466,15 +509,19 @@ Do not add weather, habit tracking, health tracking, expense tracking or another
 
 *Compiled for Android and covered by JVM tests of the rules (calculator, Everyday sums, dice, light, QR payloads, sensor maths, timers); not run on a device, with no TalkBack or font-scale evidence.* Gear pays nothing and has no store of its own: the actions are extension functions on `GameStore` (`app/gear/GearActions.kt`, `GearTimers.kt`), the screens are in `ui/gear/`.
 
-**The 18 tools** (`GearTool`, grouped by `ToolCatalog` into seven one-word shelves — Everyday, Numbers, Convert, Money, Time, Sensors, Utilities — with a tolerant local search over names, category names and keywords). The Gear menu (pull down at the top for search and the shelf keys) shows Favourites and Recent as their own strips, then every shelf under its short name, so each tool stays one visible tap away; the strips use the persisted `GearData.favorites`/`recents`, recents newest first without the favourites, and the shelf assignment is a pure `ToolCatalog.groups` function under JVM test. Each tool is built as section 5 describes, at the depth the known gaps below leave. Facts the spec does not give: **Currency** takes reference rates from `api.frankfurter.dev` (only the rates are fetched; Refresh asks); timers ring with the app closed through the shared alarm layer (`gear-timers`); **Network check** makes a few round trips to a Cloudflare trace endpoint; a scanned QR payload is classified and warned about, never opened.
+**The 17 tools** (`GearTool`, grouped by `ToolCatalog` into seven one-word shelves — Everyday, Numbers, Convert, Money, Time, Sensors, Utilities — with a tolerant local search over names, category names and keywords). The Gear menu (pull down at the top for search and the shelf keys) shows Favourites and Recent as their own strips, then every shelf under its short name, so each tool stays one visible tap away; the strips use the persisted `GearData.favorites`/`recents`, recents newest first without the favourites, and the shelf assignment is a pure `ToolCatalog.groups` function under JVM test. Each tool is built as section 5 describes, at the depth the known gaps below leave. Facts the spec does not give: **Currency** takes reference rates from `api.frankfurter.dev` (only the rates are fetched; Refresh asks); timers ring with the app closed through the shared alarm layer (`gear-timers`); **Network check** makes a few round trips to a Cloudflare trace endpoint; a scanned QR payload is classified and warned about, never opened.
 
 **Sound meter threading:** the microphone is registered only while the tool is on screen and the app is in the foreground (`rememberInForeground`), and stops on leave or background. Audio frames are handed to a `LaunchedEffect` channel and the decibel, spectrum, pitch, peaks and bars are computed on `Dispatchers.Default` in `SoundMeter`; only the finished `SoundReading` is assigned to Compose state. The screen redraws at about 10 Hz (100 ms), and a frame that would not change the shown dB digit, pitch digit or bars writes no state at all. What the meter measures is unchanged (phone-microphone RMS estimate, loudest/quietest/average, 24 bars, pitch note).
 
 **Saved state** (all in the one `save`, device-only, every field defaulted so older saves load): `AppData.gear` (`GearData`: favourites, recents, currency board and manual rates, calculator and dice history, timers, stopwatch, Picker weights and history, World clock zones, waypoints and the other per-tool settings; each history has its own on/off switch), `AppData.gearHelpers` (tool name to Pokémon id), `AppData.pickerOptions` and `AppData.gearRates` (the cached rates). No reward event, no record in the ledger.
 
+**Image Converter and GIF Maker (30 November 2026):** `ui/gear/GearImages.kt` holds both screens; the pixel work is `PictureMath.kt` and the GIF writer is `GifEncoder.kt` (pure Kotlin, tested by reading its output back with a standard GIF reader). Pictures are picked as handles and decoded one at a time at the size asked for. The Android side is compile-checked only: the picker, upright orientation, the `MediaStore` save and how a gallery plays the GIF have not been run on a device. Not built from 5.19 and 5.20: sharing, keeping metadata, custom width and height, and a delay per frame.
+
+**Currency rows (30 November 2026):** the board is one equal row per currency (`CurrencyRow` in `GearCurrency.kt`, board rules in `Currencies.change/move/remove/add`); the top row is the home currency.
+
 **Helpers:** a Pokémon helps one tool and is then in no other place (`Places.GearHelper`); the choosers say where a Pokémon is now and leave out a team on an expedition. Visual only; a tool with no helper shows no empty strip.
 
-**Android adapters** (`androidApp/.../platform/`): `AndroidTorch` (camera flash, no permission), `AndroidSensorFeed` (`SensorManager`), `AndroidCapabilities` (sensors and features read on demand, nothing started), `AndroidGearServices` (location fix on explicit capture, microphone on explicit start, network info, the Google code scanner), and the timers' alarm in `reminders/Alarms.kt`. Each asks its permission only when the tool is used.
+**Android adapters** (`androidApp/.../platform/`): `AndroidTorch` (camera flash, no permission), `AndroidSensorFeed` (`SensorManager`), `AndroidCapabilities` (sensors and features read on demand, nothing started), `AndroidGearServices` (location fix on explicit capture, microphone on explicit start, network info, the Google code scanner), `AndroidImageWorkshop` (the photo picker, `ImageDecoder`, `Bitmap.compress` and a `MediaStore` save into Pictures/PokéLife on Android 10 and newer, no permission), and the timers' alarm in `reminders/Alarms.kt`. Each asks its permission only when the tool is used.
 
 **Known gaps** (REP-028 and REP-042 hold the owner's decisions): the tools still to drop or merge (Sound meter, Network check; Device check, Barometer and Coin and dice were dealt with on 29 November 2026); Everyday sums lack unit price, ratio, recipe scaling, VAT-inclusive and custom shares, and the date sums sit under World clock; no kept timer presets; the World clock has 28 fixed cities, no search, 24-hour only; timers and the stopwatch use the wall clock, not a monotonic source (a deliberate choice in `GearTimers`); a helper's sprite is not yet the tool's catalogue icon (the reaction fires on real actions only); every `changeGear` writes the whole save (REP-018) and the Stopwatch redraws its lap list continuously; QR codes for Wi-Fi and contacts, Currency history charts, true north and calibration for the Compass, and the document scanner with OCR are not built; the capture minigame (section 7) is not built.
 

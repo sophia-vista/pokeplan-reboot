@@ -1,7 +1,18 @@
 package app.pokeplan.ui.gear
 
 import app.pokeplan.kit.Calendars
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.Glyph
+import app.pokeplan.ui.theme.pixelFrame
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -71,7 +82,8 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
         val rows = Currencies.rows(home, gear.currencyBoard, rates.perUsd.keys)
         var active by remember { mutableStateOf(rows.firstOrNull() ?: home) }
         var text by remember { mutableStateOf("1000") }
-        var adding by remember { mutableStateOf(false) }
+        var pick by remember { mutableStateOf<String?>(null) } // the row whose currency is being changed; "" adds a new row
+        var managing by remember { mutableStateOf(false) }
         var query by remember { mutableStateOf("") }
         var showCost by remember { mutableStateOf(false) }
         if (active !in rows && rows.isNotEmpty()) active = rows.first()
@@ -79,38 +91,42 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
         val foreign = active.takeIf { it != home } ?: rows.firstOrNull { it != home } ?: active
         var manualText by remember(foreign) { mutableStateOf(gear.manualRates[foreign]?.let { CalcEngine.format(it) } ?: "") }
         val age = runCatching { LocalDate.parse(rates.date).daysUntil(store.today) }.getOrNull()
-        fun saveBoard(next: List<String>) { store.changeGear { it.copy(currencyBoard = next.filter { c -> c != it.homeCurrency }.distinct().take(12)) } }
+        fun save(b: Currencies.Board) { store.changeGear { it.copy(homeCurrency = b.home, currencyBoard = b.board) } }
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(status.ifEmpty { "ECB rate, " + (runCatching { LocalDate.parse(rates.date).let { d -> "${d.dayOfMonth} ${Calendars.monthName(d.monthNumber, short = true)}" } }.getOrNull() ?: rates.date) }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (age != null && age > 5) Text("Rates are $age days old", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red)
 
-            rows.forEachIndexed { i, code ->
+            rows.forEach { code ->
                 val r = Currencies.rate(active, code, rates, home, gear.manualRates)
                 val shown = if (code == active) text else if (amount == null || r == null) "" else Currencies.plain(amount * r, code)
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text(Currencies.label(code) + if (code == home) " (home)" else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelField(
-                            shown, { active = code; text = it.take(20) }, Modifier.weight(1f), singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                        )
-                        if (i > 0 && code != home) PixelIconButton("arrow-up", "Move $code up", { saveBoard(rows.filter { it != home }.toMutableList().also { l -> val at = l.indexOf(code); if (at > 0) { l.removeAt(at); l.add(at - 1, code) } }) }, Pixel.InkSoft)
-                        if (code != home) PixelIconButton("trash", "Remove $code", { saveBoard(rows.filter { it != home && it != code }) }, Pixel.InkSoft)
-                    }
-                }
+                CurrencyRow(code, Currencies.name(code), code == active, shown, onType = { active = code; text = it.take(20) }, onPick = { pick = if (pick == code) null else code; query = ""; managing = false })
             }
             if (foreign != home) Currencies.rate(home, foreign, rates, home, gear.manualRates)?.let { r ->
                 Text("1 $home = ${CalcEngine.formatSignificant(r, 6)} $foreign${if (gear.manualRates[foreign] != null) " (your rate)" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton(if (adding) "Cancel" else "Add a currency", { adding = !adding; query = "" }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton(if (active == home) "$active is home" else "Make $active home", { store.changeGear { it.copy(homeCurrency = active) } }, Modifier.weight(1f), if (active == home) Pixel.Green else Pixel.InkSoft, compact = true, enabled = active != home)
+            pick?.let { row ->
+                PixelField(query, { query = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = if (row.isEmpty()) "Add a currency" else "Change $row to")
+                Currencies.search(query, codes).filter { if (row.isEmpty()) it.code !in rows else it.code != row }.take(8).forEach { c ->
+                    PixelButton(Currencies.label(c.code), {
+                        if (row.isEmpty()) save(Currencies.add(home, gear.currencyBoard, c.code)) else save(Currencies.change(home, gear.currencyBoard, row, c.code))
+                        active = c.code; pick = null; onUse()
+                    }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                }
             }
-            if (adding) {
-                PixelField(query, { query = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = "Search")
-                Currencies.search(query, codes).filter { it.code !in rows }.take(8).forEach { c ->
-                    PixelButton(Currencies.label(c.code), { saveBoard(gear.currencyBoard + c.code); active = c.code; adding = false; onUse() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                PixelButton(if (pick == "") "Cancel" else "Add a currency", { pick = if (pick == "") null else ""; query = ""; managing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = rows.size < Currencies.MAX_ROWS || pick == "")
+                PixelButton(if (managing) "Done" else "Manage currencies", { managing = !managing; pick = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
+            if (managing) {
+                Text("The top row is your home currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                rows.forEachIndexed { i, code ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        Text(Currencies.label(code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        PixelIconButton("arrow-up", "Move $code up", { save(Currencies.move(home, gear.currencyBoard, code, up = true)) }, Pixel.InkSoft, enabled = i > 0)
+                        PixelIconButton("arrow-down", "Move $code down", { save(Currencies.move(home, gear.currencyBoard, code, up = false)) }, Pixel.InkSoft, enabled = i < rows.lastIndex)
+                        PixelIconButton("trash", "Remove $code", { save(Currencies.remove(home, gear.currencyBoard, code)) }, Pixel.InkSoft, enabled = rows.size > 1)
+                    }
                 }
             }
 
@@ -156,5 +172,29 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
             }
             PixelButton("Refresh rates", { refresh() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
+    }
+}
+
+/** One equal row of the board: tap the code to change the currency, type in the amount (every row is the source when typed in). */
+@Composable
+private fun CurrencyRow(code: String, name: String, active: Boolean, shown: String, onType: (String) -> Unit, onPick: () -> Unit) {
+    val edge = if (active) Pixel.Blue else Pixel.Border
+    Row(Modifier.fillMaxWidth().pixelFrame(if (active) Pixel.Shade else Pixel.Panel, edge), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(
+            Modifier.weight(0.42f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Change $code", onClick = onPick).padding(horizontal = Spacing.M, vertical = Spacing.S),
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+        ) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(code, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+                Glyph("chevron-down", Pixel.InkSoft, size = 16.dp)
+            }
+            if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
+        }
+        BasicTextField(
+            shown, onType,
+            Modifier.weight(0.58f).defaultMinSize(minHeight = Spacing.Target).padding(horizontal = Spacing.M, vertical = Spacing.S).semantics { contentDescription = "$code amount" },
+            textStyle = MaterialTheme.typography.titleLarge.copy(color = Pixel.Ink, textAlign = TextAlign.End),
+            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), cursorBrush = SolidColor(Pixel.Blue),
+        )
     }
 }

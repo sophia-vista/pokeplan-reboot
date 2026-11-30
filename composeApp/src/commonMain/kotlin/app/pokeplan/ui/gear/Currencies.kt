@@ -24,6 +24,8 @@ object Currencies {
 
     fun info(code: String): CurrencyInfo? = byCode[code]
 
+    fun name(code: String): String = byCode[code]?.name ?: ""
+
     fun label(code: String): String = byCode[code]?.let { "$code, ${it.name}" } ?: code
 
     fun search(query: String, among: Collection<String>? = null): List<CurrencyInfo> {
@@ -76,6 +78,51 @@ object Currencies {
     }
 
     fun rows(home: String, board: List<String>, known: Collection<String>): List<String> = (listOf(home) + board).distinct().filter { it in known }
+
+    /** The most rows the board holds: the home row and eleven more. */
+    const val MAX_ROWS = 12
+
+    /** The board as saved: row 0 is the home currency, the rest are the board in order. */
+    class Board(val home: String, val board: List<String>)
+
+    private fun Board.rows() = listOf(home) + board
+
+    private fun List<String>.asBoard() = Board(first(), drop(1).take(MAX_ROWS - 1))
+
+    /**
+     * Changes the currency of one row from its code button. A currency already on another row swaps places with it,
+     * so no code is ever shown twice. Every row is equal: the top row is simply the home currency.
+     */
+    fun change(home: String, board: List<String>, row: String, to: String): Board {
+        val rows = (listOf(home) + board).distinct().toMutableList()
+        val at = rows.indexOf(row)
+        if (at < 0 || row == to) return Board(home, board)
+        val other = rows.indexOf(to)
+        if (other >= 0) { rows[at] = to; rows[other] = row } else rows[at] = to
+        return rows.asBoard()
+    }
+
+    /** Moves a row one place up or down; the row that reaches the top becomes the home currency. */
+    fun move(home: String, board: List<String>, row: String, up: Boolean): Board {
+        val rows = (listOf(home) + board).distinct().toMutableList()
+        val at = rows.indexOf(row)
+        val to = if (up) at - 1 else at + 1
+        if (at < 0 || to !in rows.indices) return Board(home, board)
+        rows[at] = rows[to].also { rows[to] = rows[at] }
+        return rows.asBoard()
+    }
+
+    /** Takes a row off the board; the last row cannot be removed. */
+    fun remove(home: String, board: List<String>, row: String): Board {
+        val rows = (listOf(home) + board).distinct().filter { it != row }
+        return if (rows.isEmpty()) Board(home, board) else rows.asBoard()
+    }
+
+    /** Adds a currency as the last row, up to [MAX_ROWS]; one already there is left where it is. */
+    fun add(home: String, board: List<String>, code: String): Board {
+        val rows = (listOf(home) + board).distinct()
+        return if (code in rows || rows.size >= MAX_ROWS) Board(home, board) else (rows + code).asBoard()
+    }
 
     fun rate(from: String, to: String, rates: GearRates?, home: String, manual: Map<String, Double>): Double? {
         if (from == to) return 1.0
