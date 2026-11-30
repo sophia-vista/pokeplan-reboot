@@ -102,8 +102,10 @@ internal object ExplorersPostStory {
     private fun c102() = StoryEpisode(WorldLayer.EXPLORERS, 102, "Special Episode: Igglybuff the Prodigy", listOf(
         stage("explorers-post-102-valley", "A tiny wanderer", StoryPlaces.MEADOW_VALLEY, listOf(buddy, igglybuff, armaldo)) {
             narr("Wigglytuff once told {buddy} about the Pokémon he used to be. Long before any guild, in a quiet valley, a very small Igglybuff was singing to the flowers.")
-            show("igglybuff", 3.0f, 3.4f)
-            show("armaldo", 11.0f, 2.8f, Facing.LEFT)
+            together {
+                show("igglybuff", 3.0f, 3.4f)
+                show("armaldo", 11.0f, 2.8f, Facing.LEFT)
+            }
             walk("armaldo", 7.0f to 2.8f)
             say("armaldo", "A baby, alone, in the middle of a valley. Where are your parents, little one?", SURPRISED)
             say("igglybuff", "Don't know! Do you like flowers? This one hums when you hum.", HAPPY)
@@ -114,12 +116,14 @@ internal object ExplorersPostStory {
             say("armaldo", "A little. An old crack from a collapsed tunnel. Nobody has noticed in years.", NORMAL)
             walk("armaldo", 4.8f to 3.0f)
             say("armaldo", "You should not stay out here by yourself.", WORRIED)
+            hop("igglybuff")
             say("igglybuff", "Then I'll come with you!", JOYOUS)
             say("armaldo", "A dungeon is no place for a baby.", ANGRY)
             say("igglybuff", "I can carry your lunch. And I can count the steps. And I can sing if it gets too quiet.", HAPPY)
             narr("Armaldo looks at the valley, then at the tiny, cheerful face.")
             say("armaldo", "Ruins are dangerous. You will stay behind me, and you will do exactly what I say.", NORMAL)
             say("igglybuff", "Yes, Armaldo! Does that mean I can come?", HAPPY)
+            nod("armaldo")
             say("armaldo", "...It is a yes. Do not make me regret it.", NORMAL)
             narr("Igglybuff giggles so loudly that a flock of birds takes off from the grass.")
             say("armaldo", "And that, little one, is the first thing we will have to work on.", NORMAL)
@@ -141,7 +145,7 @@ internal object ExplorersPostStory {
             say("igglybuff", "So we step where they stepped!", JOYOUS)
             say("armaldo", "Thirty years. And a baby read it in a breath.", NORMAL)
             walk("igglybuff", 4.0f to 3.4f, 5.2f to 3.0f, 6.4f to 2.6f)
-            say("igglybuff", "Left, left, then the long one! Armaldo, come on!", HAPPY)
+            shout("igglybuff", "Left, left, then the long one! Armaldo, come on!", HAPPY)
             walk("armaldo", 4.4f to 3.0f, 5.6f to 2.8f, 6.8f to 2.6f)
             narr("Something clicks under the stones far away, but not under their feet. A hidden door slides open at the end of the hall.")
             say("armaldo", "Remarkable. Do you know what you are, little one?", INSPIRED)
@@ -175,10 +179,12 @@ internal object ExplorersPostStory {
     private fun c103() = StoryEpisode(WorldLayer.EXPLORERS, 103, "Special Episode: Today's 'Oh My Gosh'", listOf(
         stage("explorers-post-103-barrel", "The empty barrel", StoryPlaces.GUILD_MESS, listOf(buddy, sunflora, chatot, loudred)) {
             narr("Early morning in the guild's mess hall. Sunflora has already been up an hour, practising her daily announcement.")
-            show("sunflora", 3.0f, 2.6f)
-            show(BUDDY, 5.0f, 3.4f, Facing.LEFT)
-            show("chatot", 8.4f, 2.6f, Facing.LEFT)
-            show("loudred", 1.4f, 3.6f)
+            together {
+                show("sunflora", 3.0f, 2.6f)
+                show(BUDDY, 5.0f, 3.4f, Facing.LEFT)
+                show("chatot", 8.4f, 2.6f, Facing.LEFT)
+                show("loudred", 1.4f, 3.6f)
+            }
             say("sunflora", "Good morning, everyone! It's time for Today's 'Oh My Gosh'! Today's Oh My Gosh is---", HAPPY)
             say(BUDDY, "Sunflora, what is that?", NORMAL)
             say("chatot", "A daily habit she insists on. Pay it no attention.", NORMAL)
@@ -186,7 +192,7 @@ internal object ExplorersPostStory {
             narr("She hurries to the apple barrel by the wall to check her supplies. She lifts the lid and goes very still.")
             emote("sunflora", "!")
             say("sunflora", "Oh my gosh.", SURPRISED)
-            say("sunflora", "OH. MY. GOSH.", SURPRISED)
+            shout("sunflora", "OH. MY. GOSH.", SURPRISED)
             say("chatot", "Sunflora! It is barely sunrise! Whatever it is, please use an indoor voice.", ANGRY)
             say("sunflora", "The apples! The whole barrel! Empty! Not one left, not even a core!", WORRIED)
             narr("Loudred stumbles in, still half asleep, and nearly walks into the barrel.")
@@ -238,10 +244,12 @@ internal object ExplorersPostStory {
             say("sunflora", "There! Right under that stone! Thump, thump, thump!", SURPRISED)
             say(BUDDY, "It's getting louder.", WORRIED)
             narr("The floor trembles. A stone heaves up and Dugtrio bursts out, brushing dirt from three small faces.")
-            shake(350)
-            show("dugtrio", 5.8f, 2.6f, Facing.LEFT)
+            together {
+                shake(350)
+                show("dugtrio", 5.8f, 2.6f, Facing.LEFT)
+            }
             say("dugtrio", "Oh. We seem to have been seen.", NORMAL)
-            say("sunflora", "OH MY GOSH! A tunnel! And Dugtrio!", SURPRISED)
+            shout("sunflora", "OH MY GOSH! A tunnel! And Dugtrio!", SURPRISED)
             say("chatot", "What is the meaning of this? Dugtrio, why are you under my floor?", ANGRY)
             narr("Diglett's head pops out beside Dugtrio's, looking guilty.")
             show("diglett", 7.2f, 3.4f, Facing.LEFT)
@@ -312,9 +320,11 @@ internal object ExplorersPostStory {
         },
         stage("explorers-post-104-sundown", "A seat by the guild", StoryPlaces.GUILD_GATE_SUNSET, listOf(buddy, dusknoir, celebi)) {
             narr("Sunset on the peaks above Treasure Town. Dusknoir sits on a flat rock. {buddy} climbs up and sits down beside him.")
-            show("dusknoir", 4.4f, 3.0f)
-            show(BUDDY, 6.4f, 3.4f, Facing.LEFT)
-            show("celebi", 8.2f, 2.0f, Facing.LEFT)
+            together {
+                show("dusknoir", 4.4f, 3.0f)
+                show(BUDDY, 6.4f, 3.4f, Facing.LEFT)
+                show("celebi", 8.2f, 2.0f, Facing.LEFT)
+            }
             say(BUDDY, "Celebi said you might be up here.", NORMAL)
             say("dusknoir", "Celebi talks to everyone about everything.", NORMAL)
             say("celebi", "Only the interesting things!", HAPPY)
@@ -329,6 +339,7 @@ internal object ExplorersPostStory {
             say("dusknoir", "Then I will bring him one. A very good one, chosen slowly.", JOYOUS)
             say(BUDDY, "Wigglytuff will love that.", HAPPY)
             narr("The sun slides down behind the peaks. Dusknoir looks at it without flinching, perhaps for the first time.")
+            nod("dusknoir")
             say("dusknoir", "It rises again tomorrow. I find I would like to be here to see it.", NORMAL)
         },
     ))
@@ -374,7 +385,7 @@ internal object ExplorersPostStory {
             say("sunflora", "Oh, he's so polite! Look at him chewing!", JOYOUS)
             say("loudred", "HELLO, MANAPHY!", HAPPY)
             narr("Manaphy blinks. Then, very slowly, he opens his mouth.")
-            say("manaphy", "Lou... lou... LOUD!", HAPPY)
+            shout("manaphy", "Lou... lou... LOUD!", HAPPY)
             say("sunflora", "Oh my gosh. He said Loudred's word!", SURPRISED)
             say("loudred", "HE LEARNED IT FROM ME!", JOYOUS)
             say(BUDDY, "Maybe teach him some quieter ones too.", HAPPY)
@@ -391,6 +402,7 @@ internal object ExplorersPostStory {
             say("loudred", "AND WHO SNORES TOO LOUD TO SNEAK AWAY!", HAPPY)
             say("manaphy", "Phi-phi... Fam-ly!", JOYOUS)
             narr("He climbs onto Wigglytuff's lap and falls asleep, one small paw holding a very large apple.")
+            sleep("manaphy")
         },
         stage("explorers-post-105-sea", "Two families", StoryPlaces.SEA_CLIFF, listOf(buddy, manaphy, wigglytuff, phione)) {
             narr("Evening at the shore. The sea is gold and still. Something shimmers beneath the waves.")
@@ -413,8 +425,10 @@ internal object ExplorersPostStory {
             say("manaphy", "Back! Manaphy back!", DETERMINED)
             say(BUDDY, "We'll be waiting.", HAPPY)
             narr("Manaphy hugs Wigglytuff tightly, then {buddy}, then turns back to Phione.")
-            walk("manaphy", 7.0f to 3.0f, 9.0f to 2.8f)
-            walk("phione", 10.8f to 2.8f)
+            together {
+                walk("manaphy", 7.0f to 3.0f, 9.0f to 2.8f)
+                walk("phione", 10.8f to 2.8f)
+            }
             hide("manaphy"); hide("phione")
             say("wigglytuff", "Hee-hee. He has two homes now. That's a very big family.", HAPPY)
             narr("A single bubble drifts up from the waves and pops over the guild, as soft as a goodbye.")
@@ -433,7 +447,7 @@ internal object ExplorersPostStory {
             say("chatot", "I have prepared a modest itinerary. Swimming at ten, shell-sorting at eleven, a nap at---", NORMAL)
             say("wigglytuff", "Chatot, it's a resort!", HAPPY)
             say("chatot", "A resort with an itinerary is a better resort.", ANGRY)
-            say("loudred", "I'M GOING IN THE WATER!", HAPPY)
+            shout("loudred", "I'M GOING IN THE WATER!", HAPPY)
             narr("Loudred runs into the shallows with a very loud splash. Sunflora laughs and shades her face with a leaf.")
             say("sunflora", "Oh my gosh, it's so warm! I could just stay here for a week!", JOYOUS)
             show("kecleon", 11.0f, 2.8f, Facing.LEFT)
@@ -442,8 +456,14 @@ internal object ExplorersPostStory {
             say(BUDDY, "You moved your shop out here?", SURPRISED)
             say("kecleon", "Even a shopkeeper needs a holiday. I am simply working at it.", HAPPY)
             narr("Marill and Azurill come running across the sand, waving a faded scrap of paper.")
-            show("marill", -1.0f, 3.9f); show("azurill", -1.0f, 4.2f)
-            walk("marill", 5.0f to 3.9f); walk("azurill", 4.4f to 4.2f)
+            together {
+                show("marill", -1.0f, 3.9f)
+                show("azurill", -1.0f, 4.2f)
+            }
+            together {
+                walk("marill", 5.0f to 3.9f)
+                walk("azurill", 4.4f to 4.2f)
+            }
             say("marill", "We found a treasure map! It was in a bottle!", JOYOUS)
             say("azurill", "The treasure is under the big rock! Or maybe the little rock!", HAPPY)
             say("chatot", "I would very much like to examine that map.", NORMAL)
@@ -491,10 +511,13 @@ internal object ExplorersPostStory {
         },
         stage("explorers-post-106-cliff", "Lanterns on the cliff", StoryPlaces.SEA_CLIFF_DUSK, listOf(buddy, wigglytuff, chatot, bidoof)) {
             narr("Night falls. The guild gathers on the cliff above the shore, each with a small lantern.")
-            show(BUDDY, 4.0f, 3.4f)
-            show("wigglytuff", 6.2f, 2.8f, Facing.LEFT)
-            show("chatot", 8.0f, 3.4f, Facing.LEFT)
-            show("bidoof", 2.2f, 3.6f)
+            tone(Tint.NIGHT)
+            together {
+                show(BUDDY, 4.0f, 3.4f)
+                show("wigglytuff", 6.2f, 2.8f, Facing.LEFT)
+                show("chatot", 8.0f, 3.4f, Facing.LEFT)
+                show("bidoof", 2.2f, 3.6f)
+            }
             say("chatot", "I will admit it. The itinerary is entirely abandoned, and this was a very good day.", NORMAL)
             say("wigglytuff", "Hee-hee! Chatot said it was good!", JOYOUS)
             say("chatot", "Do not repeat it in the morning.", ANGRY)
@@ -506,6 +529,7 @@ internal object ExplorersPostStory {
             say(BUDDY, "Thank you for bringing us along.", HAPPY)
             say("wigglytuff", "Thank you for coming! Now, who wants one last look at the stars?", HAPPY)
             narr("Lantern light flickers along the cliff. Below, the sea whispers to the shore, and the Marine Resort sleeps.")
+            tone(Tint.NONE)
         },
     ))
 }
