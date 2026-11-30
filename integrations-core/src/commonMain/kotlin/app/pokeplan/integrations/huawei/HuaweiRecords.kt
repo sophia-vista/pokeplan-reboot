@@ -30,7 +30,7 @@ object HuaweiRecords {
                 isWeightPage(s) -> weight(s, today, zone)
                 else -> emptyList()
             }
-            records.forEach { out[it.id] = it }
+            (records + heartRecords(s, today, nowMillis, zone)).forEach { out[it.id] = it }
         }
         // A night with real times (a Sleep All data day page) replaces today's night from the Sleep page and the length-only reading of the same day.
         val nights = out.values.filterIsInstance<Imported.Sleep>().filter { it.id != "sleep:$today" }
@@ -40,7 +40,8 @@ object HuaweiRecords {
         // One record per day: a day's steps only grow, so the largest count seen wins (the live count of today, or a history row).
         val stepRecords = (out.values.filterIsInstance<Imported.Steps>() + steps(seen, zone).filterIsInstance<Imported.Steps>()).groupBy { it.id }.values.map { l -> l.maxWith(compareBy({ it.steps }, { it.atMillis })) }
         out.values.removeAll { it is Imported.Steps }
-        return out.values.toList() + stepRecords + homeRecords(seen, today, zone).map { it.second }
+        // A reading the Heart page or its All data gave for a day wins over the Health page card's same-day reading.
+        return out.values.toList() + stepRecords + homeRecords(seen, today, zone).map { it.second }.filter { it.id !in out.keys }
     }
 
     private fun dayOf(millis: Long, zone: TimeZone) = millis.toLocalDateTime(zone).date
@@ -101,7 +102,7 @@ object HuaweiRecords {
             isWeightHistory(s) -> add("weight", weightHistory(s, today, zone))
             isWeightPage(s) -> add("weight", weight(s, today, zone))
             else -> {}
-        }
+        }.also { add("heart", heartRecords(s, today, nowMillis, zone)) }
         add("steps", steps(seen, zone))
         for ((source, record) in homeRecords(seen, today, zone)) add(source, listOf(record))
         return out
@@ -227,6 +228,51 @@ object HuaweiRecords {
             } ?: hoursMinutes.matchEntire(text)?.takeIf { it.groupValues[1].isNotEmpty() || it.groupValues[2].isNotEmpty() }?.let { m ->
                 val minutes = (m.groupValues[1].toIntOrNull() ?: 0) * 60 + (m.groupValues[2].toIntOrNull() ?: 0)
                 put(VitalType.SLEEP_LENGTH, minutes.toDouble(), "sleeplength:$minutes")
+            }
+        }
+        return out
+    }
+
+    // --- Heart (probe 15 screenshots, 30 November 2026) -------------------------------------------------------------------------------
+
+    private val heartRange = Regex("""^(\d{2,3})\s*[-\u2013\u2014]\s*(\d{2,3})(?:\s*bpm)?$""", RegexOption.IGNORE_CASE)
+    private val heartRangeUnit = Regex("""^(\d{2,3})\s*[-\u2013\u2014]\s*(\d{2,3})\s*bpm$""", RegexOption.IGNORE_CASE)
+    private val heartResting = Regex("""^Resting heart rate\s*(\d{2,3})\s*bpm$""", RegexOption.IGNORE_CASE)
+    private val heartDay = Regex("""^([A-Za-z]{3,9}) (\d{1,2}) \(([A-Za-z]{3})\)$""")
+
+    /**
+     * What the Heart card's pages give, by their words (the page class and ids were not captured): the **Day** page (a date "Nov 30 (Mon)", the day's range
+     * "57-165 bpm" and "Resting heart rate 75 bpm") and the **All data** list (month header, then a range "57-165 bpm" and its date "11/30" per day). A day's range is its
+     * lowest and highest heart rate (each its own reading, `heartlow:day` and `hearthigh:day`, the keys the Health page card uses) and the resting rate is
+     * `restingheartrate:day`. Stamped at noon of the day (never later than now), never judged. High HR, Low HR and HRV tabs hold single numbers and are not read.
+     */
+    private fun heartRecords(s: ScreenCapture, today: LocalDate, nowMillis: Long, zone: TimeZone): List<Imported> {
+        val out = ArrayList<Imported>()
+        fun put(type: VitalType, value: Int, key: String, date: LocalDate) {
+            if (value !in 25..250) return
+            out += Imported.Vital(HuaweiHealth.PROVIDER, APP, "$key:$date", type, value.toDouble(), minOf(millis(date, LocalTime(12, 0), zone), nowMillis))
+        }
+        // The Day page.
+        val texts = s.nodes.map { it.text.trim().ifEmpty { it.description.trim() } }
+        val day = texts.firstNotNullOfOrNull { t -> heartDay.matchEntire(t)?.let { m -> month(m.groupValues[1])?.let { mo -> latestYear(mo, m.groupValues[2].toInt(), today, weekdays[m.groupValues[3].lowercase()]) } } }
+        if (day != null) {
+            texts.firstNotNullOfOrNull { heartRange.matchEntire(it) }?.let { m ->
+                val a = m.groupValues[1].toInt(); val b = m.groupValues[2].toInt()
+                if (a <= b) { put(VitalType.HEART_RATE_LOW, a, "heartlow", day); put(VitalType.HEART_RATE_HIGH, b, "hearthigh", day) }
+            }
+            texts.firstNotNullOfOrNull { heartResting.matchEntire(it) }?.let { m -> put(VitalType.RESTING_HEART_RATE, m.groupValues[1].toInt(), "restingheartrate", day) }
+        }
+        // The All data list: a range with its unit, then the date of the row.
+        var year: Int? = null
+        var range: Pair<Int, Int>? = null
+        for (t in texts) {
+            monthYear.matchEntire(t)?.let { year = it.groupValues[2].toInt(); range = null; return@let }
+            heartRangeUnit.matchEntire(t)?.let { m -> range = m.groupValues[1].toInt() to m.groupValues[2].toInt(); return@let }
+            val r = range ?: continue
+            slashDate.matchEntire(t)?.let { m ->
+                val date = Month.entries.getOrNull(m.groupValues[1].toInt() - 1)?.let { mo -> year?.let { y -> runCatching { LocalDate(y, mo, m.groupValues[2].toInt()) }.getOrNull() } ?: latestYear(mo, m.groupValues[2].toInt(), today) }
+                if (date != null && date <= today && r.first <= r.second) { put(VitalType.HEART_RATE_LOW, r.first, "heartlow", date); put(VitalType.HEART_RATE_HIGH, r.second, "hearthigh", date) }
+                range = null
             }
         }
         return out

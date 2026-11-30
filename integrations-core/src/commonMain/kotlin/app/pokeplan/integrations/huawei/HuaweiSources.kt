@@ -107,8 +107,7 @@ object HuaweiSources {
         HuaweiSource(
             "heart", "Heart", "Heart", "the Heart page and its All data",
             "the day's heart-rate lows and highs and the resting heart rate",
-            HuaweiOutcome.UNSUPPORTED, blocked = HuaweiOutcome.INACCESSIBLE,
-            why = "HEAL has no parser for this page yet: it is captured so a probe can show what it holds. If it opens as a blank window with no words and no menu, there is nothing to parse. Today's heart rate still comes from the Health page card.",
+            HuaweiOutcome.READ,
         ),
         HuaweiSource(
             "weight", "Weight", "Weight", "the page and its All data",

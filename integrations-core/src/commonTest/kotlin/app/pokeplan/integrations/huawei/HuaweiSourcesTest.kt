@@ -51,8 +51,7 @@ class HuaweiSourcesTest {
         assertNotNull(HuaweiSources.sourceOf(HuaweiWalk.STEPS.title))
         assertNull(HuaweiSources.sourceOf("Something new"), "a card HEAL does not know has no row")
         val byId = HuaweiSources.capabilities().associateBy { it.id }
-        listOf("health", "steps", "exercise", "weight", "sleep", "skin", "spo2").forEach { assertEquals(HuaweiOutcome.READ, byId.getValue(it).outcome, it) }
-        assertEquals(HuaweiOutcome.INACCESSIBLE, byId.getValue("heart").outcome, "probe 14: the Heart page opens as a blank window")
+        listOf("health", "steps", "exercise", "heart", "weight", "sleep", "skin", "spo2").forEach { assertEquals(HuaweiOutcome.READ, byId.getValue(it).outcome, it) }
         assertEquals(HuaweiOutcome.INACCESSIBLE, byId.getValue("emotional").outcome, "probe 14: Emotional wellbeing is blank too")
         assertEquals(HuaweiOutcome.NO_MODEL, byId.getValue("cycle").outcome)
         assertEquals(HuaweiOutcome.NO_MODEL, byId.getValue("sleep_stages").outcome)
