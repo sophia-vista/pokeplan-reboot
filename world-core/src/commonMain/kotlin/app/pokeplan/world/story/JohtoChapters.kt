@@ -110,7 +110,7 @@ internal object JohtoChapters {
             narr("The Unown spell one last shape in the air, a single wavy line, and scatter like startled birds.")
         },
         dialogue("johto-3-well", "The Slowpoke Well", "dampcave", listOf(buddy, slowpoke)) {
-            narr("The Slowpoke Well is damp and echoing and entirely without hurry. A single Slowpoke sits by the water, looking at it. It may have been looking since the last full moon.")
+            narr("The Slowpoke Well is damp and echoing and entirely without hurry. A single Slowpoke sits by the water, looking at it, possibly since the last full moon.")
             say("slowpoke", "...Oh... hello... it is raining... no... it is not...", NORMAL)
             say(BUDDY, "Are you all right?", WORRIED)
             narr("The answer arrives a full breath later, so closely tied to the question it is almost a conversation.")
