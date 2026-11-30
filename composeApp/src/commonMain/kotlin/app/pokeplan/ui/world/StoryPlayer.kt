@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateValueAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -32,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -70,7 +73,13 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.world.story.Act
+import app.pokeplan.world.story.Actor
 import app.pokeplan.world.story.BUDDY
+import app.pokeplan.world.story.Pose
+import app.pokeplan.world.story.StoryText
+import app.pokeplan.world.story.Tint
+import app.pokeplan.world.story.Voice
 import app.pokeplan.world.story.Expression
 import app.pokeplan.world.story.Facing
 import app.pokeplan.world.story.SceneEvent
@@ -80,7 +89,9 @@ import app.pokeplan.world.story.StoryChoice
 import app.pokeplan.world.story.StoryEpisode
 import app.pokeplan.world.story.StoryScene
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import pokeplan.composeapp.generated.resources.Res
 import kotlin.math.ceil
@@ -96,6 +107,31 @@ import app.pokeplan.app.world.worldStoryProgress
 
 private const val GRID_COLUMNS = 10
 private const val GRID_ROWS = 6
+
+private const val PAUSE_MILLIS = 380L
+
+private const val WAKE_MILLIS = 900L
+
+/** What the characters are doing right now besides standing where the script put them: walking, a hop or a spin, asleep; and how fast the camera moves. */
+private class Motion {
+    val walking = mutableStateMapOf<String, Facing>()
+    val acting = mutableStateMapOf<String, SpriteAction>()
+    var cameraMillis by mutableStateOf(500)
+
+    fun clear() { walking.clear(); acting.clear() }
+
+    fun action(a: Actor): SpriteAction = walking[a.id]?.let { actionOf(it) } ?: acting[a.id] ?: if (a.pose == Pose.SLEEP) SpriteAction.SLEEP else SpriteAction.IDLE
+}
+
+private fun tintColor(t: Tint): Color = when (t) {
+    Tint.NONE -> Color.Transparent
+    Tint.DAWN -> Color(0xFFFFC08A).copy(alpha = 0.22f)
+    Tint.DUSK -> Color(0xFFE0804A).copy(alpha = 0.28f)
+    Tint.NIGHT -> Color(0xFF0B1030).copy(alpha = 0.5f)
+    Tint.DREAD -> Color(0xFF6A0010).copy(alpha = 0.32f)
+    Tint.STORM -> Color(0xFF2A3A44).copy(alpha = 0.38f)
+    Tint.DREAM -> Color(0xFF9A7AE0).copy(alpha = 0.28f)
+}
 
 private class Face(val formId: Int, val shiny: Boolean, val name: String)
 
@@ -157,7 +193,8 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
     var shake by remember(scene.id) { mutableStateOf(0f) }
     var flash by remember(scene.id) { mutableStateOf(0f) }
     val positions = remember(scene.id) { mutableStateMapOf<String, Offset>() }
-    val walking = remember(scene.id) { mutableStateMapOf<String, Facing>() }
+    val motion = remember(scene.id) { Motion() }
+    var toneMillis by remember(scene.id) { mutableStateOf(600) }
     var shown by remember(scene.id) { mutableStateOf("") }
     var typing by remember(scene.id) { mutableStateOf(false) }
     var fast by remember(scene.id) { mutableStateOf(false) }
@@ -166,7 +203,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
     val taps = remember(scene.id) { Channel<Unit>(Channel.CONFLATED) }
 
     LaunchedEffect(scene.id, skipped) {
-        if (skipped) { val end = SceneState.finalOf(scene, startFlags); state = end; positions.clear(); walking.clear(); blackout = 0f; onEnd(end.flags); return@LaunchedEffect }
+        if (skipped) { val end = SceneState.finalOf(scene, startFlags); state = end; positions.clear(); motion.clear(); blackout = 0f; onEnd(end.flags); return@LaunchedEffect }
         fun buddyOf() = model.data.player.buddy ?: model.data.player.pokemon.firstOrNull()
         fun speciesOf(who: String): Int? = faceSpecies(scene, who) ?: if (who == app.pokeplan.world.story.BUDDY) buddyOf()?.speciesId else null
         fun voiceSeed(who: String): String = if (who == app.pokeplan.world.story.BUDDY) buddyOf()?.id ?: who else who
@@ -181,12 +218,12 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                     for (p in e.path) {
                         val to = Offset(p.first, p.second)
                         val facing = SceneState.facingOf(cur.x to cur.y, p, state.actors[e.who]?.facing ?: a.facing)
-                        state = state.apply(SceneEvent.Face(e.who, facing)); walking[e.who] = facing
+                        state = state.apply(SceneEvent.Face(e.who, facing)); motion.walking[e.who] = facing
                         if (still) positions[e.who] = to
                         else Animatable(cur, Offset.VectorConverter).animateTo(to, tween((hypot(to.x - cur.x, to.y - cur.y) * e.millisPerCell).toInt().coerceAtLeast(1), easing = LinearEasing)) { positions[e.who] = value }
                         cur = to
                     }
-                    walking.remove(e.who)
+                    motion.walking.remove(e.who)
                     state = state.apply(e)
                 }
                 is SceneEvent.Say -> {
@@ -203,13 +240,38 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                         } else StoryCues.expression(before, said)?.let { model.effect(it) }
                     }
                     state = state.apply(e)
-                    val full = fill(model, e.text)
+                    val parsed = StoryText.parse(fill(model, e.text))
+                    val full = parsed.text
+                    val step = when (e.voice) { Voice.SAY -> 24L; Voice.THINK -> 30L; Voice.SHOUT -> 14L; Voice.WHISPER -> 38L }
                     typing = true; fast = false; shown = ""
-                    for (i in 1..full.length) { if (fast || still) break; shown = full.take(i); delay(24) }
+                    for (i in 1..full.length) { if (fast || still) break; shown = full.take(i); delay(step); if (i in parsed.pauses && !fast) delay(PAUSE_MILLIS) }
                     shown = full; typing = false
                     taps.receive()
                     model.tap(app.pokeplan.ui.Sfx.CURSOR)
                 }
+                is SceneEvent.Together -> coroutineScope { e.events.forEach { launch { runEvent(it) } } }
+                is SceneEvent.Pose -> {
+                    val was = state.actors[e.who]?.pose
+                    state = state.apply(e)
+                    if (was == Pose.SLEEP && e.pose == Pose.STAND && !still) { motion.acting[e.who] = SpriteAction.WAKE; delay(WAKE_MILLIS); motion.acting.remove(e.who) }
+                }
+                is SceneEvent.Act -> state.actors[e.who]?.let { a ->
+                    if (e.act == Act.NOD || e.act == Act.SHAKE) {
+                        if (!still) {
+                            val at = positions[e.who] ?: Offset(a.x, a.y)
+                            val d = 0.16f
+                            val way = if (e.act == Act.NOD) listOf(Offset(at.x, at.y + d), at, Offset(at.x, at.y + d), at) else listOf(Offset(at.x + d, at.y), Offset(at.x - d, at.y), Offset(at.x + d, at.y), at)
+                            var cur = at
+                            for (to in way) { Animatable(cur, Offset.VectorConverter).animateTo(to, tween(e.act.millis / way.size, easing = LinearEasing)) { positions[e.who] = value }; cur = to }
+                        }
+                    } else {
+                        motion.acting[e.who] = when (e.act) { Act.HOP -> SpriteAction.HOP; Act.SPIN -> SpriteAction.ROTATE; Act.BREATHE -> SpriteAction.DEEP_BREATH; else -> SpriteAction.POSE }
+                        if (!still) delay(e.act.millis.toLong())
+                        motion.acting.remove(e.who)
+                    }
+                }
+                is SceneEvent.Camera -> { motion.cameraMillis = e.millis; state = state.apply(e); if (!still) delay(e.millis.toLong()) }
+                is SceneEvent.Tone -> { toneMillis = e.millis; state = state.apply(e); if (!still) delay(e.millis.toLong()) }
                 is SceneEvent.Wait -> if (!still) delay(e.millis.toLong())
                 is SceneEvent.Fade -> { val target = if (e.toBlack) 1f else 0f; if (still) blackout = target else Animatable(blackout).animateTo(target, tween(e.millis)) { blackout = value }; state = state.apply(e) }
                 is SceneEvent.Emote -> { state = state.apply(e); StoryCues.emote(e.mark)?.let { model.effect(it) }; if (!still) delay(700); state = state.apply(SceneEvent.Emote(e.who, "")) }
@@ -242,10 +304,12 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
         Box(Modifier.weight(1f).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Continue", role = androidx.compose.ui.semantics.Role.Button) { if (typing) fast = true else if (question == null) taps.trySend(Unit) }) {
             when (scene.type) {
                 SceneType.DIALOGUE -> DialogueView(model, scene, state, still)
-                SceneType.CINEMATIC -> Box(Modifier.fillMaxSize().offset(x = shake.dp)) { CinematicView(model, scene, state, positions, walking, still) }
-                else -> if (onMap(scene)) StageView(model, scene, state, positions, walking, still)
-                else Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) { StageView(model, scene, state, positions, walking, still) }
+                SceneType.CINEMATIC -> Box(Modifier.fillMaxSize().offset(x = shake.dp)) { CinematicView(model, scene, state, positions, motion, still) }
+                else -> if (onMap(scene)) StageView(model, scene, state, positions, motion, still)
+                else Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) { StageView(model, scene, state, positions, motion, still) }
             }
+            val tinted by animateColorAsState(tintColor(state.tint), if (still) snap() else tween(toneMillis))
+            if (tinted.alpha > 0f) Box(Modifier.fillMaxSize().background(tinted))
             if (flash > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = flash)))
             if (blackout > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = blackout)))
         }
@@ -253,12 +317,20 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
         val boxPixel = app.pokeplan.ui.launcher.townScale(widthPx)
         app.pokeplan.ui.launcher.PmdBox(boxPixel, Modifier.fillMaxWidth().height(112.dp)) {
             val name = line?.who?.let { speakerName(model, scene, it) }?.let { fill(model, it) }
+            val voice = line?.voice ?: Voice.SAY
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     if (name != null) { pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFFE27A))); append("$name: "); pop() }
                     append(if (line != null) shown else "")
                 },
-                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, color = Color.White,
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                style = when (voice) {
+                    Voice.SHOUT -> MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                    Voice.THINK -> MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic)
+                    Voice.WHISPER -> MaterialTheme.typography.bodyMedium
+                    Voice.SAY -> MaterialTheme.typography.bodyLarge
+                },
+                color = when (voice) { Voice.THINK -> Color(0xFFBFD8FF); Voice.WHISPER -> Color.White.copy(alpha = 0.72f); else -> Color.White },
             )
         }
         question?.let { q ->
@@ -340,7 +412,7 @@ private fun onMap(scene: StoryScene) = scene.dungeonId == null && isGroundMap(sc
 @Composable
 private fun MapStage(
     background: String, actorsAt: List<Offset>, speakerAt: Offset?, still: Boolean, modifier: Modifier = Modifier.fillMaxSize(),
-    darkness: Float = 0.1f, zoom: Int = 0, content: @Composable BoxScope.(MapScope) -> Unit,
+    darkness: Float = 0.1f, zoom: Int = 0, camera: Pair<Float, Float>? = null, cameraMillis: Int = 500, content: @Composable BoxScope.(MapScope) -> Unit,
 ) {
     val image = rememberScene(background)
     BoxWithConstraints(modifier.clipToBounds()) {
@@ -354,6 +426,7 @@ private fun MapStage(
         fun mapAt(p: Offset) = Offset(grid.mapX(p.x), grid.mapY(p.y) - SPRITE_MIDDLE)
         val points = actorsAt.map(::mapAt)
         val target = when {
+            camera != null -> mapAt(Offset(camera.first, camera.second))
             points.isEmpty() -> Offset(image.width / 2f, image.height / 2f)
             else -> {
                 val left = points.minOf { it.x }; val right = points.maxOf { it.x }; val top = points.minOf { it.y }; val bottom = points.maxOf { it.y }
@@ -361,7 +434,7 @@ private fun MapStage(
                 else speakerAt?.let(::mapAt) ?: Offset(points.sumOf { it.x.toDouble() }.toFloat() / points.size, points.sumOf { it.y.toDouble() }.toFloat() / points.size)
             }
         }
-        val look by animateValueAsState(target, Offset.VectorConverter, animationSpec = if (still) snap() else tween(500))
+        val look by animateValueAsState(target, Offset.VectorConverter, animationSpec = if (still) snap() else tween(cameraMillis))
         val originX = (look.x - viewW / 2f).roundToInt().coerceIn(0, image.width - viewW)
         val originY = (look.y - viewH / 2f).roundToInt().coerceIn(0, image.height - viewH)
         Canvas(Modifier.fillMaxSize()) {
@@ -380,15 +453,15 @@ private fun actionOf(move: Facing?) = when (move) {
 private fun spotsOf(state: SceneState, positions: Map<String, Offset>): List<Offset> = state.actors.values.map { positions[it.id] ?: Offset(it.x, it.y) }
 
 @Composable
-private fun MapActors(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, walking: Map<String, Facing>, map: MapScope, still: Boolean, big: Boolean = false) {
+private fun MapActors(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, motion: Motion, map: MapScope, still: Boolean, big: Boolean = false) {
     state.actors.values.sortedBy { positions[it.id]?.y ?: it.y }.forEach { a ->
         val face = faceOf(model, scene, a.id) ?: return@forEach
         val scale = if (big && a.id.startsWith("big_")) 2 else 1
         val boxPx = map.box * scale
-        val move = walking[a.id]
+        val move = motion.walking[a.id]
         Box(Modifier.offset { (positions[a.id] ?: Offset(a.x, a.y)).let { at -> map.feet(at.x, at.y) } - IntOffset(boxPx / 2, boxPx) }.size(map.dp(boxPx))) {
             AnimatedSprite(
-                face.formId, face.shiny, face.name, size = map.dp(boxPx), animate = !still, ground = 0.dp, action = actionOf(move),
+                face.formId, face.shiny, face.name, size = map.dp(boxPx), animate = !still, ground = 0.dp, action = motion.action(a),
                 mirror = move == Facing.LEFT, fixedScale = map.pixel * scale,
             )
             a.emote?.let { Text(it, Modifier.align(Alignment.BottomCenter).offset(y = -map.dp(map.pixel * 44 * scale)), style = MaterialTheme.typography.headlineMedium, color = Color(0xFFFFD33D)) }
@@ -397,12 +470,12 @@ private fun MapActors(model: AppModel, scene: StoryScene, state: SceneState, pos
 }
 
 @Composable
-private fun StageView(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, walking: Map<String, Facing>, still: Boolean) {
+private fun StageView(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, motion: Motion, still: Boolean) {
     if (onMap(scene)) {
         val speaker = state.line?.who?.let { who -> state.actors[who] }?.let { positions[it.id] ?: Offset(it.x, it.y) }
-        MapStage(scene.background, spotsOf(state, positions), speaker, still) { map ->
+        MapStage(scene.background, spotsOf(state, positions), speaker, still, camera = state.camera, cameraMillis = motion.cameraMillis) { map ->
             state.items.forEach { (id, p) -> ItemIcon(id, Modifier.offset { map.feet(p.first, p.second) - IntOffset(map.box / 6, map.box / 3) }, size = map.dp(map.box / 3), description = null) }
-            MapActors(model, scene, state, positions, walking, map, still)
+            MapActors(model, scene, state, positions, motion, map, still)
         }
         return
     }
@@ -416,11 +489,11 @@ private fun StageView(model: AppModel, scene: StoryScene, state: SceneState, pos
             val face = faceOf(model, scene, a.id) ?: return@forEach
             val at = positions[a.id] ?: Offset(a.x, a.y)
             val size = cell * 1.9f
-            val move = walking[a.id]
+            val move = motion.walking[a.id]
             Box(Modifier.offset(x = cell * at.x - size / 2, y = cell * at.y - size)) {
                 AnimatedSprite(
                     face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp,
-                    action = when (move) { Facing.UP -> SpriteAction.WALK_UP; Facing.DOWN -> SpriteAction.WALK_DOWN; Facing.LEFT, Facing.RIGHT -> SpriteAction.WALK_SIDE; null -> SpriteAction.IDLE },
+                    action = motion.action(a),
                     mirror = move == Facing.LEFT,
                 )
                 a.emote?.let { Text(it, Modifier.align(Alignment.TopCenter).offset(y = -(cell * 0.2f)), style = MaterialTheme.typography.headlineMedium, color = Color(0xFFFFD33D)) }
@@ -458,11 +531,11 @@ private fun DungeonFloor(dungeonId: String) {
 private fun faceSpecies(scene: StoryScene, who: String): Int? = scene.cast.firstOrNull { it.id == who }?.speciesId
 
 @Composable
-private fun CinematicView(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, walking: Map<String, Facing>, still: Boolean) {
+private fun CinematicView(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, motion: Motion, still: Boolean) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (onMap(scene)) {
-            MapStage(scene.background, spotsOf(state, positions), state.line?.who?.let { who -> state.actors[who] }?.let { positions[it.id] ?: Offset(it.x, it.y) }, still, darkness = 0.3f, zoom = 1) { map ->
-                MapActors(model, scene, state, positions, walking, map, still, big = true)
+            MapStage(scene.background, spotsOf(state, positions), state.line?.who?.let { who -> state.actors[who] }?.let { positions[it.id] ?: Offset(it.x, it.y) }, still, darkness = 0.3f, zoom = 1, camera = state.camera, cameraMillis = motion.cameraMillis) { map ->
+                MapActors(model, scene, state, positions, motion, map, still, big = true)
             }
         } else Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) {
             if (scene.dungeonId != null) DungeonFloor(scene.dungeonId!!) else SceneImage(scene.background, Modifier.fillMaxSize(), darkness = 0.3f)
@@ -472,11 +545,11 @@ private fun CinematicView(model: AppModel, scene: StoryScene, state: SceneState,
                     val face = faceOf(model, scene, a.id) ?: return@forEach
                     val at = positions[a.id] ?: Offset(a.x, a.y)
                     val size = cell * if (a.id.startsWith("big_")) 4.6f else 2.2f
-                    val move = walking[a.id]
+                    val move = motion.walking[a.id]
                     Box(Modifier.offset(x = cell * at.x - size / 2, y = cell * at.y - size)) {
                         AnimatedSprite(
                             face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp,
-                            action = when (move) { Facing.UP -> SpriteAction.WALK_UP; Facing.DOWN -> SpriteAction.WALK_DOWN; Facing.LEFT, Facing.RIGHT -> SpriteAction.WALK_SIDE; null -> SpriteAction.IDLE },
+                            action = motion.action(a),
                             mirror = move == Facing.LEFT,
                         )
                     }

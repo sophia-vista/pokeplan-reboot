@@ -28,9 +28,18 @@ Portraits, walking sprites, scene backgrounds and dungeon tiles are the existing
 - **People you have met** in the Story archive, from the casts of the scenes watched (`StoryCatalog.peopleMet`).
 - **Every chapter written**, with the writing aid in `ScriptDsl.kt` (`dialogue`, `stage`, `dungeon`, `cinematic` blocks of `say`, `walk`, `shake`, `choice`...). A test checks that every chapter of every layer has an episode with the chapter's number and title, and that every script is sound.
 
+## Staging (0.293.0)
+
+- **`together { ... }`**: events at the same time; it ends with its longest part. Members are walks, shows, hides, faces, expressions, emotes, acts, poses, cries, sounds, shake, flash, fade, one camera move and one tint. A character gets one job per group (the validator says "given two jobs").
+- **Camera**: `camera(x, y, millis)` pans to a cell of a ground map, `cameraAuto()` goes back to following the characters. Stock scenes and dungeon tiles ignore it.
+- **Character acts**: `sleep(who)` / `wake(who)` (stays until woken, with the real sleep and wake animations), `hop`, `spin` (the rotate animation), `pose`, `breathe` (real SpriteCollab animations; a Pokémon without one stands) and `nod`, `shakeHead` (a small movement of the sprite).
+- **Voices**: `think`, `shout`, `whisper` beside `say`; narration has no voice. `{pause}` inside a line holds the typing for a beat (`StoryText`).
+- **Tints**: `tone(Tint.DUSK)` (also DAWN, NIGHT, DREAD, STORM, DREAM, NONE). Each scene starts with none.
+- Rescue Team and Explorers arcs are re-staged with these (0.293.0).
+
 ## Not built yet
 
-- Music and ambience (no music assets in the project); a particle-effects set beyond shake and flash.
+- Music and ambience (no music assets in the project); weather particles and camera zoom (no drawn effects; the real weather art is for the status screen).
 - A Tiled map pipeline and a story asset manifest: scenes use the existing dungeon tile sheets, scene images and the ground maps named by `StoryPlaces` (`map:<name>`).
 - A scene preview tool beyond the Story archive and the screenshot test; a character index with lore text.
 - The rewrite of the first-pass writing for Explorers 5 to 8 and the regional adaptations (`docs/world-story-rewrite.md`): scripts only, no engine work. The seven Mythical follow-ups are authored (0.237.0).

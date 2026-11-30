@@ -44,7 +44,7 @@ private fun scene(out: StringBuilder, s: StoryScene) {
         for (e in list) when (e) {
             is SceneEvent.Say -> {
                 gap()
-                val face = e.expression?.let { " (${it.name.lowercase()})" } ?: ""
+                val face = (e.expression?.let { " (${it.name.lowercase()})" } ?: "") + (if (e.voice != app.pokeplan.world.story.Voice.SAY) " [${e.voice.name.lowercase()}]" else "")
                 if (e.who == null) out.appendLine("$indent*${e.text}*").appendLine() else out.appendLine("$indent**${name(e.who)}**$face: ${e.text}").appendLine()
             }
             is SceneEvent.Show -> out.appendLine("$indent- ${name(e.who)} appears").also { }
@@ -57,6 +57,11 @@ private fun scene(out: StringBuilder, s: StoryScene) {
             is SceneEvent.Emote -> out.appendLine("$indent- ${name(e.who)}: ${e.mark}")
             is SceneEvent.Item -> out.appendLine("$indent- an item lies on the floor (${e.itemId})")
             is SceneEvent.Sound -> out.appendLine("$indent- sound: ${e.name}")
+            is SceneEvent.Pose -> out.appendLine("$indent- ${name(e.who)} ${if (e.pose == app.pokeplan.world.story.Pose.SLEEP) "falls asleep" else "wakes"}")
+            is SceneEvent.Act -> out.appendLine("$indent- ${name(e.who)}: ${e.act.name.lowercase()}")
+            is SceneEvent.Camera -> out.appendLine("$indent- camera ${if (e.x != null) "pans" else "follows again"}")
+            is SceneEvent.Tone -> out.appendLine("$indent- the light turns ${e.tint.name.lowercase()}")
+            is SceneEvent.Together -> { out.appendLine("$indent- at the same time:"); events(e.events, "$indent  ") }
             is SceneEvent.Choice -> {
                 gap()
                 e.prompt?.let { out.appendLine("$indent*$it*").appendLine() }
