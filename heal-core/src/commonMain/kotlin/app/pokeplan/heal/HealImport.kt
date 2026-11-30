@@ -25,7 +25,7 @@ enum class HealthKind(val label: String, val reads: String, val kind: HealKindOf
     }
 }
 
-enum class HealKindOf { ACTIVITY, SLEEP, MEASUREMENTS, HYDRATION, STEPS, VITALS }
+enum class HealKindOf { ACTIVITY, SLEEP, MEASUREMENTS, HYDRATION, STEPS, VITALS, PERIODS }
 
 sealed interface Imported {
     val provider: String
@@ -58,6 +58,11 @@ sealed interface Imported {
         override val kind: HealthKind? get() = null
         override val family get() = HealKindOf.VITALS
     }
+    /** The first day of a cycle ([day]) and, once the next cycle began, how many days it lasted. [atMillis] is noon of [day], never later than the read. */
+    data class Period(override val provider: String, override val app: String, override val id: String, val day: LocalDate, val cycleDays: Int?, val atMillis: Long) : Imported {
+        override val kind: HealthKind? get() = null
+        override val family get() = HealKindOf.PERIODS
+    }
 }
 
 data class ProviderRead(val records: List<Imported>, val fromMillis: Long, val toMillis: Long, val failed: Boolean = false)
@@ -85,7 +90,7 @@ object HealImport {
 
     fun plan(data: HealData, read: List<Imported>, nowMillis: Long): HealImportPlan {
         val have = (data.activities.mapNotNull { it.provenance } + data.hydration.mapNotNull { it.provenance } + data.sleep.mapNotNull { it.provenance } + data.measurements.mapNotNull { it.provenance } +
-            data.steps.mapNotNull { it.provenance } + data.vitals.mapNotNull { it.provenance })
+            data.steps.mapNotNull { it.provenance } + data.vitals.mapNotNull { it.provenance } + data.periods.mapNotNull { it.provenance })
             .map { it.provider to it.externalId }.toHashSet()
         var already = 0; var rejected = 0
         val seen = HashSet<Pair<String, String>>()
@@ -115,6 +120,7 @@ object HealImport {
                     else -> r.atMillis > stored.atMillis && r.value != stored.value
                 }
             }?.id
+        is Imported.Period -> data.periods.firstOrNull { it.provenance?.provider == r.provider && it.provenance.externalId == r.id }?.takeIf { r.cycleDays != null && it.cycleDays != r.cycleDays }?.id
         else -> null
     }
 
@@ -125,6 +131,7 @@ object HealImport {
         is Imported.Drink -> r.atMillis
         is Imported.Steps -> r.atMillis
         is Imported.Vital -> r.atMillis
+        is Imported.Period -> r.atMillis
     }
 
     private fun minutesOf(start: Long, end: Long) = ((end - start) / MINUTE.toDouble()).roundToInt().coerceAtLeast(1)
@@ -137,6 +144,7 @@ object HealImport {
         is Imported.Drink -> r.atMillis <= now + HealRules.FUTURE_SLACK_MILLIS && HealRules.checkHydration(r.ml) is Check.Ok
         is Imported.Steps -> r.atMillis <= now + HealRules.FUTURE_SLACK_MILLIS && HealRules.checkSteps(r.steps) is Check.Ok
         is Imported.Vital -> r.atMillis <= now + HealRules.FUTURE_SLACK_MILLIS && HealRules.checkVital(r.type, r.value) is Check.Ok
+        is Imported.Period -> r.atMillis <= now + HealRules.FUTURE_SLACK_MILLIS && (r.cycleDays == null || r.cycleDays in HealRules.CYCLE_DAYS)
     }
 
     private fun duplicateOf(data: HealData, r: Imported): String? = when (r) {
@@ -146,7 +154,7 @@ object HealImport {
             m.type == r.type && abs(m.atMillis - r.atMillis) <= 5 * MINUTE && (HealUnits.convert(m.value, m.unit, r.unit)?.let { abs(it - r.value) < 0.06 } ?: false)
         }?.id
         is Imported.Drink -> data.hydration.firstOrNull { it.ml == r.ml && abs(it.atMillis - r.atMillis) <= 2 * MINUTE }?.id
-        is Imported.Steps, is Imported.Vital -> null
+        is Imported.Steps, is Imported.Vital, is Imported.Period -> null
     }
 
     fun apply(data: HealData, plan: HealImportPlan, nowMillis: Long, newId: () -> String, dayOf: (Long) -> LocalDate): HealData {
@@ -166,21 +174,23 @@ object HealImport {
                     else d.copy(steps = d.steps + StepsRecord(newId(), dayOf(r.atMillis), r.steps, r.atMillis, provenance = prov))
                 is Imported.Vital -> if (c.updates != null) d.copy(vitals = d.vitals.map { if (it.id == c.updates) it.copy(value = r.value, atMillis = r.atMillis, day = dayOf(r.atMillis)) else it })
                     else d.copy(vitals = d.vitals + VitalReading(newId(), r.type, r.value, r.atMillis, dayOf(r.atMillis), provenance = prov))
+                is Imported.Period -> if (c.updates != null) d.copy(periods = d.periods.map { if (it.id == c.updates) it.copy(cycleDays = r.cycleDays) else it })
+                    else d.copy(periods = d.periods + PeriodRecord(newId(), r.day, r.cycleDays, provenance = prov))
             }
         }
         return d
     }
 
-    data class SourceCount(val provider: String, val app: String, val activities: Int, val sleep: Int, val measurements: Int, val hydration: Int, val steps: Int = 0, val vitals: Int = 0) {
-        val total get() = activities + sleep + measurements + hydration + steps + vitals
+    data class SourceCount(val provider: String, val app: String, val activities: Int, val sleep: Int, val measurements: Int, val hydration: Int, val steps: Int = 0, val vitals: Int = 0, val periods: Int = 0) {
+        val total get() = activities + sleep + measurements + hydration + steps + vitals + periods
     }
 
     fun sources(data: HealData): List<SourceCount> {
         val all = data.activities.mapNotNull { it.provenance }.map { it to 0 } + data.sleep.mapNotNull { it.provenance }.map { it to 1 } +
             data.measurements.mapNotNull { it.provenance }.map { it to 2 } + data.hydration.mapNotNull { it.provenance }.map { it to 3 } +
-            data.steps.mapNotNull { it.provenance }.map { it to 4 } + data.vitals.mapNotNull { it.provenance }.map { it to 5 }
+            data.steps.mapNotNull { it.provenance }.map { it to 4 } + data.vitals.mapNotNull { it.provenance }.map { it to 5 } + data.periods.mapNotNull { it.provenance }.map { it to 6 }
         return all.groupBy { it.first.provider to it.first.app }.map { (k, v) ->
-            SourceCount(k.first, k.second, v.count { it.second == 0 }, v.count { it.second == 1 }, v.count { it.second == 2 }, v.count { it.second == 3 }, v.count { it.second == 4 }, v.count { it.second == 5 })
+            SourceCount(k.first, k.second, v.count { it.second == 0 }, v.count { it.second == 1 }, v.count { it.second == 2 }, v.count { it.second == 3 }, v.count { it.second == 4 }, v.count { it.second == 5 }, v.count { it.second == 6 })
         }.sortedByDescending { it.total }
     }
 
@@ -199,6 +209,7 @@ object HealImport {
             hydration = data.hydration.filterNot { gone(it.provenance) },
             steps = data.steps.filterNot { gone(it.provenance) },
             vitals = data.vitals.filterNot { gone(it.provenance) },
+            periods = data.periods.filterNot { gone(it.provenance) },
         )
     }
 

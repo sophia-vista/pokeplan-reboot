@@ -7,5 +7,5 @@
     android:canRetrieveWindowContent="true"
     android:canPerformGestures="true"
     android:notificationTimeout="300"
-    android:isAccessibilityTool="false"
+    android:isAccessibilityTool="true"
     android:description="@string/huawei_reader_description" />

@@ -130,4 +130,22 @@ class HealImportTest {
         assertEquals(1, heal.data.activities.size); assertEquals(emptySet(), heal.data.settings.healthKinds); assertEquals(0L, heal.data.settings.healthLastSyncMillis)
         assertNull(heal.data.activities.single().provenance?.possibleDuplicateOf)
     }
+
+    @Test fun aPeriodStartIsKeptAsADateGainsItsLengthLaterAndNeverPays() {
+        val (heal, spy) = setup()
+        val day = kotlinx.datetime.LocalDate(2026, 11, 3)
+        fun period(cycle: Int?) = Imported.Period("huawei-screen", "com.huawei.health", "period:$day", day, cycle, now - hour)
+        heal.importFromProvider(read(period(null)))
+        assertEquals(listOf(day), heal.data.periods.map { it.day }); assertNull(heal.data.periods.single().cycleDays)
+        assertTrue(spy.events.isEmpty(), "a period start pays nothing, not even the import mark")
+        // The next cycle started: the same start now has its length, in place.
+        heal.importFromProvider(read(period(31)))
+        assertEquals(31, heal.data.periods.single().cycleDays); assertEquals(1, heal.data.periods.size)
+        // A length that cannot be a cycle is rejected, and the stored one stays.
+        heal.importFromProvider(read(Imported.Period("huawei-screen", "com.huawei.health", "period:2026-10-01", kotlinx.datetime.LocalDate(2026, 10, 1), 400, now - hour)))
+        assertEquals(1, heal.data.periods.size)
+        assertTrue(spy.events.isEmpty())
+        heal.deletePeriod(heal.data.periods.single().id)
+        assertTrue(heal.data.periods.isEmpty())
+    }
 }

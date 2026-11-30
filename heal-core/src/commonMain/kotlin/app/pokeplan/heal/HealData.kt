@@ -181,6 +181,7 @@ data class HealData(
     val vitals: List<VitalReading> = emptyList(),
     val medications: List<Medication> = emptyList(),
     val doses: List<MedicationDose> = emptyList(),
+    val periods: List<PeriodRecord> = emptyList(),
 )
 
 @Serializable
@@ -226,6 +227,19 @@ data class VitalReading(
     val provenance: Provenance? = null,
 )
 
+/**
+ * The first day of a cycle (a period start), kept as a date and nothing more (owner, 30 November 2026: "cycle calendar as well"). [cycleDays] is the length of the cycle that
+ * began on [day], once the next one has started. No flow, no symptoms, no prediction, no judgement, and it never pays.
+ */
+@Serializable
+data class PeriodRecord(
+    val id: String,
+    val day: LocalDate,
+    val cycleDays: Int? = null,
+    val source: SourceKind = SourceKind.IMPORTED,
+    val provenance: Provenance? = null,
+)
+
 enum class HealKinds(val fields: List<String>, val label: String) {
     ACTIVITY(listOf("activities"), "Activity"),
     HYDRATION(listOf("hydration"), "Hydration"),
@@ -235,4 +249,5 @@ enum class HealKinds(val fields: List<String>, val label: String) {
     STEPS(listOf("steps"), "Steps"),
     VITALS(listOf("vitals"), "Heart, oxygen, temperature, stress and sleep score"),
     MEDICATIONS(listOf("medications", "doses"), "Medications and doses"),
+    PERIODS(listOf("periods"), "Period starts"),
 }

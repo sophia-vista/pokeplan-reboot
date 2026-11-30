@@ -107,8 +107,7 @@ object HuaweiSources {
         HuaweiSource(
             "heart", "Heart", "Heart", "the Heart page and its All data",
             "the day's heart-rate lows and highs and the resting heart rate",
-            HuaweiOutcome.UNSUPPORTED, blocked = HuaweiOutcome.INACCESSIBLE,
-            why = "It opens a blank window on the owner's phone: no words and no menu, so there is nothing for HEAL to parse. Today's heart rate still comes from the Health page card.",
+            HuaweiOutcome.READ,
         ),
         HuaweiSource(
             "weight", "Weight", "Weight", "the page and its All data",
@@ -141,7 +140,7 @@ object HuaweiSources {
             "emotional", "Emotional wellbeing", "Emotional wellbeing", "the page and its Emotion and Stress pills",
             "the day's emotion and the stress number",
             HuaweiOutcome.UNSUPPORTED, blocked = HuaweiOutcome.INACCESSIBLE,
-            why = "It opens a blank window on the owner's phone and its pills show no words, so there is nothing for HEAL to parse. The stress number still comes from the Health page card.",
+            why = "HEAL has no parser for this page yet: it is captured so a probe can show what it holds. If it opens as a blank window with no words, there is nothing to parse. The stress number still comes from the Health page card.",
         ),
         HuaweiSource(
             "spo2", "SpO₂", "SpO₂", "the page and its All data",
@@ -149,10 +148,9 @@ object HuaweiSources {
             HuaweiOutcome.READ, pages = listOf("KnitBloodOxygenDetailActivity", "PrivacyDataModelActivity"),
         ),
         HuaweiSource(
-            "cycle", "Cycle Calendar", "Cycle Calendar", "the calendar page and its menu",
-            "period days, flow and symptoms",
-            HuaweiOutcome.NO_MODEL,
-            why = "HEAL has no record for a period, flow or symptoms, so they are not read or saved.",
+            "cycle", "Cycle Calendar", "Cycle Calendar", "the calendar page and its Period records",
+            "the first day of each cycle and how long it lasted",
+            HuaweiOutcome.READ, pages = listOf("H5proWebViewContainerActivity"),
         ),
         HuaweiSource(
             "clovers", "Health Clovers", "Health Clovers", "not opened (the walk skips it)",
