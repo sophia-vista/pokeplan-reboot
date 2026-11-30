@@ -103,7 +103,7 @@ internal object PaldeaChapters {
             nod(BUDDY)
             say("sprig", "...Don't tell anyone I said any of that.", WORRIED)
             say(BUDDY, "I'm bad with secrets. I forget which ones they are.", HAPPY)
-            say("sprig", "The desert, then. I want to know why a gang that small is that loud. We bring snacks. Hungry people are the worst audience.", DETERMINED)
+            say("sprig", "The desert, then. I want to know why a gang that small is that loud. We bring snacks. Hungry Pokémon are the worst audience.", DETERMINED)
         },
     ))
 
