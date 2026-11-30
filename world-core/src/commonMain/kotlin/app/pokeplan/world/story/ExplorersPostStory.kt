@@ -104,9 +104,9 @@ internal object ExplorersPostStory {
             narr("Wigglytuff once told {buddy} about the Pokémon he used to be. Long before any guild, in a quiet valley, a very small Igglybuff was singing to the flowers.")
             together {
                 show("igglybuff", 4.2f, 4.0f)
-                show("armaldo", 11.0f, 2.6f, Facing.LEFT)
+                show("armaldo", 11.0f, 2.3f, Facing.LEFT)
             }
-            walk("armaldo", 7.2f to 3.2f)
+            walk("armaldo", 7.6f to 2.6f)
             say("armaldo", "A baby, alone, in the middle of a valley. Where are your parents, little one?", SURPRISED)
             say("igglybuff", "Don't know! Do you like flowers? This one hums when you hum.", HAPPY)
             say("armaldo", "I am Armaldo. I explore ruins for a living, and I do not hum.", NORMAL)
@@ -472,11 +472,11 @@ internal object ExplorersPostStory {
         },
         stage("explorers-post-106-sunset", "Evening at the water", StoryPlaces.SEA_CLIFF_DUSK, listOf(buddy, wigglytuff, chatot, loudred, sunflora, bidoof, marill, azurill)) {
             narr("Evening. The treasure hunt wanders along the shore, over rocks and into tide pools. The sea turns gold and rose.")
-            show(BUDDY, 4.4f, 3.4f)
-            show("marill", 2.8f, 3.8f); show("azurill", 3.6f, 4.2f)
-            show("bidoof", 7.2f, 3.0f, Facing.LEFT)
-            show("loudred", 9.0f, 3.8f, Facing.LEFT)
-            show("sunflora", 6.0f, 2.0f, Facing.LEFT)
+            show(BUDDY, 6.8f, 3.5f)
+            show("marill", 5.4f, 3.0f); show("azurill", 6.2f, 4.2f)
+            show("bidoof", 8.2f, 3.2f, Facing.LEFT)
+            show("loudred", 9.4f, 3.6f, Facing.LEFT)
+            show("sunflora", 7.4f, 2.1f, Facing.LEFT)
             say("marill", "Three steps from the driftwood, then toward the sun!", HAPPY)
             say("bidoof", "Heheh. This is the best map I've ever followed. It points at nothing at all!", HAPPY)
             say("azurill", "It points at everything!", HAPPY)
@@ -513,10 +513,10 @@ internal object ExplorersPostStory {
             narr("Night falls. The guild gathers on the cliff above the shore, each with a small lantern.")
             tone(Tint.NIGHT)
             together {
-                show(BUDDY, 4.0f, 3.4f)
-                show("wigglytuff", 6.2f, 2.8f, Facing.LEFT)
-                show("chatot", 8.0f, 3.4f, Facing.LEFT)
-                show("bidoof", 2.2f, 3.6f)
+                show(BUDDY, 6.6f, 3.3f)
+                show("wigglytuff", 7.9f, 2.8f, Facing.LEFT)
+                show("chatot", 9.1f, 3.4f, Facing.LEFT)
+                show("bidoof", 5.4f, 3.0f)
             }
             say("chatot", "I will admit it. The itinerary is entirely abandoned, and this was a very good day.", NORMAL)
             say("wigglytuff", "Hee-hee! Chatot said it was good!", JOYOUS)
