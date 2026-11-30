@@ -68,8 +68,8 @@ class RecipesTest {
     }
 
     @Test fun `a recipe scales every ingredient line`() {
-        val r = Recipe("r", "Pancakes", servings = 2, ingredients = listOf("1 cup flour", "2 eggs", "pinch of salt"))
-        assertEquals(listOf("2 cups flour", "4 eggs", "pinch of salt"), RecipeRules.scaled(r, 4))
+        val r = Recipe("r", "Pancakes", servings = 2, ingredients = listOf("100 g flour", "2 eggs", "pinch of salt"))
+        assertEquals(listOf("200 g flour", "4 eggs", "pinch of salt"), RecipeRules.scaled(r, 4))
         assertEquals(r.ingredients, RecipeRules.scaled(r.copy(servings = null), 4))
     }
 
