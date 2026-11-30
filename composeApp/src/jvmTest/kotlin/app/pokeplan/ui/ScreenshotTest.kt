@@ -100,7 +100,7 @@ class ScreenshotTest {
     fun story() {
         val model = AppModel(started())
         val episode = app.pokeplan.world.story.StoryCatalog.all().first()
-        listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-6-hidden-land", "explorers-post-106-arrival").forEach { id ->
+        listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-2-morning", "explorers-6-hidden-land", "explorers-post-106-arrival").forEach { id ->
             val scene = app.pokeplan.world.story.StoryCatalog.scene(id)!!
             render("story-$id", frames = 120) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
         }

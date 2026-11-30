@@ -124,12 +124,13 @@ internal object ExplorersChaptersA {
 
     private fun c2() = StoryEpisode(WorldLayer.EXPLORERS, 2, "Guild Life", listOf(
         stage("explorers-2-morning", "The guild's morning", StoryPlaces.GUILD_BEDROOM, listOf(buddy, chatot, wigglytuff, bidoof, sunflora, loudred)) {
-            narr("Two straw beds in a round room. The window is the sea. {buddy} is asleep with one foot in the air, and the morning is about to arrive all at once.")
             show(BUDDY, 2.0f, 3.2f)
             sleep(BUDDY)
+            narr("Two straw beds in a round room. The window is the sea. {buddy} is asleep with one foot in the air, and the morning is about to arrive all at once.")
             show("loudred", 9.0f, 3.4f, Facing.LEFT)
             shout("loudred", "UP AND AT 'EM! IT'S MORNING!", ANGRY)
-            together { wake(BUDDY); emote(BUDDY, "!"); shake(400) }
+            wake(BUDDY)
+            together { emote(BUDDY, "!"); shake(400) }
             say(BUDDY, "We're up! We're up! Is something on fire?", SURPRISED)
             shout("loudred", "NO! THAT'S JUST HOW MORNING SOUNDS!", HAPPY)
             show("chatot", 6.0f, 2.2f, Facing.LEFT)
