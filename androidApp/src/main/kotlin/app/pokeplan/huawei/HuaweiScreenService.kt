@@ -175,6 +175,7 @@ class HuaweiScreenService : AccessibilityService() {
      * accessibility click is refused). Only used after every click was refused; it needs the service's gesture capability (huawei_reader.xml).
      */
     private fun touch(node: AccessibilityNodeInfo): Boolean {
+        node.refresh() // the list may have moved since the node was found: touch where it is now
         val r = Rect()
         node.getBoundsInScreen(r)
         if (r.width() <= 0 || r.height() <= 0) { lastTouch = "no bounds"; return false }
@@ -313,7 +314,8 @@ class HuaweiScreenService : AccessibilityService() {
             // Some cards open a blank preview first (Heart and Emotional wellbeing in the 22 November 2026 probe): close it and tap the card once more.
             performGlobalAction(GLOBAL_ACTION_BACK)
             delay(BACK_WAIT_MS)
-            val again = refind() ?: huaweiRoot()?.let { r -> if (isHealthPage(r)) findCard(r, wanted) else null }
+            // Wait for the Health page and find the card again there, never reuse the old node: a list that moved would send the touch to another control (probe 15: Emotional wellbeing's retry opened Health insights).
+            val again = awaitHealthPage()?.let { findCard(it, wanted) }
             if (again != null) {
                 // A real touch on the card's title, not an accessibility click on the card: the Heart and Emotional wellbeing cards opened a blank window for the click (probe 13).
                 if (touch(again) || tap(again)) {
@@ -395,14 +397,20 @@ class HuaweiScreenService : AccessibilityService() {
     }
 
     /** Captures every Huawei Health window, so a page drawn in its own window is kept; the richest capture is returned (the page, not a blank overlay). */
-    private fun captureAll(): ScreenCapture? = huaweiRoots().mapNotNull { capture(it) }.maxByOrNull { it.nodes.size }
+    private fun captureAll(): ScreenCapture? = huaweiRoots().filter { isCardPage(it) }.mapNotNull { capture(it) }.maxByOrNull { it.nodes.size }
+
+    /** Huawei Health's Health insights page (the "More" arrow under the cards): a page of its own that is never a card's page (probe 15). */
+    private fun isInsightsPage(root: AccessibilityNodeInfo) = visible(root).any { it.id() == "insights_text_one" }
+
+    /** A window that can be a card's page: not the Health page itself and not the Health insights page, whose words must never stand in for a blank card page. */
+    private fun isCardPage(root: AccessibilityNodeInfo) = !isHealthPage(root) && !isInsightsPage(root)
 
     private fun wordCount(root: AccessibilityNodeInfo) = visible(root).count { !it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank() }
 
     /** The page a tap opened, once it shows words: a slow card or a web page draws after a moment, so look for a few seconds rather than once. */
     private suspend fun awaitDetail(): AccessibilityNodeInfo? {
         repeat(DETAIL_TRIES) {
-            huaweiRoots().filter { !isHealthPage(it) }.maxByOrNull { wordCount(it) }?.takeIf { wordCount(it) >= DETAIL_WORDS }?.let { return it }
+            huaweiRoots().filter { isCardPage(it) }.maxByOrNull { wordCount(it) }?.takeIf { wordCount(it) >= DETAIL_WORDS }?.let { return it }
             delay(DETAIL_POLL_MS)
         }
         return huaweiRoots().maxByOrNull { wordCount(it) }
