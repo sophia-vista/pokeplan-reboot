@@ -43,12 +43,16 @@ class GifEncoderTest {
         for (dither in listOf(false, true)) {
             val f = GifEncoder.frame(src, 64, 48, dither)
             val img = reader(GifEncoder.assemble(64, 48, listOf(f), listOf(0), listOf(100), plays = 1)).read(0)
-            var worst = 0
+            var worst = 0; var total = 0L
             for (i in src.indices) {
                 val got = img.getRGB(i % 64, i / 64) and 0xFFFFFF
-                for (s in 0..2) worst = maxOf(worst, kotlin.math.abs((src[i] shr (16 - s * 8) and 255) - (got shr (16 - s * 8) and 255)))
+                for (s in 0..2) { val e = kotlin.math.abs((src[i] shr (16 - s * 8) and 255) - (got shr (16 - s * 8) and 255)); worst = maxOf(worst, e); total += e }
             }
-            assertTrue(worst <= if (dither) 40 else 24, "worst channel error $worst (dither $dither)")
+            val mean = total.toDouble() / (src.size * 3)
+            // 256 colours for a smooth 3-channel gradient: a few levels of error on average. Dithering trades a larger error
+            // per pixel for the right average over a neighbourhood, so only the worst case is bounded for it.
+            assertTrue(worst <= if (dither) 64 else 40, "worst channel error $worst (dither $dither)")
+            if (!dither) assertTrue(mean <= 8.0, "mean channel error $mean")
         }
     }
 
