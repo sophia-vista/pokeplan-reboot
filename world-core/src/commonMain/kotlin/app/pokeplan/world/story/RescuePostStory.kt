@@ -29,7 +29,7 @@ internal object RescuePostStory {
     private fun e101() = StoryEpisode(WorldLayer.RESCUE, 101, "Gengar's Debt", listOf(
         dialogue("rescue-post-101-cliff", "A quiet cliff at dusk", StoryPlaces.SUNSET_CLIFF, listOf(buddy, gengar)) {
             tone(Tint.DUSK)
-            narr("Dusk settles over the hill. At the cliff's edge, a round purple shape sits very still, which is not like Gengar at all.")
+            narr("Dusk settles over the hill. At the cliff's edge, a round purple shape sits very still. That is not like Gengar at all.")
             say(BUDDY, "Gengar? Of all the places, I did not expect to find you up here.", SURPRISED)
             say("gengar", "Ah. The visiting team. Come to ask for your good name back? I'm afraid I've lost the receipt.", HAPPY)
             narr("The joke lands somewhere short. Gengar does not laugh at it either.")
@@ -62,7 +62,7 @@ internal object RescuePostStory {
             narr("The first star appears over the cliff. Gengar gets up, a little unsteadily.")
             say("gengar", "Tomorrow, then. Don't let me turn back.", WORRIED)
             say(BUDDY, "We won't. ...Eat the bun.", NORMAL)
-            narr("Gengar takes the bun at last. It is cold. He eats it anyway, and does not say it is the best thing he has had all week, which is how you can tell.")
+            narr("Gengar takes the bun at last. It is cold. He eats it anyway, and does not say it is the best thing he has had in years, which is how you can tell.")
             tone(Tint.NONE)
         },
         stage("rescue-post-101-notice-board", "The notice board", StoryPlaces.SQUARE_TOWN, listOf(buddy, gengar, ekans, medicham)) {
@@ -79,7 +79,7 @@ internal object RescuePostStory {
             say("medicham", "You have one minute. After that I stop meditating and start worrying.", NORMAL)
             say("gengar", "The well is just a well. The noise at night is wind in the old pipes. I know, because the first night I made the noise myself with a bucket.", WORRIED)
             shout("ekans", "A BUCKET?", ANGRY)
-            say("gengar", "A bucket. And the lights were fireflies. I told it badly on purpose, because frightened audiences listen closely.", SAD)
+            say("gengar", "A bucket. And the lights were Volbeat. I told it badly on purpose, because frightened audiences listen closely.", SAD)
             say("ekans", "I walked into a hedge that night! There is still a twig in my scales!", ANGRY)
             say("gengar", "...The hedge was not my doing. I will take the blame anyway. It would be rude to refuse.", WORRIED)
             say("medicham", "And the Rescue Team? Was that a bucket too?", ANGRY)
@@ -123,7 +123,7 @@ internal object RescuePostStory {
             say("big_articuno", "Nothing. Stand in the cold and keep still until the snow settles. If you flinch, you flinch. I only watch.", NORMAL)
             narr("The two of you stand in the road. The wind picks at your fur. Time stretches thin.")
             wait(900)
-            narr("A snowflake lands on {buddy}'s nose. {buddy} goes cross-eyed, trying not to sneeze. You hold very still and do not look, which is a kindness.")
+            narr("A snowflake lands on {buddy}'s nose. {buddy} goes cross-eyed, trying not to sneeze. You hold very still and do not look. It is a kindness.")
             say(BUDDY, "...Is this still the test?", WORRIED)
             whisper("big_articuno", "Hush.", ANGRY)
             narr("The wind drops. The snow settles into a perfect, listening hush.")
@@ -150,7 +150,7 @@ internal object RescuePostStory {
             shout("big_zapdos", "HA! You came! Most turn around at the first bolt. You only jumped a little!", JOYOUS)
             say(BUDDY, "I did not jump. The ground moved.", WORRIED)
             shout("big_zapdos", "The ground moved BECAUSE you jumped! That is how ground works!", JOYOUS)
-            say("big_zapdos", "Sure it did! Now. I have a test, and it's very quick, because I have no patience for slow ones.", HAPPY)
+            say("big_zapdos", "Now. I have a test, and it's very quick, because I have no patience for slow ones.", HAPPY)
             say(BUDDY, "Another test? Everyone warned us about your tests.", SURPRISED)
             say("big_zapdos", "Other birds talk too much. Listen! Left ridge or right ridge? Choose NOW!", ANGRY)
             shout(BUDDY, "Left!", DETERMINED)
@@ -169,7 +169,7 @@ internal object RescuePostStory {
             shout("big_zapdos", "Fine! Furious with me! It sends an acorn every full moon! I keep them ALL!", HAPPY)
             cry("big_zapdos")
             tone(Tint.NONE)
-            narr("The storm rolls away. The static fades from your fur, which is a relief.")
+            narr("The storm rolls away. The static fades from your fur, and that is a relief.")
             narr("On {buddy}'s tail, one last spark hangs on. You pat it out. {buddy} pretends not to have noticed either of you.")
         },
         cinematic("rescue-post-102-moltres", "Moltres and the ember", StoryPlaces.SUMMIT, listOf(buddy, moltres)) {
@@ -193,7 +193,7 @@ internal object RescuePostStory {
             narr("At the bottom of the slope, Moltres is already waiting, as if he had never left.")
             say("big_moltres", "You handed it over.", SURPRISED)
             say(BUDDY, "Was that wrong? You said not to let it die.", WORRIED)
-            say("big_moltres", "It was right. Fire dies in a closed fist. It lives when it is passed from paw to paw.", HAPPY)
+            say("big_moltres", "It was right. Fire dies in a closed paw. It lives when it is passed from paw to paw.", HAPPY)
             say("big_moltres", "I have burned alone on that peak a very long time. I wanted to know whether someone like you would still ask for help.", SAD)
             say(BUDDY, "Everyone needs it sometimes.", NORMAL)
             say("big_moltres", "Yes. Now give me my ember back. It is the only one I have.", ANGRY)
@@ -220,7 +220,7 @@ internal object RescuePostStory {
             hop("mew")
             say(BUDDY, "...Mew? Again? Do you follow us, or do we keep following you?", SURPRISED)
             say("mew", "Mew mew.", HAPPY)
-            narr("Mew drifts in a slow circle around the room, tracing the glowing patterns with one finger.")
+            narr("Mew drifts in a slow circle around the room, tracing the glowing patterns with one claw.")
             say(BUDDY, "Is this where you hide when you aren't bothering us?", NORMAL)
             hide("mew")
             emote(BUDDY, "?")
@@ -265,7 +265,6 @@ internal object RescuePostStory {
             say(BUDDY, "Seven nights of what? It doesn't say.", WORRIED)
             say(BUDDY, "Do you think it means camping? I packed for a quick favour. I packed for three berries and a nap.", WORRIED)
             narr("The climb takes you above the clouds, where the night is huge and the stars look close enough to touch.")
-            narr("A ribbon of pale light has been left on the rail of every cloud-step, like someone leaving a lamp on for a late guest.")
             say(BUDDY, "I think we're expected. The path keeps lighting up ahead of us.", SURPRISED)
             narr("A small shape peeks out from behind a cloud, then ducks back, trailing a ribbon of pale light.")
             show("jirachi", 8.0f, 2.2f, Facing.LEFT)
@@ -368,11 +367,11 @@ internal object RescuePostStory {
             say("whiscash", "Yes, young one?", NORMAL)
             say(BUDDY, "Thank you for not forgetting her.", NORMAL)
             say("whiscash", "Wooo-hooo. Somebody must. It might as well be a fish with excellent whiskers.", HAPPY)
-            narr("A lily pad drifts up to your paws and leans against them. Whiscash does not mention it.")
         },
         dialogue("rescue-post-105-ninetales", "What the mountain kept", StoryPlaces.SKY_BLUE_PLAINS, listOf(buddy, ninetales)) {
             narr("The wind is light on the high plain. Ninetales sits at the edge of the cloud sea, her tails settling around her like a slow fire.")
-            narr("A small chipped teapot steams between her paws. Two cups sit beside it. She was expecting someone, and it would have been rude to be early.")
+            narr("A small chipped teapot steams between her paws. Three cups sit beside it. She was expecting someone, and it would have been rude to be early.")
+            narr("She pours for you and {buddy} before either of you has finished sitting down.")
             say("ninetales", "Whiscash has told you the tale. I can hear it on you, like pond-water on a coat.", HAPPY)
             say(BUDDY, "He said you would tell it differently.", NORMAL)
             say("ninetales", "He tells it as a tale. I tell it as a debt. We are both right.", NORMAL)
@@ -402,7 +401,7 @@ internal object RescuePostStory {
             say(BUDDY, "Will you be all right up here? It's a lot of wind.", NORMAL)
             say("ninetales", "I have a kettle, a view, and, in a few days, two visitors who will bring a bun. I am very well provided for.", HAPPY)
             say(BUDDY, "...We'll bring a big one.", HAPPY)
-            narr("Ninetales pours the second cup anyway, and sets it on the edge of the cloud, for whoever it was meant for.")
+            narr("Ninetales pours the third cup and sets it at the edge of the cloud, for the one who stayed.")
         },
     ))
 }

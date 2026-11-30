@@ -134,13 +134,13 @@ internal object RescueChapters {
             say("caterpie", "Metapod says thank you very much and that you carry gently.", HAPPY)
             say(BUDDY, "You got all of that from one word?", SURPRISED)
             say("caterpie", "We've been friends a long time.", HAPPY)
-            narr("Metapod rocks forward a thumb's width until it is leaning against Caterpie. Caterpie leans back. Neither mentions it.")
+            narr("Metapod rocks forward a leaf's width until it is leaning against Caterpie. Caterpie leans back. Neither mentions it.")
             show("persian", 9.0f, 0.8f, Facing.LEFT)
             walk("persian", 8.2f to 2.6f)
             say("persian", "Two rescues before noon, by two teams the square had never heard of yesterday. I shall need a new page in the ledger.", NORMAL)
             say(BUDDY, "We're not really a rescue team. We're only passing through.", WORRIED)
             say("persian", "Mm. Passing through with someone else's friend on your back.", NORMAL)
-            say("persian", "The Rescue Team has its base on the hill. You may have the loft over my bank. It is dry. It is quiet after closing. I count very softly.", HAPPY)
+            say("persian", "The Rescue Team has its base on the hill. You may have the loft over my bank. It is dry. It is quiet after closing. I admire myself very softly.", HAPPY)
             say(BUDDY, "A loft? For us? We can't pay you anything.", SURPRISED)
             say("persian", "You may pay me by taking the requests those two cannot get to. The board has been filling faster than it empties.", NORMAL)
             tone(Tint.DUSK)
@@ -154,19 +154,19 @@ internal object RescueChapters {
     private fun c2() = StoryEpisode(WorldLayer.RESCUE, 2, "The World Needs Helping", listOf(
         dialogue("rescue-2-base", "The first morning in the loft", StoryPlaces.SQUARE_VILLAGE, listOf(buddy)) {
             tone(Tint.DAWN)
-            narr("Morning light comes through the one round window of the loft. Below, very softly, someone is counting.")
+            narr("Morning light comes through the one round window of the loft. Below, very softly, someone is humming at a mirror.")
             say(BUDDY, "Our very own rescue loft!", HAPPY)
             say(BUDDY, "Forty-one. Forty-two. Do you think Persian knows we can hear every number?", HAPPY)
             narr("{buddy} stretches, and bumps the roof beam, and a little dust comes down like slow snow.")
             say(BUDDY, "...It needs some work. And a taller roof.", SURPRISED)
             say(BUDDY, "But there's a nail for the request notes, and the window faces the hill. Look. Their lamp's already out. They left before dawn.", HAPPY)
             narr("{buddy} pins Mew's notice to the nail, Help wanted side out, and steps back to admire it. It tilts. {buddy} straightens it. It tilts again.")
-            narr("The floor shudders. Downstairs, the counting stops, waits, and starts again from one.")
+            narr("The floor shudders. Downstairs, the humming stops, waits, and starts again from the top.")
             shake(450)
             say(BUDDY, "That's the third since yesterday. Poor Persian.", WORRIED)
             narr("On the top stair outside the door sits a berry bun, still warm, and a note in very neat handwriting: Rent, partly forgiven. P.")
             say(BUDDY, "...I think we are being adopted by a bank.", HAPPY)
-            say(BUDDY, "{player}, I'm glad it's you up here. I'd have talked myself out of all this by now. ...Don't tell the nail I said that.", WORRIED)
+            say(BUDDY, "{player}, I'm glad it's you up here. I'd have talked myself out of all this by now.", WORRIED)
             say(BUDDY, "Come on. If the Rescue Team's taken the big one, there'll be a dozen small ones nobody's read yet.", DETERMINED)
             tone(Tint.NONE)
         },
@@ -203,11 +203,11 @@ internal object RescueChapters {
             think(BUDDY, "I wanted to be up there with them. The bottom of a mountain is harder to be proud of.", SAD)
             say("dugtrio", "You stayed down here. With us. For the small job.", SURPRISED)
             say(BUDDY, "Somebody has to hold the bottom of the mountain.", HAPPY)
-            narr("You sit down beside {buddy} on the warm stone and offer half a berry. {buddy} takes it and says nothing, which is thanks.")
+            narr("You sit down beside {buddy} on the warm stone and offer half a berry. {buddy} takes it and says nothing. That is thanks.")
             narr("Far above, a cheer. Then a very small voice, getting closer: Papa! Papa! I flew!")
             say("dugtrio", "He FLEW? We are going to faint. All three of us. Catch the middle one.", JOYOUS)
             narr("That night there are nine new notes on the loft's nail. {buddy} reads every one out loud, like good news.")
-            narr("Below, Persian's counting stops at nine, as if the number were too nice to leave.")
+            narr("Below, Persian's humming stops on the best note, as if the tune were too nice to finish.")
         },
     ))
 
@@ -219,10 +219,10 @@ internal object RescueChapters {
             narr("She looks past you, to the left and then the right, in case the one she wanted is standing a little behind.")
             narr("She looks at you for a long moment. Not unkindly.")
             say("gardevoir", "But you walk near them. I have seen you on the same roads. So I will ask you instead.", NORMAL)
-            say("gardevoir", "...Your friend snores very loudly. I can hear it from here. It is a good sign. Only the safe sleep like that.", HAPPY)
             say("gardevoir", "Please. You must leave the square. They will come for the newcomers. They will not understand.", WORRIED)
             narr("The dark ripples, like the pond when the ground shakes.")
             say("gardevoir", "I could not protect someone, once. I am sorry. I would spare you that, if I could.", SAD)
+            say("gardevoir", "...Your friend snores very loudly. I can hear it from here. It is a good sign. Only the safe sleep like that.", HAPPY)
             narr("She reaches toward you. The dream comes apart like wet paper, and you wake to {buddy} snoring and the first grey light.")
             tone(Tint.NONE)
         },
@@ -254,7 +254,7 @@ internal object RescueChapters {
             exit("gengar", 2.2f, toRight = true)
             say("medicham", "...That was a fair point. I dislike hearing it from a stranger. It was fair.", NORMAL)
             narr("{buddy}'s paws are trembling. You stand a little closer, until the shaking has something to lean on.")
-            narr("The crowd does not break up. It only gets quieter, which is worse.")
+            narr("The crowd does not break up. It only gets quieter, and that is worse.")
         },
         stage("rescue-3-exile", "The square turns", StoryPlaces.SQUARE_TOWN, listOf(buddy, alakazam, charizard, tyranitar, caterpie)) {
             show(BUDDY, 3.5f, 2.5f)
@@ -362,12 +362,12 @@ internal object RescueChapters {
             say("ninetales", "Ran. And has been hiding from it ever since, behind a very wide grin. That is all I will say. It is not my tale to finish.", SAD)
             say("ninetales", "You carry a mountain of your own, young Absol. Set it down, now and then. Mountains stand perfectly well alone.", NORMAL)
             say("absol", "...I have had it so long it has taken the shape of my paws.", SAD)
+            say(BUDDY, "Did you hear that, {player}? 'Well so far.' I'd like that written down.", HAPPY)
+            say("ninetales", "I shall tell the snow to remember it.", HAPPY)
             narr("The sky darkens in the middle of the day. Far above the clouds, something flashes.")
             together { flash(); tone(Tint.DREAD) }
             say("ninetales", "The shaking was never one Pokémon's doing. The world is out of balance because something is falling toward it.", WORRIED)
             say("ninetales", "Your friends have gone to learn what. Go after them, little second team. You have been doing it well so far.", NORMAL)
-            say(BUDDY, "Did you hear that, {player}? 'Well so far.' I'd like that written down.", HAPPY)
-            say("ninetales", "I shall have it carved on the cup. Go.", HAPPY)
             tone(Tint.NONE)
         },
         cinematic("rescue-5-birds", "The legendary birds", StoryPlaces.LEGENDARY_ISLAND, listOf(buddy, articuno, zapdos, moltres)) {
@@ -426,7 +426,7 @@ internal object RescueChapters {
             say("absol", "I believe that was an attempt at a joke. I am out of practice.", NORMAL)
             say(BUDDY, "It landed. ...Do another later.", HAPPY)
             narr("On one step, a berry has been left. A few steps on, another. Somebody ahead guessed they were being followed, and by whom.")
-            narr("Absol picks one up and does not eat it right away. A lunch, left on a step, by someone who guessed how many would follow.")
+            narr("Absol holds the berry a long moment before eating it. Nobody has left Absol lunch before.")
             say(BUDDY, "They knew. All this time. And they left us lunch.", TEARY)
         },
         cinematic("rescue-5-rayquaza", "Rayquaza's decision", "mountain", listOf(buddy, rayquaza), dungeonId = "sky-tower") {
@@ -482,7 +482,7 @@ internal object RescueChapters {
             hide("gengar")
             say(BUDDY, "He's not sorry yet.", SAD)
             say("alakazam", "No. But he has stopped laughing, and with that one, it is where sorry begins. Leave him the road. He will need it to come back by.", NORMAL)
-            narr("The square goes back to its noise. {buddy} finds your sleeve and holds on, the way you hold something after a week of keeping very still.")
+            narr("The square goes back to its noise. {buddy} leans into your side and stays there, the way you lean after a week of keeping very still.")
         },
         stage("rescue-6-home", "Back at the loft", StoryPlaces.SQUARE_VILLAGE, listOf(buddy, absol, caterpie, persian, mew)) {
             show(BUDDY, 4.0f, 3.2f)
@@ -490,14 +490,14 @@ internal object RescueChapters {
             show("persian", 6.8f, 1.8f, Facing.DOWN)
             tone(Tint.DUSK)
             narr("Evening. The loft is still small. The beam is still low. But there are fresh berries on the stair, and nine thank-you notes on the nail.")
-            narr("Persian sits on the stair with the ledger, recounting the thank-you notes and losing count on purpose, just to begin again.")
+            narr("Persian sits on the stair with the ledger, rereading the thank-you notes and pretending not to preen at each one, just to begin again.")
             show("caterpie", 9.0f, 0.8f, Facing.LEFT)
             walk("caterpie", 6.0f to 3.4f)
             say("caterpie", "You're back! I told everyone you'd come back! Metapod said so too! Metapod said it twice!", JOYOUS)
             say(BUDDY, "Twice! That's practically a speech.", HAPPY)
             say("caterpie", "Metapod is coming! Metapod left at lunchtime!", JOYOUS)
             narr("Down the lane, a small green shape is climbing the hill at the speed of a very patient glacier.")
-            say("persian", "The loft is yours for as long as you want it. I have grown used to the footsteps. They are bad for my counting. I find I do not mind.", HAPPY)
+            say("persian", "The loft is yours for as long as you want it. I have grown used to the footsteps. They are bad for my beauty sleep. I find I do not mind.", HAPPY)
             nod("persian")
             say("persian", "...Tell no one I said that. My reputation is for thrift, not sentiment.", NORMAL)
             say("absol", "The Rescue Team has asked me to stay on with them. Nobody has ever asked me to stay anywhere.", NORMAL)

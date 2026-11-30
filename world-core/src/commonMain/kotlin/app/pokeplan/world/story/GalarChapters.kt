@@ -51,7 +51,6 @@ internal object GalarChapters {
             narr("The Wooloo trots right up to {buddy}, and presses a soft bundle into a paw. It is still warm.")
             say("wooloo", "For the cold ones. It grows back. That is what it is for. Baaah.", HAPPY)
             hide("wooloo")
-            say("scor", "Best present in the Wild Area. Also the only present in the Wild Area.", HAPPY)
         },
         dialogue("galar-1-camp", "Curry by the fire", "meadow", listOf(buddy, scor)) {
             narr("Evening, and a small cookfire on a flat rock. Scor has promised curry. Scor has never made curry.")
@@ -66,7 +65,7 @@ internal object GalarChapters {
             say("scor", "When I was small, I did not want to be champion. I wanted to be the one who minded the pot, so everybody stayed.", SAD)
             narr("Above the fire, a thin red line cuts through the clouds, there and gone, like a crack in a plate.")
             whisper(BUDDY, "Did you see that?", WORRIED)
-            say("scor", "...I saw something. Eat first. Worry after. That is also a curry rule.", NORMAL)
+            say("scor", "...I saw something. Eat first. Worry after. That is how curry works.", NORMAL)
         },
     ))
 
@@ -139,11 +138,11 @@ internal object GalarChapters {
             enter("scor", 1.8f, 3.2f)
             narr("In the deep mine, the Chairman's company hauls glowing stones up from the dark. The stones glow a little too red for the lamps.")
             show("copperajah", 9.5f, 2.6f, Facing.LEFT)
-            say("copperajah", "Helmets. Rule one. Rule two is tea at three. Rule three is that nobody argues with the tea.", NORMAL)
+            say("copperajah", "Helmets first. Then tea at three. Nobody argues with the tea.", NORMAL)
             narr("Scor's helmet is far too big. He has to hold it up with one paw to see.")
             say("copperajah", "The Chairman needs this energy. Galar will be fed forever.", NORMAL)
             say("copperajah", "He knows every one of my crew by name. He asked after my mother's knees, last winter. That is why nobody asks the hard questions.", SAD)
-            say(BUDDY, "At what price?", WORRIED)
+            say(BUDDY, "And the hum?", WORRIED)
             narr("The foreman is silent for a long moment. Somewhere far below, the stone hums, low and uneven, like a sleeper whose dream has gone wrong.")
             say("copperajah", "...That is what I ask on bad nights. Some days the stones hum. I tell my crew it is the stones being happy.", SAD)
             say("copperajah", "Here. Tea. You look like the sort who forgets to drink. Mind the third shaft. It hums the loudest.", HAPPY)
@@ -155,7 +154,7 @@ internal object GalarChapters {
             say(BUDDY, "It was hot four seconds ago.", HAPPY)
             say("scor", "I am a fire Pokémon. If I say cold, it is cold.", HAPPY)
             say(BUDDY, "She said the Chairman remembers every name. That is not a villain.", NORMAL)
-            say("scor", "No. That is somebody who is very scared of something. And scared people do big, silly things.", WORRIED)
+            say("scor", "No. That is somebody who is very scared of something. And scared Pokémon do big, silly things.", WORRIED)
             narr("Far below, in the dark of the mine, a low red glow answers the sunset, a little brighter than it should be.")
             say(BUDDY, "Then we find the thing he is scared of, and we help him. Before he fixes it too well.", DETERMINED)
         },
@@ -188,7 +187,7 @@ internal object GalarChapters {
             say(BUDDY, "We will.", DETERMINED)
             say("big_zacian", "You answer quietly. ...Good. We do not need loud. We need sure.", NORMAL)
             say("big_zamazenta", "Then take our strength, and go to the Energy Plant.", HAPPY)
-            say("big_zamazenta", "And eat something first. You are both shivering. Heroes eat. It is the first rule.", HAPPY)
+            say("big_zamazenta", "And you are both shivering. Go down, and eat, and then be heroes.", HAPPY)
             flash()
         },
         dialogue("galar-4-hearth", "A fire that will not go out", "mountain", listOf(buddy, scor)) {
@@ -207,7 +206,7 @@ internal object GalarChapters {
             enter("scor", 2.0f, 3.2f)
             narr("The Slumbering Weald is quiet, and the sky above it is turning red.")
             narr("The Wooloo are all huddled in one great ball by the road. They have stopped looking at the grass.")
-            say("scor", "Everything is wrong. The Wishing Stars have woken it.", SURPRISED)
+            say("scor", "The sky is the colour of the mine stones.", SURPRISED)
             say("scor", "I want to say something brave. I have it. It is on the tip of my... oh. It is gone.", WORRIED)
             say(BUDDY, "You do not need a speech. You need to be next to me.", HAPPY)
             say("scor", "That I can do. I am very good at being next to somebody.", HAPPY)
@@ -253,7 +252,7 @@ internal object GalarChapters {
             say("scor", "That the lights are off, and the crew went home early, and she is having tea at three with her feet up.", JOYOUS)
             narr("Scor ladles two bowls of curry, gold at the edges, black at the bottom, exactly right.")
             say(BUDDY, "It is the best thing you have made.", HAPPY)
-            say("scor", "It is the third thing I have made. I am moving up!", JOYOUS)
+            say("scor", "It is the second thing I have made. Or the same thing twice. I am moving up!", JOYOUS)
             say("scor", "Race you home, {player}! On three! One, two...", HAPPY)
             narr("Scor is already a dot on the horizon, scarf trailing like a flag.")
         },

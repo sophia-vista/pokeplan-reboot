@@ -103,7 +103,7 @@ object MythicalChapters {
             say("hoopa", "That is because you are not looking with style.", JOYOUS)
             say("pelly", "Doors. Doors that lean. Do doors usually lean like that?", WORRIED)
             say("hoopa", "They lean because they are curious. That one wants to meet you, Pelly. Hold still.", HAPPY)
-            narr("Hoopa pushes an arm through the nearest ring. A hand comes out of the air beside Pelly's ear, holding a berry.")
+            narr("Hoopa pushes an arm through the nearest ring. A small paw comes out of the air beside Pelly's ear, holding a berry.")
             say("pelly", "...That is warm. That is warm from a tree, somewhere. I did not agree to be handed things.", WORRIED)
             say("hoopa", "A tip! From a tree in the east! The tree does not mind. The great Hoopa asked it very loudly.", HAPPY)
             narr("One ring shows a red cliff. One shows a cave mouth. One shows this same lane, but at dusk, empty.")
@@ -137,7 +137,7 @@ object MythicalChapters {
                 say("hoopa", "You are smelling with your whole face. I respect it enormously.", HAPPY)
             }
             branch("mythical-hoopa-asked") {
-                narr("Buddy leans through a ring and looks down. The floor on the other side is made of broken tiles.")
+                narr("{buddy} leans through a ring and looks down. The floor on the other side is made of broken tiles.")
                 say(BUDDY, "The floors are different. The dust one has broken tiles, and something has been sweeping them.", SURPRISED)
             }
             branch("mythical-hoopa-listened") {
@@ -223,8 +223,7 @@ object MythicalChapters {
             say("hoopa", "Someone who moved away. It was a trade. A ring for a promise to visit.", SAD)
             say(BUDDY, "Then it is a promise worth keeping. We could help you visit.", HAPPY)
             say("hoopa", "A visit is only a door that opens from the inside. ...The great Hoopa did not think of that. It thought of it just now. Write it down.", INSPIRED)
-            say(BUDDY, "And you opened seven doors to get it back.", NORMAL)
-            say("hoopa", "Six. The seventh was also for the ring. ...The great Hoopa is not good at ordinary routes.", WORRIED)
+            say("hoopa", "A ring for a promise. It is how the great Hoopa says everything. ...The great Hoopa is not good at ordinary routes.", WORRIED)
             say("pelly", "Most of us just take the road.", HAPPY)
             say("hoopa", "Yes. And it is full of Pokémon who would help. I watched you take it.", NORMAL)
             narr("Hoopa looks at the pair, then at the ring, then at the pair again. It has the face of a door deciding to open.")
@@ -235,7 +234,7 @@ object MythicalChapters {
             say("hoopa", "Everything is a door if you are confident enough.", HAPPY)
             narr("Pelly puts away the broom. Above the square, a ring opens on its own, showing a quiet road, and closes again.")
             narr("Another ring opens at Pelly's feet and leaves a basket of berries from the eastern tree. The note says: for the counting.")
-            say("pelly", "I will count them. Then I will eat them. In that order.", HAPPY)
+            say("pelly", "I will eat them. All of them. Slowly.", HAPPY)
             narr("{buddy} looks at you. You are already working out where the first door should go.")
             flash()
             narr("Hoopa joins the team, carrying its chipped ring, and a pebble it did not have this morning.")
@@ -270,14 +269,14 @@ object MythicalChapters {
             show("krabby", 8.4f, 3.2f, Facing.LEFT)
             narr("Beside a fallen rock, a Krabby is very deliberately not panicking. Its left claw is pinned under the stone.")
             say("krabby", "I am fine! This is fine! I have another claw! It is my second-best claw!", WORRIED)
-            say("victini", "Ooh, a snag. New rule! Rule five: anyone who runs past a Pokémon who needs a hand is OUT.", DETERMINED)
+            say("victini", "Ooh, a snag. New rule! Rule five: anyone who runs past a Pokémon who needs help is OUT.", DETERMINED)
             say(BUDDY, "You just made that rule because you saw the Krabby.", NORMAL)
             say("victini", "I made that rule because it is a GOOD rule. Now: race you to the rock!", JOYOUS)
             narr("The rock is much heavier than one flame and one buddy. It takes both of them, a good grip and a count of three.")
             say("krabby", "Three? I like three. I can never get past two on my own.", HAPPY)
             shake(300)
             narr("The rock rolls aside. Krabby flexes its claw, tests it, and waves them both on.")
-            say("krabby", "I'm Krabby. I will tell everyone it was easy. Take this. It isn't treasure, it's a shell with a good echo. Mostly sea.", HAPPY)
+            say("krabby", "I'm Krabby. I will tell everyone it was easy. Take this. It isn't treasure, it's a shell with a good echo. All sea.", HAPPY)
             narr("Krabby presses a small spiral shell into {buddy}'s paw. Held to the ear, it sounds exactly like this cave, one tide ago.")
             say("victini", "That's one mark for you! I'm keeping count! I am extremely keeping count!", HAPPY)
             say(BUDDY, "Marks for helping?", SURPRISED)
@@ -288,7 +287,7 @@ object MythicalChapters {
             narr("Past the tide pools the cave narrows into a corridor of standing water and long, clean light.")
             show("victini", 7.0f, 2.2f, Facing.LEFT)
             say("victini", "This is the perfect line! This is the line I have been looking for all morning!", JOYOUS)
-            narr("Victini runs at the narrow gap and its flame catches in a snagged fishing net, and then in another one.")
+            narr("Victini runs at the narrow gap and its flame catches in a snarl of old kelp, and then in another one.")
             shake(350)
             say("victini", "...The perfect line has nets in it.", SURPRISED)
             say(BUDDY, "Hold still. You're making it worse with enthusiasm.", DETERMINED)
@@ -308,7 +307,7 @@ object MythicalChapters {
             }
             branch("mythical-victini-ran") {
                 narr("The pair run for the bell. The corridor stays quiet behind them, in a way that feels like a question.")
-                say(BUDDY, "...No. No, this is stupid. It's a bell. It'll still be a bell in a minute.", ANGRY)
+                say(BUDDY, "...No. No, this is silly. It's a bell. It'll still be a bell in a minute.", ANGRY)
                 narr("They turn around and run back. Victini is exactly where they left it, grinning through the net.")
                 say("victini", "You CAME BACK! You came back and you were winning! That's the best thing!", JOYOUS)
             }
@@ -368,7 +367,7 @@ object MythicalChapters {
             narr("Celebi leads them to a small clearing where the light goes green and holds still, the way a held breath holds.")
             say("celebi", "I can pull a moment back. A short one. A few minutes, no more.", NORMAL)
             say(BUDDY, "How many times have you done it?", NORMAL)
-            say("celebi", "Forty-one, I think. I stopped being proud of the number around nine. And then I kept counting, which is not useful.", SAD)
+            say("celebi", "Forty-one, I think. I stopped being proud of the number around nine.", SAD)
             say(BUDDY, "Forty-one times, for one little afternoon.", NORMAL)
             say("celebi", "The little one falls. I catch the fall each time, but the gust comes first, and I am always a step late.", SAD)
             say(BUDDY, "Why not just catch the Budew before it climbs?", SURPRISED)
@@ -427,7 +426,7 @@ object MythicalChapters {
             narr("The world takes a breath and moves on. The sunbeam slides off the ledge and the shadows get long, without asking.")
             say("budew", "Thank you, green one. Thank you, big ones. I am going home before the gust time.", HAPPY)
             hide("budew")
-            say("celebi", "Three times I watched it fall. You only had to look at the log.", SAD)
+            say("celebi", "Forty-one times I watched it fall. You only had to look at the log.", SAD)
             say(BUDDY, "We had a good reason. You kept the afternoon still so we could.", NORMAL)
         },
         stage("mythical-celebi-5", "Everything happens once", StoryPlaces.FOREST_CLEARING, listOf(buddy, celebi)) {
@@ -479,7 +478,7 @@ object MythicalChapters {
             say("kecleon", "A wish! A wish means treasure, my friends. A warm creak and a count to three?", JOYOUS)
             say("kecleon", "That is plainly the old champion's belt in the dojo storeroom! I have a map. The map is nearly free.", HAPPY)
             say("pelly", "He once sold me a map of the square. I was standing in the square. It was a very detailed map.", NORMAL)
-            say("pelly", "The dojo has no treasure. It has a mat and a very large makuhita.", NORMAL)
+            say("pelly", "The dojo has no treasure. It has a mat and a very large Makuhita.", NORMAL)
             say("kecleon", "The belt! The belt is the treasure! Ask Makuhita! Actually, do not. Makuhita gets quiet about the belt.", WORRIED)
             say("jirachi", "A belt is not warm and small and sticking.", NORMAL)
             say("kecleon", "That is what a Pokémon with no sense of treasure would say.", HAPPY)
@@ -528,7 +527,7 @@ object MythicalChapters {
             branch("mythical-jirachi-searched") {
                 narr("The storeroom holds three mops, a crate of chalk and one belt. The belt is the treasure. It is a belt.")
                 say(BUDDY, "Kecleon would call this a very reasonable treasure.", HAPPY)
-                say("makuhita", "Put it back. The treasure was never the belt. It was who was standing on the mat.", NORMAL)
+                say("makuhita", "Put it back. The treasure was never the belt.", NORMAL)
             }
             narr("They train until the light in the high window goes orange. Makuhita wins every round but the last, when Jirachi falls asleep on his foot.")
             say("makuhita", "Hah! You two have the balance of a hat rack! But you do not GIVE UP!", JOYOUS)
@@ -544,11 +543,10 @@ object MythicalChapters {
             show("jirachi", 5.0f, 2.2f, Facing.RIGHT)
             show("makuhita", 7.6f, 2.8f, Facing.LEFT)
             narr("Afterward, Makuhita folds the mat away and hangs the belt back on its nail, and leaves it there.")
-            narr("He sets out four bowls of rice, which is exactly how many of them there are, and counts them twice to be sure.")
+            narr("He sets out four bowls of rice, which is exactly how many of them there are.")
             say("makuhita", "Four bowls. I always set out four, and then I stopped. Tonight, I did not stop.", HAPPY)
             say("makuhita", "I will see you tomorrow. That is a new thing for me to say. It is a good new thing.", HAPPY)
             say("jirachi", "The wish is finished. It did not want a treasure. It only wanted company at the count.", HAPPY)
-            say("makuhita", "Most wishes are like that. The treasure is what we say out loud. The wish is underneath.", NORMAL)
             narr("Makuhita closes the dojo door. The pair walk home under a sky that Jirachi has been awake far too long to see.")
             say("jirachi", "I have answered a thousand wishes. I have never once asked what was underneath.", NORMAL)
             say("jirachi", "How many small ones do you think are out there? Quiet ones. Unsaid ones.", INSPIRED)
@@ -567,7 +565,7 @@ object MythicalChapters {
 
     private fun marshadow() = episode(recruits[4], listOf(
         dialogue("mythical-marshadow-1", "The note without a sender", StoryPlaces.SQUARE_VILLAGE, listOf(buddy, pelly)) {
-            narr("A note is pinned to the request board in handwriting so small the pair have to lean in to read it.")
+            narr("A note is pinned to the request board in writing so small the pair have to lean in to read it.")
             say("pelly", "No sender. No reward. Just this. 'Little one lost in Crystal Cave. Something large sleeps inside.'", WORRIED)
             say("pelly", "And underneath, very small: 'Do not wake it. Please do not wake it.'", WORRIED)
             say(BUDDY, "Whoever wrote it knew a lot about a cave they didn't go into.", SURPRISED)
@@ -684,7 +682,7 @@ object MythicalChapters {
             say("shaymin", "It was a meadow last spring. Then the water changed course, and the hill slipped, and now it is this.", SAD)
             say("shaymin", "I have seeds from the good side. I have water. What I do not have is a way to carry them both.", WORRIED)
             narr("Shaymin sneezes, and a little cloud of petals goes up.")
-            say("shaymin", "Excuse me. I sneeze flowers when I am worried. It is mostly pollen and a little embarrassment.", WORRIED)
+            say("shaymin", "Excuse me. I sneeze flowers when I am worried. It is pollen, plus a little embarrassment.", WORRIED)
             say(BUDDY, "You're a grass Pokémon. Can't you just... grow things?", SURPRISED)
             say("shaymin", "I can help a seed decide to be a flower. I cannot carry a family, a seed bag and a watering pot up a ravine.", NORMAL)
             narr("A family of small Pokémon wait at the good side of the forest: an old Sunflora and two Budew.")
@@ -708,7 +706,7 @@ object MythicalChapters {
             choice(
                 "Which way around?",
                 "The ravine path, above the water" to "mythical-shaymin-ravine",
-                "The old logging trail under the trees" to "mythical-shaymin-trail",
+                "The old root trail under the trees" to "mythical-shaymin-trail",
             )
             branch("mythical-shaymin-ravine") {
                 say(BUDDY, "Above the water is faster. But we all hold paws and nobody looks down.", NORMAL)
@@ -807,7 +805,7 @@ object MythicalChapters {
             show("sentret", 8.6f, 3.4f, Facing.LEFT)
             narr("Dawn, and half the square is already awake and not happy about it. Everyone had the same dream.")
             say("pelly", "A long corridor. Too many doors. Something behind the doors with teeth. Everyone, exactly the same.", WORRIED)
-            say("persian", "I counted my dreams. I always count. This one was the same dream twice, and I only slept once.", WORRIED)
+            say("persian", "The same dream twice. I do not repeat myself. The dream was very rude.", WORRIED)
             say("persian", "My whiskers have not flattened since I was a kit. They are flat. I can feel them being flat.", WORRIED)
             say("sentret", "I don't want to go to sleep tonight. I know it's silly. I know.", TEARY)
             say("pelly", "The market has warm sweet milk, free to anyone who did not sleep. I would say that is most of us.", NORMAL)
@@ -855,7 +853,7 @@ object MythicalChapters {
             narr("Spoink bounces on the spot. Its eyes are open but not seeing the pair, or the dark, or anything else.")
             say("spoink", "If I stop, everyone will forget me. Spoink stopped once, and everyone walked past.", TEARY)
             say(BUDDY, "Spoink. It's us. From the square. We brought the wrong change twice last week and you laughed.", NORMAL)
-            say("spoink", "That's in the day. In the night I stop and I am gone and nobody notices.", WORRIED)
+            say("spoink", "That's in the day. In the night I stop, and nobody remembers I was there.", WORRIED)
             say("darkrai", "It has been dreaming that alone for eleven nights. I could not go closer without being the thing it feared.", SAD)
             choice(
                 "How does the team reach Spoink?",
@@ -912,9 +910,9 @@ object MythicalChapters {
             say("sentret", "I slept all night! I dreamt about the market and there were NO teeth!", JOYOUS)
             say("persian", "I dreamed of numbers. Only numbers. It was the finest sleep of my life.", HAPPY)
             narr("At noon, Darkrai comes to the gate exactly as promised, which nobody except the pair expected.")
-            say("persian", "I am watching you. That is all. I am watching you, and I am not afraid. I am counting.", NORMAL)
+            say("persian", "I am watching you. Elegantly. I am not afraid.", NORMAL)
             say("darkrai", "That is more than I have had from a settlement in a long time.", HAPPY)
-            say("persian", "There is warm milk at the stall, free to anyone who did not sleep. You may count. I am not saying it twice.", NORMAL)
+            say("persian", "There is warm milk at the stall, free to anyone who did not sleep.", NORMAL)
             say("sentret", "Are you coming with them? Is that allowed? A Pokémon like you?", WORRIED)
             say("darkrai", "A Pokémon like me is asking. It is a strange day.", NORMAL)
             say(BUDDY, "We said we'd be here. You came. That's the whole of it.", HAPPY)

@@ -33,7 +33,7 @@ internal object AlolaChapters {
             narr("Out beyond the reef, something flashes gold, there and gone. The drums skip one beat, then carry on a little faster.")
             say("roo", "That was Tapu Koko, the guardian of this island. He likes to look at newcomers. It is not rude. He is only curious, and quick.", WORRIED)
             nod(BUDDY)
-            say(BUDDY, "Last time, a green light dropped us in a meadow with no breakfast. A beach with a coconut is a real improvement.", HAPPY)
+            say(BUDDY, "Every new place starts with no breakfast. This one has coconuts. That's a real improvement.", HAPPY)
             say("roo", "Here. It is traditional. It is also the only thing on my list that I made myself.", HAPPY)
             narr("He offers a ring of small yellow flowers, a little crushed on one side. It was in his wing the whole time.")
             say(BUDDY, "It's perfect. {player}, look, it even smells like the island.", JOYOUS)
@@ -73,7 +73,7 @@ internal object AlolaChapters {
             say("cutiefly", "Bzzz! I am a Cutiefly. I follow the hum. It tastes like a very sweet sound.", HAPPY)
             say("cutiefly", "Yours taste nice too. Roo is toast. {buddy} is warm rain. Bzz.", HAPPY)
             say("roo", "I am toast. I... think I am flattered?", SURPRISED)
-            say("roo", "It comes from the sky, from a place we cannot see.", NORMAL)
+            say("roo", "The hum, I mean. It comes from the sky, from a place we cannot see.", NORMAL)
             say("cutiefly", "It is not a sky-song. It is a someone-song, sung in their sleep, a long way up, bzz.", NORMAL)
             say("cutiefly", "It used to have a bright, hot partner. Now only the cool one is left. It sounds lonely.", SAD)
             say(BUDDY, "A sound from above the clouds.", SURPRISED)
@@ -107,7 +107,7 @@ internal object AlolaChapters {
         dungeon("alola-3-volcano", "Wela Volcano Park", "wela-volcano-park", listOf(buddy, roo, zubat)) {
             enter(BUDDY, 3.0f, 2.8f)
             enter("roo", 1.8f, 3.2f)
-            narr("Wela Volcano Park smokes in the heat, and a hooded grunt blasts music across the crater. Thump, thump, thump.")
+            narr("Wela Volcano Park smokes in the heat, and a hooded Zubat blasts music across the crater. Thump, thump, thump.")
             show("zubat", 10.0f, 2.5f, Facing.LEFT)
             walk("zubat", 7.5f to 2.5f)
             say("zubat", "Yo, yo, yo! Team Skull owns this crater! Move along!", ANGRY)
@@ -168,9 +168,8 @@ internal object AlolaChapters {
             narr("Nebby floats a little ahead, then comes back, then goes again. Wherever he passes, the frost steams.")
             say(BUDDY, "Nebby is warm. Roo, come here. Nebby, sit on Roo.", HAPPY)
             say("cosmog", "Pyu.", HAPPY)
-            say("roo", "Oh. Oh, that is wonderful. I would like to tell the list that I am sorry about every complaint I have ever had.", JOYOUS)
+            say("roo", "I take back every complaint I ever made. I will add that to the list.", JOYOUS)
             say(BUDDY, "The sun is waiting at the top. We are close.", DETERMINED)
-            think(BUDDY, "...And Roo has gone quiet. He fell asleep standing up again, the little snowball.", HAPPY)
             shake(500)
         },
         cinematic("alola-4-solgaleo", "The beast of the sun", "mountain", listOf(buddy, solgaleo, roo, cosmog), dungeonId = "mount-lanakila") {
