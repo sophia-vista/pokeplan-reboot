@@ -53,7 +53,7 @@ class HuaweiSourcesTest {
         val byId = HuaweiSources.capabilities().associateBy { it.id }
         listOf("health", "steps", "exercise", "heart", "weight", "sleep", "skin", "spo2").forEach { assertEquals(HuaweiOutcome.READ, byId.getValue(it).outcome, it) }
         assertEquals(HuaweiOutcome.INACCESSIBLE, byId.getValue("emotional").outcome, "probe 14: Emotional wellbeing is blank too")
-        assertEquals(HuaweiOutcome.NO_MODEL, byId.getValue("cycle").outcome)
+        assertEquals(HuaweiOutcome.READ, byId.getValue("cycle").outcome, "probe 15: Period records gives each cycle's first day and length")
         assertEquals(HuaweiOutcome.NO_MODEL, byId.getValue("sleep_stages").outcome)
         assertEquals(HuaweiOutcome.UNSUPPORTED, byId.getValue("sleep_week").outcome)
         assertEquals(HuaweiOutcome.UNSUPPORTED, byId.getValue("insights").outcome)
@@ -80,8 +80,7 @@ class HuaweiSourcesTest {
         assertEquals(HuaweiOutcome.INACCESSIBLE, byId.getValue("heart").outcome)
         assertEquals(HuaweiOutcome.INACCESSIBLE, byId.getValue("sleep").outcome, "blank this time: can't open, not a parser question")
         assertEquals(HuaweiOutcome.INACCESSIBLE, byId.getValue("emotional").outcome)
-        assertEquals(HuaweiOutcome.NO_MODEL, byId.getValue("cycle").outcome, "readable periods, and no HEAL record for them")
-        assertEquals(0, byId.getValue("cycle").newRecords)
+        assertEquals(HuaweiOutcome.READ, byId.getValue("cycle").outcome, "a readable cycle page is read")
         assertTrue(byId.getValue("cycle").reason.isNotBlank())
     }
 

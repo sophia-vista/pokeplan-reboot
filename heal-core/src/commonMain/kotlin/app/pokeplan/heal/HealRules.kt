@@ -95,8 +95,11 @@ object HealRules {
 
     const val IMPORTS_PAID_PER_DAY = 3
 
+    /** The cycle lengths a period record accepts (days); a period start never pays, whatever the length. */
+    val CYCLE_DAYS = 15..90
+
     fun importCounts(family: HealKindOf, provider: String, atMillis: Long, nowMillis: Long): Boolean =
-        family != HealKindOf.STEPS && !(family == HealKindOf.ACTIVITY && provider in HealImport.PAYING_PROVIDERS) &&
+        family != HealKindOf.STEPS && family != HealKindOf.PERIODS && !(family == HealKindOf.ACTIVITY && provider in HealImport.PAYING_PROVIDERS) &&
             atMillis <= nowMillis + FUTURE_SLACK_MILLIS && atMillis >= nowMillis - IMPORT_FRESH_MILLIS
 
     fun stepMark(day: LocalDate, n: Int) = "steps|$day|$n"

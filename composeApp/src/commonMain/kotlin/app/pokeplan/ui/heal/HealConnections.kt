@@ -168,6 +168,7 @@ internal fun HealConnectionsView(model: AppModel) {
                                 HealKindOf.HYDRATION -> heal.deleteDrink(id)
                                 HealKindOf.STEPS -> heal.deleteSteps(id)
                                 HealKindOf.VITALS -> heal.deleteVital(id)
+                                HealKindOf.PERIODS -> heal.deletePeriod(id)
                             }
                         }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
@@ -186,6 +187,7 @@ internal fun ImportPreview(plan: HealImportPlan, onAdd: () -> Unit, onCancel: ()
             HealthKind.entries.filter { plan.count(it) > 0 }.forEach { Text("${it.label}: ${plan.count(it)}", style = MaterialTheme.typography.bodyLarge) }
             if (plan.count(HealKindOf.STEPS) > 0) Text("Step counts: ${plan.count(HealKindOf.STEPS)}", style = MaterialTheme.typography.bodyLarge)
             if (plan.count(HealKindOf.VITALS) > 0) Text("Readings: ${plan.count(HealKindOf.VITALS)}", style = MaterialTheme.typography.bodyLarge)
+            if (plan.count(HealKindOf.PERIODS) > 0) Text("Period starts: ${plan.count(HealKindOf.PERIODS)}", style = MaterialTheme.typography.bodyLarge)
             if (plan.updated > 0) Text("${plan.updated} updated with a newer value", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (plan.alreadyHere > 0) Text("${plan.alreadyHere} already here, skipped", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (plan.rejected > 0) Text("${plan.rejected} left out", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -206,5 +208,6 @@ private fun duplicateLine(model: AppModel, id: String, family: HealKindOf): Stri
         HealKindOf.HYDRATION -> d.hydration.firstOrNull { it.id == id }?.let { "Drink ${it.ml} ml, ${it.atMillis.shortDate()}" }
         HealKindOf.STEPS -> d.steps.firstOrNull { it.id == id }?.let { "Steps, ${it.updatedMillis.shortDate()}" }
         HealKindOf.VITALS -> d.vitals.firstOrNull { it.id == id }?.let { "${it.type.label}, ${it.atMillis.shortDate()}" }
+        HealKindOf.PERIODS -> d.periods.firstOrNull { it.id == id }?.let { "Period start, ${it.day}" }
     } ?: "A record"
 }

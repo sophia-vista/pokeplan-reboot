@@ -11,6 +11,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
 import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
 
@@ -30,7 +31,7 @@ object HuaweiRecords {
                 isWeightPage(s) -> weight(s, today, zone)
                 else -> emptyList()
             }
-            (records + heartRecords(s, today, nowMillis, zone)).forEach { out[it.id] = it }
+            (records + heartRecords(s, today, nowMillis, zone) + periodRecords(s, today, nowMillis, zone)).forEach { out[it.id] = it }
         }
         // A night with real times (a Sleep All data day page) replaces today's night from the Sleep page and the length-only reading of the same day.
         val nights = out.values.filterIsInstance<Imported.Sleep>().filter { it.id != "sleep:$today" }
@@ -102,7 +103,7 @@ object HuaweiRecords {
             isWeightHistory(s) -> add("weight", weightHistory(s, today, zone))
             isWeightPage(s) -> add("weight", weight(s, today, zone))
             else -> {}
-        }.also { add("heart", heartRecords(s, today, nowMillis, zone)) }
+        }.also { add("heart", heartRecords(s, today, nowMillis, zone)); add("cycle", periodRecords(s, today, nowMillis, zone)) }
         add("steps", steps(seen, zone))
         for ((source, record) in homeRecords(seen, today, zone)) add(source, listOf(record))
         return out
@@ -276,6 +277,57 @@ object HuaweiRecords {
             }
         }
         return out
+    }
+
+    // --- Cycle Calendar's Period records (probe 15 screenshots, 30 November 2026) -------------------------------------------------
+
+    private val cycleYear = Regex("""^(\d{4})$""")
+    private val currentCycle = Regex("""^Current cycle:\s*(\d{1,3}) days?$""", RegexOption.IGNORE_CASE)
+    private val startedOn = Regex("""^Started on (\d{1,2})/(\d{1,2})$""", RegexOption.IGNORE_CASE)
+    private val pastCycle = Regex("""^Cycle:\s*(\d{1,3}) days?$""", RegexOption.IGNORE_CASE)
+    private val cycleSpan = Regex("""^(\d{1,2})/(\d{1,2})\s*[-\u2013\u2014]\s*(\d{1,2})/(\d{1,2})$""")
+
+    /**
+     * The Period records page by its words: a year header, "Current cycle: 8 days" with "Started on 11/23", and per finished cycle "Cycle: 31 days" with its span
+     * "10/23-11/22". Each cycle becomes one period start (its first day, id `period:day`) with the cycle's length; the current cycle has a start and no length yet.
+     * The period's own days are drawn as dots, not words, and the average lines are not records, so only the starts are kept. Never flow, symptoms or a prediction.
+     */
+    private fun periodRecords(s: ScreenCapture, today: LocalDate, nowMillis: Long, zone: TimeZone): List<Imported> {
+        val texts = s.nodes.map { it.text.trim().ifEmpty { it.description.trim() } }
+        if (texts.none { currentCycle.matches(it) || pastCycle.matches(it) }) return emptyList()
+        val out = LinkedHashMap<String, Imported>()
+        fun put(day: LocalDate, cycleDays: Int?) {
+            if (day > today || (cycleDays != null && cycleDays !in 15..90)) return
+            val id = "period:$day"
+            out[id] = Imported.Period(HuaweiHealth.PROVIDER, APP, id, day, cycleDays, minOf(millis(day, LocalTime(12, 0), zone), nowMillis))
+        }
+        var year: Int? = null
+        var current = false
+        var length: Int? = null
+        for (t in texts) {
+            cycleYear.matchEntire(t)?.let { year = it.groupValues[1].toInt(); return@let }
+            if (currentCycle.matches(t)) { current = true; length = null; continue }
+            pastCycle.matchEntire(t)?.let { length = it.groupValues[1].toInt(); current = false; return@let }
+            startedOn.matchEntire(t)?.let { m ->
+                if (current) {
+                    val mo = Month.entries.getOrNull(m.groupValues[1].toInt() - 1) ?: return@let
+                    (year?.let { y -> runCatching { LocalDate(y, mo, m.groupValues[2].toInt()) }.getOrNull() } ?: latestYear(mo, m.groupValues[2].toInt(), today))?.let { put(it, null) }
+                }
+                current = false; return@let
+            }
+            cycleSpan.matchEntire(t)?.let { m ->
+                val days = length ?: return@let
+                val endMonth = Month.entries.getOrNull(m.groupValues[3].toInt() - 1); val startMonth = Month.entries.getOrNull(m.groupValues[1].toInt() - 1)
+                if (endMonth != null && startMonth != null) {
+                    // The span ends in the header's year (or the latest year it can); it starts that year or the one before, whichever makes the length add up.
+                    val end = (year?.let { y -> runCatching { LocalDate(y, endMonth, m.groupValues[4].toInt()) }.getOrNull() } ?: latestYear(endMonth, m.groupValues[4].toInt(), today))
+                    val start = end?.let { e -> listOf(e.year, e.year - 1).firstNotNullOfOrNull { y -> runCatching { LocalDate(y, startMonth, m.groupValues[2].toInt()) }.getOrNull()?.takeIf { it <= e && it.daysUntil(e) + 1 == days } } }
+                    if (start != null) put(start, days)
+                }
+                length = null
+            }
+        }
+        return out.values.toList()
     }
 
     // --- dates ----------------------------------------------------------------------------------------------------------------

@@ -166,6 +166,7 @@ class HealStore(
 
     fun deleteSteps(id: String) = update { d -> d.copy(steps = d.steps.filterNot { it.id == id }) }
     fun deleteVital(id: String) = update { d -> d.copy(vitals = d.vitals.filterNot { it.id == id }) }
+    fun deletePeriod(id: String) = update { d -> d.copy(periods = d.periods.filterNot { it.id == id }) }
 
     /** Deletes a day of a reading group (every reading of its types on that day), or that day's steps. */
     fun deleteReadingDay(group: app.pokeplan.heal.ReadingGroup, day: kotlinx.datetime.LocalDate) = update { d ->
@@ -446,6 +447,7 @@ object HealExport {
         HealKinds.STEPS -> d.copy(steps = emptyList())
         HealKinds.VITALS -> d.copy(vitals = emptyList())
         HealKinds.MEDICATIONS -> d.copy(medications = emptyList(), doses = emptyList())
+        HealKinds.PERIODS -> d.copy(periods = emptyList())
     }
 
 }

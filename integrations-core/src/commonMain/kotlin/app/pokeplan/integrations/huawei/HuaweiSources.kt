@@ -148,10 +148,9 @@ object HuaweiSources {
             HuaweiOutcome.READ, pages = listOf("KnitBloodOxygenDetailActivity", "PrivacyDataModelActivity"),
         ),
         HuaweiSource(
-            "cycle", "Cycle Calendar", "Cycle Calendar", "the calendar page and its menu",
-            "period days, flow and symptoms",
-            HuaweiOutcome.NO_MODEL,
-            why = "HEAL has no record for a period, flow or symptoms, so they are not read or saved.",
+            "cycle", "Cycle Calendar", "Cycle Calendar", "the calendar page and its Period records",
+            "the first day of each cycle and how long it lasted",
+            HuaweiOutcome.READ, pages = listOf("H5proWebViewContainerActivity"),
         ),
         HuaweiSource(
             "clovers", "Health Clovers", "Health Clovers", "not opened (the walk skips it)",
