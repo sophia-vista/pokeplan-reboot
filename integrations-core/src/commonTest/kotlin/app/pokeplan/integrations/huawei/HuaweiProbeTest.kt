@@ -96,4 +96,14 @@ class HuaweiProbeTest {
         assertEquals("  Sleep  [function_set_items_title, TextView, tap, do:click+long-click]", node.line())
         assertEquals("Sleep  [TextView]", ScreenNode("Sleep", type = "TextView").line(), "no actions, no tag")
     }
+
+    @Test fun browsingYourselfKeepsMorePagesThanTheUsualRead() {
+        val probe = HuaweiProbe(maxScreens = 3)
+        fun page(i: Int) = ScreenCapture(i.toLong(), "FrameLayout", listOf(ScreenNode("row $i")))
+        (1..5).forEach { probe.addScreen(page(it)) }
+        assertEquals(listOf("row 3", "row 4", "row 5"), probe.seen.screens.map { it.nodes.single().text }, "only the newest pages stay")
+        probe.maxScreens = 10
+        (6..9).forEach { probe.addScreen(page(it)) }
+        assertEquals(7, probe.seen.screens.size, "a raised cap keeps the pages of a long browse")
+    }
 }

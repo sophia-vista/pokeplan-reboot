@@ -53,7 +53,16 @@ class HuaweiScreenService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + worker.asCoroutineDispatcher())
     @Volatile private var page = ""
     @Volatile private var walkJob: Job? = null
-    private val settle = Runnable { capture() }
+    private val settle = Runnable { if (browsing) huaweiRoots().forEach { capture(it) } else capture() }
+
+    /**
+     * Browse yourself (owner, 1 December 2026): the player opens Huawei Health and goes to the pages and All data lists they want, and this service only captures
+     * every page that settles, in every Huawei Health window. It never taps, scrolls or goes Back. It stops when the player says Done, after [BROWSE_MS], or when
+     * it is turned off, and then turns itself off, like every read.
+     */
+    @Volatile var browsing = false
+        private set
+    private val browseTimeout = Runnable { if (browsing) turnOff() }
 
     val walking: Boolean get() = walkJob?.isActive == true
 
@@ -73,6 +82,8 @@ class HuaweiScreenService : AccessibilityService() {
     override fun onDestroy() { stop(); scope.cancel(); worker.shutdown(); super.onDestroy() }
 
     private fun stop() {
+        browsing = false
+        HuaweiCapture.keepPages(NORMAL_SCREENS)
         if (HuaweiCapture.screen === this) HuaweiCapture.screen = null
         main.removeCallbacksAndMessages(null)
         walkJob?.cancel()
@@ -205,6 +216,27 @@ class HuaweiScreenService : AccessibilityService() {
     }
 
     // --- the walk ---------------------------------------------------------------------------------------------------------
+
+    /** Starts browsing: opens Huawei Health and captures what the player opens until [finishBrowsing]. [done] gets null, or what stopped it, on the main thread. */
+    fun startBrowsing(done: (String?) -> Unit) {
+        if (walking) { done("Already reading Huawei Health"); return } // copy-ok: result
+        val launch = packageManager.getLaunchIntentForPackage(HuaweiHealth.PACKAGE) ?: run { done("Huawei Health is not installed"); return } // copy-ok: result
+        browsing = true
+        HuaweiCapture.keepPages(BROWSE_SCREENS)
+        main.removeCallbacks(browseTimeout); main.postDelayed(browseTimeout, BROWSE_MS)
+        runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        done(null)
+    }
+
+    /** Ends browsing: the page being shown is captured once more, screen reading is turned off and PokéLife comes back. */
+    fun finishBrowsing() {
+        if (!browsing) return
+        main.removeCallbacks(settle)
+        huaweiRoots().forEach { capture(it) }
+        main.removeCallbacks(browseTimeout)
+        comeBack()
+        turnOff()
+    }
 
     /**
      * Opens Huawei Health and walks it (see the class comment), then brings PokéLife back. [done] gets null or what stopped it, on the main thread.
@@ -798,6 +830,9 @@ class HuaweiScreenService : AccessibilityService() {
 
     private companion object {
         const val OK = ""
+        const val NORMAL_SCREENS = 150
+        const val BROWSE_SCREENS = 600
+        const val BROWSE_MS = 20 * 60_000L
         const val SETTLE_MS = 800L
         const val FIRST_WAIT_MS = 2_500L
         const val RETRY_MS = 1_500L

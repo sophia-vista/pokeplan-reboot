@@ -94,7 +94,7 @@ data class HuaweiSeen(val screens: List<ScreenCapture> = emptyList(), val notifi
 }
 
 /** Collects captures in memory: the same page twice is kept once, and only the newest [maxScreens] pages and [maxNotifications] notifications stay. */
-class HuaweiProbe(private val maxScreens: Int = 150, private val maxNotifications: Int = 5, private val maxLog: Int = 400, private val maxVisits: Int = 40) {
+class HuaweiProbe(var maxScreens: Int = 150, private val maxNotifications: Int = 5, private val maxLog: Int = 400, private val maxVisits: Int = 40) {
     var seen: HuaweiSeen = HuaweiSeen()
         private set
 

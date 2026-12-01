@@ -21,6 +21,7 @@ class AndroidHuaweiReader(private val activity: ComponentActivity) : HuaweiReade
         screenReading = HuaweiCapture.screen != null,
         notificationReading = activity.packageName in NotificationManagerCompat.getEnabledListenerPackages(activity),
         walking = HuaweiCapture.screen?.walking == true,
+        browsing = HuaweiCapture.screen?.browsing == true,
         canSwitchItself = canSwitch(),
     )
 
@@ -43,16 +44,23 @@ class AndroidHuaweiReader(private val activity: ComponentActivity) : HuaweiReade
 
     override fun clear() = HuaweiCapture.clear()
 
-    override fun walk(known: app.pokeplan.integrations.huawei.HuaweiWalk.Known, done: (String?) -> Unit, scan: app.pokeplan.integrations.huawei.HuaweiWalk.Scan) {
-        HuaweiCapture.screen?.let { return it.walk(known, done, scan) }
+    override fun walk(known: app.pokeplan.integrations.huawei.HuaweiWalk.Known, done: (String?) -> Unit, scan: app.pokeplan.integrations.huawei.HuaweiWalk.Scan) =
+        withService(done) { it.walk(known, done, scan) }
+
+    override fun startBrowsing(done: (String?) -> Unit) = withService(done) { it.startBrowsing(done) }
+
+    override fun finishBrowsing() { HuaweiCapture.screen?.finishBrowsing() }
+
+    /** Runs [use] with the screen service, switching it on first when this app may; the service is bound a moment after the setting changes, so wait for it (up to about 3 seconds). */
+    private fun withService(done: (String?) -> Unit, use: (HuaweiScreenService) -> Unit) {
+        HuaweiCapture.screen?.let { return use(it) }
         if (!canSwitch() || !switchOn()) return done("Turn on screen reading first") // copy-ok: result
-        // Android binds the service a moment after the setting changes: wait for it (up to about 3 seconds), then walk; the walk turns it off again.
         val main = Handler(Looper.getMainLooper())
         var tries = 0
         fun waitForIt() {
             val screen = HuaweiCapture.screen
             when {
-                screen != null -> screen.walk(known, done, scan)
+                screen != null -> use(screen)
                 ++tries > 30 -> done("Screen reading did not start") // copy-ok: result
                 else -> main.postDelayed(::waitForIt, 100)
             }
