@@ -88,6 +88,10 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
             if (startNote.isNotEmpty()) Text(startNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             if (run.message.isNotEmpty()) Text((if (run.running) "Running: " else "") + run.message, style = MaterialTheme.typography.bodyMedium)
             if (run.copied > 0 || run.duplicates > 0) Text("Saved ${run.copied} copies" + (if (run.duplicates > 0) ", ${run.duplicates} already there" else ""), style = MaterialTheme.typography.titleSmall)
+            if (run.skipped.isNotEmpty()) {
+                Text("Skipped ${run.skipped.size} (not copied; the tool went on):", style = MaterialTheme.typography.titleSmall, color = Pixel.Danger)
+                run.skipped.takeLast(20).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
             if (run.last.isNotEmpty()) Text("Last: ${run.last}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }

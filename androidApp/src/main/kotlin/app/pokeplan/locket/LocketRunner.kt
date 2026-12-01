@@ -40,13 +40,14 @@ internal class LocketRunner(private val service: LocketService) {
     private var copied = 0
     private var duplicates = 0
     private var last = ""
+    private val skipped = ArrayList<String>()
 
     @Volatile var state = LocketRun(false, 0, 0, "", "")
         private set
 
     fun start(pkg: String, limit: Int, swipeRight: Boolean) {
         if (job?.isActive == true) return
-        copied = 0; duplicates = 0; last = ""
+        copied = 0; duplicates = 0; last = ""; skipped.clear()
         say("Opening Locket")
         job = scope.launch {
             try {
@@ -65,9 +66,9 @@ internal class LocketRunner(private val service: LocketService) {
 
     fun stop() { job?.cancel() }
 
-    private fun say(m: String) { state = LocketRun(true, copied, duplicates, m, last) }
+    private fun say(m: String) { state = LocketRun(true, copied, duplicates, m, last, skipped.toList()) }
 
-    private fun stopWith(m: String) { state = LocketRun(false, copied, duplicates, m, last) }
+    private fun stopWith(m: String) { state = LocketRun(false, copied, duplicates, m, last, skipped.toList()) }
 
     @Suppress("DEPRECATION")
     private fun begin() {
@@ -90,26 +91,17 @@ internal class LocketRunner(private val service: LocketService) {
         var screen = waitFor(pkg, 4000) { it.found != null }
             ?: return stopWith("Locket's photo screen is not showing. Open a photo in Locket, then start again.")
         var photos = 0
+        var inARow = 0
         while (true) {
             val found = screen.found ?: return stopWith("No date and time on this screen, so nothing more was copied.")
-            if (found.year == null) return stopWith("The screen shows no year for this photo, so it was not copied.")
             say("Photo ${photos + 1}: ${found.date} ${found.time}, downloading")
-            val since = System.currentTimeMillis()
-            if (!service.tapShare(pkg)) return stopWith("The share button was not found on the photo screen.")
-            delay(SHEET_MS)
-            if (!tapWhenShown(pkg, "Download", 4000)) return stopWith("The Download button did not appear after tapping share.")
-            val picture = withContext(Dispatchers.IO) { awaitPicture(since, seen) }
-                ?: return stopWith("No new picture appeared after Download. Check the photo permission is set to allow all photos, then start again.")
-            seen += picture
-            when (val r = withContext(Dispatchers.IO) { save(picture, found) }) {
-                is Saved -> { copied++; last = r.name }
-                Duplicate -> duplicates++
-                is Failed -> return stopWith(r.why)
-            }
-            say("Photo ${photos + 1}: saved, closing the menu")
-            if (service.snapshot(pkg)?.found == null) service.tapLabel(pkg, "Cancel")
-            screen = waitFor(pkg, 4000) { it.found != null }
-                ?: return stopWith("Locket's photo screen did not come back after the download.")
+            val problem = copyOne(pkg, found, seen)
+            if (problem != null) {
+                skipped += "${found.date} ${found.time}: $problem"
+                if (++inARow >= MAX_IN_A_ROW) return stopWith("Stopped: $MAX_IN_A_ROW photos in a row could not be copied (last: $problem).")
+            } else inARow = 0
+            say("Photo ${photos + 1}: ${if (problem == null) "saved" else "skipped"}, closing the menu")
+            screen = backToPhoto(pkg) ?: return stopWith("Locket's photo screen did not come back after ${if (problem == null) "the download" else "a photo that failed"}, so the run stopped there.")
             photos++
             if (limit > 0 && photos >= limit) return stopWith("Done: $photos photos.")
             if (photos >= HARD_CAP) return stopWith("Stopped at $HARD_CAP photos.")
@@ -123,6 +115,31 @@ internal class LocketRunner(private val service: LocketService) {
             }
             screen = moved ?: return stopWith("Finished: the photo did not change after swiping, so this is the end in that direction. $photos photos.")
         }
+    }
+
+    /** Copies the photo showing. Null when it was saved or was already there; otherwise why it was not copied (the run skips it and goes on). */
+    private suspend fun copyOne(pkg: String, found: LocketDates.Found, seen: MutableSet<Long>): String? {
+        if (found.year == null) return "the screen shows no year"
+        val since = System.currentTimeMillis()
+        if (!service.tapShare(pkg)) return "the share button was not found"
+        delay(SHEET_MS)
+        if (!tapWhenShown(pkg, "Download", 4000)) return "the Download button did not appear"
+        val picture = withContext(Dispatchers.IO) { awaitPicture(since, seen) } ?: return "no new picture appeared after Download (is photo access set to allow all?)"
+        seen += picture
+        return when (val r = withContext(Dispatchers.IO) { save(picture, found) }) {
+            is Saved -> { copied++; last = r.name; null }
+            Duplicate -> { duplicates++; null }
+            is Failed -> r.why
+        }
+    }
+
+    /** The photo screen again after a download or a failure: closes the menu if it is still open, and goes Back once if that was not enough. Null when it did not come back. */
+    private suspend fun backToPhoto(pkg: String): LocketReading? {
+        service.snapshot(pkg)?.takeIf { it.found != null }?.let { return it }
+        service.tapLabel(pkg, "Cancel")
+        waitFor(pkg, 3000) { it.found != null }?.let { return it }
+        service.back()
+        return waitFor(pkg, 3000) { it.found != null }
     }
 
     /** Everything on the screen that is not a plain container: the texts, descriptions and places of the photo's date, time, caption and thumbnails. */
@@ -270,6 +287,7 @@ internal class LocketRunner(private val service: LocketService) {
         const val SHEET_MS = 600L
         const val POLL_MS = 300L
         const val HARD_CAP = 5000
+        const val MAX_IN_A_ROW = 3
         const val MAX_RUN_MS = 3 * 60 * 60 * 1000L
         const val STALE_MS = 60 * 60 * 1000L
         val WRITABLE = mapOf("image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp")
