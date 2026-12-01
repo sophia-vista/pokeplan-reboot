@@ -23,6 +23,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import app.pokeplan.integrations.huawei.HuaweiControls
 import app.pokeplan.integrations.huawei.HuaweiOutcome
+import app.pokeplan.integrations.huawei.HuaweiRecords
+import app.pokeplan.integrations.huawei.HuaweiSources
 import app.pokeplan.integrations.huawei.HuaweiSourceReport
 import app.pokeplan.integrations.huawei.HuaweiWalk
 import app.pokeplan.ui.AppModel
@@ -51,6 +53,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     var note by remember { mutableStateOf<String?>(null) }
     var showing by remember { mutableStateOf(startShowing) }
     var scanAll by remember { mutableStateOf(false) }
+    var browse by remember { mutableStateOf(false) } // the third read (owner, 1 December 2026): the player opens the pages, the reader only captures
     var askingClear by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val heal = model.heal
@@ -60,7 +63,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     val foreground = rememberInForeground()
     LaunchedEffect(reader, foreground) {
         if (!foreground) return@LaunchedEffect
-        while (true) { state = reader.state(); seen = reader.seen(); delay(if (state.walking) 1_000 else 3_000) }
+        while (true) { state = reader.state(); seen = reader.seen(); delay(if (state.walking || state.browsing) 1_000 else 3_000) }
     }
 
     TextBox {
@@ -97,12 +100,31 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 }
                 if (!state.notificationReading) PixelButton("Turn on notification reading", { reader.openNotificationSettings() }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
                 if (state.screenReading || state.canSwitchItself) {
-                    // Two reads (owner, 22 November 2026): only what is new, or every page and its All data again.
+                    // Three reads: only what is new, every page and its All data again (owner, 22 November 2026), or browse yourself (owner, 1 December 2026): you open the pages, it only captures.
+                    val busy = state.walking || state.browsing
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        TabButton("New only", !scanAll, { scanAll = false }, Modifier.weight(1f), enabled = !state.walking)
-                        TabButton("Everything", scanAll, { scanAll = true }, Modifier.weight(1f), enabled = !state.walking)
+                        TabButton("New only", !scanAll && !browse, { scanAll = false; browse = false }, Modifier.weight(1f), enabled = !busy)
+                        TabButton("Everything", scanAll && !browse, { scanAll = true; browse = false }, Modifier.weight(1f), enabled = !busy)
+                        TabButton("Browse", browse, { browse = true }, Modifier.weight(1f), enabled = !busy)
                     }
-                    PixelButton(if (scanAll) "Read everything" else "Read new", {
+                    if (browse && state.browsing) {
+                        val counts = remember(seen.screens.size) { HuaweiRecords.sourceRecords(seen, model.store.nowMillis, kotlinx.datetime.TimeZone.currentSystemDefault()).mapValues { it.value.size } }
+                        Text("Huawei Health is open. Go to a page, open its menu and All data, and scroll; then the next page. Nothing is tapped for you.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        StatRow("Pages seen", seen.screens.size.toString())
+                        counts.filterValues { it > 0 }.forEach { (id, n) -> StatRow(HuaweiSources.byId(id)?.name ?: id, "$n ${if (n == 1) "record" else "records"}") }
+                        PixelButton("Done", {
+                            reader.finishBrowsing()
+                            seen = reader.seen(); state = reader.state()
+                            heal.markHuaweiRead()
+                            note = "Browsed; ${seen.screens.size} ${if (seen.screens.size == 1) "page" else "pages"} kept" // copy-ok: result
+                        }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+                    } else if (browse) {
+                        PixelButton("Start browsing", {
+                            note = null
+                            reader.startBrowsing { problem -> state = reader.state(); if (problem != null) note = problem }
+                        }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy, compact = true)
+                        Text("You open the pages; screen reading only captures them, and turns off after 20 minutes or on Done.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    } else PixelButton(if (scanAll) "Read everything" else "Read new", {
                         note = null
                         val before = reader.seen().screens.size
                         val scan = if (scanAll) HuaweiWalk.Scan.ALL else HuaweiWalk.Scan.NEW
@@ -120,12 +142,12 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                         }, scan)
                     }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !state.walking, compact = true, loading = state.walking)
                 }
-                if (state.screenReading && !state.walking) PixelButton("Turn off screen reading", { reader.turnOff() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                if (state.screenReading && !state.walking && !state.browsing) PixelButton("Turn off screen reading", { reader.turnOff() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Text("Off after each read, for banking apps", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             // What the pages hold as Heal records, previewed before anything is saved (HEAL.md 10.3); Huawei sessions pay like ones logged by hand.
             // Not while a read is running: pages arrive every second then, and parsing every captured page each time froze the screen (21 November 2026).
-            val preview = remember(seen, state.walking, model.healData) { if (state.walking) null else heal.previewHuawei(seen) }
+            val preview = remember(seen, state.walking, state.browsing, model.healData) { if (state.walking || state.browsing) null else heal.previewHuawei(seen) }
             val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
             val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
             // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
