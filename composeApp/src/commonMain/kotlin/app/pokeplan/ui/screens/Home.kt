@@ -382,11 +382,7 @@ private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     }.joinToString(", ").ifEmpty { "No follow-ups due" }
     val openSection = {
         go(Place.LINK)
-        model.linkSection = when {
-            due.isNotEmpty() -> LinkSection.FOLLOW_UPS
-            dates.isNotEmpty() -> LinkSection.DATES
-            else -> null
-        }
+        if (due.isNotEmpty() || dates.isNotEmpty()) app.pokeplan.ui.link.openReminders(model, dates = due.isEmpty())
     }
     return when {
         due.isNotEmpty() -> ModuleConcern(Module.LINK, 3, null, step, "Open", ModuleAccent.LINK.accent) { openSection() }

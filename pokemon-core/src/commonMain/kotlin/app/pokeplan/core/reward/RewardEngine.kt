@@ -243,6 +243,13 @@ data class BaseEvent(
 @Serializable
 enum class LinkMoment {
     @SerialName("followup_completed") FOLLOW_UP,
+    @SerialName("memory_added") MEMORY,
+    @SerialName("memory_rich") MEMORY_RICH,
+    @SerialName("memory_vivid") MEMORY_VIVID,
+    ;
+
+    /** The moment whose daily count this one adds to: the three memory kinds share one cap, so quality never buys more payments. */
+    val tally: LinkMoment get() = if (this == FOLLOW_UP) FOLLOW_UP else MEMORY
 }
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -417,9 +424,14 @@ object RewardEngine {
     const val HOME_EGG_METER_SIZE = 5
     const val HOME_POINTS = 1
 
-    val LINK_CANDIES: Map<LinkMoment, Int> = mapOf(LinkMoment.FOLLOW_UP to 2)
+    /** A new memory pays by how much it holds (LINK 9.6): every memory pays something, a fuller one pays more. *(tune)* */
+    val LINK_CANDIES: Map<LinkMoment, Int> = mapOf(
+        LinkMoment.FOLLOW_UP to 2, LinkMoment.MEMORY to 1, LinkMoment.MEMORY_RICH to 2, LinkMoment.MEMORY_VIVID to 3,
+    )
 
-    val LINK_EGG_POINTS: Map<LinkMoment, Int> = mapOf(LinkMoment.FOLLOW_UP to 1)
+    val LINK_EGG_POINTS: Map<LinkMoment, Int> = mapOf(
+        LinkMoment.FOLLOW_UP to 1, LinkMoment.MEMORY to 1, LinkMoment.MEMORY_RICH to 1, LinkMoment.MEMORY_VIVID to 2,
+    )
     const val LINK_EGG_METER_SIZE = 3
     const val LINK_POINTS = 1
 

@@ -89,4 +89,20 @@ class LinkRewardTest {
         assertEquals(0, out.state.trainerPoints)
         assertNull(out.state.careLeadId)
     }
+
+    @Test
+    fun aFullerMemoryPaysMoreAndAllThreeShareOneDailyCount() {
+        val candies = listOf(LinkMoment.MEMORY, LinkMoment.MEMORY_RICH, LinkMoment.MEMORY_VIVID).map { RewardEngine.LINK_CANDIES.getValue(it) }
+        assertEquals(candies.sorted(), candies, "quality never pays less")
+        assertTrue(candies.first() >= 1 && candies.last() > candies.first())
+        LinkMoment.entries.filter { it != LinkMoment.FOLLOW_UP }.forEach { assertEquals(LinkMoment.MEMORY, it.tally) }
+        assertEquals(LinkMoment.FOLLOW_UP, LinkMoment.FOLLOW_UP.tally)
+    }
+
+    @Test
+    fun aMemoryEventCarriesOnlyTheOpaqueId() {
+        val text = Json.encodeToString(LinkEvent.serializer(), LinkEvent("link:memory:m1", LinkMoment.MEMORY_RICH, 1_000L, "m1"))
+        assertEquals("""{"id":"link:memory:m1","kind":"memory_rich","nowMillis":1000,"ref":"m1","policy":1,"module":"link"}""", text)
+        assertTrue(RewardEngine.link(linkState(), LinkEvent("link:memory:m1", LinkMoment.MEMORY_VIVID, 1_000L, "m1"), Random(1)).rewards.any { it is Reward.Candies })
+    }
 }

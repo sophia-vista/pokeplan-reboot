@@ -135,7 +135,7 @@ Do not display inferred relationship health, contact frequency, response time, o
 
 **Browsing modes.** The same records can be browsed three ways; Timeline and Chapters are built (0.244.0) and the Gallery is built for local photos (0.245.0), with the optional OneDrive source adding to it on Android (6.2):
 - **Chronological timeline:** memories newest first, a heading for each year and memories with no known year last under "No year"; tapping a row opens the **Memory Detail** (below); Edit, with Delete and Undo, is a separate key there. **Row layout (owner, 29 November 2026):** a square picture on the left (the memory's first photo, or a plain tile with the memory's first letter when it has none), then the title, the date with the weekday when the date is a full, exact one ("28 Nov 2026 · Saturday"; "Nov 2026", "Around 2024" and "Unknown date" carry none), the first line of the note, and a stats line of the place, the number of people ("2 people") and the number of photos ("4 photos"), each left out when it is empty. A hairline separates rows. With more than one year listed, a row of **year keys** sits above the list: tapping one jumps to that year's heading and marks it as the year on show (the newest to begin with); it is a jump, not a filter. A full date follows the app's date format setting (Me → Settings → Date and time, REP-073) without its weekday, then the weekday on its own; a date that knows less keeps LINK's own wording.
-- **Photo gallery:** a grid of the stored photos, newest added first, each tile labelled with its memory's title and its caption or date; tapping one opens it full size with its caption and Close, and a person's page shows a strip of their photos. The full-size view is the shared photo viewer (swipe, zoom, rotate, Open memory key; `FEATURES/DESIGN_SYSTEM.md` 6.8A, built 0.266.0). A photo can be turned from the viewer and keeps its turn (thumbnails, Gallery tiles and person strips show it); the stored image is never changed (0.272.0).
+- **Photo gallery:** a grid of the stored photos, newest memory date first by default (the date the memory happened, undated last), each tile labelled with its memory's title and its caption or date. Like a phone gallery it has view controls the player can change and the phone remembers: pinch (or the − and + keys) for 2 to 6 columns, a Titles on/off key that hides the tile text, a sort choice (Memory date or Date added) and an ascending/descending toggle; tapping one opens it full size with its caption and Close, and a person's page shows a strip of their photos. The full-size view is the shared photo viewer (swipe, zoom, rotate, Open memory key; `FEATURES/DESIGN_SYSTEM.md` 6.8A, built 0.266.0). A photo can be turned from the viewer and keeps its turn (thumbnails, Gallery tiles and person strips show it); the stored image is never changed (0.272.0).
 - **Life chapters:** the eras, newest first by the chapter's end date (or its start when it has no end) and undated chapters last, each showing its range and memory count and opening to the memories in it, for looking back at a chapter as a whole.
 
 Dates read as "14 Mar 2024", "Mar 2024", "2024", "Around 2024" or "Unknown date"; an era's range reads "2020 - 2024", "2020 - now", "Until 2024" or "No dates" (a plain hyphen, because the DP font has no en dash).
@@ -150,7 +150,7 @@ Dates read as "14 Mar 2024", "Mar 2024", "2024", "Around 2024" or "Unknown date"
 
 **On This Day and historical discovery.** The "On this day" box at the top of Memories is built (0.244.0): it gathers the memories the player recorded on this calendar day in earlier years. Historical discovery is browsing by year, era, person and photo gallery; LINK suggests nothing from outside the player's own records and ranks no memory by engagement. It all works entirely on the phone from local records.
 
-Memories and eras never score, rank or remind on their own. They pay nothing on their own today; the owner direction for extra Pokémon progression through memories and meaningful milestones is a future reward source to be specified in the shared ecosystem and the economy (9.6).
+Memories and eras never score, rank or remind on their own. A **new memory pays once when it is first saved** (owner decision, 2 December 2026: "rewards for adding memories, per memory, better rewards for better quality"; 9.2A): every memory pays something, a fuller one pays more, and editing, importing or re-saving never pays again. Eras pay nothing. The milestone and passive-EXP progression is still a future source (9.6).
 
 ### 2.4 Reminders
 
@@ -403,7 +403,7 @@ Do not add permissions for call logs, SMS, notification access, accessibility sc
 
 An optional photo source for the archive. The connection and the first photo flow are built on Android (0.247.0); desktop and web have no source and hide the place.
 
-- **Optional and off until connected.** LINK is fully usable with no Microsoft account. The OneDrive place sits in LINK's Sections menu between Follow-ups and Settings and exists only where the platform has a source; nothing is read before the player connects. A build with no app registration says "OneDrive isn't set up on this build." and opens no sign-in page.
+- **Optional and off until connected.** LINK is fully usable with no Microsoft account. OneDrive is not in LINK's Sections menu (owner decision, 2 December 2026); its row sits in LINK Settings and exists only where the platform has a source; nothing is read before the player connects. A build with no app registration says "OneDrive isn't set up on this build." and opens no sign-in page.
 - **Sign-in and registration.** The connection is the OAuth 2.0 authorization code flow with PKCE (S256) opened in the phone's browser; Microsoft redirects to `pokeplan-onedrive://auth`, which the app handles on launch and on a new intent. Scopes are exactly `Files.Read offline_access`: read-only, never a write scope, and no client secret is used or stored. The client id is compiled from the `onedriveClientId` Gradle property or the `ONEDRIVE_CLIENT_ID` environment variable into `BuildConfig.ONEDRIVE_CLIENT_ID`; the release workflow and the `apk`-labelled CI build pass it from the repository secret. **Owner set-up:** register a Microsoft Entra app as a public client supporting personal accounts, with the redirect URI `pokeplan-onedrive://auth` and delegated Graph `Files.Read`, and set the client id for releases.
 - **Read-only reads.** LINK lists folder children (folders first, then photos by name), asks Graph for a photo's thumbnail, and downloads a full photo only when the player adds it; all are HTTPS Graph GETs. Limits: a folder listing up to 4 MB, a thumbnail up to 2 MB and a full photo up to 20 MB (refused over). It never creates, uploads, edits, moves, renames or deletes a file in OneDrive, and it never changes a folder.
 - **Adding one photo.** The player browses folders, taps a photo, chooses one of their memories and chooses Add to this memory; the picture is downloaded, encoded as standard base64 and added to that memory as a normal local memory photo (the same path as the Photo Picker, REP-082). It is therefore exported, backed up and erased with the rest of LINK, and the OneDrive original is never modified. The added copy obeys the same limits as any memory photo (up to 9 per memory, 1,400,000 base64 characters and a 200-character caption), so a photo over that is refused with a message. Single-photo selection only for now; multi-select and adding to an era or a person directly are not built.
@@ -422,7 +422,7 @@ The archive direction adds a memory link (built 0.263.0, owner, 25 November 2026
 - After a scheduled PLAN calendar event, **Save as Memory** creates a LINK memory pre-filled from the event's title, day, location (as the place) and linked people.
 - An existing memory can be attached to a PLAN event instead; the link is a reference stored in the integration layer (`app.pokeplan.app.integrations`), not a duplicated calendar record.
 - A memory and its PLAN event are independent: editing or deleting the event never edits or deletes the memory, and deleting the memory never deletes the event. Breaking the link is explicit and recoverable.
-- Nothing here pays; a memory is not a reward input today (9.2, 9.6).
+- Attaching a memory to an event pays nothing; only saving a new memory pays (9.2A).
 
 ### 6.4 Other integrations
 
@@ -494,7 +494,7 @@ Only a player-completed, eligible LINK follow-up can contribute progress.
 - Cancelling a follow-up does not contribute progress.
 - Follow-ups converted to PLAN tasks use one canonical completion event; the LINK and PLAN representations cannot both pay.
 - The event must not include the person's identity or any follow-up text.
-- The future memory and milestone progression in 9.6 is a separate, specified-only source; until it is specified in the shared ecosystem and the economy, memories and eras pay nothing.
+- A saved new memory pays through 9.2A. The future memory milestone progression in 9.6 is a separate, specified-only source; until it is specified, eras and milestones pay nothing.
 
 Explicitly ineligible today:
 - Adding or importing contacts.
@@ -505,6 +505,12 @@ Explicitly ineligible today:
 - Opening a profile or searching the archive.
 - Contact frequency, call/message history, response time or social-media activity.
 - Any inferred or automatically observed interaction.
+
+### 9.2A Saving a new memory (owner decision, 2 December 2026; built in 0.300.0; numbers *(tune)*)
+- A memory saved for the first time pays once, with no quality gate: the `LinkEvent` kind is `memory_added`, `memory_rich` or `memory_vivid`, chosen by how many of five details the memory holds when saved: a full date (year, month and day), a place, at least one person, a written note of 40 characters or more, at least one photo. 0 to 1 details is `memory_added`, 2 to 3 `memory_rich`, 4 to 5 `memory_vivid`. Only the memory's own fields are counted; no wording is judged and nothing but the opaque memory id crosses the boundary.
+- Pay: `memory_added` 1 Rare Candy and 1 egg point, `memory_rich` 2 and 1, `memory_vivid` 3 and 2 (the follow-up pays 2 and 1), plus the module's Poké coin and rank point and the lead's friendship as for a follow-up. Egg points fill the same Postcard Trail egg track.
+- At most 3 new memories pay a day in total, whatever their quality (anti-farming, like the follow-up cap). Further memories are saved normally and pay nothing.
+- It pays only from the memory form: editing a memory, re-saving it, adding photos later, importing, backups, a PLAN event link or an undo never pay, and an id never pays twice. Postcard Trail off (9.1) means nothing pays.
 
 ### 9.3 Discovery loop
 

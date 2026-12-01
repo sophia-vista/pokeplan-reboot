@@ -20,6 +20,7 @@ import app.pokeplan.link.LinkGroup
 import app.pokeplan.link.LinkKinds
 import app.pokeplan.link.LinkRules
 import app.pokeplan.link.LinkSettings
+import app.pokeplan.link.MemoryRichness
 import app.pokeplan.link.Memory
 import app.pokeplan.link.MemoryPhoto
 import app.pokeplan.link.PersonConnection
@@ -82,6 +83,18 @@ class LinkStore(
 
     private fun pay(id: String, ref: String): List<Reward>? =
         if (!data.settings.postcardTrail) null else world.link(LinkEvent("link:followup:$id", LinkMoment.FOLLOW_UP, nowMillis, ref))
+
+    /** A brand-new memory pays once, by how much it holds; editing, importing or re-saving it never pays again (LINK 9.6). */
+    private fun payMemory(m: Memory, photoCount: Int): List<Reward>? {
+        if (!data.settings.postcardTrail) return null
+        val details = MemoryRichness.details(m, photoCount)
+        val kind = when {
+            details >= MemoryRichness.VIVID_FROM -> LinkMoment.MEMORY_VIVID
+            details >= MemoryRichness.RICH_FROM -> LinkMoment.MEMORY_RICH
+            else -> LinkMoment.MEMORY
+        }
+        return world.link(LinkEvent("link:memory:${m.id}", kind, nowMillis, m.id))
+    }
 
     val safariOn: Boolean get() = data.settings.postcardTrail && data.settings.safari
 
@@ -345,7 +358,8 @@ class LinkStore(
                 photos = d.photos.filterNot { it.memoryId == memoryId } + kept + added,
             )
         }
-        return Logged(next)
+        val rewards = if (old == null) payMemory(next, kept.size + added.size) else null
+        return Logged(next, rewards = rewards.orEmpty())
     }
 
     fun deleteMemory(id: String) = update { d ->
@@ -524,6 +538,10 @@ class LinkStore(
     fun setPostcardTrail(on: Boolean) = settings { it.copy(postcardTrail = on) }
 
     fun setSafari(on: Boolean) = settings { it.copy(safari = on) }
+
+    fun setGalleryView(columns: Int, titles: Boolean, sort: String, descending: Boolean) = settings {
+        it.copy(galleryColumns = columns.coerceIn(2, 6), galleryTitles = titles, gallerySort = sort, galleryDescending = descending)
+    }
 
     fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
