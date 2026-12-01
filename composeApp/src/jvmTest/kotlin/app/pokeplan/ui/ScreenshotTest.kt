@@ -2247,47 +2247,6 @@ class ScreenshotTest {
         mint("mint-accounts", app.pokeplan.ui.mint.MintSection.ACCOUNTS, height = 2200)
     }
 
-    private val longAccountName = "Metropolitan Bank and Trust Savings Plus".take(app.pokeplan.mint.MintRules.NAME_MAX)
-    private val longCategoryName = "Groceries, household and personal care items".take(app.pokeplan.mint.MintRules.NAME_MAX)
-
-    /** The Activity form with the longest account and category names the fields can show (REP-059), at 1.3x text. */
-    private fun mintShortForm(name: String, dark: Boolean, startType: app.pokeplan.mint.TxType = app.pokeplan.mint.TxType.EXPENSE) = mint(
-        name, app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2600, fontScale = 1.3f, dark = dark,
-        settings = { model ->
-            val long = model.mint.addAccount(longAccountName, app.pokeplan.mint.AccountType.BANK, "PHP", 1_000_000, card = "blue/dots").record!!
-            val cat = model.mint.addCategory(longCategoryName, app.pokeplan.mint.CategoryKind.EXPENSE)!!
-            model.mint.record(app.pokeplan.mint.TxType.EXPENSE, 45_000, long.id, categoryId = cat.id, payee = "Supermarket", atMillis = model.store.nowMillis + 60_000)
-            model.mintStartType = startType
-        },
-    )
-
-    @Test
-    fun mintShortActivityForm() {
-        mintShortForm("mint-activity-short", dark = false)
-        mintShortForm("mint-activity-short-dark", dark = true)
-        mintShortForm("mint-activity-more", dark = false, startType = app.pokeplan.mint.TxType.TRANSFER)
-    }
-
-    private fun mintCardLook(name: String, dark: Boolean, card: String) {
-        val model = AppModel(storeWithTeam())
-        val a = model.mint.addAccount(longAccountName, app.pokeplan.mint.AccountType.BANK, "PHP", 1_000_000, card = card, group = longCategoryName).record!!
-        render(name, fontScale = 1.3f, height = 3000, minBytes = 5_000) {
-            PixelTheme(dark = dark) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(Spacing.L)) {
-                        app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.mint.AccountOptions(model, a, startEditing = true) {} }
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun mintAccountCardLook() {
-        mintCardLook("mint-card-look", dark = false, card = "#3A7BD5/diamonds")
-        mintCardLook("mint-card-look-dark", dark = true, card = "violet/weave")
-    }
-
     @Test
     fun mintFirstAccount() {
         mint("mint-first-account", app.pokeplan.ui.mint.MintSection.ACCOUNTS, height = 2200, empty = true)

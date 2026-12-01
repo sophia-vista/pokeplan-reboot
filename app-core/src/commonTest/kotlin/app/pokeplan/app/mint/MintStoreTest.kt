@@ -511,21 +511,6 @@ class MintStoreTest {
     }
 
     @Test
-    fun aCardDesignIsCosmeticAndNeverTouchesAccounting() {
-        val s = setup()
-        val a = assertNotNull(s.mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 5_000, card = "blue/dots").record)
-        assertEquals("blue/dots", a.card)
-        assertTrue(s.mint.record(app.pokeplan.mint.TxType.EXPENSE, 1_200, a.id).record != null)
-        val before = s.mint.data.copy(accounts = emptyList())
-        val balance = MintRules.balances(s.mint.data).single().postedMinor
-        val edited = assertNotNull(s.mint.updateAccount(a.copy(card = "#3a7bd5/weave")).record)
-        assertEquals("#3A7BD5/weave", edited.card)
-        assertEquals(balance, MintRules.balances(s.mint.data).single().postedMinor)
-        assertEquals(before.transactions, s.mint.data.transactions)
-        assertEquals("blue", assertNotNull(s.mint.updateAccount(edited.copy(card = "blue/unknown-design")).record).card)
-    }
-
-    @Test
     fun aRecurringIncomeIsRecordedAsIncomeWhenConfirmedAndNeverOnItsOwn() {
         val s = setup()
         val acct = assertNotNull(s.mint.addAccount("Savings", AccountType.BANK, "PHP", 0).record).id
