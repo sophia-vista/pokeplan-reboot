@@ -41,6 +41,15 @@ import app.pokeplan.ui.media.MediaSources
 import app.pokeplan.ui.media.PhotoViewerConfig
 import app.pokeplan.ui.media.ViewerAction
 import app.pokeplan.ui.media.decodePicture
+import app.pokeplan.ui.media.fitted
+import app.pokeplan.ui.BitmapCache
+import app.pokeplan.ui.CacheBudget
+import app.pokeplan.ui.rememberCachedImage
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import app.pokeplan.ui.media.turned
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -147,10 +156,30 @@ private fun photoMime(bytes: ByteArray): String = when {
 private fun decodePhoto(data: String): ImageBitmap? =
     if (data.isEmpty()) null else runCatching { decodePicture(Base64.decode(data)) }.getOrNull()
 
+/** Longest side, in pixels, of a thumbnail kept for the lists, and of the larger tiles of a memory's photo grid. */
+private const val THUMB_EDGE = 320
+private const val GRID_EDGE = 512
+
+/** At most two photos are decoded at once, so a long list never holds a pile of full-size bitmaps in memory together. */
+private val decodeGate = Semaphore(2)
+
+/** Thumbnails already made, shared by every list; the stored photo is never changed. */
+private val thumbs = BitmapCache(CacheBudget.PHOTO_THUMBS)
+
+/**
+ * The thumbnail of [photo], null while it is being made. The photo is decoded (a stored one can be a megabyte of base64), shrunk to
+ * [edge] pixels and turned off the main thread, then kept for every list that shows it, so scrolling and coming back never decode it again.
+ */
+@Composable
+private fun rememberPhotoThumb(photo: MemoryPhoto, edge: Int = THUMB_EDGE): ImageBitmap? =
+    rememberCachedImage(thumbs, "${photo.id}:${photo.data.length}:${photo.rotation}:$edge") {
+        decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(edge)?.turned(photo.rotation) } }
+    }
+
 /** A photo at thumbnail size; tapping it opens the full view when [onClick] is given. */
 @Composable
 internal fun PhotoThumb(photo: MemoryPhoto, size: Dp = 96.dp, onClick: (() -> Unit)? = null) {
-    val bitmap = remember(photo.data, photo.rotation) { decodePhoto(photo.data)?.turned(photo.rotation) }
+    val bitmap = rememberPhotoThumb(photo)
     PhotoImage(bitmap, photo.caption.ifBlank { "Photo" }, Modifier.size(size), onClick, "Open the photo")
 }
 
@@ -268,7 +297,7 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, o
 /** One tile of the archive's gallery: the picture, the memory it belongs to, and its caption or date. */
 @Composable
 private fun PhotoTile(photo: MemoryPhoto, title: String, detail: String, onOpen: () -> Unit) {
-    val bitmap = remember(photo.data, photo.rotation) { decodePhoto(photo.data)?.turned(photo.rotation) }
+    val bitmap = rememberPhotoThumb(photo)
     Column(
         Modifier.width(128.dp).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo", onClick = onOpen),
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
@@ -292,7 +321,7 @@ internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit)
             photos.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     row.forEach { ph ->
-                        val bitmap = remember(ph.data, ph.rotation) { decodePhoto(ph.data)?.turned(ph.rotation) }
+                        val bitmap = rememberPhotoThumb(ph, GRID_EDGE)
                         Column(
                             Modifier.weight(1f).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo") { onOpen(ph) },
                             verticalArrangement = Arrangement.spacedBy(Spacing.XS),
@@ -343,7 +372,9 @@ private class StagedPhoto(val mime: String, val data: String, caption: String = 
 
 @Composable
 private fun StagedPhotoRow(photo: StagedPhoto, onRemove: () -> Unit) {
-    val bitmap = remember(photo.data) { decodePhoto(photo.data) }
+    val bitmap by produceState<ImageBitmap?>(null, photo.data) {
+        value = decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(THUMB_EDGE) } }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
         PhotoImage(bitmap, "Photo to add", Modifier.size(96.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
