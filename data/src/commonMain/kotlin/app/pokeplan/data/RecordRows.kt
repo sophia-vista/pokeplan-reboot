@@ -2,15 +2,15 @@ package app.pokeplan.data
 
 import app.cash.sqldelight.db.QueryResult
 
-internal class RecordRows(private val store: DataStore) {
+internal class RecordRows(private val store: DataStore, private val chunk: Int = CHUNK) {
     class Row(val key: String, val position: Int, val day: String?, val json: String)
 
     class Codec(val seal: (String) -> String, val open: (String) -> String)
 
     fun records(table: String, codec: Codec? = null): List<Row> {
         val rows = mutableListOf<Row>()
-        store.driver.executeQuery(null, "SELECT key, position, day, json FROM $table ORDER BY position, key", { c ->
-            while (c.next().value) rows += Row(c.getString(0)!!, c.getLong(1)!!.toInt(), c.getString(2), c.getString(3)!!)
+        store.driver.executeQuery(null, "SELECT key, position, day, CASE WHEN length(json) <= $chunk THEN json END FROM $table ORDER BY position, key", { c ->
+            while (c.next().value) rows += Row(c.getString(0)!!, c.getLong(1)!!.toInt(), c.getString(2), c.getString(3) ?: bigText(table, c.getString(0)!!))
             QueryResult.Unit
         }, 0)
         return if (codec == null) rows else rows.map { Row(it.key, it.position, it.day, codec.open(it.json)) }
@@ -33,8 +33,8 @@ internal class RecordRows(private val store: DataStore) {
 
     fun state(table: String, codec: Codec? = null): Map<String, String> {
         val have = mutableMapOf<String, String>()
-        store.driver.executeQuery(null, "SELECT key, json FROM $table", { c ->
-            while (c.next().value) have[c.getString(0)!!] = c.getString(1)!!
+        store.driver.executeQuery(null, "SELECT key, CASE WHEN length(json) <= $chunk THEN json END FROM $table", { c ->
+            while (c.next().value) have[c.getString(0)!!] = c.getString(1) ?: bigText(table, c.getString(0)!!)
             QueryResult.Unit
         }, 0)
         return if (codec == null) have else have.mapValues { codec.open(it.value) }
@@ -44,5 +44,30 @@ internal class RecordRows(private val store: DataStore) {
         val have = known ?: state(table, codec)
         for (gone in have.keys - wanted.keys) store.driver.execute(null, "DELETE FROM $table WHERE key = ?", 1) { bindString(0, gone) }
         for ((key, json) in wanted) if (have[key] != json) store.driver.execute(null, "INSERT OR REPLACE INTO $table(key, json) VALUES (?, ?)", 2) { bindString(0, key); bindString(1, codec?.seal?.invoke(json) ?: json) }
+    }
+
+    /**
+     * A row's json that is too long to come back in one piece. Android reads a query through a 2 MB window and fails on a row larger
+     * than that ("Row too big to fit into CursorWindow"), which a LINK `photos` row reaches once the pictures add up; so it is read in
+     * [chunk]-character slices (`substr`), each of which fits, and put back together. Read only: the stored row is never changed.
+     */
+    private fun bigText(table: String, key: String): String {
+        val text = StringBuilder()
+        var from = 1
+        while (true) {
+            var piece = ""
+            store.driver.executeQuery(null, "SELECT substr(json, ?, ?) FROM $table WHERE key = ?", { c ->
+                if (c.next().value) piece = c.getString(0).orEmpty()
+                QueryResult.Unit
+            }, 3) { bindLong(0, from.toLong()); bindLong(1, chunk.toLong()); bindString(2, key) }
+            if (piece.isEmpty()) return text.toString()
+            text.append(piece)
+            from += chunk
+        }
+    }
+
+    companion object {
+        /** Characters of a row read in one go; at 4 bytes a character that is still under half of Android's 2 MB window. */
+        const val CHUNK = 250_000
     }
 }
