@@ -151,6 +151,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.GIF -> GifMakerTool(model, onUse)
                 GearTool.MEDIA -> MediaConverterTool(model, onUse)
                 GearTool.EXIF -> ExifTool(model, onUse)
+                GearTool.LOCKET -> LocketTool(model, onUse)
             }
         }
     }
@@ -213,4 +214,5 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.GIF -> false to "reload"
     GearTool.MEDIA -> false to "sliders"
     GearTool.EXIF -> false to "sliders"
+    GearTool.LOCKET -> false to "sliders"
 }
