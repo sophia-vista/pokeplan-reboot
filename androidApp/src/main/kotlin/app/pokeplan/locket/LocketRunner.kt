@@ -259,15 +259,48 @@ internal class LocketRunner(private val service: LocketService) {
     }
 
     /**
-     * Gives the saved copy the capture time as its file's modified time too, and has Android re-read it: Samsung Gallery sorts by the file's dates, not by the
-     * date taken inside the picture. The date the file was added cannot be changed by an app. Falls back to setting the gallery's own modified date.
+     * Gives the saved copy the capture time in every date an app may set: the gallery's date added, date taken and date modified, then the file's own modified
+     * time, and has Android re-read it (Samsung Gallery sorts by the file's dates, not the date taken inside the picture). Each is tried on its own, since
+     * Android may refuse one (the date added is normally the system's) without stopping the rest; [report] shows which stuck.
      */
     private fun stamp(uri: Uri, mime: String, millis: Long) {
         val resolver = service.contentResolver
+        listOf(MediaStore.MediaColumns.DATE_ADDED to millis / 1000, MediaStore.Images.Media.DATE_TAKEN to millis, MediaStore.MediaColumns.DATE_MODIFIED to millis / 1000).forEach { (column, value) ->
+            runCatching { resolver.update(uri, ContentValues().apply { put(column, value) }, null, null) }
+        }
         val path = runCatching { resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull()
         val set = path != null && runCatching { File(path).setLastModified(millis) }.getOrDefault(false)
         if (set) runCatching { MediaScannerConnection.scanFile(service, arrayOf(path), arrayOf(mime.ifBlank { "image/jpeg" }), null) }
-        else runCatching { resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DATE_MODIFIED, millis / 1000) }, null, null) }
+    }
+
+    /** Lists what each date says on the newest copies in Pictures/Locket-dated, so it is clear which ones took the capture time. */
+    fun report() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            val lines = withContext(Dispatchers.IO) { reportLines() }
+            state = LocketRun(false, 0, 0, if (lines.isEmpty()) "No copies found in Pictures/Locket-dated." else "The dates on the ${lines.size} newest copies:", "", report = lines)
+        }
+    }
+
+    private fun reportLines(): List<String> {
+        val resolver = service.contentResolver
+        val out = ArrayList<String>()
+        val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        fun at(ms: Long) = if (ms <= 0) "none" else format.format(java.util.Date(ms))
+        val columns = arrayOf(MediaStore.Images.Media._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.Images.Media.DATE_TAKEN, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.DATA)
+        resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns, "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("$OUT%"), "${MediaStore.Images.Media._ID} DESC")?.use { c ->
+            while (c.moveToNext() && out.size < 4 * 5) {
+                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                val exif = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) } }.getOrNull() ?: "none"
+                val file = c.getString(5)?.let { runCatching { File(it).lastModified() }.getOrDefault(0L) } ?: 0L
+                out += c.getString(1).orEmpty()
+                out += "  picture says taken: $exif"
+                out += "  gallery taken: ${at(c.getLong(2))}"
+                out += "  gallery modified: ${at(c.getLong(3) * 1000)}, added: ${at(c.getLong(4) * 1000)}"
+                out += "  file time: ${at(file)}"
+            }
+        }
+        return out
     }
 
     /** Fixes the file dates of the copies already saved in Pictures/Locket-dated, from the date taken written in each one. Reports how many it changed. */
@@ -321,6 +354,7 @@ internal class LocketRunner(private val service: LocketService) {
             put(MediaStore.Images.Media.MIME_TYPE, mime.ifBlank { "image/jpeg" })
             put(MediaStore.Images.Media.RELATIVE_PATH, OUT)
             put(MediaStore.Images.Media.DATE_TAKEN, takenMillis)
+            put(MediaStore.MediaColumns.DATE_ADDED, takenMillis / 1000)
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri: Uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return Failed("The copy could not be saved.")
