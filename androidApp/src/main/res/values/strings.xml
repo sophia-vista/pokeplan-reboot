@@ -17,7 +17,7 @@
     <string name="shortcut_party_long">View your party</string>
     <string name="huawei_reader_label">PokéLife: read Huawei Health</string>
     <string name="locket_reader_label">PokéLife: Locket photo dates</string>
-    <string name="locket_reader_description">Lets the Locket photo dater in Gear read the Locket app's screen (the date and time above and below a photo) and, in a later step, tap and swipe in it, only after you start it. It looks at the Locket app only, never another app, and keeps nothing after the app closes.</string>
+    <string name="locket_reader_description">Lets the Locket photo dater in Gear read the Locket app\'s screen (the date and time above and below a photo) and, in a later step, tap and swipe in it, only after you start it. It looks at the Locket app only, never another app, and keeps nothing after the app closes.</string>
     <string name="mint_capture_label">PokéLife: bank alerts to MINT</string>
     <string name="huawei_reader_description">Lets Heal open Huawei Health and read its pages when you tap Read Huawei Health. It sees Huawei Health only, never another app, and keeps nothing after the app closes.</string>
 </resources>
