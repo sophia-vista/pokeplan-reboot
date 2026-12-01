@@ -85,6 +85,9 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
                 }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = state.screenReading && access && state.appLabel != null)
                 if (!state.screenReading) Text("Turn on screen reading first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
+            if (!run.running && state.screenReading) {
+                PixelButton("Fix the dates of copies already saved", { onUse(); locket.redate(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
             if (startNote.isNotEmpty()) Text(startNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             if (run.message.isNotEmpty()) Text((if (run.running) "Running: " else "") + run.message, style = MaterialTheme.typography.bodyMedium)
             if (run.copied > 0 || run.duplicates > 0) Text("Saved ${run.copied} copies" + (if (run.duplicates > 0) ", ${run.duplicates} already there" else ""), style = MaterialTheme.typography.titleSmall)

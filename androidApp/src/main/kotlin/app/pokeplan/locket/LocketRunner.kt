@@ -2,6 +2,7 @@ package app.pokeplan.locket
 
 import android.content.ContentUris
 import android.content.ContentValues
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -102,6 +103,11 @@ internal class LocketRunner(private val service: LocketService) {
             } else inARow = 0
             say("Photo ${photos + 1}: ${if (problem == null) "saved" else "skipped"}, closing the menu")
             screen = backToPhoto(pkg) ?: return stopWith("Locket's photo screen did not come back after ${if (problem == null) "the download" else "a photo that failed"}, so the run stopped there.")
+            if (problem == null) {
+                // Locket turns the share button into a check for a moment after a download; let it turn back before the next photo.
+                delay(AFTER_DOWNLOAD_MS)
+                screen = waitFor(pkg, 3000) { it.found != null } ?: return stopWith("Locket's photo screen did not settle after the download.")
+            }
             photos++
             if (limit > 0 && photos >= limit) return stopWith("Done: $photos photos.")
             if (photos >= HARD_CAP) return stopWith("Stopped at $HARD_CAP photos.")
@@ -252,6 +258,53 @@ internal class LocketRunner(private val service: LocketService) {
         }
     }
 
+    /**
+     * Gives the saved copy the capture time as its file's modified time too, and has Android re-read it: Samsung Gallery sorts by the file's dates, not by the
+     * date taken inside the picture. The date the file was added cannot be changed by an app. Falls back to setting the gallery's own modified date.
+     */
+    private fun stamp(uri: Uri, mime: String, millis: Long) {
+        val resolver = service.contentResolver
+        val path = runCatching { resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull()
+        val set = path != null && runCatching { File(path).setLastModified(millis) }.getOrDefault(false)
+        if (set) runCatching { MediaScannerConnection.scanFile(service, arrayOf(path), arrayOf(mime.ifBlank { "image/jpeg" }), null) }
+        else runCatching { resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DATE_MODIFIED, millis / 1000) }, null, null) }
+    }
+
+    /** Fixes the file dates of the copies already saved in Pictures/Locket-dated, from the date taken written in each one. Reports how many it changed. */
+    fun redate() {
+        if (job?.isActive == true) return
+        copied = 0; duplicates = 0; last = ""; skipped.clear()
+        say("Fixing the dates of the copies already saved")
+        job = scope.launch {
+            try {
+                val fixed = withContext(Dispatchers.IO) { redateAll() }
+                state = LocketRun(false, 0, 0, "Fixed the file dates of $fixed copies. If your gallery still orders them by when they were added, sort by date taken in a gallery that offers it.", "")
+            } catch (e: CancellationException) {
+                stopWith("Stopped by you."); throw e
+            } catch (e: Exception) {
+                stopWith("Stopped: something unexpected happened (${e.javaClass.simpleName}).")
+            }
+        }
+    }
+
+    private fun redateAll(): Int {
+        val resolver = service.contentResolver
+        var fixed = 0
+        resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID), "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("$OUT%"), null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                val taken = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) } }.getOrNull() ?: continue
+                val m = Regex("""(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})""").find(taken)?.groupValues?.drop(1)?.map { it.toInt() } ?: continue
+                val millis = Calendar.getInstance().apply { clear(); set(m[0], m[1] - 1, m[2], m[3], m[4], m[5]) }.timeInMillis
+                stamp(uri, resolver.getType(uri).orEmpty(), millis)
+                fixed++
+            }
+        }
+        return fixed
+    }
+
     private fun existingId(name: String): Long? = service.contentResolver.query(
         MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID),
         "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf(name, "$OUT%"), null,
@@ -274,6 +327,7 @@ internal class LocketRunner(private val service: LocketService) {
         return try {
             resolver.openOutputStream(uri)?.use { sink -> file.inputStream().use { it.copyTo(sink) } } ?: error("no stream")
             resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            stamp(uri, mime, takenMillis)
             Saved(name)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
@@ -285,6 +339,7 @@ internal class LocketRunner(private val service: LocketService) {
         const val OUT = "Pictures/Locket-dated"
         const val OPEN_MS = 2500L
         const val SHEET_MS = 600L
+        const val AFTER_DOWNLOAD_MS = 1500L
         const val POLL_MS = 300L
         const val HARD_CAP = 5000
         const val MAX_IN_A_ROW = 3

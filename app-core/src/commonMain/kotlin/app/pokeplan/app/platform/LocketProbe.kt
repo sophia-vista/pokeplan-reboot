@@ -60,6 +60,9 @@ interface LocketProbe {
 
     fun stop()
 
+    /** Fixes the file dates of the copies already saved, from the date taken written in each (the gallery sorts by them). The outcome shows in [run]. */
+    fun redate()
+
     fun run(): LocketRun
 
     /** Up to four readings, newest first. */
