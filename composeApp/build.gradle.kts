@@ -25,7 +25,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/backgrounds")) { include("*.png"); into("files/backgrounds") }
     from(rootProject.file("assets/npc")) { include("*.png"); into("files/npc") }
     from(rootProject.file("assets/types")) { include("*.png"); into("files/types") }
-    from(rootProject.file("assets/items")) { include("*.png"); exclude("*-berry.png", "*-mail.png"); into("files/items") }
+    from(rootProject.file("assets/items")) { include("*.png"); exclude("*-berry.png"); exclude { it.name.endsWith("-mail.png") && it.name != "tropic-mail.png" }; into("files/items") }
     from(rootProject.file("assets/badges")) { include(*(1..40).map { "$it.png" }.toTypedArray()); into("files/badges") }
     from(rootProject.file("assets/hoenn/room")) { include("*.png", "decorations/*.png"); into("files/hoenn") }
     from(rootProject.file("assets/hoenn/plots")) { include("*.png"); into("files/hoenn/plots") }

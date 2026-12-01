@@ -108,7 +108,7 @@ import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
 enum class LinkSection(val label: String, val icon: String) {
-    PEOPLE("People", "friend-ball"), MEMORIES("Memories", "tropic-mail"), DATES("Dates", "timer-ball"), FOLLOW_UPS("Follow-ups", "member-card"),
+    PEOPLE("People", "friend-ball"), MEMORIES("Memories", "tropic-mail"), REMINDERS("Reminders", "timer-ball"),
     ONEDRIVE("OneDrive", "oaks-letter"),
     SETTINGS("Settings", "storage-key"),
 }
@@ -152,12 +152,15 @@ internal fun openPerson(model: AppModel, id: String, tab: Int = 0) {
     model.linkSection = LinkSection.PEOPLE
 }
 
+/** Opens Reminders on its Follow-ups tab, or on its Dates tab. */
+internal fun openReminders(model: AppModel, dates: Boolean) = go(model, LinkSection.REMINDERS, tab = if (dates) REMINDERS_DATES else 0)
+
 internal fun takeJump(section: LinkSection): LinkJump? = pendingLinkJump?.takeIf { it.section == section }?.also { pendingLinkJump = null }
 
 internal fun linkSubtitle(model: AppModel): String {
     model.linkData
     val n = model.link.dueNow().size
-    return if (n > 0) "$n due" else "people, dates, follow-ups"
+    return if (n > 0) "$n due" else "people, memories, reminders"
 }
 
 @Composable
@@ -192,12 +195,11 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         MemoriesScreen(model)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header) {
+    SectionScaffold(section.label, null, onBack = { model.linkSection = if (section == LinkSection.ONEDRIVE && model.oneDrive != null) LinkSection.SETTINGS else null }, icon = section.icon, color = Module.LINK.look.header) {
         when (section) {
             LinkSection.PEOPLE -> Unit
             LinkSection.MEMORIES -> Unit
-            LinkSection.DATES -> DatesView(model)
-            LinkSection.FOLLOW_UPS -> FollowUpsView(model)
+            LinkSection.REMINDERS -> RemindersView(model)
             LinkSection.ONEDRIVE -> OneDriveScreen(model)
             LinkSection.SETTINGS -> LinkSettingsView(model)
         }
@@ -213,10 +215,8 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val sections = buildList {
         add(MenuEntry(LinkSection.PEOPLE.name, LinkSection.PEOPLE.icon, "People", if (data.people.isEmpty()) "add one" else "${data.people.size} people", tint = tint))
         add(MenuEntry(LinkSection.MEMORIES.name, LinkSection.MEMORIES.icon, "Memories", if (data.memories.isEmpty()) "add one" else "${data.memories.size} memories", tint = tint))
-        add(MenuEntry(LinkSection.DATES.name, LinkSection.DATES.icon, "Dates", if (data.dates.isEmpty()) "add one" else "${LinkRules.upcoming(data, today).size} soon", tint = tint))
-        add(MenuEntry(LinkSection.FOLLOW_UPS.name, LinkSection.FOLLOW_UPS.icon, "Follow-ups", if (data.followUps.isEmpty()) "add one" else "${open.size} open", tint = tint))
-        // OneDrive is optional, and only where the platform has a real source (never desktop or web).
-        model.oneDrive?.let { source -> add(MenuEntry(LinkSection.ONEDRIVE.name, LinkSection.ONEDRIVE.icon, "OneDrive", oneDriveDetail(source.state()), tint = tint)) }
+        val dueCount = LinkRules.upcoming(data, today).size + open.size
+        add(MenuEntry(LinkSection.REMINDERS.name, LinkSection.REMINDERS.icon, "Reminders", if (data.dates.isEmpty() && data.followUps.isEmpty()) "add one" else "$dueCount due", tint = tint))
         add(MenuEntry(LinkSection.SETTINGS.name, LinkSection.SETTINGS.icon, "Settings", "Postcard Trail, your data", tint = Pixel.InkSoft))
     }
     val scroll = rememberScrollState()
@@ -280,16 +280,16 @@ private fun LinkOverview(model: AppModel) {
                     RecordRow(
                         f.title, followUpLine(data, f, today),
                         lead = { PixelIconButton("check", "Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
-                        onClick = { go(model, LinkSection.FOLLOW_UPS, f.id, 0) }, onClickLabel = "Open follow-ups",
+                        onClick = { go(model, LinkSection.REMINDERS, f.id, 0) }, onClickLabel = "Open follow-ups",
                     )
                 }
-                if (due.size > 5) PixelButton("All ${due.size} due", { go(model, LinkSection.FOLLOW_UPS, tab = 0) }, color = Pixel.InkSoft, compact = true)
+                if (due.size > 5) PixelButton("All ${due.size} due", { go(model, LinkSection.REMINDERS, tab = 0) }, color = Pixel.InkSoft, compact = true)
             }
             if (soon.isNotEmpty()) {
                 SectionLabel("Dates")
                 soon.take(4).forEach { u ->
                     val who = u.date.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
-                    RecordRow(u.date.title, listOfNotNull(who, dateLine(u)).joinToString(" · "), onClick = { go(model, LinkSection.DATES, u.date.id) }, onClickLabel = "Open dates")
+                    RecordRow(u.date.title, listOfNotNull(who, dateLine(u)).joinToString(" · "), onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open dates")
                 }
             }
         }
@@ -314,8 +314,8 @@ private fun LinkOverview(model: AppModel) {
             PixelTitle("Quick actions")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Person", { go(model, LinkSection.PEOPLE) }, Modifier.weight(1f), compact = true)
-                PixelButton("Date", { go(model, LinkSection.DATES) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Follow-up", { go(model, LinkSection.FOLLOW_UPS) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Date", { go(model, LinkSection.REMINDERS, tab = REMINDERS_DATES) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Follow-up", { go(model, LinkSection.REMINDERS, tab = 0) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
@@ -347,8 +347,8 @@ private fun openHit(model: AppModel, kind: HitKind, id: String) {
         HitKind.NOTE -> go(model, LinkSection.PEOPLE, id, 2)
         HitKind.MEMORY, HitKind.PHOTO -> openMemory(model, id)
         HitKind.ERA -> openChapter(model, id)
-        HitKind.DATE -> go(model, LinkSection.DATES, id)
-        HitKind.FOLLOW_UP -> go(model, LinkSection.FOLLOW_UPS, id, if (model.linkData.followUps.firstOrNull { it.id == id }?.status == FollowUpStatus.OPEN) 0 else 1)
+        HitKind.DATE -> go(model, LinkSection.REMINDERS, id, REMINDERS_DATES)
+        HitKind.FOLLOW_UP -> go(model, LinkSection.REMINDERS, id, if (model.linkData.followUps.firstOrNull { it.id == id }?.status == FollowUpStatus.OPEN) 0 else 1)
     }
 }
 
@@ -782,11 +782,10 @@ private fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DatesView(model: AppModel) {
+private fun DatesView(model: AppModel, jump: LinkJump?) {
     val link = model.link
     val data = model.linkData
     val today = model.store.today
-    val jump = remember { takeJump(LinkSection.DATES) }
     var openId by remember { mutableStateOf(jump?.id) }
     var adding by remember { mutableStateOf(false) }
     val all = link.allDates()
@@ -888,13 +887,23 @@ internal fun PersonPicker(people: List<Person>, selected: String?, onPick: (Stri
     }
 }
 
+/** Tab 0 and 1 of a Reminders jump are the Open and History lists of Follow-ups; this one is the Dates tab. */
+internal const val REMINDERS_DATES = 2
+
 @Composable
-private fun FollowUpsView(model: AppModel) {
+private fun RemindersView(model: AppModel) {
+    val jump = remember { takeJump(LinkSection.REMINDERS) }
+    var tab by remember { mutableStateOf(if (jump?.tab == REMINDERS_DATES) 1 else 0) }
+    ModuleTabs(listOf("Follow-ups", "Dates"), tab, accent) { tab = it }
+    if (tab == 0) FollowUpsView(model, jump?.takeIf { it.tab != REMINDERS_DATES }) else DatesView(model, jump?.takeIf { it.tab == REMINDERS_DATES })
+}
+
+@Composable
+private fun FollowUpsView(model: AppModel, jump: LinkJump?) {
     val link = model.link
     val data = model.linkData
     val today = model.store.today
-    val jump = remember { takeJump(LinkSection.FOLLOW_UPS) }
-    var tab by remember { mutableStateOf(jump?.tab ?: 0) }
+    var tab by remember { mutableStateOf(jump?.tab?.takeIf { it in 0..1 } ?: 0) }
     var title by remember { mutableStateOf("") }
     var newDue by remember { mutableStateOf<LocalDate?>(null) }
     var openId by remember { mutableStateOf(jump?.id) }
@@ -991,6 +1000,11 @@ private fun LinkSettingsView(model: AppModel) {
             PixelTitle("Postcard Trail")
             ToggleRow("Find Pokémon from finished follow-ups", data.settings.postcardTrail) { link.setPostcardTrail(it) }
             if (data.settings.postcardTrail) ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
+        }
+    }
+    model.oneDrive?.let { source ->
+        TextBox {
+            RecordRow("OneDrive (optional)", oneDriveDetail(source.state()), onClick = { go(model, LinkSection.ONEDRIVE) }, onClickLabel = "Open OneDrive")
         }
     }
     QuestionSetsBox(model)

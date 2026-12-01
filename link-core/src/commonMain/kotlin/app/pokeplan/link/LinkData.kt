@@ -155,6 +155,11 @@ data class LinkSettings(
     val reminderNames: Boolean = false,
     /** The slambook question sets the player customised, one per category; a category without one uses its starting set. */
     val questionSets: List<QuestionSet> = emptyList(),
+    /** The Memories gallery's view: columns (2 to 6), whether tiles show titles, the sort ([GallerySort] name) and its direction. */
+    val galleryColumns: Int = 3,
+    val galleryTitles: Boolean = true,
+    val gallerySort: String = "MEMORY_DATE",
+    val galleryDescending: Boolean = true,
 )
 
 @Serializable

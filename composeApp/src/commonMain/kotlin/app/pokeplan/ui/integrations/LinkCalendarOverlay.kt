@@ -35,6 +35,6 @@ class LinkCalendarOverlay(private val model: AppModel) : CalendarOverlay {
             model.linkPersonTab = 0
             model.linkPersonId = target.personId
             model.linkSection = LinkSection.PEOPLE
-        } else model.linkSection = if (target.followUp) LinkSection.FOLLOW_UPS else LinkSection.DATES
+        } else app.pokeplan.ui.link.openReminders(model, dates = !target.followUp)
     }
 }

@@ -72,6 +72,16 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.link.Era
 import app.pokeplan.app.link.LinkStore
 import app.pokeplan.link.LinkData
+import app.pokeplan.link.GalleryOrder
+import app.pokeplan.link.GallerySort
+import app.pokeplan.link.orderPhotos
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.ui.integrations.MemoryEventLinks
 import app.pokeplan.link.LinkRules
 import app.pokeplan.link.Memory
@@ -300,19 +310,90 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, o
     }
 }
 
-/** One tile of the archive's gallery: the picture, the memory it belongs to, and its caption or date. */
+/** The gallery's view keys: fewer / more columns, titles on or off, what to sort by and which way. The pinch is the same as the columns keys. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PhotoTile(photo: MemoryPhoto, title: String, detail: String, onOpen: () -> Unit) {
-    val bitmap = rememberPhotoThumb(photo)
-    Column(
-        Modifier.width(128.dp).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo", onClick = onOpen),
-        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
-    ) {
-        PhotoImage(bitmap, photo.caption.ifBlank { title }, Modifier.fillMaxWidth().aspectRatio(1f))
-        Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun GalleryControls(
+    columns: Int, titles: Boolean, sort: GallerySort, descending: Boolean,
+    onColumns: (Int) -> Unit, onTitles: (Boolean) -> Unit, onSort: (GallerySort) -> Unit, onDescending: (Boolean) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton(
+                "−", { onColumns(columns - 1) },
+                Modifier.semantics { contentDescription = "Fewer columns" }, accent, enabled = columns > GalleryOrder.MIN_COLUMNS, compact = true,
+            )
+            Text("$columns columns", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            PixelButton(
+                "+", { onColumns(columns + 1) },
+                Modifier.semantics { contentDescription = "More columns" }, accent, enabled = columns < GalleryOrder.MAX_COLUMNS, compact = true,
+            )
+            Spacer(Modifier.weight(1f))
+            PixelButton(if (titles) "Titles on" else "Titles off", { onTitles(!titles) }, Modifier, accent, compact = true)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            GallerySort.entries.forEach { s -> ChoiceChip(s.label, sort == s, { onSort(s) }, key = accent) }
+            PixelButton(if (descending) "Descending" else "Ascending", { onDescending(!descending) }, Modifier, accent, compact = true)
+        }
     }
 }
+
+/**
+ * The archive's gallery as an even grid of square tiles, [columns] across. Pinching out makes fewer, bigger tiles and pinching in more,
+ * smaller ones (one step each time the pinch passes about 1.25x or 0.8x); a single finger is never taken, so the page still scrolls.
+ */
+@Composable
+private fun GalleryGrid(
+    photos: List<MemoryPhoto>, columns: Int, titles: Boolean, onColumns: (Int) -> Unit,
+    title: (MemoryPhoto) -> String, detail: (MemoryPhoto) -> String, onOpen: (MemoryPhoto) -> Unit,
+) {
+    val current = androidx.compose.runtime.rememberUpdatedState(columns)
+    val change = androidx.compose.runtime.rememberUpdatedState(onColumns)
+    Column(
+        Modifier.fillMaxWidth().pinchColumns(current, change),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        photos.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                row.forEach { p ->
+                    val bitmap = rememberPhotoThumb(p, if (columns <= 3) GRID_EDGE else THUMB_EDGE)
+                    val name = title(p)
+                    Column(
+                        Modifier.weight(1f).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo") { onOpen(p) },
+                        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+                    ) {
+                        PhotoImage(bitmap, p.caption.ifBlank { name }, Modifier.fillMaxWidth().aspectRatio(1f))
+                        if (titles) {
+                            val text = if (columns >= 5) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall
+                            Text(name, style = text, maxLines = if (columns >= 4) 1 else 2, overflow = TextOverflow.Ellipsis)
+                            val d = detail(p)
+                            if (d.isNotBlank()) Text(d, style = text, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Steps the column count when two fingers pinch; one finger is left alone (and unconsumed) so vertical scrolling and taps still work. */
+private fun Modifier.pinchColumns(columns: androidx.compose.runtime.State<Int>, onColumns: androidx.compose.runtime.State<(Int) -> Unit>): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var zoom = 1f
+            do {
+                val event = awaitPointerEvent()
+                if (event.changes.count { it.pressed } >= 2) {
+                    zoom *= event.calculateZoom()
+                    if (zoom > 1.25f) { onColumns.value(columns.value - 1); zoom = 1f }
+                    else if (zoom < 0.8f) { onColumns.value(columns.value + 1); zoom = 1f }
+                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
 
 /**
  * A memory's photos as an even grid (Memory Detail): two columns on a phone, three on a wide screen, every tile the same square with its
@@ -474,14 +555,24 @@ internal fun MemoriesScreen(model: AppModel) {
             if (adding) FormBox { EraForm(model, existing = null, onDone = { adding = false }) }
             else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
         } else {
-            val photos = data.photos.sortedByDescending { it.addedMillis }
+            val gs = data.settings
+            val columns = GalleryOrder.columns(gs.galleryColumns)
+            val sort = GallerySort.from(gs.gallerySort)
+            fun save(c: Int = columns, titles: Boolean = gs.galleryTitles, s: GallerySort = sort, desc: Boolean = gs.galleryDescending) =
+                link.setGalleryView(c.coerceIn(GalleryOrder.MIN_COLUMNS, GalleryOrder.MAX_COLUMNS), titles, s.name, desc)
+            val photos = orderPhotos(data, sort, gs.galleryDescending)
             if (photos.isEmpty()) EmptyState("No photos yet")
-            else TextBox {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    photos.forEach { p ->
-                        val memory = data.memories.firstOrNull { it.id == p.memoryId }
-                        PhotoTile(p, memory?.let { link.memoryLabel(it) } ?: "Photo", p.caption.ifBlank { memory?.let { LinkRules.dateLabel(it.date) }.orEmpty() }) { openPhotos(model, photos, p) { id -> detailId = id } }
-                    }
+            else {
+                GalleryControls(
+                    columns, gs.galleryTitles, sort, gs.galleryDescending,
+                    onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
+                )
+                TextBox {
+                    GalleryGrid(
+                        photos, columns, gs.galleryTitles, onColumns = { save(c = it) },
+                        title = { p -> data.memories.firstOrNull { it.id == p.memoryId }?.let { link.memoryLabel(it) } ?: "Photo" },
+                        detail = { p -> p.caption.ifBlank { data.memories.firstOrNull { it.id == p.memoryId }?.let { LinkRules.dateLabel(it.date) }.orEmpty() } },
+                    ) { p -> openPhotos(model, photos, p) { id -> detailId = id } }
                 }
             }
         }

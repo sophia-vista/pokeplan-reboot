@@ -865,4 +865,41 @@ class LinkStoreTest {
         assertTrue(s.link.photosOf(made.id).isEmpty())
         assertEquals(1, s.link.data.people.size, "deleting a memory leaves people alone")
     }
+
+    @Test
+    fun aNewMemoryPaysByWhatItHoldsOnceAndEditingNeverPaysAgain() {
+        val s = setup()
+        val bare = s.link.saveMemory(null, "Coffee")
+        assertEquals(LinkMoment.MEMORY, s.spy.events.last().kind)
+        assertTrue(bare.rewards.isNotEmpty(), "every new memory pays something")
+        val full = s.link.saveMemory(
+            null, "Hike", PartialDate(2026, 5, 2), note = "We walked the whole ridge and saw the lake at noon.", place = "Ridge",
+            addPhotos = listOf(LinkStore.NewPhoto("iVBORw0KGgo=", "image/png")),
+        )
+        assertEquals(LinkMoment.MEMORY_VIVID, s.spy.events.last().kind, "date, place, note and photo is a vivid memory")
+        assertTrue(full.record != null)
+        val events = s.spy.events.size
+        val candies = s.candies
+        s.link.saveMemory(full.record!!.id, "Hike again", PartialDate(2026, 5, 2), place = "Ridge")
+        assertEquals(events, s.spy.events.size, "editing a memory never reaches the game")
+        assertEquals(candies, s.candies)
+    }
+
+    @Test
+    fun memoriesPayAtMostThreeATodayWhateverTheirQuality() {
+        val s = setup()
+        repeat(5) { s.link.saveMemory(null, "Memory $it") }
+        val paid = s.game.data.rewardLog.count { it.source == "Link: Memories" }
+        assertEquals(LinkRules.MEMORIES_PAID_PER_DAY, paid)
+        assertEquals(5, s.link.data.memories.size, "unpaid memories are still saved")
+    }
+
+    @Test
+    fun postcardTrailOffMeansMemoriesPayNothing() {
+        val s = setup()
+        s.link.setPostcardTrail(false)
+        val out = s.link.saveMemory(null, "Quiet one")
+        assertTrue(out.rewards.isEmpty())
+        assertTrue(s.spy.events.isEmpty())
+    }
 }
