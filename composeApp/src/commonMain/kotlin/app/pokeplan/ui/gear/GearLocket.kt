@@ -87,6 +87,7 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
             }
             if (!run.running && state.screenReading) {
                 PixelButton("Fix the dates of copies already saved", { onUse(); locket.redate(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                PixelButton("Show the dates saved on the copies", { onUse(); locket.report(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
             if (startNote.isNotEmpty()) Text(startNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             if (run.message.isNotEmpty()) Text((if (run.running) "Running: " else "") + run.message, style = MaterialTheme.typography.bodyMedium)
@@ -95,6 +96,7 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
                 Text("Skipped ${run.skipped.size} (not copied; the tool went on):", style = MaterialTheme.typography.titleSmall, color = Pixel.Danger)
                 run.skipped.takeLast(20).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
+            run.report.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             if (run.last.isNotEmpty()) Text("Last: ${run.last}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
