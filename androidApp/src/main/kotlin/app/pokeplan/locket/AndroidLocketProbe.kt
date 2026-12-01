@@ -120,6 +120,8 @@ class AndroidLocketProbe(private val activity: ComponentActivity) : LocketProbe 
 
     override fun stop() { LocketLink.service?.runner?.stop() }
 
+    override fun redate() { LocketLink.service?.runner?.redate() }
+
     override fun run(): LocketRun = LocketLink.service?.runner?.state ?: LocketRun(false, 0, 0, "", "")
 
     override fun readings(): List<LocketReading> = LocketLink.readings()

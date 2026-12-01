@@ -49,6 +49,9 @@ class LocketService : AccessibilityService() {
 
     val canGesture: Boolean get() = serviceInfo?.capabilities?.and(AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES) == AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES
 
+    /** The phone's Back, used once to get out of a menu Locket left open. */
+    internal fun back(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
+
     fun turnOff() { runner.stop(); runCatching { disableSelf() } }
 
     /** Limits the events this service receives to [pkg], or to this app's own package when null. */

@@ -26,8 +26,8 @@ class LocketState(
     val waiting: Int,
 )
 
-/** Where a run of the copy loop stands (GEAR 5.23, stage 2): [copied] new dated copies, [duplicates] photos that were already there, [message] what it is doing or why it stopped, [last] the file name it saved last. */
-class LocketRun(val running: Boolean, val copied: Int, val duplicates: Int, val message: String, val last: String)
+/** Where a run of the copy loop stands (GEAR 5.23, stage 2): [copied] new dated copies, [duplicates] photos that were already there, [message] what it is doing or why it stopped, [last] the file name it saved last, [skipped] the photos it could not copy and went on from (their date, time and why). */
+class LocketRun(val running: Boolean, val copied: Int, val duplicates: Int, val message: String, val last: String, val skipped: List<String> = emptyList())
 
 /**
  * The phone side of the Locket Photo Dater (GEAR 5.23, temporary). It reads the Locket app's own screen through an accessibility service
@@ -59,6 +59,9 @@ interface LocketProbe {
     fun start(limit: Int, swipeRight: Boolean, done: (String?) -> Unit)
 
     fun stop()
+
+    /** Fixes the file dates of the copies already saved, from the date taken written in each (the gallery sorts by them). The outcome shows in [run]. */
+    fun redate()
 
     fun run(): LocketRun
 

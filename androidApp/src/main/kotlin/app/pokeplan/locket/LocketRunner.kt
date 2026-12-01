@@ -2,6 +2,7 @@ package app.pokeplan.locket
 
 import android.content.ContentUris
 import android.content.ContentValues
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -40,13 +41,14 @@ internal class LocketRunner(private val service: LocketService) {
     private var copied = 0
     private var duplicates = 0
     private var last = ""
+    private val skipped = ArrayList<String>()
 
     @Volatile var state = LocketRun(false, 0, 0, "", "")
         private set
 
     fun start(pkg: String, limit: Int, swipeRight: Boolean) {
         if (job?.isActive == true) return
-        copied = 0; duplicates = 0; last = ""
+        copied = 0; duplicates = 0; last = ""; skipped.clear()
         say("Opening Locket")
         job = scope.launch {
             try {
@@ -65,9 +67,9 @@ internal class LocketRunner(private val service: LocketService) {
 
     fun stop() { job?.cancel() }
 
-    private fun say(m: String) { state = LocketRun(true, copied, duplicates, m, last) }
+    private fun say(m: String) { state = LocketRun(true, copied, duplicates, m, last, skipped.toList()) }
 
-    private fun stopWith(m: String) { state = LocketRun(false, copied, duplicates, m, last) }
+    private fun stopWith(m: String) { state = LocketRun(false, copied, duplicates, m, last, skipped.toList()) }
 
     @Suppress("DEPRECATION")
     private fun begin() {
@@ -90,26 +92,22 @@ internal class LocketRunner(private val service: LocketService) {
         var screen = waitFor(pkg, 4000) { it.found != null }
             ?: return stopWith("Locket's photo screen is not showing. Open a photo in Locket, then start again.")
         var photos = 0
+        var inARow = 0
         while (true) {
             val found = screen.found ?: return stopWith("No date and time on this screen, so nothing more was copied.")
-            if (found.year == null) return stopWith("The screen shows no year for this photo, so it was not copied.")
             say("Photo ${photos + 1}: ${found.date} ${found.time}, downloading")
-            val since = System.currentTimeMillis()
-            if (!service.tapShare(pkg)) return stopWith("The share button was not found on the photo screen.")
-            delay(SHEET_MS)
-            if (!tapWhenShown(pkg, "Download", 4000)) return stopWith("The Download button did not appear after tapping share.")
-            val picture = withContext(Dispatchers.IO) { awaitPicture(since, seen) }
-                ?: return stopWith("No new picture appeared after Download. Check the photo permission is set to allow all photos, then start again.")
-            seen += picture
-            when (val r = withContext(Dispatchers.IO) { save(picture, found) }) {
-                is Saved -> { copied++; last = r.name }
-                Duplicate -> duplicates++
-                is Failed -> return stopWith(r.why)
+            val problem = copyOne(pkg, found, seen)
+            if (problem != null) {
+                skipped += "${found.date} ${found.time}: $problem"
+                if (++inARow >= MAX_IN_A_ROW) return stopWith("Stopped: $MAX_IN_A_ROW photos in a row could not be copied (last: $problem).")
+            } else inARow = 0
+            say("Photo ${photos + 1}: ${if (problem == null) "saved" else "skipped"}, closing the menu")
+            screen = backToPhoto(pkg) ?: return stopWith("Locket's photo screen did not come back after ${if (problem == null) "the download" else "a photo that failed"}, so the run stopped there.")
+            if (problem == null) {
+                // Locket turns the share button into a check for a moment after a download; let it turn back before the next photo.
+                delay(AFTER_DOWNLOAD_MS)
+                screen = waitFor(pkg, 3000) { it.found != null } ?: return stopWith("Locket's photo screen did not settle after the download.")
             }
-            say("Photo ${photos + 1}: saved, closing the menu")
-            if (service.snapshot(pkg)?.found == null) service.tapLabel(pkg, "Cancel")
-            screen = waitFor(pkg, 4000) { it.found != null }
-                ?: return stopWith("Locket's photo screen did not come back after the download.")
             photos++
             if (limit > 0 && photos >= limit) return stopWith("Done: $photos photos.")
             if (photos >= HARD_CAP) return stopWith("Stopped at $HARD_CAP photos.")
@@ -123,6 +121,31 @@ internal class LocketRunner(private val service: LocketService) {
             }
             screen = moved ?: return stopWith("Finished: the photo did not change after swiping, so this is the end in that direction. $photos photos.")
         }
+    }
+
+    /** Copies the photo showing. Null when it was saved or was already there; otherwise why it was not copied (the run skips it and goes on). */
+    private suspend fun copyOne(pkg: String, found: LocketDates.Found, seen: MutableSet<Long>): String? {
+        if (found.year == null) return "the screen shows no year"
+        val since = System.currentTimeMillis()
+        if (!service.tapShare(pkg)) return "the share button was not found"
+        delay(SHEET_MS)
+        if (!tapWhenShown(pkg, "Download", 4000)) return "the Download button did not appear"
+        val picture = withContext(Dispatchers.IO) { awaitPicture(since, seen) } ?: return "no new picture appeared after Download (is photo access set to allow all?)"
+        seen += picture
+        return when (val r = withContext(Dispatchers.IO) { save(picture, found) }) {
+            is Saved -> { copied++; last = r.name; null }
+            Duplicate -> { duplicates++; null }
+            is Failed -> r.why
+        }
+    }
+
+    /** The photo screen again after a download or a failure: closes the menu if it is still open, and goes Back once if that was not enough. Null when it did not come back. */
+    private suspend fun backToPhoto(pkg: String): LocketReading? {
+        service.snapshot(pkg)?.takeIf { it.found != null }?.let { return it }
+        service.tapLabel(pkg, "Cancel")
+        waitFor(pkg, 3000) { it.found != null }?.let { return it }
+        service.back()
+        return waitFor(pkg, 3000) { it.found != null }
     }
 
     /** Everything on the screen that is not a plain container: the texts, descriptions and places of the photo's date, time, caption and thumbnails. */
@@ -235,6 +258,53 @@ internal class LocketRunner(private val service: LocketService) {
         }
     }
 
+    /**
+     * Gives the saved copy the capture time as its file's modified time too, and has Android re-read it: Samsung Gallery sorts by the file's dates, not by the
+     * date taken inside the picture. The date the file was added cannot be changed by an app. Falls back to setting the gallery's own modified date.
+     */
+    private fun stamp(uri: Uri, mime: String, millis: Long) {
+        val resolver = service.contentResolver
+        val path = runCatching { resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull()
+        val set = path != null && runCatching { File(path).setLastModified(millis) }.getOrDefault(false)
+        if (set) runCatching { MediaScannerConnection.scanFile(service, arrayOf(path), arrayOf(mime.ifBlank { "image/jpeg" }), null) }
+        else runCatching { resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DATE_MODIFIED, millis / 1000) }, null, null) }
+    }
+
+    /** Fixes the file dates of the copies already saved in Pictures/Locket-dated, from the date taken written in each one. Reports how many it changed. */
+    fun redate() {
+        if (job?.isActive == true) return
+        copied = 0; duplicates = 0; last = ""; skipped.clear()
+        say("Fixing the dates of the copies already saved")
+        job = scope.launch {
+            try {
+                val fixed = withContext(Dispatchers.IO) { redateAll() }
+                state = LocketRun(false, 0, 0, "Fixed the file dates of $fixed copies. If your gallery still orders them by when they were added, sort by date taken in a gallery that offers it.", "")
+            } catch (e: CancellationException) {
+                stopWith("Stopped by you."); throw e
+            } catch (e: Exception) {
+                stopWith("Stopped: something unexpected happened (${e.javaClass.simpleName}).")
+            }
+        }
+    }
+
+    private fun redateAll(): Int {
+        val resolver = service.contentResolver
+        var fixed = 0
+        resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID), "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("$OUT%"), null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                val taken = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) } }.getOrNull() ?: continue
+                val m = Regex("""(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})""").find(taken)?.groupValues?.drop(1)?.map { it.toInt() } ?: continue
+                val millis = Calendar.getInstance().apply { clear(); set(m[0], m[1] - 1, m[2], m[3], m[4], m[5]) }.timeInMillis
+                stamp(uri, resolver.getType(uri).orEmpty(), millis)
+                fixed++
+            }
+        }
+        return fixed
+    }
+
     private fun existingId(name: String): Long? = service.contentResolver.query(
         MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID),
         "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf(name, "$OUT%"), null,
@@ -257,6 +327,7 @@ internal class LocketRunner(private val service: LocketService) {
         return try {
             resolver.openOutputStream(uri)?.use { sink -> file.inputStream().use { it.copyTo(sink) } } ?: error("no stream")
             resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            stamp(uri, mime, takenMillis)
             Saved(name)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
@@ -268,8 +339,10 @@ internal class LocketRunner(private val service: LocketService) {
         const val OUT = "Pictures/Locket-dated"
         const val OPEN_MS = 2500L
         const val SHEET_MS = 600L
+        const val AFTER_DOWNLOAD_MS = 1500L
         const val POLL_MS = 300L
         const val HARD_CAP = 5000
+        const val MAX_IN_A_ROW = 3
         const val MAX_RUN_MS = 3 * 60 * 60 * 1000L
         const val STALE_MS = 60 * 60 * 1000L
         val WRITABLE = mapOf("image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp")
