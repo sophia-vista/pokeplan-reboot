@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.299.2
+
+- **LINK: a photo thumbnail that fails no longer closes the app (hotfix, owner, 2 December 2026).** After a photo was turned in a memory, PokéLife crashed on every open while the launcher still worked. A thumbnail was made inside a composition's coroutine, so any failure while making it (the turn drawing, memory) ended the app, and again on every launch that showed the same photo. Now `rememberCachedImage` shows an empty frame when a picture cannot be made, and a turn that cannot be drawn leaves the thumbnail as it is. Code: `ui/Images.kt`, `ui/link/Memories.kt`. The root cause on the phone is not confirmed (the turn itself passes its JVM test); the crash log on the phone would name it. No schema or reward change, `RewardRules.VERSION` untouched. Gate checked; not run on a phone.
+
 ## 0.299.1
 
 - **GEAR Locket Photo Dater: try every date field, and show what each says (REP-113, `MODULES/GEAR.md` 5.23, owner, 2 December 2026).** After 0.299.0 the owner's Samsung Gallery still ordered the copies by latest. Each copy now also gets the gallery's date added (normally the system's, so Android may refuse it) alongside date taken, date modified and the file's modified time, each tried on its own, and a new **Show the dates saved on the copies** button lists what the picture, the gallery and the file each say for the newest copies, so the date Samsung Gallery uses can be found rather than guessed. Code: `LocketRunner.stamp` and `report`, `LocketProbe.report`, `GearLocket.kt`. No schema or reward change, `RewardRules.VERSION` untouched. Gate checked; not run on a phone.
