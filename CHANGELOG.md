@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.296.1
+
+- **LINK photo performance: the Memories and People screens no longer lag (owner, 1 December 2026: "improve photo performance, screen lagging in LINK").** Every photo thumbnail (timeline rows, Gallery, a memory's photo grid, a person's photos, the form's photo rows) was decoded at full size on the main thread while the screen was composing, from a base64 string that can be about 1 MB. Thumbnails are now decoded off the main thread, two at a time, shrunk to 320 px (512 px in the memory photo grid), turned and kept in a shared 32 MB cache (`CacheBudget.PHOTO_THUMBS`), so scrolling and coming back never decode a photo again; a tile shows its plain placeholder until its thumbnail is ready. New `ImageBitmap.fitted(maxEdge)` in `ui/media/ImageTurn.kt`, with `ImageFitTest`. The full-size viewer and every stored photo are unchanged. No reward rule or schema changed. Not run on a phone yet.
+
 ## 0.296.0
 
 - **HEAL Huawei Health: Browse yourself, a third read (REP-046, owner, 1 December 2026: "what if manual where i navigate to the all data pages", "yes third read mode").** Connections → Huawei Health gets Browse next to New only and Everything. Browse opens Huawei Health and only captures what the player opens (every Huawei window, never taps, scrolls or goes Back), with a live page count and records per source. Done captures the page in front, turns screen reading off, returns to PokéLife and shows the usual preview. Up to 600 pages are kept while browsing (150 otherwise), and screen reading turns itself off after 20 minutes. `HuaweiReader.startBrowsing/finishBrowsing`, `HuaweiReaderState.browsing`, `HuaweiScreenService.browsing`; `HuaweiProbe.maxScreens` is now settable. Spec: `INTEGRATIONS_AND_PRIVACY.md` 5.2.2 item 3h. No reward rule changed, no schema change. Not run on a phone yet.
