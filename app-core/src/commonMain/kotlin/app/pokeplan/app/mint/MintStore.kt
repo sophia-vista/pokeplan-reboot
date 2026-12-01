@@ -1132,7 +1132,8 @@ class MintStore(
 
     fun balanceCheck(accountId: String, reportedMinor: Long): BalanceCheck? {
         val account = data.accounts.firstOrNull { it.id == accountId } ?: return null
-        (MintRules.checkAmount(reportedMinor) as? Check.Refused)?.let { return null }
+        // A reported balance of zero is valid (MINT.md 5.8); checkAmount would refuse it, so this uses reconcile's own bounds.
+        if (reportedMinor < 0 || reportedMinor > app.pokeplan.mint.Money.MAX_MINOR) return null
         val book = MintRules.balance(data, account).postedMinor
         val diff = MintRules.reconcileDifference(reportedMinor, book)
         val causes = buildList {

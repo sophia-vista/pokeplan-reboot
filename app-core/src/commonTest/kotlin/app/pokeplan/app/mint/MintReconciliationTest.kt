@@ -46,6 +46,19 @@ class MintReconciliationTest {
     }
 
     @Test
+    fun aStatementOfZeroCanBeCheckedAndReconciled() {
+        val (m, _) = store()
+        val a = bank(m)
+        val check = assertNotNull(m.balanceCheck(a, 0))
+        assertEquals(-100_000L, check.differenceMinor)
+        assertNull(m.balanceCheck(a, -1), "a negative figure is still refused")
+        assertNotNull(m.reconcile(a, 0, acceptAdjustment = true, reason = "Account emptied").record)
+        assertEquals(0L, assertNotNull(m.balanceCheck(a, 0)).bookMinor)
+        assertTrue(assertNotNull(m.balanceCheck(a, 0)).matches)
+        assertNotNull(m.reconcile(a, 0).record, "a matching zero records the match alone")
+    }
+
+    @Test
     fun aQuickCheckExplainsWhatInMintCouldAccountForTheDifference() {
         val (m, clock) = store()
         val a = bank(m)
