@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.298.0
+
+- **GEAR Locket Photo Dater, stage 2: the copy loop (REP-113, `MODULES/GEAR.md` 5.23, owner, 1 December 2026; temporary tool).** With a photo open in Locket, **Copy** reads its date and time from the screen, taps share then Download, takes the newly saved picture and saves a copy to `Pictures/Locket-dated` as `YYYY-MM-DD_HH-MM_locket.jpg` with EXIF date and offset and the MediaStore date taken, then swipes to the next photo. A copy is skipped when its SHA-256 (kept in `ImageUniqueID`) is already saved. It stops with a reason on anything unexpected. Code: androidApp `locket/LocketRunner.kt` (new), `LocketService.kt` (tap and swipe helpers), `AndroidLocketProbe.kt` (photo permission, start, stop, run); app-core `platform/LocketProbe.kt` (`LocketRun`, start and stop); composeApp `ui/gear/GearLocket.kt` (copy section); manifest `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` (maxSdk 32) and `WAKE_LOCK`. The photo permission is asked at the point of use, when copying starts. No schema change, no reward change, `RewardRules.VERSION` untouched. Compile-checked only: not run on a phone.
+
 ## 0.297.1
 
 - **Fix: the release build failed on the Locket Photo Dater's description string (owner, 1 December 2026).** 0.297.0 added `locket_reader_description` with an unescaped apostrophe, which Android's resource compiler rejects, so `:androidApp:mergeDebugResources` failed and no APK was published for it. The apostrophe is now escaped (`\'`, as the other strings do). Cause on my side: 0.297.0 was merged while the local gate was still running and it had already failed on this task. No game rule, schema or reward change, `RewardRules.VERSION` untouched.
