@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.297.1
+
+- **Fix: the release build failed on the Locket Photo Dater's description string (owner, 1 December 2026).** 0.297.0 added `locket_reader_description` with an unescaped apostrophe, which Android's resource compiler rejects, so `:androidApp:mergeDebugResources` failed and no APK was published for it. The apostrophe is now escaped (`\'`, as the other strings do). Cause on my side: 0.297.0 was merged while the local gate was still running and it had already failed on this task. No game rule, schema or reward change, `RewardRules.VERSION` untouched.
+
 ## 0.297.0
 
 - **GEAR Locket Photo Dater, stage 1: a probe (REP-113, `MODULES/GEAR.md` 5.23, owner, 1 December 2026; temporary tool).** New tool `GearTool.LOCKET` (additive enum, saved by name, no migration). The person turns on screen reading and taps **Read the Locket screen**; Locket opens and 15 seconds later whichever Locket screen is showing is read. Each reading lists visible texts and descriptions, tappable controls, and whether a date and a time were found; up to four readings are kept (viewer and share menu). The service reads only Locket, only while a reading is started, never password fields, keeps everything in memory, and writes nothing to the log, save or backup. Code: app-core `platform/LocketProbe.kt` (port and date/time finder); androidApp `locket/LocketService.kt`, `locket/AndroidLocketProbe.kt`, `res/xml/locket_reader.xml`, manifest service entry, strings; composeApp `ui/gear/GearLocket.kt`, `ToolCatalog.kt`, `Gear.kt`; test `LocketDatesTest`. **Stage 2 (the copy loop that saves each photo to `Pictures/Locket-dated` with capture date and time in EXIF and the file name) is not built;** it waits on a probe from the phone. No reward rule or schema changed, `RewardRules.VERSION` untouched. Compile-checked only: not run on a phone.
