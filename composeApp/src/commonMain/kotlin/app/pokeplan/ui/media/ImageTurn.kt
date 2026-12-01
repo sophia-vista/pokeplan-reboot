@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** This picture turned [quarterTurns] times clockwise (any integer; 0 gives the same bitmap). Used where a stored turn is drawn as a bitmap, such as a thumbnail. */
@@ -32,4 +34,18 @@ fun ImageBitmap.turned(quarterTurns: Int): ImageBitmap {
 fun decodePicture(bytes: ByteArray?): ImageBitmap? {
     if (bytes == null || bytes.isEmpty()) return null
     return runCatching { bytes.decodeToImageBitmap() }.getOrNull()
+}
+
+/** This picture shrunk, keeping its shape, so its longest side is at most [maxEdge] pixels; the same bitmap when it is already that small. */
+fun ImageBitmap.fitted(maxEdge: Int): ImageBitmap {
+    val longest = maxOf(width, height)
+    if (maxEdge <= 0 || longest <= maxEdge) return this
+    val w = maxOf(1, (width.toLong() * maxEdge / longest).toInt())
+    val h = maxOf(1, (height.toLong() * maxEdge / longest).toInt())
+    val out = ImageBitmap(w, h)
+    Canvas(out).drawImageRect(
+        this, IntOffset.Zero, IntSize(width, height), IntOffset.Zero, IntSize(w, h),
+        Paint().apply { filterQuality = FilterQuality.Medium },
+    )
+    return out
 }

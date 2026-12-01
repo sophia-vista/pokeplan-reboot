@@ -45,4 +45,5 @@ internal object CacheBudget {
     const val WORLD_ART = 16 * MB
     const val STILL_SPRITES = 16 * MB
     const val SMALL = 8 * MB
+    const val PHOTO_THUMBS = 32 * MB
 }
