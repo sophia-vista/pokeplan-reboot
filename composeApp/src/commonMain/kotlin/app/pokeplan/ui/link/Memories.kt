@@ -173,7 +173,13 @@ private val thumbs = BitmapCache(CacheBudget.PHOTO_THUMBS)
 @Composable
 private fun rememberPhotoThumb(photo: MemoryPhoto, edge: Int = THUMB_EDGE): ImageBitmap? =
     rememberCachedImage(thumbs, "${photo.id}:${photo.data.length}:${photo.rotation}:$edge") {
-        decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(edge)?.turned(photo.rotation) } }
+        decodeGate.withPermit {
+            withContext(Dispatchers.Default) {
+                val shrunk = decodePhoto(photo.data)?.fitted(edge)
+                // A turn that cannot be drawn leaves the photo as it is rather than losing the thumbnail.
+                shrunk?.let { runCatching { it.turned(photo.rotation) }.getOrDefault(it) }
+            }
+        }
     }
 
 /** A photo at thumbnail size; tapping it opens the full view when [onClick] is given. */
