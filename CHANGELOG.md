@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.296.2
+
+- **MINT card designs reverted, shorter Activity form kept (REP-059, owner, 1 December 2026).** Removed the 18 card designs of 0.288.0 (`CardDesigns.kt`: `CardFace`, `CardChip`, `CardDesignGrid`), the `colour/design` suffix handling (`CardStyle.join/designPart/colourPart`, `CardDesign` in `MintData.kt` and `MintRules.kt`) and the "Card look" box on account edit. The colour picker is back under "Additional details" (create and edit) and the Accounts list shows the small colour square again. Kept: the shorter Activity form (amount, account, category, Save; type, When, payee and note under "More"). **Known effect:** a card string saved with a `/design` suffix (written by 0.288.0 to 0.296.1) now reads as an unknown colour, that is Plain, until the colour is picked again; nothing is lost or migrated. No schema change, no reward rule changed, `RewardRules.VERSION` untouched. Gate run: see PR.
+
 ## 0.296.1
 
 - **LINK photo performance: the Memories and People screens no longer lag (owner, 1 December 2026: "improve photo performance, screen lagging in LINK").** Every photo thumbnail (timeline rows, Gallery, a memory's photo grid, a person's photos, the form's photo rows) was decoded at full size on the main thread while the screen was composing, from a base64 string that can be about 1 MB. Thumbnails are now decoded off the main thread, two at a time, shrunk to 320 px (512 px in the memory photo grid), turned and kept in a shared 32 MB cache (`CacheBudget.PHOTO_THUMBS`), so scrolling and coming back never decode a photo again; a tile shows its plain placeholder until its thumbnail is ready. New `ImageBitmap.fitted(maxEdge)` in `ui/media/ImageTurn.kt`, with `ImageFitTest`. The full-size viewer and every stored photo are unchanged. No reward rule or schema changed. Not run on a phone yet.
