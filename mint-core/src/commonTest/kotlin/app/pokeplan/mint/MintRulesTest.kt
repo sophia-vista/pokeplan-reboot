@@ -269,25 +269,4 @@ class MintRulesTest {
         assertEquals(listOf("1"), MintRules.search(s, categoryId = "cat-food").map { it.id })
         assertEquals(2, MintRules.search(s).size)
     }
-
-    @Test
-    fun aCardDesignRidesInTheCardStringAndOldValuesReadAsBefore() {
-        assertEquals("blue", MintRules.cardId("blue"))
-        assertEquals("#3A7BD5", MintRules.cardId("#3a7bd5"))
-        assertEquals("blue/dots", MintRules.cardId(" blue/dots "))
-        assertEquals("#3A7BD5/weave", MintRules.cardId("#3a7bd5/weave"))
-        assertEquals("/stripes", MintRules.cardId("/stripes"))
-        assertEquals("gold", MintRules.cardId("gold/neon"), "an unknown design is dropped")
-        assertEquals("/dots", MintRules.cardId("#12345/dots"), "a bad colour is dropped, a good design kept")
-        assertEquals("", MintRules.cardId("neon/"))
-        assertEquals(CardStyle.BLUE, CardStyle.of("blue/dots"))
-        assertEquals(0x3A7BD5, CardStyle.customRgb("#3A7BD5/dots"))
-        assertEquals(CardDesign.DOTS, CardDesign.of("blue/dots"))
-        assertEquals(CardDesign.PLAIN, CardDesign.of("blue"))
-        assertEquals(CardDesign.PLAIN, CardDesign.of("blue/from-a-newer-build"))
-        assertEquals("blue", CardStyle.join("blue", CardDesign.PLAIN))
-        CardDesign.entries.forEach { assertEquals(it, CardDesign.of(CardStyle.join("green", it))) }
-        assertTrue(CardDesign.entries.size >= 12, "a grid of many designs")
-        assertEquals(CardDesign.entries.size, CardDesign.entries.map { it.id }.toSet().size)
-    }
 }

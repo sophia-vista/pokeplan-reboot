@@ -57,35 +57,9 @@ enum class CardStyle(val id: String, val label: String) {
     PLAIN("", "Plain"), BLUE("blue", "Blue"), GREEN("green", "Green"), GOLD("gold", "Gold"), VIOLET("violet", "Violet"), SLATE("slate", "Slate");
 
     companion object {
-        /** `FinancialAccount.card` is "colour" or "colour/design": the colour is a style id or a custom `#RRGGBB`, the design a [CardDesign] id. */
-        const val DESIGN_SEPARATOR = '/'
+        fun of(id: String): CardStyle = entries.firstOrNull { it.id == id } ?: PLAIN
 
-        fun colourPart(card: String): String = card.substringBefore(DESIGN_SEPARATOR)
-
-        fun designPart(card: String): String = card.substringAfter(DESIGN_SEPARATOR, "")
-
-        fun of(id: String): CardStyle = colourPart(id).let { c -> entries.firstOrNull { it.id == c } ?: PLAIN }
-
-        fun customRgb(card: String): Int? = colourPart(card).let { c -> if (c.length == 7 && c[0] == '#') c.drop(1).toIntOrNull(16) else null }
-
-        /** The saved string for a colour (a style id or `#RRGGBB`) and a design; Plain design adds nothing, so old values stay as they were. */
-        fun join(colour: String, design: CardDesign): String = if (design == CardDesign.PLAIN) colour else colour + DESIGN_SEPARATOR + design.id
-    }
-}
-
-/**
- * A card design (REP-059): a pattern the UI draws on an account's card in code. Purely cosmetic: only the id is saved, as the
- * part of `FinancialAccount.card` after the `/`, inside the account's own sealed record, so there is no new table or column.
- * An unknown id (from a newer build) reads as Plain.
- */
-enum class CardDesign(val id: String, val label: String) {
-    PLAIN("", "Plain"), STRIPES("stripes", "Stripes"), DIAGONAL("diagonal", "Diagonal"), CHECKS("checks", "Checks"), DOTS("dots", "Dots"),
-    GRID("grid", "Grid"), ZIGZAG("zigzag", "Zigzag"), STAIRS("stairs", "Stairs"), CHEVRON("chevron", "Chevron"), DIAMONDS("diamonds", "Diamonds"),
-    BRICKS("bricks", "Bricks"), CROSSES("crosses", "Crosses"), BANDS("bands", "Bands"), CORNERS("corners", "Corners"), FRAMES("frames", "Frames"),
-    TARTAN("tartan", "Tartan"), RISING("rising", "Rising"), WEAVE("weave", "Weave");
-
-    companion object {
-        fun of(card: String): CardDesign = CardStyle.designPart(card).let { d -> entries.firstOrNull { it.id == d } ?: PLAIN }
+        fun customRgb(card: String): Int? = if (card.length == 7 && card[0] == '#') card.drop(1).toIntOrNull(16) else null
     }
 }
 

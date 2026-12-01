@@ -20,11 +20,9 @@ import app.pokeplan.ui.theme.PixelShape
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import app.pokeplan.mint.CardDesign
 import app.pokeplan.mint.CardStyle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
@@ -464,6 +462,7 @@ private fun AccountsView(model: AppModel) {
             }
             FormDisclosure("Additional details", more, { more = !more }) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    CardColorPicker(card) { card = it }
                     PixelField(group, { group = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                     PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
                 }
@@ -544,7 +543,6 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var appPackage by remember(a.id) { mutableStateOf(a.appPackage) }
     var refused by remember(a.id) { mutableStateOf<String?>(null) }
     var removingQr by remember(a.id) { mutableStateOf(false) }
-    var lookEdit by remember(a.id) { mutableStateOf(a.card.contains(CardStyle.DESIGN_SEPARATOR)) }
     var moreEdit by remember(a.id) { mutableStateOf(a.institution.isNotEmpty() || a.group.isNotEmpty() || a.suffix.isNotEmpty()) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
         if (!editing && !asking && a.receiveQr.isNotEmpty()) ReceiveMoney(model, a) { refused = it }
@@ -590,18 +588,12 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 ToggleRow("Hide from total", hideTotal) { hideTotal = it }
                 FormDisclosure("Additional details", moreEdit, { moreEdit = !moreEdit }) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        CardColorPicker(card) { card = it }
                         if (model.images != null) ReceiveMoneyEdit(model, a, removingQr, { removingQr = it }) { refused = it }
                         model.appLauncher?.let { AppPick(it, appPackage) { appPackage = it } }
                         PixelField(institution, { institution = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Bank or provider", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                         PixelField(group, { group = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                         PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
-                    }
-                }
-                FormDisclosure("Card look", lookEdit, { lookEdit = !lookEdit }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        CardFace(card, Modifier.fillMaxWidth().height(Spacing.Target + Spacing.L))
-                        CardColorPicker(card) { card = CardStyle.join(it, CardDesign.of(card)) }
-                        CardDesignGrid(card) { card = it }
                     }
                 }
                 FormSave("Save", {
