@@ -2,6 +2,7 @@ package app.pokeplan.ui.gear
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,13 +30,18 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
     var state by remember { mutableStateOf(locket.state()) }
     var readings by remember { mutableStateOf(locket.readings()) }
     var note by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { while (true) { state = locket.state(); readings = locket.readings(); delay(1000) } }
+    var run by remember { mutableStateOf(locket.run()) }
+    var access by remember { mutableStateOf(locket.photoAccess()) }
+    var limit by remember { mutableStateOf(5) }
+    var swipeRight by remember { mutableStateOf(true) }
+    var startNote by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { while (true) { state = locket.state(); readings = locket.readings(); run = locket.run(); access = locket.photoAccess(); delay(1000) } }
     DisposableEffect(Unit) { onDispose { locket.clear() } }
 
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Temporary tool. Locket saves a photo with the time of the download, not the time it was taken. This first step shows what the phone can read from Locket's own screens, so the copy step can be built on it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text("It looks at the Locket app only, only when you start a reading, and keeps what it reads in memory until you clear it or leave this tool. Nothing is saved, logged or sent.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("Temporary tool. Locket saves a photo with the time of the download, not the time it was taken. This tool reads the date and time off Locket's own screen and saves a dated copy of each photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("It looks at the Locket app only, only while a reading or a copy run is going, and keeps what it reads in memory until you clear it or leave this tool. Nothing is logged or sent. Copies go to Pictures/Locket-dated; your Locket downloads are not touched.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(if (state.appLabel != null) "Locket: found (${state.appLabel})" else "Locket: not found on this phone", style = MaterialTheme.typography.titleSmall, color = if (state.appLabel != null) Pixel.Ink else Pixel.Danger)
             Text(if (state.screenReading) "Screen reading: on" else "Screen reading: off", style = MaterialTheme.typography.titleSmall)
             if (!state.screenReading) {
@@ -55,6 +61,34 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             if (readings.isNotEmpty()) PixelButton("Clear the readings", { locket.clear(); readings = locket.readings() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Copy and date the photos", style = MaterialTheme.typography.titleSmall)
+            Text("Turn on screen reading above. Then open the first photo you want in Locket and press Start here: for each photo it taps share and Download, saves a copy named by its date and time, and swipes to the next. Keep the phone unlocked. Start with 5 to check it works.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (!access) {
+                PixelButton("Allow photo access (choose Allow all)", { onUse(); locket.askPhotoAccess { access = it; if (!it) startNote = "Without photo access the tool cannot find the picture Locket downloads." } }, Modifier.fillMaxWidth(), Pixel.Tone)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                listOf(5 to "5 photos", 50 to "50 photos", 0 to "All").forEach { (n, label) ->
+                    PixelButton(label, { limit = n }, Modifier.weight(1f), if (limit == n) Pixel.Tone else Pixel.InkSoft, compact = true, enabled = !run.running)
+                }
+            }
+            PixelButton("Next photo: swipe ${if (swipeRight) "right" else "left"} (tap to change)", { swipeRight = !swipeRight }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !run.running)
+            if (run.running) {
+                PixelButton("Stop", { locket.stop(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.Danger)
+            } else {
+                PixelButton("Start from the photo open in Locket", {
+                    onUse(); startNote = ""
+                    locket.start(limit, swipeRight) { problem -> if (problem != null) startNote = problem; run = locket.run() }
+                }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = state.screenReading && access && state.appLabel != null)
+                if (!state.screenReading) Text("Turn on screen reading first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+            if (startNote.isNotEmpty()) Text(startNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+            if (run.message.isNotEmpty()) Text((if (run.running) "Running: " else "") + run.message, style = MaterialTheme.typography.bodyMedium)
+            if (run.copied > 0 || run.duplicates > 0) Text("Saved ${run.copied} copies" + (if (run.duplicates > 0) ", ${run.duplicates} already there" else ""), style = MaterialTheme.typography.titleSmall)
+            if (run.last.isNotEmpty()) Text("Last: ${run.last}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
     readings.forEachIndexed { i, r ->

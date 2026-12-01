@@ -4,12 +4,15 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import app.pokeplan.app.platform.LocketProbe
 import app.pokeplan.app.platform.LocketReading
+import app.pokeplan.app.platform.LocketRun
 import app.pokeplan.app.platform.LocketState
 
 /**
@@ -22,6 +25,9 @@ class AndroidLocketProbe(private val activity: ComponentActivity) : LocketProbe 
     @Volatile private var deadline = 0L
     private var found: Pair<String, String>? = null
     private var looked = false
+    private var accessWaiting: ((Boolean) -> Unit)? = null
+    private val accessLauncher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> accessWaiting?.invoke(ok); accessWaiting = null }
+    private val photoPermission get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
 
     /** The installed app called Locket: its name and package. Looked up once per run of the app. */
     private fun locket(): Pair<String, String>? {
@@ -91,6 +97,30 @@ class AndroidLocketProbe(private val activity: ComponentActivity) : LocketProbe 
             done(if (reading == null) "Locket was not on screen after $afterSeconds seconds, so nothing was read." else null)
         }, afterSeconds * 1000L)
     }
+
+    override fun photoAccess(): Boolean = activity.checkSelfPermission(photoPermission) == PackageManager.PERMISSION_GRANTED
+
+    override fun askPhotoAccess(done: (Boolean) -> Unit) {
+        if (photoAccess()) return done(true)
+        accessWaiting = done
+        runCatching { accessLauncher.launch(photoPermission) }.onFailure { accessWaiting = null; done(false) }
+    }
+
+    override fun start(limit: Int, swipeRight: Boolean, done: (String?) -> Unit) {
+        val service = LocketLink.service ?: return done("Turn on screen reading first.")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return done("Saving needs Android 10 or newer.")
+        if (!photoAccess()) return done("Allow photo access first.")
+        val app = locket() ?: return done("The Locket app was not found on this phone.")
+        if (run().running) return done("A run is already going.")
+        val launch = activity.packageManager.getLaunchIntentForPackage(app.second) ?: return done("Locket cannot be opened.")
+        runCatching { activity.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { return done("Locket cannot be opened.") }
+        service.runner.start(app.second, limit, swipeRight)
+        done(null)
+    }
+
+    override fun stop() { LocketLink.service?.runner?.stop() }
+
+    override fun run(): LocketRun = LocketLink.service?.runner?.state ?: LocketRun(false, 0, 0, "", "")
 
     override fun readings(): List<LocketReading> = LocketLink.readings()
 
