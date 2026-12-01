@@ -43,14 +43,14 @@ GEAR retains five broad catalog groups while allowing search and favorites to be
 | Group | Tools |
 |---|---|
 | Calculate | Calculator; Everyday Calculators |
-| Convert | Currency Converter; Unit Converter; Image Converter; GIF Maker; Media Converter; Photo EXIF Editor |
+| Convert | Currency Converter; Unit Converter; Image Converter; GIF Maker; Media Converter; Photo EXIF Editor; Locket Photo Dater (temporary) |
 | Time | Timer; Stopwatch; World Clock |
 | Light | Flashlight / Screen Light |
 | Choose & Measure | Picker (with Coin & Dice); Compass; Level; Waypoints; Sound Meter; QR; Network Check |
 
-The current baseline contains 19 tools: 15 after Barometer and Device check were removed and Coin and dice merged into Picker on 29 November 2026, plus the Image Converter, GIF Maker, Media Converter and Photo EXIF Editor added on 30 November 2026. This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
+The current baseline contains 20 tools: 15 after Barometer and Device check were removed and Coin and dice merged into Picker on 29 November 2026, plus the Image Converter, GIF Maker, Media Converter and Photo EXIF Editor added on 30 November 2026 and the temporary Locket Photo Dater added on 1 December 2026. This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
 
-**As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter, image converter, GIF maker, video and audio converter, photo details), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, sound meter) and Utilities (flashlight, picker with coin and dice, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. The unit converter and the currency converter are pinned as a top row of two buttons, always shown while the search field is empty (no stored state). Favourites and recent tools have their own strips below it.
+**As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter, image converter, GIF maker, video and audio converter, photo details, Locket photo dater), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, sound meter) and Utilities (flashlight, picker with coin and dice, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. The unit converter and the currency converter are pinned as a top row of two buttons, always shown while the search field is empty (no stored state). Favourites and recent tools have their own strips below it.
 
 ### 3.1 GEAR home
 
@@ -381,6 +381,15 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 **Licence and privacy:** FFmpeg is LGPL-3.0; the app credits it and the maintained FFmpegKit fork in About with the licence text and a link to the source, and keeps the libraries as separate shared files so a person can replace them. The library's jar also contains translation-service and speech classes that this app never calls; no network is used by this tool. No file name or path is remembered. On a phone whose architecture the build does not cover (32-bit ARM), the tool says it is not available instead of failing.
 
 **Shared contract for 5.19 and 5.20:** both live in the Convert group, appear in search under their names and the keywords image, photo, picture, png, jpg, jpeg, webp, gif, animation, resize, convert, compress. Both work fully offline, ask for no runtime permission, keep user pictures out of the save, backups and logs, and delete any temporary file on completion, cancel or error.
+
+### 5.23 Locket Photo Dater (temporary, added 1 December 2026)
+
+**Purpose:** copy the owner's Locket photos with the date and time they were taken written into the file and the file name. Locket's own download (share, then download) saves the photo with the time of the download and no capture date, so the date is only on Locket's screen ("December 1st" above the photo, "9:58 PM" below it). Added at the owner's request (about 900 photos); a temporary Gear tool, to be removed when the owner's photos are done.
+
+- **Stage 1, the probe (built 1 December 2026):** shows what the phone's accessibility service can read from Locket's screens, so stage 2 is built on what is really there. The person turns on screen reading, taps **Read the Locket screen**, which opens Locket and reads whichever Locket screen is showing 15 seconds later; each reading lists the visible texts and descriptions, the controls that can be tapped, and whether a date and a time were found. Up to four readings are kept so the viewer and the share menu can both be captured.
+- **Stage 2, the copy loop (not built):** for each photo it reads the date and time from the viewer, taps share and download, takes the picture Android just saved (the newest `MediaStore` image added after the tap), copies it to `Pictures/Locket-dated` as `YYYY-MM-DD_HH-MM_locket.jpg` (a `_2`, `_3` suffix if two share a minute) with `DateTimeOriginal` and the `MediaStore` date taken set, then swipes to the next photo. A photo whose copy already exists is skipped, so a run can be resumed. Anything unexpected (no date found, no new file within a few seconds, a screen that is not Locket) stops the loop and says why; it never carries on and mislabels a photo. A Stop button is always on screen.
+- **Screen reading rules:** reuses the Huawei Health service pattern (`../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`). The service is limited to the one app named by the tool (Locket, found by its label), reads only while the person has started a reading or a run, never reads password fields, keeps what it read in memory only (cleared by **Clear**, by leaving the tool, or when the app closes), and writes nothing to the log, the save or a backup. It can be switched off from the tool or in the phone's Accessibility settings.
+- Originals are never changed; the dated copy is a new picture. No network, no file names remembered, no reward or progression event.
 
 ## 6. Helper Pokémon — visual-only policy
 
