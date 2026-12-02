@@ -124,7 +124,7 @@ internal fun MonthView(
             Spacer(Modifier.weight(1f))
             PixelButton("New event", { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }, color = OwnEventColor, compact = true)
         }
-        draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty()) model.integrations.setPeople(e.id, d.people) }; draft = null; chosen = d.day }, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null } }
+        draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people) }; draft = null; chosen = d.day }, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null } }
         if (pickedEvent != null) EventPanel(model, pickedEvent, { picked = it }) { picked = null }
 
         val shape = PixelShape

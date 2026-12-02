@@ -666,6 +666,8 @@ internal fun MemoryForm(
         }
     }
     val photoCount = shown.size + staged.size
+    val workshop = model.services.images
+    var fromVideo by remember(key) { mutableStateOf(false) }
     FormStack {
         if (existing == null) PixelTitle("Add a memory")
         FormGroup {
@@ -677,7 +679,7 @@ internal fun MemoryForm(
                 PixelField(time, { time = it.take(32) }, Modifier.weight(0.7f), label = "Time", singleLine = true)
             }
         }
-        if (photoCount > 0 || model.images != null || model.galleryPhotos != null || model.filePhotos != null) {
+        if (photoCount > 0 || model.images != null || model.galleryPhotos != null || model.filePhotos != null || workshop != null) {
             if (photoCount > 0) FieldLabel("Photos")
             shown.forEach { photo ->
                 PhotoRow(photo, captions[photo.id] ?: photo.caption, { captions[photo.id] = it }, { removed = removed + photo.id })
@@ -688,7 +690,9 @@ internal fun MemoryForm(
                 if (model.images != null) PixelButton("Add a photo", { pickPhoto() }, color = accent, compact = true)
                 if (model.galleryPhotos != null) PixelButton("Add photos", { pickPhotos(model.galleryPhotos, room) }, color = accent, compact = true)
                 if (model.filePhotos != null) PixelButton("From files", { pickPhotos(model.filePhotos, room) }, color = accent, compact = true)
+                if (workshop != null && LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount > 0) PixelButton("From a video", { fromVideo = true }, color = accent, compact = true)
             }
+            if (fromVideo && workshop != null) VideoFramePicker(model, workshop, { staged += StagedPhoto("image/jpeg", Base64.encode(it)); photoProblem = null; fromVideo = false }, { fromVideo = false })
             photoProblem?.let { Report(model, it, NoticeTone.WARNING) }
         }
         if (existing != null) MemoryEventLinks(model, existing.id)

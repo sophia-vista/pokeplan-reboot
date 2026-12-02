@@ -125,11 +125,11 @@ class AppModel(
     val files: FileSaver? = null,
     val calendars: CalendarSource? = null,
     val phone: PhoneState? = null,
-    val care: CareStore = CareStore(MemoryStorage(), Clock { store.nowMillis }, store),
-    val heal: HealStore = HealStore(MemoryStorage(), Clock { store.nowMillis }, store),
-    val mint: MintStore = MintStore(MemoryStorage(), Clock { store.nowMillis }, store),
-    val base: BaseStore = BaseStore(MemoryStorage(), Clock { store.nowMillis }, store),
-    val link: LinkStore = LinkStore(MemoryStorage(), Clock { store.nowMillis }, store),
+    careOpener: () -> CareStore = { CareStore(MemoryStorage(), Clock { store.nowMillis }, store) },
+    healOpener: () -> HealStore = { HealStore(MemoryStorage(), Clock { store.nowMillis }, store) },
+    mintOpener: () -> MintStore = { MintStore(MemoryStorage(), Clock { store.nowMillis }, store) },
+    baseOpener: () -> BaseStore = { BaseStore(MemoryStorage(), Clock { store.nowMillis }, store) },
+    linkOpener: () -> LinkStore = { LinkStore(MemoryStorage(), Clock { store.nowMillis }, store) },
     val torch: Torch? = null,
     val capabilities: app.pokeplan.app.platform.DeviceCapabilities = app.pokeplan.app.platform.NoCapabilities,
     val sensors: app.pokeplan.app.platform.SensorFeed? = null,
@@ -151,8 +151,55 @@ class AppModel(
     /** Reads bank alerts on the phone into MINT's pending review (MINT.md 10.4); null on desktop and web. */
     val capture: app.pokeplan.app.platform.MessageCapture? = null,
     /** What ties PLAN and LINK together (people in events, LINK dates in the calendar); neither module holds it. */
-    val integrations: app.pokeplan.app.integrations.IntegrationStore = app.pokeplan.app.integrations.IntegrationStore(MemoryStorage()),
+    integrationsOpener: () -> app.pokeplan.app.integrations.IntegrationStore = { app.pokeplan.app.integrations.IntegrationStore(MemoryStorage()) },
+    /**
+     * True on Android, where the module stores open after the first frame, each when its screen or Home needs it
+     * (DATA_AND_MIGRATIONS.md 13.4A). False everywhere else: all of them open here, as they always did.
+     */
+    lazyModules: Boolean = false,
+    /** Modules whose sealed rows cannot be opened on this run (no Keystore key): their screens show a locked state. */
+    val lockedModules: Set<Module> = emptySet(),
 ) {
+    private val careHandle = ModuleHandle(careOpener) { careData = it.data; it.observe { d -> careData = d } }
+    private val healHandle = ModuleHandle(healOpener) { healData = it.data; it.observe { d -> healData = d } }
+    private val mintHandle = ModuleHandle(mintOpener) { mintData = it.data; it.observe { d -> mintData = d } }
+    private val baseHandle = ModuleHandle(baseOpener) { b ->
+        baseData = b.data
+        store.registerLinkOwner(BaseLinkOwner(b))
+        b.observe { d -> baseData = d; store.syncLinks() }
+    }
+    private val linkHandle = ModuleHandle(linkOpener) { linkData = it.data; it.observe { d -> linkData = d } }
+    private val integrationsHandle = ModuleHandle(integrationsOpener) { integrationData = it.data; it.observe { d -> integrationData = d } }
+
+    val care: CareStore get() = careHandle.value
+    val heal: HealStore get() = healHandle.value
+    val mint: MintStore get() = mintHandle.value
+    val base: BaseStore get() = baseHandle.value
+    val link: LinkStore get() = linkHandle.value
+    val integrations: app.pokeplan.app.integrations.IntegrationStore get() = integrationsHandle.value
+
+    /** Whether each module's store is open; a screen or a Home section shows its loading state until it is. */
+    val careReady: Boolean get() = careHandle.ready
+    val healReady: Boolean get() = healHandle.ready
+    val mintReady: Boolean get() = mintHandle.ready
+    val baseReady: Boolean get() = baseHandle.ready
+    val linkReady: Boolean get() = linkHandle.ready && integrationsHandle.ready
+
+    /** Whether the stores a module's screens read are open; PLAN and WORLD have none of their own. */
+    fun isReady(module: Module): Boolean = when (module) {
+        Module.CARE -> careReady
+        Module.HEAL -> healReady
+        Module.MINT -> mintReady
+        Module.BASE -> baseReady
+        Module.LINK -> linkReady
+        else -> true
+    }
+
+    /** Everything Home reads is open. */
+    val homeReady: Boolean get() = careReady && healReady && linkReady
+
+    private var linksPruned = false
+
     val moduleUnlockedAt: MutableMap<String, Long> = mutableMapOf()
     val moduleLeftAt: MutableMap<String, Long> = mutableMapOf()
 
@@ -219,13 +266,13 @@ class AppModel(
     var data: AppData by mutableStateOf(store.data)
         private set
 
-    var careData: CareData by mutableStateOf(care.data)
+    var careData: CareData by mutableStateOf(CareData())
         private set
 
-    var healData: HealData by mutableStateOf(heal.data)
+    var healData: HealData by mutableStateOf(HealData())
         private set
 
-    var mintData: MintData by mutableStateOf(mint.data)
+    var mintData: MintData by mutableStateOf(MintData())
         private set
 
     var healSection: HealSection? by mutableStateOf(null)
@@ -249,15 +296,15 @@ class AppModel(
     var mintStartPayee: String? by mutableStateOf(null)
     var mintStartCategory: String? by mutableStateOf(null)
 
-    var baseData: BaseData by mutableStateOf(base.data)
+    var baseData: BaseData by mutableStateOf(BaseData())
         private set
 
     var baseSection: BaseSection? by mutableStateOf(null)
 
-    var linkData: LinkData by mutableStateOf(link.data)
+    var linkData: LinkData by mutableStateOf(LinkData())
         private set
 
-    var integrationData: app.pokeplan.app.integrations.IntegrationData by mutableStateOf(integrations.data)
+    var integrationData: app.pokeplan.app.integrations.IntegrationData by mutableStateOf(app.pokeplan.app.integrations.IntegrationData())
 
     /** Counts up after PLAN writes to the phone's calendar, so the Calendar reads its events again. */
     var calendarRevision: Int by mutableStateOf(0)
@@ -419,15 +466,54 @@ class AppModel(
 
     init {
         store.observe { data = it }
-        care.observe { careData = it }
-        heal.observe { healData = it }
-        mint.observe { mintData = it }
-        store.registerLinkOwner(BaseLinkOwner(base))
-        base.observe { baseData = it; store.syncLinks() }
-        link.observe { linkData = it }
-        integrations.observe { integrationData = it }
-        // Links to an event or a person that is gone are dropped when the app opens, not while an Undo might still bring them back.
+        if (!lazyModules) {
+            listOf<Any>(integrations, care, heal, mint, base, link)
+            pruneDanglingLinks()
+        }
+    }
+
+    // Links to an event or a person that is gone are dropped when the app opens, not while an Undo might still bring them back.
+    // It needs LINK's people and the links, so it runs once both are open.
+    private fun pruneDanglingLinks() {
+        if (linksPruned || !linkHandle.ready || !integrationsHandle.ready) return
+        linksPruned = true
         integrations.prune(store.data.events.map { it.id }.toSet(), link.data.people.map { it.id }.toSet(), store.data.tasks.map { it.id }.toSet())
+    }
+
+    /**
+     * What Home needs, opened one after another in the background once the first frame is up. BASE comes first, and
+     * only when PLAN holds a task a chore owns, because that task's state is read from BASE (PLAN 8.2).
+     */
+    suspend fun openForHome() {
+        if (store.data.tasks.any { it.ownedElsewhere }) baseHandle.open()
+        integrationsHandle.open(); careHandle.open(); healHandle.open(); linkHandle.open()
+        pruneDanglingLinks()
+    }
+
+    /** Opens what a module's screens read, off the UI thread; nothing happens for PLAN, WORLD or a store that is open. */
+    suspend fun openModule(module: Module) {
+        when (module) {
+            Module.CARE -> careHandle.open()
+            Module.HEAL -> healHandle.open()
+            Module.MINT -> mintHandle.open()
+            Module.BASE -> baseHandle.open()
+            Module.LINK -> { integrationsHandle.open(); linkHandle.open(); pruneDanglingLinks() }
+            else -> {}
+        }
+    }
+
+    /** What another store in this process wrote is read again, for the modules that are open; a closed one reads it when it opens. */
+    fun reloadOpenModules() {
+        if (careHandle.ready) care.reload()
+        if (healHandle.ready) heal.reload()
+        if (mintHandle.ready) mint.reload()
+        if (baseHandle.ready) base.reload()
+        if (linkHandle.ready) link.reload()
+    }
+
+    /** Opens every module, for the screens that read all of them (Settings, the backup and export lists). */
+    suspend fun openAllModules() {
+        listOf(Module.CARE, Module.HEAL, Module.BASE, Module.LINK, Module.MINT).forEach { openModule(it) }
     }
 }
 
@@ -482,16 +568,24 @@ fun App(
     onDark: ((Boolean) -> Unit)? = null,
     asyncModel: Boolean = false,
     startupDark: Boolean? = null,
+    lockedModules: Set<Module> = emptySet(),
 ) {
     fun buildModel(): AppModel {
         val clock = Clock { SystemClock.System.now().toEpochMilliseconds() }
         val store = GameStore(storage, clock)
-        val care = CareStore(careStorage ?: MemoryStorage(), clock, store, weekStart = { store.data.settings.weekStart })
-        val heal = HealStore(healStorage ?: MemoryStorage(), clock, store, weekStart = { store.data.settings.weekStart })
-        val mint = MintStore(mintStorage ?: MemoryStorage(), clock, store, weekStart = { store.data.settings.weekStart })
-        val base = BaseStore(baseStorage ?: MemoryStorage(), clock, store)
-        val link = LinkStore(linkStorage ?: MemoryStorage(), clock, store)
-        return AppModel(store, motion, cries, haptics, files, calendars, phone, care, heal, mint, base, link, torch, capabilities, sensors, services, backups, deviceGate, health, textFiles, huawei, contacts, images, galleryPhotos, filePhotos, imageViewer, oneDrive, appLauncher, updates, capture, app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()))
+        return AppModel(
+            store, motion, cries, haptics, files, calendars, phone,
+            careOpener = { CareStore(careStorage ?: MemoryStorage(), clock, store, weekStart = { store.data.settings.weekStart }) },
+            healOpener = { HealStore(healStorage ?: MemoryStorage(), clock, store, weekStart = { store.data.settings.weekStart }) },
+            mintOpener = { MintStore(mintStorage ?: MemoryStorage(), clock, store, weekStart = { store.data.settings.weekStart }) },
+            baseOpener = { BaseStore(baseStorage ?: MemoryStorage(), clock, store) },
+            linkOpener = { LinkStore(linkStorage ?: MemoryStorage(), clock, store) },
+            torch = torch, capabilities = capabilities, sensors = sensors, services = services, backups = backups, gate = deviceGate,
+            health = health, textFiles = textFiles, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
+            filePhotos = filePhotos, imageViewer = imageViewer, oneDrive = oneDrive, appLauncher = appLauncher, updates = updates, capture = capture,
+            integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
+            lazyModules = asyncModel, lockedModules = lockedModules,
+        )
     }
     fun AppModel.startHere() {
         openPokemonId = startPokemon
@@ -516,6 +610,10 @@ fun App(
         }
         ready
     } else remember { buildModel().also { it.startHere() } }
+    // With the stores opening lazily, Home's modules open now in the background and a module's own stores open when its
+    // screen is entered; every screen that reads one shows a loading state until it is open.
+    LaunchedEffect(model) { if (asyncModel) model.openForHome() }
+    LaunchedEffect(model, model.module) { model.module?.let { model.openModule(it) } }
     // The date format and clock are applied before any screen reads them, and again whenever they change.
     remember(model.data.settings.dateFormat, model.data.settings.clock12Hour) { AppFormats.apply(model.data.settings) }
     val foreground = rememberInForeground()
@@ -543,27 +641,27 @@ fun App(
         onDataChanged(store.data)
         onDispose(stop)
     }
-    if (onCareChanged != null) DisposableEffect(model.care) {
+    if (onCareChanged != null && model.careReady) DisposableEffect(model.care) {
         val stop = model.care.observe(onCareChanged)
         onCareChanged(model.care.data)
         onDispose(stop)
     }
-    if (onHealChanged != null) DisposableEffect(model.heal) {
+    if (onHealChanged != null && model.healReady) DisposableEffect(model.heal) {
         val stop = model.heal.observe(onHealChanged)
         onHealChanged(model.heal.data)
         onDispose(stop)
     }
-    if (onMintChanged != null) DisposableEffect(model.mint) {
+    if (onMintChanged != null && model.mintReady) DisposableEffect(model.mint) {
         val stop = model.mint.observe(onMintChanged)
         onMintChanged(model.mint.data)
         onDispose(stop)
     }
-    if (onBaseChanged != null) DisposableEffect(model.base) {
+    if (onBaseChanged != null && model.baseReady) DisposableEffect(model.base) {
         val stop = model.base.observe(onBaseChanged)
         onBaseChanged(model.base.data)
         onDispose(stop)
     }
-    if (onLinkChanged != null) DisposableEffect(model.link) {
+    if (onLinkChanged != null && model.linkReady) DisposableEffect(model.link) {
         val stop = model.link.observe(onLinkChanged)
         onLinkChanged(model.link.data)
         onDispose(stop)
@@ -571,11 +669,7 @@ fun App(
     if (externalChanges != null) LaunchedEffect(externalChanges) {
         externalChanges.collect {
             store.reload()
-            model.care.reload()
-            model.heal.reload()
-            model.mint.reload()
-            model.base.reload()
-            model.link.reload()
+            model.reloadOpenModules()
         }
     }
 

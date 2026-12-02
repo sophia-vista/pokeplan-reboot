@@ -159,7 +159,7 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -
                 if (key == null) PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
             }
             if (key != null) {
-                EventEnrichmentSection(model, key, snapshot, EventMemoryDraft(event.shownTitle, event.start.date, model.integrations.peopleOf(key), if (event.private) "" else event.location))
+                EventEnrichmentSection(model, key, snapshot, EventMemoryDraft(event.shownTitle, event.start.date, if (model.linkReady) model.integrations.peopleOf(key) else emptyList(), if (event.private) "" else event.location))
                 if (!editable || row == null) PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
             }
         }

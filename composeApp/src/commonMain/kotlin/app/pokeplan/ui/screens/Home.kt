@@ -339,6 +339,7 @@ private fun baseConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
 private fun careConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     if (Module.CARE.name in model.data.settings.lockedModules) return ModuleConcern(Module.CARE, 0, null, "Locked", "Open", ModuleAccent.CARE.accent) { go(Place.CARE) }
     val careData = model.careData
+    if (!model.careReady) return ModuleConcern(Module.CARE, 0, null, "Opening…", "Open", ModuleAccent.CARE.accent) { go(Place.CARE) }
     val care = model.care
     val today = care.todayRoutines()
     val done = today.count { it.doneOn(care.today) }
@@ -356,6 +357,7 @@ private fun careConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
 private fun healConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     if (Module.HEAL.name in model.data.settings.lockedModules) return ModuleConcern(Module.HEAL, 0, null, "Locked", "Open", ModuleAccent.HEAL.accent) { go(Place.HEAL) }
     val data = model.healData
+    if (!model.healReady) return ModuleConcern(Module.HEAL, 0, null, "Opening…", "Open", ModuleAccent.HEAL.accent) { go(Place.HEAL) }
     val ml = HealRules.hydrationOn(data, model.store.today)
     val target = data.settings.hydrationTargetMl
     val step = when {
@@ -374,6 +376,7 @@ private fun waterText(ml: Int): String = if (ml >= 1000) HealRules.format(ml / 1
 private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     if (Module.LINK.name in model.data.settings.lockedModules) return ModuleConcern(Module.LINK, 0, null, "Locked", "Open", ModuleAccent.LINK.accent) { go(Place.LINK) }
     model.linkData
+    if (!model.linkReady) return ModuleConcern(Module.LINK, 0, null, "Opening…", "Open", ModuleAccent.LINK.accent) { go(Place.LINK) }
     val due = model.link.dueNow()
     val dates = model.link.upcoming(LINK_DATES_DAYS)
     val step = buildList {
@@ -424,7 +427,7 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
     val now = store.nowMillis
     val report = store.worldReport()
     val nextFloor = remember(world, data.player.pokemon, now) { WorldSim.nextFloorAt(world, data.player.pokemon, now) }
-    val safariVisits = if (Module.LINK.name in locked || !model.link.safariOn) 0 else model.linkData.people.count { p ->
+    val safariVisits = if (Module.LINK.name in locked || !model.linkReady || !model.link.safariOn) 0 else model.linkData.people.count { p ->
         model.link.safariPool(p.id).isNotEmpty() && model.link.safariReady(p.id) && model.link.safariToday(p.id).let { !it.visited }
     }
     val companion = remember(data.events, now) {
@@ -437,7 +440,7 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
         jobsReady = world.missions.count { it.done },
         finds = world.finds.size,
         outbreaks = if (Module.MINT.name in locked || model.mintData.settings.gate) 0 else data.outbreaks.size,
-        dreamers = if (Module.CARE.name in locked || model.care.befriendsLeft() <= 0) 0 else Visitors.meadow(model.careData.visitors).count { model.care.canVisit(it) },
+        dreamers = if (Module.CARE.name in locked || !model.careReady || model.care.befriendsLeft() <= 0) 0 else Visitors.meadow(model.careData.visitors).count { model.care.canVisit(it) },
         safariVisits = safariVisits,
         companionCandies = companion.sumOf { it.candies },
         companionTitle = companion.firstOrNull()?.title ?: "",
@@ -463,8 +466,8 @@ private fun openLive(model: AppModel, go: (Place) -> Unit, kind: HomeLiveAction)
 private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
     model.careData; model.healData
     val locked = model.data.settings.lockedModules
-    val mood = if (Module.CARE.name !in locked) model.care.diaryToday()?.mood else -1
-    val routine = if (Module.CARE.name !in locked) model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) } else null
+    val mood = if (Module.CARE.name in locked || !model.careReady) -1 else model.care.diaryToday()?.mood
+    val routine = if (Module.CARE.name !in locked && model.careReady) model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) } else null
     TextBox {
         app.pokeplan.ui.theme.Accordion("Quick actions", summary = "task, expense, routine, memory") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -475,12 +478,13 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                     }
                     if (Module.CARE.name !in locked) {
                         PixelButton("Routine", {
+                            if (!model.careReady) return@PixelButton
                             val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
                             if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done.") } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
                         }, color = ModuleAccent.CARE.accent, compact = true)
                     }
                     if (Module.HEAL.name !in locked) {
-                        PixelButton("+250 ml", { model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = ModuleAccent.HEAL.accent, compact = true)
+                        PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = ModuleAccent.HEAL.accent, compact = true)
                         PixelButton("Health record", { go(Place.HEAL); model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, color = ModuleAccent.HEAL.accent, compact = true)
                     }
                     if (Module.BASE.name !in locked) PixelButton("Base chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = ModuleAccent.BASE.accent, compact = true)

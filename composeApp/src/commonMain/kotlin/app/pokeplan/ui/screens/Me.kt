@@ -85,13 +85,13 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                     MenuEntry(it.name, it.icon, it.label, count = if (it == MeSection.ABOUT && model.updateAvailable != null) "Update" else "")
                 }) { key -> section = MeSection.valueOf(key) }
                 MeSection.GENERAL -> GeneralSettings(model)
-                MeSection.PRIVACY -> PrivacySettings(model)
-                MeSection.NOTIFICATIONS -> NotificationSettings(model)
-                MeSection.BACKUPS -> { BackupsCard(model); ModuleExportsCard(model); ResetCard(model) }
+                MeSection.PRIVACY -> AllModulesOpen(model) { PrivacySettings(model) }
+                MeSection.NOTIFICATIONS -> AllModulesOpen(model) { NotificationSettings(model) }
+                MeSection.BACKUPS -> AllModulesOpen(model) { BackupsCard(model); ModuleExportsCard(model); ResetCard(model) }
                 MeSection.ABOUT -> AboutCard(model)
                 MeSection.HELP -> HelpView()
                 MeSection.PROGRESS -> app.pokeplan.ui.plan.ProgressView(model)
-                MeSection.TRENDS -> app.pokeplan.ui.care.CareTrendsView(model)
+                MeSection.TRENDS -> { LaunchedEffect(Unit) { model.openModule(Module.CARE) }; ModuleOpening(model, Module.CARE) { app.pokeplan.ui.care.CareTrendsView(model) } }
             }
         }
     }
