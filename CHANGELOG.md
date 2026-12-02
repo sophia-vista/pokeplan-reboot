@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.303.0
+
+- **CARE: guided skills rewritten from the DBT handouts.** Every skill in `Skills.kt` now follows Linehan's DBT Skills Training Handouts and Worksheets (2nd ed., 2015): fuller steps (`SkillStep` text, detail, prompt), a "From <source>" line on page 0 and a cold-water caution on TIPP. Most steps have a personal prompt with a small text box in `SkillGuide`; what is typed stays on that walk-through and is never saved, logged, exported or sent. No schema or reward change.
+
 ## 0.302.1
 
 - **WORLD: the optional expedition speed-up minigame is specified (REP-114, `MODULES/WORLD.md` 3.8, owner, 2 December 2026).** Spec only, no code. "Trail Drill": a 20-second, 5-marker timing drill on an active team's card that credits 3 to 18 minutes (tune) of extra elapsed time at the next settlement, inside the 12-hour cap. It never pays anything itself, has no daily limit, cannot fail, is idempotent by drill id, and has reduced-motion and relaxed modes. Not built yet.
