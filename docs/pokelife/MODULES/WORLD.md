@@ -265,6 +265,20 @@ The expedition experience should communicate an adventure in progress, not just 
 - Local day/night may influence atmosphere using device-local time. Weather and seasonal presentation are optional and configurable; no reward, encounter, story or progression may be missable because of real-world time, weather or season.
 - Respect reduced motion, battery/performance limits and sound preferences. Pause scene animation when the screen is not visible.
 
+### 3.8 Trail Drill: the optional speed-up minigame
+
+Owner interest (interview, 15 November 2026): speed-up minigames are wanted, optional and lower priority than team selection. This is the explicit acceleration control 3.7 allows. It is entertainment with a bounded time credit; it never pays anything itself.
+
+- **Where.** A "Drill" button on an active team's expedition card. One drill per team at a time; a team with no active expedition has none.
+- **Play.** About 20 seconds. The assigned Pokémon's sprite (real game art) runs along a trail and the player taps when it reaches each of 5 markers. Timing windows are wide and a miss costs nothing: no lives, no failure screen, no penalty to the expedition. Chrome is drawn in code; no new pixel art.
+- **Result.** Taps landing in the window give 0 to 5 points. The credit is `minutes = 3 + 3 × points` of extra elapsed expedition time (3 to 18 minutes; all numbers are (tune)). Even a drill with no hits credits the minimum, so playing is never worse than not playing.
+- **How the credit applies.** It is added to the team's elapsed time at the next settlement, so floors, rewards and discoveries still come only from the deterministic settlement in 3.1. The credit counts inside the 12-hour away-time cap: it can bring settlement forward within a stretch but never raises the most one settlement can credit. Nothing is paid by the drill itself (no currency, item, candy, egg or Find).
+- **Limits.** None per day and no energy, ticket or cooldown to wait out. A drill is also bounded by the cap above and by the expedition's own end: credit past the last floor is dropped. It is an optional nicety, so no limit needs to make it feel gated.
+- **Idempotent.** Each drill has a stable id; a retry, restore or interrupted settlement credits it once. The credit is stored on the expedition and removed when applied.
+- **No coupling.** The drill reads and writes only the expedition's time credit. It does not touch Plan, Care, Mint, Heal or Link, gives no advantage there, and is never required for normal rewards.
+- **Accessible.** Reduced motion replaces the running sprite with a static marker row; a "relaxed" setting doubles the timing windows; the drill can be dismissed at any point, keeping the credit of the markers already passed. Sound follows the sound preference.
+- **Out of scope.** Other minigames, scoring leaderboards, anything paid. The GEAR Ranger-style capture minigame (`GEAR.md` 7) is separate and stays entertainment only.
+
 ## 4. Story and regional campaign architecture
 
 WORLD has a gameplay progression system and a narrative experience. They complement each other; neither should make the other inaccessible.
