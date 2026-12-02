@@ -18,7 +18,7 @@ internal fun TownChirps(model: AppModel, life: TownLife, residents: List<OwnedPo
             delay(CHIRP_MIN_MILLIS + random.nextLong(CHIRP_SPREAD_MILLIS))
             if (model.phone?.inCall == true || model.phone?.screenOff == true || model.data.settings.criesLevel <= 0f) continue
             val dark = BuddyScene.darkness(model.store.now.hour, model.store.now.minute)
-            val awake = residents.filter { it.id !in life.holds && !TownBehavior.asleep(it, dark) }
+            val awake = residents.filter { life.free(it.id) && !TownBehavior.asleep(it, dark) }
             if (awake.isEmpty()) continue
             fun weight(m: OwnedPokemon) = when (m.id) { buddyId -> 4; guardianId -> 1; else -> 2 }
             var roll = random.nextInt(awake.sumOf(::weight))

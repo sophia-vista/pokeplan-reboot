@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.303.1
+
+- **Launcher: a Pokémon that is asleep no longer walks about.** Cause: the Slumber trap's nap was ended by the roaming coroutine itself, so whenever that was cancelled part way (a startle, a meeting, a page swipe, a new floor, leaving) the nap flag stayed on and the Pokémon roamed under the Sleep animation, and everyone else treated it as a sleeper at a stale spot. Fix: the nap is timed by its own effect (3.5 s) and holds the Pokémon still like a hold does; startles, meetings, Guardian glances, chirps and weather reactions skip anyone asleep or in a nap (`TownLife.free`); a Pokémon that leaves the town is taken off the floor (`TownLife.forget`, so a stale sleeper no longer stays as an obstacle); a Pokémon walking to a bed retries up to 3 times (blocked walk or an unseen trap on the way) instead of lying down in a corridor; a cancelled Spin trap no longer leaves the spin pose stuck. Files: `ui/launcher/Town.kt`, `TownChirps.kt`, `TownGuardian.kt`; tests in `DungeonFloorTest`.
+
 ## 0.303.0
 
 - **CARE: guided skills rewritten from the DBT handouts.** Every skill in `Skills.kt` now follows Linehan's DBT Skills Training Handouts and Worksheets (2nd ed., 2015): fuller steps (`SkillStep` text, detail, prompt), a "From <source>" line on page 0 and a cold-water caution on TIPP. Most steps have a personal prompt with a small text box in `SkillGuide`; what is typed stays on that walk-through and is never saved, logged, exported or sent. No schema or reward change.
