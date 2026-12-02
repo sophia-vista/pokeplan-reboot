@@ -114,8 +114,7 @@ private fun ModulesMenu(model: AppModel) {
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
         ) {
-            val routines = model.care.todayRoutines()
-            val routinesLeft = routines.count { !it.doneOn(model.care.today) }
+            val routinesLeft = if (model.careReady) model.care.todayRoutines().count { !it.doneOn(model.care.today) } else 0
             PullRevealSlot(reveal, reduce) { JumpSearch(model, query, { query = it }, onDone = closeSearch) }
             MenuList(
                 listOfNotNull(
@@ -126,7 +125,7 @@ private fun ModulesMenu(model: AppModel) {
                         Module.CARE.name, Module.CARE.icon, Module.CARE.label, if (routinesLeft == 0) "routines and calm" else if (routinesLeft == 1) "1 routine today" else "$routinesLeft routines today", tint = ModuleAccent.CARE.accent,
                     ),
                     MenuEntry(Module.HEAL.name, Module.HEAL.icon, Module.HEAL.label, healSubtitle(model), tint = ModuleAccent.HEAL.accent, sound = Sfx.DOOR_ENTER),
-                    MenuEntry(Module.LINK.name, Module.LINK.icon, Module.LINK.label, linkSubtitle(model), tint = ModuleAccent.LINK.accent, sound = Sfx.DOOR_ENTER),
+                    MenuEntry(Module.LINK.name, Module.LINK.icon, Module.LINK.label, if (model.linkReady) linkSubtitle(model) else "people, memories, reminders", tint = ModuleAccent.LINK.accent, sound = Sfx.DOOR_ENTER),
                     MenuEntry(Module.WORLD.name, Module.WORLD.icon, Module.WORLD.label, "dungeons and expeditions", badge = model.data.world.finds.size, tint = ModuleAccent.WORLD.accent, sound = Sfx.DOOR_ENTER),
                 ),
                 rowTint = true,

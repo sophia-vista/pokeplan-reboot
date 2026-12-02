@@ -74,6 +74,11 @@ internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null) {
+    app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
+    if (!model.linkReady) {
+        Text("Opening…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        return
+    }
     val store = model.integrations
     val saved = model.integrationData.enrichmentOf(key)
     var notes by remember(key) { mutableStateOf(saved?.notes.orEmpty()) }

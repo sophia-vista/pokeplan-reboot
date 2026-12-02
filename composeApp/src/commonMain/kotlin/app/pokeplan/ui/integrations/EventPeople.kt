@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,13 @@ private const val EVENTS_SHOWN = 4
 internal fun linkPeopleAvailable(model: AppModel): Boolean =
     Module.LINK.name !in model.data.settings.lockedModules && model.linkData.people.any { !it.isMe }
 
+/** LINK's store opens off the UI thread when a Plan screen first needs it; until [AppModel.linkReady] its data reads empty. */
+@Composable
+internal fun OpenLinkForCalendar(model: AppModel) {
+    val locked = Module.LINK.name in model.data.settings.lockedModules
+    LaunchedEffect(locked) { if (!locked) model.openModule(Module.LINK) }
+}
+
 /** The people tied to one PLAN event (its series), as far as they still exist in LINK. */
 internal fun peopleOfEvent(model: AppModel, eventId: String): List<String> {
     val live = model.linkData.people.map { it.id }.toSet()
@@ -57,6 +65,7 @@ internal fun peopleOfEvent(model: AppModel, eventId: String): List<String> {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange: (List<String>) -> Unit) {
+    OpenLinkForCalendar(model)
     val data = model.linkData
     if (!linkPeopleAvailable(model) && selected.isEmpty()) return
     var query by remember { mutableStateOf("") }
@@ -89,7 +98,7 @@ internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange
 @Composable
 internal fun SavedEventPeople(model: AppModel, eventId: String) {
     val series = PlanEvent.seriesOf(eventId)
-    EventPeoplePicker(model, peopleOfEvent(model, series)) { model.integrations.setPeople(series, it) }
+    EventPeoplePicker(model, peopleOfEvent(model, series)) { if (model.linkReady) model.integrations.setPeople(series, it) }
 }
 
 /** A person's page: the next events they are tied to, each opening the PLAN calendar. Nothing when none are. */
@@ -131,6 +140,8 @@ private fun clock(e: PlanEvent): String = app.pokeplan.ui.AppFormats.time(e.star
 @Composable
 internal fun LinkInCalendarCard(model: AppModel) {
     if (Module.LINK.name in model.data.settings.lockedModules) return
+    OpenLinkForCalendar(model)
+    if (!model.linkReady) return
     val settings = model.integrationData
     app.pokeplan.ui.theme.TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
