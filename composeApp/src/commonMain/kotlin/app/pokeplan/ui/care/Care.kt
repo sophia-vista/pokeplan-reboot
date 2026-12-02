@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -667,6 +668,8 @@ private fun SkillGuide(model: AppModel, skill: Skill, onClose: () -> Unit) {
     model.careData
     val practised = skill.id in care.practisedToday()
     var page by remember(skill.id) { mutableStateOf(0) }
+    // What you type on a step stays on this page of the walk-through only: never saved, logged or sent (skills responses are private).
+    val answers = remember(skill.id) { mutableStateMapOf<Int, String>() }
     val steps = skill.steps.size
     val end = steps + 1
     val where = when (page) { 0 -> skill.name; end -> "${skill.name}: the last page"; else -> "${skill.name}: step $page of $steps" }
@@ -678,6 +681,7 @@ private fun SkillGuide(model: AppModel, skill: Skill, onClose: () -> Unit) {
                     Text(skill.name, style = MaterialTheme.typography.titleLarge)
                     Text(skill.group.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text(skill.use, style = MaterialTheme.typography.bodyLarge)
+                    Text("From ${skill.source}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 end -> {
                     Text(if (skill.calmBreak) "Ready to breathe?" else "That was the last step.", style = MaterialTheme.typography.titleLarge) // copy-ok: result
@@ -685,7 +689,15 @@ private fun SkillGuide(model: AppModel, skill: Skill, onClose: () -> Unit) {
                 }
                 else -> {
                     Text("Step $page", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                    Text(skill.steps[page - 1], style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    val step = skill.steps[page - 1]
+                    Text(step.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    step.detail?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    step.prompt?.let { ask ->
+                        PixelField(
+                            answers[page] ?: "", { answers[page] = it.take(280) }, Modifier.fillMaxWidth(), label = ask,
+                            helper = "Only for you, on this page. Nothing is saved.", minLines = 2,
+                        )
+                    }
                 }
             }
             if (page == end) {
