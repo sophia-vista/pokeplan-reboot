@@ -584,6 +584,16 @@ Unreadable saves are kept aside, never overwritten; use structured recovery arti
 
 On startup/recovery, verify database open and migration state, then reconcile pending outbox events and reminders from canonical records. Do not infer that a pending reminder means its source record is still valid. Do not replay user actions based on a UI state that was never committed.
 
+### 13.4A Opening the module stores
+
+Only the shared game save (PLAN, the Pokémon, the reward ledger) is opened before the first frame. Every module store (CARE, HEAL, MINT, BASE, LINK and the PLAN and LINK integration document) opens off the UI thread after it, each on its first use, so a large or sealed module costs nothing until it is wanted.
+
+- **Home** opens the stores it reads (CARE, HEAL, LINK and the integration document) one after another in the background, and each Home section shows a loading state until its store is open. BASE opens first, and only when PLAN holds a task a chore owns, because that task's state is read from BASE (PLAN 8.2). A module's own screens open its store on entry and show a loading state until it is open; MINT opens only then. Settings and the export and backup lists open every module and wait for all of them.
+- **Locked rows.** A sealed HEAL or MINT whose Keystore key is not available on this run is not opened (10.4.1): its screens show a locked state, nothing is read or written for it, and the rest of the app works. It opens at the next start that has the key.
+- **Backups do not depend on this.** The daily and off-phone backups, the widgets and the reminder and alert workers open the live store and the module documents themselves (never the screens' stores), so a module the person never opened is still backed up, sealed, as before (10.4.1, 10.6).
+- A change another process made is read again for the stores that are open only; a closed store reads it when it opens. The dangling-link cleanup (PLAN and LINK) runs once both stores it needs are open.
+- Entry points without a startup screen (desktop, web, tests) open every store at once, as before.
+
 ## 14. Data retention, archive, and deletion
 
 Retention must reflect domain semantics and privacy requirements.

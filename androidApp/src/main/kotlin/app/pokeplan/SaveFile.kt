@@ -62,3 +62,15 @@ fun widgetStore(context: Context): GameStore {
     if (game.data.tasks.any { it.ownedElsewhere }) game.registerLinkOwner(BaseLinkOwner(BaseStore(baseStorage(context), clock, game)))
     return game
 }
+
+/**
+ * The modules whose sealed rows cannot be opened on this run because the phone's key is not available: their screens
+ * show a locked state instead of an empty module (DATA_AND_MIGRATIONS.md 10.4.1).
+ */
+fun lockedModules(context: Context): Set<app.pokeplan.ui.screens.Module> {
+    val s = LiveStore.get(context) ?: return emptySet()
+    return buildSet {
+        if (s.healTables.isSealed() && s.healCipher == null) add(app.pokeplan.ui.screens.Module.HEAL)
+        if (s.mintCipher == null && s.mintTables.isActive()) add(app.pokeplan.ui.screens.Module.MINT)
+    }
+}

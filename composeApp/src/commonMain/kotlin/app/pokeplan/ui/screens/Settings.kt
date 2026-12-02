@@ -404,6 +404,14 @@ private fun backupLabel(millis: Long): String {
     return t.date.long() + " " + app.pokeplan.ui.AppFormats.time(t.time)
 }
 
+/** The settings pages that read every module's store wait here until all five are open (13.4A). */
+@Composable
+internal fun AllModulesOpen(model: AppModel, content: @Composable () -> Unit) {
+    LaunchedEffect(Unit) { model.openAllModules() }
+    if (model.careReady && model.healReady && model.mintReady && model.baseReady && model.linkReady) content()
+    else app.pokeplan.ui.theme.LoadingScreen("Settings", status = "Opening your modules…")
+}
+
 @Composable
 internal fun ModuleExportsCard(model: AppModel) {
     val files = model.files ?: return

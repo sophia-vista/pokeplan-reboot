@@ -41,7 +41,7 @@ import kotlinx.datetime.plus
 internal data class EventMemoryDraft(val title: String, val day: LocalDate, val personIds: List<String>, val place: String = "")
 
 /** Memories can be linked unless LINK is locked (a locked module shows nothing of itself elsewhere). */
-internal fun linkMemoriesAvailable(model: AppModel): Boolean = Module.LINK.name !in model.data.settings.lockedModules
+internal fun linkMemoriesAvailable(model: AppModel): Boolean = Module.LINK.name !in model.data.settings.lockedModules && model.linkReady
 
 /**
  * An event's memories (REP-088, LINK.md 3.4 and 6.3): the memories attached to it, **Save as Memory** once the event has started (a
