@@ -240,15 +240,11 @@ class LinkStoreTest {
     }
 
     @Test
-    fun todaysShareIsLimitedAndTomorrowIsANewDay() {
+    fun thereIsNoDailyLimitOnFollowUps() {
         val s = setup()
-        val limit = LinkRules.FOLLOW_UPS_PAID_PER_DAY
-        val ids = (1..limit + 1).map { s.followUp("Item $it").id }
+        val ids = (1..6).map { s.followUp("Item $it").id }
         ids.forEach { s.link.complete(it) }
-        assertEquals(limit, s.link.data.followUps.count { it.paid })
-        s.clock.advanceDays(1)
-        s.link.reopen(ids.last())
-        assertTrue(assertNotNull(s.link.complete(ids.last()).record).paid)
+        assertEquals(6, s.link.data.followUps.count { it.paid }, "every real follow-up pays, however many were done today")
     }
 
     @Test

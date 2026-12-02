@@ -89,14 +89,15 @@ class LinkSafariTest {
     }
 
     @Test
-    fun aDayHasAtMostSafariPerDayCatchesAcrossEverySafari() {
+    fun everyPersonPaysOneVisitADayWithNoTotalLimit() {
         val s = setup()
-        val people = s.link.people(GameStore.SAFARI_PER_DAY + 3)
+        val people = s.link.people(8)
         val caught = people.count { s.link.visitSafari(it.id) != null }
-        assertEquals(GameStore.SAFARI_PER_DAY, caught)
-        assertEquals(0, s.link.safariToday(people.last().id).left)
+        assertEquals(8, caught)
+        assertTrue(s.link.safariToday(people.last().id).visited)
+        assertNull(s.link.visitSafari(people.last().id), "the same person only once a day")
         s.clock.advanceDays(1)
-        assertTrue(s.link.safariToday(people.last().id).left > 0)
+        assertFalse(s.link.safariToday(people.last().id).visited)
     }
 
     @Test

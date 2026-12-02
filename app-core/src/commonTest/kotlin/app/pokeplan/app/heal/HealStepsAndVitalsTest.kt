@@ -134,12 +134,12 @@ class HealStepsAndVitalsTest {
         heal.importFromProvider(heal.readHuawei(seen(page(at(18, 0), summary(4_100, 20)))))
         assertEquals(2, spy.events.count { it.kind == HealKind.STEPS }, "the same count pays nothing more")
         heal.importFromProvider(heal.readHuawei(seen(page(at(20, 0), summary(25_000, 20)))))
-        assertEquals(HealRules.STEPS_PAID_PER_DAY, spy.events.count { it.kind == HealKind.STEPS }, "capped at 5 amounts a day, 10,000 steps")
-        assertEquals(HealRules.STEPS_PAID_PER_DAY, heal.data.steps.single().paidBuckets)
+        assertEquals(12, spy.events.count { it.kind == HealKind.STEPS }, "25,000 steps are twelve amounts of 2,000: no daily count")
+        assertEquals(12, heal.data.steps.single().paidBuckets)
         heal.deleteSteps(heal.data.steps.single().id)
         heal.importFromProvider(heal.readHuawei(seen(page(at(20, 10), summary(25_000, 20)))))
-        assertEquals(HealRules.STEPS_PAID_PER_DAY, spy.events.count { it.kind == HealKind.STEPS })
-        assertEquals(HealRules.STEPS_PAID_PER_DAY, Counters.heal(HealKind.STEPS).get(game.data.counters, game.today))
+        assertEquals(12, spy.events.count { it.kind == HealKind.STEPS })
+        assertEquals(12, Counters.heal(HealKind.STEPS).get(game.data.counters, game.today))
     }
 
     @Test fun stepsOfAnotherDayAndFieldResearchOffPayNothing() {

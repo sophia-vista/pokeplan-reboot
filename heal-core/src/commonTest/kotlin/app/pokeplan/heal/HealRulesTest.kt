@@ -45,14 +45,14 @@ class HealRulesTest {
     }
 
     @Test
-    fun anActivityPaysOnlyWhenLongEnoughFreshAndWithinTheDaysShare() {
-        assertTrue(HealRules.activityPays(activity(30), now, 0))
-        assertFalse(HealRules.activityPays(activity(HealRules.RESEARCH_MIN_MINUTES - 1), now, 0), "a few minutes is logged but not researched")
-        assertFalse(HealRules.activityPays(activity(30, end = now - HealRules.FRESH_MILLIS - 1), now, 0), "backfilled history never pays")
-        assertTrue(HealRules.activityPays(activity(30, end = now - HealRules.FRESH_MILLIS), now, 0))
-        assertFalse(HealRules.activityPays(activity(30, end = now + HealRules.FUTURE_SLACK_MILLIS + 1), now, 0), "an activity cannot be paid before it has happened")
-        assertFalse(HealRules.activityPays(activity(30), now, HealRules.ACTIVITIES_PAID_PER_DAY), "the day's share is used up")
-        assertFalse(HealRules.activityPays(activity(30, source = SourceKind.IMPORTED), now, 0), "imported records never pay")
+    fun anActivityPaysOnlyWhenLongEnoughAndFresh() {
+        assertTrue(HealRules.activityPays(activity(30), now))
+        assertFalse(HealRules.activityPays(activity(HealRules.RESEARCH_MIN_MINUTES - 1), now), "a few minutes is logged but not researched")
+        assertFalse(HealRules.activityPays(activity(30, end = now - HealRules.FRESH_MILLIS - 1), now), "backfilled history never pays")
+        assertTrue(HealRules.activityPays(activity(30, end = now - HealRules.FRESH_MILLIS), now))
+        assertFalse(HealRules.activityPays(activity(30, end = now + HealRules.FUTURE_SLACK_MILLIS + 1), now), "an activity cannot be paid before it has happened")
+        assertTrue(HealRules.activityPays(activity(30), now), "there is no daily count: every real activity pays")
+        assertFalse(HealRules.activityPays(activity(30, source = SourceKind.IMPORTED), now), "imported records never pay")
     }
 
     @Test

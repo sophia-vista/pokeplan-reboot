@@ -57,8 +57,8 @@ private fun walk(w: Walker, days: Int, seed: Int): Pair<Int, Int> {
     for (day in 1..days) {
         if (rng.nextDouble() >= w.daysPerWeek / 7) continue
         val steps = (w.steps * (0.7 + rng.nextDouble() * 0.6)).toInt()
-        repeat((steps / 2_000).coerceAtMost(5)) { pay(app.pokeplan.core.reward.HealKind.STEPS) }
-        repeat(w.readFamilies.coerceAtMost(3)) { pay(app.pokeplan.core.reward.HealKind.IMPORT) }
+        repeat(steps / 2_000) { pay(app.pokeplan.core.reward.HealKind.STEPS) }
+        repeat(w.readFamilies) { pay(app.pokeplan.core.reward.HealKind.IMPORT) }
     }
     return candies to points
 }
@@ -269,7 +269,7 @@ fun simulateReport(runsPerProfile: Int = 60, days: Int = 180): String {
     }
     sb.appendLine("## Heal: steps and reading records in (rules version 25)")
     sb.appendLine()
-    sb.appendLine("Steps pay one payment for each full 2,000 steps of the day, at most 5 a day (`HealRules.STEPS_PER_REWARD`, `STEPS_PAID_PER_DAY`): ${RewardEngine.HEAL_CANDIES.getValue(app.pokeplan.core.reward.HealKind.STEPS)} Rare Candy and a friendship step for Heal's lead each, no berry, no Egg meter point, no trainer point, no item drop. Reading records in pays ${RewardEngine.HEAL_CANDIES.getValue(app.pokeplan.core.reward.HealKind.IMPORT)} Rare Candy for each family of record that brought something new, once a day, at most 3 a day (`IMPORTS_PAID_PER_DAY`). Medians over $runsPerProfile simulated walkers of $days days; a day's steps vary from 70% to 130% of the usual. The last column compares with the Typical Plan player's Rare Candies in 60 days (${fmt(typicalRare60)}, which includes transfers).")
+    sb.appendLine("Steps pay one payment for each full 2,000 steps of the day, with no daily cap (`HealRules.STEPS_PER_REWARD`): ${RewardEngine.HEAL_CANDIES.getValue(app.pokeplan.core.reward.HealKind.STEPS)} Rare Candy and a friendship step for Heal's lead each, no berry, no Egg meter point, no trainer point, no item drop. Reading records in pays ${RewardEngine.HEAL_CANDIES.getValue(app.pokeplan.core.reward.HealKind.IMPORT)} Rare Candy for each family of record that brought something new, once a day, with no total cap. Medians over $runsPerProfile simulated walkers of $days days; a day's steps vary from 70% to 130% of the usual. The last column compares with the Typical Plan player's Rare Candies in 60 days (${fmt(typicalRare60)}, which includes transfers).")
     sb.appendLine()
     sb.appendLine("| Walker | Steps on a walking day | Days a week | Families read a day | Rare Candies a day | Rare Candies in 60 days | Compared with a Typical Plan player |")
     sb.appendLine("|---|---|---|---|---|---|---|")
