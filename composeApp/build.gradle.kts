@@ -38,6 +38,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     }
     from(rootProject.file("assets/pmd")) { include("**/*.png", "**/*.tsv"); into("files/pmd") }
     from(rootProject.file("assets/scenes")) { include("*.png"); into("files/scenes") }
+    from(rootProject.file("assets/showdown")) { include("*.png"); into("files/showdown") }
     from(rootProject.file("assets/world")) { include("*.png", "fx/*.png", "fx/*.tsv"); into("files/world") }
     from(rootProject.file("assets/pmd-items")) { include("*.png"); into("files/pmditems") }
     from(rootProject.file("assets/tiles")) { include("*.png"); into("files/tiles") }

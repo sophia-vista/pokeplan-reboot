@@ -103,8 +103,9 @@ object WorldSim {
             val trip = if (rewound in (stored.settledTo + 1)..now) stored.copy(settledTo = rewound) else stored
             if (trip != stored) out = out.withTeam((out.team(team.id) ?: team).copy(expedition = trip))
             val per = floorMillis(dungeon, power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
-            val until = min(now, trip.settledTo + MAX_AWAY_MILLIS)
-            val floors = ((until - trip.settledTo) / per).toInt()
+            val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
+            val total = real + trip.creditMillis
+            val floors = (min(total, MAX_AWAY_MILLIS) / per).toInt()
             if (floors <= 0) continue
             val events = mutableListOf<WorldEvent>()
             var done = 0
@@ -114,9 +115,14 @@ object WorldSim {
                 if (events.lastOrNull() is WorldEvent.Retreat) { retreated = true; break }
                 done = n + 1
             }
-            val settled = if (now - trip.settledTo > MAX_AWAY_MILLIS) now else trip.settledTo + floors * per
+            val spent = floors * per
+            val next = when {
+                now - trip.settledTo + trip.creditMillis > MAX_AWAY_MILLIS -> trip.copy(settledTo = now, creditMillis = 0)
+                spent <= trip.creditMillis -> trip.copy(creditMillis = trip.creditMillis - spent)
+                else -> trip.copy(settledTo = trip.settledTo + spent - trip.creditMillis, creditMillis = 0)
+            }
             val current = out.team(team.id) ?: team
-            out = out.withTeam(current.copy(expedition = if (retreated) null else trip.copy(settledTo = settled, floorsClimbed = trip.floorsClimbed + floors)))
+            out = out.withTeam(current.copy(expedition = if (retreated) null else next.copy(floorsClimbed = trip.floorsClimbed + floors)))
             perTeam[team.id] = events
             members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + done }
         }
@@ -166,7 +172,7 @@ object WorldSim {
     }
 
     private fun doneAt(data: WorldData, trip: Expedition, floors: Int, per: Long): Long {
-        val plain = trip.settledTo + floors * per
+        val plain = trip.settledTo - trip.creditMillis + floors * per
         val mark = data.rewoundFrom
         if (mark <= trip.settledTo || plain <= mark) return plain
         return mark + (floors - (mark - trip.settledTo) / per).toInt() * per

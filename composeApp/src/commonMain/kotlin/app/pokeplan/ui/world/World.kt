@@ -137,7 +137,7 @@ import app.pokeplan.app.world.WorldDigest
 
 enum class WorldSection(val label: String, val icon: String) {
     EXPLORE("Explore", "town-map"), TEAMS("Expeditions", "exp-share"), TOWN("Town", "scope-lens"), ARCHIVE("Journal", "oaks-letter"),
-    SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), SETTINGS("Settings", "storage-key"),
+    SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), GAMES("Game Corner", "poke-ball"), SETTINGS("Settings", "storage-key"),
 }
 
 @Composable
@@ -188,6 +188,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             WorldSection.ARCHIVE -> WorldJournalView(model)
             WorldSection.TEAMS -> WorldTeamsView(model)
             WorldSection.BAG -> WorldBagView(model)
+            WorldSection.GAMES -> WorldGameCornerView(model)
             WorldSection.SETTINGS -> WorldSettings(model)
         }
     }
@@ -203,6 +204,7 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
         MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "${world.presets.size} saved teams", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent),
+        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.SETTINGS.name, WorldSection.SETTINGS.icon, WorldSection.SETTINGS.label, tint = Pixel.InkSoft),
     )
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }

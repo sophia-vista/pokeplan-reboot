@@ -24,10 +24,13 @@ data class JournalLine(val at: Long, val text: String, val kind: String = KIND_N
 }
 
 @Serializable
+data class GameRound(val id: String, val at: Long)
+
+@Serializable
 data class TeamPreset(val name: String, val members: List<String>)
 
 @Serializable
-data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0)
+data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0)
 
 @Serializable
 data class WorldTeam(
@@ -75,6 +78,7 @@ data class WorldData(
     val missionsDone: Set<String> = emptySet(),
     val lastSeenAt: Long = 0,
     val rewoundFrom: Long = 0,
+    val gameRounds: List<GameRound> = emptyList(),
     val layersDone: Set<String> = emptySet(),
     val legends: Set<String> = emptySet(),
     val evolutionTrials: Set<String> = emptySet(),
