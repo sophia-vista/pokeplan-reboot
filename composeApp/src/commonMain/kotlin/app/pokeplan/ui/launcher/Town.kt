@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -285,6 +286,7 @@ private fun Resident(
         Animatable(start, Offset.VectorConverter)
     }
     var napping by remember(mon.id) { mutableStateOf(false) }
+    var napStamp by remember(mon.id) { mutableIntStateOf(0) }
     // walking to a bed: a Pokémon that falls asleep where it stands, in a corridor or on the stairs, first finds a room square to sleep on
     var bedding by remember(mon.id) { mutableStateOf(false) }
     val sleeps = (asleep && !bedding) || napping
@@ -304,9 +306,23 @@ private fun Resident(
     var gathered by remember(mon.id) { mutableIntStateOf(gather) }
     var entered by remember(mon.id) { mutableStateOf(!entering) }
     val scope = rememberCoroutineScope()
+    // The nap is timed apart from the roaming it interrupts: one ended by the roaming's own coroutine stayed on for good whenever that was cancelled
+    // part way (a startle, a meeting, a page change, a new floor), and the Pokémon then walked about with the Sleep animation on.
+    LaunchedEffect(napStamp) {
+        if (napStamp == 0) return@LaunchedEffect
+        delay(NAP_MILLIS)
+        napping = false
+        hopping = true; hopKey++
+    }
+    val spotNow by rememberUpdatedState(spot)
+    val mySpot = remember(mon.id) { { spotNow.value } }
     SideEffect {
-        life.spots[mon.id] = { spot.value }
+        life.spots[mon.id] = mySpot
         if (sleeps) life.sleeping += mon.id else life.sleeping -= mon.id
+    }
+    // a Pokémon that leaves the town takes its place with it: a stale sleeper would stay on the floor as something to walk round for good
+    DisposableEffect(mon.id) {
+        onDispose { life.forget(mon.id, mySpot) }
     }
     val avoidNow by rememberUpdatedState(avoid)
     val taps = remember(mon.id) { mutableListOf<TimeMark>() }
@@ -363,7 +379,8 @@ private fun Resident(
         return leg
     }
     val hold = life.holds[mon.id]
-    val still = asleep || hold != null
+    // a Pokémon in a nap is as still as one asleep: the roaming below is stopped for as long as it lasts, and cannot carry on under the Sleep animation
+    val still = asleep || napping || hold != null
     var scare by remember(mon.id) { mutableIntStateOf(0) }
     var scareFrom by remember(mon.id) { mutableStateOf<Offset?>(null) }
     if (quirk == Quirk.TIMID && !calm && !leaving && interactive) LaunchedEffect(mon.id, geo, still) {
@@ -462,16 +479,17 @@ private fun Resident(
             }
             FloorTrap.SPIN -> {
                 feel(StatusKind.SWEAT, 1_600)
-                repeat(3) {
-                    for ((pose, left) in listOf(SpriteAction.IDLE to false, SpriteAction.IDLE_SIDE to false, SpriteAction.IDLE_UP to false, SpriteAction.IDLE_SIDE to true)) {
-                        spinning = pose; facingLeft = left; delay(100)
+                try {
+                    repeat(3) {
+                        for ((pose, left) in listOf(SpriteAction.IDLE to false, SpriteAction.IDLE_SIDE to false, SpriteAction.IDLE_UP to false, SpriteAction.IDLE_SIDE to true)) {
+                            spinning = pose; facingLeft = left; delay(100)
+                        }
                     }
-                }
-                spinning = null
+                } finally { spinning = null }
                 afflict(Condition.CONFUSED)
             }
             FloorTrap.POISON -> { afflict(Condition.POISONED); hopping = true; hopKey++; feel(StatusKind.SWEAT, 1_000) }
-            FloorTrap.SLUMBER -> { napping = true; delay(3_500); napping = false; hopping = true; hopKey++ }
+            FloorTrap.SLUMBER -> { napping = true; napStamp++ }
             FloorTrap.GUST -> {
                 feel(StatusKind.ALERT, 900, stay = false)
                 hopping = true; hopKey++
@@ -576,7 +594,14 @@ private fun Resident(
                 if (asleep && !napping && hold == null && !geo.floor.canRest(here, mover) && geo.floor.canStand(here, mover)) {
                     bedding = true
                     try {
-                        geo.nearestResting(here, mover, life.occupiedCells(geo, mon.id), life.crowded(geo, mon.id))?.let { roamFloor(geo, geo.spotOf(it), 0.8f) }
+                        // a walk that was blocked, or sprang an unseen trap on the way, is tried again: nobody lies down in a corridor or on the stairs for the whole night
+                        for (attempt in 0 until BED_TRIES) {
+                            while (napping) delay(200)
+                            val at = geo.cellOf(spot.value)
+                            if (geo.floor.canRest(at, mover) || !geo.floor.canStand(at, mover)) break
+                            val bed = geo.nearestResting(at, mover, life.occupiedCells(geo, mon.id), life.crowded(geo, mon.id)) ?: break
+                            roamFloor(geo, geo.spotOf(bed), 0.8f)
+                        }
                     } finally { bedding = false }
                 }
             }
@@ -705,6 +730,10 @@ private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
 
 private const val PHASE_PERCENT = 12
 
+private const val NAP_MILLIS = 3_500L
+
+private const val BED_TRIES = 3
+
 private const val FIND_SEEK_PERCENT = 15
 
 internal const val NIGHT = 0.5f
@@ -739,6 +768,15 @@ internal class TownLife {
     val dests = mutableMapOf<String, Cell>()
 
     var floor: FloorGeometry? = null
+
+    /** Whether [id] is up and about: not asleep or in a nap, and not already held for a reaction. Nobody asleep is startled, met, glanced at, chirped or swapped. */
+    fun free(id: String): Boolean = id !in holds && id !in sleeping
+
+    /** Takes [id] off the floor when its Pokémon leaves the town; does nothing if a newer one (the Guardian leaving) has since taken the place. */
+    fun forget(id: String, spot: () -> Offset) {
+        if (spots[id] !== spot) return
+        spots.remove(id); pets.remove(id); sleeping.remove(id); bound.remove(id)
+    }
 
     fun occupantOf(g: FloorGeometry, c: Cell, self: String): String? =
         spots.entries.firstOrNull { (id, s) -> id != self && (g.cellOf(s()) == c || dests[id] == c) }?.key
@@ -791,7 +829,7 @@ internal class TownLife {
 
 internal suspend fun TownLife.startleAround(sourceId: String, candidates: List<String>, random: Random, chance: Int, max: Int) {
     val at = spots[sourceId]?.invoke() ?: return
-    val near = candidates.filter { it != sourceId && it !in holds }.filter { id ->
+    val near = candidates.filter { it != sourceId && free(it) }.filter { id ->
         near(sourceId, id, STARTLE_TILES, STARTLE_RANGE_X, STARTLE_RANGE_Y) && random.nextInt(100) < chance
     }.take(max)
     if (near.isEmpty()) return
@@ -821,10 +859,10 @@ private fun TownMeetings(model: AppModel, life: TownLife, residents: List<OwnedP
             delay(900)
             if (!nextMeeting.hasPassedNow()) continue
             val dark = BuddyScene.darkness(model.store.now.hour, model.store.now.minute)
-            val free = residents.filter { it.id !in life.holds && it.id != guardianId && !TownBehavior.asleep(it, dark) }
+            val free = residents.filter { life.free(it.id) && it.id != guardianId && !TownBehavior.asleep(it, dark) }
             val shuffled = free.shuffled(random)
             pairs@ for (a in shuffled) for (b in shuffled) {
-                if (a.id >= b.id || a.id in life.holds || b.id in life.holds) continue
+                if (a.id >= b.id || !life.free(a.id) || !life.free(b.id)) continue
                 val pa = life.spots[a.id]?.invoke() ?: continue
                 val pb = life.spots[b.id]?.invoke() ?: continue
                 if (pa.x !in (home + 0.05f)..(home + 0.95f) || pb.x !in (home + 0.05f)..(home + 0.95f)) continue

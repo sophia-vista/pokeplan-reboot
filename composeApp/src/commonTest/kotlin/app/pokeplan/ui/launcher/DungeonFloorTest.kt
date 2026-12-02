@@ -1,5 +1,7 @@
 package app.pokeplan.ui.launcher
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -216,6 +218,44 @@ class DungeonFloorTest {
         assertTrue(life.crowded(geo, "b")(between), "nobody is sent to rest on it")
         life.dests.remove("a")
         assertEquals(null, life.occupantOf(geo, between, "b"))
+    }
+
+    @Test
+    fun nobodyAsleepOrInANapIsFreeToBeStartledMetOrChirped() {
+        val life = TownLife()
+        assertTrue(life.free("a"))
+        life.sleeping += "a"
+        assertTrue(!life.free("a"), "asleep, or in a nap: both are in sleeping")
+        life.sleeping -= "a"
+        life.holds["a"] = Hold(null)
+        assertTrue(!life.free("a"), "already held for a reaction")
+    }
+
+    @Test
+    fun startlingLeavesTheSleepingAlone() = kotlinx.coroutines.test.runTest {
+        val life = TownLife()
+        for (id in listOf("src", "awake", "asleep")) life.spots[id] = { androidx.compose.ui.geometry.Offset(0.1f, 0.5f) }
+        life.sleeping += "asleep"
+        life.startleAround("src", listOf("awake", "asleep"), kotlin.random.Random(1), chance = 100, max = 5)
+        assertTrue("asleep" !in life.holds && "awake" !in life.holds, "holds are let go again; the sleeper was never held")
+        val seen = mutableSetOf<String>()
+        val job = launch { life.startleAround("src", listOf("awake", "asleep"), kotlin.random.Random(1), chance = 100, max = 5) }
+        runCurrent()
+        seen += life.holds.keys
+        job.join()
+        assertEquals(setOf("awake"), seen)
+    }
+
+    @Test
+    fun aPokemonThatLeavesTheTownTakesItsPlaceWithIt() {
+        val life = TownLife()
+        val first: () -> androidx.compose.ui.geometry.Offset = { androidx.compose.ui.geometry.Offset(0.1f, 0.5f) }
+        val second: () -> androidx.compose.ui.geometry.Offset = { androidx.compose.ui.geometry.Offset(0.2f, 0.5f) }
+        life.spots["a"] = first; life.sleeping += "a"; life.pets["a"] = {}
+        life.forget("a", second)
+        assertTrue("a" in life.spots && "a" in life.sleeping, "a newer place for the same Pokémon (the Guardian leaving) is left alone")
+        life.forget("a", first)
+        assertTrue("a" !in life.spots && "a" !in life.sleeping && "a" !in life.pets, "nothing of it is left to walk round")
     }
 
     @Test

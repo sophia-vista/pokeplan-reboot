@@ -45,7 +45,7 @@ internal fun TownGuardianAwe(life: TownLife, residents: List<OwnedPokemon>, guar
             val at = life.spots[guardian.id]?.invoke() ?: continue
             if (at.x !in (home + 0.05f)..(home + 0.95f)) continue
             val near = residents.filter { other ->
-                if (other.id == guardian.id || other.id in life.holds) return@filter false
+                if (other.id == guardian.id || !life.free(other.id)) return@filter false
                 life.near(guardian.id, other.id, AWE_TILES, AWE_RANGE_X, AWE_RANGE_Y)
             }
             if (near.isEmpty()) continue
@@ -93,7 +93,7 @@ internal fun TownWeatherReactions(model: AppModel, life: TownLife, residents: Li
         while (true) {
             delay(9_000L + random.nextLong(14_000))
             val dark = BuddyScene.darkness(model.store.now.hour, model.store.now.minute)
-            val feeling = residents.filter { it.id !in life.holds && !TownBehavior.asleep(it, dark) }
+            val feeling = residents.filter { life.free(it.id) && !TownBehavior.asleep(it, dark) }
                 .mapNotNull { m -> TownBehavior.feeling(m.form.types, weather)?.let { m to it } }
             if (feeling.isEmpty()) continue
             val (pick, how) = feeling.random(random)

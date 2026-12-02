@@ -5,10 +5,18 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.304.0
+## 0.305.0
 
 - **Lazy module stores.** Only the shared game save (`GameStore`) opens before the first frame; CARE, HEAL, MINT, BASE, LINK and the integrations document open off the UI thread after it. Home opens CARE, HEAL, LINK and the integrations in the background (loading rows on Home); a module's screens open it on entry with a loading state; MINT opens only on its own screen; Settings, Backups and Exports open all; BASE opens for Home only when PLAN holds a chore-owned task. New: `ui/ModuleHandle.kt`; `AppModel` opener parameters and `careReady`/`healReady`/`mintReady`/`baseReady`/`linkReady`/`homeReady`, `openForHome`, `openModule`, `openAllModules`, `reloadOpenModules`; the `ModuleOpening` gate in `screens/ModuleGate.kt` (loading, and a "cannot open" locked state for sealed HEAL and MINT when the Keystore key is missing, via `lockedModules(context)` in androidApp `SaveFile.kt`, passed from `MainActivity`); widget change callbacks attach only once a module is ready. Backups, widgets and workers are unaffected (they use `LiveStore`, not the screens' stores). Tests: `LazyModulesTest`. No schema change, no data change, no reward change.
 - **LINK: a photo from a video frame (Android).** `From a video` in the memory form: pick a video, scrub a slider preview, `Use this frame`; the frame becomes a JPEG at 1600 px, quality 85, stepping down to fit (`FrameFit` in app-core, `FrameFitTest`), then is staged like any photo and stored as base64 in the LINK document. The dedicated photo store stays open (REP-082). New: `ui/link/VideoFramePicker.kt`.
+
+## 0.303.1
+
+- **Launcher: a Pokémon that is asleep no longer walks about.** Cause: the Slumber trap's nap was ended by the roaming coroutine itself, so whenever that was cancelled part way (a startle, a meeting, a page swipe, a new floor, leaving) the nap flag stayed on and the Pokémon roamed under the Sleep animation, and everyone else treated it as a sleeper at a stale spot. Fix: the nap is timed by its own effect (3.5 s) and holds the Pokémon still like a hold does; startles, meetings, Guardian glances, chirps and weather reactions skip anyone asleep or in a nap (`TownLife.free`); a Pokémon that leaves the town is taken off the floor (`TownLife.forget`, so a stale sleeper no longer stays as an obstacle); a Pokémon walking to a bed retries up to 3 times (blocked walk or an unseen trap on the way) instead of lying down in a corridor; a cancelled Spin trap no longer leaves the spin pose stuck. Files: `ui/launcher/Town.kt`, `TownChirps.kt`, `TownGuardian.kt`; tests in `DungeonFloorTest`.
+
+## 0.304.1
+
+- **WORLD: the speed-up minigames are now Voltorb Flip and Who's That Pokémon (REP-114, `MODULES/WORLD.md` 3.8, owner, 2 December 2026).** Spec only, no code; replaces the Trail Drill timing game from 0.302.1. A "Game Corner" place; each round credits 3 to 18 minutes (tune) of extra expedition time at the next settlement and never pays anything itself. Voltorb Flip keeps what you banked when a Voltorb ends the round. The quiz draws real Showdown sprites as silhouettes (terms to audit before building). Soft limits only: no daily limit, ticket or cooldown, and credit eases off gently after heavy play, never below 25%. Defaults applied: the same credit for both games. Not built yet.
 
 ## 0.303.0
 
