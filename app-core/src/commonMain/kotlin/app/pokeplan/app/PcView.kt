@@ -34,14 +34,15 @@ data class PcView(
     val type: PokemonType? = null,
     val shinyOnly: Boolean = false,
     val starredOnly: Boolean = false,
+    val duplicatesOnly: Boolean = false,
     val search: String = "",
     val box: Int = 0,
     val everyone: Boolean = false,
     val where: PcPlace? = null,
 ) {
-    val filtering: Boolean get() = type != null || shinyOnly || starredOnly || search.isNotBlank() || (everyone && where != null)
+    val filtering: Boolean get() = type != null || shinyOnly || starredOnly || duplicatesOnly || search.isNotBlank() || (everyone && where != null)
 
-    fun cleared(): PcView = copy(type = null, shinyOnly = false, starredOnly = false, search = "", where = null, box = 0)
+    fun cleared(): PcView = copy(type = null, shinyOnly = false, starredOnly = false, duplicatesOnly = false, search = "", where = null, box = 0)
 
     fun boxCount(total: Int): Int = ((total + BOX_SIZE - 1) / BOX_SIZE).coerceAtLeast(1)
 
@@ -52,12 +53,14 @@ data class PcView(
 
     fun apply(pokemon: List<OwnedPokemon>, placeOf: (String) -> PcPlace = { PcPlace.PC }, isStarred: (String) -> Boolean): List<OwnedPokemon> {
         val query = SearchQuery.of(search)
+        val owned = if (duplicatesOnly) pokemon.groupingBy { it.speciesId to it.formIdentifier }.eachCount() else emptyMap()
         val kept = pokemon.filter { p ->
             val at = placeOf(p.id)
             (if (everyone) where == null || at == where else at == PcPlace.PC) &&
                 (type == null || type in p.form.types) &&
                 (!shinyOnly || p.isShiny) &&
                 (!starredOnly || isStarred(p.id)) &&
+                (!duplicatesOnly || (owned[p.speciesId to p.formIdentifier] ?: 0) > 1) &&
                 (query.isEmpty || query.matchesAny(p.nickname, p.species.name))
         }
         return when (sort) {
