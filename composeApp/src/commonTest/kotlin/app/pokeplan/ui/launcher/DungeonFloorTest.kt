@@ -1,5 +1,7 @@
 package app.pokeplan.ui.launcher
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -238,7 +240,7 @@ class DungeonFloorTest {
         assertTrue("asleep" !in life.holds && "awake" !in life.holds, "holds are let go again; the sleeper was never held")
         val seen = mutableSetOf<String>()
         val job = launch { life.startleAround("src", listOf("awake", "asleep"), kotlin.random.Random(1), chance = 100, max = 5) }
-        testScheduler.runCurrent()
+        runCurrent()
         seen += life.holds.keys
         job.join()
         assertEquals(setOf("awake"), seen)
