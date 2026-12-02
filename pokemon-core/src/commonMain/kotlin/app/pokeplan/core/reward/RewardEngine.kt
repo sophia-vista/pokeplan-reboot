@@ -248,7 +248,7 @@ enum class LinkMoment {
     @SerialName("memory_vivid") MEMORY_VIVID,
     ;
 
-    /** The moment whose daily count this one adds to: the three memory kinds share one cap, so quality never buys more payments. */
+    /** The moment whose daily count this one adds to: the three memory kinds share one tally, which has no cap (a memory pays whenever it is saved). */
     val tally: LinkMoment get() = if (this == FOLLOW_UP) FOLLOW_UP else MEMORY
 }
 

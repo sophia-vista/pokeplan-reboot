@@ -91,7 +91,7 @@ class LinkRewardTest {
     }
 
     @Test
-    fun aFullerMemoryPaysMoreAndAllThreeShareOneDailyCount() {
+    fun aFullerMemoryPaysMoreAndAllThreeShareOneTally() {
         val candies = listOf(LinkMoment.MEMORY, LinkMoment.MEMORY_RICH, LinkMoment.MEMORY_VIVID).map { RewardEngine.LINK_CANDIES.getValue(it) }
         assertEquals(candies.sorted(), candies, "quality never pays less")
         assertTrue(candies.first() >= 1 && candies.last() > candies.first())

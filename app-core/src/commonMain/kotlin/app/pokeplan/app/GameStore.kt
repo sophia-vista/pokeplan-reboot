@@ -336,7 +336,7 @@ class GameStore(
         if (event.kind == LinkMoment.FOLLOW_UP && linkedTask(LinkKind.LINK_FOLLOW_UP, event.ref) != null) return null
         val tally = Counters.link(event.kind.tally)
         val paidToday = tally.get(data.counters, today)
-        if (paidToday >= LINK_CAPS.getValue(event.kind.tally)) return null
+        if (LINK_CAPS[event.kind.tally]?.let { paidToday >= it } == true) return null
         val outcome = RewardEngine.link(data.player, event, rng)
         val meter = linkEggMeter() + RewardEngine.LINK_EGG_POINTS.getValue(event.kind)
         val egg = if (meter >= RewardEngine.LINK_EGG_METER_SIZE) RewardEngine.linkEgg(outcome.state, newId(), nowMillis, rng) else null
@@ -1685,7 +1685,6 @@ class GameStore(
 
         val LINK_CAPS: Map<LinkMoment, Int> = mapOf(
             LinkMoment.FOLLOW_UP to app.pokeplan.link.LinkRules.FOLLOW_UPS_PAID_PER_DAY,
-            LinkMoment.MEMORY to app.pokeplan.link.LinkRules.MEMORIES_PAID_PER_DAY,
         )
 
         const val LINK_LOG_PREFIX = "Link: "

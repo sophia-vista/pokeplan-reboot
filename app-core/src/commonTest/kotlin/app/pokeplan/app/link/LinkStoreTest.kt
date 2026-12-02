@@ -886,12 +886,12 @@ class LinkStoreTest {
     }
 
     @Test
-    fun memoriesPayAtMostThreeATodayWhateverTheirQuality() {
+    fun everyNewMemoryPaysHoweverManyAreSavedInADay() {
         val s = setup()
         repeat(5) { s.link.saveMemory(null, "Memory $it") }
         val paid = s.game.data.rewardLog.count { it.source == "Link: Memories" }
-        assertEquals(LinkRules.MEMORIES_PAID_PER_DAY, paid)
-        assertEquals(5, s.link.data.memories.size, "unpaid memories are still saved")
+        assertEquals(5, paid, "there is no daily cap on memories")
+        assertEquals(5, s.link.data.memories.size)
     }
 
     @Test

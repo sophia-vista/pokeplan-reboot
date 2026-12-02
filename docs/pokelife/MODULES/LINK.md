@@ -509,7 +509,7 @@ Explicitly ineligible today:
 ### 9.2A Saving a new memory (owner decision, 2 December 2026; built in 0.300.0; numbers *(tune)*)
 - A memory saved for the first time pays once, with no quality gate: the `LinkEvent` kind is `memory_added`, `memory_rich` or `memory_vivid`, chosen by how many of five details the memory holds when saved: a full date (year, month and day), a place, at least one person, a written note of 40 characters or more, at least one photo. 0 to 1 details is `memory_added`, 2 to 3 `memory_rich`, 4 to 5 `memory_vivid`. Only the memory's own fields are counted; no wording is judged and nothing but the opaque memory id crosses the boundary.
 - Pay: `memory_added` 1 Rare Candy and 1 egg point, `memory_rich` 2 and 1, `memory_vivid` 3 and 2 (the follow-up pays 2 and 1), plus the module's Poké coin and rank point and the lead's friendship as for a follow-up. Egg points fill the same Postcard Trail egg track.
-- At most 3 new memories pay a day in total, whatever their quality (anti-farming, like the follow-up cap). Further memories are saved normally and pay nothing.
+- No gate and no daily cap (owner, 2 December 2026: "no gate at all"): every new memory pays, however many are saved in a day; only the richness changes the amount. The one limit is that a memory id pays once, so editing or re-saving never pays again.
 - It pays only from the memory form: editing a memory, re-saving it, adding photos later, importing, backups, a PLAN event link or an undo never pay, and an id never pays twice. Postcard Trail off (9.1) means nothing pays.
 
 ### 9.3 Discovery loop
