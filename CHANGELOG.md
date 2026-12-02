@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.303.0
+
+- **CARE: guided skills rewritten from the DBT handouts.** Every skill in `Skills.kt` now follows Linehan's DBT Skills Training Handouts and Worksheets (2nd ed., 2015): fuller steps (`SkillStep` text, detail, prompt), a "From <source>" line on page 0 and a cold-water caution on TIPP. Most steps have a personal prompt with a small text box in `SkillGuide`; what is typed stays on that walk-through and is never saved, logged, exported or sent. No schema or reward change.
+
 ## 0.302.0
 
 - **PC: a Duplicates filter.** "Sort and filters" has a Duplicates toggle beside Shiny and Starred: it keeps only the Pokémon whose species and form you own more than once (counted over everything you own, so a PC copy of a species also in a party shows), which makes extras easy to find and transfer. Combines with the other filters; clearing resets it. `PcView.duplicatesOnly`.
