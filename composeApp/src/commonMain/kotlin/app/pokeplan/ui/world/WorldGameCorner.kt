@@ -43,7 +43,7 @@ import app.pokeplan.ui.rememberCachedImage
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TabButton
+import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.GameCorner
 import app.pokeplan.world.SilhouetteQuiz
