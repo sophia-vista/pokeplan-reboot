@@ -232,13 +232,14 @@ class MintRulesTest {
     }
 
     @Test
-    fun aReconciliationPaysOncePerAccountPerDayAndTwiceADay() {
+    fun aReconciliationPaysOncePerAccountPerDayWithNoDailyTotal() {
         val s = data(account("a"), account("b"), account("c"), txs = listOf(tx("1", TxType.EXPENSE, 100, "a"), tx("2", TxType.EXPENSE, 100, "b"), tx("3", TxType.EXPENSE, 100, "c")))
         assertTrue(MintRules.reconcilePays(s, "a", d))
         val paidA = s.copy(reconciliations = listOf(Reconciliation("r1", "a", d, 0, 0, paid = true)))
         assertTrue(!MintRules.reconcilePays(paidA, "a", d)); assertTrue(MintRules.reconcilePays(paidA, "b", d))
         val two = paidA.copy(reconciliations = paidA.reconciliations + Reconciliation("r2", "b", d, 0, 0, paid = true))
-        assertTrue(!MintRules.reconcilePays(two, "c", d), "two a day")
+        assertTrue(MintRules.reconcilePays(two, "c", d), "no daily total: a third account pays too")
+        assertTrue(!MintRules.reconcilePays(two, "b", d), "the same account pays once a day")
         assertTrue(MintRules.reconcilePays(two, "c", LocalDate(2026, 11, 8)))
     }
 

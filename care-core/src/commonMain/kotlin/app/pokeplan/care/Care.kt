@@ -121,30 +121,16 @@ data class CareSettings(
 )
 
 object CareRules {
-    const val ROUTINES_PAID_PER_DAY = 5
-
-    const val BREAKS_PAID_PER_DAY = 3
-
     const val BREAK_MIN_SECONDS = 60
     const val BREAK_MAX_SECONDS = 120
-
-    const val SKILLS_PAID_PER_DAY = 3
 
     const val RHYTHM_DAYS = 4
 
     /** "Kept a rhythm" moments that pay: one a week, since the rhythm is a weekly milestone (CARE.md 5). */
     const val RHYTHMS_PAID_PER_WEEK = 1
 
-    /** Care Play moments that pay each day, one per Pokémon (CARE.md 4). */
-    const val PLAYS_PAID_PER_DAY = 6
-    fun routinesPaidOn(data: CareData, date: LocalDate): Int = data.routines.count { it.paidOn == date }
-
-    fun breaksPaidOn(data: CareData, date: LocalDate): Int = data.breaks.count { it.day == date && it.paid }
-
-    fun skillsPaidOn(data: CareData, date: LocalDate): Int = data.practices.count { it.day == date && it.paid }
-
     fun skillPaysOn(data: CareData, skillId: String, date: LocalDate): Boolean =
-        data.practices.none { it.day == date && it.skillId == skillId && it.paid } && skillsPaidOn(data, date) < SKILLS_PAID_PER_DAY
+        data.practices.none { it.day == date && it.skillId == skillId && it.paid }
 
     fun careDays(data: CareData, weekStart: LocalDate): Set<LocalDate> {
         val week = (0..6).map { weekStart.plus(DatePeriod(days = it)) }.toSet()

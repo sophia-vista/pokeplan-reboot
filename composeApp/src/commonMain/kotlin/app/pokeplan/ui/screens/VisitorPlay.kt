@@ -395,7 +395,7 @@ private fun visitEndedLine(name: String, result: app.pokeplan.care.BefriendResul
     return when {
         result.friend && result.joined -> "$name wants to stay with you! It joined you." // copy-ok: game
         result.friend -> "$name left you an Egg before heading home. It hatched: ${hatched?.nickname ?: "a new friend"}!" // copy-ok: game
-        result.waiting -> "$name is ready to be your friend. It will wait for the next visit: a few friends a day is plenty." // copy-ok: game
+        result.waiting -> "$name is ready to be your friend. It will wait for the next visit." // copy-ok: game
         else -> "$name enjoyed the visit. It will be ready for another in a few hours, and you can still play with it." // copy-ok: game
     }
 }

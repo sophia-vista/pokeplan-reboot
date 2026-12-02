@@ -140,12 +140,12 @@ class BasePlotsTest {
     fun aPaymentThatDidNotHappenWatersNothing() {
         val capped = setup()
         capped.home.plots()
-        repeat(app.pokeplan.base.BaseRules.CHORES_PAID_PER_DAY) { capped.doChore("chore $it") }
+        repeat(5) { capped.doChore("chore $it") }
         assertTrue(capped.home.data.plots.all { it.watered })
         capped.clock.advance(Plots.GROW_MILLIS)
         assertIs<Plots.Gathered.Done>(capped.home.gatherPlot("plot-1"))
-        capped.doChore("one more than the day pays")
-        assertFalse(capped.home.data.plots.first { it.id == "plot-1" }.watered, "the daily cap paid nothing, so nothing was watered")
+        capped.doChore("a sixth chore still pays")
+        assertTrue(capped.home.data.plots.first { it.id == "plot-1" }.watered, "no daily cap, so the sixth chore waters too")
 
         val off = setup()
         off.home.plots()

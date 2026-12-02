@@ -240,15 +240,11 @@ class LinkStoreTest {
     }
 
     @Test
-    fun todaysShareIsLimitedAndTomorrowIsANewDay() {
+    fun thereIsNoDailyLimitOnFollowUps() {
         val s = setup()
-        val limit = LinkRules.FOLLOW_UPS_PAID_PER_DAY
-        val ids = (1..limit + 1).map { s.followUp("Item $it").id }
+        val ids = (1..6).map { s.followUp("Item $it").id }
         ids.forEach { s.link.complete(it) }
-        assertEquals(limit, s.link.data.followUps.count { it.paid })
-        s.clock.advanceDays(1)
-        s.link.reopen(ids.last())
-        assertTrue(assertNotNull(s.link.complete(ids.last()).record).paid)
+        assertEquals(6, s.link.data.followUps.count { it.paid }, "every real follow-up pays, however many were done today")
     }
 
     @Test
@@ -886,12 +882,12 @@ class LinkStoreTest {
     }
 
     @Test
-    fun memoriesPayAtMostThreeATodayWhateverTheirQuality() {
+    fun everyNewMemoryPaysHoweverManyAreSavedInADay() {
         val s = setup()
         repeat(5) { s.link.saveMemory(null, "Memory $it") }
         val paid = s.game.data.rewardLog.count { it.source == "Link: Memories" }
-        assertEquals(LinkRules.MEMORIES_PAID_PER_DAY, paid)
-        assertEquals(5, s.link.data.memories.size, "unpaid memories are still saved")
+        assertEquals(5, paid, "there is no daily cap on memories")
+        assertEquals(5, s.link.data.memories.size)
     }
 
     @Test

@@ -373,7 +373,7 @@ The acquisition identity of each module is in the matrix of section 10.1; each m
 
 ### 10.0 Reward cadence and the loop of each module
 
-1. **A frequent action pays about as often as a Plan focus egg or a Care visitor** (an egg per finished session; about 1.35 visitors a day). Every module with an acquisition (PLAN, CARE, HEAL, MINT, BASE, LINK) has one such everyday action whose reward reaches the Egg meter often enough that an active day finds at least one Pokémon. These actions carry **no daily limit**: farming them is the player's own responsibility, and a cap is added only to guard the privacy contract or a bug, not to slow the player down. MINT's is logging a purchase, a payment or a transfer (a flat reward, never based on an amount: MINT.md 16.2).
+1. **A frequent action pays about as often as a Plan focus egg or a Care visitor** (an egg per finished session; about 1.35 visitors a day). Every module with an acquisition (PLAN, CARE, HEAL, MINT, BASE, LINK) has one such everyday action whose reward reaches the Egg meter often enough that an active day finds at least one Pokémon. These actions carry **no daily limit**, and since 0.301.0 neither does any other reward count (owner, 2 December 2026: "incentivize actually using the app; no issues with farming, productivity app"): farming is the player's own responsibility, and only quality minimums, one-record-pays-once guards and safety rules limit a payment. MINT's is logging a purchase, a payment or a transfer (a flat reward, never based on an amount: MINT.md 16.2).
 2. **A rarer action pays better, not just more**: a reconciled account, a weekly review, a finished goal opens an **outbreak** (built for MINT, `MINT.md` 16.2A): a choice among three Pokémon of the module's region, drawn from better rarities than an egg gives, each **caught directly (no egg)**, with fixed extra **shiny rolls** set by the action. The other modules adopt it for their own rare actions (backlog REP-069).
 3. **Every module has a clear Pokémon influence and a gameplay loop of its own**, as Plan has one: a daycare-style egg that hatches over a cycle, filled by a Forest-style focus timer. What each other module's loop is, and what its Pokémon changes in the module, is designed one module at a time (backlog REP-068 to REP-070); until then a module keeps the loop it has.
 4. The privacy contracts of each module (what an event may carry) do not change.
@@ -440,7 +440,7 @@ Measure:
 
 **Easy to fill, hard to perfect**: completing a Pokédex is easy, with plenty of Pokémon and Rare Candies a day; what stays hard is a good specimen (a shiny, high IVs, the right nature). Loosen pacing and caps that slow collecting, and never make shinies or IVs easier to compensate.
 
-Favor generous progression. Avoid attendance streaks, decay, expiring meters, login rewards, daily hard gates, arbitrary cooldowns and FOMO. Limits may prevent obvious automation/farming but should not punish ordinary repeated use. Balance changes require simulation and documentation, not casual nerfs.
+Favor generous progression. Avoid attendance streaks, decay, expiring meters, login rewards, daily hard gates, arbitrary cooldowns and FOMO. Reward counts are not capped (owner, 2 December 2026); only quality minimums, one-record-pays-once guards and safety rules limit a payment. Balance changes require simulation and documentation, not casual nerfs.
 
 ## 11. Shared Bag, items, and Poké economy
 

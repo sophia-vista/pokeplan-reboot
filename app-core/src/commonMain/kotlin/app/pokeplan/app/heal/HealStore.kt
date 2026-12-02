@@ -93,7 +93,7 @@ class HealStore(
         (HealRules.checkActivity(minutes, distanceMeters) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val start = endedAtMillis - minutes * 60_000L
         val draft = ActivityRecord(newId(), type, start, minutes, dayOf(start), distanceMeters, Names.tidy(note, HealRules.NOTE_MAX), createdMillis = nowMillis)
-        val rewards = if (HealRules.activityPays(draft, nowMillis, HealRules.activitiesPaidOn(data, draft.day))) pay(HealKind.ACTIVITY, draft.id) else null
+        val rewards = if (HealRules.activityPays(draft, nowMillis)) pay(HealKind.ACTIVITY, draft.id) else null
         val record = draft.copy(paid = rewards != null)
         update { it.copy(activities = it.activities + record) }
         return Logged(record, rewards = rewards.orEmpty())
@@ -311,8 +311,7 @@ class HealStore(
         val known = before.activities.mapTo(HashSet()) { it.id }
         val paidIds = HashSet<String>()
         added.activities.filter { it.id !in known && HealRules.paysLikeManual(it) }.sortedBy { it.startMillis }.forEach { a ->
-            val paidThatDay = HealRules.activitiesPaidOn(added, a.day) + paidIds.count { id -> added.activities.first { it.id == id }.day == a.day }
-            if (HealRules.activityPays(a, nowMillis, paidThatDay) && pay(HealKind.ACTIVITY, a.id) != null) paidIds += a.id
+            if (HealRules.activityPays(a, nowMillis) && pay(HealKind.ACTIVITY, a.id) != null) paidIds += a.id
         }
         if (paidIds.isNotEmpty()) added = added.copy(activities = added.activities.map { if (it.id in paidIds) it.copy(paid = true) else it })
         added = payStepsAndImports(added, plan)
@@ -338,14 +337,11 @@ class HealStore(
         }
         val families = plan.candidates.filter { it.updates == null && HealRules.importCounts(it.record.family, it.record.provider, HealImport.happenedAt(it.record), nowMillis) }
             .map { it.record.family }.distinct().sortedBy { it.ordinal }
-        var paidToday = marks.count { it.startsWith("import|$today|") }
         for (family in families) {
-            if (paidToday >= HealRules.IMPORTS_PAID_PER_DAY) break
             val mark = HealRules.importMark(today, family)
             if (mark in marks) continue
             if (pay(HealKind.IMPORT, newId()) == null) break
             marks += mark
-            paidToday++
         }
         return if (marks == data.settings.paidMarks) data else data.copy(settings = data.settings.copy(paidMarks = marks))
     }

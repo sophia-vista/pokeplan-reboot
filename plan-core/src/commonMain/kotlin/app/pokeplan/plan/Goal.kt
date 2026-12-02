@@ -53,8 +53,6 @@ data class MilestoneResult(
 object GoalRules {
     const val MILESTONE_MIN_AGE_MILLIS = 24L * 60 * 60 * 1000
 
-    const val MAX_MILESTONE_REWARDS_PER_DAY = 3
-
     const val SUPER_CANDIES_PER_MILESTONE = 1
 
     const val GOAL_BONUS_ITEM = Items.NATURE_MINT
@@ -91,10 +89,10 @@ object GoalRules {
     fun addMilestone(goal: Goal, milestone: Milestone): Goal =
         goal.copy(milestones = goal.milestones + milestone, completedAtMillis = null)
 
-    fun completeMilestone(goal: Goal, milestoneId: String, nowMillis: Long, rewardedToday: Int, party: List<GoalPartyMember> = emptyList()): MilestoneResult {
+    fun completeMilestone(goal: Goal, milestoneId: String, nowMillis: Long, party: List<GoalPartyMember> = emptyList()): MilestoneResult {
         val milestone = goal.milestones.first { it.id == milestoneId }
         check(!milestone.isDone) { "that milestone is already done" }
-        val pays = !milestone.rewarded && rewardedToday < MAX_MILESTONE_REWARDS_PER_DAY &&
+        val pays = !milestone.rewarded &&
             nowMillis - milestone.createdAtMillis >= MILESTONE_MIN_AGE_MILLIS
         val milestones = goal.milestones.map {
             if (it.id == milestoneId) it.copy(doneAtMillis = nowMillis, rewarded = it.rewarded || pays) else it

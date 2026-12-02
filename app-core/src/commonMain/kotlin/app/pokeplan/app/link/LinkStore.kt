@@ -21,6 +21,7 @@ import app.pokeplan.link.LinkKinds
 import app.pokeplan.link.LinkRules
 import app.pokeplan.link.LinkSettings
 import app.pokeplan.link.MemoryRichness
+import app.pokeplan.link.SafariGate
 import app.pokeplan.link.Memory
 import app.pokeplan.link.MemoryPhoto
 import app.pokeplan.link.PersonConnection
@@ -106,8 +107,13 @@ class LinkStore(
 
     fun safariToday(personId: String): SafariDay = world.safariDay(safariEvent(personId).id)
 
+    /** A person's Safari is open for visits once their card holds enough filled-in details ([SafariGate]). */
+    fun safariReady(personId: String): Boolean = SafariGate.ready(data, personId)
+
+    fun safariMissing(personId: String): Int = SafariGate.missing(data, personId)
+
     fun visitSafari(personId: String): List<Reward>? =
-        if (!safariOn || data.people.none { it.id == personId }) null else world.safari(safariEvent(personId))
+        if (!safariOn || data.people.none { it.id == personId } || !safariReady(personId)) null else world.safari(safariEvent(personId))
 
     fun addPerson(
         name: String, preferred: String = "", phone: String = "", email: String = "", organization: String = "", role: String = "", address: String = "",
@@ -485,7 +491,7 @@ class LinkStore(
         if (f.status != FollowUpStatus.OPEN) return Logged(null, "That follow-up is not open.")
         if (world.followUpTask(f.id) != null) return Logged(null, IN_PLAN)
         val before = data
-        val pays = LinkRules.pays(before, f, today)
+        val pays = LinkRules.pays(before, f)
         change(id) { it.copy(status = FollowUpStatus.COMPLETED, completedMillis = nowMillis, completedDay = today, updatedMillis = nowMillis) }
         val rewards = if (pays) pay(f.id, f.id) else null
         if (rewards != null) change(id) { it.copy(paid = true) }

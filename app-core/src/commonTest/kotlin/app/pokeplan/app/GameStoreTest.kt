@@ -644,17 +644,14 @@ class GameStoreTest {
     }
 
     @Test
-    fun petting_the_buddy_gives_friendship_up_to_the_daily_cap_and_resets_tomorrow() {
-        val (s, clock) = started()
+    fun petting_the_buddy_has_no_daily_cap_and_every_pet_pays_until_friendship_is_full() {
+        val (s, _) = started()
         val before = s.data.player.buddy!!.friendship
         var total = 0
         repeat(20) { total += s.pet() }
-        assertTrue(total in 10..11, "gained $total")
+        assertTrue(total > 11, "no daily cap, gained $total")
         assertEquals(before + total, s.data.player.buddy!!.friendship)
-        assertEquals(0, s.pet())
-        clock.advance(24 * 3_600_000L)
-        assertTrue(s.pet() > 0)
-        assertEquals(1, s.data.counters.keys.count { it.startsWith("pet-") })
+        assertTrue(s.data.counters.keys.none { it.startsWith("pet-") }, "no daily tally is kept")
     }
 
     @Test

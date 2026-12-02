@@ -165,17 +165,16 @@ class LinkRulesTest {
     @Test
     fun aFollowUpPaysOnceAndOnlyWhilePostcardTrailIsOn() {
         val f = FollowUp("1", "a", status = FollowUpStatus.COMPLETED, completedDay = today)
-        assertTrue(LinkRules.pays(LinkData(followUps = listOf(f)), f, today))
-        assertTrue(!LinkRules.pays(LinkData(followUps = listOf(f.copy(paid = true))), f.copy(paid = true), today), "already paid: a reopen and a second completion pay nothing")
-        assertTrue(!LinkRules.pays(LinkData(settings = LinkSettings(postcardTrail = false)), f, today))
+        assertTrue(LinkRules.pays(LinkData(followUps = listOf(f)), f))
+        assertTrue(!LinkRules.pays(LinkData(followUps = listOf(f.copy(paid = true))), f.copy(paid = true)), "already paid: a reopen and a second completion pay nothing")
+        assertTrue(!LinkRules.pays(LinkData(settings = LinkSettings(postcardTrail = false)), f))
     }
 
     @Test
-    fun todaysShareIsLimited() {
-        val paid = (1..LinkRules.FOLLOW_UPS_PAID_PER_DAY).map { FollowUp("p$it", "x", status = FollowUpStatus.COMPLETED, completedDay = today, paid = true) }
+    fun thereIsNoDailyLimitOnFollowUps() {
+        val paid = (1..6).map { FollowUp("p$it", "x", status = FollowUpStatus.COMPLETED, completedDay = today, paid = true) }
         val next = FollowUp("n", "y", status = FollowUpStatus.COMPLETED, completedDay = today)
-        assertTrue(!LinkRules.pays(LinkData(followUps = paid + next), next, today))
-        assertTrue(LinkRules.pays(LinkData(followUps = paid + next), next, LocalDate(2026, 11, 9)), "tomorrow is a new day")
+        assertTrue(LinkRules.pays(LinkData(followUps = paid + next), next), "every real follow-up pays, however many were done today")
     }
 
     @Test

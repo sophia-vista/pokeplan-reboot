@@ -153,12 +153,12 @@ class RewardEngineTest {
     }
 
     @Test
-    fun taskFriendshipStopsAtTheDailyCap() {
-        val before = stateWithBuddy(friendship = 100)
-        val capped = RewardEngine.achievement(before, achievement(2).copy(friendshipTasksToday = RewardEngine.TASK_FRIENDSHIP_DAILY_CAP), Random(3)).state.buddy!!
-        assertEquals(100, capped.friendship)
-        val warm = RewardEngine.achievement(before, achievement(2).copy(friendshipTasksToday = RewardEngine.TASK_FRIENDSHIP_DAILY_CAP - 1), Random(3)).state.buddy!!
-        assertTrue(warm.friendship > 100)
+    fun taskFriendshipHasNoDailyCap() {
+        var state = stateWithBuddy(friendship = 100)
+        repeat(10) { state = RewardEngine.achievement(state, achievement(2), Random(3)).state }
+        val afterTen = state.buddy!!.friendship
+        state = RewardEngine.achievement(state, achievement(2), Random(3)).state
+        assertTrue(state.buddy!!.friendship > afterTen, "the eleventh task still warms the buddy")
     }
 
     @Test

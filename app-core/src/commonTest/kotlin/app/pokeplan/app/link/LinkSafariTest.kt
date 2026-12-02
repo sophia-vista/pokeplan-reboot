@@ -32,12 +32,12 @@ class LinkSafariTest {
         return Setup(game, LinkStore(MemoryStorage(), clock, game, utc, rng = Random(3)), clock)
     }
 
-    private fun LinkStore.people(n: Int) = (1..n).map { addPerson("Person $it").record!! }
+    private fun LinkStore.people(n: Int) = (1..n).map { addPerson("Person $it", phone = "1", organization = "Org", category = "Friends").record!! }
 
     @Test
     fun aSafariIsSeededByTheOpaqueIdAlone() {
         val s = setup()
-        val ana = s.link.addPerson("Ana").record!!
+        val ana = s.link.addPerson("Ana", phone = "1", organization = "Org", category = "Friends").record!!
         val again = s.link.safariPool(ana.id)
         assertEquals(again, s.link.safariPool(ana.id))
         assertEquals(SafariRules.BASE_SLOTS, again.size)
@@ -49,7 +49,7 @@ class LinkSafariTest {
     @Test
     fun morePeopleUnlockMoreSlotsWithoutReshufflingAndTheCountIsCapped() {
         val s = setup()
-        val ana = s.link.addPerson("Ana").record!!
+        val ana = s.link.addPerson("Ana", phone = "1", organization = "Org", category = "Friends").record!!
         val before = s.link.safariPool(ana.id)
         s.link.people(SafariRules.PEOPLE_PER_SLOT)
         val wider = s.link.safariPool(ana.id)
@@ -64,7 +64,7 @@ class LinkSafariTest {
     @Test
     fun theMeCardDoesNotWidenSafaris() {
         val s = setup()
-        s.link.addPerson("Ana")
+        s.link.addPerson("Ana", phone = "1", organization = "Org", category = "Friends")
         val spread = LinkRules.safariSpread(s.link.data)
         s.link.createMe("Sophia")
         assertEquals(spread, LinkRules.safariSpread(s.link.data))
@@ -73,7 +73,7 @@ class LinkSafariTest {
     @Test
     fun aVisitCatchesOnePokemonOncePerPersonPerDayAndPaysNothingElse() {
         val s = setup()
-        val ana = s.link.addPerson("Ana").record!!
+        val ana = s.link.addPerson("Ana", phone = "1", organization = "Org", category = "Friends").record!!
         val coins = s.game.data.player.coins
         val owned = s.game.data.player.pokemon.size
         val out = assertNotNull(s.link.visitSafari(ana.id))
@@ -89,21 +89,22 @@ class LinkSafariTest {
     }
 
     @Test
-    fun aDayHasAtMostSafariPerDayCatchesAcrossEverySafari() {
+    fun everyPersonPaysOneVisitADayWithNoTotalLimit() {
         val s = setup()
-        val people = s.link.people(GameStore.SAFARI_PER_DAY + 3)
+        val people = s.link.people(8)
         val caught = people.count { s.link.visitSafari(it.id) != null }
-        assertEquals(GameStore.SAFARI_PER_DAY, caught)
-        assertEquals(0, s.link.safariToday(people.last().id).left)
+        assertEquals(8, caught)
+        assertTrue(s.link.safariToday(people.last().id).visited)
+        assertNull(s.link.visitSafari(people.last().id), "the same person only once a day")
         s.clock.advanceDays(1)
-        assertTrue(s.link.safariToday(people.last().id).left > 0)
+        assertFalse(s.link.safariToday(people.last().id).visited)
     }
 
     @Test
     fun addingPeopleOrTurningTheSwitchOffPaysNothing() {
         val s = setup()
         val before = s.game.data.player.pokemon.size
-        val ana = s.link.addPerson("Ana").record!!
+        val ana = s.link.addPerson("Ana", phone = "1", organization = "Org", category = "Friends").record!!
         s.link.people(5)
         assertEquals(before, s.game.data.player.pokemon.size)
         s.link.setSafari(false)
@@ -117,7 +118,7 @@ class LinkSafariTest {
     @Test
     fun theLogSaysOnlyFriendSafari() {
         val s = setup()
-        val ana = s.link.addPerson("Ana Reyes").record!!
+        val ana = s.link.addPerson("Ana Reyes", phone = "1", organization = "Org", category = "Friends").record!!
         s.link.visitSafari(ana.id)
         val entry = s.game.data.rewardLog.last()
         assertEquals(GameStore.SAFARI_SOURCE, entry.source)
@@ -128,9 +129,18 @@ class LinkSafariTest {
     @Test
     fun aVisitNeverReplaysAcrossAReload() {
         val s = setup()
-        val ana = s.link.addPerson("Ana").record!!
+        val ana = s.link.addPerson("Ana", phone = "1", organization = "Org", category = "Friends").record!!
         assertNotNull(s.link.visitSafari(ana.id))
         s.game.reload()
         assertNull(s.link.visitSafari(ana.id))
+    }
+
+    @Test
+    fun aSafariOpensOnlyOnceTheCardIsFilledIn() {
+        val s = setup()
+        val bare = s.link.addPerson("Bare Bo").record!!
+        assertNull(s.link.visitSafari(bare.id), "a bare card has no Safari to visit")
+        assertEquals(app.pokeplan.link.SafariGate.DETAILS_NEEDED, s.link.safariMissing(bare.id))
+        s.link.addPerson("Fill Fi", phone = "1", organization = "Org", category = "Friends").record!!.let { assertNotNull(s.link.visitSafari(it.id)) }
     }
 }

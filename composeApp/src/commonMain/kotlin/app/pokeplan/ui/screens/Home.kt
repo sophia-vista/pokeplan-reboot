@@ -425,7 +425,7 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
     val report = store.worldReport()
     val nextFloor = remember(world, data.player.pokemon, now) { WorldSim.nextFloorAt(world, data.player.pokemon, now) }
     val safariVisits = if (Module.LINK.name in locked || !model.link.safariOn) 0 else model.linkData.people.count { p ->
-        model.link.safariPool(p.id).isNotEmpty() && model.link.safariToday(p.id).let { !it.visited && it.left > 0 }
+        model.link.safariPool(p.id).isNotEmpty() && model.link.safariReady(p.id) && model.link.safariToday(p.id).let { !it.visited }
     }
     val companion = remember(data.events, now) {
         EventCompanions.due(data.events, store.now) { it.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() }

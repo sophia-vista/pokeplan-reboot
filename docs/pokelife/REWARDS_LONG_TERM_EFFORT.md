@@ -13,10 +13,10 @@ Reading that against the code, the gap is less the size of a payout than the mis
 
 | Effort | What exists today | Source |
 |---|---|---|
-| A goal milestone | 1 Super Candy when ticked, only if the milestone is 24 hours old or more, at most 3 a day; counts as an active day. The owner decided the payout stays (`MODULES/PLAN.md` 9) | `docs/economy.md` section 1, `SUPER_CANDIES_PER_MILESTONE`, `MILESTONE_MIN_AGE_MILLIS`, `MAX_MILESTONE_REWARDS_PER_DAY` |
+| A goal milestone | 1 Super Candy when ticked, only if the milestone is 24 hours old or more, no daily cap since 0.301.0; counts as an active day. The owner decided the payout stays (`MODULES/PLAN.md` 9) | `docs/economy.md` section 1, `SUPER_CANDIES_PER_MILESTONE`, `MILESTONE_MIN_AGE_MILLIS` |
 | A finished goal | 1 Nature Mint, once per goal (`Goal.bonusGiven`) | `docs/economy.md` section 1 |
 | A goal, shown | Badge case and Hall of Fame. **Display only, pays nothing** | `MODULES/PLAN.md` 9.1 |
-| A subtask | 1 Rare Candy, once per subtask, at most 5 paid per task | `MAX_PAID_SUBTASKS` |
+| A subtask | 1 Rare Candy, once per subtask, every subtask pays (the 5 per task cap was removed at 0.301.0) | `SUBTASK_RARE_CANDIES` |
 | A weekly frequency target | **None.** Frequency targets ("N a week") no longer exist; an old save's target is converted to an ordinary recurring task that pays nothing | `MODULES/PLAN.md` 5, `GameStore.convertTargets` |
 | A rhythm in CARE | Care done on 4 days of a week: 3 berries, 30 Poké, 5 trainer points, once a week | `CareRules.RHYTHM_DAYS` |
 | A weekly review in MINT | Once a week, plus an outbreak (a pick of 3 Pokémon, caught directly, fixed shiny rolls) | `MINT.md` 16.2A |
@@ -25,7 +25,7 @@ Reading that against the code, the gap is less the size of a payout than the mis
 
 Three observations, none of them a proposal to change what is paid today:
 
-1. **A milestone is self-attested.** The player ticks it. Only its age (24 hours) and the daily cap (3) limit how fast it can pay. The cap and the age keep this bounded, and the owner has decided the payout stays, so this note does not touch it.
+1. **A milestone is self-attested.** The player ticks it. Only its age (24 hours) limits how fast it can pay; the daily cap (3) was removed at 0.301.0 (owner, 2 December 2026: no gate, incentivize using the app). The owner has decided the payout stays, so this note does not touch it.
 2. **A weekly effort pays only through its single occurrences.** A task repeating on three weekdays pays three times, and doing all three earns nothing extra.
 3. **CARE's rhythm counts days inside one week.** `docs/economy.md` also says "No row reads attendance". Whether a count inside one calendar week is attendance is a question for the owner (question 3 in section 9), because the answer decides what section 5 may do.
 
@@ -50,7 +50,7 @@ These come from `POKEMON_ECOSYSTEM.md` 10.0 and 10.3, `MODULES/PLAN.md` 12, `ARC
 | **G-A** Leave as is | A milestone pays a Super Candy, a finished goal a Nature Mint. Badges and the Hall of Fame stay display only | Passes. Nothing marks a long goal as different from a short one |
 | **G-B** Outbreak on a finished goal, with proof of effort | On top of the Nature Mint, a finished goal opens one outbreak of the Plan Region (a pick of 3 Pokémon of better rarities than an egg, caught directly, fixed shiny rolls, the same shape as MINT's). Only when the goal's life holds paid effort: its age passes a minimum, and PLAN's ledger shows a minimum number of paid linked task occurrences or focus minutes for it. Once per goal; goals finished again after adding a milestone pay nothing again | Passes 1 to 7 if the proof uses only counts of paid events. The proof is what stops a goal made, ticked after a day and cashed in |
 | **G-C** The same without proof of effort | Any goal with every milestone ticked after a minimum age | Fails test 3 in spirit: one goal with one milestone can be made and ticked. The age gate slows it, but the premium is rare and large, so it should not rest on a tick alone |
-| **G-D** Outbreak for each milestone | A milestone opens a smaller outbreak | Fails tests 2 and 3: the daily cap exists because milestones are cheap to make |
+| **G-D** Outbreak for each milestone | A milestone opens a smaller outbreak | Fails tests 2 and 3: milestones are cheap to make (the daily cap that once answered this was removed at 0.301.0; the 24-hour age stays) |
 
 **Recommendation: G-B.** It is the owner's own rule 2 with the missing condition, and it rewards the one thing the ledger can see, effort. The minimum age and the minimum paid effort are set by the economy session, which also states what happens to a goal whose work was done outside the app (it still pays today's Nature Mint, as now; only the premium needs proof). If linked tasks are rare, that is not a reason to lower the proof (test 6).
 

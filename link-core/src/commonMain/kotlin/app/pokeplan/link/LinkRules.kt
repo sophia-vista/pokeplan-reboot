@@ -15,11 +15,6 @@ object LinkRules {
     const val TAGS_MAX = 10
     const val TAG_MAX = 24
 
-    const val FOLLOW_UPS_PAID_PER_DAY = 3
-
-    /** At most this many new memories pay in a day (anti-farming; 9.6). Quality changes what one pays, never how many pay. */
-    const val MEMORIES_PAID_PER_DAY = 3
-
     val REMIND_PRESETS = listOf(0, 1, 3, 7)
 
     const val DATES_SOON_DAYS = 30
@@ -298,8 +293,7 @@ object LinkRules {
         data.followUps.filter { it.status != FollowUpStatus.OPEN && (personId == null || it.personId == personId) }
             .sortedByDescending { it.completedMillis ?: it.updatedMillis }
 
-    fun pays(data: LinkData, f: FollowUp, day: LocalDate): Boolean =
-        data.settings.postcardTrail && !f.paid && !f.converted && data.followUps.count { it.paid && it.completedDay == day } < FOLLOW_UPS_PAID_PER_DAY
+    fun pays(data: LinkData, f: FollowUp): Boolean = data.settings.postcardTrail && !f.paid && !f.converted
 
     const val SAFARI_PEOPLE_CAP = 20
 

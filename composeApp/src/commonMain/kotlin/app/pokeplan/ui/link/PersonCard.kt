@@ -139,11 +139,15 @@ internal fun SafariPanel(model: AppModel, p: Person) {
                     }
                 }
             }
-            if (day.visited) Text("Come back tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            else if (day.left <= 0) Text("Today's Safari visits are used.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            val missing = link.safariMissing(p.id)
+            if (missing > 0) Text(
+                "Fill in $missing more ${if (missing == 1) "detail" else "details"} about ${LinkRules.displayName(p)} to open their Safari: a way to reach them, where they belong, a tag, a date, a note or a memory.",
+                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+            )
+            else if (day.visited) Text("Come back tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else if (!asking) PixelButton("Visit", { asking = true }, Modifier.fillMaxWidth(), tint, compact = true)
             else {
-                Text("Use one of today's ${day.left} visits? It catches one Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("Visit today? It catches one Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("Not now", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Visit now", { asking = false; link.visitSafari(p.id)?.let { model.haptic() } }, Modifier.weight(1f), tint, compact = true)

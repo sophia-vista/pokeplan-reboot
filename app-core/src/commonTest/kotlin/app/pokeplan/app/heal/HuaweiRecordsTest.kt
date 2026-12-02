@@ -151,11 +151,11 @@ class HuaweiRecordsTest {
         assertEquals(0, heal.data.settings.healthLastSyncMillis, "a Huawei read is not a Health Connect sync")
     }
 
-    @Test fun theDailyShareStillCountsOnTheSessionsOwnDay() {
+    @Test fun thereIsNoDailyShareSoEverySessionOfOneDayPays() {
         val (heal, spy) = store()
         heal.importFromProvider(ProviderRead((6..10).map { session("s$it", 2, hourOfDay = it) }, 0, now))
-        assertEquals(3, spy.events.size, "three paid sessions a day, read in one go or not")
-        assertEquals(listOf("s6", "s7", "s8"), heal.data.activities.filter { it.paid }.map { it.provenance!!.externalId }.sorted(), "oldest first")
+        assertEquals(5, spy.events.size, "no daily total: all five sessions of one day pay")
+        assertEquals(listOf("s10", "s6", "s7", "s8", "s9"), heal.data.activities.filter { it.paid }.map { it.provenance!!.externalId }.sorted())
     }
 
     @Test fun healthConnectAndRepeatsOfAManualSessionStillPayNothing() {

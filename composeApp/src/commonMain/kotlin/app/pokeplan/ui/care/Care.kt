@@ -455,7 +455,7 @@ private fun CalmBreakView(model: AppModel) {
         result = when {
             paid -> "A calm break, done. Well rested."
             short -> "That one was under a minute, so it doesn't earn anything. It still counts in Trends." // copy-ok: result
-            else -> "Today's calm breaks have all earned already. This one still counts in Trends." // copy-ok: result
+            else -> "This one earned nothing this time. It still counts in Trends." // copy-ok: result
         }
     }
 

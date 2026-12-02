@@ -12,8 +12,6 @@ object EventCompanions {
 
     const val MAX_CANDIES = 4
 
-    const val DAILY_CAP = 6
-
     const val ITEM_PERCENT = 10
 
     const val LOOKBACK_DAYS = 2

@@ -116,11 +116,11 @@ class HealStoreTest {
     }
 
     @Test
-    fun theDayHasACapOnPaidSessionsAndANewDayStartsFresh() {
+    fun thereIsNoCapOnPaidSessionsAndANewDayStartsFresh() {
         val s = setup()
         val paid = (1..5).count { assertNotNull(s.heal.logActivity(ActivityType.WALK, 20).record).paid }
-        assertEquals(HealRules.ACTIVITIES_PAID_PER_DAY, paid)
-        assertEquals(5, s.heal.data.activities.size, "the rest are still logged")
+        assertEquals(5, paid)
+        assertEquals(5, s.heal.data.activities.size)
         s.clock.advanceDays(1)
         assertTrue(assertNotNull(s.heal.logActivity(ActivityType.WALK, 20).record).paid)
     }

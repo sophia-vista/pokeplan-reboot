@@ -9,6 +9,7 @@ import app.pokeplan.core.pokemon.CandyRules
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.core.reward.RewardFocus
+import app.pokeplan.plan.EventCompanions
 import app.pokeplan.plan.EventRepeat
 import app.pokeplan.plan.Rank
 import app.pokeplan.plan.Repeat
@@ -133,11 +134,12 @@ class EventCompanionTest {
     }
 
     @Test
-    fun theDailyCapStopsAtSixCandiesOfExpAcrossEvents() {
+    fun thereIsNoDailyCapAcrossEventsOnlyTheFourCandyMaxPerSession() {
         val (s, clock) = started()
         listOf(10, 13, 16).forEach { h -> s.setEventCompanion(s.addEvent("Long $h", s.today, at(h), 180).id, lead(s).id) }
         clock.advanceMinutes(12 * 60); s.tick()
-        assertEquals(EventCap, exp(s))
+        assertEquals(3 * EventCompanions.MAX_CANDIES * CandyRules.XP_PER_CANDY, exp(s), "each 3 h session pays its own 4 candies; nothing is shared")
+        assertEquals(3, expCount(s))
     }
 
     @Test
@@ -208,7 +210,4 @@ class EventCompanionTest {
         assertEquals(RewardFocus.ITEMS, s.addTask("c", reward = RewardFocus.ITEMS).reward)
     }
 
-    private companion object {
-        val EventCap = 6 * CandyRules.XP_PER_CANDY
-    }
 }
