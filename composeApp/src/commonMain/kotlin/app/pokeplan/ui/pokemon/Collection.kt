@@ -256,6 +256,7 @@ private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, tot
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 TabButton("Shiny", view.shinyOnly, { change(view.copy(shinyOnly = !view.shinyOnly)) })
                 TabButton("Starred", view.starredOnly, { change(view.copy(starredOnly = !view.starredOnly)) })
+                TabButton("Duplicates", view.duplicatesOnly, { change(view.copy(duplicatesOnly = !view.duplicatesOnly)) })
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 PokemonType.entries.forEach { t ->

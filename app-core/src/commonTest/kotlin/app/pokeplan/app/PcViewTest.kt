@@ -54,6 +54,21 @@ class PcViewTest {
     }
 
     @Test
+    fun duplicatesKeepOnlySpeciesOwnedMoreThanOnce() {
+        val pool = listOf(
+            box[0].copy(id = "a1", speciesId = 25, formIdentifier = ""),
+            box[1].copy(id = "a2", speciesId = 25, formIdentifier = ""),
+            box[2].copy(id = "b1", speciesId = 4, formIdentifier = ""),
+            box[3].copy(id = "c1", speciesId = 26, formIdentifier = "alola"),
+            box[4].copy(id = "c2", speciesId = 26, formIdentifier = ""),
+        )
+        val view = PcView(duplicatesOnly = true)
+        assertEquals(setOf("a1", "a2"), view.apply(pool) { false }.map { it.id }.toSet())
+        assertTrue(view.filtering)
+        assertTrue(!view.cleared().duplicatesOnly)
+    }
+
+    @Test
     fun boxesHoldThirtyAndStayInRange() {
         val view = PcView()
         assertEquals(2, view.boxCount(box.size))
