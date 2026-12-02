@@ -99,11 +99,11 @@ class BaseRoomTest {
     }
 
     @Test
-    fun theDailyCapBoundsTheMeterAndTurningDiscoveryOffStopsIt() {
+    fun thereIsNoDailyCapOnTheMeterAndTurningDiscoveryOffStopsIt() {
         val s = setup()
         repeat(7) { s.doChore("chore $it") }
-        assertEquals(1, s.game.data.decorations.size - Decorations.STARTERS.size)
-        assertEquals(0, s.game.decorationMeter())
+        assertEquals(1, s.game.data.decorations.size - Decorations.STARTERS.size, "7 points find one at 5")
+        assertEquals(2, s.game.decorationMeter(), "the other two points are kept, not dropped by a cap")
         val t = setup()
         t.home.setProgression(false)
         repeat(6) { t.doChore("chore $it") }

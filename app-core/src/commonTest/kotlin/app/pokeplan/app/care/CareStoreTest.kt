@@ -191,15 +191,15 @@ class CareStoreTest {
     }
 
     @Test
-    fun aSkillPaysOnceADayAndThreeSkillsADay() {
+    fun aSkillPaysOnceADayAndEveryDifferentSkillPaysWithNoDailyTotal() {
         val s = setup()
         val before = s.points
         assertTrue(s.care.practiseSkill("stop").any { it is Reward.ItemDrop })
         assertTrue(s.care.practiseSkill("stop").isEmpty(), "the same skill again the same day pays nothing")
         s.care.practiseSkill("observe")
         s.care.practiseSkill("tipp")
-        assertTrue(s.care.practiseSkill("dear-man").isEmpty(), "three skills a day pay")
-        assertEquals(before + 3, s.points)
+        s.care.practiseSkill("dear-man")
+        assertEquals(before + 4, s.points, "four different skills pay: no daily total; the repeat of stop paid nothing")
         assertEquals(5, s.care.data.practices.size, "every practice is kept")
         assertEquals("Care: a skill practised", s.game.data.rewardLog.last().source, "the log never names the skill")
         assertTrue(s.care.practiseSkill("paced-breathing").isEmpty(), "paced breathing is practised as a calm break")
