@@ -21,7 +21,6 @@ import app.pokeplan.core.pokemon.ItemUse
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.GearTool
 import app.pokeplan.world.GameCorner
-import app.pokeplan.world.GameRound
 import app.pokeplan.world.Missions
 import app.pokeplan.world.WorldReport
 import app.pokeplan.world.ReportSummary
@@ -170,13 +169,7 @@ fun GameStore.worldGameCredit(roundId: String, teamId: Int, points: Int): Int? {
     if (w.gameRounds.any { it.id == roundId }) return null
     if (w.team(teamId)?.expedition == null) return null
     val credit = GameCorner.creditMillis(points, GameCorner.recentPlays(w.gameRounds, now))
-    update { d ->
-        val world = d.world
-        val team = world.team(teamId) ?: return@update d
-        val exp = team.expedition ?: return@update d
-        d.copy(world = world.withTeam(team.copy(expedition = exp.copy(creditMillis = exp.creditMillis + credit)))
-            .copy(gameRounds = (world.gameRounds + GameRound(roundId, now)).takeLast(GameCorner.KEPT_ROUNDS)))
-    }
+    update { d -> d.copy(world = d.world.withCredit(teamId, credit, roundId, now) ?: d.world) }
     worldSettle()
     return (credit / 60_000L).toInt()
 }

@@ -47,13 +47,16 @@ class GameCornerTest {
         val per = WorldSim.floorMillis(dungeon, WorldSim.power(roster.take(2), dungeon), false, 0)
         val with = out().let { d -> d.withTeam(d.team(1)!!.copy(expedition = d.team(1)!!.expedition!!.copy(creditMillis = per * 3))) }
         val plain = out()
-        val now = start + per
+        val now = start
         val a = WorldSim.settle(plain, roster, now).data.team(1)!!.expedition!!
         val b = WorldSim.settle(with, roster, now).data.team(1)!!.expedition!!
-        assertEquals(1, a.floorsClimbed)
-        assertEquals(4, b.floorsClimbed, "the credit adds three floors of elapsed time")
+        assertEquals(0, a.floorsClimbed, "no real time has passed")
+        assertEquals(3, b.floorsClimbed, "the credit alone is three floors of elapsed time")
         assertEquals(0, b.creditMillis)
         assertEquals(start, b.settledTo, "credit is spent before real time, so real time stays")
+        val c = WorldSim.settle(with, roster, start + per).data.team(1)!!.expedition!!
+        assertEquals(4, c.floorsClimbed, "real time and credit add up")
+        assertEquals(start + per, c.settledTo)
         val big = out().let { d -> d.withTeam(d.team(1)!!.copy(expedition = d.team(1)!!.expedition!!.copy(creditMillis = WorldSim.MAX_AWAY_MILLIS * 3))) }
         val capped = WorldSim.settle(big, roster, start + per).data.team(1)!!.expedition!!
         assertEquals((WorldSim.MAX_AWAY_MILLIS / per).toInt(), capped.floorsClimbed, "the 12-hour cap governs credited time too")
@@ -70,6 +73,18 @@ class GameCornerTest {
         assertEquals(per / 2, one.team(1)!!.expedition!!.creditMillis, "the half floor of credit waits")
         val again = WorldSim.settle(one, roster, start).data
         assertEquals(one.team(1), again.team(1))
+    }
+
+    @Test
+    fun addingCreditIsOncePerRoundAndOnlyOnAnActiveExpedition() {
+        val d = out()
+        val one = d.withCredit(1, 60_000, "r1", start)!!
+        assertEquals(60_000, one.team(1)!!.expedition!!.creditMillis)
+        assertEquals(null, one.withCredit(1, 60_000, "r1", start), "the same round id credits once")
+        assertEquals(null, d.withCredit(2, 60_000, "r2", start), "no such team")
+        assertEquals(null, WorldData().withCredit(1, 60_000, "r3", start), "no expedition")
+        val many = (1..40).fold(d) { acc, i -> acc.withCredit(1, 1, "x$i", start + i)!! }
+        assertEquals(GameCorner.KEPT_ROUNDS, many.gameRounds.size)
     }
 
     @Test

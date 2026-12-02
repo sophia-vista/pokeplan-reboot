@@ -236,4 +236,13 @@ data class WorldData(
     }
 
     internal fun withTeam(team: WorldTeam) = replace(team)
+
+    /** Adds [millis] of Game Corner credit to the team's expedition once per [roundId]; null if there is no such expedition or the round was counted. */
+    fun withCredit(teamId: Int, millis: Long, roundId: String, at: Long): WorldData? {
+        if (gameRounds.any { it.id == roundId }) return null
+        val team = team(teamId) ?: return null
+        val trip = team.expedition ?: return null
+        return replace(team.copy(expedition = trip.copy(creditMillis = trip.creditMillis + millis)))
+            .copy(gameRounds = (gameRounds + GameRound(roundId, at)).takeLast(GameCorner.KEPT_ROUNDS))
+    }
 }
