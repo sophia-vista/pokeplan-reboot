@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.theme.LoadingScreen
 import app.pokeplan.ui.theme.Notice
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
@@ -40,7 +41,32 @@ private fun locked(model: AppModel, gate: DeviceGate, key: String, now: Long): B
 
 @Composable
 internal fun ModuleGate(model: AppModel, module: Module, content: @Composable () -> Unit) =
-    ScreenLockGate(model, module, module.name in model.data.settings.lockedModules, content)
+    ScreenLockGate(model, module, module.name in model.data.settings.lockedModules) { ModuleOpening(model, module, content) }
+
+/**
+ * A module's screens wait here until its store is open (DATA_AND_MIGRATIONS.md 13.4A), and a module whose sealed rows
+ * cannot be opened on this run (no Keystore key) shows a locked state instead: nothing is read or written for it, the
+ * rest of the app keeps working, and the rows open at the next start that has the key (10.4.1).
+ */
+@Composable
+internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable () -> Unit) {
+    if (module in model.lockedModules) {
+        val back = { model.module = null }
+        BackHandler(enabled = true, onBack = back)
+        Column(Modifier.fillMaxWidth().padding(Spacing.L)) { TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                PixelTitle("${module.label} cannot open")
+                Text(
+                    "Its rows are sealed with this phone's key, and the key is not available right now. Nothing was changed or lost; it opens again when the phone's key is back.",
+                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                )
+                PixelButton("Back", back, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
+        } }
+        return
+    }
+    if (model.isReady(module)) content() else LoadingScreen(module.label, status = "Opening ${module.label}…")
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
