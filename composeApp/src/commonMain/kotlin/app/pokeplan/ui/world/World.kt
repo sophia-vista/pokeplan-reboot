@@ -137,7 +137,7 @@ import app.pokeplan.app.world.WorldDigest
 
 enum class WorldSection(val label: String, val icon: String) {
     EXPLORE("Explore", "town-map"), TEAMS("Expeditions", "exp-share"), TOWN("Town", "scope-lens"), ARCHIVE("Journal", "oaks-letter"),
-    SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), SETTINGS("Settings", "storage-key"),
+    SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), GAMES("Game Corner", "poke-ball"), SETTINGS("Settings", "storage-key"),
 }
 
 @Composable
@@ -188,6 +188,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             WorldSection.ARCHIVE -> WorldJournalView(model)
             WorldSection.TEAMS -> WorldTeamsView(model)
             WorldSection.BAG -> WorldBagView(model)
+            WorldSection.GAMES -> WorldGameCornerView(model)
             WorldSection.SETTINGS -> WorldSettings(model)
         }
     }
@@ -203,6 +204,7 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
         MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "${world.presets.size} saved teams", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent),
+        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.SETTINGS.name, WorldSection.SETTINGS.icon, WorldSection.SETTINGS.label, tint = Pixel.InkSoft),
     )
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
@@ -317,7 +319,7 @@ private fun WorldMapView(model: AppModel) {
         markers = dungeons.mapNotNull { d ->
             spots[d.id]?.let { (x, y) ->
                 val open = world.rank >= d.needs && Story.opened(world, layer) >= d.chapter && !(d.postStory && !world.layerDone(layer))
-                val exploring = world.teams.any { it.expedition?.dungeonId == d.id }
+                val exploring = world.teams.any { it.expedition?.dungeonId == d.id && it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE }
                 MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian)
             }
         },
@@ -731,10 +733,16 @@ private fun WorldTeamsView(model: AppModel) {
     val store = model.store
     val world = model.data.world
     val roster = model.data.player.pokemon
+    var pursuit by rememberSaveable { mutableStateOf(app.pokeplan.world.Pursuit.EXPLORE.name) }
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        app.pokeplan.world.Pursuit.entries.forEach { p -> app.pokeplan.ui.screens.TabButton(p.name.lowercase().replaceFirstChar { it.uppercase() }, pursuit == p.name, { pursuit = p.name }, Modifier.weight(1f)) }
+    }
+    if (pursuit == app.pokeplan.world.Pursuit.GATHER.name) { WorldGatherView(model); return }
+    if (pursuit == app.pokeplan.world.Pursuit.BATTLE.name) { WorldBattleView(model); return }
     ChoicesCard(model)
 
     // Teams that are out keep their status card: destination, floor, today's modifier, speed and recall.
-    world.slots().filter { it.expedition != null }.forEach { team ->
+    world.slots().filter { it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE }.forEach { team ->
         val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
         val trip = team.expedition ?: return@forEach
         val dungeon = Dungeons.byId(trip.dungeonId) ?: return@forEach

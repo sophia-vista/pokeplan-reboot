@@ -269,9 +269,9 @@ The expedition experience should communicate an adventure in progress, not just 
 
 Owner interest (interview, 15 November 2026; games chosen 2 December 2026): speed-up minigames are wanted, optional and lower priority than team selection. They are the explicit acceleration control 3.7 allows, modelled on the Pokémon Game Corner and on the optional minigames of idle games. They are entertainment with a time credit; they never pay anything themselves.
 
-- **Where.** A "Game Corner" place in WORLD (not a pill on a team's card), opened any time, with an active expedition or without. Credit goes to the team the player picks, and only an active expedition can take it; with none, the games are still playable for fun.
-- **Voltorb Flip** (Game Corner, HeartGold and SoulSilver). A 5×5 board of face-down cards, each ×1, ×2, ×3 or a Voltorb. Row and column hints show each line's point total and its Voltorb count. Flipping a card banks its value. A Voltorb ends the round and keeps what was banked (nothing is lost); "Take it" ends the round at any time. The first flip is always safe. Each board has a seed, a few minutes of play at most, no animation needed. Pokémon art: Voltorb, Electrode and Hisuian forms from the app's existing sprites.
-- **Who's That Pokémon?** (the silhouette quiz). Five rounds: a silhouette and four names chosen from the species the player has seen in their own Dex. The silhouette is the real Showdown sprite drawn in one dark colour at render time; no art is drawn or altered by hand. Showdown sprites (not PMD) are the source; credit Showdown and audit their terms before shipping (`FEATURES/ASSETS_AND_AUDIO.md` classes Showdown assets as private use, see 318).
+- **Where.** A "Game Corner" secondary place in WORLD (after the four primary places, beside Settings; `FEATURES/DESIGN_SYSTEM.md` 6.7), opened any time, with an active expedition or without. Credit goes to the team the player picks, and only an active expedition can take it; with none, the games are still playable for fun.
+- **Voltorb Flip** (Game Corner, HeartGold and SoulSilver). A 5×5 board of face-down cards, each ×1, ×2, ×3 or a Voltorb. Row and column hints show each line's point total and its Voltorb count. Flipping a card banks its value. A Voltorb ends the round and keeps what was banked (nothing is lost); "Take it" ends the round at any time. One ×1 card starts face up, so no round begins with a blind guess. Banked card value gives 0 to 5 points (one point per 5 banked, 5 for finding every ×2 and ×3). Each board has a seed, a few minutes of play at most, no animation needed. Pokémon art: Voltorb, Electrode and Hisuian forms from the app's existing sprites.
+- **Who's That Pokémon?** (the silhouette quiz). Five rounds: a silhouette and four names chosen from the species the player has seen in their own Dex. The silhouette is the real Showdown sprite drawn in one dark colour at render time; no art is drawn or altered by hand. Showdown's Generation 5 front sprites (not PMD) are the source, species 1 to 649 only (`assets/showdown/`, `tools/sprites/fetch_showdown.py`), so the quiz asks about those; Showdown assets are private use under the project's release gate (`FEATURES/ASSETS_AND_AUDIO.md` 10).
 - **Credit.** Both games end in 0 to 5 points (Voltorb Flip: banked card value mapped to points; Who's That: correct answers). Credit is `minutes = 3 + 3 × points` of extra elapsed expedition time, 3 to 18 minutes (all numbers are (tune)). Even a round with no points credits the minimum, so playing is never worse than not playing.
 - **How the credit applies.** It is added to the chosen team's elapsed time at the next settlement, so floors, rewards and discoveries still come only from the deterministic settlement in 3.1, and 3.1's existing 12-hour away-time cap still governs settlement as it does for all elapsed time (this section adds no cap of its own). Credit past the expedition's last floor is dropped. Nothing is paid by a game itself (no currency, item, candy, egg or Find).
 - **Soft limits only.** Nothing locks, runs out or waits: no daily limit, energy, ticket or cooldown. To keep a game from being the only thing worth doing, credit eases off gently with heavy play: within a rolling hour of games the first 3 pay in full and each further one pays 80% of the one before, never below 25% (tune). A rest brings it back to full. The player is never told they cannot play.
@@ -279,6 +279,38 @@ Owner interest (interview, 15 November 2026; games chosen 2 December 2026): spee
 - **No coupling.** The games read and write only an expedition's time credit. They do not touch Plan, Care, Mint, Heal or Link, give no advantage there, and are never required for normal rewards.
 - **Accessible.** Both games are turn-based, so reduced motion needs only a static reveal. A "relaxed" setting shows hints longer and keeps the silhouette tinted lighter. A round can be dismissed at any point, keeping the credit earned so far. Sound follows the sound preference.
 - **Out of scope for now.** Other games (Unown slide puzzle, Berry Blend timing, a Ranger-style capture game, which stays entertainment only under `GEAR.md` 7), leaderboards, anything paid. A new game needs its own entry here.
+
+### 3.9 Pursuits: Exploring, Gathering and Battling
+
+Owner decision (2 December 2026): WORLD grows in three stacked pursuits, each its own place with its own progression. They are called pursuits, not layers: a layer is a map region (14.1). Exploring is everything in 3.1 to 3.8; Gathering and Battling are new.
+
+- **Order and unlock.** Exploring is open from the start. Gathering unlocks at Bronze Exploration Rank; Battling unlocks at Gathering Rank 2 (tune). An unlock only adds a place: no pursuit is needed for the rewards of another, and nothing is missable.
+- **Places.** The Expeditions place gets one row of pills, Explore, Gather and Battle (`FEATURES/DESIGN_SYSTEM.md` 6.7: related views sit behind one row of pills). Each pursuit has its own screen; a locked pursuit shows what unlocks it.
+- **Teams.** One pool of teams and rank slots (3.3). A team has one job at a time, Exploring, Gathering or Battling, and a Pokémon is on one team at a time (as today). Recall and reassignment are always free.
+- **Own progression.** Each pursuit has its own XP and rank, earned only from its own work and shown on its own screen: Exploration Rank (3.3), Gathering Rank and Battle Rank. A pursuit's rank speeds or deepens that pursuit; it never affects the others. Thresholds are set by simulation before building (tune).
+- **Same settlement.** All three settle by timestamp as 3.1 does: deterministic, idempotent, the same 12-hour away cap, no always-on process, clock rollback handled the same way. No pursuit's progress or reward depends on the app being open.
+- **No new currency.** Pursuits pay only what the game already has: Poké, item and berry bag entries, Pokémon XP and their own rank XP. Paid currency is never involved, and no pursuit gives an advantage in the real-life modules.
+- **Game Corner credit (3.8)** applies to Exploring only for now.
+
+#### 3.9.1 Gathering
+
+A Gathering team works a site and brings back items.
+- **Sites** are places the player has already explored (a dungeon the team has cleared at least once). Each site has a table of the items it can yield (berries, evolution stones, apricorns and the like), drawn only from items that exist today (`Items`); no new items or recipes.
+- **Hauls.** A team makes one haul per interval, set by the site and the team's gathering power (member types that suit the site, level and ability, as 3.2 does for Exploring). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
+- **No failure.** A haul always yields something; a weak team is slower, never empty-handed, and nothing is lost.
+- **Gathering Rank** comes from hauls. A trip uses the rank it started with, so settling often or rarely gives the same hauls; a new rank applies from the next trip. Higher rank widens a site's table (rarer items), raises haul size a little and adds site choices. No item is only available from Gathering that the player needs to progress.
+- **Report.** The report lists hauls and items, like the expedition report.
+
+#### 3.9.2 Battling
+
+A Battling team fights a ladder of trainers, automatically.
+- **Ladder.** Each region has a ladder of trainers of rising strength, unlocked by Battle Rank. A trainer is a fixed team (species, levels) from the Dex and that region's story, never generated art.
+- **Automatic.** No move or turn input: a fight is resolved by comparing the team's power to the trainer's with the same deterministic calculation as 3.2 and `Outcomes`, at each interval. Each fight is a short event in the report with the trainer's name and the result.
+- **A loss is not a punishment.** A team that loses returns home safely with the partial rewards earned so far (3.6): no injury, item loss, durability or lockout. It can go again straight away or with a better team.
+- **Rewards:** Poké, Pokémon XP and Battle Rank XP per win, and a one-time bonus for each trainer first beaten (an existing item or berry). Numbers come from the economy simulation (tune); nothing is paid twice after retry or restore.
+- **Out of scope for now:** manual battling (an optional Game Corner style minigame may be added later), PvP and leaderboards.
+
+Balance must be simulated for all three pursuits together (`game-rules`): an hour of Gathering or Battling should be worth about the same as an hour of Exploring, so no pursuit is the only sensible choice. Changing what a pursuit pays changes `RewardRules.VERSION` and the golden vector when it is built.
 
 ## 4. Story and regional campaign architecture
 

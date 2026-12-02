@@ -1,0 +1,178 @@
+package app.pokeplan.world
+
+import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.pokemon.OwnedPokemon
+import kotlin.math.max
+import kotlin.random.Random
+
+/** WORLD 3.9: what a team's trip is for. Exploring is 3.1 to 3.8; Gathering and Battling have their own rank and place. */
+enum class Pursuit(val label: String) { EXPLORE("Exploring"), GATHER("Gathering"), BATTLE("Battling") }
+
+/** Gathering and Battling ranks: five levels each, from that pursuit's own XP (tune). */
+object PursuitRank {
+    val thresholds = listOf(0, 30, 120, 400, 1200)
+    const val MAX = 5
+    fun level(xp: Int): Int = thresholds.indexOfLast { xp >= it } + 1
+    fun nextAt(xp: Int): Int? = thresholds.getOrNull(level(xp))
+}
+
+/** What a settled pursuit changed: the new data, how many hauls or fights ran, and each member's work (for their XP). */
+data class PursuitResult(val data: WorldData, val units: Int, val wins: Int = 0)
+
+object Pursuits {
+    const val GATHER_BASE_SECONDS = 1800
+    const val BATTLE_BASE_SECONDS = 900
+    const val GATHER_XP = 3
+    const val BATTLE_XP_BASE = 10
+    const val BATTLE_XP_STEP = 5
+
+    /** The seconds per haul or fight shrink with the team's power the way floors do (3.2), to a quarter at most. */
+    fun interval(baseSeconds: Int, power: Double): Long {
+        val base = baseSeconds * 1000L
+        return max(base / 4, (base / (1.0 + power / 100.0)).toLong())
+    }
+
+    /** A dungeon with only its favoured types changed: how the identity power (3.2) is read for a site or a trainer. */
+    fun favouring(types: Set<PokemonType>): DungeonDef = Dungeons.all.first().copy(favored = types)
+
+    fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double = WorldSim.power(members, favouring(favoured))
+
+    /** Gathering opens at Bronze Exploration Rank; Battling at Gathering Rank 2. */
+    fun gatherOpen(data: WorldData): Boolean = data.rank >= ExplorerRank.BRONZE
+
+    fun battleOpen(data: WorldData): Boolean = PursuitRank.level(data.gatherXp) >= 2
+
+    fun gatherLockReason(data: WorldData): String? = if (gatherOpen(data)) null else "Opens at ${ExplorerRank.BRONZE.label} Exploration Rank"
+
+    fun battleLockReason(data: WorldData): String? = if (battleOpen(data)) null else "Opens at Gathering Rank 2"
+}
+
+object Gathering {
+    private val stones: Map<PokemonType, String> = mapOf(
+        PokemonType.FIRE to "fire-stone", PokemonType.WATER to "water-stone", PokemonType.ELECTRIC to "thunder-stone", PokemonType.GRASS to "leaf-stone",
+        PokemonType.ICE to "ice-stone", PokemonType.DARK to "dusk-stone", PokemonType.FAIRY to "moon-stone", PokemonType.NORMAL to "shiny-stone",
+        PokemonType.PSYCHIC to "dawn-stone", PokemonType.GROUND to "sun-stone",
+    )
+
+    /** Sites are places the team has cleared at least once (3.9.1). */
+    fun sites(data: WorldData): List<DungeonDef> = Dungeons.all.filter { (data.clears[it.id] ?: 0) > 0 }
+
+    /** Berries always; from Gathering Rank 2 also the evolution stones that suit the site's types. */
+    fun table(site: DungeonDef, level: Int): List<String> {
+        val berries = listOf("sweet", "dry", "sour", "spicy", "bitter").map { Items.berry(it) }
+        if (level < 2) return berries
+        val have = Items.evolutionItems.toSet()
+        return berries + site.favored.mapNotNull { stones[it] }.filter { it in have }
+    }
+
+    fun haulSize(level: Int): Int = 1 + (level - 1) / 2
+
+    /** The items of haul number [index]: the same team, trip and index always give the same haul. */
+    fun haul(teamId: Int, trip: Expedition, index: Int, site: DungeonDef, level: Int): List<String> {
+        val table = table(site, level)
+        val rng = Random(teamId * 1_000_003L + trip.startedAt * 31 + index)
+        return List(haulSize(level)) { table[rng.nextInt(table.size)] }
+    }
+
+    fun settle(data: WorldData, teamId: Int, members: List<OwnedPokemon>, now: Long): PursuitResult? {
+        val team = data.team(teamId) ?: return null
+        val trip = team.expedition?.takeIf { it.job == Pursuit.GATHER } ?: return null
+        val site = Dungeons.byId(trip.dungeonId) ?: return null
+        if (trip.settledTo > now) return PursuitResult(data.withTeam(team.copy(expedition = trip.copy(settledTo = now))), 0)
+        val per = Pursuits.interval(Pursuits.GATHER_BASE_SECONDS, Pursuits.power(members, site.favored))
+        val level = trip.rank
+        val real = minOf(now - trip.settledTo, WorldSim.MAX_AWAY_MILLIS)
+        val hauls = (real / per).toInt()
+        if (hauls <= 0) return null
+        val items = data.items.toMutableMap()
+        var taken = 0
+        for (n in 0 until hauls) Gathering.haul(teamId, trip, trip.floorsClimbed + n, site, level).forEach { items[it] = (items[it] ?: 0) + 1; taken++ }
+        val settled = if (now - trip.settledTo > WorldSim.MAX_AWAY_MILLIS) now else trip.settledTo + hauls * per
+        val line = JournalLine(now, "${team.title} gathered $taken items at ${site.name} ($hauls ${if (hauls == 1) "haul" else "hauls"}).", JournalLine.KIND_NOTE, site.name)
+        val next = data.withTeam(team.copy(expedition = trip.copy(settledTo = settled, floorsClimbed = trip.floorsClimbed + hauls)))
+            .copy(items = items, gatherXp = data.gatherXp + hauls * Pursuits.GATHER_XP, journal = (data.journal + line).takeLast(WorldData.JOURNAL_SIZE))
+        return PursuitResult(next, hauls)
+    }
+}
+
+/** A trainer on a ladder: a fixed team from the games (3.9.2). Strength is the sum of its levels (tune). */
+data class Trainer(val name: String, val title: String, val species: List<Pair<Int, Int>>, val favoured: Set<PokemonType>) {
+    val strength: Double get() = species.sumOf { it.second }.toDouble()
+}
+
+data class Ladder(val id: String, val name: String, val trainers: List<Trainer>)
+
+object Ladders {
+    val kanto = Ladder(
+        "kanto-gyms", "Kanto Gym Leaders",
+        listOf(
+            Trainer("Brock", "Pewter City Gym Leader", listOf(74 to 12, 95 to 14), setOf(PokemonType.WATER, PokemonType.GRASS, PokemonType.FIGHTING, PokemonType.GROUND)),
+            Trainer("Misty", "Cerulean City Gym Leader", listOf(120 to 18, 121 to 21), setOf(PokemonType.GRASS, PokemonType.ELECTRIC)),
+            Trainer("Lt. Surge", "Vermilion City Gym Leader", listOf(100 to 21, 25 to 18, 26 to 24), setOf(PokemonType.GROUND)),
+            Trainer("Erika", "Celadon City Gym Leader", listOf(71 to 29, 114 to 24, 45 to 29), setOf(PokemonType.FIRE, PokemonType.ICE, PokemonType.POISON, PokemonType.FLYING, PokemonType.BUG)),
+            Trainer("Koga", "Fuchsia City Gym Leader", listOf(109 to 37, 89 to 39, 109 to 37, 110 to 43), setOf(PokemonType.GROUND, PokemonType.PSYCHIC)),
+            Trainer("Sabrina", "Saffron City Gym Leader", listOf(64 to 38, 122 to 37, 49 to 38, 65 to 43), setOf(PokemonType.BUG, PokemonType.GHOST, PokemonType.DARK)),
+            Trainer("Blaine", "Cinnabar Island Gym Leader", listOf(58 to 42, 77 to 40, 78 to 42, 59 to 47), setOf(PokemonType.WATER, PokemonType.GROUND, PokemonType.ROCK)),
+            Trainer("Giovanni", "Viridian City Gym Leader", listOf(111 to 45, 51 to 42, 31 to 44, 34 to 45, 112 to 50), setOf(PokemonType.WATER, PokemonType.GRASS, PokemonType.ICE)),
+        ),
+    )
+
+    val all: List<Ladder> = listOf(kanto)
+
+    fun byId(id: String): Ladder? = all.firstOrNull { it.id == id }
+}
+
+object Battling {
+    fun next(data: WorldData, ladder: Ladder): Trainer? = ladder.trainers.getOrNull(data.ladderWins[ladder.id] ?: 0)
+
+    fun done(data: WorldData, ladder: Ladder): Boolean = next(data, ladder) == null
+
+    fun win(power: Double, trainer: Trainer): Boolean = power >= trainer.strength
+
+    fun settle(data: WorldData, teamId: Int, members: List<OwnedPokemon>, now: Long): PursuitResult? {
+        val team = data.team(teamId) ?: return null
+        val trip = team.expedition?.takeIf { it.job == Pursuit.BATTLE } ?: return null
+        val ladder = Ladders.byId(trip.dungeonId) ?: return null
+        if (trip.settledTo > now) return PursuitResult(data.withTeam(team.copy(expedition = trip.copy(settledTo = now))), 0)
+        val per = Pursuits.interval(Pursuits.BATTLE_BASE_SECONDS, Pursuits.power(members, emptySet()))
+        val real = minOf(now - trip.settledTo, WorldSim.MAX_AWAY_MILLIS)
+        val fights = (real / per).toInt()
+        if (fights <= 0) return null
+        var out = data
+        var wins = 0
+        var fought = 0
+        var home = false
+        val lines = mutableListOf<JournalLine>()
+        for (n in 0 until fights) {
+            val trainer = next(out, ladder)
+            if (trainer == null) { home = true; break }
+            val index = out.ladderWins[ladder.id] ?: 0
+            fought++
+            if (win(Pursuits.power(members, trainer.favoured), trainer)) {
+                wins++
+                val first = index >= (data.ladderBest[ladder.id] ?: 0)
+                val items = if (first) out.items + (bonus(index) to ((out.items[bonus(index)] ?: 0) + 1)) else out.items
+                out = out.copy(
+                    ladderWins = out.ladderWins + (ladder.id to index + 1), ladderBest = out.ladderBest + (ladder.id to maxOf(index + 1, out.ladderBest[ladder.id] ?: 0)),
+                    battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + Pursuits.BATTLE_XP_STEP * index,
+                    pokeEarned = out.pokeEarned + trainer.strength.toInt(), items = items,
+                )
+                lines += JournalLine(now, "${team.title} beat ${trainer.name}, ${trainer.title}.", JournalLine.KIND_NOTE, ladder.name)
+            } else {
+                lines += JournalLine(now, "${team.title} lost to ${trainer.name} and went home safely.", JournalLine.KIND_NOTE, ladder.name)
+                home = true
+                break
+            }
+            if (done(out, ladder)) { home = true; break }
+        }
+        val cur = out.team(teamId) ?: team
+        val settled = if (now - trip.settledTo > WorldSim.MAX_AWAY_MILLIS) now else trip.settledTo + fought * per
+        out = out.withTeam(cur.copy(expedition = if (home) null else trip.copy(settledTo = settled, floorsClimbed = trip.floorsClimbed + fought)))
+            .copy(journal = (out.journal + lines).takeLast(WorldData.JOURNAL_SIZE))
+        return PursuitResult(out, fought, wins)
+    }
+
+    /** The first win over a trainer also brings one existing evolution stone, by its place on the ladder. */
+    fun bonus(index: Int): String = Items.evolutionItems.let { it[index % it.size] }
+}

@@ -20,6 +20,8 @@ import app.pokeplan.core.pokemon.ItemEffects
 import app.pokeplan.core.pokemon.ItemUse
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.GearTool
+import app.pokeplan.world.GameCorner
+import app.pokeplan.world.Pursuit
 import app.pokeplan.world.Missions
 import app.pokeplan.world.WorldReport
 import app.pokeplan.world.ReportSummary
@@ -138,16 +140,19 @@ fun GameStore.worldSettle(): WorldReport? {
     if (kept !== data.world) update { it.copy(world = kept) }
     val before = data.world
     val report = WorldSim.settle(before, data.player.pokemon, nowMillis)
-    if (report.isEmpty) {
+    val worked = !report.isEmpty || report.memberFloors.isNotEmpty() || report.data.gatherXp != before.gatherXp || report.data.battleXp != before.battleXp ||
+        report.data.items != before.items || report.data.pokeEarned != before.pokeEarned
+    if (!worked) {
         if (report.data.teams != before.teams) update { it.copy(world = it.world.copy(teams = report.data.teams)) }
         worldGuardian()
         worldLegends()
         return null
     }
-    val id = "world:expedition:" + report.perTeam.keys.sorted().joinToString("+") { t ->
-        val from = before.team(t)?.expedition
-        "$t.${from?.startedAt}.${from?.floorsClimbed}-${report.data.team(t)?.expedition?.floorsClimbed}"
-    }
+    val id = "world:expedition:" + before.teams.mapNotNull { b ->
+        val from = b.expedition ?: return@mapNotNull null
+        val to = report.data.team(b.id)?.expedition
+        if (to != null && to.floorsClimbed == from.floorsClimbed) null else "${b.id}.${from.startedAt}.${from.floorsClimbed}-${to?.floorsClimbed}"
+    }.joinToString("+")
     worldPay("World: exploring", id, "expedition", "expedition") { d ->
         val partner = d.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level }
         d.copy(world = report.data, player = d.player.copy(pokemon = d.player.pokemon.map { p ->
@@ -159,6 +164,18 @@ fun GameStore.worldSettle(): WorldReport? {
     worldGuardian()
     worldLegends()
     return report
+}
+
+/** Credits a finished Game Corner round (WORLD 3.8) to [teamId]'s expedition once per [roundId]; returns the minutes credited, or null if nothing was. */
+fun GameStore.worldGameCredit(roundId: String, teamId: Int, points: Int): Int? {
+    val now = nowMillis
+    val w = data.world
+    if (w.gameRounds.any { it.id == roundId }) return null
+    if (w.team(teamId)?.expedition?.job != Pursuit.EXPLORE) return null
+    val credit = GameCorner.creditMillis(points, GameCorner.recentPlays(w.gameRounds, now))
+    update { d -> d.copy(world = d.world.withCredit(teamId, credit, roundId, now) ?: d.world) }
+    worldSettle()
+    return (credit / 60_000L).toInt()
 }
 
 private fun GameStore.worldGuardian() {
@@ -310,6 +327,20 @@ fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
 }
 
 fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update { it.copy(world = app.pokeplan.world.WorldMoments.seen(it.world, moment)) }
+
+fun GameStore.worldStartGather(team: Int, siteId: String): Boolean {
+    worldSettle()
+    val next = data.world.startGather(team, siteId, nowMillis) ?: return false
+    update { it.copy(world = next) }
+    return true
+}
+
+fun GameStore.worldStartBattle(team: Int, ladderId: String): Boolean {
+    worldSettle()
+    val next = data.world.startBattle(team, ladderId, nowMillis) ?: return false
+    update { it.copy(world = next) }
+    return true
+}
 
 fun GameStore.worldRecall(team: Int) {
     worldSettle()

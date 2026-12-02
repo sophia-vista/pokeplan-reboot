@@ -612,7 +612,7 @@ class WorldWidget : GlanceAppWidget() {
         val d = density(context)
         val header = WidgetArt.scene(context, "forest", BuddyScene.darkness(game.now.hour, game.now.minute), (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
         val lines = world.slots().map { team ->
-            val trip = team.expedition
+            val trip = team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }
             val dungeon = trip?.let { app.pokeplan.world.Dungeons.byId(it.dungeonId) }
             when {
                 dungeon != null -> "Team ${team.id}: ${dungeon.name}, floor ${trip.floorsClimbed % dungeon.floors + 1} of ${dungeon.floors}"
