@@ -64,6 +64,17 @@ class CareRulesTest {
     }
 
     @Test
+    fun everySkillCitesItsSourceAndEveryStepHasWords() {
+        Skills.all.forEach { k ->
+            assertTrue(k.source.isNotBlank(), k.id)
+            assertTrue(k.steps.size in 3..7, "${k.id} has ${k.steps.size} steps")
+            k.steps.forEach { assertTrue(it.text.isNotBlank() && it.detail?.isNotBlank() != false && it.prompt?.isNotBlank() != false, k.id) }
+        }
+        // each skill but the breathing break has a question to answer for yourself
+        Skills.all.filter { !it.calmBreak }.forEach { k -> assertTrue(k.steps.any { it.prompt != null }, "${k.id} has no guided prompt") }
+    }
+
+    @Test
     fun weeksCanStartOnSunday() {
         assertEquals(day(-1), Periods.weekStartOf(day(3), DayOfWeek.SUNDAY))
         assertEquals(monday, Periods.weekStartOf(day(6), DayOfWeek.MONDAY))
