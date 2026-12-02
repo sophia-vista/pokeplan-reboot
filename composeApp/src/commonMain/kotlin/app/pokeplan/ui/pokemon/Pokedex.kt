@@ -389,7 +389,7 @@ private fun LineMember(model: AppModel, speciesId: Int, current: Boolean, open: 
 private fun CreditLine(credit: String) {
     Text(
         "$credit, PMD SpriteCollab (CC\u00A0BY\u2060-\u2060NC\u00A04.0)", Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
+        style = MaterialTheme.typography.bodyMedium,
         color = Pixel.InkSoft, textAlign = TextAlign.Center,
     )
 }

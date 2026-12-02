@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,12 +26,23 @@ object Ease {
 const val PRESS_SCALE = 0.98f
 const val PRESS_MS = 120
 
+/** A key under a mouse or stylus pointer grows a touch and springs back on release; a finger never hovers, so phones see only the press. */
+const val HOVER_SCALE = 1.03f
+const val HOVER_MS = 180
+
 @Composable
 fun Modifier.pressScale(source: InteractionSource): Modifier {
     if (LocalReduceMotion.current) return this
     val pressed by source.collectIsPressedAsState()
+    val hovered by source.collectIsHoveredAsState()
     val scale = remember { Animatable(1f) }
-    LaunchedEffect(pressed) { scale.animateTo(if (pressed) PRESS_SCALE else 1f, tween(PRESS_MS, easing = Ease.Smooth)) }
+    LaunchedEffect(pressed, hovered) {
+        when {
+            pressed -> scale.animateTo(PRESS_SCALE, tween(PRESS_MS, easing = Ease.Smooth))
+            hovered -> scale.animateTo(HOVER_SCALE, tween(HOVER_MS, easing = Ease.Spring))
+            else -> scale.animateTo(1f, tween(HOVER_MS, easing = Ease.Smooth))
+        }
+    }
     return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 }
 

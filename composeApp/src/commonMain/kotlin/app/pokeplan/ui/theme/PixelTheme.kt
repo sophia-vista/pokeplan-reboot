@@ -154,12 +154,12 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
             titleLarge = style(display, 24, 24, FontWeight.Bold),
             titleMedium = style(display, 18, 18, FontWeight.Bold),
             titleSmall = style(display, 18, 18, FontWeight.Bold),
-            bodyLarge = style(body, 16, 16),
-            bodyMedium = style(body, 14, 14, color = Pixel.InkSoft),
+            bodyLarge = style(body, 18, 18),
+            bodyMedium = style(body, 16, 16, color = Pixel.InkSoft),
             labelLarge = style(display, 18, 18, FontWeight.Bold),
-            labelMedium = style(body, 14, 14, FontWeight.Medium),
-            bodySmall = style(body, 14, 14, color = Pixel.InkSoft),
-            labelSmall = style(body, 14, 14, FontWeight.Medium),
+            labelMedium = style(body, 16, 16, FontWeight.Medium),
+            bodySmall = style(body, 16, 16, color = Pixel.InkSoft),
+            labelSmall = style(body, 16, 16, FontWeight.Medium),
         ),
     ) { content() }
 }

@@ -69,7 +69,7 @@ import app.pokeplan.ui.theme.pixelFont
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 
-private const val PARTY_SIZE = 6
+internal const val PARTY_SIZE = 6
 
 private class PerkLine(val label: String, val percent: Double)
 
