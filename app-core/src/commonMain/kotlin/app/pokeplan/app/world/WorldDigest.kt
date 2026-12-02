@@ -34,7 +34,7 @@ data class WorldDigest(
     fun of(data: AppData, layer: WorldLayer = WorldLayer.RESCUE): WorldDigest {
         val world = data.world
         val out = world.teams.mapNotNull { team ->
-            val trip = team.expedition ?: return@mapNotNull null
+            val trip = team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE } ?: return@mapNotNull null
             val dungeon = app.pokeplan.world.Dungeons.byId(trip.dungeonId) ?: return@mapNotNull null
             TeamAway(team.id, team.title, dungeon.id, trip.floorsClimbed % dungeon.floors + 1, dungeon.floors)
         }

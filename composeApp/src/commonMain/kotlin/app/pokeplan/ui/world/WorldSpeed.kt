@@ -74,7 +74,7 @@ internal fun ExpeditionOverview(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("All teams", style = MaterialTheme.typography.titleSmall)
             world.slots().forEach { team ->
-                val trip = team.expedition
+                val trip = team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }
                 val names = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }.joinToString(", ") { it.nickname }
                 val line = when {
                     trip != null -> {

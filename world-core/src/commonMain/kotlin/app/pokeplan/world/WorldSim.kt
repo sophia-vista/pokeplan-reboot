@@ -92,9 +92,15 @@ object WorldSim {
         var rewound = data.rewoundFrom
         for (team in data.teams) {
             val stored = team.expedition ?: continue
-            val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             if (members.isEmpty()) continue
+            if (stored.job != Pursuit.EXPLORE) {
+                val done = (if (stored.job == Pursuit.GATHER) Gathering.settle(out, team.id, members, now) else Battling.settle(out, team.id, members, now)) ?: continue
+                out = done.data
+                if (done.units > 0) members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + maxOf(done.wins, if (stored.job == Pursuit.GATHER) done.units else 0) }
+                continue
+            }
+            val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
             if (stored.settledTo > now) {
                 rewound = maxOf(rewound, stored.settledTo)
                 out = out.withTeam((out.team(team.id) ?: team).copy(expedition = stored.copy(settledTo = now)))
@@ -139,6 +145,15 @@ object WorldSim {
         var next: Long? = null
         for (team in data.teams) {
             val trip = team.expedition ?: continue
+            if (trip.job != Pursuit.EXPLORE) {
+                val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
+                if (members.isEmpty()) continue
+                val per = if (trip.job == Pursuit.GATHER) Pursuits.interval(Pursuits.GATHER_BASE_SECONDS, Pursuits.power(members, Dungeons.byId(trip.dungeonId)?.favored.orEmpty()))
+                else Pursuits.interval(Pursuits.BATTLE_BASE_SECONDS, Pursuits.power(members, emptySet()))
+                val at = if (trip.settledTo > now) now else trip.settledTo + per
+                if (next == null || at < next) next = at
+                continue
+            }
             val dungeon = Dungeons.byId(trip.dungeonId) ?: continue
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             if (members.isEmpty()) continue
@@ -155,7 +170,7 @@ object WorldSim {
             val m = Missions.byId(p.id) ?: continue
             val dungeon = m.dungeonId?.let { Dungeons.byId(it) } ?: continue
             for (team in data.teams) {
-                val trip = team.expedition?.takeIf { it.dungeonId == dungeon.id } ?: continue
+                val trip = team.expedition?.takeIf { it.dungeonId == dungeon.id && it.job == Pursuit.EXPLORE } ?: continue
                 val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
                 if (members.isEmpty()) continue
                 val power = power(members, dungeon)

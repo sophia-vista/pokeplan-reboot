@@ -30,7 +30,7 @@ data class GameRound(val id: String, val at: Long)
 data class TeamPreset(val name: String, val members: List<String>)
 
 @Serializable
-data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0)
+data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE)
 
 @Serializable
 data class WorldTeam(
@@ -79,6 +79,10 @@ data class WorldData(
     val lastSeenAt: Long = 0,
     val rewoundFrom: Long = 0,
     val gameRounds: List<GameRound> = emptyList(),
+    val gatherXp: Int = 0,
+    val battleXp: Int = 0,
+    val ladderWins: Map<String, Int> = emptyMap(),
+    val ladderBest: Map<String, Int> = emptyMap(),
     val layersDone: Set<String> = emptySet(),
     val legends: Set<String> = emptySet(),
     val evolutionTrials: Set<String> = emptySet(),
@@ -166,6 +170,21 @@ data class WorldData(
         return replace(team.copy(expedition = Expedition(dungeonId, now, now)))
     }
 
+    /** Sends a team to gather at a site it has cleared (3.9.1). */
+    fun startGather(id: Int, siteId: String, now: Long): WorldData? {
+        val team = team(id) ?: return null
+        if (team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
+        return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER)))
+    }
+
+    /** Sends a team up a trainer ladder from the next trainer it has not beaten (3.9.2). */
+    fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
+        val team = team(id) ?: return null
+        val ladder = Ladders.byId(ladderId) ?: return null
+        if (team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.done(this, ladder)) return null
+        return replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
+    }
+
     fun recall(id: Int): WorldData? {
         val team = team(id) ?: return null
         if (team.expedition == null) return null
@@ -241,7 +260,7 @@ data class WorldData(
     fun withCredit(teamId: Int, millis: Long, roundId: String, at: Long): WorldData? {
         if (gameRounds.any { it.id == roundId }) return null
         val team = team(teamId) ?: return null
-        val trip = team.expedition ?: return null
+        val trip = team.expedition?.takeIf { it.job == Pursuit.EXPLORE } ?: return null
         return replace(team.copy(expedition = trip.copy(creditMillis = trip.creditMillis + millis)))
             .copy(gameRounds = (gameRounds + GameRound(roundId, at)).takeLast(GameCorner.KEPT_ROUNDS))
     }

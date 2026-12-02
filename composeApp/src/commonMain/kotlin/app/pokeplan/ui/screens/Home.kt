@@ -403,7 +403,7 @@ private fun worldConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     }
     return when {
         out > 0 -> {
-            val where = world.teams.firstNotNullOfOrNull { team -> team.expedition?.let { Dungeons.byId(it.dungeonId)?.name } }
+            val where = world.teams.firstNotNullOfOrNull { team -> team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }?.let { Dungeons.byId(it.dungeonId)?.name } }
             ModuleConcern(
                 Module.WORLD, 1, "${countOf(out, "team", "teams")} out exploring", if (where != null) "Exploring $where" else "Out in a dungeon",
                 "Open", ModuleAccent.WORLD.accent,
@@ -436,7 +436,7 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
     val live = HomeLive(
         reportFloors = report?.floors ?: 0,
         floorDue = report == null && nextFloor != null && nextFloor <= now,
-        floorDueWhere = world.teams.firstNotNullOfOrNull { team -> team.expedition?.let { Dungeons.byId(it.dungeonId)?.name } } ?: "",
+        floorDueWhere = world.teams.firstNotNullOfOrNull { team -> team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }?.let { Dungeons.byId(it.dungeonId)?.name } } ?: "",
         jobsReady = world.missions.count { it.done },
         finds = world.finds.size,
         outbreaks = if (Module.MINT.name in locked || model.mintData.settings.gate) 0 else data.outbreaks.size,

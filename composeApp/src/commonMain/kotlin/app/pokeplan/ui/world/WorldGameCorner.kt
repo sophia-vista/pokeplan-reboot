@@ -58,7 +58,7 @@ private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
 internal fun WorldGameCornerView(model: AppModel) {
     var game by remember { mutableStateOf(Game.MENU) }
     var seed by remember { mutableStateOf(0L) }
-    val out = model.data.world.teams.filter { it.expedition != null && it.members.isNotEmpty() }
+    val out = model.data.world.teams.filter { it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE && it.members.isNotEmpty() }
     var teamId by remember { mutableStateOf(out.firstOrNull()?.id) }
     if (teamId != null && out.none { it.id == teamId }) teamId = out.firstOrNull()?.id
 

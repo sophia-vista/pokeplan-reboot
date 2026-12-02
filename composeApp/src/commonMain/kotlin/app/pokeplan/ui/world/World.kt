@@ -319,7 +319,7 @@ private fun WorldMapView(model: AppModel) {
         markers = dungeons.mapNotNull { d ->
             spots[d.id]?.let { (x, y) ->
                 val open = world.rank >= d.needs && Story.opened(world, layer) >= d.chapter && !(d.postStory && !world.layerDone(layer))
-                val exploring = world.teams.any { it.expedition?.dungeonId == d.id }
+                val exploring = world.teams.any { it.expedition?.dungeonId == d.id && it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE }
                 MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian)
             }
         },
@@ -733,10 +733,16 @@ private fun WorldTeamsView(model: AppModel) {
     val store = model.store
     val world = model.data.world
     val roster = model.data.player.pokemon
+    var pursuit by rememberSaveable { mutableStateOf(app.pokeplan.world.Pursuit.EXPLORE.name) }
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        app.pokeplan.world.Pursuit.entries.forEach { p -> app.pokeplan.ui.screens.TabButton(p.name.lowercase().replaceFirstChar { it.uppercase() }, pursuit == p.name, { pursuit = p.name }, Modifier.weight(1f)) }
+    }
+    if (pursuit == app.pokeplan.world.Pursuit.GATHER.name) { WorldGatherView(model); return }
+    if (pursuit == app.pokeplan.world.Pursuit.BATTLE.name) { WorldBattleView(model); return }
     ChoicesCard(model)
 
     // Teams that are out keep their status card: destination, floor, today's modifier, speed and recall.
-    world.slots().filter { it.expedition != null }.forEach { team ->
+    world.slots().filter { it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE }.forEach { team ->
         val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
         val trip = team.expedition ?: return@forEach
         val dungeon = Dungeons.byId(trip.dungeonId) ?: return@forEach
