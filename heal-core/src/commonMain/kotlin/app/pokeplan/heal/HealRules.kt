@@ -63,8 +63,6 @@ object HealRules {
 
     const val RESEARCH_MIN_MINUTES = 10
 
-    const val ACTIVITIES_PAID_PER_DAY = 3
-
     const val PARTICIPATION_PAID_PER_DAY = 1
 
     const val FRESH_MILLIS = 12 * 60 * 60 * 1000L
@@ -75,10 +73,9 @@ object HealRules {
 
     const val FUTURE_SLACK_MILLIS = 5 * 60 * 1000L
 
-    fun activityPays(activity: ActivityRecord, nowMillis: Long, paidToday: Int): Boolean =
+    fun activityPays(activity: ActivityRecord, nowMillis: Long): Boolean =
         paysLikeManual(activity) && activity.minutes >= RESEARCH_MIN_MINUTES &&
-            activity.endMillis <= nowMillis + FUTURE_SLACK_MILLIS && activity.endMillis >= nowMillis - freshFor(activity) &&
-            paidToday < ACTIVITIES_PAID_PER_DAY
+            activity.endMillis <= nowMillis + FUTURE_SLACK_MILLIS && activity.endMillis >= nowMillis - freshFor(activity)
 
     fun paysLikeManual(activity: ActivityRecord): Boolean = activity.source == SourceKind.MANUAL ||
         (activity.source == SourceKind.IMPORTED && activity.provenance?.let { it.provider in HealImport.PAYING_PROVIDERS && it.possibleDuplicateOf == null } == true)
@@ -89,11 +86,7 @@ object HealRules {
 
     const val STEPS_PER_REWARD = 2_000
 
-    const val STEPS_PAID_PER_DAY = 5
-
-    fun stepPayments(steps: Int): Int = (steps / STEPS_PER_REWARD).coerceIn(0, STEPS_PAID_PER_DAY)
-
-    const val IMPORTS_PAID_PER_DAY = 3
+    fun stepPayments(steps: Int): Int = (steps / STEPS_PER_REWARD).coerceAtLeast(0)
 
     /** The cycle lengths a period record accepts (days); a period start never pays, whatever the length. */
     val CYCLE_DAYS = 15..90

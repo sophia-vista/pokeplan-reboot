@@ -116,7 +116,7 @@ class CareStore(
             update { d -> d.copy(routines = d.routines.map { if (it.id == id) it.complete(forDay) else it }) }
             return emptyList()
         }
-        val canPay = routine.paysOn(today) && CareRules.routinesPaidOn(data, today) < CareRules.ROUTINES_PAID_PER_DAY
+        val canPay = routine.paysOn(today)
         val rewards = if (canPay) pay(CareKind.ROUTINE) else null
         // Completion and the paid mark in one save (the old code saved Care twice, plus the world write inside pay()).
         update { d ->
@@ -142,7 +142,7 @@ class CareStore(
 
     fun finishCalmBreak(seconds: Int): List<Reward> {
         val length = seconds.coerceIn(0, CareRules.BREAK_MAX_SECONDS)
-        val canPay = length >= CareRules.BREAK_MIN_SECONDS && CareRules.breaksPaidOn(data, today) < CareRules.BREAKS_PAID_PER_DAY
+        val canPay = length >= CareRules.BREAK_MIN_SECONDS
         val rewards = if (canPay) pay(CareKind.CALM_BREAK) else null
         update { it.copy(breaks = it.breaks + CalmBreak(nowMillis, today, length, paid = rewards != null)) }
         return rewards.orEmpty() + rhythm()

@@ -485,7 +485,7 @@ class LinkStore(
         if (f.status != FollowUpStatus.OPEN) return Logged(null, "That follow-up is not open.")
         if (world.followUpTask(f.id) != null) return Logged(null, IN_PLAN)
         val before = data
-        val pays = LinkRules.pays(before, f, today)
+        val pays = LinkRules.pays(before, f)
         change(id) { it.copy(status = FollowUpStatus.COMPLETED, completedMillis = nowMillis, completedDay = today, updatedMillis = nowMillis) }
         val rewards = if (pays) pay(f.id, f.id) else null
         if (rewards != null) change(id) { it.copy(paid = true) }

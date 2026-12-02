@@ -238,14 +238,12 @@ class GameStore(
     }
 
     private fun achieve(d: AppData, tier: Int, source: String, eventId: String, ref: String, onTime: Boolean = false, focusedOnIt: Boolean = false, picked: Boolean = false, focus: RewardFocus = RewardFocus.EXP): AppData {
-        val warmed = Counters.WARM.get(d.counters, streakDay)
         val event = AchievementEvent(
             tier = tier, region = d.settings.region.open, onTime = onTime,
-            focusedOnIt = focusedOnIt, picked = picked, friendshipTasksToday = warmed, newPokemonId = newId(), nowMillis = nowMillis, focus = focus,
+            focusedOnIt = focusedOnIt, picked = picked, newPokemonId = newId(), nowMillis = nowMillis, focus = focus,
         )
         val outcome = RewardEngine.achievement(d.player, event, rng)
-        val counters = Counters.WARM.set(d.counters, streakDay, warmed + 1)
-        return noted(d, log(source, outcome.rewards, d.copy(player = outcome.state, activeDays = d.activeDays + streakDay, counters = counters)), eventId, "PLAN", ref, "task", nowMillis)
+        return noted(d, log(source, outcome.rewards, d.copy(player = outcome.state, activeDays = d.activeDays + streakDay)), eventId, "PLAN", ref, "task", nowMillis)
     }
 
     val careBuddy: OwnedPokemon? get() = data.player.careLead
@@ -256,7 +254,6 @@ class GameStore(
         if (!data.onboarded) return null
         val tally = Counters.care(event.kind)
         val paidToday = tally.get(data.counters, today)
-        if (paidToday >= CARE_DAILY_CAP.getValue(event.kind)) return null
         val outcome = RewardEngine.care(data.player, event, rng)
         val meter = careEggMeter() + RewardEngine.CARE_EGG_POINTS.getValue(event.kind)
         val egg = if (meter >= RewardEngine.CARE_EGG_METER_SIZE) RewardEngine.careEgg(outcome.state, newId(), nowMillis, rng) else null
@@ -273,7 +270,7 @@ class GameStore(
         if (!data.onboarded || event.id in data.healPaid) return null
         val tally = Counters.heal(event.kind)
         val paidToday = tally.get(data.counters, today)
-        if (paidToday >= HEAL_DAILY_CAP.getValue(event.kind)) return null
+        if (event.kind == HealKind.PARTICIPATION && paidToday >= HealRules.PARTICIPATION_PAID_PER_DAY) return null
         val outcome = RewardEngine.heal(data.player, event, rng)
         val meter = healEggMeter() + RewardEngine.HEAL_EGG_POINTS.getValue(event.kind)
         val egg = if (meter >= RewardEngine.HEAL_EGG_METER_SIZE) RewardEngine.healEgg(outcome.state, newId(), nowMillis, rng) else null
@@ -290,7 +287,6 @@ class GameStore(
         val tally = Counters.mint(event.kind)
         val period = if (event.kind == MintKind.REVIEW) Periods.weekStartOf(today) else today
         val paidInPeriod = tally.get(data.counters, period)
-        if (paidInPeriod >= MINT_CAPS.getValue(event.kind)) return null
         val outcome = RewardEngine.mint(data.player, event, rng)
         val meter = mintEggMeter() + RewardEngine.MINT_EGG_POINTS.getValue(event.kind)
         val egg = if (meter >= RewardEngine.MINT_EGG_METER_SIZE) RewardEngine.mintEgg(outcome.state, newId(), nowMillis, rng) else null
@@ -317,7 +313,6 @@ class GameStore(
         if (!data.onboarded || event.id in data.basePaid) return null
         val tally = Counters.base(event.kind)
         val paidToday = tally.get(data.counters, today)
-        if (paidToday >= BASE_CAPS.getValue(event.kind)) return null
         val outcome = RewardEngine.base(data.player, event, rng)
         val meter = homeEggMeter() + RewardEngine.HOME_EGG_POINTS.getValue(event.kind)
         val egg = if (meter >= RewardEngine.HOME_EGG_METER_SIZE) RewardEngine.homeEgg(outcome.state, newId(), nowMillis, rng) else null
@@ -334,15 +329,12 @@ class GameStore(
     override fun link(event: LinkEvent): List<Reward>? {
         if (!data.onboarded || event.id in data.linkPaid) return null
         if (event.kind == LinkMoment.FOLLOW_UP && linkedTask(LinkKind.LINK_FOLLOW_UP, event.ref) != null) return null
-        val tally = Counters.link(event.kind.tally)
-        val paidToday = tally.get(data.counters, today)
-        if (LINK_CAPS[event.kind.tally]?.let { paidToday >= it } == true) return null
         val outcome = RewardEngine.link(data.player, event, rng)
         val meter = linkEggMeter() + RewardEngine.LINK_EGG_POINTS.getValue(event.kind)
         val egg = if (meter >= RewardEngine.LINK_EGG_METER_SIZE) RewardEngine.linkEgg(outcome.state, newId(), nowMillis, rng) else null
         val rewards = outcome.rewards + egg?.rewards.orEmpty()
         update { d ->
-            val counters = tally.set(d.counters, today, paidToday + 1) + (Counters.LINK_EGG_METER to meter % RewardEngine.LINK_EGG_METER_SIZE)
+            val counters = d.counters + (Counters.LINK_EGG_METER to meter % RewardEngine.LINK_EGG_METER_SIZE)
             noted(d, log(LINK_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.POSTCARD_EGG, Region.LINK)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
         }
         return rewards
@@ -350,17 +342,14 @@ class GameStore(
 
     override fun safari(event: SafariEvent): List<Reward>? {
         if (!data.onboarded || event.id in data.linkPaid) return null
-        val caughtToday = Counters.SAFARI.get(data.counters, today)
-        if (caughtToday >= SAFARI_PER_DAY) return null
         val outcome = RewardEngine.safariVisit(data.player, event, newId(), rng) ?: return null
         update { d ->
-            val counters = Counters.SAFARI.set(d.counters, today, caughtToday + 1)
-            noted(d, log(SAFARI_SOURCE, outcome.rewards, d.copy(player = outcome.state, counters = counters, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.SAFARI, Region.LINK)), event.id, event.module, event.ref, "safari", event.nowMillis)
+            noted(d, log(SAFARI_SOURCE, outcome.rewards, d.copy(player = outcome.state, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.SAFARI, Region.LINK)), event.id, event.module, event.ref, "safari", event.nowMillis)
         }
         return outcome.rewards
     }
 
-    override fun safariDay(eventId: String): SafariDay = SafariDay(eventId in data.linkPaid, (SAFARI_PER_DAY - Counters.SAFARI.get(data.counters, today)).coerceAtLeast(0))
+    override fun safariDay(eventId: String): SafariDay = SafariDay(eventId in data.linkPaid)
 
     fun linkEggMeter(): Int = data.counters[Counters.LINK_EGG_METER] ?: 0
 
@@ -453,16 +442,13 @@ class GameStore(
         return true
     }
 
-    override fun befriendsLeft(): Int = if (!data.onboarded) 0 else (BEFRIEND_DAILY_CAP - Counters.BEFRIEND.get(data.counters, today)).coerceAtLeast(0)
+    override fun befriendsLeft(): Int = if (!data.onboarded) 0 else Int.MAX_VALUE
 
     override fun befriend(event: BefriendEvent): List<Reward>? {
         if (!data.onboarded) return null
-        val made = Counters.BEFRIEND.get(data.counters, today)
-        if (made >= BEFRIEND_DAILY_CAP) return null
         val outcome = RewardEngine.befriend(data.player, event, rng)
         update { d ->
-            val counters = Counters.BEFRIEND.set(d.counters, today, made + 1)
-            noted(d, log(CARE_FRIEND_SOURCE, outcome.rewards, d.copy(player = outcome.state, counters = counters),
+            noted(d, log(CARE_FRIEND_SOURCE, outcome.rewards, d.copy(player = outcome.state),
                 origin = Origin(Origin.How.BEFRIENDED, Region.CARE, visitor = visitorOrigin(event, outcome.rewards))), "care:befriend:${event.newPokemonId}", "CARE", event.visitorId.ifEmpty { event.newPokemonId }, "befriend", event.nowMillis)
         }
         return outcome.rewards
@@ -969,9 +955,7 @@ class GameStore(
                 next = next.copy(events = next.events.map { e -> if (e.id == x.eventId) e.copy(paid = e.paid + x.date) else e })
                 val pokemon = next.player.pokemon.firstOrNull { it.id == x.companionId }
                 if (pokemon == null || !pokemon.inParty || pokemon.partyId != PartyIds.PLAN || !pokemon.canFeed) continue
-                val used = Counters.EVENT_CANDIES.get(next.counters, streakDay)
-                val candies = minOf(x.candies, EventCompanions.DAILY_CAP - used)
-                if (candies <= 0) continue
+                val candies = x.candies
                 val partner = next.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level }
                 val grown = pokemon.gainXp(candies * CandyRules.XP_PER_CANDY, partner ?: pokemon.level)
                 val rewards = mutableListOf<Reward>(Reward.Exp(candies * CandyRules.XP_PER_CANDY, pokemon.nickname))
@@ -986,7 +970,6 @@ class GameStore(
                 }
                 val paid = next.copy(
                     player = next.player.copy(pokemon = next.player.pokemon.map { if (it.id == pokemon.id) grown else it }, inventory = inventory, coins = coins),
-                    counters = Counters.EVENT_CANDIES.set(next.counters, streakDay, used + candies),
                 )
                 next = noted(next, log("Event: ${x.title}", rewards, paid), "plan:event:${x.eventId}:${x.date}", "PLAN", x.eventId, "event", nowMillis)
             }
@@ -1081,18 +1064,17 @@ class GameStore(
     fun completeMilestone(goalId: String, milestoneId: String): MilestoneResult {
         val goal = data.goals.first { it.id == goalId }
         check(GoalRules.canTick(goal)) { "an archived goal cannot be ticked" }
-        val paidToday = Counters.MILESTONES.get(data.counters, today)
         val party = data.player.pokemon.filter { it.inParty && it.partyId == PartyIds.PLAN }
             .sortedBy { if (it.id == data.player.planLeadId) 0 else 1 }.take(OwnedPokemon.PARTY_SIZE)
             .map { GoalPartyMember(it.form.id, it.level, it.isShiny) }
-        val result = GoalRules.completeMilestone(goal, milestoneId, nowMillis, paidToday, party)
+        val result = GoalRules.completeMilestone(goal, milestoneId, nowMillis, party)
         update { d ->
             var next = d.copy(goals = d.goals.map { if (it.id == goalId) result.goal else it })
             val gifts = buildList {
                 if (result.pays) add(Items.SUPER_CANDY to GoalRules.SUPER_CANDIES_PER_MILESTONE)
                 result.bonusItem?.let { add(it to 1) }
             }
-            if (result.pays) next = next.copy(counters = Counters.MILESTONES.set(next.counters, today, paidToday + 1), activeDays = next.activeDays + streakDay)
+            if (result.pays) next = next.copy(activeDays = next.activeDays + streakDay)
             if (gifts.isNotEmpty()) {
                 var bag = next.player.inventory
                 var coins = next.player.coins
@@ -1532,13 +1514,11 @@ class GameStore(
     fun pet(pokemonId: String? = null): Int {
         val buddy = (if (pokemonId == null) data.player.buddy else data.player.pokemon.firstOrNull { it.id == pokemonId }) ?: return 0
         completeMiniQuest(MiniQuests.PET_QUEST)
-        val gainedToday = Counters.PET.get(data.counters, today)
-        if (gainedToday >= PET_DAILY_CAP || buddy.friendship >= FriendshipRules.MAX) return 0
+        if (buddy.friendship >= FriendshipRules.MAX) return 0
         val petted = buddy.gainFriendship(FriendshipRules.Source.PET)
         val gained = petted.friendship - buddy.friendship
         update { d ->
-            val counters = Counters.PET.set(d.counters, today, gainedToday + gained)
-            d.copy(counters = counters, player = d.player.copy(pokemon = d.player.pokemon.map { if (it.id == buddy.id) petted else it }))
+            d.copy(player = d.player.copy(pokemon = d.player.pokemon.map { if (it.id == buddy.id) petted else it }))
         }
         return gained
     }
@@ -1644,37 +1624,20 @@ class GameStore(
 
         const val EVENT_MILLIS = 5 * 60_000L
 
-        const val PET_DAILY_CAP = 10
-
         const val MINI_QUEST_SOURCE = "Mini-quest"
 
         const val LOG_SIZE = RewardLog.LOG_SIZE
 
-        const val BEFRIEND_DAILY_CAP = 4
-
-        val CARE_DAILY_CAP: Map<CareKind, Int> = mapOf(
-            CareKind.ROUTINE to CareRules.ROUTINES_PAID_PER_DAY,
-            CareKind.CALM_BREAK to CareRules.BREAKS_PAID_PER_DAY,
-            CareKind.SKILL to CareRules.SKILLS_PAID_PER_DAY,
-            CareKind.WEEKLY_RHYTHM to CareRules.RHYTHMS_PAID_PER_WEEK,
-            CareKind.PLAY to CareRules.PLAYS_PAID_PER_DAY,
-        )
         const val CARE_LOG_PREFIX = "Care: "
 
         const val CARE_FRIEND_SOURCE = CARE_LOG_PREFIX + "made a friend"
-
-        val HEAL_DAILY_CAP: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to HealRules.ACTIVITIES_PAID_PER_DAY, HealKind.PARTICIPATION to HealRules.PARTICIPATION_PAID_PER_DAY, HealKind.STEPS to HealRules.STEPS_PAID_PER_DAY, HealKind.IMPORT to HealRules.IMPORTS_PAID_PER_DAY)
 
         const val HEAL_LOG_PREFIX = "Heal: "
         private val MODULE_LOG_PREFIXES by lazy { listOf(CARE_LOG_PREFIX, HEAL_LOG_PREFIX, MINT_LOG_PREFIX, BASE_LOG_PREFIX, OLD_BASE_LOG_PREFIX, LINK_LOG_PREFIX) }
         private val HEAL_SOURCES = mapOf(HealKind.ACTIVITY to "Field Research", HealKind.PARTICIPATION to "Field Research", HealKind.STEPS to "Field Research: steps", HealKind.IMPORT to "Field Research: records read").mapValues { HEAL_LOG_PREFIX + it.value }
 
-        val MINT_CAPS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to app.pokeplan.mint.MintRules.RECONCILES_PAID_PER_DAY, MintKind.REVIEW to app.pokeplan.mint.MintRules.REVIEWS_PAID_PER_WEEK, MintKind.LOGGED to app.pokeplan.mint.MintRules.RECORDS_PAID_PER_DAY)
-
         const val MINT_LOG_PREFIX = "Mint: "
         private val MINT_SOURCES = mapOf(MintKind.RECONCILED to "Ledger Research", MintKind.REVIEW to "Ledger Research", MintKind.LOGGED to "Ledger Research: records").mapValues { MINT_LOG_PREFIX + it.value }
-
-        val BASE_CAPS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to app.pokeplan.base.BaseRules.CHORES_PAID_PER_DAY, BaseKind.MAINTENANCE to app.pokeplan.base.BaseRules.MAINTENANCE_PAID_PER_DAY)
 
         const val BASE_LOG_PREFIX = "Base: "
 
@@ -1683,13 +1646,8 @@ class GameStore(
         const val OLD_BASE_LOG_PREFIX = "Home: "
         private val BASE_SOURCES = mapOf(BaseKind.CHORE to "Habitat Discovery", BaseKind.MAINTENANCE to "Habitat Discovery").mapValues { BASE_LOG_PREFIX + it.value }
 
-        val LINK_CAPS: Map<LinkMoment, Int> = mapOf(
-            LinkMoment.FOLLOW_UP to app.pokeplan.link.LinkRules.FOLLOW_UPS_PAID_PER_DAY,
-        )
-
         const val LINK_LOG_PREFIX = "Link: "
 
-        const val SAFARI_PER_DAY = 5
         const val SAFARI_SOURCE = LINK_LOG_PREFIX + "Friend Safari"
         private val LINK_SOURCES = mapOf(
             LinkMoment.FOLLOW_UP to "Postcard Trail", LinkMoment.MEMORY to "Memories", LinkMoment.MEMORY_RICH to "Memories", LinkMoment.MEMORY_VIVID to "Memories",

@@ -483,10 +483,6 @@ object MintRules {
 
     fun reconcileDifference(statementMinor: Long, bookMinor: Long): Long = statementMinor - bookMinor
 
-    const val RECONCILES_PAID_PER_DAY = 2
-
-    const val RECORDS_PAID_PER_DAY = Int.MAX_VALUE
-
     fun logPays(data: MintData, tx: Transaction, today: LocalDate): Boolean =
         data.settings.progression && (tx.type == TxType.EXPENSE || tx.type == TxType.TRANSFER) && tx.status == TxStatus.POSTED && tx.source == TxSource.MANUAL &&
             tx.importBatch == null && tx.day == today
@@ -500,7 +496,7 @@ object MintRules {
         if (!data.settings.progression) return false
         if (data.transactions.none { it.status == TxStatus.POSTED && (it.accountId == accountId || it.toAccountId == accountId) && it.source == TxSource.MANUAL }) return false
         val today = data.reconciliations.filter { it.day == day && it.paid }
-        return today.none { it.accountId == accountId } && today.size < RECONCILES_PAID_PER_DAY
+        return today.none { it.accountId == accountId }
     }
 
     fun reviewPays(data: MintData, day: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Boolean {

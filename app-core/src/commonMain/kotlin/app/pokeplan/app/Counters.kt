@@ -3,7 +3,6 @@ package app.pokeplan.app
 import app.pokeplan.core.reward.CareKind
 import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.BaseKind
-import app.pokeplan.core.reward.LinkMoment
 import app.pokeplan.core.reward.MintKind
 import kotlinx.datetime.LocalDate
 
@@ -29,10 +28,6 @@ internal object Counters {
     val WARM = PeriodCounter("warm-")
 
     val EVENT_CANDIES = PeriodCounter("event-candies-")
-
-    val PET = PeriodCounter("pet-")
-
-    val BEFRIEND = PeriodCounter("befriend-")
 
     val MILESTONES = PeriodCounter("milestones:")
 
@@ -62,15 +57,9 @@ internal object Counters {
 
     fun base(kind: BaseKind): PeriodCounter = home.getValue(kind)
 
-    val SAFARI = PeriodCounter("safari-")
-
     const val HOME_EGG_METER = "home-egg-meter"
 
     const val HOME_DECOR_METER = "home-decor-meter"
-
-    private val link = LinkMoment.entries.associateWith { PeriodCounter("link-${it.name}-") }
-
-    fun link(kind: LinkMoment): PeriodCounter = link.getValue(kind)
 
     const val LINK_EGG_METER = "link-egg-meter"
 

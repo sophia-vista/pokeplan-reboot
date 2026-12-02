@@ -9,7 +9,7 @@ import app.pokeplan.core.reward.MintEvent
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.core.reward.SafariEvent
 
-data class SafariDay(val visited: Boolean, val left: Int)
+data class SafariDay(val visited: Boolean)
 
 /** What CARE asks of the rest of the app: pay an event, and the friends, berries and luck a visit uses. */
 interface CareWorld {
@@ -53,7 +53,7 @@ interface LinkWorld {
 
     fun safari(event: SafariEvent): List<Reward>? = null
 
-    fun safariDay(eventId: String): SafariDay = SafariDay(false, 0)
+    fun safariDay(eventId: String): SafariDay = SafariDay(false)
 
     fun followUpTask(followUpId: String): FollowUpTask? = null
 

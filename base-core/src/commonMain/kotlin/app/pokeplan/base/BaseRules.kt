@@ -139,10 +139,6 @@ object BaseRules {
 
     const val MAINTENANCE_SOON_DAYS = 14
 
-    const val CHORES_PAID_PER_DAY = 5
-
-    const val MAINTENANCE_PAID_PER_DAY = 2
-
     val STARTING_UNITS = listOf("pieces", "packs", "bottles", "boxes", "rolls", "kg", "g", "L", "ml")
 
     val STARTING_AREAS = listOf("Kitchen", "Bathroom", "Bedroom", "Living area", "Balcony", "Storage", "General household")

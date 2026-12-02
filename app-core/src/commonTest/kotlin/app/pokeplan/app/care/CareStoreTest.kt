@@ -110,20 +110,20 @@ class CareStoreTest {
     }
 
     @Test
-    fun onlyFiveRoutinesPayADay() {
+    fun everyRoutineTickedInADayPays() {
         val s = setup()
         val before = s.points
-        repeat(CareRules.ROUTINES_PAID_PER_DAY + 2) { s.care.completeRoutine(s.care.addRoutine("R$it").id) }
-        assertEquals(before + CareRules.ROUTINES_PAID_PER_DAY, s.points)
-        assertEquals(CareRules.ROUTINES_PAID_PER_DAY + 2, s.care.data.routines.count { it.doneOn(s.care.today) }, "the rest are still ticked")
+        repeat(10) { s.care.completeRoutine(s.care.addRoutine("R$it").id) }
+        assertEquals(before + 10, s.points, "no daily cap on routines")
+        assertEquals(10, s.care.data.routines.count { it.doneOn(s.care.today) })
     }
 
     @Test
-    fun calmBreaksPayFromAMinuteAndThreeADay() {
+    fun calmBreaksPayFromAMinuteWithNoDailyCap() {
         val s = setup()
         assertTrue(s.care.finishCalmBreak(30).isEmpty(), "under a minute is kept but pays nothing")
         repeat(4) { s.care.finishCalmBreak(90) }
-        assertEquals(CareRules.BREAKS_PAID_PER_DAY, s.care.data.breaks.count { it.paid })
+        assertEquals(4, s.care.data.breaks.count { it.paid })
         assertEquals(5, s.care.data.breaks.size)
         assertEquals(CareRules.BREAK_MAX_SECONDS, s.care.finishCalmBreak(600).let { s.care.data.breaks.last().seconds })
     }

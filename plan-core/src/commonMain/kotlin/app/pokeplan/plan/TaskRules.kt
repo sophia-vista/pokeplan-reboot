@@ -14,8 +14,6 @@ data class Completion(
 object TaskRules {
     const val UNDO_WINDOW_MILLIS = 10_000L
 
-    const val MAX_PAID_SUBTASKS = 5
-
     const val SUBTASK_RARE_CANDIES = 1
 
     const val RESTORE_WINDOW_MILLIS = 30L * 24 * 60 * 60 * 1000
@@ -82,8 +80,7 @@ object TaskRules {
     fun completeSubtask(task: Task, subtaskId: String, nowMillis: Long): Pair<Task, Boolean> {
         val sub = task.subtasks.first { it.id == subtaskId }
         check(!sub.done) { "already done" }
-        val paidSoFar = task.subtasks.count { it.paid }
-        val pays = !task.ownedElsewhere && !sub.paid && paidSoFar < MAX_PAID_SUBTASKS && nowMillis - sub.createdAtMillis >= minAgeMillis(task.rank)
+        val pays = !task.ownedElsewhere && !sub.paid && nowMillis - sub.createdAtMillis >= minAgeMillis(task.rank)
         val updated = task.subtasks.map { if (it.id == subtaskId) it.copy(done = true, paid = it.paid || pays) else it }
         return task.copy(subtasks = updated) to pays
     }

@@ -158,7 +158,6 @@ data class AchievementEvent(
     val newPokemonId: String,
     val nowMillis: Long,
     val picked: Boolean = false,
-    val friendshipTasksToday: Int = 0,
     val focus: RewardFocus = RewardFocus.EXP,
 )
 
@@ -246,10 +245,6 @@ enum class LinkMoment {
     @SerialName("memory_added") MEMORY,
     @SerialName("memory_rich") MEMORY_RICH,
     @SerialName("memory_vivid") MEMORY_VIVID,
-    ;
-
-    /** The moment whose daily count this one adds to: the three memory kinds share one tally, which has no cap (a memory pays whenever it is saved). */
-    val tally: LinkMoment get() = if (this == FOLLOW_UP) FOLLOW_UP else MEMORY
 }
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -383,8 +378,6 @@ object RewardEngine {
     const val FOCUSED_BONUS = 1.10
 
     const val PICKED_BONUS = 1.10
-
-    const val TASK_FRIENDSHIP_DAILY_CAP = 10
 
     const val CARE_POINTS = 1
 
@@ -536,8 +529,7 @@ object RewardEngine {
             rewards += Reward.ItemDrop(drop, 1)
         }
 
-        val warms = e.friendshipTasksToday < TASK_FRIENDSHIP_DAILY_CAP
-        var pokemon = state.pokemon.map { p -> if (warms && p.id == buddy?.id) p.gainFriendship(FriendshipRules.Source.TASK) else p }
+        var pokemon = state.pokemon.map { p -> if (p.id == buddy?.id) p.gainFriendship(FriendshipRules.Source.TASK) else p }
 
         var meter = state.eggMeter + if (e.focus == RewardFocus.EGG) kotlin.math.ceil(tier * EGG_FOCUS_POINT_FACTOR).toInt() else tier
         var caught = state.caught + state.pokemon.map { it.speciesId }

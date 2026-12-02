@@ -162,14 +162,14 @@ class BaseStoreTest {
     }
 
     @Test
-    fun theSixthChoreOfADayIsNotPaidButIsStillRecorded() {
+    fun everyChoreOfADayIsPaidAndRecorded() {
         val s = setup()
         val ids = (1..6).map { s.chore("Chore $it").id }
         val results = ids.map { s.home.complete(it) }
-        assertEquals(List(BaseRules.CHORES_PAID_PER_DAY) { true } + false, results.map { assertNotNull(it.record).paid })
-        assertTrue(results.last().rewards.isEmpty())
+        assertEquals(List(6) { true }, results.map { assertNotNull(it.record).paid })
+        assertTrue(results.last().rewards.isNotEmpty())
         assertEquals(6, s.home.data.entries.count { it.status == EntryStatus.DONE })
-        assertEquals(6, s.spy.events.size, "the game counts the day's share once (BASE_CAPS) and turns the sixth down")
+        assertEquals(6, s.spy.events.size, "every chore is paid, no daily cap")
         assertTrue(ids.all { s.home.choreView(it)!!.state == ChoreState.DONE })
     }
 

@@ -18,30 +18,34 @@ class GoalTest {
     @Test
     fun aMilestoneMustBeADayOldToPay() {
         val g = goal(0, 0)
-        assertFalse(GoalRules.completeMilestone(g, "m0", day - 1, 0).pays)
-        assertTrue(GoalRules.completeMilestone(g, "m0", day, 0).pays)
+        assertFalse(GoalRules.completeMilestone(g, "m0", day - 1).pays)
+        assertTrue(GoalRules.completeMilestone(g, "m0", day).pays)
     }
 
     @Test
-    fun milestoneRewardsStopAfterThreeADay() {
-        val g = goal(0, 0, 0, 0)
-        assertTrue(GoalRules.completeMilestone(g, "m2", day, rewardedToday = 2).pays)
-        assertFalse(GoalRules.completeMilestone(g, "m3", day, rewardedToday = 3).pays)
+    fun everyOldEnoughMilestonePaysWithNoDailyCap() {
+        val g = goal(0, 0, 0, 0, 0)
+        var cur = g
+        for (i in 0..4) {
+            val r = GoalRules.completeMilestone(cur, "m$i", day)
+            assertTrue(r.pays, "milestone $i pays")
+            cur = r.goal
+        }
     }
 
     @Test
     fun finishingTheLastMilestoneCompletesTheGoalWithABonusOnce() {
         val g = goal(0, 0)
-        val first = GoalRules.completeMilestone(g, "m0", day, 0)
+        val first = GoalRules.completeMilestone(g, "m0", day)
         assertFalse(first.goalCompleted)
         assertNull(first.bonusItem)
-        val last = GoalRules.completeMilestone(first.goal, "m1", day + 1, 1)
+        val last = GoalRules.completeMilestone(first.goal, "m1", day + 1)
         assertTrue(last.goalCompleted)
         assertEquals(Items.NATURE_MINT, last.bonusItem)
         assertEquals(day + 1, last.goal.completedAtMillis)
         val reopened = GoalRules.reopenMilestone(last.goal, "m1")
         assertNull(reopened.completedAtMillis)
-        val again = GoalRules.completeMilestone(reopened, "m1", day + 2, 0)
+        val again = GoalRules.completeMilestone(reopened, "m1", day + 2)
         assertTrue(again.goalCompleted)
         assertNull(again.bonusItem)
         assertFalse(again.pays)
@@ -49,7 +53,7 @@ class GoalTest {
 
     @Test
     fun addingAMilestoneReopensACompletedGoal() {
-        val done = GoalRules.completeMilestone(goal(0), "m0", day, 0).goal
+        val done = GoalRules.completeMilestone(goal(0), "m0", day).goal
         val more = GoalRules.addMilestone(done, Milestone("new", "One more", createdAtMillis = day))
         assertNull(more.completedAtMillis)
         assertEquals(0.5, GoalRules.progress(more, emptyList()))
@@ -69,13 +73,13 @@ class GoalTest {
 
     @Test
     fun doingAMilestoneTwiceIsRefused() {
-        val g = GoalRules.completeMilestone(goal(0), "m0", day, 0).goal
-        assertFailsWith<IllegalStateException> { GoalRules.completeMilestone(g, "m0", day, 0) }
+        val g = GoalRules.completeMilestone(goal(0), "m0", day).goal
+        assertFailsWith<IllegalStateException> { GoalRules.completeMilestone(g, "m0", day) }
     }
 
     @Test
     fun theBadgeCaseHasOneSlotPerMilestoneFilledWhenDone() {
-        val g = GoalRules.completeMilestone(goal(0, 0, 0), "m1", day, 0).goal
+        val g = GoalRules.completeMilestone(goal(0, 0, 0), "m1", day).goal
         val case = GoalRules.badgeCase(g)
         assertEquals(listOf(false, true, false), case.map { it.earned })
         val set = GoalRules.badgeSet("g")
@@ -99,17 +103,17 @@ class GoalTest {
     @Test
     fun theHallOfFameKeepsThePartyOfTheDayTheGoalFinished() {
         val first = listOf(GoalPartyMember(25, 12), GoalPartyMember(4, 30, shiny = true))
-        val finished = GoalRules.completeMilestone(goal(0), "m0", day, 0, first).goal
+        val finished = GoalRules.completeMilestone(goal(0), "m0", day, first).goal
         assertEquals(first, finished.hallOfFameParty)
         val reopened = GoalRules.reopenMilestone(finished, "m0")
         val second = listOf(GoalPartyMember(1, 5))
-        assertEquals(second, GoalRules.completeMilestone(reopened, "m0", 2 * day, 0, second).goal.hallOfFameParty)
+        assertEquals(second, GoalRules.completeMilestone(reopened, "m0", 2 * day, second).goal.hallOfFameParty)
     }
 
     @Test
     fun hallOfFameListsFinishedGoalsNewestFirst() {
-        val a = GoalRules.completeMilestone(goal(0), "m0", day, 0).goal.copy(id = "a")
-        val b = GoalRules.completeMilestone(goal(0), "m0", 3 * day, 0).goal.copy(id = "b")
+        val a = GoalRules.completeMilestone(goal(0), "m0", day).goal.copy(id = "a")
+        val b = GoalRules.completeMilestone(goal(0), "m0", 3 * day).goal.copy(id = "b")
         val open = goal(0).copy(id = "c")
         assertEquals(listOf("b", "a"), GoalRules.hallOfFame(listOf(a, open, b)).map { it.id })
     }

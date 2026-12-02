@@ -727,8 +727,8 @@ class BaseRulesTest {
     }
 
     @Test
-    fun theDailyShareIsCountedByTheGameNotByTheRules() {
-        val many = (1..BaseRules.CHORES_PAID_PER_DAY + 2).map { entry("p$it", "c", "2026-11-01", day = "2026-11-07", paid = true) }
+    fun thereIsNoDailyCapOnChores() {
+        val many = (1..20).map { entry("p$it", "c", "2026-11-01", day = "2026-11-07", paid = true) }
         assertTrue(BaseRules.chorePays(BaseData(entries = many), today))
         assertTrue(BaseRules.maintenancePays(BaseData(), today))
     }
