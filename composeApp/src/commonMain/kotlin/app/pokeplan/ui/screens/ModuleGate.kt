@@ -56,10 +56,8 @@ internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable
         Column(Modifier.fillMaxWidth().padding(Spacing.L)) { TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 PixelTitle("${module.label} cannot open")
-                Text(
-                    "Its rows are sealed with this phone's key, and the key is not available right now. Nothing was changed or lost; it opens again when the phone's key is back.",
-                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                )
+                Text("Its phone key is missing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("Nothing is lost.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Back", back, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         } }

@@ -32,7 +32,7 @@ import app.pokeplan.app.platform.PickedImage
 import app.pokeplan.app.platform.VideoInfo
 import app.pokeplan.link.LinkRules
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.Report
+import app.pokeplan.ui.theme.Notice
 import app.pokeplan.ui.theme.LoadingDots
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
@@ -142,7 +142,7 @@ internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (
                         if (read != null) PixelButton("Use this frame", { useFrame() }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = !saving && preview != null)
                         PixelButton("Cancel", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
-                    Report(model, problem, NoticeTone.WARNING)
+                    problem?.let { Notice(it, tone = NoticeTone.WARNING) }
                 }
             }
         }
