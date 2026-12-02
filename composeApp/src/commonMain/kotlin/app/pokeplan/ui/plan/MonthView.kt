@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.pokeplan.plan.CalendarEvent
 import app.pokeplan.plan.DaySpan
 import app.pokeplan.plan.SpanLayout
@@ -86,12 +85,12 @@ internal fun monthGrid(today: LocalDate, offset: Int, weekStart: DayOfWeek = Day
 
 private class MonthItem(val id: String, val title: String, val color: Color, val event: CalendarEvent? = null)
 
-internal val MonthBarHeight = 15.dp
+internal val MonthBarHeight = 20.dp
 private const val MAX_LANES = 4
 private const val MIN_LANES = 2
 
 internal val MonthTextStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontSize = 10.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+    @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
