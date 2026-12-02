@@ -280,6 +280,38 @@ Owner interest (interview, 15 November 2026; games chosen 2 December 2026): spee
 - **Accessible.** Both games are turn-based, so reduced motion needs only a static reveal. A "relaxed" setting shows hints longer and keeps the silhouette tinted lighter. A round can be dismissed at any point, keeping the credit earned so far. Sound follows the sound preference.
 - **Out of scope for now.** Other games (Unown slide puzzle, Berry Blend timing, a Ranger-style capture game, which stays entertainment only under `GEAR.md` 7), leaderboards, anything paid. A new game needs its own entry here.
 
+### 3.9 Pursuits: Exploring, Gathering and Battling
+
+Owner decision (2 December 2026): WORLD grows in three stacked pursuits, each its own place with its own progression. They are called pursuits, not layers: a layer is a map region (14.1). Exploring is everything in 3.1 to 3.8; Gathering and Battling are new.
+
+- **Order and unlock.** Exploring is open from the start. Gathering unlocks at Bronze Exploration Rank; Battling unlocks at Gathering Rank 2 (tune). An unlock only adds a place: no pursuit is needed for the rewards of another, and nothing is missable.
+- **Places.** The Expeditions place gets one row of pills, Explore, Gather and Battle (`FEATURES/DESIGN_SYSTEM.md` 6.7: related views sit behind one row of pills). Each pursuit has its own screen; a locked pursuit shows what unlocks it.
+- **Teams.** One pool of teams and rank slots (3.3). A team has one job at a time, Exploring, Gathering or Battling, and a Pokémon is on one team at a time (as today). Recall and reassignment are always free.
+- **Own progression.** Each pursuit has its own XP and rank, earned only from its own work and shown on its own screen: Exploration Rank (3.3), Gathering Rank and Battle Rank. A pursuit's rank speeds or deepens that pursuit; it never affects the others. Thresholds are set by simulation before building (tune).
+- **Same settlement.** All three settle by timestamp as 3.1 does: deterministic, idempotent, the same 12-hour away cap, no always-on process, clock rollback handled the same way. No pursuit's progress or reward depends on the app being open.
+- **No new currency.** Pursuits pay only what the game already has: Poké, item and berry bag entries, Pokémon XP and their own rank XP. Paid currency is never involved, and no pursuit gives an advantage in the real-life modules.
+- **Game Corner credit (3.8)** applies to Exploring only for now.
+
+#### 3.9.1 Gathering
+
+A Gathering team works a site and brings back items.
+- **Sites** are places the player has already explored (a dungeon the team has cleared at least once). Each site has a table of the items it can yield (berries, evolution stones, apricorns and the like), drawn only from items that exist today (`Items`); no new items or recipes.
+- **Hauls.** A team makes one haul per interval, set by the site and the team's gathering power (member types that suit the site, level and ability, as 3.2 does for Exploring). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
+- **No failure.** A haul always yields something; a weak team is slower, never empty-handed, and nothing is lost.
+- **Gathering Rank** comes from hauls. Higher rank widens a site's table (rarer items), raises haul size a little and adds site choices. No item is only available from Gathering that the player needs to progress.
+- **Report.** The report lists hauls and items, like the expedition report.
+
+#### 3.9.2 Battling
+
+A Battling team fights a ladder of trainers, automatically.
+- **Ladder.** Each region has a ladder of trainers of rising strength, unlocked by Battle Rank. A trainer is a fixed team (species, levels) from the Dex and that region's story, never generated art.
+- **Automatic.** No move or turn input: a fight is resolved by comparing the team's power to the trainer's with the same deterministic calculation as 3.2 and `Outcomes`, at each interval. Each fight is a short event in the report with the trainer's name and the result.
+- **A loss is not a punishment.** A team that loses returns home safely with the partial rewards earned so far (3.6): no injury, item loss, durability or lockout. It can go again straight away or with a better team.
+- **Rewards:** Poké, Pokémon XP and Battle Rank XP per win, and a one-time bonus for each trainer first beaten (an existing item or berry). Numbers come from the economy simulation (tune); nothing is paid twice after retry or restore.
+- **Out of scope for now:** manual battling (an optional Game Corner style minigame may be added later), PvP and leaderboards.
+
+Balance must be simulated for all three pursuits together (`game-rules`): an hour of Gathering or Battling should be worth about the same as an hour of Exploring, so no pursuit is the only sensible choice. Changing what a pursuit pays changes `RewardRules.VERSION` and the golden vector when it is built.
+
 ## 4. Story and regional campaign architecture
 
 WORLD has a gameplay progression system and a narrative experience. They complement each other; neither should make the other inaccessible.
