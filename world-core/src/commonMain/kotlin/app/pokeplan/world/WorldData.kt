@@ -30,7 +30,7 @@ data class GameRound(val id: String, val at: Long)
 data class TeamPreset(val name: String, val members: List<String>)
 
 @Serializable
-data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE)
+data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1)
 
 @Serializable
 data class WorldTeam(
@@ -174,7 +174,7 @@ data class WorldData(
     fun startGather(id: Int, siteId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         if (team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
-        return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER)))
+        return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))
     }
 
     /** Sends a team up a trainer ladder from the next trainer it has not beaten (3.9.2). */

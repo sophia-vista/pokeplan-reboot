@@ -298,7 +298,7 @@ A Gathering team works a site and brings back items.
 - **Sites** are places the player has already explored (a dungeon the team has cleared at least once). Each site has a table of the items it can yield (berries, evolution stones, apricorns and the like), drawn only from items that exist today (`Items`); no new items or recipes.
 - **Hauls.** A team makes one haul per interval, set by the site and the team's gathering power (member types that suit the site, level and ability, as 3.2 does for Exploring). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
 - **No failure.** A haul always yields something; a weak team is slower, never empty-handed, and nothing is lost.
-- **Gathering Rank** comes from hauls. Higher rank widens a site's table (rarer items), raises haul size a little and adds site choices. No item is only available from Gathering that the player needs to progress.
+- **Gathering Rank** comes from hauls. A trip uses the rank it started with, so settling often or rarely gives the same hauls; a new rank applies from the next trip. Higher rank widens a site's table (rarer items), raises haul size a little and adds site choices. No item is only available from Gathering that the player needs to progress.
 - **Report.** The report lists hauls and items, like the expedition report.
 
 #### 3.9.2 Battling

@@ -81,7 +81,7 @@ object Gathering {
         val site = Dungeons.byId(trip.dungeonId) ?: return null
         if (trip.settledTo > now) return PursuitResult(data.withTeam(team.copy(expedition = trip.copy(settledTo = now))), 0)
         val per = Pursuits.interval(Pursuits.GATHER_BASE_SECONDS, Pursuits.power(members, site.favored))
-        val level = PursuitRank.level(data.gatherXp)
+        val level = trip.rank
         val real = minOf(now - trip.settledTo, WorldSim.MAX_AWAY_MILLIS)
         val hauls = (real / per).toInt()
         if (hauls <= 0) return null
