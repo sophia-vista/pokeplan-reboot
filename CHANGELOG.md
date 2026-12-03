@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.311.0
+
+- **Polished startup loading screen (owner, 3 December 2026).** `StartupLoading` now shows a strip of the four palette pixels, the PokéLife wordmark, one quiet line ("A gentle day, one step at a time."), the three loading pixels and the status line. The content fades in once (not under Reduce motion), and the second startup screen (the model build in `App`) takes over already lit so the hand-over does not flicker. After 2.5 s the status says a big save takes longer. Still tokens and text only: no sprite, no hand-drawn art, no artificial minimum display time. `DESIGN_SYSTEM.md` 6.10 changed first; `ScreenshotTest.loadingStates` renders `startup` and `startup-dark`. Not checked: on a device, and the fade is untested by eye (screenshots use Reduce motion).
+
 ## 0.310.0
 
 - **WORLD: Gathering and Battling have their own teams (REP-115, REP-116, `MODULES/WORLD.md` 3.9, owner 3 December 2026).** Each pursuit has its own team slots: Exploring teams follow Exploration Rank; Gathering and Battling follow their own rank (1 team at ranks 1-2, 2 at ranks 3-4, 3 at rank 5, tune). Team ids are 1.. Exploring, 101.. Gathering, 201.. Battling (`Pursuit.ofTeam`, `WorldData.slotIds`, `slots(pursuit)`). A team does only its own pursuit's trips; a Pokémon is still on one team at a time across all. The Gather and Battle pills now list that pursuit's team slots with a member picker (pick the strongest 4, or toggle up to 24 free Pokémon) and a where-to choice. New saved field `Expedition.rank` (defaulted).
