@@ -603,6 +603,9 @@ fun App(
             LaunchedEffect(Unit) {
                 val started = withContext(Dispatchers.Default) { warmStartup(); buildModel() }
                 started.startHere()
+                // The startup screen is drawn at least once before it hands over: a save that opens faster than the first
+                // frame would otherwise swap it for the app before it was ever shown.
+                androidx.compose.runtime.withFrameNanos { }
                 built = started
             }
             StartupLoading(darkTheme = startupDark ?: isSystemInDarkTheme())

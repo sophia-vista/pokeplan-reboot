@@ -79,6 +79,8 @@ fun StartupLoading(darkTheme: Boolean = isSystemInDarkTheme(), status: String = 
                 Text(
                     if (slow) "Still opening. Big saves take longer." else status,
                     style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center,
+                    // Two lines are kept either way, so the swap to the slow-start line (or a larger font) never moves the screen.
+                    minLines = 2,
                 )
             }
         }
