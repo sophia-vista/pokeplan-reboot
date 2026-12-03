@@ -133,4 +133,6 @@ Rule text first, in this order, then code, in a separate session with its own as
    - C. No stated ceiling now; the simulation proposes one.
    Recommendation: C, then the owner picks from the simulated light, typical and heavy weeks.
 
+**Owner's answers (3 December 2026), given with the honor-system philosophy of section 3:** 1 **B** (no proof of effort; any goal with every milestone ticked after the minimum age opens the outbreak), 2 **B** (a small weekly bonus read from the task's own repeat days; no typed target, which the owner also dropped from PLAN), 3 **A** (a count inside one calendar week is allowed, nothing carries over), 4 **C** (lifetime marks, display only, and later one fixed item at each far-apart mark), 5 **C** (no stated ceiling; the economy session's simulation proposes light, typical and heavy weeks and the owner picks). **Nothing is built and no `RewardRules` number changed**: the amounts, the minimum age and the marks are still the economy session's job (`game-rules` skill), with `RewardRules.VERSION` and the golden vector changing then.
+
 Defaults applied if a question stays unanswered: nothing changes. The milestone and finished-goal payouts stay exactly as in section 2 and nothing new pays.
