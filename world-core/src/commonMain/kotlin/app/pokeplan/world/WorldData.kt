@@ -37,7 +37,9 @@ data class WorldTeam(
     val id: Int, val members: List<String> = emptyList(), val expedition: Expedition? = null,
     val name: String = "", val accent: Int = 0,
 ) {
-    val title: String get() = name.ifBlank { "Team $id" }
+    val pursuit: Pursuit get() = Pursuit.ofTeam(id)
+
+    val title: String get() = name.ifBlank { if (pursuit == Pursuit.EXPLORE) "Team $id" else "${pursuit.label} team ${id - pursuit.base}" }
 
     companion object {
         const val MAX_MEMBERS = 4
@@ -117,13 +119,13 @@ data class WorldData(
     companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 6 }
 
     fun renameTeam(id: Int, name: String): WorldData? {
-        if (id !in 1..teamSlots) return null
+        if (id !in slotIds(Pursuit.ofTeam(id))) return null
         val clean = name.trim().replace(Regex("\\s+"), " ").take(WorldTeam.NAME_MAX)
         return replace((team(id) ?: WorldTeam(id)).copy(name = clean))
     }
 
     fun recolourTeam(id: Int, accent: Int): WorldData? {
-        if (id !in 1..teamSlots || accent !in 0 until WorldTeam.ACCENTS) return null
+        if (id !in slotIds(Pursuit.ofTeam(id)) || accent !in 0 until WorldTeam.ACCENTS) return null
         return replace((team(id) ?: WorldTeam(id)).copy(accent = accent))
     }
 
@@ -148,14 +150,21 @@ data class WorldData(
 
     fun team(id: Int): WorldTeam? = teams.firstOrNull { it.id == id }
 
-    fun slots(): List<WorldTeam> = (1..teamSlots).map { id -> team(id) ?: WorldTeam(id) }
+    /** Team ids of a pursuit: Exploring uses 1.., Gathering 101.., Battling 201.. (WORLD 3.9: each pursuit has its own teams). */
+    fun slotIds(pursuit: Pursuit): List<Int> = when (pursuit) {
+        Pursuit.EXPLORE -> (1..teamSlots).toList()
+        Pursuit.GATHER -> (1..Pursuits.teamSlots(gatherXp)).map { pursuit.base + it }
+        Pursuit.BATTLE -> (1..Pursuits.teamSlots(battleXp)).map { pursuit.base + it }
+    }
+
+    fun slots(pursuit: Pursuit = Pursuit.EXPLORE): List<WorldTeam> = slotIds(pursuit).map { id -> team(id) ?: WorldTeam(id) }
 
     val assigned: Set<String> get() = teams.flatMap { it.members }.toSet()
 
     private fun replace(team: WorldTeam) = copy(teams = (teams.filter { it.id != team.id } + team).sortedBy { it.id })
 
     fun assign(id: Int, members: List<String>): WorldData? {
-        if (id !in 1..teamSlots || members.size > WorldTeam.MAX_MEMBERS || members.distinct().size != members.size) return null
+        if (id !in slotIds(Pursuit.ofTeam(id)) || members.size > WorldTeam.MAX_MEMBERS || members.distinct().size != members.size) return null
         val current = team(id) ?: WorldTeam(id)
         if (current.expedition != null) return null
         val others = teams.filter { it.id != id }.flatMap { it.members }.toSet()
@@ -166,14 +175,14 @@ data class WorldData(
     fun start(id: Int, dungeonId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         val dungeon = Dungeons.byId(dungeonId) ?: return null
-        if (team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
+        if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
         return replace(team.copy(expedition = Expedition(dungeonId, now, now)))
     }
 
     /** Sends a team to gather at a site it has cleared (3.9.1). */
     fun startGather(id: Int, siteId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
-        if (team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
+        if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
         return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))
     }
 
@@ -181,7 +190,7 @@ data class WorldData(
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
-        if (team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.done(this, ladder)) return null
+        if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.done(this, ladder)) return null
         return replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
     }
 

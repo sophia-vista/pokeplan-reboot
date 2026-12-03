@@ -7,7 +7,11 @@ import kotlin.math.max
 import kotlin.random.Random
 
 /** WORLD 3.9: what a team's trip is for. Exploring is 3.1 to 3.8; Gathering and Battling have their own rank and place. */
-enum class Pursuit(val label: String) { EXPLORE("Exploring"), GATHER("Gathering"), BATTLE("Battling") }
+enum class Pursuit(val label: String, val base: Int) {
+    EXPLORE("Exploring", 0), GATHER("Gathering", 100), BATTLE("Battling", 200);
+
+    companion object { fun ofTeam(id: Int): Pursuit = entries.lastOrNull { id > it.base } ?: EXPLORE }
+}
 
 /** Gathering and Battling ranks: five levels each, from that pursuit's own XP (tune). */
 object PursuitRank {
@@ -37,6 +41,9 @@ object Pursuits {
     fun favouring(types: Set<PokemonType>): DungeonDef = Dungeons.all.first().copy(favored = types)
 
     fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double = WorldSim.power(members, favouring(favoured))
+
+    /** Gathering and Battling teams: one at ranks 1 and 2, two at 3 and 4, three at 5 (tune). Exploring teams follow Exploration Rank (3.3). */
+    fun teamSlots(xp: Int): Int = 1 + (PursuitRank.level(xp) - 1) / 2
 
     /** Gathering opens at Bronze Exploration Rank; Battling at Gathering Rank 2. */
     fun gatherOpen(data: WorldData): Boolean = data.rank >= ExplorerRank.BRONZE
