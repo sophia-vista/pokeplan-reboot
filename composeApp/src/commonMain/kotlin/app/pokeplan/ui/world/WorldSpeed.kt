@@ -73,19 +73,20 @@ internal fun ExpeditionOverview(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("All teams", style = MaterialTheme.typography.titleSmall)
-            world.slots().forEach { team ->
-                val trip = team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }
+            app.pokeplan.world.Pursuit.entries.flatMap { world.slots(it) }.filter { it.pursuit == app.pokeplan.world.Pursuit.EXPLORE || it.expedition != null || it.members.isNotEmpty() }.forEach { team ->
+                val trip = team.expedition
                 val names = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }.joinToString(", ") { it.nickname }
                 val line = when {
                     trip != null -> {
-                        val dungeon = Dungeons.byId(trip.dungeonId)
-                        val floor = (trip.floorsClimbed % (dungeon?.floors ?: 1)) + 1
-                        "Exploring ${dungeon?.name ?: "somewhere"}, floor $floor of ${dungeon?.floors ?: "?"} ($names)"
+                        val dungeon = app.pokeplan.world.Pursuits.place(world, trip.dungeonId)
+                        val (at, total) = app.pokeplan.world.Pursuits.position(world, trip) ?: (0 to (dungeon?.floors ?: 1))
+                        val verb = when (trip.job) { app.pokeplan.world.Pursuit.EXPLORE -> "Exploring"; app.pokeplan.world.Pursuit.GATHER -> "Gathering at"; app.pokeplan.world.Pursuit.BATTLE -> "Battling the" }
+                        "$verb ${dungeon?.name ?: "somewhere"}, ${if (trip.job == app.pokeplan.world.Pursuit.BATTLE) "fight" else "floor"} ${(at + 1).coerceAtMost(total)} of $total ($names)"
                     }
                     team.members.isEmpty() -> "Empty"
                     else -> "Ready at home ($names)"
                 }
-                Text("Team ${team.id}: $line", style = MaterialTheme.typography.bodyMedium)
+                Text("${team.title}: $line", style = MaterialTheme.typography.bodyMedium)
             }
             if (Missions.boardOpen(world)) {
                 val ready = world.missions.count { it.done }

@@ -76,7 +76,7 @@ private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
 internal fun WorldGameCornerView(model: AppModel) {
     var game by remember { mutableStateOf(Game.MENU) }
     var seed by remember { mutableStateOf(0L) }
-    val out = model.data.world.teams.filter { it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE && it.members.isNotEmpty() }
+    val out = model.data.world.teams.filter { it.expedition != null && it.members.isNotEmpty() }
     var teamId by remember { mutableStateOf(out.firstOrNull()?.id) }
     if (teamId != null && out.none { it.id == teamId }) teamId = out.firstOrNull()?.id
 
@@ -89,7 +89,7 @@ internal fun WorldGameCornerView(model: AppModel) {
         Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M), modifier = Modifier.padding(horizontal = Spacing.S)) {
             TextBox {
                 Text(
-                    if (out.isEmpty()) "No team is out on an expedition, so a round is just for fun. Send a team out and a round shortens its trip by 3 to 18 minutes."
+                    if (out.isEmpty()) "No team is out on a trip, so a round is just for fun. Send a team out, exploring, gathering or battling, and a round shortens its trip by 3 to 18 minutes."
                     else "A round shortens a trip by 3 to 18 minutes. Nothing runs out, and playing is never required.",
                     style = MaterialTheme.typography.bodyMedium,
                 )

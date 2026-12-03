@@ -93,9 +93,49 @@ class PursuitsTest {
     }
 
     @Test
-    fun gameCornerCreditAppliesToExploringOnly() {
+    fun gameCornerCreditSpeedsEveryPursuitAndIsSpentBeforeRealTime() {
+        val g = ready(strong).startGather(101, site.id, start)!!
+        val per = Pursuits.unitMillis(g.team(101)!!.expedition!!, strong)!!
+        assertTrue(per > 60_000L)
+        val credited = g.withCredit(101, 2 * per, "r1", start)!!
+        assertNull(credited.withCredit(101, per, "r1", start), "a round counts once")
+        val got = WorldSim.settle(credited, strong, start).data
+        assertEquals(2, got.team(101)!!.expedition!!.floorsClimbed, "two hauls from credit alone")
+        assertEquals(0L, got.team(101)!!.expedition!!.creditMillis)
+        assertEquals(start, got.team(101)!!.expedition!!.settledTo)
+
+        val b = WorldData(xp = 300, gatherXp = 30).assign(201, strong.map { it.id })!!.startBattle(201, Ladders.kanto.id, start)!!
+        assertNotNull(b.withCredit(201, 60_000, "r2", start), "Battling teams take credit too")
+    }
+
+    @Test
+    fun gatheringIsPacedLikeExploringAndLoopsItsFloors() {
         val d = ready(strong).startGather(101, site.id, start)!!
-        assertNull(d.withCredit(101, 60_000, "r1", start))
+        val trip = d.team(101)!!.expedition!!
+        assertEquals(WorldSim.floorMillis(site, WorldSim.power(strong, site)), Pursuits.unitMillis(trip, strong))
+        assertEquals(0 to site.floors, Pursuits.position(d, trip))
+        val per = Pursuits.unitMillis(trip, strong)!!
+        val later = WorldSim.settle(d, strong, start + (site.floors + 1) * per).data
+        assertEquals((site.floors + 1) % site.floors to site.floors, Pursuits.position(later, later.team(101)!!.expedition!!))
+        // The top floor of a pass is a milestone haul: one item more than the floors around it.
+        val e = d.team(101)!!.expedition!!
+        assertEquals(Gathering.haul(101, e, 0, site, 1).size + 1, Gathering.haul(101, e, site.floors - 1, site, 1).size)
+    }
+
+    @Test
+    fun startPursuitSendsATeamByItsOwnPursuitAndPlacesDrawLikeDungeons() {
+        val d = ready(strong)
+        assertNotNull(d.startPursuit(101, site.id, start))
+        assertNull(d.startPursuit(101, "nowhere", start))
+        val ladder = Ladders.kanto
+        val place = Pursuits.place(d, ladder.id)!!
+        assertEquals(ladder.trainers.size, place.floors)
+        assertEquals(ladder.name, place.name)
+        assertEquals(setOf(site.id), Pursuits.places(d, Pursuit.GATHER).map { it.def.id }.toSet())
+        assertEquals(listOf(ladder.id), Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
+        assertNull(Pursuits.places(d, Pursuit.BATTLE).single().lock)
+        val fought = WorldData(xp = 300, gatherXp = 30, ladderWins = mapOf(ladder.id to ladder.trainers.size))
+        assertNotNull(Pursuits.places(fought, Pursuit.BATTLE).single().lock)
     }
 
     @Test

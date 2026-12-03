@@ -99,6 +99,36 @@ class WorldStoreTest {
     }
 
     @Test
+    fun gatheringAndBattlingAreSentCreditedAndRecalledLikeExploring() {
+        val clock = Clock()
+        val store = store(clock)
+        listOf(7, 4, 1, 10, 16, 74, 25, 6).forEach { store.grantPokemon(it, "test") }
+        store.update { it.copy(world = it.world.copy(xp = 300, gatherXp = 30, clears = mapOf("tiny-woods" to 1))) }
+
+        assertTrue(store.worldQuickSend("tiny-woods", app.pokeplan.world.Pursuit.GATHER))
+        val gather = assertNotNull(store.data.world.team(101))
+        assertEquals(app.pokeplan.world.Pursuit.GATHER, gather.expedition!!.job)
+        assertTrue(gather.members.isNotEmpty())
+        assertFalse(store.worldQuickSend("tiny-woods", app.pokeplan.world.Pursuit.GATHER), "the only Gathering team is out")
+
+        assertTrue(store.worldQuickSend(app.pokeplan.world.Ladders.kanto.id, app.pokeplan.world.Pursuit.BATTLE))
+        assertEquals(app.pokeplan.world.Pursuit.BATTLE, store.data.world.team(201)!!.expedition!!.job)
+        assertTrue(gather.members.none { it in store.data.world.team(201)!!.members }, "a Pokémon is on one team across pursuits")
+
+        // Game Corner time credit works on both, once per round.
+        assertNotNull(store.worldGameCredit("flip:1", 101, 5))
+        assertNull(store.worldGameCredit("flip:1", 101, 5))
+        assertNotNull(store.worldGameCredit("sudoku:2", 201, 5))
+
+        clock.millis += 6L * 60 * 60 * 1000
+        store.worldSettle()
+        assertTrue(store.data.world.team(101)!!.expedition!!.floorsClimbed >= 10, "hauls were made, one a floor")
+        assertTrue(store.data.world.gatherXp > 30)
+        store.worldRecall(101)
+        assertNull(store.data.world.team(101)!!.expedition)
+    }
+
+    @Test
     fun mewJoinsOnceWhenTheOpeningIsFinished() {
         val store = store()
         store.worldEpisodeDone("intro:1")

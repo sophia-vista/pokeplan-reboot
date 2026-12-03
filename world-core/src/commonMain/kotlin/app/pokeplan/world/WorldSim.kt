@@ -85,6 +85,13 @@ object WorldSim {
         return if (fasterPercent > 0) withMastery * (100 - fasterPercent.coerceAtMost(50)) / 100 else withMastery
     }
 
+    /** The trip after [spent] milliseconds of work were paid for: Game Corner credit is spent first, then real time; past the away cap the clock jumps to [now]. */
+    internal fun advanced(trip: Expedition, now: Long, spent: Long): Expedition = when {
+        now - trip.settledTo + trip.creditMillis > MAX_AWAY_MILLIS -> trip.copy(settledTo = now, creditMillis = 0)
+        spent <= trip.creditMillis -> trip.copy(creditMillis = trip.creditMillis - spent)
+        else -> trip.copy(settledTo = trip.settledTo + spent - trip.creditMillis, creditMillis = 0)
+    }
+
     fun settle(data: WorldData, roster: List<OwnedPokemon>, now: Long): WorldReport {
         var out = data
         val perTeam = mutableMapOf<Int, List<WorldEvent>>()
@@ -122,11 +129,7 @@ object WorldSim {
                 done = n + 1
             }
             val spent = floors * per
-            val next = when {
-                now - trip.settledTo + trip.creditMillis > MAX_AWAY_MILLIS -> trip.copy(settledTo = now, creditMillis = 0)
-                spent <= trip.creditMillis -> trip.copy(creditMillis = trip.creditMillis - spent)
-                else -> trip.copy(settledTo = trip.settledTo + spent - trip.creditMillis, creditMillis = 0)
-            }
+            val next = advanced(trip, now, spent)
             val current = out.team(team.id) ?: team
             out = out.withTeam(current.copy(expedition = if (retreated) null else next.copy(floorsClimbed = trip.floorsClimbed + floors)))
             perTeam[team.id] = events
@@ -148,9 +151,8 @@ object WorldSim {
             if (trip.job != Pursuit.EXPLORE) {
                 val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
                 if (members.isEmpty()) continue
-                val per = if (trip.job == Pursuit.GATHER) Pursuits.interval(Pursuits.GATHER_BASE_SECONDS, Pursuits.power(members, Dungeons.byId(trip.dungeonId)?.favored.orEmpty()))
-                else Pursuits.interval(Pursuits.BATTLE_BASE_SECONDS, Pursuits.power(members, emptySet()))
-                val at = if (trip.settledTo > now) now else trip.settledTo + per
+                val per = Pursuits.unitMillis(trip, members) ?: continue
+                val at = if (trip.settledTo > now) now else trip.settledTo - trip.creditMillis + per
                 if (next == null || at < next) next = at
                 continue
             }

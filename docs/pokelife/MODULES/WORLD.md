@@ -296,18 +296,19 @@ Owner interest (interview, 15 November 2026; games chosen 2 December 2026): spee
 Owner decision (2 December 2026): WORLD grows in three stacked pursuits, each its own place with its own progression. They are called pursuits, not layers: a layer is a map region (14.1). Exploring is everything in 3.1 to 3.8; Gathering and Battling are new.
 
 - **Order and unlock.** Exploring is open from the start. Gathering unlocks at Bronze Exploration Rank; Battling unlocks at Gathering Rank 2 (tune). An unlock only adds a place: no pursuit is needed for the rewards of another, and nothing is missable.
-- **Places.** The Expeditions place gets one row of pills, Explore, Gather and Battle (`FEATURES/DESIGN_SYSTEM.md` 6.7: related views sit behind one row of pills). Each pursuit has its own screen; a locked pursuit shows what unlocks it.
+- **Places.** The Expeditions place gets one row of pills, Explore, Gather and Battle (`FEATURES/DESIGN_SYSTEM.md` 6.7: related views sit behind one row of pills). A locked pursuit shows what unlocks it.
+- **Sent exactly like Exploring (owner, 3 December 2026: same rules and setup, floors and screens).** All three use one flow: the pursuit's rank card, a status card for each team that is out (place, floor n of m, progress bar, time per floor, Game Corner time waiting, Recall), then the staged Place, Team, Start dispatch with Send my strongest and the same team editor (Recommend team, Replace team, search, saved teams, names and colours, up to four Pokémon). A Gathering site is drawn as its dungeon, with the dungeon's floors; a ladder is drawn as a place whose floors are its trainers and whose favoured types are the next trainer's. They differ only in what a floor pays: items for Gathering, a trainer fight for Battling.
 - **Teams (owner, 3 December 2026: different teams for each pursuit).** Each pursuit has its own teams: Exploring teams follow Exploration Rank (3.3); Gathering and Battling teams follow their own rank, one at ranks 1 and 2, two at 3 and 4, three at 5 (tune). Team ids are 1.. for Exploring, 101.. for Gathering and 201.. for Battling. A team belongs to one pursuit and does only its trips; a Pokémon is still on one team at a time across all pursuits (the shared-roster rule). Recall and reassignment are always free.
 - **Own progression.** Each pursuit has its own XP and rank, earned only from its own work and shown on its own screen: Exploration Rank (3.3), Gathering Rank and Battle Rank. A pursuit's rank speeds or deepens that pursuit; it never affects the others. Thresholds are set by simulation before building (tune).
 - **Same settlement.** All three settle by timestamp as 3.1 does: deterministic, idempotent, the same 12-hour away cap, no always-on process, clock rollback handled the same way. No pursuit's progress or reward depends on the app being open.
 - **No new currency.** Pursuits pay only what the game already has: Poké, item and berry bag entries, Pokémon XP and their own rank XP. Paid currency is never involved, and no pursuit gives an advantage in the real-life modules.
-- **Game Corner credit (3.8)** applies to Exploring only for now.
+- **Game Corner credit (3.8)** applies to every pursuit: it is spent before real time on whichever trip the chosen team is on, once per round.
 
 #### 3.9.1 Gathering
 
 A Gathering team works a site and brings back items.
 - **Sites** are places the player has already explored (a dungeon the team has cleared at least once). Each site has a table of the items it can yield (berries, evolution stones, apricorns and the like), drawn only from items that exist today (`Items`); no new items or recipes.
-- **Hauls.** A team makes one haul per interval, set by the site and the team's gathering power (member types that suit the site, level and ability, as 3.2 does for Exploring). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
+- **Hauls.** A team makes one haul per floor of the site, and a floor takes what it takes Exploring the same dungeon (3.2: base time divided by 1 plus power over 100, never under a quarter of the base), so an hour of Gathering is paced like an hour of Exploring. The floors loop; the top floor of each pass is a milestone and brings one more item (tune). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
 - **No failure.** A haul always yields something; a weak team is slower, never empty-handed, and nothing is lost.
 - **Gathering Rank** comes from hauls. A trip uses the rank it started with, so settling often or rarely gives the same hauls; a new rank applies from the next trip. Higher rank widens a site's table (rarer items), raises haul size a little and adds site choices. No item is only available from Gathering that the player needs to progress.
 - **Report.** The report lists hauls and items, like the expedition report.
@@ -315,7 +316,7 @@ A Gathering team works a site and brings back items.
 #### 3.9.2 Battling
 
 A Battling team fights a ladder of trainers, automatically.
-- **Ladder.** Each region has a ladder of trainers of rising strength, unlocked by Battle Rank. A trainer is a fixed team (species, levels) from the Dex and that region's story, never generated art.
+- **Ladder.** Each region has a ladder of trainers of rising strength, unlocked by Battle Rank. A trainer is a floor: the status card shows fight n of m. A trainer is a fixed team (species, levels) from the Dex and that region's story, never generated art.
 - **Automatic.** No move or turn input: a fight is resolved by comparing the team's power to the trainer's with the same deterministic calculation as 3.2 and `Outcomes`, at each interval. Each fight is a short event in the report with the trainer's name and the result.
 - **A loss is not a punishment.** A team that loses returns home safely with the partial rewards earned so far (3.6): no injury, item loss, durability or lockout. It can go again straight away or with a better team.
 - **Rewards:** Poké, Pokémon XP and Battle Rank XP per win, and a one-time bonus for each trainer first beaten (an existing item or berry). Numbers come from the economy simulation (tune); nothing is paid twice after retry or restore.
