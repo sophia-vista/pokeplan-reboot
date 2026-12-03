@@ -25,6 +25,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 8. **Reliability before novelty.** Empty/error states, process death, offline use, accessibility, migration, recovery, and performance are part of completion.
 9. **Permanent, generous progression.** No time-limited Pokémon, expiring essential rewards, attendance penalties, decay, or excessive grinding.
 10. **No scope by imitation.** Add a feature only when it solves a real user problem and fits the approved information architecture.
+11. **Reward every action; the honor system holds (owner, 3 December 2026).** Every action the player does in a module should be rewarded, to encourage continuous use and to weave the app into their life. The modules mostly hold the owner's own personal systems, so the honor system is in effect: a record the player enters is believed, and a rule does not ask for proof of effort or limit how many times an action pays. What stays is what protects the record, not the player's honesty: one record pays once, a reward is never taken back, and the quality minimums that make a record real (a task has a title, a focus session has a length). Where a rule or a spec option asks for proof, a count limit or an attendance-style gate, this principle decides against it unless the owner says otherwise.
 
 ## 3. Product boundaries
 

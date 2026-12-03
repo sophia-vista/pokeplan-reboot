@@ -137,11 +137,13 @@ The owner wants a dashboard, trends, a place to record, goals and insights, work
 | Dashboard | Today (2.2, 2.2A) | Built; reordering Today not built (22) |
 | Trends | History and trends (2.3) | Only the weight sentence from three entries exists (22); a consolidated History and any trend view are not built, which leaves insights nothing to sit beside outside Weight (question 3) |
 | Goals | Section 9 | Weekly active minutes, weekly active days and a daily drink total built; workout frequency, walking, strength and nutrition targets wait for their records |
-| Insights | 2.4 to 2.4B | Spec only (this section) |
+| Insights | 2.4 to 2.4B | Decided 3 December 2026 (2.4C answers), not built |
 
 The gap that matters is trends: until a metric has a trend view, its insight is the one line at the top of that metric's view, and the build of REP-064 must not wait for a chart.
 
-**Open questions for the owner (REP-064).** Until answered, a build follows the default in bold.
+**Owner's answers (3 December 2026): 1 B, 2 A, 3 C.** Insights are facts plus a neutral prompt about the data itself ("No weight logged for 14 days"), never what to do about health; no medication insight; a trend shows as text (weekly totals) and as a small pixel-drawn chart behind a pull-down, the insight being the chart's text alternative with a table behind it. Insights pay nothing and never appear on Today, in notifications or on widgets. Nothing is built yet. The questions below keep their wording for the record; the answers above win.
+
+**Questions for the owner (REP-064), answered above.**
 
 1. **Insights say what the data shows; should HEAL also recommend?** The owner asked for "recommendations or insights"; a recommendation about health is advice, so it needs its own safety decision (section 20 rules out coaching and clinical support).
    A. **Facts only, no recommendation (default; the default already applied in 2.4).** B. Facts plus a neutral prompt about the data itself ("No weight logged for 14 days"), still never saying what to do about health. C. General suggestions ("try a short walk"); this needs a written safety and wording rule first.

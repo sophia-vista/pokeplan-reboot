@@ -31,6 +31,8 @@ Three observations, none of them a proposal to change what is paid today:
 
 ## 3. The tests every option must pass
 
+**Owner's philosophy (3 December 2026; Bible principle 11).** All actions should be rewarded to encourage continuous use and integration into the owner's life, and the honor system is in effect because the modules are the owner's personal systems. Read the tests below with that: tests 1 and 3 (a reward follows a validated record; many cheap records cannot farm it) now mean "one record pays once and an undo never takes back", not "the player must prove effort"; a minimum age or proof of linked effort before a payout, and a weekly or lifetime ceiling meant to stop gaming, no longer have an owner reason behind them. The numbers still come from the economy session.
+
 These come from `POKEMON_ECOSYSTEM.md` 10.0 and 10.3, `MODULES/PLAN.md` 12, `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 15 and the owner's request for this note.
 
 1. **Validated completion only.** A reward is decided from events the reward engine already accepted (a paid task occurrence, a finished focus session, a ticked milestone that passed its age rule), never from a bare button or from text. A newly added reward adds no new tap that pays by itself.
@@ -130,5 +132,7 @@ Rule text first, in this order, then code, in a separate session with its own as
    - B. About one to two days' reward.
    - C. No stated ceiling now; the simulation proposes one.
    Recommendation: C, then the owner picks from the simulated light, typical and heavy weeks.
+
+**Owner's answers (3 December 2026), given with the honor-system philosophy of section 3:** 1 **B** (no proof of effort; any goal with every milestone ticked after the minimum age opens the outbreak), 2 **B** (a small weekly bonus read from the task's own repeat days; no typed target, which the owner also dropped from PLAN), 3 **A** (a count inside one calendar week is allowed, nothing carries over), 4 **C** (lifetime marks, display only, and later one fixed item at each far-apart mark), 5 **C** (no stated ceiling; the economy session's simulation proposes light, typical and heavy weeks and the owner picks). **Nothing is built and no `RewardRules` number changed**: the amounts, the minimum age and the marks are still the economy session's job (`game-rules` skill), with `RewardRules.VERSION` and the golden vector changing then.
 
 Defaults applied if a question stays unanswered: nothing changes. The milestone and finished-goal payouts stay exactly as in section 2 and nothing new pays.

@@ -117,9 +117,7 @@ The Calendar's day view has an optional **Suggest times** key in the "To plan" t
 
 ### 3.5 Lists and projects
 
-Use one flexible grouping model with two presentations: a **List** is a collection of related tasks; a **Project** is a list with optional target, status, and milestones. Projects use the same task engine.
-
-Project capabilities: name, optional description, optional icon/color, status (active/on hold/completed/archived), start date and optional target date, task collection, optional milestones, and progress derived from relevant tasks/milestones. Exclude complex dependencies, Gantt charts, resource allocation, and enterprise workflow features from initial release.
+A **List** is a collection of related tasks, and the one way to group them. Projects were scrapped by the owner on 3 December 2026 (a list carries no status, target or milestones); goals own milestones.
 
 ### 3.5A List kinds, the resetting checklist and a reminder without a due date (owner, 15 November 2026; backlog REP-058)
 
@@ -181,7 +179,7 @@ One set of day keys wherever a task or a Plan event gets a day (Move to, Deadlin
 
 ### 4.8 Manual order, bulk actions and the Archived state (REP-030, REP-035; backlog item 18)
 
-Built as a first slice; the rest of PLAN depth (projects, "this and future" edits, statistics) stays in REP-035.
+Built as a first slice; the rest of PLAN depth (projects, statistics) is closed (REP-035, owner, 3 December 2026).
 
 **Archived.** `TaskState` gains `ARCHIVED` (4.2 named it; no schema step, the state is stored in the task's JSON, and a save made before reads as before).
 - **What can be archived:** an open task that is not owned by another module (`link == null`) and is not an instance of a repeating series. Archiving a task someone else owns, or one instance of a series, would either fight its owner or be regenerated, so those keep Won't do and Delete.
@@ -227,7 +225,7 @@ A repeat the player sets again and again can be kept as a **saved repeat** and a
 - **Naming.** There is no name to type: a key reads the repeat in words ("weekly on Mon, Thu"). A weekly repeat saved with no day chosen keeps the start's weekday, so it means the same thing on any task. Saving a repeat that is already saved changes nothing.
 - **Limit.** At most 12; stored in `AppData.repeatPresets` (the save's JSON document, no migration). A saved monthly date applied in the quick add keeps that date; it does not follow the task's day the way a fresh Monthly key does.
 - **Pays nothing.** Saving, applying and forgetting a repeat are not reward events and change no number (no `RewardRules` change); completing the repeating task pays as before (5.4).
-- **Not in this section.** A frequency target ("3 a week") is not a repeat and does not exist (section 5, `GameStore.convertTargets`), so it is not a saved repeat; "weekly on" several days covers it. Tags, quick-add routes and the rest of REP-057 are separate.
+- **Not in this section.** A frequency target ("3 a week") is not a repeat and does not exist (section 5, `GameStore.convertTargets`), so it is not a saved repeat; "weekly on" several days covers it. Tags and a frequency-target preset were dropped by the owner on 3 December 2026.
 - Rules: `RepeatPresets` (plan-core), `GameStore.saveRepeatPreset` / `forgetRepeatPreset`.
 
 ### 5.2 Occurrence model

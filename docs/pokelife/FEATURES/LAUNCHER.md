@@ -192,7 +192,6 @@ Support compact, medium and large layouts where meaningful, individual configura
 | Calendar | Upcoming events | Open event/calendar |
 | Focus | Timer/session state | Start, pause, resume, return |
 | Quick Tasks | Today's tasks | Capture, complete, open |
-| Capture (proposal, 8.5) | A row of fixed keys, never content | Task, mood, journal, drink, weight, meal, each through its owning module |
 | Care | Selected check-in/routine status | Open CARE |
 | Health | Selected activity summary | Open HEAL |
 | Finance | Selected balance/summary | Open MINT |
@@ -213,67 +212,7 @@ Organize widget picker by module and utility category. Show name, preview, suppo
 
 Provide a compact quick-action surface through a configurable gesture and visible alternative. Suggested actions: search, app drawer, global module navigation, quick task capture, Focus, Pokémon collection and settings. Do not recreate Android Quick Settings; Wi-Fi, Bluetooth and brightness remain Android responsibilities. An optional Android Quick Settings tile is a separate future enhancement only if it provides a genuinely useful action.
 
-### 8.5 One-tap capture for the forgotten actions (proposal; backlog REP-066; open questions below)
-
-**Status:** a proposal. Questions 1 to 5 at the end of this section are the owner's; each states the default this section uses until it is answered. Nothing here is built, and no source behavior is claimed.
-
-**Why.** The owner forgets a few small actions: a quick task, a mood or journal entry, a drink, a weight, a meal (interview of 15 November 2026). The launcher is where the owner already is. The audit found that PLAN's quick-add box already exists inside the module (`MODULES/PLAN.md` 4.6; the `add_task` app shortcut and the Add task Quick Settings tile open it), so the forgetting happens before the module is opened. Why the existing routes go unused is for the phone to say (REP-057: look at the phone first). This section adds a way to start each of these actions from the launcher in one tap, without dashboard cards over the town.
-
-**Shape (question 1).** One built-in grid widget, **Capture**, that the player places from the picker (8.3). It is never added automatically, and the launcher shows nothing new until it is placed. It is a row of keys, each a word and an icon from the shipped Pixelarticons or item icons (no emoji and no new art, `DESIGN_SYSTEM.md` 12A rule 4), each one a `PixelKey` with a 48 dp target (`DESIGN_SYSTEM.md` 5.6). The same keys, in the same order, also appear in the quick-action surface of 8.4 for a player who prefers a gesture. A widget is a better home than a card over the town because it takes only the cells the player gives it, sits on any page (the Today page is the suggested one, so the town page keeps its scenery) and is removed in edit mode like any widget.
-
-| Key | Owning module and what a tap starts | Shown when |
-|---|---|---|
-| Task | PLAN quick capture (`PLAN.md` 4.6): a sheet with the title field focused and the keyboard up. Save files the task as PLAN files any quick capture (unfiled), and typed text survives an accidental dismissal | Always |
-| Mood | CARE: the same choices as the mood key on Care Today (`CARE.md` 3), one tap saves. A "More" key opens the Diary Card in CARE | CARE has started |
-| Journal | CARE: a new Journal entry in CARE's own full screen with the cursor in the field (long writing needs CARE's comfortable width, `CARE.md` 2), using CARE's sealed draft. It is not a sheet | CARE has started |
-| Drink | HEAL: a sheet of amount keys, the last used first (HEAL's quick add, `HEAL.md` 2.2A). One tap logs through HEAL's ordinary log call | HEAL has started and Water is shown on Today |
-| Weight | HEAL: a sheet with one number field and the unit. An empty field shows an example, never the last value (`HEAL.md` 2.2A). On a day that already has a weight the key opens HEAL's weight page instead of adding a second | HEAL has started and Weight is shown on Today |
-| Meal | HEAL: the nutrition quick surface, recent and frequent foods one tap each (`HEAL.md` 5.2A, REP-060) | Only after REP-060 is built. No key before: a key for something that does nothing yet is not shown (`DESIGN_SYSTEM.md` 5.7) |
-
-"One tap" means one tap to a ready entry. For Mood and Drink the one tap on a choice saves. Task, Weight and Journal need typing, so they are one tap to a focused field.
-
-**What a tap does (question 2).** Default: Task, Mood, Drink and Weight open a small sheet in the app's dialogue frame over the launcher, hosted by a transparent activity that calls the owning module's service. Journal and Meal open the module's own screen with the field ready. Every save goes through the owning module's ordinary call, with its own validation, caps and reward idempotency (15.2; `INTEGRATIONS_AND_PRIVACY.md` 9.6.2): the sheet is the module's own form and not a second form with rules of its own, and the launcher never writes a record or awards anything (15.1). After a save the sheet closes and the launcher shows one short "Saved" for about a second, with no reward text, popup, sound or animation: the module settles any reward as usual and it shows in the app, so the town stays calm. Back or a tap outside closes a sheet without saving. A key whose module is disabled or unavailable stays in its slot in the disabled state and opens nothing (15.3).
-
-**Calm and stable, as rules.**
-- **The town stays calm.** Capture is a widget the player placed. Nothing floats over the scene, nothing blinks, pulses, bounces or counts, and it makes no notification, badge, sound or haptic of its own. Reduced Motion needs nothing from it.
-- **No private text on the launcher.** A key shows only its fixed word and icon. The widget never shows a task title, a mood value, a journal word, an amount, a weight or a food, never echoes what was just saved and never uses a record as a label. Its own state holds only which keys are chosen, their order and the cue switch; none of that is private, and it goes into the launcher backup (10). A tap passes a stable action key and no content (`INTEGRATIONS_AND_PRIVACY.md` 9.6.2). HEAL rows and CARE entries stay sealed: the sheets write through the module's sealed storage, nothing is written unsealed and nothing is logged.
-- **Positions stable.** Adding the widget takes the grid's first free spot and moves nothing else (`docs/launcher-widget-grid.md`). A later change inside it never changes its size or moves a neighbour. Keys stay in the order the player chose and are never reordered by use (this is not "Often used"). A key whose module is turned off later keeps its slot, dimmed. The line reserved for the cue keeps its height whether or not it has text.
-- **Accessible.** Every key has a spoken label naming the action ("Add a task", "Log mood"). Keys are 48 dp targets that reflow to two lines at 1.3x text, the widget grows taller before it clips, nothing is gesture-only, and colour follows the shared tokens in light and dark.
-- **Size.** The widget is drawn from the cells the player allots (4 columns, 36 dp rows, `docs/launcher-widget-grid.md`). A row of keys needs 2 rows (72 dp, to hold a 48 dp key with padding) and the cue line a third, so the proposed limits are a starting size of 4 x 3 cells and a minimum of 2 x 2 (no cue line), up to four keys in a row, a second row of keys only when the widget is tall enough. Exact limits belong to `WidgetKind.limits()` and are fixed from screenshots in both palettes at 1.3x text with the longest labels.
-- **Beside Quick Tasks.** Quick Tasks (8.2) lists and captures tasks and shows titles by the player's choice. Capture shows no titles, so its Task key is redundant when Quick Tasks is on the same page, and the picker says so.
-
-**The "Not logged today" cue (REP-056; questions 3 to 5).** CARE already shows the cue on the Diary Card tab (`CARE.md` 3.3), a screen the owner forgets exists, and HEAL already reads "Not logged today" for Water on its Today (`HEAL.md` 2.2A). The cue here uses the same words for the same two metrics only: Mood (the Diary Card) and Drink (today's water). Weight reads "Not logged" with no day, Activity has no key, and Journal and Task carry no daily expectation (`CARE.md` 3.3). The rules are REP-056's: one quiet line in the soft ink colour below the keys, no icon, no badge, no count, no streak, no colour change and no reminder or notification. It goes away when the thing is saved, shows again for the next day, and a past day shows none. It names only the keys the widget has, in key order: "Not logged today: Mood, Drink".
-- **Where it shows (question 3).** Default: on this widget, and as one line above the mood key on Care Today (the screen the owner does open), where `CARE.md` 3.1 gains a pointer to this section in the same change. It is not on the town, the app drawer or the status bar.
-- **How it is known (question 4).** The widget asks the owning service one question, "is anything saved today?", and gets yes or no. It asks when the widget is drawn, at the change of day and after a capture. It does not poll and stores no answer. If the module cannot be read (a sealed store whose key is unavailable, a disabled module) the line is absent: it never says "Not logged today" when it does not know. HEAL's rows are sealed (`INTEGRATIONS_AND_PRIVACY.md` 11), so this reads sealed data at draw time inside HEAL's own service and only the yes or no leaves it. It needs the owner's answer before it is built (`CLAUDE.md`: ask first for sealed Heal data).
-- **Whether it starts on (question 5).** Sensitive information is hidden until configured (8.2), and whether a mood or a drink was logged is a fact about the player's health. Default: the cue is off until the player turns it on with one switch in the widget's configuration step (8.3), which opens right after placement.
-
-**Not proposed here.** A fixed dock, a floating button, a notification or lock-screen action, more Quick Settings tiles than the two that exist (Add task and Focus; 8.4), and more app-icon shortcuts than the four that exist (a launcher shows about four) are not proposed, apart from option C of question 1. Another launcher's home screen would need a Glance version of the widget, which REP-022 owns. Nothing here pays anything or touches `RewardRules`.
-
-**Open questions for the owner** (each with the default this section uses):
-1. **Shape.** Where should the capture keys live?
-   - A. One Capture widget on the grid, and nothing else.
-   - B. A, and the same keys in the quick-action surface of 8.4.
-   - C. B, and app-icon shortcuts for Mood and Drink replacing two of the four that exist.
-   Recommendation: B (the default). The widget is a place to look, the gesture costs nothing, and icon shortcuts sit behind a long press, which is the kind of thing that gets forgotten.
-2. **What one tap does.**
-   - A. Task, Mood, Drink and Weight open a small sheet that saves in one more tap or a typed field. Journal and Meal open the module with the field ready.
-   - B. Every key opens the module's full screen with the field ready (what the `add_task` shortcut does today).
-   - C. Mood and Drink save straight from the tap, with an Undo.
-   Recommendation: A (the default). B leaves the town for a five-second action. C risks a wrong tap with no good place for an Undo on a widget.
-3. **Where the "Not logged today" cue shows.**
-   - A. On Care Today and the Diary Card tab only; nothing on the launcher.
-   - B. A, and on the Capture widget.
-   - C. The Capture widget only.
-   Recommendation: B (the default). Care Today is where the owner already goes, and the widget is where the owner already looks.
-4. **How the widget learns that Mood or Drink is logged** (it touches sealed rows).
-   - A. It asks CARE and HEAL for a yes or no at draw time and keeps nothing.
-   - B. It asks CARE but never HEAL, so Drink has no cue.
-   - C. CARE and HEAL each keep a small unsealed "logged today" flag for the widget to read.
-   Recommendation: A (the default). C writes a new unsealed fact about health data; avoid it.
-5. **Does the cue start on?**
-   - A. Off until the player switches it on in the widget's configuration.
-   - B. On as soon as the widget is placed.
-   Recommendation: A (the default), because 8.2 hides sensitive information until configured, and the switch is one tap in the step that follows placement.
+A Capture widget was proposed and dropped by the owner on 3 December 2026.
 
 ## 9. Notifications and contextual information
 
@@ -493,7 +432,6 @@ Restore last valid configuration; validate scene/widget references; repair missi
 - [ ] No clipping or unexpected empty space.
 - [ ] Widget configuration survives process recreation.
 - [ ] Widgets respect privacy settings.
-- [ ] (8.5, once the owner answers) The Capture widget shows no private text, never moves another widget or changes its own size, adds nothing to the town page unless placed there, and each key saves only through its owning module's ordinary call. The cue line names only Mood and Drink and is absent when the module cannot be read.
 
 ### Android integration
 - [ ] User can select PokéLife as default launcher and restore previous launcher.
