@@ -116,16 +116,54 @@ class GameCornerGamesTest {
     }
 
     @Test
-    fun typeSudokuHasOneSolutionAndAGoodNumberOfGivens() {
-        repeat(8) { seed ->
-            val p = TypeSudoku.start(seed.toLong())
-            assertEquals(16, p.solution.size)
-            for (r in 0 until 4) assertEquals(4, (0 until 4).map { p.solution[r * 4 + it] }.toSet().size)
-            for (c in 0 until 4) assertEquals(4, (0 until 4).map { p.solution[it * 4 + c] }.toSet().size)
-            assertEquals(1, TypeSudoku.solutions(p.solution, p.given, 2))
-            assertTrue(p.given.size in 4..12)
+    fun sudokuIsValidHasOneSolutionAndKeepsAFairNumberOfGivens() {
+        repeat(3) { seed ->
+            val p = Sudoku.start(seed.toLong())
+            assertEquals(81, p.solution.size)
+            for (r in 0 until 9) assertEquals(9, (0 until 9).map { p.solution[r * 9 + it] }.toSet().size)
+            for (c in 0 until 9) assertEquals(9, (0 until 9).map { p.solution[it * 9 + c] }.toSet().size)
+            for (b in 0 until 9) assertEquals(9, (0 until 9).map { p.solution[(b / 3 * 3 + it / 3) * 9 + b % 3 * 3 + it % 3] }.toSet().size)
+            assertEquals(1, Sudoku.solutions(p.solution, p.given, 2))
+            assertTrue(p.given.size in 28..40, "givens ${p.given.size}")
         }
-        assertEquals(5, TypeSudoku.points(0))
-        assertEquals(1, TypeSudoku.points(9))
+        assertEquals(Sudoku.start(7), Sudoku.start(7))
+        assertEquals(20, Sudoku.peers(0).size)
+    }
+
+    @Test
+    fun sudokuPointsFallWithMistakesAndHintsButNeverUnderOneWhenSolved() {
+        assertEquals(5, Sudoku.points(true, 0, 0, 47, 47))
+        assertEquals(3, Sudoku.points(true, 1, 1, 47, 47))
+        assertEquals(1, Sudoku.points(true, 2, 3, 47, 47))
+        assertEquals(1, Sudoku.points(false, 3, 0, 30, 47))
+        assertEquals(0, Sudoku.points(false, 3, 0, 10, 47))
+    }
+
+    @Test
+    fun wordGuessAcceptsAnyGenerationsFiveLetterNameButOnlyPicturedOnesAreAnswers() {
+        assertTrue(WordGuess.valid("goomy"))
+        assertTrue(WordGuess.valid("Budew"))
+        assertTrue(WordGuess.words.none { it.first > SilhouetteQuiz.LAST })
+    }
+
+    @Test
+    fun ballMergeTraceMatchesTheSlideAndNamesTheMergedPairs() {
+        val cells = List(16) { 0 }.toMutableList().also { it[0] = 1; it[1] = 1; it[3] = 2 }
+        val t = BallMerge.trace(cells, BallMerge.Dir.LEFT)
+        assertEquals(listOf(BallMerge.Slide(0, 0, 1, true), BallMerge.Slide(1, 0, 1, true), BallMerge.Slide(3, 1, 2, false)), t)
+        repeat(20) { seed ->
+            var b = BallMerge.start(seed.toLong())
+            repeat(30) { n ->
+                val dir = BallMerge.Dir.entries[(n + seed) % 4]
+                val slid = BallMerge.slide(b.cells, dir)
+                val next = b.move(dir)
+                if (next !== b) {
+                    // Every traced ball lands on a square that holds it, or its merge, in the slid board.
+                    for (s in next.slides) assertEquals(if (s.merged) s.tier + 1 else s.tier, slid[s.to])
+                    assertTrue(next.spawned >= 0 && slid[next.spawned] == 0)
+                }
+                b = next
+            }
+        }
     }
 }

@@ -82,6 +82,7 @@ Open only the file for the kind of screen you are designing; each holds "Take th
 | An empty, error or offline state; loading and saving feedback, confirm and undo, detents, counting numbers, placeholders, long text | `references/empty-states-and-micro-interactions.md` |
 | A list, the Pokédex, a Pokémon or task row, a collection; or a question about a component library (licence, what to take) | `references/lists-and-components.md` |
 | Where an idea already lives in the app (Home, Planner, Focus, Pokémon, Me, widgets) and what already exists | `references/pattern-map.md` |
+| A rule from the web design skills (hallmark, UI/UX Pro Max, taste-skill, jakubkrehel/skills): what fits, what does not | `references/web-design-skills.md` |
 
 ## Before you ship a design
 - Every colour and size comes from `Pixel` and `Spacing`; every picture is a real asset; nothing on the avoid list.
