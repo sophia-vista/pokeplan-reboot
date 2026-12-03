@@ -1,0 +1,280 @@
+package app.pokeplan.world
+
+import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.PokemonType
+import kotlin.random.Random
+
+/** More Game Corner games (WORLD 3.8). Each one is seeded, has no failure state worse than a low score, and ends in 0 to 5 points. */
+private fun pool(seen: Set<Int>, min: Int): List<Int> = seen.filter { it in 1..SilhouetteQuiz.LAST }.sorted().let { if (it.size >= min) it else (1..SilhouetteQuiz.LAST).toList() }
+
+/** Sound Memory: four Pokémon pads; repeat the cries in order, one note longer each round. */
+object SoundMemory {
+    const val PADS = 4
+    const val ROUNDS = 5
+
+    fun pads(seed: Long, seen: Set<Int>): List<Int> = pool(seen, PADS).shuffled(Random(seed)).take(PADS)
+
+    /** The pad numbers to repeat; round n (1 to 5) plays the first n + 1. */
+    fun sequence(seed: Long): List<Int> { val rng = Random(seed + 1); return List(ROUNDS + 1) { rng.nextInt(PADS) } }
+
+    fun length(round: Int): Int = round + 1
+
+    enum class Check { WRONG, MORE, DONE }
+
+    fun check(sequence: List<Int>, round: Int, tapped: List<Int>): Check = when {
+        tapped.indices.any { tapped[it] != sequence[it] } -> Check.WRONG
+        tapped.size >= length(round) -> Check.DONE
+        else -> Check.MORE
+    }
+
+    /** One point per round repeated without a mistake. */
+    fun points(roundsDone: Int): Int = roundsDone.coerceIn(0, GameCorner.MAX_POINTS)
+}
+
+/** Sprite Memory: six species, two cards each. A mismatch simply turns over again on the next flip. */
+object SpriteMemory {
+    const val PAIRS = 6
+
+    fun deal(seed: Long, seen: Set<Int>): List<Int> { val rng = Random(seed); val s = pool(seen, PAIRS).shuffled(rng).take(PAIRS); return (s + s).shuffled(rng) }
+
+    data class Board(val cards: List<Int>, val matched: Set<Int> = emptySet(), val open: List<Int> = emptyList(), val flips: Int = 0, val misses: Int = 0) {
+        val cleared: Boolean get() = matched.size == cards.size
+
+        fun flip(i: Int): Board {
+            if (cleared || i !in cards.indices || i in matched || i in open) return this
+            val base = if (open.size == 2) copy(open = emptyList()) else this
+            val next = base.open + i
+            return when {
+                next.size < 2 -> base.copy(open = next, flips = base.flips + 1)
+                cards[next[0]] == cards[next[1]] -> base.copy(matched = base.matched + next, open = emptyList(), flips = base.flips + 1)
+                else -> base.copy(open = next, flips = base.flips + 1, misses = base.misses + 1)
+            }
+        }
+
+        val points: Int get() = if (cleared) (GameCorner.MAX_POINTS - misses / 3).coerceAtLeast(1) else (matched.size / 4).coerceAtMost(GameCorner.MAX_POINTS - 1)
+    }
+}
+
+/** Ball Merge: 2048 with Poké Balls. Slide the board; two balls of the same kind merge into the next. */
+object BallMerge {
+    const val SIZE = 4
+    val tiers = listOf("poke-ball", "great-ball", "ultra-ball", "premier-ball", "luxury-ball", "timer-ball", "nest-ball", "net-ball", "dive-ball", "repeat-ball", "master-ball")
+
+    enum class Dir { LEFT, RIGHT, UP, DOWN }
+
+    /** [cells] hold a tier (1 to 11) or 0 for empty. */
+    data class Board(val cells: List<Int>, val moves: Int = 0, val seed: Long = 0) {
+        val best: Int get() = cells.max()
+        val over: Boolean get() = 0 !in cells && Dir.entries.none { slide(cells, it) != cells }
+        val points: Int get() = (best - 2).coerceIn(0, GameCorner.MAX_POINTS)
+
+        fun move(dir: Dir): Board {
+            val slid = slide(cells, dir)
+            if (slid == cells) return this
+            return Board(spawn(slid, Random(seed * 31 + moves + 1)), moves + 1, seed)
+        }
+    }
+
+    fun start(seed: Long): Board {
+        val rng = Random(seed)
+        return Board(spawn(spawn(List(SIZE * SIZE) { 0 }, rng), rng), 0, seed)
+    }
+
+    private fun spawn(cells: List<Int>, rng: Random): List<Int> {
+        val empty = cells.indices.filter { cells[it] == 0 }
+        if (empty.isEmpty()) return cells
+        val at = empty[rng.nextInt(empty.size)]
+        return cells.toMutableList().also { it[at] = if (rng.nextInt(10) == 0) 2 else 1 }
+    }
+
+    internal fun slide(cells: List<Int>, dir: Dir): List<Int> {
+        val out = MutableList(SIZE * SIZE) { 0 }
+        for (line in 0 until SIZE) {
+            val index = { k: Int -> when (dir) { Dir.LEFT -> line * SIZE + k; Dir.RIGHT -> line * SIZE + (SIZE - 1 - k); Dir.UP -> k * SIZE + line; Dir.DOWN -> (SIZE - 1 - k) * SIZE + line } }
+            val tiles = (0 until SIZE).map { cells[index(it)] }.filter { it != 0 }
+            val merged = mutableListOf<Int>()
+            var i = 0
+            while (i < tiles.size) {
+                if (i + 1 < tiles.size && tiles[i] == tiles[i + 1] && tiles[i] < tiers.size) { merged += tiles[i] + 1; i += 2 } else { merged += tiles[i]; i++ }
+            }
+            merged.forEachIndexed { k, t -> out[index(k)] = t }
+        }
+        return out
+    }
+}
+
+/** Word Guess: a five-letter Pokémon name in six tries. Only Pokémon names are accepted as guesses. */
+object WordGuess {
+    const val LENGTH = 5
+    const val TRIES = 6
+
+    val words: List<Pair<Int, String>> by lazy {
+        (1..SilhouetteQuiz.LAST).mapNotNull { id -> Dex.speciesOrNull(id)?.name?.lowercase()?.takeIf { n -> n.length == LENGTH && n.all { it in 'a'..'z' } }?.let { id to it } }
+    }
+
+    fun answer(seed: Long, seen: Set<Int>): String {
+        val known = words.filter { it.first in seen }
+        return (if (known.size >= 3) known else words).let { it[Random(seed).nextInt(it.size)].second }
+    }
+
+    fun valid(guess: String): Boolean = words.any { it.second == guess.lowercase() }
+
+    /** 2 right place, 1 elsewhere in the word, 0 not in the word (repeated letters counted the usual way). */
+    fun feedback(answer: String, guess: String): List<Int> {
+        val out = MutableList(LENGTH) { 0 }
+        val left = answer.toMutableList()
+        for (i in 0 until LENGTH) if (guess[i] == answer[i]) { out[i] = 2; left[i] = ' ' }
+        for (i in 0 until LENGTH) if (out[i] == 0) { val at = left.indexOf(guess[i]); if (at >= 0) { out[i] = 1; left[at] = ' ' } }
+        return out
+    }
+
+    fun points(solvedIn: Int?): Int = if (solvedIn == null) 0 else (TRIES + 1 - solvedIn).coerceIn(1, GameCorner.MAX_POINTS)
+}
+
+/** Guess the Pokémon: sixteen candidates and one hidden. Each question greys out what it rules out. */
+object GuessThePokemon {
+    const val CANDIDATES = 16
+
+    sealed interface Question {
+        data class OfType(val type: PokemonType) : Question
+        data object TwoTypes : Question
+        data object CanEvolve : Question
+    }
+
+    fun answer(q: Question, species: Int): Boolean {
+        val form = Dex.defaultForm(species)
+        return when (q) {
+            is Question.OfType -> q.type in form.types
+            Question.TwoTypes -> form.types.size == 2
+            Question.CanEvolve -> Dex.evolutionsFrom(species).isNotEmpty()
+        }
+    }
+
+    data class Round(val candidates: List<Int>, val target: Int, val asked: List<Question> = emptyList(), val out: Set<Int> = emptySet(), val guessed: Int? = null) {
+        val over: Boolean get() = guessed != null
+        val won: Boolean get() = guessed == target
+        val points: Int get() = if (won) (GameCorner.MAX_POINTS + 1 - asked.size).coerceIn(1, GameCorner.MAX_POINTS) else 0
+
+        fun ask(q: Question): Round {
+            if (over || q in asked) return this
+            val yes = answer(q, target)
+            return copy(asked = asked + q, out = out + candidates.filter { answer(q, it) != yes })
+        }
+
+        fun guess(species: Int): Round = if (over || species !in candidates) this else copy(guessed = species)
+
+        /** The questions worth asking: the types some candidate has, plus the two yes-or-no ones. */
+        val questions: List<Question> get() = candidates.flatMap { Dex.defaultForm(it).types }.distinct().sortedBy { it.ordinal }.map { Question.OfType(it) } + Question.TwoTypes + Question.CanEvolve
+    }
+
+    fun start(seed: Long, seen: Set<Int>): Round {
+        val rng = Random(seed)
+        val c = pool(seen, CANDIDATES).shuffled(rng).take(CANDIDATES).let { if (it.size == CANDIDATES) it else (1..SilhouetteQuiz.LAST).shuffled(rng).take(CANDIDATES) }
+        return Round(c, c[rng.nextInt(c.size)])
+    }
+}
+
+/** Slide Puzzle: eight tiles of a Pokémon picture and a gap, 3 by 3. */
+object SlidePuzzle {
+    const val SIZE = 3
+
+    /** Tile numbers 1 to 8 and 0 for the gap; solved is 1..8 then 0. Shuffled by legal moves, so always solvable. */
+    fun start(seed: Long): List<Int> {
+        val rng = Random(seed)
+        var cells = solved
+        var last = -1
+        repeat(60) {
+            val gap = cells.indexOf(0)
+            val options = neighbours(gap).filter { it != last }
+            val pick = options[rng.nextInt(options.size)]
+            cells = swap(cells, gap, pick)
+            last = gap
+        }
+        return if (cells == solved) swap(cells, cells.indexOf(0), neighbours(cells.indexOf(0)).first()) else cells
+    }
+
+    val solved: List<Int> = (1 until SIZE * SIZE).toList() + 0
+
+    fun neighbours(i: Int): List<Int> {
+        val r = i / SIZE
+        val c = i % SIZE
+        return listOfNotNull(if (r > 0) i - SIZE else null, if (r < SIZE - 1) i + SIZE else null, if (c > 0) i - 1 else null, if (c < SIZE - 1) i + 1 else null)
+    }
+
+    private fun swap(cells: List<Int>, a: Int, b: Int) = cells.toMutableList().also { it[a] = cells[b]; it[b] = cells[a] }
+
+    /** Slides the tile at [i] into the gap if they touch. */
+    fun tap(cells: List<Int>, i: Int): List<Int> { val gap = cells.indexOf(0); return if (i in neighbours(gap)) swap(cells, gap, i) else cells }
+
+    fun points(moves: Int): Int = when { moves <= 30 -> 5; moves <= 45 -> 4; moves <= 70 -> 3; moves <= 110 -> 2; else -> 1 }
+}
+
+/** Berry Sort: tubes of berries to sort by flavour; pour the top run of one tube onto the same flavour or an empty tube. */
+object BerrySort {
+    const val CAPACITY = 4
+    const val FLAVOURS = 4
+    val flavours = listOf("sweet", "dry", "sour", "spicy")
+
+    /** Tubes bottom to top; four full tubes of mixed berries and two empty ones. */
+    fun start(seed: Long): List<List<Int>> {
+        val rng = Random(seed)
+        val all = (0 until FLAVOURS).flatMap { f -> List(CAPACITY) { f } }.shuffled(rng)
+        return all.chunked(CAPACITY) + listOf(emptyList(), emptyList())
+    }
+
+    fun pour(tubes: List<List<Int>>, from: Int, to: Int): List<List<Int>> {
+        if (from == to || tubes[from].isEmpty() || tubes[to].size >= CAPACITY) return tubes
+        val top = tubes[from].last()
+        if (tubes[to].isNotEmpty() && tubes[to].last() != top) return tubes
+        val run = tubes[from].takeLastWhile { it == top }
+        val moved = run.take(CAPACITY - tubes[to].size)
+        return tubes.mapIndexed { i, t -> when (i) { from -> t.dropLast(moved.size); to -> t + moved; else -> t } }
+    }
+
+    fun solved(tubes: List<List<Int>>): Boolean = tubes.all { it.isEmpty() || (it.size == CAPACITY && it.distinct().size == 1) }
+
+    fun points(moves: Int): Int = when { moves <= 14 -> 5; moves <= 20 -> 4; moves <= 28 -> 3; moves <= 40 -> 2; else -> 1 }
+}
+
+/** Type Sudoku: 4 by 4, each of four types once per row, column and 2 by 2 box. */
+object TypeSudoku {
+    const val SIZE = 4
+    val types = listOf(PokemonType.FIRE, PokemonType.WATER, PokemonType.GRASS, PokemonType.ELECTRIC)
+
+    data class Puzzle(val solution: List<Int>, val given: Set<Int>)
+
+    fun start(seed: Long): Puzzle {
+        val rng = Random(seed)
+        val base = listOf(0, 1, 2, 3, 2, 3, 0, 1, 1, 0, 3, 2, 3, 2, 1, 0)
+        val perm = (0 until SIZE).shuffled(rng)
+        val rowBands = listOf(0, 1).shuffled(rng).flatMap { b -> listOf(0, 1).shuffled(rng).map { b * 2 + it } }
+        val colBands = listOf(0, 1).shuffled(rng).flatMap { b -> listOf(0, 1).shuffled(rng).map { b * 2 + it } }
+        val solution = (0 until SIZE * SIZE).map { perm[base[rowBands[it / SIZE] * SIZE + colBands[it % SIZE]]] }
+        var given = (0 until SIZE * SIZE).toSet()
+        for (cell in (0 until SIZE * SIZE).shuffled(rng)) {
+            val trial = given - cell
+            if (solutions(solution, trial, 2) == 1) given = trial
+        }
+        return Puzzle(solution, given)
+    }
+
+    /** How many fillings of the blanks satisfy the rules, counted up to [limit]. */
+    internal fun solutions(solution: List<Int>, given: Set<Int>, limit: Int): Int {
+        val grid = MutableList(SIZE * SIZE) { if (it in given) solution[it] else -1 }
+        var count = 0
+        fun ok(i: Int, v: Int): Boolean {
+            val r = i / SIZE; val c = i % SIZE
+            return (0 until SIZE * SIZE).none { j -> grid[j] == v && j != i && (j / SIZE == r || j % SIZE == c || (j / SIZE / 2 == r / 2 && j % SIZE / 2 == c / 2)) }
+        }
+        fun go(i: Int) {
+            if (count >= limit) return
+            if (i == SIZE * SIZE) { count++; return }
+            if (grid[i] != -1) { if (ok(i, grid[i])) go(i + 1); return }
+            for (v in 0 until SIZE) if (ok(i, v)) { grid[i] = v; go(i + 1); grid[i] = -1 }
+        }
+        go(0)
+        return count
+    }
+
+    fun points(mistakes: Int): Int = (GameCorner.MAX_POINTS - mistakes).coerceIn(1, GameCorner.MAX_POINTS)
+}

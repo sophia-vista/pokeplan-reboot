@@ -49,7 +49,19 @@ import app.pokeplan.world.GameCorner
 import app.pokeplan.world.SilhouetteQuiz
 import app.pokeplan.world.VoltorbFlip
 
-private enum class Game { MENU, FLIP, QUIZ }
+private enum class Game(val title: String, val text: String, val button: String) {
+    MENU("", "", ""),
+    FLIP("Voltorb Flip", "Flip cards on a 5 by 5 board. The numbers beside each row and column say what is hidden there. A Voltorb ends the round, and you keep what you banked.", "Play Voltorb Flip"),
+    QUIZ("Who's That Pokémon?", "Five silhouettes, four names each, from the Pokémon you have met.", "Play the quiz"),
+    SOUND("Sound Memory", "Four Pokémon call out. Repeat their cries in order, one longer each round.", "Play Sound Memory"),
+    MEMORY("Sprite Memory", "Find the six matching pairs of Pokémon. A mismatch turns back over on the next flip.", "Play Sprite Memory"),
+    BALLS("Ball Merge", "Slide the board. Two of the same Poké Ball merge into the next kind, up to the Master Ball.", "Play Ball Merge"),
+    WORD("Word Guess", "Guess a five-letter Pokémon name in six tries. Only Pokémon names count.", "Play Word Guess"),
+    GUESS("Guess the Pokémon", "Sixteen Pokémon, one hidden. Ask about types and evolution, then name it.", "Play Guess the Pokémon"),
+    SLIDE("Slide Puzzle", "Slide the pieces back into a Pokémon's picture.", "Play Slide Puzzle"),
+    BERRY("Berry Sort", "Pour berries between tubes until every tube holds one kind.", "Play Berry Sort"),
+    SUDOKU("Type Sudoku", "Fill the 4 by 4 grid so each type appears once in every row, column and box.", "Play Type Sudoku"),
+}
 
 private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
 
@@ -78,11 +90,18 @@ internal fun WorldGameCornerView(model: AppModel) {
                     out.forEach { t -> TabButton(t.title, t.id == teamId, { teamId = t.id }, Modifier.fillMaxWidth()) }
                 }
             }
-            GameCard("Voltorb Flip", "Flip cards on a 5 by 5 board. The numbers beside each row and column say what is hidden there. A Voltorb ends the round, and you keep what you banked.", "Play Voltorb Flip") { start(Game.FLIP) }
-            GameCard("Who's That Pokémon?", "Five silhouettes, four names each, from the Pokémon you have met.", "Play the quiz") { start(Game.QUIZ) }
+            Game.entries.drop(1).forEach { g -> GameCard(g.title, g.text, g.button) { start(g) } }
         }
         Game.FLIP -> VoltorbFlipGame(model, seed, teamId, "flip:$seed") { game = Game.MENU }
         Game.QUIZ -> QuizGame(model, seed, teamId, "quiz:$seed") { game = Game.MENU }
+        Game.SOUND -> SoundMemoryGame(model, seed, teamId, "sound:$seed") { game = Game.MENU }
+        Game.MEMORY -> SpriteMemoryGame(model, seed, teamId, "memory:$seed") { game = Game.MENU }
+        Game.BALLS -> BallMergeGame(model, seed, teamId, "balls:$seed") { game = Game.MENU }
+        Game.WORD -> WordGuessGame(model, seed, teamId, "word:$seed") { game = Game.MENU }
+        Game.GUESS -> GuessGame(model, seed, teamId, "guess:$seed") { game = Game.MENU }
+        Game.SLIDE -> SlidePuzzleGame(model, seed, teamId, "slide:$seed") { game = Game.MENU }
+        Game.BERRY -> BerrySortGame(model, seed, teamId, "berry:$seed") { game = Game.MENU }
+        Game.SUDOKU -> TypeSudokuGame(model, seed, teamId, "sudoku:$seed") { game = Game.MENU }
     }
 }
 
@@ -99,7 +118,7 @@ private fun GameCard(title: String, text: String, button: String, onPlay: () -> 
 
 /** Credits [points] to [teamId] once for [roundId] and says what happened. */
 @Composable
-private fun ResultCard(model: AppModel, roundId: String, teamId: Int?, points: Int, onDone: () -> Unit) {
+internal fun ResultCard(model: AppModel, roundId: String, teamId: Int?, points: Int, onDone: () -> Unit) {
     val minutes = remember(roundId) { teamId?.let { model.store.worldGameCredit(roundId, it, points) } }
     LaunchedEffect(roundId) { model.worldNow = model.store.nowMillis }
     TextBox {
@@ -202,9 +221,12 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
     }
 }
 
+@Composable
+internal fun rememberShowdown(speciesId: Int) = rememberCachedImage(showdownCache, "$speciesId") { decodeAsset("files/showdown/$speciesId.png") }
+
 /** The real Showdown Generation 5 front sprite of Dex number [speciesId], drawn in one flat [silhouette] colour when given (drawn at render time; the art is untouched). */
 @Composable
-private fun ShowdownSprite(speciesId: Int, silhouette: androidx.compose.ui.graphics.Color?, size: Dp, description: String) {
+internal fun ShowdownSprite(speciesId: Int, silhouette: androidx.compose.ui.graphics.Color?, size: Dp, description: String) {
     val bitmap = rememberCachedImage(showdownCache, "$speciesId") { decodeAsset("files/showdown/$speciesId.png") }
     Box(Modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         bitmap?.let {

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldRecall
 import app.pokeplan.app.world.worldStartBattle
 import app.pokeplan.app.world.worldStartGather
@@ -31,6 +32,7 @@ import app.pokeplan.world.Pursuit
 import app.pokeplan.world.PursuitRank
 import app.pokeplan.world.Pursuits
 import app.pokeplan.world.WorldData
+import app.pokeplan.world.WorldTeam
 
 private fun rankLine(label: String, xp: Int): String {
     val next = PursuitRank.nextAt(xp)
@@ -72,37 +74,29 @@ internal fun WorldBattleView(model: AppModel) {
     )
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PursuitCard(
     model: AppModel, pursuit: Pursuit, title: String, rank: String, lock: String?, targets: List<Triple<String, String, String>>, empty: String,
     activeText: (app.pokeplan.world.Expedition) -> String, preview: (Int, String) -> String?, start: (Int, String) -> Boolean,
 ) {
     val world: WorldData = model.data.world
+    val roster = model.data.player.pokemon
     var target by remember { mutableStateOf<String?>(null) }
-    var team by remember { mutableStateOf<Int?>(null) }
+    var editing by remember { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(rank, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("${title} has its own teams: ${world.slotIds(pursuit).size} now, more at higher ranks.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (lock != null) Text("Locked. $lock.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             }
         }
         if (lock != null) return@Column
-        world.teams.filter { it.expedition?.job == pursuit }.forEach { t ->
-            val trip = t.expedition ?: return@forEach
-            TextBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(t.title, style = MaterialTheme.typography.titleSmall)
-                    Text(activeText(trip), style = MaterialTheme.typography.bodyMedium)
-                    PixelButton("Recall", { model.store.worldRecall(t.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
-        val ready = world.slots().filter { it.expedition == null && it.members.isNotEmpty() }
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text("Send a team", style = MaterialTheme.typography.titleSmall)
+                Text("Where to", style = MaterialTheme.typography.titleSmall)
                 if (targets.isEmpty()) Text(empty, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 targets.forEach { (id, name, detail) ->
                     Column(
@@ -113,19 +107,40 @@ private fun PursuitCard(
                         Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
-                if (targets.isNotEmpty()) {
-                    if (ready.isEmpty()) Text("No team is free. Set one up on the Explore pill, or recall one.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    ready.forEach { t ->
-                        Text(
-                            (if (team == t.id) "▶ " else "") + t.title + ", ${t.members.size} Pokémon", style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Choose ${t.title}") { team = t.id }.padding(vertical = Spacing.XS),
-                        )
-                    }
-                    val t = team ?: ready.firstOrNull()?.id
-                    val d = target ?: targets.firstOrNull()?.first
-                    if (t != null && d != null) {
-                        preview(t, d)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                        PixelButton("Start", { if (start(t, d)) { target = null; team = null } }, Modifier.fillMaxWidth(), compact = true)
+            }
+        }
+        world.slots(pursuit).forEach { t ->
+            val trip = t.expedition
+            val members = t.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
+            TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(t.title, style = MaterialTheme.typography.titleSmall)
+                    Text(if (members.isEmpty()) "No Pokémon yet" else members.joinToString(", ") { "${it.nickname} L${it.level}" }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    if (trip != null) {
+                        Text(activeText(trip), style = MaterialTheme.typography.bodyMedium)
+                        PixelButton("Recall", { model.store.worldRecall(t.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    } else {
+                        val open = editing == t.id
+                        PixelButton(if (open) "Done picking" else if (members.isEmpty()) "Pick Pokémon" else "Change Pokémon", { editing = if (open) null else t.id }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                        if (open) {
+                            val others = world.teams.filter { it.id != t.id }.flatMap { it.members }.toSet()
+                            val free = roster.filter { it.id !in others }.sortedByDescending { it.level }
+                            PixelButton("Pick my strongest ${WorldTeam.MAX_MEMBERS}", { model.store.worldAssign(t.id, free.take(WorldTeam.MAX_MEMBERS).map { it.id }) }, Modifier.fillMaxWidth(), compact = true)
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                free.take(24).forEach { p ->
+                                    val on = p.id in t.members
+                                    app.pokeplan.ui.screens.TabButton("${p.nickname} L${p.level}", on, {
+                                        val next = if (on) t.members - p.id else if (t.members.size < WorldTeam.MAX_MEMBERS) t.members + p.id else t.members
+                                        model.store.worldAssign(t.id, next)
+                                    })
+                                }
+                            }
+                        }
+                        val d = target ?: targets.firstOrNull()?.first
+                        if (members.isNotEmpty() && d != null) {
+                            preview(t.id, d)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                            PixelButton("Start", { if (start(t.id, d)) editing = null }, Modifier.fillMaxWidth(), compact = true)
+                        }
                     }
                 }
             }
