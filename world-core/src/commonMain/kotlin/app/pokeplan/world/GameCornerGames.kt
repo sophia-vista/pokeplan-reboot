@@ -63,7 +63,11 @@ object BallMerge {
     enum class Dir { LEFT, RIGHT, UP, DOWN }
 
     /** [cells] hold a tier (1 to 11) or 0 for empty. */
-    data class Board(val cells: List<Int>, val moves: Int = 0, val seed: Long = 0) {
+    /** One ball's trip in a move: from square [from] to square [to]; [merged] when it joined an equal ball there (both balls of the pair have the same [to]). */
+    data class Slide(val from: Int, val to: Int, val tier: Int, val merged: Boolean)
+
+    /** [slides] and [spawned] describe the move that made this board, for animation only; they change no rule. */
+    data class Board(val cells: List<Int>, val moves: Int = 0, val seed: Long = 0, val slides: List<Slide> = emptyList(), val spawned: Int = -1) {
         val best: Int get() = cells.max()
         val over: Boolean get() = 0 !in cells && Dir.entries.none { slide(cells, it) != cells }
         val points: Int get() = (best - 2).coerceIn(0, GameCorner.MAX_POINTS)
@@ -71,7 +75,8 @@ object BallMerge {
         fun move(dir: Dir): Board {
             val slid = slide(cells, dir)
             if (slid == cells) return this
-            return Board(spawn(slid, Random(seed * 31 + moves + 1)), moves + 1, seed)
+            val next = spawn(slid, Random(seed * 31 + moves + 1))
+            return Board(next, moves + 1, seed, trace(cells, dir), next.indices.firstOrNull { slid[it] != next[it] } ?: -1)
         }
     }
 
@@ -85,6 +90,25 @@ object BallMerge {
         if (empty.isEmpty()) return cells
         val at = empty[rng.nextInt(empty.size)]
         return cells.toMutableList().also { it[at] = if (rng.nextInt(10) == 0) 2 else 1 }
+    }
+
+    /** Where every ball goes when the board slides [dir], in the order slide() resolves them. */
+    fun trace(cells: List<Int>, dir: Dir): List<Slide> {
+        val out = mutableListOf<Slide>()
+        for (line in 0 until SIZE) {
+            val index = { k: Int -> when (dir) { Dir.LEFT -> line * SIZE + k; Dir.RIGHT -> line * SIZE + (SIZE - 1 - k); Dir.UP -> k * SIZE + line; Dir.DOWN -> (SIZE - 1 - k) * SIZE + line } }
+            val from = (0 until SIZE).map { index(it) }.filter { cells[it] != 0 }
+            var i = 0
+            var dest = 0
+            while (i < from.size) {
+                val pair = i + 1 < from.size && cells[from[i]] == cells[from[i + 1]] && cells[from[i]] < tiers.size
+                out += Slide(from[i], index(dest), cells[from[i]], pair)
+                if (pair) out += Slide(from[i + 1], index(dest), cells[from[i + 1]], true)
+                i += if (pair) 2 else 1
+                dest++
+            }
+        }
+        return out
     }
 
     internal fun slide(cells: List<Int>, dir: Dir): List<Int> {
@@ -117,7 +141,12 @@ object WordGuess {
         return (if (known.size >= 3) known else words).let { it[Random(seed).nextInt(it.size)].second }
     }
 
-    fun valid(guess: String): Boolean = words.any { it.second == guess.lowercase() }
+    /** Every five-letter Pokémon name of any generation is a fair guess; only the answers are limited to the pictured ones. */
+    private val accepted: Set<String> by lazy {
+        Dex.species.mapNotNull { sp -> sp.name.lowercase().takeIf { n -> n.length == LENGTH && n.all { it in 'a'..'z' } } }.toSet()
+    }
+
+    fun valid(guess: String): Boolean = guess.lowercase() in accepted
 
     /** 2 right place, 1 elsewhere in the word, 0 not in the word (repeated letters counted the usual way). */
     fun feedback(answer: String, guess: String): List<Int> {
@@ -236,45 +265,71 @@ object BerrySort {
     fun points(moves: Int): Int = when { moves <= 14 -> 5; moves <= 20 -> 4; moves <= 28 -> 3; moves <= 40 -> 2; else -> 1 }
 }
 
-/** Type Sudoku: 4 by 4, each of four types once per row, column and 2 by 2 box. */
-object TypeSudoku {
-    const val SIZE = 4
-    val types = listOf(PokemonType.FIRE, PokemonType.WATER, PokemonType.GRASS, PokemonType.ELECTRIC)
+/** Sudoku: the real 9 by 9 game with numbers. Three lives; a wrong number costs one and is not placed. */
+object Sudoku {
+    const val SIZE = 9
+    const val LIVES = 3
+    const val CELLS = SIZE * SIZE
+    private const val KEEP = 34
 
+    /** [solution] holds 1 to 9 for every cell; [given] are the cells shown from the start. The puzzle has exactly one solution. */
     data class Puzzle(val solution: List<Int>, val given: Set<Int>)
+
+    fun peers(i: Int): List<Int> {
+        val r = i / SIZE
+        val c = i % SIZE
+        return (0 until CELLS).filter { j -> j != i && (j / SIZE == r || j % SIZE == c || (j / SIZE / 3 == r / 3 && j % SIZE / 3 == c / 3)) }
+    }
+
+    private val peerTable: List<List<Int>> by lazy { (0 until CELLS).map { peers(it) } }
 
     fun start(seed: Long): Puzzle {
         val rng = Random(seed)
-        val base = listOf(0, 1, 2, 3, 2, 3, 0, 1, 1, 0, 3, 2, 3, 2, 1, 0)
-        val perm = (0 until SIZE).shuffled(rng)
-        val rowBands = listOf(0, 1).shuffled(rng).flatMap { b -> listOf(0, 1).shuffled(rng).map { b * 2 + it } }
-        val colBands = listOf(0, 1).shuffled(rng).flatMap { b -> listOf(0, 1).shuffled(rng).map { b * 2 + it } }
-        val solution = (0 until SIZE * SIZE).map { perm[base[rowBands[it / SIZE] * SIZE + colBands[it % SIZE]]] }
-        var given = (0 until SIZE * SIZE).toSet()
-        for (cell in (0 until SIZE * SIZE).shuffled(rng)) {
+        val solution = fill(MutableList(CELLS) { 0 }, rng) ?: error("a Sudoku board always fills")
+        var given = (0 until CELLS).toSet()
+        for (cell in (0 until CELLS).shuffled(rng)) {
+            if (given.size <= KEEP) break
             val trial = given - cell
             if (solutions(solution, trial, 2) == 1) given = trial
         }
         return Puzzle(solution, given)
     }
 
-    /** How many fillings of the blanks satisfy the rules, counted up to [limit]. */
+    private fun fill(grid: MutableList<Int>, rng: Random): List<Int>? {
+        val at = grid.indexOf(0)
+        if (at < 0) return grid.toList()
+        for (v in (1..SIZE).shuffled(rng)) {
+            if (peerTable[at].none { grid[it] == v }) {
+                grid[at] = v
+                fill(grid, rng)?.let { return it }
+                grid[at] = 0
+            }
+        }
+        return null
+    }
+
+    /** How many fillings of the blanks obey the rules, counted up to [limit]. */
     internal fun solutions(solution: List<Int>, given: Set<Int>, limit: Int): Int {
-        val grid = MutableList(SIZE * SIZE) { if (it in given) solution[it] else -1 }
+        val grid = MutableList(CELLS) { if (it in given) solution[it] else 0 }
         var count = 0
-        fun ok(i: Int, v: Int): Boolean {
-            val r = i / SIZE; val c = i % SIZE
-            return (0 until SIZE * SIZE).none { j -> grid[j] == v && j != i && (j / SIZE == r || j % SIZE == c || (j / SIZE / 2 == r / 2 && j % SIZE / 2 == c / 2)) }
-        }
-        fun go(i: Int) {
+        fun go() {
             if (count >= limit) return
-            if (i == SIZE * SIZE) { count++; return }
-            if (grid[i] != -1) { if (ok(i, grid[i])) go(i + 1); return }
-            for (v in 0 until SIZE) if (ok(i, v)) { grid[i] = v; go(i + 1); grid[i] = -1 }
+            var best = -1
+            var bestOptions = emptyList<Int>()
+            for (i in 0 until CELLS) if (grid[i] == 0) {
+                val used = peerTable[i].map { grid[it] }.toSet()
+                val options = (1..SIZE).filter { it !in used }
+                if (best == -1 || options.size < bestOptions.size) { best = i; bestOptions = options }
+                if (options.isEmpty()) return
+            }
+            if (best == -1) { count++; return }
+            for (v in bestOptions) { grid[best] = v; go(); grid[best] = 0 }
         }
-        go(0)
+        go()
         return count
     }
 
-    fun points(mistakes: Int): Int = (GameCorner.MAX_POINTS - mistakes).coerceIn(1, GameCorner.MAX_POINTS)
+    /** Solved: 5 less a point for each mistake and each hint, never under 1. Out of lives: 1 if over half the blanks were filled, else 0. */
+    fun points(solved: Boolean, mistakes: Int, hints: Int, filled: Int, blanks: Int): Int =
+        if (solved) (GameCorner.MAX_POINTS - mistakes - hints).coerceIn(1, GameCorner.MAX_POINTS) else if (blanks > 0 && filled * 2 > blanks) 1 else 0
 }

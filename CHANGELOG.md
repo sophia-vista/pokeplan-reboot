@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.312.0
+
+- **WORLD Game Corner: games reworked (REP-114, `WORLD.md` 3.8, still Partial).** Type Sudoku is replaced by a real 9x9 Sudoku (`Sudoku` in `GameCornerGames.kt`: unique solution, 34-40 givens; numbers, 3 hearts, notes, undo, erase, hint, a 1-9 pad with counts). Berry Sort is redesigned: big tubes, 3 per row, colour blocks with the berry icon, Undo. Word Guess has a full-width QWERTY keyboard whose keys take the guess feedback colour; any five-letter Pokémon name of any generation is a valid guess (e.g. Goomy), answers stay species 1-649; tile text has better contrast. Ball Merge animates (balls glide, the merged ball pops, the new ball grows in; respects Reduce motion); the engine adds `BallMerge.trace`/`Slide` and `Board.slides`/`spawned`, for animation only. Quiz: unchosen answers dim after answering and the sprite is larger. Game Corner is now full width (`SectionScaffold` `scroll=false`, own scroll and a small gutter). Showdown sprites are 96x96 frames, so `ShowdownSprite` and Slide Puzzle now crop to the Pokémon's opaque bounds (fixes blank slide pieces and small sprites). Not run on a device or checked by eye.
+
 ## 0.310.0
 
 - **WORLD: Gathering and Battling have their own teams (REP-115, REP-116, `MODULES/WORLD.md` 3.9, owner 3 December 2026).** Each pursuit has its own team slots: Exploring teams follow Exploration Rank; Gathering and Battling follow their own rank (1 team at ranks 1-2, 2 at ranks 3-4, 3 at rank 5, tune). Team ids are 1.. Exploring, 101.. Gathering, 201.. Battling (`Pursuit.ofTeam`, `WorldData.slotIds`, `slots(pursuit)`). A team does only its own pursuit's trips; a Pokémon is still on one team at a time across all. The Gather and Battle pills now list that pursuit's team slots with a member picker (pick the strongest 4, or toggle up to 24 free Pokémon) and a where-to choice. New saved field `Expedition.rank` (defaulted).

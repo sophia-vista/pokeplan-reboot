@@ -1,6 +1,12 @@
 package app.pokeplan.ui.world
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,10 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,7 +66,7 @@ private enum class Game(val title: String, val text: String, val button: String)
     GUESS("Guess the Pokémon", "Sixteen Pokémon, one hidden. Ask about types and evolution, then name it.", "Play Guess the Pokémon"),
     SLIDE("Slide Puzzle", "Slide the pieces back into a Pokémon's picture.", "Play Slide Puzzle"),
     BERRY("Berry Sort", "Pour berries between tubes until every tube holds one kind.", "Play Berry Sort"),
-    SUDOKU("Type Sudoku", "Fill the 4 by 4 grid so each type appears once in every row, column and box.", "Play Type Sudoku"),
+    SUDOKU("Sudoku", "Fill the 9 by 9 grid so every row, column and box holds 1 to 9 once. Three hearts: a wrong number costs one. Notes and hints help.", "Play Sudoku"),
 }
 
 private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
@@ -75,8 +81,12 @@ internal fun WorldGameCornerView(model: AppModel) {
     if (teamId != null && out.none { it.id == teamId }) teamId = out.firstOrNull()?.id
 
     fun start(g: Game) { seed = model.store.nowMillis; game = g }
+    // The screen gives this view the full width and height: it scrolls and pads itself, so a board can use nearly the whole width.
+    val scroll = rememberScrollState()
+    LaunchedEffect(game) { scroll.scrollTo(0) }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Spacing.S, vertical = Spacing.S)) {
     when (game) {
-        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M), modifier = Modifier.padding(horizontal = Spacing.S)) {
             TextBox {
                 Text(
                     if (out.isEmpty()) "No team is out on an expedition, so a round is just for fun. Send a team out and a round shortens its trip by 3 to 18 minutes."
@@ -101,7 +111,8 @@ internal fun WorldGameCornerView(model: AppModel) {
         Game.GUESS -> GuessGame(model, seed, teamId, "guess:$seed") { game = Game.MENU }
         Game.SLIDE -> SlidePuzzleGame(model, seed, teamId, "slide:$seed") { game = Game.MENU }
         Game.BERRY -> BerrySortGame(model, seed, teamId, "berry:$seed") { game = Game.MENU }
-        Game.SUDOKU -> TypeSudokuGame(model, seed, teamId, "sudoku:$seed") { game = Game.MENU }
+        Game.SUDOKU -> SudokuGame(model, seed, teamId, "sudoku:$seed") { game = Game.MENU }
+    }
     }
 }
 
@@ -202,7 +213,7 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
     val answered = picked != null
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text("Question ${index + 1} of ${questions.size}", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-        ShowdownSprite(q.answer, if (answered) null else Pixel.Ink, 160.dp, if (answered) Dex.species(q.answer).name else "A silhouette")
+        ShowdownSprite(q.answer, if (answered) null else Pixel.Ink, 220.dp, if (answered) Dex.species(q.answer).name else "A silhouette")
         q.choices.forEach { id ->
             val label = Dex.species(id).name
             val state = when {
@@ -214,7 +225,7 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
             PixelButton(
                 if (state == true) "$label ✓" else if (state == false) "$label ✗" else label,
                 { if (!answered) { picked = id; if (id == q.answer) correct++ } },
-                Modifier.fillMaxWidth(), color = when (state) { true -> Pixel.Green; false -> Pixel.Red; null -> Pixel.Blue }, compact = true,
+                Modifier.fillMaxWidth().alpha(if (answered && state == null) 0.45f else 1f), color = when (state) { true -> Pixel.Green; false -> Pixel.Red; null -> if (answered) Pixel.InkSoft else Pixel.Blue }, compact = true,
             )
         }
         if (answered) PixelButton(if (index + 1 < questions.size) "Next" else "Finish", { picked = null; index++ }, Modifier.fillMaxWidth(), compact = true)
@@ -224,15 +235,24 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
 @Composable
 internal fun rememberShowdown(speciesId: Int) = rememberCachedImage(showdownCache, "$speciesId") { decodeAsset("files/showdown/$speciesId.png") }
 
-/** The real Showdown Generation 5 front sprite of Dex number [speciesId], drawn in one flat [silhouette] colour when given (drawn at render time; the art is untouched). */
+/**
+ * The real Showdown Generation 5 front sprite of Dex number [speciesId], drawn in one flat [silhouette] colour when given (drawn at render
+ * time; the art is untouched). The files are 96 by 96 with the Pokémon small in the middle, so it is cut to its own bounds and fitted to [size].
+ */
 @Composable
 internal fun ShowdownSprite(speciesId: Int, silhouette: androidx.compose.ui.graphics.Color?, size: Dp, description: String) {
-    val bitmap = rememberCachedImage(showdownCache, "$speciesId") { decodeAsset("files/showdown/$speciesId.png") }
+    val bitmap = rememberShowdown(speciesId)
+    val bounds = remember(bitmap) { bitmap?.opaqueBounds() }
     Box(Modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        bitmap?.let {
-            Image(
-                it, null, Modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
-                colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
+        if (bitmap != null && bounds != null) Canvas(Modifier.fillMaxSize()) {
+            val box = this.size
+            val scale = minOf(box.width / bounds.width, box.height / bounds.height)
+            val dw = bounds.width * scale
+            val dh = bounds.height * scale
+            drawImage(
+                bitmap, IntOffset(bounds.left, bounds.top), IntSize(bounds.width, bounds.height),
+                IntOffset(((box.width - dw) / 2f).roundToInt(), ((box.height - dh) / 2f).roundToInt()), IntSize(dw.roundToInt(), dh.roundToInt()),
+                colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) }, filterQuality = FilterQuality.None,
             )
         }
     }
