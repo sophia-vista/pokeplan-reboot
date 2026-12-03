@@ -163,7 +163,6 @@ private fun ArchivedBox(model: AppModel, filter: TaskFilter, card: @Composable (
 }
 
 private fun groupTitle(model: AppModel, l: TaskList): String {
-    if (l.isProject) return app.pokeplan.plan.ProjectProgress.line(l, model.data.tasks) { it.short() }
     if (l.kind == ListKind.TASKS) return l.name
     val items = model.data.tasks.filter { it.listId == l.id && it.state != TaskState.DELETED && it.state != TaskState.ARCHIVED }
     return "${l.name}, ${items.count { it.state == TaskState.DONE }} of ${items.size} done"
