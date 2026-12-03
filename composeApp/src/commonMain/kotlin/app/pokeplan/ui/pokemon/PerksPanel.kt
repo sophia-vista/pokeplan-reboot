@@ -264,20 +264,31 @@ fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
     val type = Perks.typePerks(p)
     val ability = AbilityPerks.table[p.ability]
     TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Perks")
-            val rows = buildList {
+            // Two groups, because they apply in different places: its own perks work wherever it is, a party's assist share
+            // only while it sits in that module's party (POKEMON_ECOSYSTEM 2.2.1).
+            val own = buildList {
                 type.forEach { (b, v) -> if (v > 0) add(b.label() to pct(v)) }
                 ability?.bucket?.let { if (ability.percent > 0) add("${it.label()}, ${p.ability}${ability.condition.label()?.let { c -> ", on $c" } ?: ""}" to pct(ability.percent)) }
                 if (ability?.keepsFailedEgg == true) add("Magic Guard" to "Keeps a failed egg once a week")
                 p.heldItem?.let { HeldItems.perks[it] }?.let { if (it.percent > 0) add("${it.bucket.label()}, ${Items.name(p.heldItem!!)}" to pct(it.percent)) }
-                type.forEach { (b, v) -> if (v * Perks.ASSIST_SHARE > 0) add("${b.label()}, in a party" to pct(v * Perks.ASSIST_SHARE)) }
             }
-            rows.forEach { (name, value) ->
+            val assist = buildList { type.forEach { (b, v) -> if (v * Perks.ASSIST_SHARE > 0) add(b.label() to pct(v * Perks.ASSIST_SHARE)) } }
+            @Composable
+            fun PerkRows(rows: List<Pair<String, String>>) = rows.forEach { (name, value) ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text(value, style = MaterialTheme.typography.bodyLarge)
                 }
+            }
+            if (own.isNotEmpty()) {
+                app.pokeplan.ui.theme.SectionLabel("On its own")
+                PerkRows(own)
+            }
+            if (assist.isNotEmpty()) {
+                app.pokeplan.ui.theme.SectionLabel("In a party")
+                PerkRows(assist)
             }
 
             val held = p.heldItem
