@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,7 +35,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import kotlinx.coroutines.delay
 
 /** True once a startup screen has been on screen in this process: the second one (see below) then appears already lit. */
 private var startupSeen = false
@@ -61,7 +61,13 @@ fun StartupLoading(darkTheme: Boolean = isSystemInDarkTheme(), status: String = 
             startupSeen = true
             if (lit.value < 1f) lit.animateTo(1f, tween(320, easing = LinearEasing))
         }
-        LaunchedEffect(status) { slow = false; delay(SLOW_AFTER_MS); slow = true }
+        // Counted in frame-clock time, not with `delay`: the wait then follows the frames actually drawn, like the pixels do.
+        LaunchedEffect(status) {
+            slow = false
+            val start = withFrameNanos { it }
+            while (withFrameNanos { it } - start < SLOW_AFTER_MS * 1_000_000L) Unit
+            slow = true
+        }
         Box(Modifier.fillMaxSize().background(Pixel.Paper), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.widthIn(max = 320.dp).padding(Spacing.Page).alpha(lit.value)
