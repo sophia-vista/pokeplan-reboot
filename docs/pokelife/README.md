@@ -11,7 +11,6 @@ This README is orientation only; it specifies nothing.
 Proposals that change no rule until the owner agrees. Each ends in numbered questions.
 
 - `REWARDS_LONG_TERM_EFFORT.md`: what could reward goals, milestones, weekly effort and sustained use without grinding (REP-063).
-- `FEATURES/LAUNCHER.md` section 8.5: one-tap capture from the launcher and the "Not logged today" cue (REP-066).
 
 ## How it relates to the repository's older documents
 
