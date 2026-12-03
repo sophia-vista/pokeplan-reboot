@@ -116,16 +116,33 @@ class GameCornerGamesTest {
     }
 
     @Test
-    fun typeSudokuHasOneSolutionAndAGoodNumberOfGivens() {
-        repeat(8) { seed ->
-            val p = TypeSudoku.start(seed.toLong())
-            assertEquals(16, p.solution.size)
-            for (r in 0 until 4) assertEquals(4, (0 until 4).map { p.solution[r * 4 + it] }.toSet().size)
-            for (c in 0 until 4) assertEquals(4, (0 until 4).map { p.solution[it * 4 + c] }.toSet().size)
-            assertEquals(1, TypeSudoku.solutions(p.solution, p.given, 2))
-            assertTrue(p.given.size in 4..12)
+    fun sudokuIsValidHasOneSolutionAndKeepsAFairNumberOfGivens() {
+        repeat(3) { seed ->
+            val p = Sudoku.start(seed.toLong())
+            assertEquals(81, p.solution.size)
+            for (r in 0 until 9) assertEquals(9, (0 until 9).map { p.solution[r * 9 + it] }.toSet().size)
+            for (c in 0 until 9) assertEquals(9, (0 until 9).map { p.solution[it * 9 + c] }.toSet().size)
+            for (b in 0 until 9) assertEquals(9, (0 until 9).map { p.solution[(b / 3 * 3 + it / 3) * 9 + b % 3 * 3 + it % 3] }.toSet().size)
+            assertEquals(1, Sudoku.solutions(p.solution, p.given, 2))
+            assertTrue(p.given.size in 28..40, "givens ${p.given.size}")
         }
-        assertEquals(5, TypeSudoku.points(0))
-        assertEquals(1, TypeSudoku.points(9))
+        assertEquals(Sudoku.start(7), Sudoku.start(7))
+        assertEquals(20, Sudoku.peers(0).size)
+    }
+
+    @Test
+    fun sudokuPointsFallWithMistakesAndHintsButNeverUnderOneWhenSolved() {
+        assertEquals(5, Sudoku.points(true, 0, 0, 47, 47))
+        assertEquals(3, Sudoku.points(true, 1, 1, 47, 47))
+        assertEquals(1, Sudoku.points(true, 2, 3, 47, 47))
+        assertEquals(1, Sudoku.points(false, 3, 0, 30, 47))
+        assertEquals(0, Sudoku.points(false, 3, 0, 10, 47))
+    }
+
+    @Test
+    fun wordGuessAcceptsAnyGenerationsFiveLetterNameButOnlyPicturedOnesAreAnswers() {
+        assertTrue(WordGuess.valid("goomy"))
+        assertTrue(WordGuess.valid("Budew"))
+        assertTrue(WordGuess.words.none { it.first > SilhouetteQuiz.LAST })
     }
 }

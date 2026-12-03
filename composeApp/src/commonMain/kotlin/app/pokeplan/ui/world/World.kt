@@ -180,7 +180,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldMenu(model, toModules, openPokemon)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.worldSection = null }, icon = section.icon, color = Module.WORLD.look.header) {
+    SectionScaffold(section.label, null, onBack = { model.worldSection = null }, icon = section.icon, color = Module.WORLD.look.header, scroll = section != WorldSection.GAMES) {
         when (section) {
             WorldSection.EXPLORE -> ExplorePlace(model)
             WorldSection.SKILLS -> WorldSkillsView(model)
