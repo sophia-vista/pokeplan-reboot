@@ -5,10 +5,6 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.316.0
-
-- **PLAN: projects (REP-035, `MODULES/PLAN.md` 3.5).** `TaskList` in plan-core gains `project: ProjectStatus?` (Active / On hold / Completed), `projectStart`, `projectTarget` and `isProject`; new `ProjectStatus` enum and `ProjectProgress` (`of`, `line`) in `plan-core/.../plan/TaskList.kt` derive "3 of 7 done" from the list's tasks. `ListEditor` (`ui/plan/Lists.kt`) gets a "Project" choice and a "Target day" field, and the heading line (`groupTitle` in `Tasks.kt`) reads like "Name, 3 of 7 done, on hold, target 5 Jan". It pays nothing; the JSON fields are additive with defaults, so no migration. Tested by plan-core `ProjectProgressTest`. Not built: project description, milestone links, BASE/goal links. Not run on a device or checked by eye.
-
 ## 0.315.0
 
 - **PLAN: "this and future" edits for repeating tasks (REP-035, `MODULES/PLAN.md` 5.5).** New `GameStore.applyToFutureRepeats(taskId): Boolean` (next to `stopRepeating`) copies the edited fields of an open repeating task (title, notes, difficulty, list, time, estimate, evening, icon, reminders, reward focus, steps unticked, deadline time of day) onto its series template and onto later untouched open copies (planned after this one, no focus time, no step done). Earlier, finished and worked copies, the days and the repeat itself stay. It pays nothing and returns false for a series with no calendar rule. UI: a "Use this for future repeats" button and one hint line under the Repeat editor (`RepeatRow` in `Planner.kt`). Test: `GameStoreTest.editsCanBeAppliedToThisAndFutureRepeatsOnly`. Still open in REP-035: projects. Not run on a device or checked by eye.
