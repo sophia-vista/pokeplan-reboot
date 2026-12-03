@@ -22,6 +22,7 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.GearTool
 import app.pokeplan.world.GameCorner
 import app.pokeplan.world.Pursuit
+import app.pokeplan.world.Pursuits
 import app.pokeplan.world.Missions
 import app.pokeplan.world.WorldReport
 import app.pokeplan.world.ReportSummary
@@ -171,7 +172,7 @@ fun GameStore.worldGameCredit(roundId: String, teamId: Int, points: Int): Int? {
     val now = nowMillis
     val w = data.world
     if (w.gameRounds.any { it.id == roundId }) return null
-    if (w.team(teamId)?.expedition?.job != Pursuit.EXPLORE) return null
+    if (w.team(teamId)?.expedition == null) return null
     val credit = GameCorner.creditMillis(points, GameCorner.recentPlays(w.gameRounds, now))
     update { d -> d.copy(world = d.world.withCredit(teamId, credit, roundId, now) ?: d.world) }
     worldSettle()
@@ -273,15 +274,16 @@ fun GameStore.worldStart(team: Int, dungeonId: String): Boolean {
     return true
 }
 
-fun GameStore.worldQuickSend(dungeonId: String): Boolean {
+/** Sends the first free team of [pursuit] (Exploring by default) to [dungeonId], a dungeon, site or ladder, with the strongest Pokémon for it. */
+fun GameStore.worldQuickSend(dungeonId: String, pursuit: Pursuit = Pursuit.EXPLORE): Boolean {
     worldSettle()
-    val dungeon = app.pokeplan.world.Dungeons.byId(dungeonId) ?: return false
-    val slot = data.world.slots().firstOrNull { it.expedition == null } ?: return false
+    val dungeon = Pursuits.place(data.world, dungeonId) ?: return false
+    val slot = data.world.slots(pursuit).firstOrNull { it.expedition == null } ?: return false
     val own = slot.members.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
     val best = WorldSim.bestTeam(dungeon, (own + worldIdle()).distinctBy { it.id })
     if (best.isEmpty()) return false
     if (best.map { it.id }.toSet() != slot.members.toSet() && !worldAssign(slot.id, best.map { it.id })) return false
-    return worldStart(slot.id, dungeonId)
+    return worldStartPursuit(slot.id, dungeonId)
 }
 
 fun GameStore.worldIdle(): List<OwnedPokemon> = data.player.pokemon
@@ -327,6 +329,14 @@ fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
 }
 
 fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update { it.copy(world = app.pokeplan.world.WorldMoments.seen(it.world, moment)) }
+
+/** Starts a trip for [team] at [placeId] by the team's own pursuit (Exploring, Gathering or Battling). */
+fun GameStore.worldStartPursuit(team: Int, placeId: String): Boolean {
+    worldSettle()
+    val next = data.world.startPursuit(team, placeId, nowMillis) ?: return false
+    update { it.copy(world = next) }
+    return true
+}
 
 fun GameStore.worldStartGather(team: Int, siteId: String): Boolean {
     worldSettle()
@@ -454,7 +464,7 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
 }
 
 fun GameStore.worldRecommend(dungeonId: String, team: Int? = null): app.pokeplan.world.TeamRecommendation? {
-    val dungeon = app.pokeplan.world.Dungeons.byId(dungeonId) ?: return null
+    val dungeon = Pursuits.place(data.world, dungeonId) ?: return null
     val own = team?.let { data.world.team(it) }?.members.orEmpty().mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
     return app.pokeplan.world.TeamAdvice.recommend(dungeon, (own + worldIdle()).distinctBy { it.id })
 }

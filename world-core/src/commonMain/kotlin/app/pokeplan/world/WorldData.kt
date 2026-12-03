@@ -194,6 +194,13 @@ data class WorldData(
         return replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
     }
 
+    /** Sends a team on its own pursuit's trip to [placeId]: a dungeon, a gathering site or a ladder. */
+    fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
+        Pursuit.EXPLORE -> start(id, placeId, now)
+        Pursuit.GATHER -> startGather(id, placeId, now)
+        Pursuit.BATTLE -> startBattle(id, placeId, now)
+    }
+
     fun recall(id: Int): WorldData? {
         val team = team(id) ?: return null
         if (team.expedition == null) return null
@@ -269,7 +276,7 @@ data class WorldData(
     fun withCredit(teamId: Int, millis: Long, roundId: String, at: Long): WorldData? {
         if (gameRounds.any { it.id == roundId }) return null
         val team = team(teamId) ?: return null
-        val trip = team.expedition?.takeIf { it.job == Pursuit.EXPLORE } ?: return null
+        val trip = team.expedition ?: return null
         return replace(team.copy(expedition = trip.copy(creditMillis = trip.creditMillis + millis)))
             .copy(gameRounds = (gameRounds + GameRound(roundId, at)).takeLast(GameCorner.KEPT_ROUNDS))
     }
