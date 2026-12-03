@@ -151,6 +151,26 @@ class ScreenshotTest {
     }
 
     @Test
+    fun bottomBar() {
+        listOf(false, true).forEach { dark ->
+            render("bottom-bar-${if (dark) "dark" else "light"}") {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().background(Pixel.Chrome).padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                        ) {
+                            Tab.entries.forEachIndexed { i, t ->
+                                app.pokeplan.ui.screens.NavButton(t.label, t.icon, selected = i == 2, onClick = {}, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun buttons() {
         listOf(false, true).forEach { dark ->
             render("buttons-${if (dark) "dark" else "light"}") {

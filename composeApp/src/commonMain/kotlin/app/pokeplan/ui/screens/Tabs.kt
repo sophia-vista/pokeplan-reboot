@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
+import app.pokeplan.ui.theme.Sizes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,16 +115,19 @@ fun NavButton(label: String, iconItem: String, selected: Boolean, onClick: () ->
     Column(
         modifier
             .pressScale(source)
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 64.dp)
             .clip(PixelShape)
             .background(if (selected) Color.White.copy(alpha = if (hovering) 0.32f else 0.24f) else if (hovering) Color.White.copy(alpha = 0.12f) else Color.Transparent)
             .focusRing(PixelShape)
             .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Tab) { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }
             .semantics { this.selected = selected }
-            .padding(vertical = Spacing.S),
+            .padding(bottom = Spacing.S, top = Spacing.XS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ItemIcon(iconItem, size = 28.dp, description = null)
-        PixelLabel(label, if (selected) Color.White else Color.White.copy(alpha = 0.82f), small = true)
+        // The selected tab says so by shape too (a short bar above the icon, DESIGN_SYSTEM 6.7); the unselected ones are dimmed.
+        // The bar's row is always there, so choosing a tab never moves the icon.
+        Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Spacing.XS).size(width = 20.dp, height = 3.dp).background(if (selected) Color.White else Color.Transparent))
+        Box(Modifier.alpha(if (selected) 1f else 0.7f)) { ItemIcon(iconItem, size = Sizes.Icon, description = null) }
+        PixelLabel(label, if (selected) Color.White else Color.White.copy(alpha = 0.78f), small = true)
     }
 }

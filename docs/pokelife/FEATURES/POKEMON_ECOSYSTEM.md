@@ -247,6 +247,8 @@ The global Pokémon area provides:
 
 The Pokémon detail reads in this order: identity (sprite, number, name, types, level), the specimen (nature, ability, gender, shiny, IVs), growth (EXP, friendship, stats), evolution, its role (buddy, party, helper, team, favourite) and where it came from.
 
+**How the detail page is built (owner, 3 December 2026, from a screen review).** Identity is said once: the hero holds the sprite, the types, the level, the number and a Shiny mark, and there is no second identity card or portrait. Cards come in three weights: *primary* (Growth: a tinted frame), *secondary* (Traits, Moves, Items, Evolution, Role, Perks: the ordinary dialogue box) and *tertiary* (Origin: one quiet line of text, no box). The specimen is a compact two-column grid of facts, not a list of sentences. Moves show the equipped moves first and keep choosing behind one "Change moves" key, set off by a rule. Feeding offers a "Level up" key that feeds exactly the candies the next level needs, beside Feed 1 and Feed 10; a nature's raised and lowered stats are marked with a sign and described to TalkBack, never by colour alone. Items are grouped by kind in dense rows. Evolution shows the line (from, this one, what it can become) as sprites before the Evolve keys. Perks are two groups, "On its own" and "In a party", because a party's assist shares only apply while it sits in that module's party. Cards are one gap apart (16 dp), a card's lines are 12 dp apart, and the page ends with room to scroll the last card clear of the bottom bar.
+
 Keep module-party selection quick and contextual. Do not force the user into the full global collection for every simple party adjustment.
 
 ## 7. Buddy presentation and behavior

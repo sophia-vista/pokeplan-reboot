@@ -233,6 +233,7 @@ Every form is built from the form kit (`screens/Form.kt`) and follows eight prin
 
 - Shared top tabs, bottom navigation, navigation rail/drawer, module switcher and contextual navigation items.
 - Selected state is clear in both themes and not communicated by color alone.
+- **The bottom bar (owner, 3 December 2026).** Every tab icon is drawn in the same 32 dp box so no tab looks bigger. The selected tab has a full-strength icon and label, a lighter wash and a short bar above the icon (shape and weight, not colour alone); an unselected tab's icon and label are dimmed. The bar sits above the system navigation bar's inset on every window, and the page above it always ends with enough bottom padding to scroll its last card clear.
 - Do not make the global module navigation look like a row of speech bubbles. The shared visual language can be expressed through outline, corner and selection treatment.
 - Preserve standard Android back behavior and clear current-location indication.
 - **Moving between modules and sections.** The four bottom tabs stay the only global navigation; a phone gets no side drawer (its edge swipe is the system Back gesture, and a drawer hides what the tabs show). Depth is cut inside the Modules tab instead:

@@ -14,10 +14,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import app.pokeplan.ui.theme.PixelShape
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,11 +87,10 @@ private fun judge(total: Int) = when {
     else -> "Not great, but loved all the same"
 }
 
-private fun natureText(p: OwnedPokemon): String {
+private fun natureEffect(p: OwnedPokemon): String {
     val up = p.nature.raised
     val down = p.nature.lowered
-    val effect = if (up == null || down == null) "no stat changes" else "+${up.label}, −${down.label}"
-    return "${p.nature.titleCased} ($effect)"
+    return if (up == null || down == null) "No stat changes" else "▲ ${up.label}, ▼ ${down.label}"
 }
 
 private fun bestStats(p: OwnedPokemon): String {
@@ -97,12 +103,59 @@ private fun originText(origin: Origin): String {
     return origin.how.label + (origin.region?.takeIf { egg }?.let { " in the ${it.label}" } ?: "")
 }
 
+/** The ordinary (secondary) card: a dialogue box with a title and one rhythm inside it (DESIGN_SYSTEM 5.2, POKEMON_ECOSYSTEM 6.5). */
 @Composable
 private fun DetailBox(title: String, content: @Composable () -> Unit) = TextBox {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         content()
     }
+}
+
+/** The primary card: the same box with a tinted frame, so the page has one place the eye lands first. */
+@Composable
+private fun PrimaryBox(title: String, tone: androidx.compose.ui.graphics.Color, content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(tone)) { DetailBox(title, content) }
+
+/** A fact in a grid: its name above, its value below, an optional quiet note under that. */
+private class FactData(val label: String, val value: String, val note: String? = null, val wide: Boolean = false)
+
+@Composable
+private fun Fact(f: FactData, modifier: Modifier = Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text(f.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text(f.value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+        f.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+    }
+}
+
+/** Facts two to a row, a wide fact on a row of its own. */
+@Composable
+private fun FactGrid(facts: List<FactData>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        facts.filter { !it.wide }.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                row.forEach { Fact(it, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        facts.filter { it.wide }.forEach { Fact(it, Modifier.fillMaxWidth()) }
+    }
+}
+
+/** A quiet heading for a group inside a card, so it never rivals the card's own title. */
+@Composable
+internal fun GroupLabel(text: String) {
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.InkSoft)
+}
+
+/** A small plate on the hero's scene: dark with white letters, so it reads on any backdrop. */
+@Composable
+private fun HeroChip(text: String) {
+    Text(
+        text, Modifier.background(Pixel.Chrome.copy(alpha = 0.88f), PixelShape).padding(horizontal = Spacing.S, vertical = Spacing.XS),
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = androidx.compose.ui.graphics.Color.White,
+    )
 }
 
 @Composable
@@ -110,15 +163,15 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     // The page draws a Back key, so the system Back gesture goes the same way (it used to leave the app).
     BackHandler(enabled = true, onBack = back)
     val store = model.store
-    val player = model.data.player
     val isGuardian = Guardians.canBe(p)
     val stats = store.sees(Feature.STATS_DETAIL)
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(p.nickname, subtitle = p.species.name.takeIf { it != p.nickname }, onBack = back)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M),
-            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+            // One gap between cards, and room under the last one so it scrolls clear of the bottom bar and any toast.
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L, bottom = Spacing.XXL + Spacing.S),
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             var spin by remember(p.id) { mutableStateOf(false) }
@@ -128,40 +181,32 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                 if (p.level > shownLevel && !model.data.settings.reduceMotion) { spin = true; spinKey++ }
                 shownLevel = p.level
             }
+            // Identity is said once, here: the sprite, its types, the level, the number and a Shiny mark.
             Stage("bw08", 252.dp) {
+                Column(Modifier.align(Alignment.TopStart).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    HeroChip("Lv. ${p.level}")
+                    if (p.isShiny) HeroChip("Shiny")
+                }
+                Box(Modifier.align(Alignment.TopEnd).padding(Spacing.M)) { HeroChip("No. ${p.speciesId.toString().padStart(4, '0')}") }
                 AnimatedSprite(
                     p.form.id, p.isShiny, p.nickname,
                     Modifier.align(Alignment.TopCenter).padding(top = Spacing.L).quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
                     size = 176.dp, animate = !model.data.settings.reduceMotion,
                     action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false },
                 )
-                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     p.form.types.forEach { TypePlate(it, width = 84.dp) }
                 }
             }
-            IdentityBox(model, p)
             TraitsBox(p, stats)
             GrowthBox(model, p, isGuardian, stats)
+            MovesBox(model, p)
             UseItemsBox(model, p)
             EvolutionBox(model, p)
             RoleBox(model, p, isGuardian)
-            MovesBox(model, p)
             if (!isGuardian && store.sees(Feature.HELD_ITEMS)) PokemonPerksBox(model, p)
-            OriginBox(model, p)
+            OriginLine(model, p)
             MoreBox(model, p, back)
-        }
-    }
-}
-
-@Composable
-private fun IdentityBox(model: AppModel, p: OwnedPokemon) {
-    TextBox {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-            Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = Sizes.SpriteM)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("No. ${p.speciesId.toString().padStart(4, '0')}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Text("Lv. ${p.level}", style = MaterialTheme.typography.titleMedium)
-            }
         }
     }
 }
@@ -209,17 +254,23 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
     val store = model.store
     var choosing by remember(p.id) { mutableStateOf(false) }
     val active = p.activeMoves
-    active.forEach { m ->
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            TypePlate(m.type, width = 56.dp)
-            Text(moveText(m), style = MaterialTheme.typography.bodyMedium)
+    // The equipped moves first, as plain rows: this is what the Pokémon knows.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        active.forEach { m ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                TypePlate(m.type, width = 56.dp)
+                Text(moveText(m), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton(if (choosing) "Close" else "Choose", { choosing = !choosing }, Modifier.weight(1f), Pixel.Tone, compact = true)
-    }
-    if (choosing) {
-        Text("Up to ${app.pokeplan.core.pokemon.Moveset.MAX}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    // Changing them is a separate step behind one key, set off by a rule, so picking never looks like reading.
+    if (!choosing) PixelButton("Change moves", { choosing = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+    else {
+        HorizontalDivider(color = Pixel.Border)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Choose up to ${app.pokeplan.core.pokemon.Moveset.MAX}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            PixelButton("Done", { choosing = false }, color = Pixel.Tone, compact = true)
+        }
         val chosen = active.map { it.identifier }
         app.pokeplan.core.pokemon.Moveset.learnable(p).forEach { m ->
             val on = m.identifier in chosen
@@ -231,7 +282,7 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
                 },
                 onClickLabel = if (on) "Remove ${m.name}" else "Add ${m.name}",
             ) {
-                Text(moveText(m) + if (on) " (chosen)" else "", style = MaterialTheme.typography.bodyMedium, color = if (on) Pixel.Green else Pixel.Ink)
+                Text(moveText(m) + if (on) " (chosen)" else "", style = MaterialTheme.typography.bodyLarge, color = if (on) Pixel.Green else Pixel.Ink)
             }
         }
     }
@@ -239,54 +290,75 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
 
 @Composable
 private fun TraitsBox(p: OwnedPokemon, stats: Boolean) = DetailBox("Traits") {
-    val body = MaterialTheme.typography.bodyLarge
-    Text("Nature: ${natureText(p)}", style = body)
-    Text("Ability: ${p.ability}", style = body)
-    p.gender?.let { Text("Gender: ${it.titleCased}", style = body) }
-    if (p.isShiny) Text("Shiny", style = body, color = Pixel.Warning)
-    if (stats) {
-        Text("Judge: ${judge(p.ivs.values.sum())}", style = body)
-        Text("Its best: ${bestStats(p)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
+    // The specimen as a grid of facts (a Shiny mark lives on the hero, not here).
+    FactGrid(buildList {
+        add(FactData("Nature", p.nature.titleCased, natureEffect(p), wide = true))
+        add(FactData("Ability", p.ability))
+        p.gender?.let { add(FactData("Gender", it.titleCased)) }
+        if (stats) {
+            add(FactData("Best stat", bestStats(p)))
+            add(FactData("Judge", judge(p.ivs.values.sum()), wide = true))
+        }
+    })
 }
 
 @Composable
-private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, stats: Boolean) = DetailBox("Growth") {
+private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, stats: Boolean) = PrimaryBox("Growth", Pixel.Yellow) {
     val store = model.store
     val player = model.data.player
-    val soft = MaterialTheme.typography.bodyMedium
     when {
         p.canFeed -> {
             val partner = player.party.maxOfOrNull { it.level } ?: p.level
             val need = CandyRules.candiesNeeded(p.level, partner)
-            Text("Next level: ${p.candyProgress} of $need Exp. Candies", style = soft, color = Pixel.InkSoft)
-            PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Yellow, label = "${p.candyProgress} of $need Exp. Candies to the next level") // copy-ok: confirmation
             val have = player.inventory[Items.RARE_CANDY]
+            val remaining = (need - p.candyProgress).coerceAtLeast(1)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Next level", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text("${p.candyProgress} of $need", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                }
+                PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Yellow, label = "${p.candyProgress} of $need Exp. Candies to the next level") // copy-ok: confirmation
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 ItemIcon("rare-candy", size = Sizes.Icon, description = null)
                 Text("$have Exp. Candies", style = MaterialTheme.typography.bodyLarge)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton("Feed 1", { store.feedRareCandy(p.id, 1) }, Modifier.weight(1f), enabled = have >= 1, compact = true)
-                PixelButton("Feed 10", { store.feedRareCandy(p.id, 10) }, Modifier.weight(1f), enabled = have >= 10, compact = true)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                // "Level up" feeds exactly what the next level needs; it is the main key when that is more than one candy.
+                if (remaining > 1) PixelButton("Level up ($remaining)", { store.feedRareCandy(p.id, remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
+                    PixelButton("Feed 1", { store.feedRareCandy(p.id, 1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
+                    PixelButton("Feed 10", { store.feedRareCandy(p.id, 10) }, Modifier.weight(1f), Pixel.InkSoft, enabled = have >= 10, compact = true)
+                }
             }
         }
         else -> Text("Max level!", style = MaterialTheme.typography.bodyLarge)
     }
     if (!isGuardian) {
-        val friendship = "Friendship ${p.friendship * 100 / 255}%"
-        Text(friendship, style = soft, color = Pixel.InkSoft)
-        PixelBar(p.friendship / 255f, color = Pixel.Pink, label = friendship)
+        val pct = p.friendship * 100 / 255
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Friendship", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text("$pct%", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            }
+            PixelBar(p.friendship / 255f, color = Pixel.Pink, label = "Friendship $pct%")
+        }
     }
     if (stats) {
         val values = p.stats.values
-        Column(Modifier.padding(top = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        HorizontalDivider(color = Pixel.Border)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Stat.entries.forEachIndexed { i, stat ->
-                val mark = when (stat) { p.nature.raised -> " ▲"; p.nature.lowered -> " ▼"; else -> "" }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(statNames[i] + mark, Modifier.widthIn(min = 92.dp), style = soft)
+                // The nature's effect is a sign and a word for TalkBack, with colour only as a second cue.
+                val raised = stat == p.nature.raised
+                val lowered = stat == p.nature.lowered
+                val mark = if (raised) " ▲" else if (lowered) " ▼" else ""
+                val spoken = statNames[i] + " ${values[i]}" + if (raised) ", raised by its nature" else if (lowered) ", lowered by its nature" else ""
+                Row(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(statNames[i] + mark, Modifier.widthIn(min = 92.dp), style = MaterialTheme.typography.bodyMedium, color = if (raised) Pixel.Green else if (lowered) Pixel.InkSoft else Pixel.Ink)
                     Box(Modifier.weight(1f)) { PixelBar(values[i] / 300f, color = if (i == 0) Pixel.Green else Pixel.Tone) }
-                    Text("${values[i]}", Modifier.widthIn(min = 44.dp), style = soft, textAlign = TextAlign.End)
+                    Text("${values[i]}", Modifier.widthIn(min = 44.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
                 }
             }
         }
@@ -302,26 +374,50 @@ private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
         .keys.sortedWith(compareBy({ Items.category(it)?.ordinal ?: 99 }, { it }))
     if (ids.isEmpty()) return
     var choosing by remember(p.id) { mutableStateOf<String?>(null) }
+    val groups = ids.groupBy { Items.category(it) }
     DetailBox("Items") {
-        ids.forEach { id ->
-            val action = if (choosing == id) "Close" else "Use"
-            val press = {
-                if (needsChoice(id)) choosing = if (choosing == id) null else id
-                else useOn(model, id, p)
-                Unit
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                ItemIcon(id, size = Sizes.IconL)
-                Column(Modifier.weight(1f)) {
-                    Text("${Items.name(id)} x${model.data.player.inventory[id]}", style = MaterialTheme.typography.bodyLarge)
-                    Text(ItemGuides.of(id).how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        groups.forEach { (category, group) ->
+            // Grouped by kind, one dense row each; what an item does shows when it is opened, and TalkBack hears it always.
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (groups.size > 1 && category != null) GroupLabel(category.titleCased)
+                group.forEach { id ->
+                    val action = if (choosing == id) "Close" else "Use"
+                    val press = {
+                        if (needsChoice(id)) choosing = if (choosing == id) null else id
+                        else useOn(model, id, p)
+                        Unit
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "${Items.name(id)}, ${model.data.player.inventory[id]} held. ${ItemGuides.of(id).how}" },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        ItemIcon(id, size = Sizes.Icon)
+                        Text("${Items.name(id)} x${model.data.player.inventory[id]}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        PixelButton(action, press, color = Pixel.Tone, compact = true)
+                    }
+                    if (choosing == id) {
+                        Text(ItemGuides.of(id).how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        ItemChoice(model, id, p) { choosing = null }
+                    }
                 }
-                PixelButton(action, press, color = Pixel.Tone, compact = true)
             }
-            if (choosing == id) ItemChoice(model, id, p) { choosing = null }
         }
     }
 }
+
+@Composable
+private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Boolean) {
+    Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Sprite(formId, shiny, name, size = Sizes.SpriteS)
+        Text(
+            name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal),
+            color = if (current) Pixel.Ink else Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun LineageArrow() = app.pokeplan.ui.Glyph("arrow-right", Pixel.InkSoft, Modifier.padding(horizontal = Spacing.XS), size = 20.dp)
 
 @Composable
 private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
@@ -332,14 +428,20 @@ private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
     if (options.isEmpty() && from == null) return
     DetailBox("Evolution") {
         val soft = MaterialTheme.typography.bodyMedium
-        from?.let { Text("Evolves from ${it.name}", style = soft, color = Pixel.InkSoft) }
-        if (options.isEmpty()) Text("This is its final form.", style = soft, color = Pixel.InkSoft)
+        // The line as sprites: where it came from, what it is, what it can become. The keys follow below.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            from?.let { LineageNode(it.id, false, it.name, false); LineageArrow() }
+            LineageNode(p.form.id, p.isShiny, p.species.name, true)
+            if (options.isNotEmpty()) {
+                LineageArrow()
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { options.forEach { o -> LineageNode(o.target.id, false, o.target.name, false) } }
+            }
+        }
         if (p.heldItem == app.pokeplan.core.pokemon.Items.EVERSTONE && options.isNotEmpty()) Text("Holds an Everstone: it will not evolve.", style = soft, color = Pixel.InkSoft)
         var asking by remember(p.id) { mutableStateOf<app.pokeplan.core.pokemon.EvolutionOption?>(null) }
         val worldDone = model.data.world.evolutionTrials + model.data.completedTrials
         options.forEach { o ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Sprite(o.target.id, false, o.target.name, size = Sizes.SpriteS)
                 Column(Modifier.weight(1f)) {
                     Text(o.target.name, style = MaterialTheme.typography.bodyLarge)
                     if (!o.available) Text("Needs ${o.missing.joinToString()}", style = soft, color = Pixel.InkSoft)
@@ -374,7 +476,7 @@ private fun RoleBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = Det
     val store = model.store
     val player = model.data.player
     val isBuddy = p.id == player.buddyId
-    Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyLarge)
+    Fact(FactData("Now in", app.pokeplan.app.Places.label(model.data, p.id)), Modifier.fillMaxWidth())
     if (isGuardian) GuardianChoice(model, p)
     var moving by remember(p.id) { mutableStateOf(false) }
     val movable = app.pokeplan.app.Places.movable(model.data, p.id)
@@ -385,14 +487,16 @@ private fun RoleBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = Det
     if (moving && movable) PlacePicker(model, p)
 }
 
+/** The tertiary weight: where it came from, one quiet line of text with no box (POKEMON_ECOSYSTEM 6.5). */
 @Composable
-private fun OriginBox(model: AppModel, p: OwnedPokemon) = DetailBox("Origin") {
+private fun OriginLine(model: AppModel, p: OwnedPokemon) {
     val day = model.store.dayOf(p.caughtAtMillis)
-    model.data.origins[p.id]?.let {
-        Text(originText(it), style = MaterialTheme.typography.bodyLarge)
-        it.visitor?.takeIf { v -> v.note.isNotBlank() }?.let { v -> Text(v.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+    val origin = model.data.origins[p.id]
+    val line = listOfNotNull(origin?.let { originText(it) }, "Met ${day.dayMonth()} ${day.year}").joinToString(" · ")
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        origin?.visitor?.takeIf { v -> v.note.isNotBlank() }?.let { v -> Text(v.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
     }
-    Text("Met on ${day.dayMonth()} ${day.year}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable
