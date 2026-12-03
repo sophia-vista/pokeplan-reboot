@@ -145,4 +145,25 @@ class GameCornerGamesTest {
         assertTrue(WordGuess.valid("Budew"))
         assertTrue(WordGuess.words.none { it.first > SilhouetteQuiz.LAST })
     }
+
+    @Test
+    fun ballMergeTraceMatchesTheSlideAndNamesTheMergedPairs() {
+        val cells = List(16) { 0 }.toMutableList().also { it[0] = 1; it[1] = 1; it[3] = 2 }
+        val t = BallMerge.trace(cells, BallMerge.Dir.LEFT)
+        assertEquals(listOf(BallMerge.Slide(0, 0, 1, true), BallMerge.Slide(1, 0, 1, true), BallMerge.Slide(3, 1, 2, false)), t)
+        repeat(20) { seed ->
+            var b = BallMerge.start(seed.toLong())
+            repeat(30) { n ->
+                val dir = BallMerge.Dir.entries[(n + seed) % 4]
+                val slid = BallMerge.slide(b.cells, dir)
+                val next = b.move(dir)
+                if (next !== b) {
+                    // Every traced ball lands on a square that holds it, or its merge, in the slid board.
+                    for (s in next.slides) assertEquals(if (s.merged) s.tier + 1 else s.tier, slid[s.to])
+                    assertTrue(next.spawned >= 0 && slid[next.spawned] == 0)
+                }
+                b = next
+            }
+        }
+    }
 }

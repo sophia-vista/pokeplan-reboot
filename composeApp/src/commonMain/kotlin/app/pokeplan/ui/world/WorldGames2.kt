@@ -32,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
@@ -151,34 +153,77 @@ internal fun SpriteMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId
     }
 }
 
-/** Ball Merge: 2048 with Poké Balls; swipe or use the arrows. */
+/**
+ * The Ball Merge board. Balls glide to their squares, a merged ball pops and a new one grows in; with Reduce motion the board just updates.
+ * Balls are placed by offset in one box, so each is drawn once per frame; a swipe on the board moves it.
+ */
 @Composable
-internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
-    var board by remember(seed) { mutableStateOf(BallMerge.start(seed)) }
-    var stopped by remember(seed) { mutableStateOf(false) }
-    val over = board.over || stopped
-    fun go(d: BallMerge.Dir) { if (!over) board = board.move(d) }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Best: ${Items.name(BallMerge.tiers[board.best - 1])}, moves ${board.moves}", style = MaterialTheme.typography.bodyMedium)
-        Column(
-            Modifier.pointerInput(seed) {
+private fun BallBoard(board: BallMerge.Board, seed: Long, reduce: Boolean, go: (BallMerge.Dir) -> Unit) {
+    val glide = remember(seed) { androidx.compose.animation.core.Animatable(1f) }
+    val pop = remember(seed) { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(board.moves, reduce) {
+        if (board.moves == 0 || reduce) { glide.snapTo(1f); pop.snapTo(1f) }
+        else {
+            glide.snapTo(0f); pop.snapTo(0f)
+            glide.animateTo(1f, androidx.compose.animation.core.tween(120, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
+        }
+    }
+    val gap = 6.dp
+    val merged = remember(board) { board.slides.filter { it.merged }.map { it.to }.toSet() }
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().aspectRatio(1f).background(Pixel.Ink.copy(alpha = 0.18f).compositeOver(Pixel.Paper)).border(2.dp, Pixel.Ink).padding(gap)
+            .pointerInput(seed) {
                 var total = Offset.Zero
                 detectDragGestures(onDragStart = { total = Offset.Zero }, onDragEnd = {
                     val (x, y) = total.x to total.y
                     if (maxOf(kotlin.math.abs(x), kotlin.math.abs(y)) > 40) go(if (kotlin.math.abs(x) > kotlin.math.abs(y)) (if (x > 0) BallMerge.Dir.RIGHT else BallMerge.Dir.LEFT) else (if (y > 0) BallMerge.Dir.DOWN else BallMerge.Dir.UP))
                 }) { _, drag -> total += drag }
             },
-            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
-        ) {
-            for (r in 0 until BallMerge.SIZE) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                for (c in 0 until BallMerge.SIZE) {
-                    val t = board.cells[r * BallMerge.SIZE + c]
-                    Tile(Modifier.weight(1f).aspectRatio(1f), if (t == 0) Pixel.Paper else Pixel.Panel, if (t == 0) "Empty" else Items.name(BallMerge.tiers[t - 1]), enabled = false) {
-                        if (t > 0) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ItemIcon(BallMerge.tiers[t - 1], size = maxWidth * 0.8f) }
-                    }
+    ) {
+        val n = BallMerge.SIZE
+        val cell = (maxWidth - gap * (n - 1)) / n
+        fun x(i: Int) = (cell + gap) * (i % n)
+        fun y(i: Int) = (cell + gap) * (i / n)
+        @Composable
+        fun Ball(tier: Int, left: Dp, top: Dp, scale: Float, alpha: Float = 1f) {
+            val fill = Gold.copy(alpha = 0.55f * tier / BallMerge.tiers.size).compositeOver(Pixel.Panel)
+            Box(
+                Modifier.offset(left, top).size(cell).graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }.background(fill).border(2.dp, Pixel.Ink)
+                    .semantics { contentDescription = Items.name(BallMerge.tiers[tier - 1]) },
+                contentAlignment = Alignment.Center,
+            ) { ItemIcon(BallMerge.tiers[tier - 1], size = cell * 0.7f, description = null) }
+        }
+        for (i in 0 until n * n) Box(Modifier.offset(x(i), y(i)).size(cell).background(Pixel.Paper).border(1.dp, Pixel.InkSoft.copy(alpha = 0.4f)))
+        if (glide.value < 1f && board.slides.isNotEmpty()) {
+            board.slides.forEach { sl ->
+                val t = glide.value
+                Ball(sl.tier, x(sl.from) + (x(sl.to) - x(sl.from)) * t, y(sl.from) + (y(sl.to) - y(sl.from)) * t, 1f)
+            }
+        } else board.cells.forEachIndexed { i, tier ->
+            if (tier > 0) {
+                val scale = when {
+                    i == board.spawned -> pop.value.coerceAtLeast(0f)
+                    i in merged -> 0.7f + 0.3f * pop.value
+                    else -> 1f
                 }
+                Ball(tier, x(i), y(i), scale, if (i == board.spawned) pop.value.coerceIn(0f, 1f) else 1f)
             }
         }
+    }
+}
+
+/** Ball Merge: 2048 with Poké Balls; swipe or use the arrows. */
+@Composable
+internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
+    var board by remember(seed) { mutableStateOf(BallMerge.start(seed)) }
+    var stopped by remember(seed) { mutableStateOf(false) }
+    val over = board.over || stopped
+    val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
+    fun go(d: BallMerge.Dir) { if (!over) board = board.move(d) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("Best: ${Items.name(BallMerge.tiers[board.best - 1])}, moves ${board.moves}", style = MaterialTheme.typography.bodyMedium)
+        BallBoard(board, seed, reduce, ::go)
         if (over) ResultCard(model, roundId, teamId, board.points, onDone)
         else {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -456,14 +501,15 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
                                 .semantics { contentDescription = "Row ${r + 1}, column ${c + 1}: " + (v?.toString() ?: "empty") },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (v != null) Text("$v", fontSize = (maxWidth.value * 0.62f).sp, color = if (i in puzzle.given) Pixel.Ink else Pixel.Blue)
+                            val cellWidth = maxWidth
+                            if (v != null) Text("$v", fontSize = (cellWidth.value * 0.62f).sp, color = if (i in puzzle.given) Pixel.Ink else Pixel.Blue)
                             else notes[i]?.let { ns ->
                                 Column(Modifier.fillMaxSize().padding(1.dp)) {
                                     for (nr in 0 until 3) Row(Modifier.weight(1f)) {
                                         for (nc in 0 until 3) {
                                             val d = nr * 3 + nc + 1
                                             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                                if (d in ns) Text("$d", fontSize = (maxWidth.value * 0.24f).sp, color = Pixel.InkSoft)
+                                                if (d in ns) Text("$d", fontSize = (cellWidth.value * 0.24f).sp, color = Pixel.InkSoft)
                                             }
                                         }
                                     }

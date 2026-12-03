@@ -63,7 +63,11 @@ object BallMerge {
     enum class Dir { LEFT, RIGHT, UP, DOWN }
 
     /** [cells] hold a tier (1 to 11) or 0 for empty. */
-    data class Board(val cells: List<Int>, val moves: Int = 0, val seed: Long = 0) {
+    /** One ball's trip in a move: from square [from] to square [to]; [merged] when it joined an equal ball there (both balls of the pair have the same [to]). */
+    data class Slide(val from: Int, val to: Int, val tier: Int, val merged: Boolean)
+
+    /** [slides] and [spawned] describe the move that made this board, for animation only; they change no rule. */
+    data class Board(val cells: List<Int>, val moves: Int = 0, val seed: Long = 0, val slides: List<Slide> = emptyList(), val spawned: Int = -1) {
         val best: Int get() = cells.max()
         val over: Boolean get() = 0 !in cells && Dir.entries.none { slide(cells, it) != cells }
         val points: Int get() = (best - 2).coerceIn(0, GameCorner.MAX_POINTS)
@@ -71,7 +75,8 @@ object BallMerge {
         fun move(dir: Dir): Board {
             val slid = slide(cells, dir)
             if (slid == cells) return this
-            return Board(spawn(slid, Random(seed * 31 + moves + 1)), moves + 1, seed)
+            val next = spawn(slid, Random(seed * 31 + moves + 1))
+            return Board(next, moves + 1, seed, trace(cells, dir), next.indices.firstOrNull { slid[it] != next[it] } ?: -1)
         }
     }
 
@@ -85,6 +90,25 @@ object BallMerge {
         if (empty.isEmpty()) return cells
         val at = empty[rng.nextInt(empty.size)]
         return cells.toMutableList().also { it[at] = if (rng.nextInt(10) == 0) 2 else 1 }
+    }
+
+    /** Where every ball goes when the board slides [dir], in the order slide() resolves them. */
+    fun trace(cells: List<Int>, dir: Dir): List<Slide> {
+        val out = mutableListOf<Slide>()
+        for (line in 0 until SIZE) {
+            val index = { k: Int -> when (dir) { Dir.LEFT -> line * SIZE + k; Dir.RIGHT -> line * SIZE + (SIZE - 1 - k); Dir.UP -> k * SIZE + line; Dir.DOWN -> (SIZE - 1 - k) * SIZE + line } }
+            val from = (0 until SIZE).map { index(it) }.filter { cells[it] != 0 }
+            var i = 0
+            var dest = 0
+            while (i < from.size) {
+                val pair = i + 1 < from.size && cells[from[i]] == cells[from[i + 1]] && cells[from[i]] < tiers.size
+                out += Slide(from[i], index(dest), cells[from[i]], pair)
+                if (pair) out += Slide(from[i + 1], index(dest), cells[from[i + 1]], true)
+                i += if (pair) 2 else 1
+                dest++
+            }
+        }
+        return out
     }
 
     internal fun slide(cells: List<Int>, dir: Dir): List<Int> {

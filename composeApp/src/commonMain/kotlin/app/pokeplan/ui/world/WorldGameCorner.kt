@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
@@ -224,7 +225,7 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
             PixelButton(
                 if (state == true) "$label ✓" else if (state == false) "$label ✗" else label,
                 { if (!answered) { picked = id; if (id == q.answer) correct++ } },
-                Modifier.fillMaxWidth(), color = when (state) { true -> Pixel.Green; false -> Pixel.Red; null -> Pixel.Blue }, compact = true,
+                Modifier.fillMaxWidth().alpha(if (answered && state == null) 0.45f else 1f), color = when (state) { true -> Pixel.Green; false -> Pixel.Red; null -> if (answered) Pixel.InkSoft else Pixel.Blue }, compact = true,
             )
         }
         if (answered) PixelButton(if (index + 1 < questions.size) "Next" else "Finish", { picked = null; index++ }, Modifier.fillMaxWidth(), compact = true)
