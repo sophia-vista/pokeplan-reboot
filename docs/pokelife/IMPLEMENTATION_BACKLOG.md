@@ -58,7 +58,7 @@ The owner's answers to the interview gaps (1A 2A 3B 4B 5A 6B) are specified in `
 | B3 | **HEAL nutrition, fast and accurate** (REP-060), after D12 | The medication log (Tier 2 item 15); a default, the owner did not rank it |
 | B4 | **MINT card templates and a shorter entry form** (REP-059): card designs built in 0.288.0 and reverted in 0.296.2 at the owner's request; the shorter Activity form stays; the account create form's fold is still an owner decision | Nothing |
 | B5 | **BASE household project** (REP-061): built in 0.289.0; BASE search does not index projects yet | REP-056's BASE part |
-| B6 | Spec written in 0.289.0, waiting on the owner's answers (no rule or number changed): **rewards for long-term effort** (REP-063: owner answered 3 December 2026, 1B 2B 3A 4C 5C, numbers still to simulate), **HEAL insights** (REP-064), **launcher capture** (REP-066) | Nothing; each is a document first |
+| B6 | Spec written in 0.289.0, waiting on the owner's answers (no rule or number changed): **rewards for long-term effort** (REP-063: owner answered 3 December 2026, 1B 2B 3A 4C 5C, numbers still to simulate), **HEAL insights** (REP-064: owner answered 3 December 2026, 1B 2A 3C; ready to build), **launcher capture** (REP-066) | Nothing; each is a document first |
 
 ### Tier 3: depth (L; pick by the daily-module order PLAN, CARE, WORLD, then the specialists)
 
