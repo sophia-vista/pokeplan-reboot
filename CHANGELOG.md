@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.308.0
+
+- **Home: the party carousel is gone (owner, 3 December 2026: it looked wrong).** `HomePartyCarousel` from 0.307.0 is removed and Home is back to the buddy stage, then the module cards. The rest of 0.307.0 stays (type scale, key hover, Accordion fix).
+
 ## 0.307.0
 
 - **UI unslop pass (owner, 2 December 2026, from a website-design checklist).** Type scale is now 24 / 18 / 16 (`DESIGN_SYSTEM.md` 5.5 changed first): body, section titles and buttons 18, secondary lines and labels 16, nothing under 16 in the app (the Pokédex credit line and the month-view bars were 12 and 10 sp; widgets keep 15/13 sp). Home gets a drag-and-snap party row (`HomePartyCarousel`) of 144 dp sprites whose last card runs off the screen edge; TalkBack scrolls it like any list. Keys grow 3% under a mouse or stylus pointer and spring back (phones see only the press). Accordion summaries shorten with an ellipsis instead of squeezing the title at large text. Not changed: bitmap titles are not letter-spaced (the pixel font's spacing is part of the art); the preloader is already as long as the save takes to open; no eyebrows or 'scroll to explore' existed.
