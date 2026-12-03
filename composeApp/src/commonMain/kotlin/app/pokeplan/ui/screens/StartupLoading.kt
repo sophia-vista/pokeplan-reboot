@@ -74,10 +74,10 @@ fun StartupLoading(darkTheme: Boolean = isSystemInDarkTheme(), status: String = 
                     listOf(Pixel.Red, Pixel.Yellow, Pixel.Green, Pixel.Blue).forEach { Box(Modifier.size(Spacing.S).background(it)) }
                 }
                 PixelTitle("PokéLife", large = true)
-                Text("A gentle day, one step at a time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+                Text("One gentle step at a time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
                 LoadingDots(Modifier.padding(top = Spacing.S), description = null)
                 Text(
-                    if (slow) "Still opening. A big save takes a little longer." else status,
+                    if (slow) "Still opening. Big saves take longer." else status,
                     style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center,
                 )
             }
