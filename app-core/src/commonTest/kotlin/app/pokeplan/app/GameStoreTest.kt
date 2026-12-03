@@ -405,6 +405,30 @@ class GameStoreTest {
     }
 
     @Test
+    fun editsCanBeAppliedToThisAndFutureRepeatsOnly() {
+        val (s, _) = started()
+        val task = s.addTask("Water plants", Rank.E)
+        s.makeRepeating(task.id, Repeat.Daily())
+        val later = s.data.tasks.filter { it.seriesId != null }.sortedBy { it.planned }
+        val worked = later.first()
+        s.addSubtask(worked.id, "Fill the can")
+        s.completeSubtask(worked.id, s.data.tasks.first { it.id == worked.id }.subtasks.single().id)
+        val pick = later[2]
+        s.updateTask(s.data.tasks.first { it.id == pick.id }.copy(title = "Water the fern", notes = "Not the cactus", rank = Rank.D))
+        val before = s.data.player
+        assertTrue(s.applyToFutureRepeats(pick.id))
+        val after = s.data.tasks.associateBy { it.id }
+        assertEquals("Water plants", after.getValue(task.id).title, "the first copy is earlier: unchanged")
+        assertEquals("Water plants", after.getValue(worked.id).title, "a copy somebody worked on is untouched")
+        assertTrue(later.drop(3).all { after.getValue(it.id).title == "Water the fern" && after.getValue(it.id).notes == "Not the cactus" && after.getValue(it.id).rank == Rank.D })
+        assertEquals("Water plants", after.getValue(later[1].id).title, "earlier copies are untouched")
+        assertEquals("Water the fern", s.seriesOf(after.getValue(pick.id))?.template?.title)
+        assertEquals(later.map { it.planned }, s.data.tasks.filter { it.seriesId != null }.sortedBy { it.planned }.map { it.planned }, "no day moves")
+        assertEquals(before, s.data.player, "nothing is paid")
+        assertTrue(!s.applyToFutureRepeats("nope"))
+    }
+
+    @Test
     fun streakCountsActiveDays() {
         val (s, clock) = started()
         s.completeTask(s.data.tasks.single().id)

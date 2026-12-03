@@ -258,6 +258,8 @@ CARE routine completions remain CARE reward events, not PLAN task events.
 
 Where safely supported, offer: this occurrence only; this and future occurrences; entire recurrence definition. If the current implementation cannot support all scopes safely, ship the subset it can support and document the limitation. Never silently rewrite historical completions.
 
+**Built (0.315.0).** *This occurrence only* is every ordinary edit of a copy (it changes that copy). *This and future* is **Use this for future repeats** under the Repeat editor of an open repeating task: the title, notes, difficulty, list, time, estimate, evening flag, icon, reminders, reward focus, steps (unticked) and the deadline's time of day go onto the series' template and onto the later copies nobody has touched (open, planned after this one, no focus time, no step done). Earlier copies, finished copies, copies already worked on, every day and the repeat itself stay as they are; it pays nothing, and a series with no calendar rule offers nothing. *Entire recurrence definition* is the Repeat editor itself (`GameStore.makeRepeating`).
+
 ## 6. Focus
 
 > **First Pokémon** (`FEATURES/POKEMON_ECOSYSTEM.md` section 10.2.1): the first finished task gives one Common egg that hatches into Plan's party and leads it, once per save. It is not a task or focus reward and leaves no record of its own.
