@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +141,12 @@ private fun FactGrid(facts: List<FactData>) {
         }
         facts.filter { it.wide }.forEach { Fact(it, Modifier.fillMaxWidth()) }
     }
+}
+
+/** A quiet heading for a group inside a card, so it never rivals the card's own title. */
+@Composable
+internal fun GroupLabel(text: String) {
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.InkSoft)
 }
 
 /** A small plate on the hero's scene: dark with white letters, so it reads on any backdrop. */
@@ -287,7 +292,7 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
 private fun TraitsBox(p: OwnedPokemon, stats: Boolean) = DetailBox("Traits") {
     // The specimen as a grid of facts (a Shiny mark lives on the hero, not here).
     FactGrid(buildList {
-        add(FactData("Nature", p.nature.titleCased, natureEffect(p)))
+        add(FactData("Nature", p.nature.titleCased, natureEffect(p), wide = true))
         add(FactData("Ability", p.ability))
         p.gender?.let { add(FactData("Gender", it.titleCased)) }
         if (stats) {
@@ -374,7 +379,7 @@ private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
         groups.forEach { (category, group) ->
             // Grouped by kind, one dense row each; what an item does shows when it is opened, and TalkBack hears it always.
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (groups.size > 1 && category != null) SectionLabel(category.titleCased)
+                if (groups.size > 1 && category != null) GroupLabel(category.titleCased)
                 group.forEach { id ->
                     val action = if (choosing == id) "Close" else "Use"
                     val press = {
@@ -406,7 +411,7 @@ private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Bool
         Sprite(formId, shiny, name, size = Sizes.SpriteS)
         Text(
             name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal),
-            color = if (current) Pixel.Ink else Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            color = if (current) Pixel.Ink else Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
     }
 }

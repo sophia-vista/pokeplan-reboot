@@ -283,11 +283,11 @@ fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
                 }
             }
             if (own.isNotEmpty()) {
-                app.pokeplan.ui.theme.SectionLabel("On its own")
+                GroupLabel("On its own")
                 PerkRows(own)
             }
             if (assist.isNotEmpty()) {
-                app.pokeplan.ui.theme.SectionLabel("In a party")
+                GroupLabel("In a party")
                 PerkRows(assist)
             }
 
