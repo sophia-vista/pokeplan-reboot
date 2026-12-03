@@ -32,7 +32,7 @@ class StartupScreenTest {
         var turnedAt = -1
         for (frame in 0 until 120) {
             val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
-            if (frame == 0) assertTrue(corner(bytes) == paper, "the first frame was not the startup screen")
+            if (frame == 0) assertTrue(corner(bytes) == paper, "the first frame was not the startup screen (corner ${corner(bytes).toString(16)}, wanted ${paper.toString(16)})")
             if (corner(bytes) != paper) { turnedAt = frame; break }
             nanos += 50_000_000
             Thread.sleep(5)

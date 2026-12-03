@@ -2676,6 +2676,10 @@ class ScreenshotTest {
         }
         render("loading-screen") { PixelTheme(false) { app.pokeplan.ui.theme.LoadingScreen("PokéLife", status = "Opening your save…") } }
         render("loading-screen-dark") { PixelTheme(true) { app.pokeplan.ui.theme.LoadingScreen("PokéLife", status = "Opening your save…") } }
+        // Reduce motion on so the first frame is the finished one (the fade-in would otherwise start at nothing).
+        for ((suffix, dark) in listOf("" to false, "-dark" to true)) {
+            render("startup$suffix") { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides true) { app.pokeplan.ui.screens.StartupLoading(darkTheme = dark) } }
+        }
     }
 
     @Composable
