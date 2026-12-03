@@ -864,6 +864,13 @@ internal fun RepeatRow(model: AppModel, task: Task) {
     RepeatEditor(recurrence?.repeat, recurrence?.start ?: task.planned ?: store.today, store.data.settings.weekStart, store) { r ->
         if (r == null) store.stopRepeating(task.id) else store.makeRepeating(task.id, r)
     }
+    if (recurrence != null && task.isOpen && task.link == null) {
+        PixelButton(
+            "Use this for future repeats", { if (store.applyToFutureRepeats(task.id)) model.say("Later repeats now match this one.") },
+            color = Pixel.InkSoft, compact = true,
+        )
+        Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
 }
 
 @Composable

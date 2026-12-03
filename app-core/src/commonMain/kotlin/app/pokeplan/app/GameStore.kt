@@ -935,6 +935,34 @@ class GameStore(
         update { d -> d.copy(series = d.series.filterNot { it.template.seriesId == id }, tasks = d.tasks.filterNot { untouchedLaterInstance(it, id) }) }
     }
 
+    /**
+     * "This and future" for a repeating task (PLAN 5.5): what the player edited on this copy (title, notes, difficulty, list,
+     * time, estimate, reward focus, icon, steps, reminders) becomes the series' template and is copied onto the later copies
+     * nobody has touched. Earlier and finished copies, days and the repeat itself stay as they are; nothing is paid.
+     * False when the task repeats on no calendar rule (or not at all).
+     */
+    fun applyToFutureRepeats(taskId: String): Boolean {
+        val task = data.tasks.firstOrNull { it.id == taskId } ?: return false
+        val series = seriesOf(task)?.takeIf { it.recurrence != null } ?: return false
+        val id = series.template.seriesId ?: return false
+        fun Task.withEdits(): Task = copy(
+            title = task.title, notes = task.notes, rank = task.rank, listId = task.listId, plannedTime = task.plannedTime,
+            estimateMinutes = task.estimateMinutes, evening = task.evening, icon = task.icon, reminders = task.reminders,
+            reward = task.reward, subtasks = task.subtasks.map { it.copy(done = false, paid = false) },
+            due = task.due?.let { d -> kotlinx.datetime.LocalDateTime(due?.date ?: planned ?: d.date, d.time) },
+        )
+        val from = task.planned ?: today
+        update { d ->
+            d.copy(
+                series = d.series.map { if (it.template.seriesId == id) it.copy(template = it.template.withEdits()) else it },
+                tasks = d.tasks.map { t ->
+                    if (t.id != task.id && t.seriesId == id && untouchedLaterInstance(t, id) && (t.planned ?: today) > from) t.withEdits() else t
+                },
+            )
+        }
+        return true
+    }
+
     private fun untouchedLaterInstance(t: Task, seriesId: String): Boolean =
         t.seriesId == seriesId && t.isOpen && (t.planned ?: today) > today && t.focusedMinutes == 0 && t.subtasks.none { it.done }
 
