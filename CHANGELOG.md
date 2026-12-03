@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.309.0
+
+- **Pokémon detail page redesigned, and a clearer bottom bar (owner, 3 December 2026, from a screen review; `POKEMON_ECOSYSTEM.md` 6.5 and `DESIGN_SYSTEM.md` 6.7 changed first).** Identity is said once: the hero now carries the level, number and a Shiny mark, and the second identity card with its repeated portrait is gone. Cards have three weights: Growth is primary (a yellow-tinted frame), Traits, Moves, Items, Evolution, Role and Perks are the ordinary box, and Origin is one quiet line with no box. Traits are a two-column grid of facts; Growth has a `Level up (n)` key that feeds exactly what the next level needs, a single friendship row, and nature-raised and lowered stats marked with a sign and a spoken description; Moves list the equipped ones first and keep choosing behind `Change moves`, set off by a rule; Items are grouped by kind in dense rows (what an item does shows when it is opened); Evolution shows the line as sprites before the Evolve keys; Perks split into `On its own` and `In a party`. Cards sit one gap (16 dp) apart and the page ends with room to scroll the last card clear of the bar. The bottom bar draws every tab icon in one 32 dp box, dims the unselected tabs and marks the selected tab with a short bar above its icon as well as the wash. `ScreenshotTest.bottomBar` renders it in both palettes. Not changed: Guardian pages keep their own friendship rule; the shared bar's labels stay in the pixel font.
+
 ## 0.308.0
 
 - **Home: the party carousel is gone (owner, 3 December 2026: it looked wrong).** `HomePartyCarousel` from 0.307.0 is removed and Home is back to the buddy stage, then the module cards. The rest of 0.307.0 stays (type scale, key hover, Accordion fix).
