@@ -27,6 +27,8 @@ import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskList
 import app.pokeplan.plan.ListKind
 import app.pokeplan.plan.ChecklistReset
+import app.pokeplan.plan.ProjectStatus
+import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
@@ -113,6 +115,8 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
     var icon by remember { mutableStateOf(list?.icon ?: TaskList.ICONS.first()) }
     var kind by remember { mutableStateOf(list?.kind ?: ListKind.TASKS) }
     var reset by remember { mutableStateOf(list?.reset ?: ChecklistReset.NEVER) }
+    var project by remember { mutableStateOf(list?.project) }
+    var target by remember { mutableStateOf(list?.projectTarget) }
     var startFrom by remember { mutableStateOf<String?>(null) }
     val templates = model.data.lists.filter { it.template.isNotEmpty() && it.id != list?.id }
     FormBox {
@@ -123,6 +127,15 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             )
             PixelChoice(ListKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) kind = k }, label = "Kind")
+            if (kind == ListKind.TASKS) {
+                PixelChoice(
+                    listOf<ProjectStatus?>(null) + ProjectStatus.entries, project, { it?.label ?: "Plain list" }, { project = it }, label = "Project",
+                )
+                if (project != null) {
+                    FieldLabel("Target day")
+                    PixelDateField(target, store.today, Pixel.Tone, { target = it }, noneLabel = "No target", pickLabel = "Pick a day", weekStart = store.data.settings.weekStart)
+                }
+            }
             if (kind == ListKind.CHECKLIST) {
                 PixelChoice(ChecklistReset.entries.toList(), reset, { it?.label ?: "" }, { r -> if (r != null) reset = r }, label = "Untick")
                 if (list == null && templates.isNotEmpty()) PixelChoice(
@@ -164,8 +177,9 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 PixelButton(if (list == null) "Make list" else "Save", {
-                    if (list == null) done(store.addList(name, color, icon, kind, startFrom)?.let { made -> if (made.kind == ListKind.CHECKLIST && reset != ChecklistReset.NEVER) store.updateList(made.copy(reset = reset)); made.id })
-                    else { store.updateList(list.copy(name = name, color = color, icon = icon, kind = kind, reset = reset, resetOn = list.resetOn ?: model.store.today)); done(list.id) }
+                    if (list == null) done(store.addList(name, color, icon, kind, startFrom)?.let { made -> if (made.kind == ListKind.CHECKLIST && reset != ChecklistReset.NEVER) store.updateList(made.copy(reset = reset)); if (made.kind == ListKind.TASKS && project != null) store.updateList(made.copy(project = project, projectStart = store.today, projectTarget = target)); made.id })
+                    else { val asProject = project.takeIf { kind == ListKind.TASKS }
+                    store.updateList(list.copy(name = name, color = color, icon = icon, kind = kind, reset = reset, resetOn = list.resetOn ?: model.store.today, project = asProject, projectStart = if (asProject == null) null else list.projectStart ?: store.today, projectTarget = if (asProject == null) null else target)); done(list.id) }
                 }, Modifier.weight(1f), enabled = name.isNotBlank(), compact = true)
                 PixelIconButton("close", "Cancel", { done(list?.id) }, Pixel.InkSoft)
             }
