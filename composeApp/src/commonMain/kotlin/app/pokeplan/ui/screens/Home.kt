@@ -132,7 +132,6 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
             RankUpCard(model)
             WelcomeBackCard(model)
             HomeBuddyStage(model) { data.player.buddyId?.let(openPokemon) }
-            app.pokeplan.ui.pokemon.HomePartyCarousel(model, Spacing.Page, openPokemon)
             RewardBox(model)
             ModuleCards(model, go)
             QuickActionsCard(model, go)
