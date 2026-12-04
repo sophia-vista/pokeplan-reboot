@@ -160,20 +160,20 @@ private fun RegionCard(
         Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).clip(shape),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.XL),
+            Modifier.fillMaxWidth().clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.M),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             val window = PixelShape
-            Box(Modifier.size(120.dp).clip(window).border(Sizes.Hairline, Pixel.Border, window), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.size(64.dp).clip(window).border(Sizes.Hairline, Pixel.Border, window), contentAlignment = Alignment.BottomCenter) {
                 SceneImage(look.scene, Modifier.matchParentSize(), darkness)
-                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = Sizes.SpriteL, animate = !still, ground = 6.dp)
-                else ItemIcon(icon, size = Sizes.SpriteM, description = null, modifier = Modifier.align(Alignment.Center))
+                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = Sizes.SpriteS, animate = !still, ground = 3.dp)
+                else ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.align(Alignment.Center))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     // The module's identity: this icon is what moves into the module's header (and back).
-                    ItemIcon(icon, size = Sizes.IconL, description = null, modifier = Modifier.moduleIdentity(shared, IdentityLevel.TAB))
-                    PixelTitle(name, large = true)
+                    ItemIcon(icon, size = Sizes.IconS, description = null, modifier = Modifier.moduleIdentity(shared, IdentityLevel.TAB))
+                    PixelTitle(name)
                 }
                 if (lead != null) Text(leadLine(lead), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
                 if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium)
@@ -182,7 +182,7 @@ private fun RegionCard(
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.S).height(1.dp).background(Pixel.Border))
         // A Column, not a Box: a card with a main step and live lines must stack its rows, never draw them on top of each other.
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.BoxX, vertical = Spacing.XL), verticalArrangement = Arrangement.spacedBy(Spacing.L)) { step() }
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.BoxX, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { step() }
     }
 }
 
