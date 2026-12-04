@@ -2,8 +2,8 @@ package app.pokeplan.ui
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -17,8 +17,8 @@ import kotlin.math.ceil
  * (blocks are cut out of it), so nothing here is art. Callers show no transition at all under Reduce motion.
  */
 object PixelMotion {
-    const val CELL_DP = 14
-    const val MS = 260
+    const val CELL_DP = 8
+    const val MS = 160
 
     private val bayer = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
@@ -62,9 +62,10 @@ fun Modifier.pixelDissolve(progress: () -> Float, mode: Int = PixelMotion.DISSOL
             val cell = PixelMotion.CELL_DP.dp.toPx()
             val cols = ceil(size.width / cell).toInt()
             val rows = ceil(size.height / cell).toInt()
+            // Smaller blocks mean thousands of them, so the hidden ones go into one path and are cut out with a single draw.
+            val hidden = Path()
             for (r in 0 until rows) for (c in 0 until cols) {
-                if (!PixelMotion.shown(PixelMotion.threshold(c, r, cols, rows, mode), p, exiting)) {
-                    drawRect(Color.Black, Offset(c * cell, r * cell), Size(cell, cell), blendMode = BlendMode.Clear)
-                }
+                if (!PixelMotion.shown(PixelMotion.threshold(c, r, cols, rows, mode), p, exiting)) hidden.addRect(Rect(c * cell, r * cell, (c + 1) * cell, (r + 1) * cell))
             }
+            drawPath(hidden, Color.Black, blendMode = BlendMode.Clear)
         }

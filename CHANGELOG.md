@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.323.0
+
+- **Pixel transitions smaller and faster (owner, 4 December 2026).** Blocks go from 14 dp to 8 dp and the transitions from 260 ms to 160 ms (`PixelMotion.CELL_DP`, `MS`); the hidden blocks are cut out with one path per frame.
+
 ## 0.322.0
 
 - **MINT import: copy prompt, paste CSV, category column (REP-117, `MODULES/MINT.md` 22A).** Mint → Import gains "Copy the prompt for a chat assistant" (`StatementImport.prompt()`: built from the chosen account, one sign rule for every account type, and the owner's own open category names) and "Paste the CSV" (reads the clipboard, source labelled "Pasted CSV"; works without a file picker, so the Import menu entry no longer needs textFiles). An optional category column (`Columns.category`, `Row.categoryId`/`categoryName`) is matched by name, case-insensitive, right kind, archived ignored; unmatched names are counted in the preview (`Preview.unmatchedCategories`) and imported uncategorised. It never creates categories and is not part of the fingerprint, so re-importing a file still finds its duplicates. Code: `StatementImport.kt`, `MintStore.importStatement`, `ui/mint/MintImport.kt`, `ui/mint/Mint.kt`. No economy or save change. Tests: `StatementImportTest`, app-core `MintImportTest` (card and pay-later accounts: owed rises with purchases, falls with payments). Known gaps: card payments import as income on the card, not as transfers; instalment charges are not linked to plans. Not run on a device.
