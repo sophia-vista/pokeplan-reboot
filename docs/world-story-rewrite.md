@@ -869,6 +869,8 @@ encounters.*
 
 # Johto --- The Burned Tower and the Sacred Beasts
 
+*Branching (0.318.0):* scene `johto-2-union` offers "Stay close, Marin." or "Lead the way, Marin." (flags `johto-close` / `johto-lead`); `johto-5-ascent` calls it back. Flags are callbacks only.
+
 **Premise:** The Burned Tower's history is resurfacing. The three
 legendary beasts have begun moving across Johto, while the old bond
 between the towers of sky and sea is weakening.
@@ -1006,6 +1008,8 @@ separate roaming encounters.*
 ------------------------------------------------------------------------
 
 # Hoenn --- The Land, the Sea, and the Sky
+
+*Branching (0.318.0):* scene `hoenn-3-tide` offers "Keep the blue one." or "Let's share it." (flags `hoenn-blue` / `hoenn-share`); `hoenn-5-climb` calls it back. Flags are callbacks only.
 
 **Premise:** Team Magma and Team Aqua are competing to reshape Hoenn.
 Their leaders' ambitions awaken forces neither organization can control.
@@ -1153,6 +1157,8 @@ the mountain has cooled.*
 ------------------------------------------------------------------------
 
 # Sinnoh --- The Distortion of Creation
+
+*Branching (0.318.0):* scene `sinnoh-4-camp` offers "Thank you, guide." or "Which half has the bite?" (flags `sinnoh-thanks` / `sinnoh-bite`); `sinnoh-5-home` calls it back. Flags are callbacks only.
 
 **Premise:** Team Galactic is attempting to reach the powers that govern
 time and space. Its actions disturb the Lake Guardians and open a path
