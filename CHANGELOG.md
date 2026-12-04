@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.317.0
+
+- **Pokémon detail page: Traits, Items and Evolution reworked (owner request, 4 December 2026, from phone screenshots).** In `ui/pokemon/PokemonDetail.kt` the Traits card now reads Ability + Gender, Best stat + Judge, then Nature on one row with its "▲ Speed, ▼ Attack" text beside the name (`FactData.noteBeside`). The Items box (items usable on this Pokémon) is titled "Items (N)" and collapsed behind a Show items / Hide items key. The Evolution box shows the whole evolution line (`lineageStages`: every stage from first form to last, a branch is one stage of several, this Pokémon in bold) and its nodes share the row width, so "Talonflame" no longer wraps mid-word. No rule, reward or save change. Test: composeApp jvmTest `LineageStagesTest`. The Pokémon detail screenshot test was rendered and checked by eye for Traits and Items; the Evolution box was not rendered by eye (the test Pokémon has no line). Not run on a device.
+
 ## 0.316.0
 
 - **HEAL insights, first slice (REP-064, `MODULES/HEAL.md` 2.4, owner 3 December 2026: 1B 2A 3C).** New `HealInsights` and `InsightView` in heal-core `heal/HealInsights.kt` give one factual sentence for hydration, activity, sleep, steps and weight, with period, count and source, no advice, no grading, no cause; minimums are *(tune)* constants, and a place that has gone quiet gets a neutral note ("No drink logged for N days"). `HealSettings.showInsights` (default true, additive, no migration) and `HealStore.setShowInsights` back a new "Insights" switch in HEAL Settings; the `InsightLine` composable sits at the top of Exercise, Water, Sleep, Body and Readings. It pays nothing, never shows on Today, notifications or widgets, is computed in memory and nothing is stored or logged. Test: heal-core `HealInsightsTest`. Not built: the goal sentence, the pixel chart behind a pull-down and the nutrition insight. Not run on a device or checked by eye.
