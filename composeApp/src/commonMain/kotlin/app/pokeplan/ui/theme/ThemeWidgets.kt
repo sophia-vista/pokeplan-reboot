@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -102,6 +103,8 @@ fun ScreenHeader(
     onBack: (() -> Unit)? = null,
     color: Color = Pixel.Chrome,
     trailing: @Composable () -> Unit = {},
+    /** The module's own icon beside the back key: where its identity lands when a card opens the module. */
+    mark: (@Composable () -> Unit)? = null,
 ) {
     val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)
     val chrome = LocalChromeColor.current
@@ -114,6 +117,7 @@ fun ScreenHeader(
         ) {
             if (onBack != null) BackButton(onBack)
             else if (icon != null) ItemIcon(icon, size = 36.dp, description = null)
+            mark?.invoke()
             Column(Modifier.weight(1f)) {
                 PixelTitle(title, Modifier.semantics { heading() }, large = true, onLight = false)
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
@@ -264,21 +268,38 @@ fun FieldLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Accordion(title: String, modifier: Modifier = Modifier, summary: String? = null, startOpen: Boolean = false, content: @Composable () -> Unit) {
-    var open by remember { mutableStateOf(startOpen) }
+fun Accordion(
+    title: String, modifier: Modifier = Modifier, summary: String? = null, startOpen: Boolean = false,
+    /** A number shown beside the title, "Quick actions (7)", so a closed header still says what is inside. */
+    count: Int? = null,
+    /** Where the open state lives when it has to outlast this screen (Home); null keeps it with the composition. */
+    memory: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>? = null,
+    content: @Composable () -> Unit,
+) {
+    var local by remember { mutableStateOf(startOpen) }
+    val open = memory?.get(title) ?: local
+    val toggle = { if (memory != null) memory[title] = !open else local = !open }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(DialogueShape)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { open = !open }
+                .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { toggle() }
                 .semantics { stateDescription = if (open) "Shown" else "Hidden" },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             // The title keeps its full width; the summary is the part that gives way (an ellipsis) when the text is large.
-            Text(title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(if (count != null) "$title ($count)" else title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             if (!open && summary != null) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
             else Spacer(Modifier.weight(1f))
             app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)
         }
-        if (open) content()
+        // The body opens and closes in a few visible steps (pixel motion); under Reduce motion it just appears.
+        val calm = app.pokeplan.ui.screens.LocalReduceMotion.current
+        val spec = tween<androidx.compose.ui.unit.IntSize>(app.pokeplan.ui.PIXEL_MS, easing = app.pokeplan.ui.Ease.Pixel)
+        val fade = tween<Float>(app.pokeplan.ui.PIXEL_MS, easing = app.pokeplan.ui.Ease.Pixel)
+        androidx.compose.animation.AnimatedVisibility(
+            open,
+            enter = if (calm) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandVertically(spec) + androidx.compose.animation.fadeIn(fade),
+            exit = if (calm) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkVertically(spec) + androidx.compose.animation.fadeOut(fade),
+        ) { Column { content() } }
     }
 }

@@ -17,11 +17,20 @@ import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.screens.LocalReduceMotion
 
 object Ease {
+    /** Pixel motion (owner, 4 December 2026): the value moves in [steps] visible jumps instead of gliding, like a sprite sheet. */
+    fun Steps(steps: Int) = androidx.compose.animation.core.Easing { f -> if (f >= 1f) 1f else kotlin.math.floor(f.coerceIn(0f, 1f) * steps) / steps }
+
+    /** Five frames: enough to read as a transition, few enough to read as pixels. */
+    val Pixel = Steps(PIXEL_STEPS)
+
     val Smooth = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     val Out = CubicBezierEasing(0.17f, 1f, 0.32f, 0.9999f)
     val Spring = CubicBezierEasing(0.35f, 1.55f, 0.65f, 1f)
     val InOut = CubicBezierEasing(0.66f, 0f, 0.34f, 1f)
 }
+
+const val PIXEL_STEPS = 5
+const val PIXEL_MS = 200
 
 const val PRESS_SCALE = 0.98f
 const val PRESS_MS = 120

@@ -382,6 +382,15 @@ Owner decision, 23 November 2026: a screen shows its records first, and what is 
 6. **Rare actions on a record** (rename, star, transfer) sit in one "More" accordion on its screen, transfer last.
 7. **A swipe to the left on a list row deletes it, with an Undo** (`SwipeRow.kt`; owner, 28 November 2026), so a row carries no trailing delete key. A swipe is never the only way (12A rule on accessible alternatives): the row also offers the action to screen readers, and opening the row shows a visible Delete. Under Reduce motion the row snaps back instead of sliding. Built on CARE's journal and BASE's notes; other lists follow it one at a time.
 
+## 12C. Home and motion
+
+Owner request, 4 December 2026 (built 0.319.0).
+
+1. **Home leads with a Today card:** one row per thing that has content today (PLAN tasks and events, MINT budget and bills, BASE chores, CARE routines and journal, Dream World, HEAL water, LINK follow-ups, dates and Friend Safari visits, WORLD teams); a row with nothing is left out and each row opens its module or section. The HEAL row shows water only, never the insight sentence (`HEAL.md` 2.4A). Anniversaries are not a row.
+2. **Module cards split** into "Needs attention (N)" and a closed "All quiet (M)" header; Quick actions, Mini-quests and Recently are collapsible headers with counts. Their open state and the Home scroll position survive leaving Home.
+3. **Motion is pixel-stepped:** opening and closing an accordion and switching screens move in 5 steps over 200 ms (`Ease.Pixel`), never smoothly. Reduce motion means no motion.
+4. **Module identity is shared by the icon only:** the module icon travels from a Home card, Today row or Modules directory row to the module header's mark and back; whole cards never morph. No shared element under Reduce motion.
+
 ## 13. Change control
 
 Changes to shared tokens, component anatomy, border language, typography, navigation or global states must be made here first, then reflected in the Product Bible or Implementation Guide when they alter product-wide requirements or delivery scope. Module documents must not silently redefine shared rules. When a module has a legitimate exceptional need, document the exception in that module's Visual presentation section and keep the shared system intact.

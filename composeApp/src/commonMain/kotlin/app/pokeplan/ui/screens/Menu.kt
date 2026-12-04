@@ -73,6 +73,8 @@ data class MenuEntry(val key: String, val icon: String, val title: String, val d
     val sound: app.pokeplan.ui.Sfx = app.pokeplan.ui.Sfx.CURSOR,
     val wide: Boolean = false,
     val count: String = "",
+    /** The key of the icon that moves into the screen this row opens; null for rows that open nothing with an identity. */
+    val shared: String? = null,
 )
 
 private val menuShape = DialogueShape
@@ -124,7 +126,7 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
                     .padding(horizontal = if (rowTint) Spacing.L else 0.dp, vertical = Spacing.M),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
-                ItemIcon(e.icon, size = Sizes.Icon, description = null)
+                ItemIcon(e.icon, size = Sizes.Icon, description = null, modifier = if (e.shared != null) Modifier.moduleIdentity(e.shared, IdentityLevel.MODULE) else Modifier)
                 Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
                     Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
@@ -245,7 +247,7 @@ private const val FADE_MS = 180
 private const val SLIDE_MS = 220
 
 @Composable
-fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
+fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, identity: IdentityLevel? = null, content: @Composable (T) -> Unit) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
     AnimatedContent(
@@ -257,15 +259,24 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         },
         label = "screen",
     ) { page ->
-        saved.SaveableStateProvider(page.toString()) { content(page) }
+        val provided = when (identity) {
+            IdentityLevel.TAB -> LocalTabScope provides this
+            IdentityLevel.MODULE -> LocalModuleScope provides this
+            null -> null
+        }
+        saved.SaveableStateProvider(page.toString()) {
+            if (provided != null) CompositionLocalProvider(provided) { content(page) } else content(page)
+        }
     }
 }
 
 private fun screenTransition(step: Int?): ContentTransform {
     if (step == null) return EnterTransition.None togetherWith ExitTransition.None
-    if (step == 0) return fadeIn(tween(FADE_MS)) togetherWith fadeOut(tween(FADE_MS))
-    val slide = tween<IntOffset>(SLIDE_MS, easing = app.pokeplan.ui.Ease.Smooth)
-    val enter = slideInHorizontally(slide) { w -> step * w / 8 } + fadeIn(tween(SLIDE_MS))
-    val exit = slideOutHorizontally(slide) { w -> -step * w / 8 } + fadeOut(tween(SLIDE_MS / 2))
+    // Pixel motion (owner, 4 December 2026): the fade and the slide move in a few visible steps.
+    val steps = app.pokeplan.ui.Ease.Pixel
+    if (step == 0) return fadeIn(tween(FADE_MS, easing = steps)) togetherWith fadeOut(tween(FADE_MS, easing = steps))
+    val slide = tween<IntOffset>(SLIDE_MS, easing = steps)
+    val enter = slideInHorizontally(slide) { w -> step * w / 8 } + fadeIn(tween(SLIDE_MS, easing = steps))
+    val exit = slideOutHorizontally(slide) { w -> -step * w / 8 } + fadeOut(tween(SLIDE_MS / 2, easing = steps))
     return enter togetherWith exit
 }
