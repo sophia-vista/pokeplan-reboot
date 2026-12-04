@@ -30,7 +30,6 @@ object Ease {
 }
 
 const val PIXEL_STEPS = 5
-const val PIXEL_MS = 200
 
 const val PRESS_SCALE = 0.98f
 const val PRESS_MS = 120

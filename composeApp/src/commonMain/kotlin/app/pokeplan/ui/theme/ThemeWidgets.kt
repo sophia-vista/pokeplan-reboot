@@ -1,6 +1,7 @@
 package app.pokeplan.ui.theme
 
 import androidx.compose.animation.core.tween
+import app.pokeplan.ui.pixelDissolve
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -292,14 +293,11 @@ fun Accordion(
             else Spacer(Modifier.weight(1f))
             app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)
         }
-        // The body opens and closes in a few visible steps (pixel motion); under Reduce motion it just appears.
+        // The body opens and closes in pixel blocks (a dissolve); under Reduce motion it just appears.
         val calm = app.pokeplan.ui.screens.LocalReduceMotion.current
-        val spec = tween<androidx.compose.ui.unit.IntSize>(app.pokeplan.ui.PIXEL_MS, easing = app.pokeplan.ui.Ease.Pixel)
-        val fade = tween<Float>(app.pokeplan.ui.PIXEL_MS, easing = app.pokeplan.ui.Ease.Pixel)
-        androidx.compose.animation.AnimatedVisibility(
-            open,
-            enter = if (calm) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandVertically(spec) + androidx.compose.animation.fadeIn(fade),
-            exit = if (calm) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkVertically(spec) + androidx.compose.animation.fadeOut(fade),
-        ) { Column { content() } }
+        val shown = androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, tween(if (calm) 0 else app.pokeplan.ui.PixelMotion.MS, easing = androidx.compose.animation.core.LinearEasing), label = "accordion")
+        if (open || shown.value > 0f) {
+            Column(if (calm) Modifier else Modifier.pixelDissolve({ shown.value })) { content() }
+        }
     }
 }

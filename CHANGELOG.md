@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.321.0
+
+- **Pixel wipe, circle and dissolve transitions (owner, 4 December 2026: the stepped slides looked choppy).** `ui/PixelMotion.kt` (`pixelDissolve`, tested in `PixelMotionTest`): a screen comes in, and the old one goes, in 14 dp blocks cut from the content itself, 260 ms. Going into a module or section opens a **pixel circle** from the middle, coming back sweeps a **wipe** from the left, and a tab change is an ordered **dissolve** (a checker). `ScreenSwitch` no longer slides or fades; `Accordion` bodies dissolve open and closed. The shared module icon still hops in 5 steps. Reduce motion: no transition, no shared element.
+
 ## 0.320.0
 
 - **Home module cards smaller (owner, 4 December 2026).** The Home module cards go back to a compact size (64 dp scene window, small icon, tighter padding); the cards shown in 0.319.0 were too big. No other change.

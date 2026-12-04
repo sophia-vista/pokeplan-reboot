@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Ease
 import app.pokeplan.ui.ItemIcon
-import app.pokeplan.ui.PIXEL_MS
+import app.pokeplan.ui.PixelMotion
 
 /**
  * Module identity moves between screens (owner, 4 December 2026): the module's icon, and only the icon, is the shared
@@ -33,7 +33,7 @@ fun Modifier.moduleIdentity(key: String, level: IdentityLevel): Modifier {
     return with(shared) {
         this@moduleIdentity.sharedElement(
             rememberSharedContentState(key), visible,
-            boundsTransform = { _, _ -> tween(PIXEL_MS, easing = Ease.Pixel) },
+            boundsTransform = { _, _ -> tween(PixelMotion.MS, easing = Ease.Pixel) },
         )
     }
 }
