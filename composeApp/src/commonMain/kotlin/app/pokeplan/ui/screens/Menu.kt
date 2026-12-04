@@ -3,12 +3,14 @@ package app.pokeplan.ui.screens
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.runtime.remember
 import app.pokeplan.ui.pressScale
+import app.pokeplan.ui.pixelDissolve
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -243,19 +245,21 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 
 val LocalBuddy = staticCompositionLocalOf<app.pokeplan.core.pokemon.OwnedPokemon?> { null }
 
-private const val FADE_MS = 180
-private const val SLIDE_MS = 220
-
 @Composable
 fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, identity: IdentityLevel? = null, content: @Composable (T) -> Unit) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
+    // Which pixel transition this move uses, written by the transition spec and read by the page.
+    val mode = remember { IntArray(1) }
     AnimatedContent(
         target,
         modifier.fillMaxSize().clipToBounds(),
         transitionSpec = {
             val step = depth(targetState).compareTo(depth(initialState))
-            screenTransition(if (reduce) null else step) using null
+            // Going deeper opens a pixel circle from the middle, coming back sweeps across, a sideways move dissolves.
+            mode[0] = when { step > 0 -> app.pokeplan.ui.PixelMotion.CIRCLE; step < 0 -> app.pokeplan.ui.PixelMotion.WIPE_BACK; else -> app.pokeplan.ui.PixelMotion.DISSOLVE }
+            // The pages dissolve themselves in pixel blocks (below); the container adds no slide or fade, only keeps both pages for the length of the move.
+            EnterTransition.None togetherWith ExitTransition.None using null
         },
         label = "screen",
     ) { page ->
@@ -264,19 +268,15 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
             IdentityLevel.MODULE -> LocalModuleScope provides this
             null -> null
         }
+        // Pixel wipe, circle or dissolve (owner, 4 December 2026): the new page comes in, and the old one goes, in coarse blocks. Still under Reduce motion.
+        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(app.pokeplan.ui.PixelMotion.MS, easing = androidx.compose.animation.core.LinearEasing) }, label = "pixels") {
+            if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
+        }
+        val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
         saved.SaveableStateProvider(page.toString()) {
-            if (provided != null) CompositionLocalProvider(provided) { content(page) } else content(page)
+            Box(if (progress != null) Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting) else Modifier.fillMaxSize()) {
+                if (provided != null) CompositionLocalProvider(provided) { content(page) } else content(page)
+            }
         }
     }
-}
-
-private fun screenTransition(step: Int?): ContentTransform {
-    if (step == null) return EnterTransition.None togetherWith ExitTransition.None
-    // Pixel motion (owner, 4 December 2026): the fade and the slide move in a few visible steps.
-    val steps = app.pokeplan.ui.Ease.Pixel
-    if (step == 0) return fadeIn(tween(FADE_MS, easing = steps)) togetherWith fadeOut(tween(FADE_MS, easing = steps))
-    val slide = tween<IntOffset>(SLIDE_MS, easing = steps)
-    val enter = slideInHorizontally(slide) { w -> step * w / 8 } + fadeIn(tween(SLIDE_MS, easing = steps))
-    val exit = slideOutHorizontally(slide) { w -> -step * w / 8 } + fadeOut(tween(SLIDE_MS / 2, easing = steps))
-    return enter togetherWith exit
 }
