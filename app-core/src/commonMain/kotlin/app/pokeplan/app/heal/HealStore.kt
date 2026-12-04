@@ -276,6 +276,9 @@ class HealStore(
 
     fun setFieldResearch(on: Boolean) = settings { it.copy(fieldResearch = on) }
 
+    /** The one switch for HEAL's plain-fact lines (HEAL.md 2.4A). Only the choice is stored; no record changes. */
+    fun setShowInsights(on: Boolean) = settings { it.copy(showInsights = on) }
+
     fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in 100..20_000 }) }
 
     fun setShowMeasurementsOnToday(on: Boolean) = settings { it.copy(showMeasurementsOnToday = on) }

@@ -40,6 +40,8 @@ import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
 import app.pokeplan.heal.GoalStatus
 import app.pokeplan.heal.HealKinds
+import app.pokeplan.heal.HealInsights
+import app.pokeplan.heal.InsightView
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.HealSettings
 import app.pokeplan.heal.HealUnits
@@ -324,6 +326,7 @@ private fun ActivityView(model: AppModel) {
         if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
         else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; model.haptic(); model.effect(Sfx.HEAL) }
     }
+    InsightLine(model, InsightView.ACTIVITY)
     FormBox {
         FormStack {
             FormGroup {
@@ -419,6 +422,7 @@ private fun HydrationView(model: AppModel) {
         if (out.record != null) { model.haptic(); model.effect(Sfx.HEAL); custom = "" }
     }
     val total = HealRules.hydrationOn(data, day)
+    InsightLine(model, InsightView.HYDRATION)
     FormBox {
         FormStack {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -524,6 +528,7 @@ private fun SleepView(model: AppModel) {
         val out = heal.logSleep(asleep, woke)
         message = if (out.record == null) (out.refused ?: "That could not be saved.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); null }
     }
+    InsightLine(model, InsightView.SLEEP)
     FormBox {
         FormStack {
             FormGroup {
@@ -618,6 +623,7 @@ private fun BodyView(model: AppModel) {
         }
         if (out?.record != null) { value = ""; label = ""; at = null; model.say("Saved.") }
     }
+    InsightLine(model, InsightView.WEIGHT)
     FormBox {
         FormStack {
             FormGroup {
@@ -672,6 +678,7 @@ private fun ReadingsView(model: AppModel) {
     val group = open?.takeIf { it in groups }
     if (group != null) { BackHandler(enabled = true, onBack = { open = null }); ReadingList(model, group, onBack = { open = null }); return }
     if (groups.isEmpty() && data.periods.isEmpty()) { EmptyState("Nothing here", icon = HealSection.WELLNESS.icon); return }
+    InsightLine(model, InsightView.STEPS)
     groups.forEach { g ->
         val latest = ReadingGroups.latest(data, g)
         HistoryBox {
@@ -1091,6 +1098,12 @@ private fun HealSettingsView(model: AppModel) {
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Insights")
+            ToggleRow("Show a plain fact on each page", settings.showInsights) { heal.setShowInsights(it) }
+        }
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Water")
             DigitsField(
                 target, { target = it }, 5, Modifier.fillMaxWidth(), label = "Daily target (ml)",
@@ -1150,4 +1163,11 @@ private fun HealSettingsView(model: AppModel) {
             }
         }
     }
+}
+
+/** One plain fact about the player's own data at the top of a place (HEAL.md 2.4): softer ink, no colour, nothing when there is too little to say. */
+@Composable
+private fun InsightLine(model: AppModel, view: InsightView) {
+    val text = HealInsights.forView(view, model.healData, model.store.today) ?: return
+    Text(text, Modifier.fillMaxWidth().padding(bottom = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
