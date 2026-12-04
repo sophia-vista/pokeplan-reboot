@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.320.0
+
+- **Home module cards smaller (owner, 4 December 2026).** The Home module cards go back to a compact size (64 dp scene window, small icon, tighter padding); the cards shown in 0.319.0 were too big. No other change.
+
 ## 0.319.0
 
 - **Home redesign (HOME-REDESIGN, owner request 4 December 2026).** composeApp only; no economy or save change. A **Today** card (`screens/HomeToday.kt` pure rows, `HomeTodayTest`; `Home.kt` `TodayCard`) with one row per thing that has content today: PLAN tasks (done/total bar) and calendar events, MINT budget and bills or income due, BASE chores due, CARE routines (bar) and journal, Dream World, HEAL water (bar against the target; the HEAL insight sentence is deliberately not shown, `HEAL.md` 2.4A), LINK follow-ups, dates and Friend Safari visits, WORLD teams out or ready. Empty rows are left out and each row opens its module or section. Module cards split into "Needs attention (N)" and a closed "All quiet (M)" header; Quick actions, Mini-quests and Recently are collapsible headers with counts, and their open state and the Home scroll position live in `AppModel` (`homeOpen`, `homeScroll`) so Back to Home restores them. **Pixel motion:** `Ease.Steps`/`Ease.Pixel` (5 steps, 200 ms) drive `Accordion` open and close and the `ScreenSwitch` fades and slides. **Shared module identity** (`screens/ModuleIdentity.kt`, `SharedTransitionLayout` in `MainShell`): only the module icon is shared (Home card, Today row or Modules directory row to the module header's `ModuleMark`, and back); whole cards never morph. Reduce motion turns off all motion and all shared elements. Owner decisions and defaults: the HEAL row shows water, not the insight; anniversaries have no function, so they are not a row; transitions are pixel-stepped per the owner's "more pixelly transitions".
