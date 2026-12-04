@@ -96,7 +96,7 @@ History is a consolidated, searchable timeline with filters for activity, workou
 
 An insight is one factual sentence about the player's own logged data, shown beside the trend it describes, with its period and its source: "Weight is 0.4 kg lower than four weeks ago (7 readings)", "Hydration reached your target on 4 of the last 7 days". It states what the data shows and how much data there is; it never says what the player should do, never grades a day, never names a cause and never appears when the data is too thin to say anything. Unknown and missing days are stated, not counted as zero. HEAL gives insights only; a recommendation would need its own decision. Insights are off for a metric the player has hidden (2.2), are computed on the phone and are never sent anywhere (section 14).
 
-*Spec only; no insight is built. 2.4A to 2.4C make the paragraph above buildable (REP-064).*
+*First slice built in 0.316.0 (REP-064): `HealInsights` in heal-core gives one sentence each for hydration, activity, sleep, steps and weight, at the top of Water, Exercise, Sleep, Body and Readings, plus the neutral "No drink logged for 10 days" note of owner answer 1B (a place shows it only after something was logged there once, and after 7 days, 14 for weight); Weight's line waits until the player shows weight on Today; Settings has the "Insights" switch (`HealSettings.showInsights`, default on, no migration). Not built: the goal sentence, the small pixel chart behind a pull-down (owner answer 3C), and nutrition. 2.4A to 2.4C remain the rules (REP-064).*
 
 ### 2.4A Insight rules
 
@@ -137,7 +137,7 @@ The owner wants a dashboard, trends, a place to record, goals and insights, work
 | Dashboard | Today (2.2, 2.2A) | Built; reordering Today not built (22) |
 | Trends | History and trends (2.3) | Only the weight sentence from three entries exists (22); a consolidated History and any trend view are not built, which leaves insights nothing to sit beside outside Weight (question 3) |
 | Goals | Section 9 | Weekly active minutes, weekly active days and a daily drink total built; workout frequency, walking, strength and nutrition targets wait for their records |
-| Insights | 2.4 to 2.4B | Decided 3 December 2026 (2.4C answers), not built |
+| Insights | 2.4 to 2.4B | First slice built in 0.316.0 (text lines, switch); chart and goal sentence open |
 
 The gap that matters is trends: until a metric has a trend view, its insight is the one line at the top of that metric's view, and the build of REP-064 must not wait for a chart.
 

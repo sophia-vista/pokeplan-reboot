@@ -165,6 +165,8 @@ data class HealSettings(
     val huaweiRemindAt: LocalTime = LocalTime(21, 0),
     val huaweiLastReadMillis: Long = 0,
     val paidMarks: Set<String> = emptySet(),
+    /** One plain fact per place view (HEAL.md 2.4A). On by default; an older save opens with insights on. */
+    val showInsights: Boolean = true,
 ) {
     companion object { const val MAX_REMINDERS = 3; const val MARK_DAYS = 45 }
 }
