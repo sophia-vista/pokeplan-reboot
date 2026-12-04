@@ -592,8 +592,8 @@ class MintStore(
             val day = r.day ?: return@mapIndexedNotNull null
             val noon = day.atStartOfDayIn(zone).toEpochMilliseconds() + 12 * 3_600_000L + i * 1000L
             val tx = Transaction(
-                newId(), r.type, r.amountMinor, account.currency, noon, day, account.id, null, null, r.description, "", TxStatus.POSTED, TxSource.IMPORTED,
-                categoryId = r.categoryId, createdMillis = nowMillis, importBatch = batch, importLabel = name, fingerprint = r.fingerprint, unreviewed = true,
+                newId(), r.type, r.amountMinor, account.currency, noon, day, account.id, null, r.categoryId, r.description, "", TxStatus.POSTED, TxSource.IMPORTED,
+                createdMillis = nowMillis, importBatch = batch, importLabel = name, fingerprint = r.fingerprint, unreviewed = true,
             )
             tx.takeIf { MintRules.checkTransaction(data, it) is Check.Ok }
         }
