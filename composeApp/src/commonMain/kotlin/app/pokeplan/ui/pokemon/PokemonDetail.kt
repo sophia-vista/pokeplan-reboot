@@ -118,14 +118,19 @@ private fun PrimaryBox(title: String, tone: androidx.compose.ui.graphics.Color, 
     androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(tone)) { DetailBox(title, content) }
 
 /** A fact in a grid: its name above, its value below, an optional quiet note under that. */
-private class FactData(val label: String, val value: String, val note: String? = null, val wide: Boolean = false)
+private class FactData(val label: String, val value: String, val note: String? = null, val wide: Boolean = false, val noteBeside: Boolean = false)
 
 @Composable
 private fun Fact(f: FactData, modifier: Modifier = Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Text(f.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        Text(f.value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
-        f.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+        if (f.noteBeside && f.note != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+            Text(f.value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            Text(f.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        } else {
+            Text(f.value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            f.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+        }
     }
 }
 
@@ -292,13 +297,13 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
 private fun TraitsBox(p: OwnedPokemon, stats: Boolean) = DetailBox("Traits") {
     // The specimen as a grid of facts (a Shiny mark lives on the hero, not here).
     FactGrid(buildList {
-        add(FactData("Nature", p.nature.titleCased, natureEffect(p), wide = true))
         add(FactData("Ability", p.ability))
         p.gender?.let { add(FactData("Gender", it.titleCased)) }
         if (stats) {
             add(FactData("Best stat", bestStats(p)))
-            add(FactData("Judge", judge(p.ivs.values.sum()), wide = true))
+            add(FactData("Judge", judge(p.ivs.values.sum())))
         }
+        add(FactData("Nature", p.nature.titleCased, natureEffect(p), wide = true, noteBeside = true))
     })
 }
 
@@ -374,9 +379,11 @@ private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
         .keys.sortedWith(compareBy({ Items.category(it)?.ordinal ?: 99 }, { it }))
     if (ids.isEmpty()) return
     var choosing by remember(p.id) { mutableStateOf<String?>(null) }
+    var open by remember(p.id) { mutableStateOf(false) }
     val groups = ids.groupBy { Items.category(it) }
-    DetailBox("Items") {
-        groups.forEach { (category, group) ->
+    DetailBox("Items (${ids.size})") {
+        PixelButton(if (open) "Hide items" else "Show items", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (open) groups.forEach { (category, group) ->
             // Grouped by kind, one dense row each; what an item does shows when it is opened, and TalkBack hears it always.
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (groups.size > 1 && category != null) GroupLabel(category.titleCased)
@@ -405,9 +412,10 @@ private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
     }
 }
 
+/** One species in the line: its sprite and name; the current one is bold. */
 @Composable
-private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Boolean) {
-    Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Sprite(formId, shiny, name, size = Sizes.SpriteS)
         Text(
             name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal),
@@ -419,6 +427,19 @@ private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Bool
 @Composable
 private fun LineageArrow() = app.pokeplan.ui.Glyph("arrow-right", Pixel.InkSoft, Modifier.padding(horizontal = Spacing.XS), size = 20.dp)
 
+/** The whole evolution line as stages from the first form to the last: every species before this one and every one after (a branch is a stage of several). */
+internal fun lineageStages(speciesId: Int): List<List<Int>> {
+    val root = Dex.lineRoot(speciesId)
+    val stages = mutableListOf<List<Int>>()
+    var stage = listOf(root)
+    val seen = HashSet<Int>()
+    while (stage.isNotEmpty() && seen.addAll(stage)) {
+        stages += stage
+        stage = stage.flatMap { id -> Dex.evolutionsFrom(id).map { it.to } }.distinct().filter { it !in seen }
+    }
+    return stages
+}
+
 @Composable
 private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
     val store = model.store
@@ -428,13 +449,18 @@ private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
     if (options.isEmpty() && from == null) return
     DetailBox("Evolution") {
         val soft = MaterialTheme.typography.bodyMedium
-        // The line as sprites: where it came from, what it is, what it can become. The keys follow below.
+        // The whole line as sprites, first form to last, with this Pokémon marked. The keys for its next step follow below.
+        val stages = lineageStages(p.speciesId)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            from?.let { LineageNode(it.id, false, it.name, false); LineageArrow() }
-            LineageNode(p.form.id, p.isShiny, p.species.name, true)
-            if (options.isNotEmpty()) {
-                LineageArrow()
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { options.forEach { o -> LineageNode(o.target.id, false, o.target.name, false) } }
+            stages.forEachIndexed { i, ids ->
+                if (i > 0) LineageArrow()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ids.forEach { id ->
+                        val species = Dex.species(id)
+                        val here = id == p.speciesId
+                        LineageNode(if (here) p.form.id else id, here && p.isShiny, species.name, here, Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
         if (p.heldItem == app.pokeplan.core.pokemon.Items.EVERSTONE && options.isNotEmpty()) Text("Holds an Everstone: it will not evolve.", style = soft, color = Pixel.InkSoft)
