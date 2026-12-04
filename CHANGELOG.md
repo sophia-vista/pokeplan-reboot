@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.322.0
+
+- **MINT import: copy prompt, paste CSV, category column (REP-117, `MODULES/MINT.md` 22A).** Mint → Import gains "Copy the prompt for a chat assistant" (`StatementImport.prompt()`: built from the chosen account, one sign rule for every account type, and the owner's own open category names) and "Paste the CSV" (reads the clipboard, source labelled "Pasted CSV"; works without a file picker, so the Import menu entry no longer needs textFiles). An optional category column (`Columns.category`, `Row.categoryId`/`categoryName`) is matched by name, case-insensitive, right kind, archived ignored; unmatched names are counted in the preview (`Preview.unmatchedCategories`) and imported uncategorised. It never creates categories and is not part of the fingerprint, so re-importing a file still finds its duplicates. Code: `StatementImport.kt`, `MintStore.importStatement`, `ui/mint/MintImport.kt`, `ui/mint/Mint.kt`. No economy or save change. Tests: `StatementImportTest`, app-core `MintImportTest` (card and pay-later accounts: owed rises with purchases, falls with payments). Known gaps: card payments import as income on the card, not as transfers; instalment charges are not linked to plans. Not run on a device.
+
 ## 0.321.0
 
 - **Pixel wipe, circle and dissolve transitions (owner, 4 December 2026: the stepped slides looked choppy).** `ui/PixelMotion.kt` (`pixelDissolve`, tested in `PixelMotionTest`): a screen comes in, and the old one goes, in 14 dp blocks cut from the content itself, 260 ms. Going into a module or section opens a **pixel circle** from the middle, coming back sweeps a **wipe** from the left, and a tab change is an ordered **dissolve** (a checker). `ScreenSwitch` no longer slides or fades; `Accordion` bodies dissolve open and closed. The shared module icon still hops in 5 steps. Reduce motion: no transition, no shared element.

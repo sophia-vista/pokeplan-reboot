@@ -13,7 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import app.pokeplan.mint.AccountStatus
+import app.pokeplan.mint.CategoryKind
 import app.pokeplan.mint.Money
 import app.pokeplan.mint.StatementImport
 import app.pokeplan.ui.AppModel
@@ -43,6 +46,7 @@ import app.pokeplan.ui.screens.shortDate
 internal fun MintImportView(model: AppModel) {
     val mint = model.mint
     val chooser = model.textFiles
+    val clipboard = LocalClipboardManager.current
     val data = model.mintData
     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE }
     var accountId by remember { mutableStateOf<String?>(null) }
@@ -55,7 +59,6 @@ internal fun MintImportView(model: AppModel) {
     var asking by remember { mutableStateOf<String?>(null) }
     val chosen = accounts.firstOrNull { it.id == accountId } ?: accounts.singleOrNull()
 
-    if (chooser == null) return
     if (accounts.isEmpty()) {
         EmptyState("Add an account first", icon = "member-card", action = "Add account" to { model.mintSection = MintSection.ACCOUNTS })
         return
@@ -63,13 +66,25 @@ internal fun MintImportView(model: AppModel) {
     FormBox {
         FormStack {
             if (accounts.size > 1) PixelDropdown(accounts.map { it.id }, chosen?.id, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Account")
-            PixelButton(if (text == null) "Import a CSV" else "Choose another file", {
+            chosen?.let { acct ->
+                PixelButton("Copy the prompt for a chat assistant", {
+                    val live = data.categories.filter { !it.archived }
+                    clipboard.setText(AnnotatedString(StatementImport.prompt(acct, live.filter { it.kind == CategoryKind.EXPENSE }.map { it.name }, live.filter { it.kind == CategoryKind.INCOME }.map { it.name })))
+                    note = "Prompt copied. Paste it into a chat with your screenshots, then paste the CSV it gives back here."
+                }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = true)
+            }
+            PixelButton("Paste the CSV", {
+                val pasted = clipboard.getText()?.text.orEmpty()
+                if (pasted.isBlank()) note = "Nothing to paste. Copy the CSV first."
+                else { text = pasted; fileName = "Pasted CSV"; columns = null; order = null; flipped = emptySet(); note = null }
+            }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = chosen != null)
+            if (chooser != null) PixelButton(if (text == null) "Import a CSV file" else "Choose another file", {
                 chooser.choose { name, body, problem ->
                     if (body == null) note = problem ?: "That file could not be read."
                     else { text = body; fileName = name.orEmpty(); columns = null; order = null; flipped = emptySet(); note = null }
                 }
-            }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = chosen != null)
-            Text("CSV imports don't sync or match plans.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = chosen != null)
+            Text("Imports don't sync or match plans.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             note?.let { Report(model, it) }
         }
     }
@@ -98,6 +113,7 @@ internal fun MintImportView(model: AppModel) {
                         PixelButton("It has one amount column", { columns = cols.copy(debit = null, credit = null, amount = StatementImport.guess(header).amount ?: 0.coerceAtMost(header.lastIndex)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     }
                     Picker("Bank's reference", header, cols.reference) { columns = cols.copy(reference = it) }
+                    Picker("Category", header, cols.category) { columns = cols.copy(category = it) }
                     PixelDropdown(StatementImport.DateOrder.entries.toList(), read.order, { o -> o?.let { "${it.label}, like ${it.example}" } ?: "" }, { o -> if (o != null) order = o }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Dates are written")
                     }
                     if (!read.orderCertain) Notice("This file's dates could be read either way. Check the preview below before you add anything.", tone = NoticeTone.WARNING) // copy-ok: result
@@ -112,7 +128,8 @@ internal fun MintImportView(model: AppModel) {
                         PixelTitle("Preview")
                         Text(
                             "${preview.new} new, ${preview.duplicates} already added, ${preview.possible} may match a record you wrote, ${preview.problems} unreadable." + // copy-ok: result
-                                (if (preview.firstDay != null) " ${preview.firstDay} to ${preview.lastDay}." else ""),
+                                (if (preview.firstDay != null) " ${preview.firstDay} to ${preview.lastDay}." else "") +
+                                (if (preview.unmatchedCategories > 0) " ${preview.unmatchedCategories} named a category you don't have; they come in uncategorised." else ""),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         preview.rows.take(60).forEachIndexed { i, r ->
@@ -129,7 +146,7 @@ internal fun MintImportView(model: AppModel) {
                                 if (r.state == StatementImport.RowState.PROBLEM) Text(r.problem, style = MaterialTheme.typography.bodyLarge)
                                 else {
                                     Text(r.description.ifBlank { "No description" }, style = MaterialTheme.typography.bodyLarge)
-                                    Text("${r.day}  ·  ${model.mint.show(r.signedMinor, chosen.currency)}  ·  $tag", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                    Text("${r.day}  ·  ${model.mint.show(r.signedMinor, chosen.currency)}  ·  $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { "  ·  ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                 }
                             }
                         }

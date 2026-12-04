@@ -61,7 +61,7 @@ object StatementImport {
 
     data class Columns(
         val date: Int? = null, val description: Int? = null, val amount: Int? = null, val debit: Int? = null, val credit: Int? = null, val reference: Int? = null,
-        val flip: Boolean = false,
+        val flip: Boolean = false, val category: Int? = null,
     ) {
         val usable: Boolean get() = date != null && (amount != null || debit != null || credit != null)
     }
@@ -85,6 +85,7 @@ object StatementImport {
             debit = if (debit != null && credit != null) debit else null,
             credit = if (debit != null && credit != null) credit else null,
             reference = find("reference", "ref", "id", "trace", "confirmation"),
+            category = find("category"),
         )
     }
 
@@ -150,7 +151,7 @@ object StatementImport {
 
     data class Row(
         val line: Int, val state: RowState, val day: LocalDate? = null, val signedMinor: Long = 0, val description: String = "", val reference: String = "",
-        val fingerprint: String = "", val problem: String = "",
+        val fingerprint: String = "", val problem: String = "", val categoryId: String? = null, val categoryName: String = "",
     ) {
         val type: TxType get() = if (signedMinor < 0) TxType.EXPENSE else TxType.INCOME
         val amountMinor: Long get() = kotlin.math.abs(signedMinor)
@@ -158,6 +159,8 @@ object StatementImport {
     }
 
     data class Preview(val account: FinancialAccount, val columns: Columns, val order: DateOrder, val rows: List<Row>) {
+        /** Rows whose file named a category that no open category of the right kind matches; they come in uncategorised. */
+        val unmatchedCategories: Int get() = rows.count { it.state != RowState.PROBLEM && it.categoryName.isNotEmpty() && it.categoryId == null }
         val new: Int get() = rows.count { it.state == RowState.NEW }
         val duplicates: Int get() = rows.count { it.state == RowState.DUPLICATE }
         val possible: Int get() = rows.count { it.state == RowState.POSSIBLE }
@@ -199,8 +202,38 @@ object StatementImport {
                 own[day].orEmpty().any { it.amountMinor == kotlin.math.abs(signed) && (it.type == TxType.EXPENSE || it.type == TxType.FEE) == (signed < 0) && it.type != TxType.TRANSFER && it.type != TxType.ADJUSTMENT } -> RowState.POSSIBLE
                 else -> RowState.NEW
             }
-            Row(line, state, day, signed, description, ref, fingerprint)
+            val named = cell(columns.category).take(MintRules.NAME_MAX)
+            val wanted = if (signed < 0) CategoryKind.EXPENSE else CategoryKind.INCOME
+            val category = named.takeIf { it.isNotEmpty() }?.let { n -> data.categories.firstOrNull { !it.archived && it.kind == wanted && it.name.trim().equals(n, ignoreCase = true) } }
+            Row(line, state, day, signed, description, ref, fingerprint, categoryId = category?.id, categoryName = named)
         }
         return Preview(account, columns, order, rows)
+    }
+
+    /**
+     * The text the player copies into a chat assistant together with screenshots of a statement. One sign rule for every account type
+     * (money leaving or owed is negative), so a card or pay-later statement never needs "charges are plus". The player's own category
+     * names are listed so the assistant picks from them; a name that matches none comes in uncategorised, nothing is created.
+     */
+    fun prompt(account: FinancialAccount, expenseCategories: List<String>, incomeCategories: List<String>): String {
+        val owed = account.type.liability
+        fun list(names: List<String>) = if (names.isEmpty()) "(none yet: leave the category empty)" else names.joinToString(", ")
+        return buildString {
+            appendLine("Read every transaction in the attached screenshots of my ${account.type.label.lowercase()} \"${account.name}\" (${account.currency}) and reply with ONLY a CSV, no other text.")
+            appendLine()
+            appendLine("Header exactly: date,description,amount,category")
+            appendLine("- date: YYYY-MM-DD. If the year is not shown, ask me instead of guessing.")
+            appendLine("- description: the merchant or payee as shown, in double quotes if it contains a comma.")
+            appendLine("- amount: a plain number with a minus sign or none, 2 decimals, no currency symbol and no thousands separator.")
+            if (owed) appendLine("  A purchase, fee, interest or instalment charge is NEGATIVE. A payment to the account, a refund or a reversal is POSITIVE. Ignore how the statement shows the sign.")
+            else appendLine("  Money that left the account is NEGATIVE. Money that came in is POSITIVE.")
+            appendLine("- category: pick exactly one name from these lists, spelled the same, or leave it empty if none fits. Never invent one.")
+            appendLine("  For negative rows use: ${list(expenseCategories)}")
+            appendLine("  For positive rows use: ${list(incomeCategories)}")
+            appendLine("- One row per transaction, oldest first. Do not merge, skip or total rows. Leave out balance, running total and pending-authorisation lines.")
+            appendLine("- If a row is hard to read, still include it and end its description with \" CHECK\".")
+            appendLine()
+            append("After the CSV, on its own line outside it, give the row count and the sum of all amounts so I can check them.")
+        }
     }
 }
