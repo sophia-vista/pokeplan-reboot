@@ -95,4 +95,21 @@ class MintImportTest {
         assertFalse(mint.previewStatement("Foo,Bar\nx,y", account).columns.usable)
         assertTrue(mint.data.transactions.isEmpty())
     }
+
+    @Test fun cardAndPayLaterStatementsRaiseAndLowerWhatIsOwedAndKeepTheCategory() {
+        val (mint, spy, _) = setup()
+        val food = assertNotNull(mint.addCategory("Food", app.pokeplan.mint.CategoryKind.EXPENSE)).id
+        for (type in listOf(AccountType.CREDIT_CARD, AccountType.PAY_LATER)) {
+            val id = assertNotNull(mint.addAccount("Owed ${type.name}", type, "PHP").record).id
+            val text = "date,description,amount,category\n2026-11-01,Lunch,-300.00,Food\n2026-11-02,Shoes,-1200.00,\n2026-11-03,Payment,500.00,Unknown\n"
+            val preview = assertNotNull(mint.previewStatement(text, id, order = StatementImport.DateOrder.YEAR_FIRST).preview)
+            assertEquals(3, preview.new); assertEquals(1, preview.unmatchedCategories)
+            assertEquals(3, mint.importStatement(preview, preview.rows.map { it.line }.toSet(), "Pasted CSV").added)
+            val account = mint.data.accounts.first { it.id == id }
+            assertEquals(300_00 + 1200_00 - 500_00L, MintRules.balance(mint.data, account).postedMinor, "owed rises with a purchase and falls with a payment")
+            assertEquals(food, mint.data.transactions.first { it.accountId == id && it.payee == "Lunch" }.categoryId)
+            assertNull(mint.data.transactions.first { it.accountId == id && it.payee == "Payment" }.categoryId)
+        }
+        assertTrue(spy.events.isEmpty())
+    }
 }

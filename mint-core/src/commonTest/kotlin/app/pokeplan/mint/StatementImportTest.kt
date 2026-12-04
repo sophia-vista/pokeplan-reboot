@@ -88,4 +88,22 @@ class StatementImportTest {
         val q = StatementImport.preview(card, account, StatementImport.guess(card.first()).copy(flip = true), StatementImport.DateOrder.YEAR_FIRST, MintData())
         assertEquals(TxType.EXPENSE, q.rows.single().type)
     }
+
+    @Test fun aCategoryColumnMatchesYourOwnCategoriesByNameAndLeavesTheRestUncategorised() {
+        val food = Category("c1", "Food", CategoryKind.EXPENSE); val pay = Category("c2", "Salary", CategoryKind.INCOME)
+        val gone = Category("c3", "Old", CategoryKind.EXPENSE, archived = true)
+        val rows = table("date,description,amount,category\n2026-11-01,Lunch,-100.00, food \n2026-11-02,Pay,500.00,Salary\n2026-11-03,Bus,-20.00,Food Salary\n2026-11-04,Pay,-5.00,Salary\n2026-11-05,X,-1.00,Old\n")
+        val p = StatementImport.preview(rows, account, StatementImport.guess(rows.first()), StatementImport.DateOrder.YEAR_FIRST, MintData(categories = listOf(food, pay, gone)))
+        assertEquals(listOf("c1", "c2", null, null, null), p.rows.map { it.categoryId })
+        assertEquals(3, p.unmatchedCategories)
+        assertEquals(p.rows.map { it.fingerprint }, StatementImport.preview(rows, account, StatementImport.guess(rows.first()).copy(category = null), StatementImport.DateOrder.YEAR_FIRST, MintData()).rows.map { it.fingerprint })
+    }
+
+    @Test fun thePromptFollowsTheAccountKindAndListsTheOwnersCategories() {
+        val card = account.copy(name = "Visa", type = AccountType.CREDIT_CARD)
+        val text = StatementImport.prompt(card, listOf("Food", "Rent"), emptyList())
+        assertTrue("date,description,amount,category" in text); assertTrue("Food, Rent" in text); assertTrue("purchase" in text && "NEGATIVE" in text)
+        assertTrue("(none yet" in text)
+        assertTrue("Money that left the account is NEGATIVE" in StatementImport.prompt(account, emptyList(), emptyList()))
+    }
 }
