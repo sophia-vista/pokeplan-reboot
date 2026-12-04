@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.324.0
+
+- **MINT: an imported row pays like a typed expense (REP-118, `MODULES/MINT.md` 16.2 and 22A; owner, 4 December 2026: "add reward per row").** Every row an import saves (income rows included, any date) pays the flat `record_logged` reward once (1 Rare Candy, 10 Poké, Mint lead friendship step, 1 Ledger Research egg-meter point, so every fourth row adds a Ledger Egg), keyed on the record id, in one save for the whole file, when the player taps Add. New `MintWorld.mintAll` and `GameStore.mintAll` (`GameStore.mint` now calls it); `MintStore.importStatement` pays and marks rows `paid`; `ImportResult.rewards`; item-get sound in `MintImport.kt`. Re-importing the same file pays nothing; rows left out, duplicates, unreadable rows and Mint's own progression setting off pay nothing. Deleting a batch does not take rewards back and re-importing it pays again (as retyping a deleted record does). No cap per import or day: a 5,000-row file pays 5,000 times (owner's choice, listed under Defaults applied). **Rules version:** `RewardRules.VERSION` 38 to 39; `golden.json` regenerated (only `rulesVersion` changed). Economy simulation (`:plan-core:simulateEconomy`) not re-run: no reward number changed, only which events pay. Tests: `MintImportTest` (pays each saved row once, progression off, rows not saved), `MintBatchPayTest` (`GameStore.mintAll`). Not run on a device.
+
 ## 0.323.0
 
 - **Pixel transitions smaller and faster (owner, 4 December 2026).** Blocks go from 14 dp to 8 dp and the transitions from 260 ms to 160 ms (`PixelMotion.CELL_DP`, `MS`); the hidden blocks are cut out with one path per frame.
