@@ -123,7 +123,7 @@ class MintImportTest {
         val result = mint.importStatement(preview, preview.rows.filter { it.keptByDefault }.map { it.line }.toSet(), "wallet-nov.csv")
         assertEquals(3, result.added); assertTrue(result.rewards.isEmpty() && spy.events.isEmpty())
         mint.setProgression(true)
-        val second = assertNotNull(mint.previewStatement(csv.replace("Coffee", "Tea"), account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
+        val second = assertNotNull(mint.previewStatement("Date,Description,Amount\n2026-11-09,Tea,-33.00\n2026-11-10,Bus,-44.00\nnot a date,Rent,-5.00\n", account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
         val keep = second.rows.filter { it.keptByDefault }.take(1).map { it.line }.toSet()
         assertEquals(1, mint.importStatement(second, keep, "tea.csv").added)
         assertEquals(1, spy.events.size, "only the saved row pays, not the rows left out or unreadable")
