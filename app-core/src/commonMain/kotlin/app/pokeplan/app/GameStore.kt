@@ -282,22 +282,34 @@ class GameStore(
         return rewards
     }
 
-    override fun mint(event: MintEvent): List<Reward>? {
-        if (!data.onboarded || event.id in data.mintPaid) return null
-        val tally = Counters.mint(event.kind)
-        val period = if (event.kind == MintKind.REVIEW) Periods.weekStartOf(today) else today
-        val paidInPeriod = tally.get(data.counters, period)
-        val outcome = RewardEngine.mint(data.player, event, rng)
-        val meter = mintEggMeter() + RewardEngine.MINT_EGG_POINTS.getValue(event.kind)
-        val egg = if (meter >= RewardEngine.MINT_EGG_METER_SIZE) RewardEngine.mintEgg(outcome.state, newId(), nowMillis, rng) else null
-        val rewards = outcome.rewards + egg?.rewards.orEmpty()
-        val outbreak = RewardEngine.mintOutbreak((egg ?: outcome).state, event, newId(), rng)
-        update { d ->
-            val counters = tally.set(d.counters, period, paidInPeriod + 1) + (Counters.MINT_EGG_METER to meter % RewardEngine.MINT_EGG_METER_SIZE)
-            val pending = (d.outbreaks + listOfNotNull(outbreak)).takeLast(RewardEngine.MAX_PENDING_OUTBREAKS)
-            noted(d, log(MINT_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, outbreaks = pending, mintPaid = (d.mintPaid + event.id).takeLast(MINT_PAID_KEPT)), origin = Origin(Origin.How.LEDGER_EGG, Region.MINT)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
+    override fun mint(event: MintEvent): List<Reward>? = mintAll(listOf(event))
+
+    /** Pays several Mint events in one save (an import pays one per row); each event id still pays once, in the order given. */
+    override fun mintAll(events: List<MintEvent>): List<Reward>? {
+        if (!data.onboarded) return null
+        val fresh = events.distinctBy { it.id }.filter { it.id !in data.mintPaid }
+        if (fresh.isEmpty()) return null
+        val paid = mutableListOf<Reward>()
+        update { start ->
+            paid.clear()
+            var d = start
+            for (event in fresh) {
+                val tally = Counters.mint(event.kind)
+                val period = if (event.kind == MintKind.REVIEW) Periods.weekStartOf(today) else today
+                val paidInPeriod = tally.get(d.counters, period)
+                val outcome = RewardEngine.mint(d.player, event, rng)
+                val meter = (d.counters[Counters.MINT_EGG_METER] ?: 0) + RewardEngine.MINT_EGG_POINTS.getValue(event.kind)
+                val egg = if (meter >= RewardEngine.MINT_EGG_METER_SIZE) RewardEngine.mintEgg(outcome.state, newId(), nowMillis, rng) else null
+                val rewards = outcome.rewards + egg?.rewards.orEmpty()
+                val outbreak = RewardEngine.mintOutbreak((egg ?: outcome).state, event, newId(), rng)
+                val counters = tally.set(d.counters, period, paidInPeriod + 1) + (Counters.MINT_EGG_METER to meter % RewardEngine.MINT_EGG_METER_SIZE)
+                val pending = (d.outbreaks + listOfNotNull(outbreak)).takeLast(RewardEngine.MAX_PENDING_OUTBREAKS)
+                d = noted(d, log(MINT_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, outbreaks = pending, mintPaid = (d.mintPaid + event.id).takeLast(MINT_PAID_KEPT)), origin = Origin(Origin.How.LEDGER_EGG, Region.MINT)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
+                paid += rewards
+            }
+            d
         }
-        return rewards
+        return paid.toList()
     }
 
     fun claimOutbreak(outbreakId: String, speciesId: Int): List<Reward>? {

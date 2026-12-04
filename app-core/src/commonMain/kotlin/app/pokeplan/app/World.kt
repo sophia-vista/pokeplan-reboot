@@ -35,6 +35,10 @@ interface HealWorld {
 /** What MINT asks of the rest of the app: pay an event. */
 interface MintWorld {
     fun mint(event: MintEvent): List<Reward>? = null
+
+    /** Pays [events] in order, in one save where the world can; null when none of them paid. */
+    fun mintAll(events: List<MintEvent>): List<Reward>? =
+        events.mapNotNull { mint(it) }.takeIf { it.isNotEmpty() }?.flatten()
 }
 
 /** What BASE asks of the rest of the app: pay an event, and which decorations the player owns. */

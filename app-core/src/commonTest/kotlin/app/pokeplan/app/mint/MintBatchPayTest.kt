@@ -1,0 +1,44 @@
+package app.pokeplan.app.mint
+
+import app.pokeplan.app.GameStore
+import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.testing.FakeClock
+import app.pokeplan.core.reward.MintEvent
+import app.pokeplan.core.reward.MintKind
+import kotlinx.datetime.TimeZone
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MintBatchPayTest {
+    private fun game() = GameStore(MemoryStorage(), FakeClock(1_794_000_000_000L), TimeZone.UTC, Random(7)).also { it.start("Sophia", 25) }
+    private fun logged(n: Int) = (1..n).map { MintEvent("mint:logged:r$it", MintKind.LOGGED, 1_794_000_000_000L, "r$it") }
+
+    @Test fun aBatchPaysEveryEventOnceInOneCallAndCountsTheEggMeter() {
+        val g = game()
+        val before = g.data.player.coins
+        val rewards = assertNotNull(g.mintAll(logged(9)))
+        assertEquals(9, g.data.mintPaid.size)
+        assertEquals(1, g.mintEggMeter(), "9 points on a meter of 4 leaves 1")
+        assertTrue(g.data.player.coins >= before + 9 * 10, "10 Poké a row")
+        assertTrue(rewards.isNotEmpty())
+        assertNull(g.mintAll(logged(9)), "the same ids pay nothing a second time")
+        assertEquals(9, g.data.mintPaid.size)
+    }
+
+    @Test fun aBatchWithRepeatedIdsPaysThatIdOnce() {
+        val g = game()
+        assertNotNull(g.mintAll(logged(2) + logged(2)))
+        assertEquals(2, g.data.mintPaid.size)
+    }
+
+    @Test fun oneEventStillPaysThroughTheSamePath() {
+        val g = game()
+        assertNotNull(g.mint(logged(1).single()))
+        assertNull(g.mint(logged(1).single()))
+        assertEquals(1, g.mintEggMeter())
+    }
+}

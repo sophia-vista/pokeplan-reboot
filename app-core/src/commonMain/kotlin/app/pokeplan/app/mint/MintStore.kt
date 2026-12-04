@@ -566,7 +566,7 @@ class MintStore(
         return recordCreditStatement(accountId, cycle.statementDay, cycle.billedMinor, minimumMinor, cycle.dueDay)
     }
 
-    data class ImportResult(val batch: String?, val added: Int, val skipped: Int, val note: String)
+    data class ImportResult(val batch: String?, val added: Int, val skipped: Int, val note: String, val rewards: List<app.pokeplan.core.reward.Reward> = emptyList())
 
     data class ImportBatchInfo(val id: String, val label: String, val importedMillis: Long, val accountId: String, val count: Int, val unreviewed: Int)
 
@@ -600,7 +600,12 @@ class MintStore(
         if (added.isEmpty()) return ImportResult(null, 0, preview.rows.size, "Nothing new to add.")
         update { it.copy(transactions = it.transactions + added) }
         added.forEach { logChange(it.id, "imported", "batch " + batch) }
-        return ImportResult(batch, added.size, preview.rows.size - added.size, "Added ${added.size} ${if (added.size == 1) "record" else "records"}.")
+        // MINT.md 16.2 (REP-118): every saved row pays the flat record-logged reward once, in one save for the whole file.
+        val rewards = if (!data.settings.progression) emptyList() else {
+            val events = added.map { MintEvent("mint:${MintKind.LOGGED.name.lowercase()}:${it.id}", MintKind.LOGGED, nowMillis, it.id) }
+            world.mintAll(events)?.also { update { d -> d.copy(transactions = d.transactions.map { t -> if (t.importBatch == batch) t.copy(paid = true) else t }) } }.orEmpty()
+        }
+        return ImportResult(batch, added.size, preview.rows.size - added.size, "Added ${added.size} ${if (added.size == 1) "record" else "records"}.", rewards)
     }
 
     fun importBatches(): List<ImportBatchInfo> =

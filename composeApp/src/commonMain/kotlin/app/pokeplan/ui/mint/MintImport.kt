@@ -21,6 +21,7 @@ import app.pokeplan.mint.Money
 import app.pokeplan.mint.StatementImport
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.Sfx
 import androidx.compose.material3.HorizontalDivider
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.Notice
@@ -152,7 +153,9 @@ internal fun MintImportView(model: AppModel) {
                         }
                         if (preview.rows.size > 60) Text("+${preview.rows.size - 60} more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         FormSave(if (keep.isEmpty()) "Nothing to add" else "Add ${keep.size}", {
-                            note = mint.importStatement(preview, keep, fileName.ifBlank { "statement.csv" }).note
+                            val result = mint.importStatement(preview, keep, fileName.ifBlank { "statement.csv" })
+                            note = result.note
+                            if (result.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET)
                             text = null
                         }, ModuleAccent.MINT.accent, enabled = keep.isNotEmpty())
                         PixelButton("Cancel", { text = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)

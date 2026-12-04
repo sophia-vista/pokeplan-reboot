@@ -39,7 +39,7 @@ class MintImportTest {
         return Triple(mint, spy, account)
     }
 
-    @Test fun importsThePreviewedRowsOnceWithProvenanceAndPaysNothing() {
+    @Test fun importsThePreviewedRowsOnceWithProvenanceAndPaysEachSavedRowOnce() {
         val (mint, spy, account) = setup()
         val p = mint.previewStatement(csv, account, order = StatementImport.DateOrder.YEAR_FIRST)
         val preview = assertNotNull(p.preview)
@@ -50,11 +50,14 @@ class MintImportTest {
         assertEquals(3, saved.size)
         assertTrue(saved.all { it.source == TxSource.IMPORTED && it.importBatch == result.batch && it.importLabel == "wallet-nov.csv" && it.fingerprint != null && it.unreviewed })
         assertEquals(-12_000 * 2 + 2_500_000L, MintRules.balance(mint.data, mint.data.accounts.single()).postedMinor)
-        assertTrue(spy.events.isEmpty(), "an import is not a reward event")
+        assertEquals(3, spy.events.size, "each saved row pays once")
+        assertTrue(spy.events.all { it.kind == app.pokeplan.core.reward.MintKind.LOGGED } && spy.events.map { it.ref }.toSet() == saved.map { it.id }.toSet())
+        assertTrue(result.rewards.isNotEmpty() && saved.all { mint.data.transactions.first { t -> t.id == it.id }.paid })
         val again = assertNotNull(mint.previewStatement(csv, account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
         assertEquals(3, again.duplicates); assertEquals(0, again.new)
         assertEquals(0, mint.importStatement(again, again.rows.map { it.line }.toSet(), "wallet-nov.csv").added)
         assertEquals(3, mint.data.transactions.size)
+        assertEquals(3, spy.events.size, "importing the same file again pays nothing")
     }
 
     @Test fun anInterruptedRetryOfTheSamePreviewDoesNotDuplicate() {
@@ -110,6 +113,19 @@ class MintImportTest {
             assertEquals(food, mint.data.transactions.first { it.accountId == id && it.payee == "Lunch" }.categoryId)
             assertNull(mint.data.transactions.first { it.accountId == id && it.payee == "Payment" }.categoryId)
         }
-        assertTrue(spy.events.isEmpty())
+        assertEquals(6, spy.events.size, "three rows on each of two accounts")
+    }
+
+    @Test fun anImportPaysNothingWhenProgressionIsOffAndRowsNotSavedNeverPay() {
+        val (mint, spy, account) = setup()
+        mint.setProgression(false)
+        val preview = assertNotNull(mint.previewStatement(csv, account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
+        val result = mint.importStatement(preview, preview.rows.filter { it.keptByDefault }.map { it.line }.toSet(), "wallet-nov.csv")
+        assertEquals(3, result.added); assertTrue(result.rewards.isEmpty() && spy.events.isEmpty())
+        mint.setProgression(true)
+        val second = assertNotNull(mint.previewStatement(csv.replace("Coffee", "Tea"), account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
+        val keep = second.rows.filter { it.keptByDefault }.take(1).map { it.line }.toSet()
+        assertEquals(1, mint.importStatement(second, keep, "tea.csv").added)
+        assertEquals(1, spy.events.size, "only the saved row pays, not the rows left out or unreadable")
     }
 }
