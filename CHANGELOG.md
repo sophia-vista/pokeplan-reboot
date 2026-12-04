@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.316.0
+
+- **HEAL insights, first slice (REP-064, `MODULES/HEAL.md` 2.4, owner 3 December 2026: 1B 2A 3C).** New `HealInsights` and `InsightView` in heal-core `heal/HealInsights.kt` give one factual sentence for hydration, activity, sleep, steps and weight, with period, count and source, no advice, no grading, no cause; minimums are *(tune)* constants, and a place that has gone quiet gets a neutral note ("No drink logged for N days"). `HealSettings.showInsights` (default true, additive, no migration) and `HealStore.setShowInsights` back a new "Insights" switch in HEAL Settings; the `InsightLine` composable sits at the top of Exercise, Water, Sleep, Body and Readings. It pays nothing, never shows on Today, notifications or widgets, is computed in memory and nothing is stored or logged. Test: heal-core `HealInsightsTest`. Not built: the goal sentence, the pixel chart behind a pull-down and the nutrition insight. Not run on a device or checked by eye.
+
 ## 0.315.0
 
 - **PLAN: "this and future" edits for repeating tasks (REP-035, `MODULES/PLAN.md` 5.5).** New `GameStore.applyToFutureRepeats(taskId): Boolean` (next to `stopRepeating`) copies the edited fields of an open repeating task (title, notes, difficulty, list, time, estimate, evening, icon, reminders, reward focus, steps unticked, deadline time of day) onto its series template and onto later untouched open copies (planned after this one, no focus time, no step done). Earlier, finished and worked copies, the days and the repeat itself stay. It pays nothing and returns false for a series with no calendar rule. UI: a "Use this for future repeats" button and one hint line under the Repeat editor (`RepeatRow` in `Planner.kt`). Test: `GameStoreTest.editsCanBeAppliedToThisAndFutureRepeatsOnly`. Still open in REP-035: projects. Not run on a device or checked by eye.
