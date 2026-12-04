@@ -431,6 +431,12 @@ class AppModel(
 
     var celebratedAt: Long by mutableStateOf(0L)
 
+    /** Home keeps its place when you go into a module and come back (owner, 4 December 2026): the scroll position and which headers are open. */
+    /** Which element opened a module last ("home-PLAN"), so its icon is the one that moves into the module's header and back. */
+    var identityFrom: String? by mutableStateOf(null)
+    val homeScroll = androidx.compose.foundation.ScrollState(0)
+    val homeOpen = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+
     var now: Long by mutableStateOf(store.nowMillis)
         private set
 
@@ -759,13 +765,17 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                 Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(chrome.value))
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
-                        ScreenSwitch(tab) { page ->
+                        androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
+                        androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalSharedScope provides this) {
+                        ScreenSwitch(tab, identity = app.pokeplan.ui.screens.IdentityLevel.TAB) { page ->
                             when (page) {
                                 Tab.HOME -> HomeScreen(model, { id -> model.openPokemonId = id; model.pokemonReturnTab = Tab.HOME; go(Place.COLLECTION) }, go)
                                 Tab.MODULES -> ModulesScreen(model, focusTab) { id -> model.openPokemonId = id; model.pokemonReturnTab = Tab.MODULES; go(Place.COLLECTION) }
                                 Tab.COLLECTION -> CollectionScreen(model, resetSignal = collectionTaps, onReturnToTab = { selected = it.name })
                                 Tab.ME -> MeScreen(model, resetSignal = meTaps)
                             }
+                        }
+                        }
                         }
                         androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter)) {
                             FeedbackHost(model)

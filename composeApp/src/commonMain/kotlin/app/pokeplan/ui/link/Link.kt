@@ -224,7 +224,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.LINK.label, onBack = onBack, color = Module.LINK.look.header, trailing = {
+        ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = {
             SectionsKey(Module.LINK.label, sections) { key -> model.linkSection = LinkSection.valueOf(key) }
         })
         Column(

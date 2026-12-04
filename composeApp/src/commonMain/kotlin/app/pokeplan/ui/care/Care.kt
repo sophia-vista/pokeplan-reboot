@@ -145,7 +145,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     val back = { up.up?.invoke() ?: leave() }
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.CARE.label, onBack = back, color = Module.CARE.look.header, trailing = { SectionsKey(Module.CARE.label, careSections(model)) { key -> model.careSection = CareSection.entries.firstOrNull { it.name == key } } })
+        ScreenHeader(Module.CARE.label, mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.CARE) }, onBack = back, color = Module.CARE.look.header, trailing = { SectionsKey(Module.CARE.label, careSections(model)) { key -> model.careSection = CareSection.entries.firstOrNull { it.name == key } } })
         UpProvider(up) { ScreenSwitch(section) { page ->
             // Journal search sits behind the pull-down at the top of the page (DESIGN_SYSTEM 12B), live only on the Journal tab.
             val scroll = rememberScrollState()
