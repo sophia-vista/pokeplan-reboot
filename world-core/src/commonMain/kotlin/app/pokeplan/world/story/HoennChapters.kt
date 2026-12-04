@@ -159,6 +159,13 @@ internal object HoennChapters {
             narr("A wave pulls back. A warm wind pushes forward. For one breath they are exactly equal, and somewhere down the shore a Wingull stops arguing with the sky.")
             say(BUDDY, "Eat something, Cloud. We climb tomorrow.", HAPPY)
             say("cloud", "I will eat it. The blue one I am keeping. It is too pretty.", HAPPY)
+            choice("What do you say?", "Keep the blue one." to "hoenn-blue", "Let's share it." to "hoenn-share")
+            branch("hoenn-blue") {
+                say("cloud", "Then it is decided. It will be the last berry I eat. Possibly the last one anyone eats.", HAPPY)
+            }
+            branch("hoenn-share") {
+                say("cloud", "...Half. Only half. I will choose which half.", NORMAL)
+            }
         },
     ))
 
@@ -208,6 +215,12 @@ internal object HoennChapters {
             say("cloud", "It is not magic. It is only mine. I wanted some of me to go all the way up.", NORMAL)
             say(BUDDY, "Thank you, Cloud. Wait for us.", HAPPY)
             say("cloud", "I will be here. Ninety percent. The other ten is the wind.", HAPPY)
+            branch("hoenn-blue") {
+                say("cloud", "And I still have the blue berry. Come back and I will tell you what it tastes like.", HAPPY)
+            }
+            branch("hoenn-share") {
+                say("cloud", "My half of the blue berry is waiting. I have not looked at it once. Only twice.", HAPPY)
+            }
             shake(500)
             say(BUDDY, "Floor four. ...Is it floor four or the same floor?", WORRIED)
         },

@@ -166,6 +166,13 @@ internal object SinnohChapters {
             say(BUDDY, "We will learn it together. That is how everyone learns a mountain.", NORMAL)
             narr("Pip says nothing. It turns the map the right way up, very slowly, as if it had been planned. Then it holds out the half-berry from Twinleaf.")
             say("pip", "Half is yours. I have decided I do not mind about the bite.", HAPPY)
+            choice("What do you say?", "Thank you, guide." to "sinnoh-thanks", "Which half has the bite?" to "sinnoh-bite")
+            branch("sinnoh-thanks") {
+                say("pip", "Guide. ...You may call me that. Officially. Soon. I am writing it on the sign.", JOYOUS)
+            }
+            branch("sinnoh-bite") {
+                say("pip", "The half in your paw. ...Do not eat the edge. It is a very proud edge.", HAPPY)
+            }
         },
         cinematic("sinnoh-4-dialga", "Time itself", "mountain", listOf(buddy, dialga), dungeonId = "mt-coronet") {
             show(BUDDY, 2.0f, 4.8f)
@@ -225,6 +232,12 @@ internal object SinnohChapters {
             say("pip", "It is moving. {buddy}, look, it is moving!", JOYOUS)
             say(BUDDY, "Everything is moving.", HAPPY)
             say("pip", "I have so many things I could say right now, and none of them is a rule.", HAPPY)
+            branch("sinnoh-thanks") {
+                say("pip", "You called me guide first, on the ledge. I have kept it. It is in the sign.", HAPPY)
+            }
+            branch("sinnoh-bite") {
+                say("pip", "I still say the bite was in the left half. You may argue. I will win.", HAPPY)
+            }
             say("pip", "Rule three of guiding: bring the one who says 'we will learn it together'.", NORMAL)
             say(BUDDY, "I thought rule three was about neat lines.", NORMAL)
             say("pip", "I have changed it. I am the guide. I get to.", HAPPY)

@@ -86,6 +86,13 @@ internal object JohtoChapters {
             say("marin", "So if the tale is right, the other tower is the tall one. At the end of everything.{pause} I'm not scared of heights, you know.", NORMAL)
             say("marin", "I just like to have a lot of floor.", WORRIED)
             say(BUDDY, "I'll be right behind you. Tail-touching close.", HAPPY)
+            choice("What do you say?", "Stay close, Marin." to "johto-close", "Lead the way, Marin." to "johto-lead")
+            branch("johto-close") {
+                say("marin", "Tail-touching close. I'm writing it down. In my head. In ink, in my head.", HAPPY)
+            }
+            branch("johto-lead") {
+                say("marin", "Me first? ...Me first. I'll go first. Slowly. With a great deal of floor.", HAPPY)
+            }
         },
     ))
 
@@ -180,6 +187,13 @@ internal object JohtoChapters {
             say("marin", "That wasn't me. That was the tower. I was holding very still.", WORRIED)
             say(BUDDY, "It wasn't.", HAPPY)
             narr("Marin takes a breath, then another, and puts one paw on the next stair. And the next.")
+            branch("johto-close") {
+                say("marin", "Is the tail still touching?", WORRIED)
+                say(BUDDY, "Touching.", HAPPY)
+            }
+            branch("johto-lead") {
+                say("marin", "I'm going first. I said it in Union Cave, so it counts.", DETERMINED)
+            }
         },
         cinematic("johto-5-hooh", "Rainbow Wings", "mountain", listOf(buddy, hooh, suicune), dungeonId = "tin-tower") {
             show(BUDDY, 2.0f, 4.6f)
