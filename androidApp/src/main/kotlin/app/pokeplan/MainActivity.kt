@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
                     val integrations = remember { integrationsStorage(this@MainActivity) }
                     val locked = remember { lockedModules(this@MainActivity) }
                     App(
-                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
+                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
                         cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, images = images, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                     )
                 }
@@ -371,6 +371,7 @@ class MainActivity : ComponentActivity() {
             sharedText = if (recipe) null else shared,
             recipeLink = if (recipe) RecipeRules.findLink(shared.orEmpty()) ?: shared else null,
             focusHandOff = intent?.getStringExtra(EXTRA_FOCUS_HAND_OFF),
+            fromLauncher = intent?.getBooleanExtra(EXTRA_FROM_LAUNCHER, false) == true,
         )
     }
 
@@ -411,6 +412,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_POKEMON = "app.pokeplan.POKEMON"
         const val EXTRA_ADD_TASK = "app.pokeplan.ADD_TASK"
         const val EXTRA_FOCUS_HAND_OFF = "app.pokeplan.FOCUS_HAND_OFF"
+        const val EXTRA_FROM_LAUNCHER = "app.pokeplan.FROM_LAUNCHER"
         /** The manifest's share-sheet alias "Recipe (PokéLife)": it reaches this activity under its own component name. */
         const val RECIPE_SHARE = ".RecipeShareActivity"
         private const val STARTUP_PREFS = "startup"

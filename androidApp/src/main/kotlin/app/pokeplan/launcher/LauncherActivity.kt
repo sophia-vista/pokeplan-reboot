@@ -222,6 +222,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun open(key: String) {
         val info = entries[key] ?: return reloadApps()
+        // PokéLife's own icon opens the app the same way as its widgets and the town do.
+        if (info.componentName.packageName == packageName) return enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.HOME.name))
         try {
             launcherApps.startMainActivity(info.componentName, info.user, null, null)
         } catch (e: Exception) {
@@ -384,7 +386,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     }
 
     override fun openPokemon(id: String) {
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.COLLECTION.name).putExtra(MainActivity.EXTRA_POKEMON, id))
+        enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.COLLECTION.name).putExtra(MainActivity.EXTRA_POKEMON, id))
     }
 
     @android.annotation.SuppressLint("WrongConstant")
@@ -396,7 +398,14 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     }
 
     override fun openApp(place: Place) {
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, place.name))
+        enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, place.name))
+    }
+
+    /** Opens PokéLife from the launcher: the system's own window animation is switched off, and the app plays a pixel circle of its own (owner, 5 December 2026). */
+    private fun enterApp(intent: Intent) {
+        startActivity(intent.putExtra(MainActivity.EXTRA_FROM_LAUNCHER, true))
+        if (android.os.Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        else @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
 
     private companion object {

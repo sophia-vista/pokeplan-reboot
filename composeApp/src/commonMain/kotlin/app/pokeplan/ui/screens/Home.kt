@@ -159,6 +159,16 @@ private fun RegionCard(
     Column(
         Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).clip(shape),
     ) {
+        // The module's header band: its colour, icon and name. This is what grows into the module's own header (and back).
+        Row(
+            Modifier.fillMaxWidth().moduleHeader(shared, IdentityLevel.TAB).background(look.header)
+                .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.S),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.moduleIdentity(shared, IdentityLevel.TAB))
+            PixelTitle(name, Modifier.weight(1f), large = true, onLight = false)
+            Text("›", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        }
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.M),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -170,15 +180,9 @@ private fun RegionCard(
                 else ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.align(Alignment.Center))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    // The module's identity: this icon is what moves into the module's header (and back).
-                    ItemIcon(icon, size = Sizes.IconS, description = null, modifier = Modifier.moduleIdentity(shared, IdentityLevel.TAB))
-                    PixelTitle(name)
-                }
                 if (lead != null) Text(leadLine(lead), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
                 if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium)
             }
-            Text("›", style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.S).height(1.dp).background(Pixel.Border))
         // A Column, not a Box: a card with a main step and live lines must stack its rows, never draw them on top of each other.

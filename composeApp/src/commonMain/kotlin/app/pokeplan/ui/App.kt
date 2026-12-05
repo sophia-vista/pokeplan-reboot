@@ -432,6 +432,9 @@ class AppModel(
     var celebratedAt: Long by mutableStateOf(0L)
 
     /** Home keeps its place when you go into a module and come back (owner, 4 December 2026): the scroll position and which headers are open. */
+    /** Counts the times the app was opened from the launcher; each one plays the pixel circle that opens the app (owner, 5 December 2026). */
+    var entrance: Int by mutableStateOf(0)
+
     /** Which element opened a module last ("home-PLAN"), so its icon is the one that moves into the module's header and back. */
     var identityFrom: String? by mutableStateOf(null)
     val homeScroll = androidx.compose.foundation.ScrollState(0)
@@ -523,7 +526,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null)
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null, val fromLauncher: Boolean = false)
 
 @Composable
 fun App(
@@ -539,6 +542,7 @@ fun App(
     start: Place = Place.HOME,
     startPokemon: String? = null,
     startAddTask: Boolean = false,
+    startFromLauncher: Boolean = false,
     startSharedText: String? = null,
     launches: Flow<AppLaunch>? = null,
     externalChanges: Flow<Unit>? = null,
@@ -596,6 +600,7 @@ fun App(
     fun AppModel.startHere() {
         openPokemonId = startPokemon
         addTaskRequested = startAddTask
+        if (startFromLauncher) entrance = 1
         sharedText = startSharedText
         open(start, focusTab)
     }
@@ -715,6 +720,7 @@ fun App(
     }
 }
 
+private const val ENTRANCE_MS = 220
 private val EXPANDED_WIDTH = 840.dp
 private val CONTENT_MAX_WIDTH = 640.dp
 
@@ -745,6 +751,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             model.openPokemonId = launch.pokemon
             model.addTaskRequested = launch.addTask
             model.sharedText = launch.sharedText
+            if (launch.fromLauncher) model.entrance++
             launch.place?.let(go)
             // After the move to Base, which starts at its menu; this opens Belongings on its Recipes tab.
             launch.recipeLink?.let { link -> openRecipeImport(model, link) }
@@ -757,7 +764,14 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
 
     if (focusTab) FocusWatch(model)
 
-    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+    // Opened from the launcher: the app comes in as a growing pixel circle (still under Reduce motion).
+    val reveal = remember { androidx.compose.animation.core.Animatable(if (model.entrance > 0 && !model.data.settings.reduceMotion) 0f else 1f) }
+    LaunchedEffect(model.entrance) {
+        if (model.entrance == 0 || model.data.settings.reduceMotion) { reveal.snapTo(1f); return@LaunchedEffect }
+        reveal.snapTo(0f)
+        reveal.animateTo(1f, androidx.compose.animation.core.tween(ENTRANCE_MS, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding().pixelDissolve({ reveal.value }, PixelMotion.CIRCLE)) {
         val rail = maxWidth >= EXPANDED_WIDTH
         val chrome = remember { androidx.compose.runtime.mutableStateOf(Pixel.Chrome) }
         val page: @Composable (Modifier) -> Unit = { modifier ->
