@@ -66,4 +66,20 @@ class MintReviewStoreTest {
         assertNotNull(m.finishReview().record)
         assertTrue(m.reviewInbox().isNotEmpty(), "marking the week reviewed does not empty the inbox")
     }
+
+    @Test
+    fun quickFillSetsTheCategoryAndPaysOncePerRecord() {
+        val (m, _) = store()
+        val a = assertNotNull(m.addAccount("BPI", AccountType.BANK, "PHP", 100_000).record)
+        val tx = assertNotNull(m.record(TxType.EXPENSE, 2_000, a.id, payee = "Coffee").record)
+        val cat = assertNotNull(m.addCategory("Food", app.pokeplan.mint.CategoryKind.EXPENSE))
+        val first = m.fillCategory(tx.id, cat.id)
+        assertEquals(cat.id, first.record?.categoryId)
+        assertTrue(first.rewards.isNotEmpty(), "the flat record-logged pay")
+        m.categorise(setOf(tx.id), null)
+        val again = m.fillCategory(tx.id, cat.id)
+        assertEquals(cat.id, again.record?.categoryId)
+        assertTrue(again.rewards.isEmpty(), "never twice for one record")
+        assertTrue(m.fillCategory("gone", cat.id).refused != null)
+    }
 }

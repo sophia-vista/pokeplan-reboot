@@ -205,6 +205,10 @@ class AppModel(
 
     var gearOpen: Boolean by mutableStateOf(false)
 
+    /** Quick fill (REP-119): the deck is open, for one module or (null) for every module. */
+    var quickFillOpen: Boolean by mutableStateOf(false)
+    var quickFillModule: app.pokeplan.ui.screens.Module? by mutableStateOf(null)
+
     /** The one door to the shared full-screen photo viewer (`ui/media/`); every module opens its pictures through it. */
     val photoViewer = app.pokeplan.ui.media.PhotoViewerController()
 
@@ -794,6 +798,9 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                         androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter)) {
                             FeedbackHost(model)
                             UndoBar(model)
+                        }
+                        if (model.quickFillOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                            app.pokeplan.ui.screens.QuickFillScreen(model, model.quickFillModule) { model.quickFillOpen = false }
                         }
                         if (model.gearOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(app.pokeplan.ui.theme.ModuleAccent.GEAR.accent)) {

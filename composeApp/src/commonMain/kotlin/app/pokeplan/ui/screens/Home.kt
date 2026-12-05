@@ -141,6 +141,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
             WelcomeBackCard(model)
             RewardBox(model)
             TodayCard(model, go)
+            QuickFillHomeCard(model)
             ModuleCards(model, go)
             QuickActionsCard(model, go)
 

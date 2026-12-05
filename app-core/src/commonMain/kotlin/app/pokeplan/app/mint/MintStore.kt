@@ -518,6 +518,16 @@ class MintStore(
         return eligible.size
     }
 
+    /**
+     * Quick fill (REP-119, `DESIGN_SYSTEM.md` 12D): sets [categoryId] on one record and pays the flat record-logged event
+     * once for that record (its id is remembered, so undoing and filling again never pays twice).
+     */
+    fun fillCategory(id: String, categoryId: String): Logged<Transaction> {
+        if (categorise(setOf(id), categoryId) == 0) return Logged(null, "That record or category has changed. Skip this one.")
+        val rewards = pay(MintKind.LOGGED, "fill:$id").orEmpty()
+        return Logged(data.transactions.firstOrNull { it.id == id }, null, rewards)
+    }
+
     // --- the card month (MINT.md 5.6B, 5.6D) -------------------------------------------------------------------------
 
     /** The credit line's cycles, newest first, derived from its statement and due days. */

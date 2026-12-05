@@ -239,6 +239,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 ModuleLeadStage(model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX), openPokemon = openPokemon)
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
+                app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
                 BaseOverview(model, overview)
                 BaseQuickActions(model)
                 BasePartyPanel(model, openPokemon)
