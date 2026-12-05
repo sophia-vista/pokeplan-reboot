@@ -274,10 +274,13 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
         }
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
+        val active = app.pokeplan.ui.theme.LocalPageActive.current && !exiting
         saved.SaveableStateProvider(page.toString()) {
+          CompositionLocalProvider(app.pokeplan.ui.theme.LocalPageActive provides active) {
             Box(if (progress != null) Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting) else Modifier.fillMaxSize()) {
                 if (provided != null) CompositionLocalProvider(provided) { content(page) } else content(page)
             }
+          }
         }
     }
 }

@@ -85,6 +85,8 @@ fun BuddyStage(
     guests: List<StageGuest> = emptyList(),
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    /** Fills the box it is given and has no frame of its own: the Home header is drawn over it. */
+    flush: Boolean = false,
 ) {
     val stageHeight = if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
@@ -134,8 +136,8 @@ fun BuddyStage(
         0f, 1f, infiniteRepeatable(tween(2_600, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
 
-    val shape = PixelShape
-    Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).border(Sizes.Hairline, Pixel.Border, shape)) {
+    val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
+    Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
         SceneImage(scene, Modifier.matchParentSize(), darkness)
         Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(Sizes.SpriteM, 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)

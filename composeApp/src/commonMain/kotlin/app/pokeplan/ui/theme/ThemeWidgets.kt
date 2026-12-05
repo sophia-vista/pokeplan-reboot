@@ -103,13 +103,16 @@ fun ScreenHeader(
     footer: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     color: Color = Pixel.Chrome,
+    /** What the status and navigation bars take: [color], unless the header is drawn over a picture. */
+    chromeColor: Color = color,
     trailing: @Composable () -> Unit = {},
     /** The module's own icon beside the back key: where its identity lands when a card opens the module. */
     mark: (@Composable () -> Unit)? = null,
 ) {
     val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)
     val chrome = LocalChromeColor.current
-    androidx.compose.runtime.SideEffect { chrome?.value = color }
+    // Only the page that is showing (or coming in) sets the bars' colour: a page still leaving must not paint them its own, as Plan did on the way back to Home.
+    if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = chromeColor }
     Column(modifier.fillMaxWidth().clip(shape).background(color, shape)) {
         Row(
             Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.L, top = Spacing.M, bottom = if (footer == null) Spacing.M else Spacing.XS),
@@ -138,6 +141,9 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** False inside a page that is leaving a [app.pokeplan.ui.screens.ScreenSwitch]. */
+val LocalPageActive = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 val LocalChromeColor = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableState<Color>?> { null }
 
