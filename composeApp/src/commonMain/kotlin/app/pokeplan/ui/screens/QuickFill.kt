@@ -148,7 +148,7 @@ fun QuickFillScreen(model: AppModel, only: Module?, onClose: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelTitle(if (total == 0) "Nothing to fill in" else "All caught up")
                     Text(
-                        if (total == 0) "Every record has what it needs right now." else "${deck.answered} filled in. Cards you put off come back next time.",
+                        if (total == 0) "Nothing is missing right now." else "${deck.answered} filled in. Later cards return next time.",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     if (deck.canUndo) PixelButton("Undo last", { undo(model, deck).let { deck = it } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
