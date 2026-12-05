@@ -81,6 +81,10 @@ import app.pokeplan.ui.theme.RankBadge
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import androidx.compose.foundation.layout.Spacer
+import app.pokeplan.ui.theme.StairShape
+import app.pokeplan.ui.theme.dialogueFillInsetY
+import app.pokeplan.ui.theme.dialogueFillInsetX
 import app.pokeplan.ui.theme.StatChip
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.care.CareSection
@@ -113,24 +117,28 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
     LaunchedEffect(Unit) { if (model.updates != null) model.checkForUpdate() }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(
-            title = data.trainerName,
-            subtitle = TrainerRank.nameFor(points) + store.streak.current.let { if (it > 0) ", $it day${if (it == 1) "" else "s"} streak" else "" },
-            icon = "town-map",
-            // The buddy lives in the header (owner, 4 December 2026), under the rank bar, still the place to pet, feed and open it.
-            footer = {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    RankProgress(points)
-                    HomeBuddyStage(model, compact = true) { data.player.buddyId?.let(openPokemon) }
-                }
-            },
-            trailing = {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    if (store.sees(Feature.COINS)) StatChip("${data.player.coins}", { ItemIcon("amulet-coin", size = 28.dp, description = "Poké") })
-                    StatChip("${data.player.inventory[Items.RARE_CANDY]}", { ItemIcon("rare-candy", size = 28.dp, description = "Exp. Candies") })
-                }
-            },
-        )
+        // The buddy's scene covers the whole header (owner, 5 December 2026); the name, rank bar and chips sit over it on a translucent chrome panel, and the buddy stands in the part below.
+        val hasBuddy = data.player.buddy != null
+        Box(Modifier.fillMaxWidth().clip(StairShape(intArrayOf(4, 2, 1, 0), roundTop = false))) {
+            if (hasBuddy) HomeBuddyStage(model, compact = true, flush = true, modifier = Modifier.matchParentSize()) { data.player.buddyId?.let(openPokemon) }
+            Column {
+                ScreenHeader(
+                    title = data.trainerName,
+                    subtitle = TrainerRank.nameFor(points) + store.streak.current.let { if (it > 0) ", $it day${if (it == 1) "" else "s"} streak" else "" },
+                    icon = "town-map",
+                    color = if (hasBuddy) Pixel.Chrome.copy(alpha = 0.82f) else Pixel.Chrome,
+                    chromeColor = Pixel.Chrome,
+                    footer = { RankProgress(points) },
+                    trailing = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                            if (store.sees(Feature.COINS)) StatChip("${data.player.coins}", { ItemIcon("amulet-coin", size = 28.dp, description = "Poké") })
+                            StatChip("${data.player.inventory[Items.RARE_CANDY]}", { ItemIcon("rare-candy", size = 28.dp, description = "Exp. Candies") })
+                        }
+                    },
+                )
+                if (hasBuddy) Spacer(Modifier.fillMaxWidth().height(HEADER_BUDDY_ROOM))
+            }
+        }
 
         Column(
             Modifier.weight(1f).verticalScroll(model.homeScroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
@@ -158,7 +166,8 @@ private fun RegionCard(
 ) {
     val shape = DialogueShape
     Column(
-        Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).clip(shape),
+        // The frame's own border runs round the band too: the card's contents sit inside its fill, not over its edge.
+        Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).padding(horizontal = dialogueFillInsetX(), vertical = dialogueFillInsetY()).clip(PixelShape),
     ) {
         // The module's header band: its colour, icon and name. This is what grows into the module's own header (and back).
         Row(
@@ -226,6 +235,9 @@ private data class ModuleConcern(
     // Last, so a trailing lambda at a call site is the action.
     val onAction: () -> Unit = {},
 )
+
+/** The part of the Home header left clear of text for the buddy to stand in. */
+private val HEADER_BUDDY_ROOM = 84.dp
 
 private const val SOON_DAYS = 3
 private const val LINK_DATES_DAYS = 7
@@ -641,7 +653,7 @@ private fun daysAgo(today: LocalDate, day: LocalDate): String = when (val n = da
 }
 
 @Composable
-fun HomeBuddyStage(model: AppModel, compact: Boolean = false, onOpen: () -> Unit) {
+fun HomeBuddyStage(model: AppModel, compact: Boolean = false, flush: Boolean = false, modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val store = model.store
     val data = model.data
     val buddy = data.player.buddy ?: return
@@ -653,7 +665,7 @@ fun HomeBuddyStage(model: AppModel, compact: Boolean = false, onOpen: () -> Unit
         onPet = { avoid -> store.pet(); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
         onFeed = { avoid -> berry?.let { store.useItem(it, buddy.id); model.effect(Sfx.EATING) }; BuddyReaction.feed(buddy, avoid = avoid) },
         onOpen = onOpen, onHaptic = { model.haptic() }, onEvent = { model.cry(buddy) },
-        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = compact,
+        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = compact, flush = flush, modifier = modifier,
     )
 }
 

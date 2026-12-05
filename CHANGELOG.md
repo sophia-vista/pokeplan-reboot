@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.327.0
+
+- **Home header and cards (owner, 5 December 2026, from a phone screenshot).** (1) Going Plan then Home left the status and navigation bars in Plan's orange: a page still leaving a `ScreenSwitch` painted the bars after Home had. Only the page showing (or coming in) sets them now (`LocalPageActive`). (2) The module cards' border now runs round the header band too (the contents sit inside the frame's fill). (3) The buddy's scene covers the whole Home header; the name, rank bar and chips sit over it on a translucent chrome panel, with the buddy standing in the clear part below (`BuddyStage(flush)`, `ScreenHeader(chromeColor)`).
+
 ## 0.326.0
 
 - **Quick fill, a shared swipe-card deck (REP-119, owner, 5 December 2026; `DESIGN_SYSTEM.md` 12D).** One card is one question about one record: swipe right saves the suggestion (or the typed answer), swipe left puts it off ("Later"). Every card also has visible Later and Save keys, **Undo last**, and the same two actions as screen-reader actions; under Reduce motion the card does not slide and a drag only snaps back. Home gets one "Quick fill" card with a count only (never a name or an amount), and PLAN, MINT, BASE and LINK each show a "Quick fill" card on their own home that opens the deck for that module. Cards: MINT uncategorised records (the suggestion is the last category used for the same payee), LINK people without a category, BASE supplies without an amount, PLAN open tasks within 7 days without an estimate. A MINT card pays the flat record-logged event once per record (id `mint:logged:fill:<record>`); LINK, BASE and PLAN cards pay nothing. No new stored data, no schema change, `RewardRules.VERSION` unchanged. Also a wording fix in backlog row 36b: swipe row actions are built (`SwipeRow.kt`).
