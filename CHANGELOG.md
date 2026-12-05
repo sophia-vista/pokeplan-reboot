@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.326.0
+
+- **Quick fill, a shared swipe-card deck (REP-119, owner, 5 December 2026; `DESIGN_SYSTEM.md` 12D).** One card is one question about one record: swipe right saves the suggestion (or the typed answer), swipe left puts it off ("Later"). Every card also has visible Later and Save keys, **Undo last**, and the same two actions as screen-reader actions; under Reduce motion the card does not slide and a drag only snaps back. Home gets one "Quick fill" card with a count only (never a name or an amount), and PLAN, MINT, BASE and LINK each show a "Quick fill" card on their own home that opens the deck for that module. Cards: MINT uncategorised records (the suggestion is the last category used for the same payee), LINK people without a category, BASE supplies without an amount, PLAN open tasks within 7 days without an estimate. A MINT card pays the flat record-logged event once per record (id `mint:logged:fill:<record>`); LINK, BASE and PLAN cards pay nothing. No new stored data, no schema change, `RewardRules.VERSION` unchanged. Also a wording fix in backlog row 36b: swipe row actions are built (`SwipeRow.kt`).
+
 ## 0.325.0
 
 - **Launcher to app transition, and the module header carries its name and colour (owner, 5 December 2026).** Opening PokéLife from the launcher (its widgets, the town, the app's own icon) switches off the system's window animation and the app comes in as a growing **pixel circle** (`App.kt` `entrance`, `AppLaunch.fromLauncher`, `LauncherActivity.enterApp`); still under Reduce motion. Each Home module card now opens with a **header band** in the module's colour with its icon and name, and that band (not only the icon) is the shared element that grows into the module screen's header, and back; the Modules directory row does the same (`ModuleIdentity.kt` `moduleHeader`, `moduleHeaderBounds`).

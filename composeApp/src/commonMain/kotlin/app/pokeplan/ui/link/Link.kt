@@ -234,6 +234,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 ModuleLeadStage(model, Module.LINK, model.data.player.linkLead, model.store.moduleEvent(app.pokeplan.app.GameStore.LINK_LOG_PREFIX), openPokemon = openPokemon)
                 FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
+                app.pokeplan.ui.screens.QuickFillEntry(model, Module.LINK)
                 LinkOverview(model)
                 LinkPartyPanel(model, openPokemon)
             }

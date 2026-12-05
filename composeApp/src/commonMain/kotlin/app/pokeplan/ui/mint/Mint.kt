@@ -250,6 +250,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ) {
             ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
             FirstRecordEgg(model, Tutorials.MINT_TALLY, data.accounts.size + data.transactions.size)
+            app.pokeplan.ui.screens.QuickFillEntry(model, Module.MINT)
             OverviewCard(model)
             PendingReview(model)
             OutbreakPanel(model)

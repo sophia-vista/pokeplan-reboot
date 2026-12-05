@@ -182,6 +182,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
         ) {
             ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon)
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
+            QuickFillEntry(model, Module.PLAN)
             PlanOverview(model)
             PlanActionItems(model, onFocus = if (!focusTab) null else ({ t -> focusOn(model, t) }))
             PlanPartyPanel(model, openPokemon)
