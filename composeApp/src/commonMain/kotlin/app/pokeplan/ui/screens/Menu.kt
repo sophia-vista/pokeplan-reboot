@@ -122,6 +122,7 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
             if (i > 0) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
             Row(
                 Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                    .then(if (e.shared != null) Modifier.moduleHeader(e.shared, IdentityLevel.MODULE) else Modifier)
                     .then(if (rowTint) Modifier.background(rowWash(e.tint)) else Modifier)
                     .clickable(role = Role.Button, enabled = !e.pending) { ui(e.sound); onOpen(e.key) }
                     .semantics(mergeDescendants = true) { contentDescription = listOf(e.title, e.count).filter { it.isNotEmpty() }.joinToString(", ") }
