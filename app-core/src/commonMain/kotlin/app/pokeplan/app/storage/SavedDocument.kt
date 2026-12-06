@@ -69,10 +69,29 @@ internal class SavedDocument<T>(
     fun write(next: T) = update { next }
 
     private fun writeLocked(next: T) {
+        if (storage.deferred) { queueLocked(next); return }
         val text = json.encodeToString(serializer, next)
         val onDisk = storage.saved(text)
         value = next
         shareKey?.let { SharedDocuments.keep(it, text.takeUnless { onDisk }); seen = SharedDocuments.written(it) }
+    }
+
+    private fun queueLocked(next: T) {
+        val text = lazy { json.encodeToString(serializer, next) }
+        value = next
+        // Anything else in this process that opens the document reads this text until it is on disk.
+        shareKey?.let { SharedDocuments.keep(it, text); seen = SharedDocuments.written(it) }
+        val slot = shareKey ?: this
+        if (SharedDocuments.queue(slot, SharedDocuments.Job(storage, text))) StoreWrites.submit { drain(slot) }
+    }
+
+    /** Runs on the writer thread: writes the slot's newest text, again while newer ones keep arriving; the ones in between are coalesced. */
+    private fun drain(slot: Any) {
+        while (true) {
+            val job = lock.withLock { SharedDocuments.next(slot) } ?: return
+            val onDisk = try { job.storage.saved(job.text.value) } catch (e: Throwable) { StoreWrites.failed = true; false }
+            lock.withLock { if (!SharedDocuments.hasQueued(slot)) shareKey?.let { SharedDocuments.keep(it, job.text.takeUnless { onDisk }) } }
+        }
     }
 
     fun reload() {

@@ -61,6 +61,7 @@ class LiveStoreTest : AndroidTestBase() {
     @Test fun aCorruptDatabaseIsMovedAsideAndTheNewestBackupPutBack() {
         val task = widgetStore(context).addTask("Kept by the backup")
         val backups = assertNotNull(LiveStore.backups(context))
+        app.pokeplan.app.storage.StoreWrites.flush()
         assertNotNull(backups.take(LiveStore.get(context)!!.live, System.currentTimeMillis()), "a backup is taken (sealed with the Keystore key)")
         processDeath()
         val db = context.getDatabasePath(AndroidDatabase.FILE_NAME)
@@ -214,6 +215,7 @@ class LiveStoreTest : AndroidTestBase() {
     @Test fun theDailyBackupIsSealedAndNotTakenWithoutTheKey() {
         widgetStore(context).addTask("Backupsecretword")
         val backups = assertNotNull(LiveStore.backups(context))
+        app.pokeplan.app.storage.StoreWrites.flush()
         val folder = assertNotNull(backups.take(LiveStore.get(context)!!.live, System.currentTimeMillis()))
         val text = folder.walkTopDown().filter { it.isFile }.joinToString("\n") { String(it.readBytes(), Charsets.ISO_8859_1) }
         assertFalse("Backupsecretword" in text, "every file of the backup is sealed")

@@ -2,6 +2,7 @@ package app.pokeplan
 
 import android.content.Context
 import android.util.Log
+import app.pokeplan.app.storage.StoreWrites
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -24,7 +25,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val store = LiveStore.get(applicationContext) ?: return transientFailure()
         val backups = LiveStore.backups(applicationContext) ?: return transientFailure()
         return try {
-            withContext(Dispatchers.IO) { backups.takeIfDue(store.live, System.currentTimeMillis()) }
+            withContext(Dispatchers.IO) { StoreWrites.flush(); backups.takeIfDue(store.live, System.currentTimeMillis()) }
             Result.success()
         } catch (e: Exception) {
             Log.w("BackupWorker", "backup failed: ${e.javaClass.simpleName}")

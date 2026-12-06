@@ -3,6 +3,7 @@ package app.pokeplan
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
 import app.pokeplan.app.platform.OffPhoneState
+import app.pokeplan.app.storage.StoreWrites
 import app.pokeplan.app.platform.StagedBackup
 import android.net.Uri
 import android.util.Log
@@ -95,6 +96,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     override fun automatic(): List<BackupEntry> = backups?.list()?.map { BackupEntry(it.millis, it.bytes) }.orEmpty()
 
     override fun eraseLeftovers(): String = runCatching {
+        StoreWrites.flush()
         store?.live?.eraseKeptCopiesAndHolds()
         backups?.deleteAll()
         DeviceReset.clear(activity)
@@ -106,6 +108,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     override fun backupNow(): String {
         val s = store ?: return "The data could not be opened, so nothing was backed up."
         val b = backups ?: return "No backup folder."
+        StoreWrites.flush()
         return runCatching {
             if (b.take(s.live, System.currentTimeMillis()) != null) "Backed up." else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
         }.getOrElse { Log.w(tag, "backup failed: ${it.javaClass.simpleName}"); "The backup could not be written." }
@@ -113,6 +116,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     override fun restoreAutomatic(millis: Long): String {
         val s = store ?: return "The data could not be opened, so nothing was restored."
+        StoreWrites.flush()
         return runCatching { if (backups?.restore(s.live, millis, System.currentTimeMillis()) == true) restoredNote(backups?.leftByLastRestore.orEmpty()) else "That backup is gone." }
             .getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
     }
@@ -122,6 +126,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }).toMap()
         val sealer = Pbkdf2Sealer()
         Thread {
+            StoreWrites.flush()
             val note = runCatching {
                 val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot()) ?: return@runCatching "That backup is gone." to null
                 val made = if (passphrase == null) docs else {
@@ -147,6 +152,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val ready = staged ?: return onDone("Choose a file first.")
         val s = store ?: return onDone("The data could not be opened, so nothing was restored.")
         Thread {
+            StoreWrites.flush()
             val note = runCatching {
                 val docs = BackupBundle.unlock(ready, passphrase, Pbkdf2Sealer())
                 if (docs == null) "That passphrase does not open this backup. Nothing was changed."

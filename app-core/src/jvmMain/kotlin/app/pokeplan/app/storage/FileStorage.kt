@@ -7,7 +7,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
-class FileStorage(private val file: File) : Storage {
+class FileStorage(private val file: File, override val deferred: Boolean = false) : Storage {
     private val folder: File get() = file.absoluteFile.parentFile
 
     override val shareKey: Any get() = file.absolutePath

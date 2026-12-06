@@ -11,6 +11,9 @@ interface Storage {
     fun loadBackup(): String? = null
 
     val shareKey: Any? get() = null
+
+    /** True when a write may finish a moment after the call returns (see [StoreWrites]); false writes before it shows. */
+    val deferred: Boolean get() = false
 }
 
 class MemoryStorage(var text: String? = null, override val shareKey: Any? = null) : Storage {
