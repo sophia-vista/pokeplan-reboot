@@ -1,6 +1,7 @@
 package app.pokeplan.ui.launcher
 
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.ui.SpriteAction
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,6 +10,21 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TownBehaviorTest {
+    @Test
+    fun aStepFacesOneOfEightWays() {
+        val side = SpriteAction.WALK_SIDE
+        assertEquals(side, TownBehavior.walkFor(10f, 0f))
+        assertEquals(side, TownBehavior.walkFor(-10f, 3f))
+        assertEquals(SpriteAction.WALK_DOWN, TownBehavior.walkFor(2f, 10f))
+        assertEquals(SpriteAction.WALK_UP, TownBehavior.walkFor(-2f, -10f))
+        assertEquals(SpriteAction.WALK_DIAG_DOWN, TownBehavior.walkFor(8f, 8f))
+        assertEquals(SpriteAction.WALK_DIAG_DOWN, TownBehavior.walkFor(-8f, 6f))
+        assertEquals(SpriteAction.WALK_DIAG_UP, TownBehavior.walkFor(8f, -8f))
+        assertEquals(SpriteAction.IDLE_UP, TownBehavior.idleAfter(SpriteAction.WALK_DIAG_UP))
+        assertEquals(SpriteAction.IDLE, TownBehavior.idleAfter(SpriteAction.WALK_DIAG_DOWN))
+        assertEquals(SpriteAction.IDLE_SIDE, TownBehavior.idleAfter(side))
+    }
+
     @Test
     fun theGuardianMostlyStandsAndNeverWalksFar() {
         val random = Random(1)

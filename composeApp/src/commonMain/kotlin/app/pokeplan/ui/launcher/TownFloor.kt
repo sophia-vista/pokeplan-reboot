@@ -248,6 +248,7 @@ internal enum class TrapFx(val file: String, val width: Int, val height: Int, va
     SPIN("trap-spin", 16, 16, 8, 12, listOf(1, 1, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1)),
     GUST("trap-gust", 56, 80, 28, 74, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
     SLOW("trap-slow", 32, 240, 16, 231, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
+    POISON("trap-poison", 32, 80, 16, 77, listOf(1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
     ;
 
     companion object {
@@ -255,6 +256,7 @@ internal enum class TrapFx(val file: String, val width: Int, val height: Int, va
             FloorTrap.SPIN -> SPIN
             FloorTrap.GUST -> GUST
             FloorTrap.SLOW -> SLOW
+            FloorTrap.POISON -> POISON
             else -> null
         }
     }
