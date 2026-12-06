@@ -13,6 +13,12 @@ class StatusIconTimingTest {
     }
 
     @Test
+    fun theRescueTeamStatusStripsStepEveryFourthEngineFrame() {
+        // pret/pmd-red steps each status graphic by frame / 4 at 59.7275 fps: 67 ms a frame, whatever the strip.
+        for (kind in listOf(StatusKind.DUCKS, StatusKind.FLAME, StatusKind.SHIELD, StatusKind.FIST, StatusKind.ICE)) assertEquals(67L, kind.millisAt(0), kind.name)
+    }
+
+    @Test
     fun anIconWithoutGameTimingKeepsItsSteadyBeat() {
         assertEquals(300L, StatusKind.SWEAT.millisAt(0))
         assertEquals(220L, StatusKind.SLEEP.millisAt(5))
