@@ -60,6 +60,8 @@ import app.pokeplan.ui.Animation
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.animations
 import app.pokeplan.ui.loadedAnimations
+import app.pokeplan.ui.loadedHeadPoints
+import app.pokeplan.ui.headPoints
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Emotion
 import app.pokeplan.ui.SceneImage
