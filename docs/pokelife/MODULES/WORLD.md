@@ -308,16 +308,16 @@ Owner decision (2 December 2026): WORLD grows in three stacked pursuits, each it
 
 A Gathering team works a site and brings back items.
 - **Sites** are places the player has already explored (a dungeon the team has cleared at least once). Each site has a table of the items it can yield (berries, evolution stones, apricorns and the like), drawn only from items that exist today (`Items`); no new items or recipes.
-- **Hauls.** A team makes one haul per floor of the site, and a floor takes what it takes Exploring the same dungeon (3.2: base time divided by 1 plus power over 100, never under a quarter of the base), so an hour of Gathering is paced like an hour of Exploring. The floors loop; the top floor of each pass is a milestone and brings one more item (tune). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
+- **Hauls.** A team makes one haul per floor of the site, and a floor takes what it takes Exploring the same dungeon (3.2: base time divided by 1 plus power over 100, never under a quarter of the base), with the same Guardian mastery and legend speed-ups Exploring gets there, so an hour of Gathering is paced like an hour of Exploring. The floors loop; the top floor of each pass is a milestone and brings one more item (tune). Each haul draws a deterministic number of items from the site's table by seed, so settling often or rarely gives the same result.
 - **No failure.** A haul always yields something; a weak team is slower, never empty-handed, and nothing is lost.
 - **Gathering Rank** comes from hauls. A trip uses the rank it started with, so settling often or rarely gives the same hauls; a new rank applies from the next trip. Higher rank widens a site's table (rarer items), raises haul size a little and adds site choices. No item is only available from Gathering that the player needs to progress.
-- **Report.** The report lists hauls and items, like the expedition report.
+- **Report.** The report lists hauls and items, like the expedition report. It appears in the same Report card as an expedition's, headed by the number of hauls, with each kind of item and its count.
 
 #### 3.9.2 Battling
 
 A Battling team fights a ladder of trainers, automatically.
 - **Ladder.** Each region has a ladder of trainers of rising strength, unlocked by Battle Rank. A trainer is a floor: the status card shows fight n of m. A trainer is a fixed team (species, levels) from the Dex and that region's story, never generated art.
-- **Automatic.** No move or turn input: a fight is resolved by comparing the team's power to the trainer's with the same deterministic calculation as 3.2 and `Outcomes`, at each interval. Each fight is a short event in the report with the trainer's name and the result.
+- **Automatic.** No move or turn input: a fight is resolved by comparing the team's power to the trainer's with the same deterministic calculation as 3.2 and `Outcomes`, at each interval. Each fight is a short event in the report with the trainer's name and the result. The Report card lists each fight (beaten, or lost and home safely) and the bonus of a first win.
 - **A loss is not a punishment.** A team that loses returns home safely with the partial rewards earned so far (3.6): no injury, item loss, durability or lockout. It can go again straight away or with a better team.
 - **Rewards:** Poké, Pokémon XP and Battle Rank XP per win, and a one-time bonus for each trainer first beaten (an existing item or berry). Numbers come from the economy simulation (tune); nothing is paid twice after retry or restore.
 - **Out of scope for now:** manual battling (an optional Game Corner style minigame may be added later), PvP and leaderboards.

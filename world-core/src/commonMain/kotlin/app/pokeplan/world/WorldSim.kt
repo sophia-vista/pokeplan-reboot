@@ -21,6 +21,10 @@ sealed interface WorldEvent {
     data class TrialDone(val pokemonName: String, val into: String, val title: String) : WorldEvent
     data class ChoiceOffered(val kind: ChoiceKind, val dungeonId: String, val floor: Int) : WorldEvent
     data class FloorEvent(val kind: FloorEventKind, val dungeonId: String, val floor: Int, val userName: String?, val gave: String) : WorldEvent
+    /** One Gathering haul at a site (3.9.1): the items it brought back. */
+    data class Hauled(val siteId: String, val items: List<String>) : WorldEvent
+    /** One Battling fight (3.9.2): the trainer, the result, the Poké a win paid and the one-time bonus item of a first win. */
+    data class Fought(val ladderId: String, val trainer: String, val title: String, val won: Boolean, val poke: Int, val bonusItem: String?) : WorldEvent
     data object GuardianFaced : WorldEvent
     data class LayerGuardianFaced(val layer: WorldLayer) : WorldEvent
 }
@@ -102,8 +106,9 @@ object WorldSim {
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             if (members.isEmpty()) continue
             if (stored.job != Pursuit.EXPLORE) {
-                val done = (if (stored.job == Pursuit.GATHER) Gathering.settle(out, team.id, members, now) else Battling.settle(out, team.id, members, now)) ?: continue
+                val done = (if (stored.job == Pursuit.GATHER) Gathering.settle(out, team.id, members, now, roster) else Battling.settle(out, team.id, members, now)) ?: continue
                 out = done.data
+                if (done.events.isNotEmpty()) perTeam[team.id] = done.events
                 if (done.units > 0) members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + maxOf(done.wins, if (stored.job == Pursuit.GATHER) done.units else 0) }
                 continue
             }
@@ -151,7 +156,7 @@ object WorldSim {
             if (trip.job != Pursuit.EXPLORE) {
                 val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
                 if (members.isEmpty()) continue
-                val per = Pursuits.unitMillis(trip, members) ?: continue
+                val per = Pursuits.unitMillis(trip, members, data, roster) ?: continue
                 val at = if (trip.settledTo > now) now else trip.settledTo - trip.creditMillis + per
                 if (next == null || at < next) next = at
                 continue

@@ -104,10 +104,29 @@ internal fun WorldReportCard(model: AppModel) {
     var gone by remember(report) { mutableStateOf(false) }
     if (gone) return
     val floors = "${report.floors} ${if (report.floors == 1) "floor" else "floors"}"
+    val parts = listOfNotNull(
+        floors.takeIf { report.floors > 0 }?.plus(" climbed"),
+        "${report.hauls} ${if (report.hauls == 1) "haul" else "hauls"}".takeIf { report.hauls > 0 },
+        report.fights.count { it.won }.takeIf { report.fights.isNotEmpty() }?.let { "$it of ${report.fights.size} fights won" },
+    )
+    val headline = parts.joinToString(", ").ifEmpty { "Nothing new" }
     TextBox {
-        app.pokeplan.ui.theme.Accordion("Report", summary = "$floors climbed", startOpen = report.finds.isNotEmpty() || report.trialsDone.isNotEmpty()) {
+        app.pokeplan.ui.theme.Accordion("Report", summary = headline, startOpen = report.hauls > 0 || report.fights.isNotEmpty() || report.finds.isNotEmpty() || report.trialsDone.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("$floors climbed", style = MaterialTheme.typography.titleSmall)
+            Text(headline, style = MaterialTheme.typography.titleSmall)
+            if (report.hauled.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                report.hauled.entries.sortedByDescending { it.value }.forEach { (id, n) ->
+                    app.pokeplan.ui.ItemIcon(id, size = 28.dp)
+                    Text("x$n", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            report.fights.forEach { f ->
+                Text(if (f.won) "Beat ${f.trainer}" else "Lost to ${f.trainer} and went home safely", style = MaterialTheme.typography.bodyMedium, color = if (f.won) Pixel.Green else Pixel.InkSoft)
+            }
+            if (report.bonusItems.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text("First win bonus:", style = MaterialTheme.typography.bodyMedium)
+                report.bonusItems.forEach { app.pokeplan.ui.ItemIcon(it, size = 28.dp) }
+            }
             if (report.poke > 0 || report.berries > 0 || report.treasure.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (report.poke > 0) {
                     app.pokeplan.ui.ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = 28.dp, description = null)

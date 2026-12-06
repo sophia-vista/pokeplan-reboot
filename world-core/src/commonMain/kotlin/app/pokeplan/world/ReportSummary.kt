@@ -1,5 +1,8 @@
 package app.pokeplan.world
 
+/** One Battling fight as the report shows it: the trainer and whether the team won. */
+data class FightLine(val trainer: String, val won: Boolean)
+
 data class ReportSummary(
     val floors: Int = 0,
     val byDungeon: Map<String, Int> = emptyMap(),
@@ -19,8 +22,12 @@ data class ReportSummary(
     val setbacks: Int = 0,
     val retreats: List<String> = emptyList(),
     val trialsDone: List<String> = emptyList(),
+    val hauls: Int = 0,
+    val hauled: Map<String, Int> = emptyMap(),
+    val fights: List<FightLine> = emptyList(),
+    val bonusItems: List<String> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = floors == 0 && setbacks == 0 && retreats.isEmpty() && milestones.isEmpty() && finds.isEmpty() && jobsDone.isEmpty() && trialsDone.isEmpty() && !guardianFaced
+    val isEmpty: Boolean get() = hauls == 0 && fights.isEmpty() && floors == 0 && setbacks == 0 && retreats.isEmpty() && milestones.isEmpty() && finds.isEmpty() && jobsDone.isEmpty() && trialsDone.isEmpty() && !guardianFaced
 
     operator fun plus(o: ReportSummary): ReportSummary = ReportSummary(
         floors + o.floors, (byDungeon.keys + o.byDungeon.keys).associateWith { (byDungeon[it] ?: 0) + (o.byDungeon[it] ?: 0) },
@@ -28,7 +35,8 @@ data class ReportSummary(
         (treasure.keys + o.treasure.keys).associateWith { (treasure[it] ?: 0) + (o.treasure[it] ?: 0) },
         milestones + o.milestones, finds + o.finds, cleared + o.cleared, jobsDone + o.jobsDone, guardianFaced || o.guardianFaced,
         eventsOpened + o.eventsOpened, eventsPassed + o.eventsPassed, choicesOffered + o.choicesOffered,
-        setbacks + o.setbacks, retreats + o.retreats,
+        setbacks + o.setbacks, retreats + o.retreats, trialsDone + o.trialsDone,
+        hauls + o.hauls, (hauled.keys + o.hauled.keys).associateWith { (hauled[it] ?: 0) + (o.hauled[it] ?: 0) }, fights + o.fights, bonusItems + o.bonusItems,
     )
 
     companion object {
@@ -47,6 +55,10 @@ data class ReportSummary(
                 is WorldEvent.Retreat -> s.copy(retreats = s.retreats + e.dungeonId)
                 is WorldEvent.ChoiceOffered -> s.copy(choicesOffered = s.choicesOffered + 1)
                 is WorldEvent.FloorEvent -> if (e.userName != null) s.copy(eventsOpened = s.eventsOpened + 1) else s.copy(eventsPassed = s.eventsPassed + 1)
+                is WorldEvent.Hauled -> s.copy(hauls = s.hauls + 1, hauled = e.items.fold(s.hauled) { m, id -> m + (id to (m[id] ?: 0) + 1) })
+                is WorldEvent.Fought -> s.copy(
+                    fights = s.fights + FightLine(e.trainer, e.won), poke = s.poke + e.poke, bonusItems = s.bonusItems + listOfNotNull(e.bonusItem),
+                )
                 WorldEvent.GuardianFaced, is WorldEvent.LayerGuardianFaced -> s.copy(guardianFaced = true)
                 is WorldEvent.TrialDone -> s.copy(trialsDone = s.trialsDone + "${e.pokemonName}:${e.into}")
             }
