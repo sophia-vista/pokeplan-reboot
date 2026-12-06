@@ -282,5 +282,5 @@ internal fun TrapEffect(fx: TrapFx, feet: () -> Offset, pixel: Int, onDone: () -
 }
 
 internal enum class Condition(val icon: StatusKind, val seconds: Int, val pace: Float) {
-    CONFUSED(StatusKind.QUESTION, 25, 1f), POISONED(StatusKind.SKULL, 30, 0.7f),
+    CONFUSED(StatusKind.DUCKS, 25, 1f), POISONED(StatusKind.SKULL, 30, 0.7f),
 }

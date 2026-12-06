@@ -2,6 +2,7 @@ package app.pokeplan.ui.launcher
 
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.ui.SpriteAction
+import app.pokeplan.ui.StatusKind
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,6 +11,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TownBehaviorTest {
+    @Test
+    fun aBubbleFloatsAboveTheHeadPoint() {
+        // Pikachu's idle sheet is 30 high with the head at 19: a "!" (11 above the head) sits 22 above the sprite's bottom.
+        assertEquals(22, TownBehavior.bubbleRise(30, 19, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
+        // The ducks ring the head, so their 32-pixel cell reaches below it.
+        assertEquals(0, TownBehavior.bubbleRise(30, 18, StatusKind.DUCKS.gap, StatusKind.DUCKS.cell))
+        // A form with no head point keeps the old guess.
+        assertEquals(24, TownBehavior.bubbleRise(30, null, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
+    }
+
     @Test
     fun aStepFacesOneOfEightWays() {
         val side = SpriteAction.WALK_SIDE

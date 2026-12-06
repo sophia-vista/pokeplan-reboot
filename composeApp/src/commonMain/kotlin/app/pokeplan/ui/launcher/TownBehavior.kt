@@ -26,6 +26,14 @@ internal enum class Feeling { ENJOYS, DISLIKES }
 internal object TownBehavior {
     private const val TAN_22_5 = 0.4142f
 
+    /**
+     * How many sprite pixels above the bottom of a Pokémon's sprite box a bubble's bottom edge sits. With the form's head point on its idle sheet ([headY])
+     * the bubble floats [gap] above the head, as the game anchors its status marks; a form without one keeps the old guess from the frame's height.
+     */
+    fun bubbleRise(frameHeight: Int, headY: Int?, gap: Int, cell: Int): Int =
+        if (headY != null) (frameHeight - headY + gap).coerceIn(-8, 96)
+        else ((frameHeight * 0.8f).toInt()).coerceIn(16, 52) - (cell - 16) / 2
+
     /** Which of the five walk rows (the left ones mirror the right) a step of ([dx], [dy]) plays: the game's eight facings, cut every 45 degrees. */
     fun walkFor(dx: Float, dy: Float): SpriteAction {
         val ax = kotlin.math.abs(dx)

@@ -69,6 +69,28 @@ internal suspend fun animations(): Map<Int, Animation> {
     }
 }
 
+private var headPoints: Map<Int, Pair<Int, Int>>? = null
+
+/**
+ * Where each Mystery Dungeon form's head is on its idle sheet, in the sheet's own pixels (`assets/pmd/heads.tsv`, from SpriteCollab's
+ * offset images by `tools/sprites/fetch_heads.py`). A form without a row has no head point and its bubbles keep a height guess.
+ */
+internal suspend fun headPoints(): Map<Int, Pair<Int, Int>> {
+    headPoints?.let { return it }
+    val read = withContext(Dispatchers.Default) {
+        orNull {
+            Res.readBytes("files/pmd/heads.tsv").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
+                val c = line.split('\t')
+                c[0].toInt() to (c[1].toInt() to c[2].toInt())
+            }
+        } ?: emptyMap()
+    }
+    headPoints = read
+    return read
+}
+
+internal fun loadedHeadPoints(): Map<Int, Pair<Int, Int>>? = headPoints
+
 private var credits: Map<Int, String>? = null
 
 suspend fun spriteCredit(formId: Int): String? {

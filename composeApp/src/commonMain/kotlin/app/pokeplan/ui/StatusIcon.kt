@@ -21,12 +21,14 @@ import pokeplan.composeapp.generated.resources.Res
 
 /**
  * A bubble's strip. [ticks] are the game's own frame lengths in 1/60 s where Explorers of Sky's effect table has this animation (`rip/sky/effects/effects.tsv`:
- * the "!" is 1-0, the "?" 1-1); the others play at a steady [millis] a frame.
+ * the "!" is 1-0, the "?" 1-1); the others play at a steady [millis] a frame. [gap] is how many sprite pixels the strip's bottom edge floats above the
+ * Pokémon's head point: 11 for the bubbles (the game anchors them 11 above it, `origin_y` 27 on a 16-pixel strip in `effects.tsv`), negative for the ducks, whose
+ * ring is centred on the head.
  */
-enum class StatusKind(val file: String, val frames: Int, val start: Int = 0, val millis: Long = 110, val cell: Int = 16, private val ticks: List<Int>? = null) {
+enum class StatusKind(val file: String, val frames: Int, val start: Int = 0, val millis: Long = 110, val cell: Int = 16, private val ticks: List<Int>? = null, val gap: Int = 11) {
     ALERT("alert", 9, ticks = listOf(1, 1, 1, 2, 2, 4, 4, 4, 4)), QUESTION("question", 10, ticks = List(10) { 4 }), CROSS("cross", 9), SLEEP("sleep", 9, start = 3, millis = 220),
     ZAP("zap", 2, millis = 140, cell = 24), SWEAT("sweat", 2, millis = 300), TWINKLE("twinkle", 3, millis = 160, cell = 24),
-    SKULL("skull", 8, millis = 140),
+    SKULL("skull", 8, millis = 140), DUCKS("duck", 4, millis = 150, cell = 32, gap = -12),
     FLAME("flame", 7), SHIELD("shield", 13), FIST("fist", 8, millis = 130), ICE("ice", 6, millis = 160, cell = 32);
 
     /** How long frame [index] stays up. */

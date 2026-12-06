@@ -43,6 +43,23 @@ class PmdAssetsTest {
     }
 
     @Test
+    fun everyHeadPointIsOnItsIdleSheet() {
+        val sheets = rows(File(pmd, "pmd.tsv")).associate { it[0].toInt() to (it[2].toInt() to it[3].toInt()) }
+        val heads = rows(File(pmd, "heads.tsv"))
+        assertTrue(heads.size > 1000, "heads.tsv covers the forms")
+        for ((id, x, y) in heads.map { r -> r.map { it.toInt() } }) {
+            val (w, h) = sheets[id] ?: error("$id has a head point but no idle sheet")
+            assertTrue(x in 0 until w && y in 0 until h, "$id's head ($x, $y) is on its $w x $h sheet")
+        }
+    }
+
+    @Test
+    fun theDuckStripHoldsItsFourFrames() {
+        val duck = ImageIO.read(File(pmd, "../status/duck.png"))
+        assertEquals(StatusKind.DUCKS.frames * StatusKind.DUCKS.cell to StatusKind.DUCKS.cell, duck.width to duck.height)
+    }
+
+    @Test
     fun everyPortraitStripHoldsItsFaces() {
         val known = Emotion.entries.map { it.file }.toSet()
         for (r in rows(File(pmd, "portraits/portraits.tsv"))) {
