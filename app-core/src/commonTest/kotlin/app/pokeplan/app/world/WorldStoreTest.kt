@@ -147,6 +147,23 @@ class WorldStoreTest {
     }
 
     @Test
+    fun theWorldHomeListsGatheringAndBattlingTeamsAndRanks() {
+        val store = store(Clock())
+        listOf(7, 4, 1, 10, 16, 74, 25, 6).forEach { store.grantPokemon(it, "test") }
+        store.update { it.copy(world = it.world.copy(xp = 300, gatherXp = 30, clears = mapOf("tiny-woods" to 1))) }
+        assertTrue(store.worldQuickSend("tiny-woods", app.pokeplan.world.Pursuit.GATHER))
+        assertTrue(store.worldQuickSend(app.pokeplan.world.Ladders.kanto.id, app.pokeplan.world.Pursuit.BATTLE))
+        val digest = WorldDigest.of(store.data)
+        assertEquals(setOf(app.pokeplan.world.Pursuit.GATHER, app.pokeplan.world.Pursuit.BATTLE), digest.out.map { it.job }.toSet())
+        assertEquals("Tiny Woods", digest.out.first { it.job == app.pokeplan.world.Pursuit.GATHER }.placeName)
+        assertTrue(digest.out.first { it.job == app.pokeplan.world.Pursuit.BATTLE }.progress.startsWith("fight 1 of "))
+        assertEquals(1, digest.pursuits.first { it.job == app.pokeplan.world.Pursuit.GATHER }.out)
+        assertEquals(null, digest.pursuits.first { it.job == app.pokeplan.world.Pursuit.GATHER }.lock)
+        val locked = WorldDigest.of(store.data.copy(world = store.data.world.copy(xp = 0, gatherXp = 0)))
+        assertTrue(locked.pursuits.first { it.job == app.pokeplan.world.Pursuit.GATHER }.lock != null, "a locked pursuit says what unlocks it")
+    }
+
+    @Test
     fun mewJoinsOnceWhenTheOpeningIsFinished() {
         val store = store()
         store.worldEpisodeDone("intro:1")

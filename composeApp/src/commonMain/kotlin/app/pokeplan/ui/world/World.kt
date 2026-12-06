@@ -202,7 +202,7 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
     // waiting, jobs ready) are stated once, in the overview below.
     val sections = listOf(
         MenuEntry(WorldSection.EXPLORE.name, WorldSection.EXPLORE.icon, "Explore", "Atlas and Guild", tint = ModuleAccent.WORLD.accent),
-        MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "${world.presets.size} saved teams", tint = ModuleAccent.WORLD.accent),
+        MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "Explore, Gather, Battle", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent),
         MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent),
@@ -236,7 +236,7 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 ItemIcon(rank.badge, size = Sizes.IconL, description = "${rank.label} rank badge")
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text(if (next != null) "${rank.label} rank, ${world.xp} of ${next.points} to ${next.label}" else "${rank.label} rank, the top", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (next != null) "Exploring: ${rank.label} rank, ${world.xp} of ${next.points} to ${next.label}" else "Exploring: ${rank.label} rank, the top", style = MaterialTheme.typography.bodyMedium)
                     if (next != null) PixelBar(((world.xp - rank.points).toFloat() / (next.points - rank.points)).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.xp} of ${next.points} to ${next.label}")
                 }
                 ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = null)
@@ -244,8 +244,12 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
             }
             HorizontalDivider(color = Pixel.Border)
             digest.out.forEach { away ->
-                val place = Dungeons.byId(away.dungeonId)
-                OverviewRow("Team ${away.id}", "${away.title}: ${place?.name ?: away.dungeonId}, floor ${away.floor} of ${away.floors}", "Open the teams") { go(WorldSection.TEAMS) }
+                OverviewRow("${away.job.label}, ${away.title}", "${away.placeName}, ${away.progress}", "Open the ${away.job.pill} teams") { model.worldPursuit = away.job; go(WorldSection.TEAMS) }
+            }
+            // Gathering and Battling sit beside Exploring (WORLD 3.9): each shows its own rank, or what unlocks it.
+            digest.pursuits.filter { it.job != app.pokeplan.world.Pursuit.EXPLORE }.forEach { line ->
+                val detail = line.lock ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
+                OverviewRow(line.job.label, detail, "Open ${line.job.pill}") { model.worldPursuit = line.job; go(WorldSection.TEAMS) }
             }
             if (digest.choices > 0) OverviewRow("A team is waiting", if (digest.choices == 1) "One expedition has found a fork in the floor and needs your choice." else "${digest.choices} expeditions need a choice.", "Choose") { go(WorldSection.TEAMS) } // copy-ok: game
             if (digest.jobsReady > 0) OverviewRow("Jobs ready", if (digest.jobsReady == 1) "1 job is done and ready to report." else "${digest.jobsReady} jobs are done and ready to report.", "Open the board") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
@@ -798,7 +802,17 @@ private fun WorldTeamsView(model: AppModel) {
     val team = world.team(slot) ?: WorldTeam(slot)
     var picked by remember(slot, team.members) { mutableStateOf(team.members) }
     val fallback = enterable.firstOrNull() ?: Dungeons.all.first()
+    // A team with nobody on it starts from the strongest idle Pokémon for the chosen place (what "Send my strongest" would send),
+    // so the flow never stalls on an empty team at the last step; the player can change any pick.
+    androidx.compose.runtime.LaunchedEffect(chosen?.id, slot, stage) {
+        if (stage >= 2 && chosen != null && picked.isEmpty() && team.members.isEmpty()) {
+            picked = WorldSim.bestTeam(chosen, store.worldIdle()).map { it.id }
+        }
+    }
     fun reset() { stage = 1; dungeonId = null; if (explore) model.worldTeamDungeon = null }
+    // A pursuit with exactly one open place (one cleared site, one ladder) has nothing to choose, so Next is ready at once.
+    val onlyPlace = if (!explore) enterable.singleOrNull()?.id else null
+    androidx.compose.runtime.LaunchedEffect(job, onlyPlace, dungeonId) { if (onlyPlace != null && dungeonId == null) dungeonId = onlyPlace }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Send a team", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
@@ -823,6 +837,7 @@ private fun WorldTeamsView(model: AppModel) {
                             if (job == app.pokeplan.world.Pursuit.GATHER && pl.done > 0 && open) Text("deepest ${pl.done}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         }
                     }
+                    if (others.isNotEmpty() && dungeonId == null) Text("Tap a ${if (job == app.pokeplan.world.Pursuit.BATTLE) "ladder" else "site"} to choose it, then Next.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
                     if (others.isEmpty()) Text(if (job == app.pokeplan.world.Pursuit.GATHER) "Clear a dungeon on the Explore pill first. A place you have cleared becomes a gathering site." else "No ladder is open yet.", style = MaterialTheme.typography.bodyMedium)
                 } else {
                     WorldLayerSwitch(model) { dungeonId = null; model.worldTeamDungeon = null }
@@ -852,6 +867,7 @@ private fun WorldTeamsView(model: AppModel) {
                             if (deepest > 0 && open) Text("deepest $deepest", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         }
                     }
+                    if (enterable.isNotEmpty() && dungeonId == null) Text("Tap a dungeon to choose it, then Next.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
                     if (enterable.isEmpty()) Text("Nothing is open here yet. Clear a chapter or reach the next rank to open a dungeon.", style = MaterialTheme.typography.bodyMedium)
                 }
                 2 -> {
@@ -875,7 +891,6 @@ private fun WorldTeamsView(model: AppModel) {
                             pickedIds = picked, onPickedChange = { picked = it },
                             showDungeonPicker = false,
                         ) {}
-                        if (picked.isEmpty()) Text("Pick at least one Pokémon to send.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red)
                     }
                 }
                 else -> {
@@ -906,12 +921,14 @@ private fun WorldTeamsView(model: AppModel) {
                     }
                 }
             }
+            if (stage == 1 && readySlots.isEmpty()) Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
+            if (stage == 2 && readySlots.isNotEmpty() && picked.isEmpty()) Text("Next is off until you tick at least one Pokémon above.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red) // copy-ok: game
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Back", { if (stage > 1) stage-- }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = stage > 1)
                 if (stage < 3) PixelButton(if (stage == 1) "Next: the team" else "Next: start", {
                     if (stage == 1) { if (dungeonId != null) stage = 2 }
                     else if (picked.isNotEmpty()) stage = 3
-                }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, enabled = if (stage == 1) dungeonId != null else picked.isNotEmpty())
+                }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, enabled = if (stage == 1) dungeonId != null && readySlots.isNotEmpty() else picked.isNotEmpty())
             }
         }
     }
