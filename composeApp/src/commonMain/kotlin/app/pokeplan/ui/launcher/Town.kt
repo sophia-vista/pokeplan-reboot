@@ -124,6 +124,7 @@ internal fun Town(
 ) {
     val data = model.data
     val sheets by produceState(loadedAnimations()) { value = animations() }
+    val heads by produceState(loadedHeadPoints()) { value = headPoints() }
     val guardianIds = data.player.moduleGuardians.values
     val residents = remember(data.player.pokemon, data.player.buddy?.id, size, data.favorites, sheets, guardianIds, rotation) {
         townResidents(data.player.pokemon, data.player.buddy?.id, size, data.favorites, hasSprite = { m -> sheets?.containsKey(m.form.id) ?: true }, guardianIds = guardianIds, rotation = rotation)
@@ -157,6 +158,7 @@ internal fun Town(
         }
         val life = remember { TownLife() }
         life.sheets = sheets
+        life.heads = heads
         SideEffect { life.floor = geo }
         val pickups = remember { FloorPickups() }
         val finds = if (geo == null) emptyList() else remember(data.counters, day) { model.store.townFinds() }
@@ -704,7 +706,8 @@ private fun Resident(
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
-            val rise = ((frame.second * 0.8f).toInt()).coerceIn(ICON_RISE_MIN, ICON_RISE_MAX) - (icon.cell - 16) / 2
+            val head = life.heads?.get(shown.form.id)
+            val rise = TownBehavior.bubbleRise(frame.second, head?.second, icon.gap, icon.cell)
             StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(y = (-rise * pixel / LocalDensity.current.density).dp), loop = icon == StatusKind.SLEEP || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm)
         }
     }
@@ -712,8 +715,6 @@ private fun Resident(
 
 private val GUST_DIRECTIONS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, 1 to -1, -1 to 1, -1 to -1)
 
-private const val ICON_RISE_MIN = 16
-private const val ICON_RISE_MAX = 52
 
 private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
     val w = (frameWidth * 0.55f).toInt().coerceIn(10, 44) / 2 * 2
@@ -795,6 +796,7 @@ internal class TownLife {
     }
 
     var sheets: Map<Int, Animation>? = null
+    var heads: Map<Int, Pair<Int, Int>>? = null
     val sizes = mutableMapOf<String, Pair<Int, Int>>()
 
     fun occupiedCells(g: FloorGeometry, self: String): Set<Cell> = standing(g, self) + goals.filterKeys { it != self }.values
