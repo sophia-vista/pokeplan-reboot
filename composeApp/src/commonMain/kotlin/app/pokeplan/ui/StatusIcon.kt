@@ -25,10 +25,20 @@ import pokeplan.composeapp.generated.resources.Res
  * Pokémon's head point: 11 for the bubbles (the game anchors them 11 above it, `origin_y` 27 on a 16-pixel strip in `effects.tsv`), negative for the ducks, whose
  * ring is centred on the head.
  */
-enum class StatusKind(val file: String, val frames: Int, val start: Int = 0, val millis: Long = 110, val cell: Int = 16, private val ticks: List<Int>? = null, val gap: Int = 11) {
+enum class StatusKind(val file: String, val frames: Int, val start: Int = 0, val millis: Long = 110, val cell: Int = 16, private val ticks: List<Int>? = null, val gap: Int = 11, val height: Int = cell, val repeats: Boolean = false) {
     ALERT("alert", 9, ticks = listOf(1, 1, 1, 2, 2, 4, 4, 4, 4)), QUESTION("question", 10, ticks = List(10) { 4 }), CROSS("cross", 9), SLEEP("sleep", 9, start = 3, millis = 220),
     ZAP("zap", 2, millis = 140, cell = 24), SWEAT("sweat", 2, millis = 300), TWINKLE("twinkle", 3, millis = 160, cell = 24),
     SKULL("skull", 8, millis = 140), DUCKS("duck", 4, millis = 150, cell = 32, gap = -12),
+    // The game's own ground emotes (`assets/status/emotes.tsv`, from Explorers of Sky's effect file 1 and `EFFECT_ANIMATION_INFO`): frame lengths in 1/60 s, and
+    // [gap] = anchor y - strip height, the distance the strip's bottom floats above the head. [cell] is the strip's width here, [height] its own.
+    JOYOUS("sky-joyous", 2, cell = 40, height = 24, ticks = listOf(10, 10), gap = 10, repeats = true),
+    SHOCKED("sky-shocked", 8, cell = 48, height = 24, ticks = listOf(4, 4, 1, 3, 1, 2, 2, 2), gap = 8),
+    SWEAT_DROP("sky-sweat-drop", 5, cell = 24, height = 16, ticks = listOf(7, 7, 7, 7, 20), gap = 8),
+    LAUGHING("sky-laughing", 4, cell = 48, height = 24, ticks = listOf(6, 6, 6, 2), gap = 9, repeats = true),
+    ANGRY("sky-angry", 6, cell = 32, height = 16, ticks = listOf(6, 4, 2, 2, 2, 2), gap = 8),
+    SWEAT_SIDES("sky-sweat-sides", 13, cell = 64, height = 24, ticks = List(13) { 2 }, gap = 7),
+    EATING("sky-eating", 6, cell = 32, height = 16, ticks = List(6) { 3 }, gap = 4, repeats = true),
+    HEARTS("sky-hearts", 26, cell = 48, height = 32, ticks = List(26) { 2 }, gap = -1),
     FLAME("flame", 7), SHIELD("shield", 13), FIST("fist", 8, millis = 130), ICE("ice", 6, millis = 160, cell = 32);
 
     /** How long frame [index] stays up. */
@@ -53,10 +63,11 @@ fun StatusIcon(kind: StatusKind, pixel: Int, modifier: Modifier = Modifier, loop
         }
     }
     val cell = kind.cell
-    val dp = pixel * cell / LocalDensity.current.density
-    Canvas(modifier.size(dp.dp)) {
+    val high = kind.height
+    val density = LocalDensity.current.density
+    Canvas(modifier.size((pixel * cell / density).dp, (pixel * high / density).dp)) {
         val image = strip ?: return@Canvas
         val shown = if (animate) frame else if (loop) kind.frames - 1 else 0
-        drawImage(image, srcOffset = IntOffset(shown * cell, 0), srcSize = IntSize(cell, cell), dstSize = IntSize(cell * pixel, cell * pixel), filterQuality = FilterQuality.None)
+        drawImage(image, srcOffset = IntOffset(shown * cell, 0), srcSize = IntSize(cell, high), dstSize = IntSize(cell * pixel, high * pixel), filterQuality = FilterQuality.None)
     }
 }

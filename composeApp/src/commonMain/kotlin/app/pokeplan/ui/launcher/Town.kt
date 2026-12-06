@@ -361,9 +361,9 @@ private fun Resident(
                 unmasked = true; model.cry(mon); hopping = true; hopKey++; feel(StatusKind.ALERT, 900, stay = false)
             } else when (TownBehavior.tapReaction(random, taps.size)) {
                 TapReaction.HOP -> { model.cry(mon); hopping = true; hopKey++ }
-                TapReaction.HAPPY -> { model.cry(mon); hopping = true; hopKey++; feel(StatusKind.TWINKLE) }
+                TapReaction.HAPPY -> { model.cry(mon); hopping = true; hopKey++; feel(StatusKind.JOYOUS) }
                 TapReaction.TURN -> { if (walk == null) facingLeft = !facingLeft; model.cry(mon); hopping = true; hopKey++ }
-                TapReaction.FLUSTERED -> { feel(StatusKind.SWEAT, 1_400); model.effect(Sfx.CONFUSION_STATUS) }
+                TapReaction.FLUSTERED -> { feel(StatusKind.SWEAT_SIDES, 1_400); model.effect(Sfx.CONFUSION_STATUS) }
             }
             life.ripple(mon.id)
         }
@@ -450,7 +450,7 @@ private fun Resident(
         facing = TownBehavior.idleAfter(walk)
         val squares = kotlin.math.hypot(dx, dy) / g.tilePx
         val slow = (if (slowUntil?.hasPassedNow() == false) 0.45f else 1f) * (ailment?.pace ?: 1f)
-        val millis = (squares * 520f / (speed * (0.85f + 0.3f * livelyNow) * slow)).toInt().coerceAtLeast(120)
+        val millis = TownBehavior.stepMillis(squares, speed * (0.85f + 0.3f * livelyNow) * slow).coerceAtLeast(120)
         spot.animateTo(to, tween(millis, easing = LinearEasing))
     }
 
@@ -474,7 +474,7 @@ private fun Resident(
         })
         when (trap) {
             FloorTrap.WARP -> {
-                feel(StatusKind.ALERT, 500, stay = false)
+                feel(StatusKind.SHOCKED, 500, stay = false)
                 delay(400)
                 fade.animateTo(0f, tween(260))
                 spot.snapTo(g.spotOf(g.restingCell(random, mover, crowded = life.crowded(g, mon.id))))
@@ -482,7 +482,7 @@ private fun Resident(
                 feel(StatusKind.QUESTION, 1_400)
             }
             FloorTrap.SPIN -> {
-                feel(StatusKind.SWEAT, 1_600)
+                feel(StatusKind.SWEAT_SIDES, 1_600)
                 try {
                     repeat(3) {
                         for ((pose, left) in listOf(SpriteAction.IDLE to false, SpriteAction.IDLE_SIDE to false, SpriteAction.IDLE_UP to false, SpriteAction.IDLE_SIDE to true)) {
@@ -492,10 +492,10 @@ private fun Resident(
                 } finally { spinning = null }
                 afflict(Condition.CONFUSED)
             }
-            FloorTrap.POISON -> { afflict(Condition.POISONED); hopping = true; hopKey++; feel(StatusKind.SWEAT, 1_000) }
+            FloorTrap.POISON -> { afflict(Condition.POISONED); hopping = true; hopKey++; feel(StatusKind.SWEAT_DROP, 1_000) }
             FloorTrap.SLUMBER -> { napping = true; napStamp++ }
             FloorTrap.GUST -> {
-                feel(StatusKind.ALERT, 900, stay = false)
+                feel(StatusKind.SHOCKED, 900, stay = false)
                 hopping = true; hopKey++
                 val (dx, dy) = GUST_DIRECTIONS.random(random)
                 val landing = g.floor.blownTo(at, dx, dy, mover, life.standing(g, mon.id))
@@ -506,8 +506,8 @@ private fun Resident(
                     try { spot.animateTo(g.spotOf(landing), tween(squares * 70 + 250, easing = LinearEasing)) } finally { life.dests.remove(mon.id) }
                 }
             }
-            FloorTrap.SLOW -> { slowUntil = TimeSource.Monotonic.markNow() + 20.seconds; feel(StatusKind.SWEAT, 1_400) }
-            FloorTrap.TRIP -> { hopping = true; hopKey++; feel(StatusKind.SWEAT, 1_200) }
+            FloorTrap.SLOW -> { slowUntil = TimeSource.Monotonic.markNow() + 20.seconds; feel(StatusKind.SWEAT_DROP, 1_400) }
+            FloorTrap.TRIP -> { hopping = true; hopKey++; feel(StatusKind.SWEAT_DROP, 1_200) }
             FloorTrap.WONDER -> feel(StatusKind.TWINKLE, 1_200)
         }
     }
@@ -646,7 +646,7 @@ private fun Resident(
             when (val beat = if (quirk == Quirk.ROOTED && rolled is Beat.Roam) Beat.Turn(!facingLeft, 2_000 + random.nextLong(3_000)) else rolled) {
                 is Beat.Stand -> delay(beat.millis)
                 is Beat.Turn -> { facingLeft = beat.left; delay(beat.millis) }
-                Beat.Graze -> { grazing = true; hopKey++; delay(2_800) }
+                Beat.Graze -> { grazing = true; hopKey++; feel(StatusKind.EATING, 2_400, stay = false); delay(2_800) }
                 Beat.Hop -> { hopping = true; hopKey++; delay(1_200) }
                 is Beat.Roam -> if (geo != null) repeat(beat.legs) { leg ->
                     val next = TownBehavior.leg(random, spot.value, heading, anchor, screens, guardian, beat.short, livelyNow)
@@ -709,8 +709,8 @@ private fun Resident(
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
             val head = life.heads?.get(shown.form.id)
-            val rise = TownBehavior.bubbleRise(frame.second, head?.second, icon.gap, icon.cell)
-            StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(y = (-rise * pixel / LocalDensity.current.density).dp), loop = icon == StatusKind.SLEEP || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm)
+            val rise = TownBehavior.bubbleRise(frame.second, head?.second, icon.gap, icon.height)
+            StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(y = (-rise * pixel / LocalDensity.current.density).dp), loop = icon == StatusKind.SLEEP || icon.repeats || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm)
         }
     }
 }
@@ -889,18 +889,18 @@ private fun TownMeetings(model: AppModel, life: TownLife, residents: List<OwnedP
                             delay(700)
                             if (withBuddy) { model.effect(Sfx.CURIOUS); mood?.meet(other, Emotion.NORMAL, Emotion.NORMAL) }
                             delay(800)
-                            life.holds[second.id] = Hold(StatusKind.ALERT, hop = 1, faceLeft = true)
+                            life.holds[second.id] = Hold(StatusKind.SHOCKED, hop = 1, faceLeft = true)
                             if (withBuddy) { model.effect(Sfx.SURPRISE); mood?.meet(other, Emotion.SURPRISED, Emotion.SURPRISED) }
                             delay(900)
-                            life.holds[first.id] = Hold(StatusKind.TWINKLE, faceLeft = false); life.holds[second.id] = Hold(StatusKind.TWINKLE, faceLeft = true)
+                            life.holds[first.id] = Hold(StatusKind.JOYOUS, faceLeft = false); life.holds[second.id] = Hold(StatusKind.JOYOUS, faceLeft = true)
                             if (withBuddy) mood?.meet(other, Emotion.HAPPY, Emotion.JOYOUS)
                         }
                         in 6..7 -> {
-                            life.holds[first.id] = Hold(StatusKind.CROSS, faceLeft = false, approach = towardsFirst); life.holds[second.id] = Hold(null, faceLeft = true, approach = towardsSecond)
+                            life.holds[first.id] = Hold(StatusKind.ANGRY, faceLeft = false, approach = towardsFirst); life.holds[second.id] = Hold(null, faceLeft = true, approach = towardsSecond)
                             delay(700)
                             if (withBuddy) { model.effect(Sfx.MAD); mood?.meet(other, if (first.id == buddy) Emotion.NORMAL else Emotion.DETERMINED, if (first.id == buddy) Emotion.DETERMINED else Emotion.SURPRISED) }
                             delay(700)
-                            life.holds[second.id] = Hold(StatusKind.SWEAT, hop = 1, faceLeft = true)
+                            life.holds[second.id] = Hold(StatusKind.SWEAT_DROP, hop = 1, faceLeft = true)
                         }
                         else -> {
                             life.holds[first.id] = Hold(StatusKind.ZAP, hop = 1, faceLeft = false, approach = towardsFirst); life.holds[second.id] = Hold(StatusKind.ZAP, hop = 1, faceLeft = true, approach = towardsSecond)
