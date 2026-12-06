@@ -67,7 +67,7 @@ internal fun TownGuardianAwe(life: TownLife, residents: List<OwnedPokemon>, guar
             nextAwe = TimeSource.Monotonic.markNow() + (AWE_COOLDOWN_MIN + random.nextInt(AWE_COOLDOWN_MAX - AWE_COOLDOWN_MIN)).seconds
             val guardianIsLeft = at.x < p.x
             try {
-                life.holds[startled.id] = Hold(StatusKind.ALERT, hop = 1, faceLeft = guardianIsLeft)
+                life.holds[startled.id] = Hold(StatusKind.SHOCKED, hop = 1, faceLeft = guardianIsLeft)
                 life.holds[guardian.id] = Hold(StatusKind.TWINKLE, faceLeft = !guardianIsLeft)
                 if (startled.id == buddyId) mood?.meet(guardian, Emotion.NORMAL, Emotion.SURPRISED)
                 delay(1600)
@@ -98,7 +98,7 @@ internal fun TownWeatherReactions(model: AppModel, life: TownLife, residents: Li
             if (feeling.isEmpty()) continue
             val (pick, how) = feeling.random(random)
             try {
-                life.holds[pick.id] = if (how == Feeling.ENJOYS) Hold(StatusKind.TWINKLE, hop = 1) else Hold(StatusKind.SWEAT)
+                life.holds[pick.id] = if (how == Feeling.ENJOYS) Hold(StatusKind.JOYOUS, hop = 1) else Hold(StatusKind.SWEAT_DROP)
                 delay(1_500)
             } finally {
                 life.holds.remove(pick.id)
