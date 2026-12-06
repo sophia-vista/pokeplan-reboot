@@ -69,19 +69,26 @@ internal suspend fun animations(): Map<Int, Animation> {
     }
 }
 
-private var headPoints: Map<Int, Pair<Int, Int>>? = null
+/** A head on an idle sheet: [dx2] is twice its distance right of the sheet's centre (so a half pixel stays whole), [up] its distance above the sheet's bottom edge. */
+internal data class HeadPoint(val dx2: Int, val up: Int)
+
+/** A form's heads on the sheets the launcher shows: facing the camera, to the side (facing right) and away; a sheet the form lacks has none. */
+internal data class HeadPoints(val front: HeadPoint?, val side: HeadPoint?, val away: HeadPoint?)
+
+private var headPoints: Map<Int, HeadPoints>? = null
 
 /**
- * Where each Mystery Dungeon form's head is on its idle sheet, in the sheet's own pixels (`assets/pmd/heads.tsv`, from SpriteCollab's
- * offset images by `tools/sprites/fetch_heads.py`). A form without a row has no head point and its bubbles keep a height guess.
+ * Where each Mystery Dungeon form's head is on its idle sheets (`assets/pmd/heads.tsv`, from SpriteCollab's offset images by
+ * `tools/sprites/fetch_heads.py`). A form without a row has no head point and its bubbles keep a height guess.
  */
-internal suspend fun headPoints(): Map<Int, Pair<Int, Int>> {
+internal suspend fun headPoints(): Map<Int, HeadPoints> {
     headPoints?.let { return it }
     val read = withContext(Dispatchers.Default) {
         orNull {
             Res.readBytes("files/pmd/heads.tsv").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
                 val c = line.split('\t')
-                c[0].toInt() to (c[1].toInt() to c[2].toInt())
+                fun at(i: Int) = c.getOrNull(i)?.toIntOrNull()?.let { x -> c.getOrNull(i + 1)?.toIntOrNull()?.let { y -> HeadPoint(x, y) } }
+                c[0].toInt() to HeadPoints(at(1), at(3), at(5))
             }
         } ?: emptyMap()
     }
@@ -89,7 +96,7 @@ internal suspend fun headPoints(): Map<Int, Pair<Int, Int>> {
     return read
 }
 
-internal fun loadedHeadPoints(): Map<Int, Pair<Int, Int>>? = headPoints
+internal fun loadedHeadPoints(): Map<Int, HeadPoints>? = headPoints
 
 private var credits: Map<Int, String>? = null
 

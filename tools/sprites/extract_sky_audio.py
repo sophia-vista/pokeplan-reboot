@@ -48,6 +48,14 @@ PARAMS = {0x90: 0, 0x91: 1, 0x92: 1, 0x93: 2, 0x94: 3, 0x95: 0, 0x98: 0, 0x99: 0
           0xF8: 2}
 
 
+# The sounds the dungeon plays when a trap springs (`assets/sky-sfx/trap-*.ogg`). A sound id is a song of a sequence file: ids 769 and up are
+# `SOUND/SE/trap.sed` (the sequence file's first entry is not a song, so id 769 is the first), played on bank `SOUND/SWD/003.swd`; ids 3072 and up are
+# `SOUND/SE/state.sed` (status changes) on bank 002. The ids come from the game's `TRAP_ANIMATION_INFO` and `EFFECT_ANIMATION_INFO` tables
+# (tools/sprites/extract_sky_effects.py). The bank of each sequence file is the byte at offset 0x0E of its header, `SOUND/SWD/<byte>.swd`.
+TRAP_SOUNDS = {"trap-slumber": 769, "trap-spin": 770, "trap-gust": 771, "trap-poison": 793, "trap-slow": 3101}
+SOUND_FILES = ((769, "SOUND/SE/trap.sed", "SOUND/SWD/003.swd"), (3073, "SOUND/SE/state.sed", "SOUND/SWD/002.swd"))
+
+
 def u16(d, o):
     return struct.unpack_from("<H", d, o)[0]
 
@@ -410,6 +418,18 @@ def main():
     main_bgm = Bank(get("SOUND/BGM/bgm.swd"))
     jobs = []
     kinds = args.kinds.split(",")
+    if "traps" in kinds:
+        for name, sound in TRAP_SOUNDS.items():
+            first, seq, swd = next(f for f in reversed(SOUND_FILES) if f[0] <= sound)
+            tpqn, trk = parse_sequence(get(seq))[sound - first]
+            audio = mix(Bank(get(swd), main_bgm), trk, tpqn, args.max_seconds)
+            wav = out / f"{name}.wav"
+            write_wav(wav, audio)
+            if args.ogg:
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "libvorbis", "-q:a", "2", str(wav.with_suffix(".ogg"))], check=True)
+                wav.unlink()
+            print(name, f"{len(audio) / SR:.2f}s", flush=True)
+        return
     if "se" in kinds:
         jobs.append(("se", "SOUND/SYSTEM/se_sys.sed", "SOUND/SYSTEM/se_sys.swd", main_bgm))
     if "me" in kinds:

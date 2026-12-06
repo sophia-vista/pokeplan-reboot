@@ -29,3 +29,8 @@ Rendered by `tools/sprites/extract_sky_audio.py` (an approximation, never listen
 | `me0011.ogg` | me | 7.71 | |
 | `me0012.ogg` | me | 2.72 | |
 | `me0013.ogg` | me | 4.92 | |
+| `trap-slumber.ogg` | trap | 0.91 | |
+| `trap-spin.ogg` | trap | 1.00 | |
+| `trap-gust.ogg` | trap | 0.19 | |
+| `trap-poison.ogg` | trap | 0.20 | |
+| `trap-slow.ogg` | trap | 0.48 | |

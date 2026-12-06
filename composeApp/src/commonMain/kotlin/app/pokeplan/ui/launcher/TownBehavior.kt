@@ -19,7 +19,8 @@ internal sealed interface Beat {
     data class Roam(val legs: Int, val short: Boolean = false) : Beat
 }
 
-internal enum class TapReaction { HOP, HAPPY, TURN, FLUSTERED }
+/** How a tapped Pokémon answers. The last five come from its own nature: a timid one is startled, a fast one plays, a slow one is puzzled, a rooted one grumbles, the buddy is fond. */
+internal enum class TapReaction { HOP, HAPPY, TURN, FLUSTERED, STARTLED, PLAYFUL, PUZZLED, GRUMPY, FOND }
 
 internal enum class Feeling { ENJOYS, DISLIKES }
 
@@ -39,11 +40,11 @@ internal object TownBehavior {
     fun stepMillis(squares: Float, speed: Float): Int = (squares * SQUARE_PX * 1000f / (ENGINE_FPS * WALK_SPEED * speed)).toInt()
 
     /**
-     * How many sprite pixels above the bottom of a Pokémon's sprite box a bubble's bottom edge sits. With the form's head point on its idle sheet ([headY])
+     * How many sprite pixels above the bottom of a Pokémon's sprite box a bubble's bottom edge sits. With the form's head [headUp] pixels above the bottom of its idle sheet
      * the bubble floats [gap] above the head, as the game anchors its status marks; a form without one keeps the old guess from the frame's height.
      */
-    fun bubbleRise(frameHeight: Int, headY: Int?, gap: Int, cell: Int): Int =
-        if (headY != null) (frameHeight - headY + gap).coerceIn(-8, 96)
+    fun bubbleRise(frameHeight: Int, headUp: Int?, gap: Int, cell: Int): Int =
+        if (headUp != null) (headUp + gap).coerceIn(-8, 96)
         else ((frameHeight * 0.8f).toInt()).coerceIn(16, 52) - (cell - 16) / 2
 
     /** Which of the five walk rows (the left ones mirror the right) a step of ([dx], [dy]) plays: the game's eight facings, cut every 45 degrees. */
@@ -194,8 +195,17 @@ internal object TownBehavior {
 
     fun exit(from: Offset, home: Int): Offset = Offset(if (from.x < home + 0.5f) home - 0.25f else home + 1.25f, from.y)
 
-    fun tapReaction(random: Random, recentTaps: Int): TapReaction {
+    /** Tapped over and over, any Pokémon is flustered; otherwise its [quirk] (or being the [buddy]) colours about half its answers. */
+    fun tapReaction(random: Random, recentTaps: Int, quirk: Quirk? = null, buddy: Boolean = false): TapReaction {
         if (recentTaps >= 3) return TapReaction.FLUSTERED
+        val own = if (buddy) TapReaction.FOND else when (quirk) {
+            Quirk.TIMID -> TapReaction.STARTLED
+            Quirk.FAST -> TapReaction.PLAYFUL
+            Quirk.SLOW -> TapReaction.PUZZLED
+            Quirk.ROOTED -> TapReaction.GRUMPY
+            else -> null
+        }
+        if (own != null && random.nextBoolean()) return own
         val roll = random.nextInt(100)
         return if (roll < 45) TapReaction.HOP else if (roll < 75) TapReaction.HAPPY else TapReaction.TURN
     }

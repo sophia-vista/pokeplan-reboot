@@ -61,6 +61,7 @@ import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.animations
 import app.pokeplan.ui.loadedAnimations
 import app.pokeplan.ui.loadedHeadPoints
+import app.pokeplan.ui.HeadPoints
 import app.pokeplan.ui.headPoints
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Emotion
@@ -359,11 +360,16 @@ private fun Resident(
             if (sleeps && disguise == null) { /* a sleeping Pokémon stays asleep: only the ripple answers a tap */ }
             else if (disguise != null && !unmasked) {
                 unmasked = true; model.cry(mon); hopping = true; hopKey++; feel(StatusKind.ALERT, 900, stay = false)
-            } else when (TownBehavior.tapReaction(random, taps.size)) {
+            } else when (TownBehavior.tapReaction(random, taps.size, quirk, buddy)) {
                 TapReaction.HOP -> { model.cry(mon); hopping = true; hopKey++ }
                 TapReaction.HAPPY -> { model.cry(mon); hopping = true; hopKey++; feel(StatusKind.JOYOUS) }
                 TapReaction.TURN -> { if (walk == null) facingLeft = !facingLeft; model.cry(mon); hopping = true; hopKey++ }
                 TapReaction.FLUSTERED -> { feel(StatusKind.SWEAT_SIDES, 1_400); model.effect(Sfx.CONFUSION_STATUS) }
+                TapReaction.STARTLED -> { model.effect(Sfx.SHOCK); hopping = true; hopKey++; feel(StatusKind.SHOCKED, 1_200, stay = false) }
+                TapReaction.PLAYFUL -> { model.cry(mon); hopping = true; hopKey++; feel(StatusKind.LAUGHING, 1_600, stay = false) }
+                TapReaction.PUZZLED -> { feel(StatusKind.QUESTION, 1_400, stay = false); model.effect(Sfx.CURIOUS) }
+                TapReaction.GRUMPY -> { feel(StatusKind.ANGRY, 1_300, stay = false); model.effect(Sfx.MAD) }
+                TapReaction.FOND -> { model.cry(mon); hopping = true; hopKey++; feel(StatusKind.HEARTS, 1_800, stay = false) }
             }
             life.ripple(mon.id)
         }
@@ -465,10 +471,11 @@ private fun Resident(
         TrapFx.of(trap)?.let { trapFx = it; trapFxPlay++ }
         if (interactive) model.effect(when (trap) {
             FloorTrap.WARP -> Sfx.QUICK_ESCAPE
-            FloorTrap.SPIN -> Sfx.CONFUSION_STATUS
-            FloorTrap.POISON -> Sfx.SAD
-            FloorTrap.SLUMBER, FloorTrap.SLOW -> Sfx.SAD
-            FloorTrap.GUST -> Sfx.STORY_WIND
+            FloorTrap.SPIN -> Sfx.TRAP_SPIN
+            FloorTrap.POISON -> Sfx.TRAP_POISON
+            FloorTrap.SLUMBER -> Sfx.TRAP_SLUMBER
+            FloorTrap.SLOW -> Sfx.TRAP_SLOW
+            FloorTrap.GUST -> Sfx.TRAP_GUST
             FloorTrap.TRIP -> Sfx.SURPRISE
             FloorTrap.WONDER -> Sfx.HEAL
         })
@@ -700,17 +707,27 @@ private fun Resident(
             } else Modifier.clearAndSetSemantics {}),
     ) {
         val frame = life.sizes[mon.id] ?: TownLife.MEDIAN
+        val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft && spinning == SpriteAction.IDLE_SIDE else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
         Canvas(Modifier.fillMaxSize()) { drawShadow(frame.first, pixel) }
         AnimatedSprite(
             shown.form.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize(), size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
             action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false },
-            fixedScale = pixel, mirror = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft && spinning == SpriteAction.IDLE_SIDE else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP)),
+            fixedScale = pixel, mirror = mirrored,
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
-            val head = life.heads?.get(shown.form.id)
-            val rise = TownBehavior.bubbleRise(frame.second, head?.second, icon.gap, icon.height)
-            StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(y = (-rise * pixel / LocalDensity.current.density).dp), loop = icon == StatusKind.SLEEP || icon.repeats || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm)
+            // the head on the sheet the Pokémon is showing: the side one while it faces sideways, the one from behind while it faces away
+            val shownAction = if (sleeps || hopping || grazing) SpriteAction.IDLE else if (hold != null) SpriteAction.IDLE_SIDE else walk ?: facing
+            val heads = life.heads?.get(shown.form.id)
+            val head = when (shownAction) {
+                SpriteAction.WALK_SIDE, SpriteAction.WALK_DIAG_DOWN, SpriteAction.IDLE_SIDE -> heads?.side
+                SpriteAction.WALK_UP, SpriteAction.WALK_DIAG_UP, SpriteAction.IDLE_UP -> heads?.away
+                else -> heads?.front
+            } ?: heads?.front
+            val rise = TownBehavior.bubbleRise(frame.second, head?.up, icon.gap, icon.height)
+            val shift = if (head == null) 0f else head.dx2 / 2f * (if (mirrored) -1 else 1)
+            val density = LocalDensity.current.density
+            StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(x = (shift * pixel / density).dp, y = (-rise * pixel / density).dp), loop = icon == StatusKind.SLEEP || icon.repeats || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm, mirror = icon.flipsRight && !(if (hold != null) hold.faceLeft ?: facingLeft else facingLeft))
         }
     }
 }
@@ -798,7 +815,7 @@ internal class TownLife {
     }
 
     var sheets: Map<Int, Animation>? = null
-    var heads: Map<Int, Pair<Int, Int>>? = null
+    var heads: Map<Int, HeadPoints>? = null
     val sizes = mutableMapOf<String, Pair<Int, Int>>()
 
     fun occupiedCells(g: FloorGeometry, self: String): Set<Cell> = standing(g, self) + goals.filterKeys { it != self }.values
@@ -892,7 +909,8 @@ private fun TownMeetings(model: AppModel, life: TownLife, residents: List<OwnedP
                             life.holds[second.id] = Hold(StatusKind.SHOCKED, hop = 1, faceLeft = true)
                             if (withBuddy) { model.effect(Sfx.SURPRISE); mood?.meet(other, Emotion.SURPRISED, Emotion.SURPRISED) }
                             delay(900)
-                            life.holds[first.id] = Hold(StatusKind.JOYOUS, faceLeft = false); life.holds[second.id] = Hold(StatusKind.JOYOUS, faceLeft = true)
+                            val warm = if (withBuddy) StatusKind.HEARTS else StatusKind.JOYOUS
+                            life.holds[first.id] = Hold(warm, faceLeft = false); life.holds[second.id] = Hold(warm, faceLeft = true)
                             if (withBuddy) mood?.meet(other, Emotion.HAPPY, Emotion.JOYOUS)
                         }
                         in 6..7 -> {

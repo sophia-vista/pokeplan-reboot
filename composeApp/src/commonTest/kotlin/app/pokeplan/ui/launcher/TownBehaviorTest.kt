@@ -22,9 +22,9 @@ class TownBehaviorTest {
     @Test
     fun aBubbleFloatsAboveTheHeadPoint() {
         // Pikachu's idle sheet is 30 high with the head at 19: a "!" (11 above the head) sits 22 above the sprite's bottom.
-        assertEquals(22, TownBehavior.bubbleRise(30, 19, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
+        assertEquals(22, TownBehavior.bubbleRise(30, 11, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
         // The ducks ring the head, so their 32-pixel cell reaches below it.
-        assertEquals(0, TownBehavior.bubbleRise(30, 18, StatusKind.DUCKS.gap, StatusKind.DUCKS.cell))
+        assertEquals(0, TownBehavior.bubbleRise(30, 12, StatusKind.DUCKS.gap, StatusKind.DUCKS.cell))
         // A form with no head point keeps the old guess.
         assertEquals(24, TownBehavior.bubbleRise(30, null, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
     }
@@ -138,6 +138,19 @@ class TownBehaviorTest {
         val random = Random(4)
         assertEquals(TapReaction.FLUSTERED, TownBehavior.tapReaction(random, 3))
         assertTrue(List(200) { TownBehavior.tapReaction(random, 1) }.none { it == TapReaction.FLUSTERED })
+    }
+
+    @Test
+    fun aQuirkColoursATapAndTheBuddyIsFond() {
+        val random = Random(9)
+        fun seen(quirk: Quirk?, buddy: Boolean = false) = List(300) { TownBehavior.tapReaction(random, 1, quirk, buddy) }.toSet()
+        assertTrue(TapReaction.STARTLED in seen(Quirk.TIMID))
+        assertTrue(TapReaction.PLAYFUL in seen(Quirk.FAST))
+        assertTrue(TapReaction.PUZZLED in seen(Quirk.SLOW))
+        assertTrue(TapReaction.GRUMPY in seen(Quirk.ROOTED))
+        assertTrue(TapReaction.FOND in seen(Quirk.TIMID, buddy = true))
+        assertTrue(seen(null).none { it in setOf(TapReaction.STARTLED, TapReaction.PLAYFUL, TapReaction.PUZZLED, TapReaction.GRUMPY, TapReaction.FOND) })
+        assertEquals(TapReaction.FLUSTERED, TownBehavior.tapReaction(random, 3, Quirk.TIMID, buddy = true))
     }
 
     @Test

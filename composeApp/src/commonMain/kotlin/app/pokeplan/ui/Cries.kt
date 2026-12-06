@@ -93,4 +93,11 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     GREAT_SHOCK("great-shock"),
     EATING("eating"),
 
+    /** The dungeon's own trap sounds, rendered from the Explorers of Sky ROM (`tools/sprites/extract_sky_audio.py --kinds traps`). */
+    TRAP_SLUMBER("trap-slumber"),
+    TRAP_SPIN("trap-spin"),
+    TRAP_GUST("trap-gust"),
+    TRAP_POISON("trap-poison"),
+    TRAP_SLOW("trap-slow"),
+
 }
