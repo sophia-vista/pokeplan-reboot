@@ -1,5 +1,7 @@
 package app.pokeplan.app.storage
 
+import kotlin.concurrent.Volatile
+
 internal interface WriteQueue {
     fun submit(task: () -> Unit)
     fun flush(timeoutMillis: Long): Boolean
