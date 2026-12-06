@@ -21,12 +21,15 @@ BASE = f'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/{COMMIT}/'
 FRAME_MS = 1000 / 60
 ANIMS = {'': ('Idle', 'Walk'), 'sleep': ('Sleep',), 'eat': ('Eat',), 'hop': ('Hop',)}
 WALK = {'walk-down': 0, 'walk-side': 2, 'walk-up': 4}
-ROWS = {**WALK, 'idle-side': 2, 'idle-up': 4}
+DIAG = {'walk-diag-down': 1, 'walk-diag-up': 3}  # SpriteCollab's rows: 0 down, 1 down-right, 2 right, 3 up-right, 4 up (5 to 7 mirror 3 to 1)
+ROWS = {**WALK, **DIAG, 'idle-side': 2, 'idle-up': 4}
 EXTRA = {'idle-side': ('Idle',), 'idle-up': ('Idle',), 'rotate': ('Rotate',), 'wake': ('Wake',), 'deep-breath': ('DeepBreath',), 'pose': ('Pose',)}
-MODE = next((a for a in sys.argv[1:] if a in ('walk', 'extra', 'faces')), None)
+MODE = next((a for a in sys.argv[1:] if a in ('walk', 'diag', 'extra', 'faces')), None)
 WALK_ONLY = MODE == 'walk'
 if MODE == 'walk':
     ANIMS = {sub: ('Walk',) for sub in WALK}
+elif MODE == 'diag':
+    ANIMS = {sub: ('Walk',) for sub in DIAG}
 elif MODE == 'extra':
     ANIMS = dict(EXTRA)
 elif MODE == 'faces':
