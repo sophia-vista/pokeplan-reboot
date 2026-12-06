@@ -61,7 +61,7 @@ internal object TownTiles {
 
     fun source(scene: String): String = explorersOf[scene] ?: scene
 
-    fun organic(scene: String): Boolean = source(scene).startsWith("ex-")
+    fun organic(scene: String): Boolean = source(scene).let { it.startsWith("ex-") || it.startsWith("rr-") }
 
     fun seed(scene: String, epochDay: Long, roll: Int): Long = scene.hashCode().toLong() * 1_000_003L + epochDay * 7_919L + roll
 }

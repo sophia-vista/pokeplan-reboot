@@ -16,7 +16,7 @@ class FloorAssetsTest {
 
     @Test
     fun everyOrganicTownHasItsFullAutotileSet() {
-        (TownScenes.dungeons + TownScenes.explorers).map { it.first }.filter(TownTiles::organic).forEach { scene ->
+        (TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { it.first }.filter(TownTiles::organic).forEach { scene ->
             val auto = File(tiles, TownTiles.source(scene) + "-auto.png")
             assertTrue(auto.isFile, "$scene needs ${auto.name}")
             val image = javax.imageio.ImageIO.read(auto)

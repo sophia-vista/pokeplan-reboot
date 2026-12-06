@@ -164,6 +164,36 @@ def atlas(cex, chunks, tiles, colors):
     return out
 
 
+# The eight neighbours of a square as the Explorers of Sky tool numbers them (extract_sky_tiles.py), and the game's own bit for each in `mask` above.
+SKY_BITS = {1: (0, -1), 2: (1, -1), 4: (1, 0), 8: (1, 1), 16: (0, 1), 32: (-1, 1), 64: (-1, 0), 128: (-1, -1)}
+
+
+def blob_masks():
+    """The 47 neighbourhoods a square can have once a corner only counts when both its edges do (the same list, in the same order, as the Sky sets)."""
+    def reduce(m):
+        for d, a, b in ((2, 1, 4), (8, 4, 16), (32, 16, 64), (128, 64, 1)):
+            if not (m & a and m & b):
+                m &= ~d
+        return m
+    return sorted({reduce(m) for m in range(256)})
+
+
+def auto_atlas(cex, chunks, tiles, colors):
+    """The tileset's full autotile set: 47 columns by six rows (the wall's three variants, then the water's), the chunks the game's own rule picks."""
+    masks = blob_masks()
+    out = Image.new("RGB", (TILE * len(masks), TILE * 6))
+    for k, kind in enumerate((0, 2)):  # the game's cell types: 0 wall, 1 floor, 2 water
+        for col, m in enumerate(masks):
+            grid = [[1] * 3 for _ in range(3)]
+            grid[1][1] = kind
+            for bit, (dx, dy) in SKY_BITS.items():
+                if m & bit:
+                    grid[1 + dy][1 + dx] = kind
+            for v in range(3):
+                out.paste(render_chunk(chunks[cex[v + mask(grid, 1, 1) * 3]], tiles, colors), (col * TILE, (k * 3 + v) * TILE))
+    return out
+
+
 def dungeons(pret):
     uses = {}
     for path in sorted(Path(pret, "data/dungeon").glob("*/main_data.inc")):
@@ -182,6 +212,7 @@ def main():
     p.add_argument("rom")
     p.add_argument("--pret")
     p.add_argument("--sheets")
+    p.add_argument("--auto-only", action="store_true", help="write only the rr-NN-auto.png sets, leave the atlases and rr-tilesets.tsv as they are")
     args = p.parse_args()
     data = Path(args.rom).read_bytes()
     if hashlib.sha1(data).hexdigest() != ROM_SHA1:
@@ -201,6 +232,11 @@ def main():
             print("skip tileset", ts, repr(e))
             continue
         chunks = [struct.unpack_from("<9H", cel, 18 * i) for i in range(len(cel) // 18)]
+        auto = auto_atlas(cex, chunks, tiles, colors)
+        auto.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT / f"rr-{ts:02d}-auto.png", optimize=True)
+        if args.auto_only:
+            print("tileset", ts, "auto set", flush=True)
+            continue
         img = atlas(cex, chunks, tiles, colors)
         img.save(OUT / f"rr-{ts:02d}.png", optimize=True)
         rows.append((ts, fid, len(tiles) // 32, len(chunks), "; ".join(sorted(uses.get(ts, [])))))
@@ -211,6 +247,8 @@ def main():
                 sheet.paste(render_chunk(ch, tiles, colors), (n % 25 * TILE, n // 25 * TILE))
             sheet.save(Path(args.sheets) / f"rr-{ts:02d}-chunks.png")
         print("tileset", ts, "file", fid, len(tiles) // 32, "tiles", len(chunks), "chunks", flush=True)
+    if args.auto_only:
+        return
     with open(OUT / "rr-tilesets.tsv", "w", encoding="utf-8") as f:
         f.write("tileset\tfile_id\ttiles\tchunks\tdungeons\n")
         for r in rows:
