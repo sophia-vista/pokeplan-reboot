@@ -129,6 +129,24 @@ class WorldStoreTest {
     }
 
     @Test
+    fun gatheringHaulsReachTheBagAndTheReportIsShown() {
+        val clock = Clock()
+        val store = store(clock)
+        listOf(7, 4, 1, 10, 16, 74, 25, 6).forEach { store.grantPokemon(it, "test") }
+        store.update { it.copy(world = it.world.copy(xp = 300, clears = mapOf("tiny-woods" to 1))) }
+        val before = store.data.player.inventory.counts.values.sum()
+        assertTrue(store.worldQuickSend("tiny-woods", app.pokeplan.world.Pursuit.GATHER))
+
+        clock.millis += 3L * 60 * 60 * 1000
+        assertNotNull(store.worldSettle(), "a settled Gathering trip returns a report")
+        assertTrue(store.data.player.inventory.counts.values.sum() > before, "the hauled items are in the bag")
+        assertTrue(store.data.world.items.isEmpty(), "nothing is left staged")
+        assertTrue(store.data.world.gatherXp > 0)
+        val report = assertNotNull(store.worldReport(), "the Report card has something to show")
+        assertTrue(report.hauls > 0)
+    }
+
+    @Test
     fun mewJoinsOnceWhenTheOpeningIsFinished() {
         val store = store()
         store.worldEpisodeDone("intro:1")

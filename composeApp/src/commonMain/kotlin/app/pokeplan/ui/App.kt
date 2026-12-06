@@ -421,6 +421,9 @@ class AppModel(
 
     var worldTeamDungeon: String? by mutableStateOf(null)
 
+    /** Which pursuit's teams the Expeditions place shows (WORLD 3.9): kept here so it survives a trip to another place and back. */
+    var worldPursuit: app.pokeplan.world.Pursuit by mutableStateOf(app.pokeplan.world.Pursuit.EXPLORE)
+
     var worldLayer: app.pokeplan.world.WorldLayer by mutableStateOf(app.pokeplan.world.WorldLayer.RESCUE)
 
     var journalDraft: String by mutableStateOf("")

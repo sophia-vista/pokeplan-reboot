@@ -193,4 +193,13 @@ class PursuitsTest {
         assertEquals(WorldSim.floorMillis(site, WorldSim.power(strong, site), true, 0), mastered)
         assertTrue(mastered < plain, "the Guardian's mastery speeds Gathering as it does Exploring")
     }
+
+    @Test
+    fun theStatusCardCanListWhatAGatheringTripHasHauledSoFar() {
+        val g = ready(strong).startGather(101, site.id, start)!!
+        val per = Pursuits.unitMillis(g.team(101)!!.expedition!!, strong)!!
+        assertTrue(Gathering.hauledSoFar(101, g.team(101)!!.expedition!!, site).isEmpty(), "nothing before the first floor")
+        val later = WorldSim.settle(g, strong, start + 4 * per).data
+        assertEquals(later.items, Gathering.hauledSoFar(101, later.team(101)!!.expedition!!, site), "the card lists exactly what the bag received")
+    }
 }
