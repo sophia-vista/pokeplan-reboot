@@ -792,7 +792,8 @@ private fun WorldTeamsView(model: AppModel) {
 
     // Staged dispatch: step 1 the dungeon, step 2 the team, step 3 the confirmation. The choices live here, so Back
     // between steps keeps the dungeon, the slot and every picked member.
-    val others = remember(world, job) { app.pokeplan.world.Pursuits.places(world, job) }
+    // Gathering sites are every dungeon ever cleared, so like Exploring they are listed one region at a time.
+    val others = remember(world, job, model.worldLayer) { app.pokeplan.world.Pursuits.places(world, job).filter { job != app.pokeplan.world.Pursuit.GATHER || it.def.layer == model.worldLayer } }
     val enterable = if (explore) Dungeons.of(model.worldLayer).filter { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() } else others.filter { it.lock == null }.map { it.def }
     var stage by rememberSaveable(job.name) { mutableStateOf(1) }
     var dungeonId by rememberSaveable(job.name) { mutableStateOf<String?>(null) }
@@ -819,6 +820,8 @@ private fun WorldTeamsView(model: AppModel) {
             Text(if (stage == 3) "Step 3 of 3: check and start" else "Step $stage of 3: ${if (stage == 1) when (job) { app.pokeplan.world.Pursuit.EXPLORE -> "choose the dungeon"; app.pokeplan.world.Pursuit.GATHER -> "choose the site"; app.pokeplan.world.Pursuit.BATTLE -> "choose the ladder" } else "choose the team"}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             when (stage) {
                 1 -> if (!explore) {
+                    // With nothing cleared anywhere there is nothing to filter, so the region chips wait until a site exists.
+                    if (job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model) { dungeonId = null }
                     others.forEach { pl ->
                         val d = pl.def
                         val open = pl.lock == null
@@ -838,7 +841,18 @@ private fun WorldTeamsView(model: AppModel) {
                         }
                     }
                     if (others.isNotEmpty() && dungeonId == null) Text("Tap a ${if (job == app.pokeplan.world.Pursuit.BATTLE) "ladder" else "site"} to choose it, then Next.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-                    if (others.isEmpty()) Text(if (job == app.pokeplan.world.Pursuit.GATHER) "Clear a dungeon on the Explore pill first. A place you have cleared becomes a gathering site." else "No ladder is open yet.", style = MaterialTheme.typography.bodyMedium)
+                    if (others.isEmpty()) {
+                        val sites = app.pokeplan.world.Gathering.sites(world)
+                        Text(
+                            when {
+                                job != app.pokeplan.world.Pursuit.GATHER -> "No ladder is open yet."
+                                sites.isEmpty() -> "Nothing is cleared yet. Clear a dungeon on the Explore pill first; a place you have cleared becomes a gathering site."
+                                else -> "No dungeon in ${model.worldLayer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) PixelButton("Go to Explore", { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
+                    }
                 } else {
                     WorldLayerSwitch(model) { dungeonId = null; model.worldTeamDungeon = null }
                     val trialSites = remember(roster, world.evolutionTrials) {
