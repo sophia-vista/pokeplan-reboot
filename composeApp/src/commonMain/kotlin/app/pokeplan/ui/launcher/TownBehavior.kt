@@ -27,6 +27,18 @@ internal object TownBehavior {
     private const val TAN_22_5 = 0.4142f
 
     /**
+     * The ground engine's pace. Its scripts give every walk a speed in 8.8 fixed point, pixels a frame: 0.5 a slow shuffle, 0.7969 (204/256) an ordinary
+     * walking NPC, 1.0 and 1.2 a brisker walk, 2.0 a run (`rip/sky/scripts`: `Move2PositionMark(2.0, ...)`; the waits that follow the long moves fit 1 pixel a frame
+     * at speed 1.0). A town square is 24 sprite pixels and the Nintendo DS ground engine runs at 59.83 frames a second.
+     */
+    const val ENGINE_FPS = 59.83f
+    const val WALK_SPEED = 0.7969f
+    const val SQUARE_PX = 24f
+
+    /** How long a walk over [squares] town squares takes at [speed], a multiple of an ordinary walk (1 = the engine's 0.7969 pixels a frame): 503 ms a square. */
+    fun stepMillis(squares: Float, speed: Float): Int = (squares * SQUARE_PX * 1000f / (ENGINE_FPS * WALK_SPEED * speed)).toInt()
+
+    /**
      * How many sprite pixels above the bottom of a Pokémon's sprite box a bubble's bottom edge sits. With the form's head point on its idle sheet ([headY])
      * the bubble floats [gap] above the head, as the game anchors its status marks; a form without one keeps the old guess from the frame's height.
      */

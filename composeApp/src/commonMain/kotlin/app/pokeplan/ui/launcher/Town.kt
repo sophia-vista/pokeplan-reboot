@@ -450,7 +450,7 @@ private fun Resident(
         facing = TownBehavior.idleAfter(walk)
         val squares = kotlin.math.hypot(dx, dy) / g.tilePx
         val slow = (if (slowUntil?.hasPassedNow() == false) 0.45f else 1f) * (ailment?.pace ?: 1f)
-        val millis = (squares * 520f / (speed * (0.85f + 0.3f * livelyNow) * slow)).toInt().coerceAtLeast(120)
+        val millis = TownBehavior.stepMillis(squares, speed * (0.85f + 0.3f * livelyNow) * slow).coerceAtLeast(120)
         spot.animateTo(to, tween(millis, easing = LinearEasing))
     }
 
