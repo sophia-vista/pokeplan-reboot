@@ -44,12 +44,21 @@ class PmdAssetsTest {
 
     @Test
     fun everyHeadPointIsOnItsIdleSheet() {
-        val sheets = rows(File(pmd, "pmd.tsv")).associate { it[0].toInt() to (it[2].toInt() to it[3].toInt()) }
+        fun sheets(folder: String, name: String) = rows(File(pmd, "$folder/$name.tsv")).associate { it[0].toInt() to (it[2].toInt() to it[3].toInt()) }
+        val tables = listOf(sheets(".", "pmd"), sheets("idle-side", "idle-side"), sheets("idle-up", "idle-up"))
         val heads = rows(File(pmd, "heads.tsv"))
         assertTrue(heads.size > 1000, "heads.tsv covers the forms")
-        for ((id, x, y) in heads.map { r -> r.map { it.toInt() } }) {
-            val (w, h) = sheets[id] ?: error("$id has a head point but no idle sheet")
-            assertTrue(x in 0 until w && y in 0 until h, "$id's head ($x, $y) is on its $w x $h sheet")
+        for (r in heads) {
+            val id = r[0].toInt()
+            assertEquals(7, r.size, "$id has the id and three heads")
+            for (i in 0..2) {
+                val dx2 = r[1 + 2 * i].toIntOrNull()
+                val up = r[2 + 2 * i].toIntOrNull()
+                if (dx2 == null || up == null) continue
+                val (w, h) = tables[i][id] ?: error("$id has a head on sheet $i but the sheet is not listed")
+                assertTrue(dx2 in -w..w && up in 0..h, "$id's head ($dx2, $up) is on its $w x $h sheet $i")
+            }
+            assertTrue(r[1].toIntOrNull() != null, "$id has a front head")
         }
     }
 
