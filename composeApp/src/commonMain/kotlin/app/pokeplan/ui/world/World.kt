@@ -736,7 +736,7 @@ private fun WorldTeamsView(model: AppModel) {
     val roster = model.data.player.pokemon
     var pursuit by rememberSaveable { mutableStateOf(app.pokeplan.world.Pursuit.EXPLORE.name) }
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        app.pokeplan.world.Pursuit.entries.forEach { p -> app.pokeplan.ui.screens.TabButton(p.label, pursuit == p.name, { pursuit = p.name }, Modifier.weight(1f)) }
+        app.pokeplan.world.Pursuit.entries.forEach { p -> app.pokeplan.ui.screens.TabButton(p.pill, pursuit == p.name, { pursuit = p.name }, Modifier.weight(1f)) }
     }
     val job = app.pokeplan.world.Pursuit.valueOf(pursuit)
     val explore = job == app.pokeplan.world.Pursuit.EXPLORE
@@ -750,7 +750,7 @@ private fun WorldTeamsView(model: AppModel) {
         val trip = team.expedition ?: return@forEach
         val dungeon = app.pokeplan.world.Pursuits.place(world, trip.dungeonId) ?: return@forEach
         val (floor, total) = app.pokeplan.world.Pursuits.position(world, trip) ?: (0 to dungeon.floors)
-        val per = if (explore) WorldSim.floorMillis(dungeon, WorldSim.power(members, dungeon), world.guardianDone, world.legendFaster(dungeon, roster)) else app.pokeplan.world.Pursuits.unitMillis(trip, members) ?: 0L
+        val per = if (explore) WorldSim.floorMillis(dungeon, WorldSim.power(members, dungeon), world.guardianDone, world.legendFaster(dungeon, roster)) else app.pokeplan.world.Pursuits.unitMillis(trip, members, world, roster) ?: 0L
         val unit = if (job == app.pokeplan.world.Pursuit.BATTLE) "fight" else "floor"
         val body: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -884,7 +884,7 @@ private fun WorldTeamsView(model: AppModel) {
                             val stepMillis = if (job == app.pokeplan.world.Pursuit.BATTLE) app.pokeplan.world.Pursuits.interval(app.pokeplan.world.Pursuits.BATTLE_BASE_SECONDS, app.pokeplan.world.Pursuits.power(members, emptySet())) else fit.floorMillis
                             Text("${team.title}: a ${if (job == app.pokeplan.world.Pursuit.BATTLE) "fight" else "floor"} takes about ${stepMillis / 60_000} min; ${fit.favored} of ${fit.size} like this place.", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
                             if (explore) Text(app.pokeplan.world.Outcomes.explain(power, d), style = MaterialTheme.typography.bodyMedium)
-                            pursuitPreview(job, world, d, members)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                            pursuitPreview(job, world, d, members, roster)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                             if (app.pokeplan.world.TeamAdvice.isPoorMatch(d, members)) Text("Few of this team suit this place. It can still go; expect it to be slower.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
                             if (job != app.pokeplan.world.Pursuit.BATTLE) SpeedExplainer(members, d, world, roster)
                             PixelButton(when (job) { app.pokeplan.world.Pursuit.EXPLORE -> "Start the expedition"; app.pokeplan.world.Pursuit.GATHER -> "Start gathering"; app.pokeplan.world.Pursuit.BATTLE -> "Start the ladder" }, {

@@ -160,4 +160,37 @@ class PursuitsTest {
         assertEquals(Pursuit.EXPLORE, e.job)
         assertEquals(0, WorldData().gatherXp)
     }
+
+    @Test
+    fun gatheringAndBattlingLeaveAReportLikeExploringDoes() {
+        val g = ready(strong).startGather(101, site.id, start)!!
+        val per = Pursuits.unitMillis(g.team(101)!!.expedition!!, strong)!!
+        val report = WorldSim.settle(g, strong, start + 3 * per)
+        val hauls = report.perTeam.getValue(101).filterIsInstance<WorldEvent.Hauled>()
+        assertEquals(3, hauls.size, "one event per haul")
+        val summary = ReportSummary.of(report, 0)
+        assertEquals(3, summary.hauls)
+        assertEquals(hauls.sumOf { it.items.size }, summary.hauled.values.sum(), "every hauled item is in the report")
+        assertEquals(report.data.items, summary.hauled, "the report matches what the bag received")
+        assertTrue(!summary.isEmpty)
+
+        val b = WorldData(xp = 300, gatherXp = 30).assign(201, strong.map { it.id })!!.startBattle(201, Ladders.kanto.id, start)!!
+        val fought = WorldSim.settle(b, strong, start + 12 * 3_600_000L)
+        val fights = ReportSummary.of(fought, 0).fights
+        assertTrue(fights.isNotEmpty() && fights.first().won && fights.first().trainer == "Brock")
+        assertTrue(ReportSummary.of(fought, 0).bonusItems.isNotEmpty(), "a first win names its bonus item")
+
+        val lost = WorldSim.settle(WorldData(xp = 300, gatherXp = 30).assign(201, weak.map { it.id })!!.startBattle(201, Ladders.kanto.id, start)!!, weak, start + 3_600_000L)
+        assertEquals(listOf(FightLine("Brock", false)), ReportSummary.of(lost, 0).fights, "a loss is reported and ends the trip")
+    }
+
+    @Test
+    fun gatheringGetsTheSameMasteryAndLegendSpeedAsExploring() {
+        val g = ready(strong).startGather(101, site.id, start)!!
+        val trip = g.team(101)!!.expedition!!
+        val plain = Pursuits.unitMillis(trip, strong, g, strong)!!
+        val mastered = Pursuits.unitMillis(trip, strong, g.copy(guardianDone = true), strong)!!
+        assertEquals(WorldSim.floorMillis(site, WorldSim.power(strong, site), true, 0), mastered)
+        assertTrue(mastered < plain, "the Guardian's mastery speeds Gathering as it does Exploring")
+    }
 }
