@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RIP = ROOT / "rip" / "sky" / "effects"
 TILES = ROOT / "assets" / "tiles"
 
-TRAPS = {"spin": 8, "gust": 7, "slow": 10}
+TRAPS = {"spin": 8, "gust": 7, "slow": 10, "poison": 12}
 TRAP_ANIMATION_INFO = 0xAFD0
 EFFECT_ANIMATION_INFO = 0xFAAC
 LONGEST_FRAME = 30
