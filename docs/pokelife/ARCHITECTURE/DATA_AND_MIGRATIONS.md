@@ -288,6 +288,8 @@ Avoid broad indexes on sensitive free-text content. If local search uses an FTS 
 
 The database is authoritative. An operation is successful only after its transaction commits. Update in-memory observable state only from committed repository results or database invalidation; never optimistically publish an uncommitted authoritative snapshot as saved.
 
+**Write-behind (owner, 6 December 2026, REP-120).** The commit is two steps: the atomic change to the document in memory (one unit, under the store lock, with its once-only settlement key), which the screen shows at once, and the write of that document to disk, which one background writer does a moment later. A save never blocks a tap. The writer batches writes (the newest text wins), keeps one order across all documents, flushes when the app leaves the screen and before a backup, export, restore or erase, and keeps the unsaved text readable to every other store in the process until it is on disk. A hard kill or a dead battery inside that window loses the last change, never half of one: a reward and its key are in the same document, so nothing is paid twice or left half paid. A store that does not opt in (tests, the browser build) still writes before it shows.
+
 ### 8.2 Reward-bearing operation
 
 A qualifying module action and its reward must be committed atomically. Conceptual sequence:
@@ -302,7 +304,7 @@ A qualifying module action and its reward must be committed atomically. Conceptu
 8. Update materialized currency/inventory/progression balances.
 9. Register any acquired Pokémon instance and its acquisition history through the shared Pokémon service.
 10. Insert minimal outbox events for downstream consumers.
-11. Commit, then publish success to UI and schedule follow-up work.
+11. Commit in memory and publish success to UI at once; the document is written to disk by the write-behind writer (§8.1) and follow-up work is scheduled. Anything that reads the saved copy, a backup or a widget worker, flushes first.
 
 The exact reward payload and acquisition rules belong to the shared Pokémon/economy specification. This document requires atomicity and idempotency, not new reward tuning.
 

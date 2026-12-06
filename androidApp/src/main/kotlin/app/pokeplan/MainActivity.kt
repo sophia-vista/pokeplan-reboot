@@ -30,6 +30,7 @@ import app.pokeplan.link.LinkData
 import app.pokeplan.app.link.LinkReminders
 import app.pokeplan.app.upcomingReminders
 import app.pokeplan.app.world.worldSettle
+import app.pokeplan.app.storage.StoreWrites
 import app.pokeplan.care.CareData
 import app.pokeplan.core.pokemon.ItemCategory
 import app.pokeplan.core.pokemon.Items
@@ -210,7 +211,7 @@ class MainActivity : ComponentActivity() {
         widgetRefresh?.cancel()
         widgetRefresh = lifecycleScope.launch {
             delay(800)
-            withContext(Dispatchers.IO) { updateWidgets(applicationContext) }
+            withContext(Dispatchers.IO) { StoreWrites.flush(); updateWidgets(applicationContext) }
             widgetsDirty = false
         }
     }
@@ -230,6 +231,7 @@ class MainActivity : ComponentActivity() {
         reminderRefresh = lifecycleScope.launch {
             delay(800)
             withContext(Dispatchers.IO) {
+                StoreWrites.flush()
                 SharedReminders.reschedule(applicationContext)
                 AppAlerts.schedule(applicationContext, alerts)
             }
@@ -250,7 +252,7 @@ class MainActivity : ComponentActivity() {
         widgetRefresh?.cancel()
         widgetRefresh = lifecycleScope.launch {
             delay(800)
-            withContext(Dispatchers.IO) { updateWidgets(applicationContext) }
+            withContext(Dispatchers.IO) { StoreWrites.flush(); updateWidgets(applicationContext) }
             widgetsDirty = false
         }
     }
@@ -400,6 +402,8 @@ class MainActivity : ComponentActivity() {
         torch.release()
         deviceGate?.left()
         super.onStop()
+        // Leaving the screen: let the last taps reach the disk before the system may freeze or end the process.
+        StoreWrites.flush(1_000)
         val dirty = widgetsDirty
         lifecycleScope.launch {
             announceBuddyEvent(applicationContext, updateWhenQuiet = dirty)

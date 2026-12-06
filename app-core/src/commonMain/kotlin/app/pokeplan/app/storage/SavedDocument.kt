@@ -22,6 +22,11 @@ internal class SavedDocument<T>(
 
     private val listeners = mutableListOf<(T) -> Unit>()
 
+    // Write-behind (storage.deferred): the newest text not handed to the disk yet, and whether the writer is already on its way.
+    // Both are guarded by the lock.
+    private var queued: Lazy<String>? = null
+    private var draining = false
+
     private fun open(empty: () -> T): T {
         shareKey?.let { SharedDocuments.unsaved(it) }?.let(::decode)?.let { return it }
         val text = storage.load() ?: return empty()
@@ -69,10 +74,29 @@ internal class SavedDocument<T>(
     fun write(next: T) = update { next }
 
     private fun writeLocked(next: T) {
+        if (storage.deferred) { queueLocked(next); return }
         val text = json.encodeToString(serializer, next)
         val onDisk = storage.saved(text)
         value = next
         shareKey?.let { SharedDocuments.keep(it, text.takeUnless { onDisk }); seen = SharedDocuments.written(it) }
+    }
+
+    private fun queueLocked(next: T) {
+        val text = lazy { json.encodeToString(serializer, next) }
+        value = next
+        queued = text
+        // Anything else in this process that opens the document reads this text until it is on disk.
+        shareKey?.let { SharedDocuments.keep(it, text); seen = SharedDocuments.written(it) }
+        if (!draining) { draining = true; StoreWrites.submit(::drain) }
+    }
+
+    /** Runs on the writer thread: writes the newest text, again while newer ones keep arriving, and coalesces the ones in between. */
+    private fun drain() {
+        while (true) {
+            val text = lock.withLock { queued.also { queued = null; if (it == null) draining = false } } ?: return
+            val onDisk = try { storage.saved(text.value) } catch (e: Throwable) { StoreWrites.failed = true; false }
+            lock.withLock { if (queued == null) shareKey?.let { SharedDocuments.keep(it, text.takeUnless { onDisk }) } }
+        }
     }
 
     fun reload() {

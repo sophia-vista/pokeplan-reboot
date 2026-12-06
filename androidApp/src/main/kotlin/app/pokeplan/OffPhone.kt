@@ -1,6 +1,7 @@
 package app.pokeplan
 
 import android.content.Context
+import app.pokeplan.app.storage.StoreWrites
 import android.net.Uri
 import android.util.Log
 import androidx.work.Constraints
@@ -78,6 +79,7 @@ object OffPhone {
         val target = folder ?: if (hasPermission(context, tree)) SafBackupFolder(context, tree) else return problem(p, "The folder is not available any more. Choose it again.")
         val pass = passphrase(context) ?: return problem(p, "The passphrase could not be read on this phone. Set the backup up again.")
         val store = LiveStore.get(context) ?: return problem(p, "The data could not be opened, so no copy was made.")
+        StoreWrites.flush()
         val devices = listOfNotNull(store.mintCipher?.let { LiveDocuments.MINT to it }, store.healCipher?.let { LiveDocuments.HEAL to it }, store.careCipher?.let { LiveDocuments.CARE to it }).toMap()
         return try {
             val backup = OffPhoneBackup(target)

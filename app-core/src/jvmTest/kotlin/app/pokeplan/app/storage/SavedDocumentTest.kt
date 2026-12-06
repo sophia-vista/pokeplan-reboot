@@ -106,4 +106,82 @@ class SavedDocumentTest {
         assertNotNull(storage.load())
         assertEquals("two", storage.load())
     }
+
+    /** A deferred storage whose disk write waits on a gate, so a test can look at the moment between "shown" and "saved". */
+    private class SlowDisk(override val shareKey: Any? = null) : Storage {
+        override val deferred = true
+        val gate = CountDownLatch(1)
+        val started = CountDownLatch(1)
+        @Volatile var text: String? = null
+        val saves = java.util.concurrent.CopyOnWriteArrayList<String>()
+        @Volatile var ok = true
+        override fun load() = text
+        override fun save(text: String) { saved(text) }
+        override fun saved(text: String): Boolean {
+            started.countDown()
+            gate.await(10, TimeUnit.SECONDS)
+            saves += text
+            if (ok) this.text = text
+            return ok
+        }
+        override fun keepAside(text: String) {}
+    }
+
+    @Test
+    fun aDeferredWriteIsShownAtOnceAndReachesTheDiskAfterAFlush() {
+        val disk = SlowDisk()
+        val doc = document(disk)
+        val heard = mutableListOf<Int>()
+        doc.observe { heard += it.n }
+        doc.write(Doc(1))
+        assertEquals(Doc(1), doc.value, "the screen has it while the disk write is still waiting")
+        assertEquals(listOf(1), heard)
+        assertEquals(null, disk.text)
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
+        assertEquals("{\"n\":1}", disk.text)
+    }
+
+    @Test
+    fun quickChangesWhileTheDiskIsBusyAreBatchedAndTheNewestWins() {
+        val disk = SlowDisk()
+        val doc = document(disk)
+        doc.write(Doc(1))
+        assertTrue(disk.started.await(5, TimeUnit.SECONDS))
+        doc.write(Doc(2)); doc.write(Doc(3)); doc.write(Doc(4))
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
+        assertEquals(listOf("{\"n\":1}", "{\"n\":4}"), disk.saves.toList(), "the one in flight, then only the newest")
+        assertEquals("{\"n\":4}", disk.text)
+    }
+
+    @Test
+    fun anotherStoreInThisProcessSeesAChangeThatIsNotOnDiskYet() {
+        val key = Any()
+        val disk = SlowDisk(key)
+        val first = document(disk)
+        val other = document(disk)
+        first.write(Doc(7))
+        other.sync()
+        assertEquals(Doc(7), other.value, "read from the pending text, not the stale disk")
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
+        assertEquals(Doc(7), document(disk).value, "and a store opened after the write reads the disk")
+    }
+
+    @Test
+    fun aDeferredWriteThatFailsKeepsTheChangeForOthersAndTheNextWriteStillSaves() {
+        val key = Any()
+        val disk = SlowDisk(key).apply { ok = false }
+        val doc = document(disk)
+        doc.write(Doc(1))
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
+        assertEquals(null, disk.text)
+        assertEquals(Doc(1), document(disk).value, "still readable in this process")
+        disk.ok = true
+        doc.write(Doc(2))
+        assertTrue(StoreWrites.flush())
+        assertEquals("{\"n\":2}", disk.text)
+    }
 }

@@ -517,7 +517,7 @@ Within one local database transaction (or equivalent atomic unit):
 5. Update dex/collection references and balances.
 6. Mark settlement complete and persist audit metadata.
 
-If the transaction fails, none of its reward side effects may remain. If the same event is retried, return the existing settlement rather than granting again. If settlement is intentionally asynchronous, use an outbox/inbox pattern with unique IDs and recoverable states; never rely on best-effort UI callbacks.
+The unit is atomic in memory at once and reaches disk through the write-behind writer (`ARCHITECTURE/DATA_AND_MIGRATIONS.md` §8.1). If the transaction fails, none of its reward side effects may remain. If the same event is retried, return the existing settlement rather than granting again. If settlement is intentionally asynchronous, use an outbox/inbox pattern with unique IDs and recoverable states; never rely on best-effort UI callbacks.
 
 ### 12.4 Durable local identity
 

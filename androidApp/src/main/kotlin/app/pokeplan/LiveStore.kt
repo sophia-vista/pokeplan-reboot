@@ -18,6 +18,7 @@ import java.io.File
 
 class DatabaseStorage(private val live: LiveDocuments, private val name: String) : Storage {
     override val shareKey: Any get() = name
+    override val deferred: Boolean get() = true
 
     override fun load(): String? = live.read(name)
 
@@ -124,7 +125,7 @@ object LiveStore {
         if (s != null) return DatabaseStorage(s.live, name)
         val files = context.applicationContext.filesDir
         if (File(files, ACTIVE_FLAG).exists()) return UnavailableStorage
-        return FileStorage(File(files, legacyFile))
+        return FileStorage(File(files, legacyFile), deferred = true)
     }
 
     private const val ACTIVE_FLAG = "live.active"
