@@ -127,6 +127,13 @@ object Gathering {
         return List(haulSize(level) + top) { table[rng.nextInt(table.size)] }
     }
 
+    /** Every item the trip has hauled so far, counted by id: hauls are deterministic, so they are recomputed rather than stored. */
+    fun hauledSoFar(teamId: Int, trip: Expedition, site: DungeonDef): Map<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        for (n in 0 until trip.floorsClimbed) haul(teamId, trip, n, site, trip.rank).forEach { out[it] = (out[it] ?: 0) + 1 }
+        return out
+    }
+
     fun settle(data: WorldData, teamId: Int, members: List<OwnedPokemon>, now: Long, roster: List<OwnedPokemon> = members): PursuitResult? {
         val team = data.team(teamId) ?: return null
         val trip = team.expedition?.takeIf { it.job == Pursuit.GATHER } ?: return null

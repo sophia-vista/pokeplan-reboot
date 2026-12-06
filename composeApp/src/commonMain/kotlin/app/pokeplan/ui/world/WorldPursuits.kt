@@ -2,11 +2,17 @@ package app.pokeplan.ui.world
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.Battling
@@ -37,15 +43,26 @@ internal fun pursuitRankLine(job: Pursuit, world: WorldData): String {
 
 @Composable
 internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
+    val lock = pursuitLock(job, world)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(job.label, style = MaterialTheme.typography.titleSmall)
-            Text(pursuitLock(job, world) ?: pursuitRankLine(job, world), style = MaterialTheme.typography.bodyMedium)
-            val slots = Pursuits.teamSlots(pursuitXp(job, world))
-            if (pursuitLock(job, world) == null) Text("$slots ${if (slots == 1) "team" else "teams"} of up to 4 at this rank.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(job.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            if (lock != null) {
+                Text(lock, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+                return@Column
+            }
+            val xp = pursuitXp(job, world)
+            val next = PursuitRank.nextAt(xp)
+            val slots = Pursuits.teamSlots(xp)
+            val rank = PursuitRank.level(xp)
+            Text("Rank $rank of ${PursuitRank.MAX}: ${if (next == null) "$xp XP, the top rank" else "$xp of $next XP"}", style = MaterialTheme.typography.bodyLarge)
+            PixelBar(
+                if (next == null) 1f else (xp - PursuitRank.thresholds[rank - 1]).toFloat() / (next - PursuitRank.thresholds[rank - 1]),
+                Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = if (next == null) "Top rank" else "$xp of $next XP to the next rank",
+            )
+            Text("$slots ${if (slots == 1) "team" else "teams"} of up to 4 at this rank.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(
-                if (job == Pursuit.GATHER) "A team works a place you have cleared: one haul of berries and stones a floor, a bigger one on the top floor. It never fails."
-                else "A team fights a ladder of trainers, one a floor. A loss only brings the team home safely.",
+                if (job == Pursuit.GATHER) "Berries and stones from places you have cleared. It never fails." else "A ladder of trainers, one a floor. A loss only brings the team home safely.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
         }
