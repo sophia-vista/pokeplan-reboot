@@ -64,7 +64,7 @@ object Pursuits {
     fun places(data: WorldData, job: Pursuit): List<PursuitPlace> = when (job) {
         Pursuit.GATHER -> Gathering.sites(data).map { d ->
             val clears = data.clears[d.id] ?: 0
-            PursuitPlace(d, "Cleared $clears ${if (clears == 1) "time" else "times"}; one haul a floor", data.deepest[d.id] ?: 0, d.floors, null)
+            PursuitPlace(d, "${d.region.label}, ${d.floors} floors, cleared $clears ${if (clears == 1) "time" else "times"}", data.deepest[d.id] ?: 0, d.floors, null)
         }
         Pursuit.BATTLE -> Ladders.all.map { l ->
             val wins = data.ladderWins[l.id] ?: 0
@@ -90,9 +90,14 @@ object Pursuits {
 
     fun battleOpen(data: WorldData): Boolean = PursuitRank.level(data.gatherXp) >= 2
 
-    fun gatherLockReason(data: WorldData): String? = if (gatherOpen(data)) null else "Opens at ${ExplorerRank.BRONZE.label} Exploration Rank"
+    /** What unlocks Gathering and how far along the player is, so a locked pursuit points at its next step. */
+    fun gatherLockReason(data: WorldData): String? =
+        if (gatherOpen(data)) null
+        else "Opens at ${ExplorerRank.BRONZE.label} Exploration Rank. You are at ${data.rank.label}, ${data.xp} of ${ExplorerRank.BRONZE.points} Exploration XP; explore dungeons to earn it."
 
-    fun battleLockReason(data: WorldData): String? = if (battleOpen(data)) null else "Opens at Gathering Rank 2"
+    fun battleLockReason(data: WorldData): String? =
+        if (battleOpen(data)) null
+        else "Opens at Gathering Rank 2. Gathering is at Rank ${PursuitRank.level(data.gatherXp)}, ${data.gatherXp} of ${PursuitRank.thresholds[1]} XP; gather to earn it."
 }
 
 /** One pick in a pursuit's place list: [def] is how the editor sees it, [done] of [total] floors shown as a bar, [lock] why it cannot be sent to. */

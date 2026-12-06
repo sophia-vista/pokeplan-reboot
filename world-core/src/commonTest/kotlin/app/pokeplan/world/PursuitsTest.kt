@@ -202,4 +202,15 @@ class PursuitsTest {
         val later = WorldSim.settle(g, strong, start + 4 * per).data
         assertEquals(later.items, Gathering.hauledSoFar(101, later.team(101)!!.expedition!!, site), "the card lists exactly what the bag received")
     }
+
+    @Test
+    fun aLockedPursuitSaysWhatUnlocksItAndHowFarAlongThePlayerIs() {
+        val fresh = WorldData()
+        val gather = assertNotNull(Pursuits.gatherLockReason(fresh))
+        assertTrue("Bronze" in gather && "0 of 300" in gather, gather)
+        val battle = assertNotNull(Pursuits.battleLockReason(WorldData(xp = 300, gatherXp = 10)))
+        assertTrue("Gathering Rank 2" in battle && "10 of 30" in battle, battle)
+        assertNull(Pursuits.gatherLockReason(WorldData(xp = 300)))
+        assertNull(Pursuits.battleLockReason(WorldData(xp = 300, gatherXp = 30)))
+    }
 }
