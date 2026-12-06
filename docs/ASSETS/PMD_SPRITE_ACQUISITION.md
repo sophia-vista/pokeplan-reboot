@@ -74,3 +74,7 @@ Per species: class, animations, source, local file and artists are in `PMD_SPRIT
 ## Diagonal walk rows and the refresh check (0.328.0)
 
 `python3 tools/sprites/fetch_pmd.py diag` fetches SpriteCollab's down-right and up-right Walk rows into `assets/pmd/walk-diag-down` and `walk-diag-up` (1,075 forms; the left-facing ones are mirrored in the app). `python3 tools/sprites/refresh_pmd.py` compares the pinned sprites (`cf6c95f`) with SpriteCollab `6ecdf17` and re-fetches the forms redrawn since: 13 (6, 16, 25, 104, 132, 215, 837, 878, 933, 962, 10034, 10084, 10085); credits for 104 and 132 were updated. At `6ecdf17` none of the 1,213 targets without a sprite has one yet, so the gaps above stand.
+
+## Head points (0.329.0)
+
+`python3 tools/sprites/fetch_heads.py` reads SpriteCollab's per-animation `-Offsets.png` (black pixel = head centre, green = body, red/blue = hands) at `6ecdf17` for the first Idle (else Walk) frame, moved by the idle sheet's crop box, into `assets/pmd/heads.tsv` (`id x y`): 1,096 of 1,097 forms; the one without keeps the old height guess.
