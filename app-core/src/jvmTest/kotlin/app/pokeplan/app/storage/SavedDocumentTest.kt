@@ -184,4 +184,23 @@ class SavedDocumentTest {
         assertTrue(StoreWrites.flush())
         assertEquals("{\"n\":2}", disk.text)
     }
+
+    @Test
+    fun twoStoresOnOneFileNeverWriteAnOlderTextOverANewerOne() {
+        val key = Any()
+        val disk = SlowDisk(key)
+        val a = document(disk)
+        val b = document(disk)
+        a.update { it.copy(n = it.n + 1) }
+        assertTrue(disk.started.await(5, TimeUnit.SECONDS))
+        b.update { it.copy(n = it.n + 1) }
+        a.update { it.copy(n = it.n + 1) }
+        b.update { it.copy(n = it.n + 1) }
+        assertEquals(4, b.value.n, "each store builds on what the other one has pending")
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
+        assertEquals("{\"n\":4}", disk.saves.last(), "the newest text is the last one written")
+        assertEquals("{\"n\":4}", disk.text)
+        assertEquals(Doc(4), document(disk).value)
+    }
 }

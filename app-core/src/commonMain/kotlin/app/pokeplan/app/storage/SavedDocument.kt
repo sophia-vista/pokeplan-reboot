@@ -22,11 +22,6 @@ internal class SavedDocument<T>(
 
     private val listeners = mutableListOf<(T) -> Unit>()
 
-    // Write-behind (storage.deferred): the newest text not handed to the disk yet, and whether the writer is already on its way.
-    // Both are guarded by the lock.
-    private var queued: Lazy<String>? = null
-    private var draining = false
-
     private fun open(empty: () -> T): T {
         shareKey?.let { SharedDocuments.unsaved(it) }?.let(::decode)?.let { return it }
         val text = storage.load() ?: return empty()
@@ -84,18 +79,18 @@ internal class SavedDocument<T>(
     private fun queueLocked(next: T) {
         val text = lazy { json.encodeToString(serializer, next) }
         value = next
-        queued = text
         // Anything else in this process that opens the document reads this text until it is on disk.
         shareKey?.let { SharedDocuments.keep(it, text); seen = SharedDocuments.written(it) }
-        if (!draining) { draining = true; StoreWrites.submit(::drain) }
+        val slot = shareKey ?: this
+        if (SharedDocuments.queue(slot, SharedDocuments.Job(storage, text))) StoreWrites.submit { drain(slot) }
     }
 
-    /** Runs on the writer thread: writes the newest text, again while newer ones keep arriving, and coalesces the ones in between. */
-    private fun drain() {
+    /** Runs on the writer thread: writes the slot's newest text, again while newer ones keep arriving; the ones in between are coalesced. */
+    private fun drain(slot: Any) {
         while (true) {
-            val text = lock.withLock { queued.also { queued = null; if (it == null) draining = false } } ?: return
-            val onDisk = try { storage.saved(text.value) } catch (e: Throwable) { StoreWrites.failed = true; false }
-            lock.withLock { if (queued == null) shareKey?.let { SharedDocuments.keep(it, text.takeUnless { onDisk }) } }
+            val job = lock.withLock { SharedDocuments.next(slot) } ?: return
+            val onDisk = try { job.storage.saved(job.text.value) } catch (e: Throwable) { StoreWrites.failed = true; false }
+            lock.withLock { if (!SharedDocuments.hasQueued(slot)) shareKey?.let { SharedDocuments.keep(it, job.text.takeUnless { onDisk }) } }
         }
     }
 

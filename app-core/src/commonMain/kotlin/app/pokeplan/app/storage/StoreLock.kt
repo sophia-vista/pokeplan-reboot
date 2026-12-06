@@ -16,4 +16,15 @@ internal object SharedDocuments {
     fun unsaved(key: Any): String? = unsaved[key]?.value
     fun keep(key: Any, text: String?) = keep(key, text?.let { lazyOf(it) })
     fun keep(key: Any, text: Lazy<String>?) { if (text == null) unsaved.remove(key) else unsaved[key] = text }
+
+    // The write-behind queue, one slot per file (every store opened on the same file shares it, so the newest text wins and two
+    // stores can never write each other's older text over a newer one). All of it is used under the store lock.
+    class Job(val storage: Storage, val text: Lazy<String>)
+    private val queued = mutableMapOf<Any, Job>()
+    private val draining = mutableSetOf<Any>()
+    /** Replaces the slot's pending job; true when the caller must start the writer for this slot. */
+    fun queue(slot: Any, job: Job): Boolean { queued[slot] = job; return draining.add(slot) }
+    /** Takes the pending job; when there is none the writer for this slot is done. */
+    fun next(slot: Any): Job? = queued.remove(slot).also { if (it == null) draining.remove(slot) }
+    fun hasQueued(slot: Any): Boolean = slot in queued
 }
