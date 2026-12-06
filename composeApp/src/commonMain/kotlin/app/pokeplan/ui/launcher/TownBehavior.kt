@@ -3,6 +3,7 @@ package app.pokeplan.ui.launcher
 import androidx.compose.ui.geometry.Offset
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.SpriteAction
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -23,6 +24,27 @@ internal enum class TapReaction { HOP, HAPPY, TURN, FLUSTERED }
 internal enum class Feeling { ENJOYS, DISLIKES }
 
 internal object TownBehavior {
+    private const val TAN_22_5 = 0.4142f
+
+    /** Which of the five walk rows (the left ones mirror the right) a step of ([dx], [dy]) plays: the game's eight facings, cut every 45 degrees. */
+    fun walkFor(dx: Float, dy: Float): SpriteAction {
+        val ax = kotlin.math.abs(dx)
+        val ay = kotlin.math.abs(dy)
+        return when {
+            ay <= ax * TAN_22_5 -> SpriteAction.WALK_SIDE
+            ax <= ay * TAN_22_5 -> if (dy < 0) SpriteAction.WALK_UP else SpriteAction.WALK_DOWN
+            dy < 0 -> SpriteAction.WALK_DIAG_UP
+            else -> SpriteAction.WALK_DIAG_DOWN
+        }
+    }
+
+    /** The standing row a Pokémon settles into after a walk: a diagonal walk stands on the straight row of its up or down half. */
+    fun idleAfter(walk: SpriteAction?): SpriteAction = when (walk) {
+        SpriteAction.WALK_SIDE -> SpriteAction.IDLE_SIDE
+        SpriteAction.WALK_UP, SpriteAction.WALK_DIAG_UP -> SpriteAction.IDLE_UP
+        else -> SpriteAction.IDLE
+    }
+
     const val ACTIVITY_DEFAULT = 4
 
     fun liveliness(level: Int): Float = (level.coerceIn(1, 10) - 1) / 9f

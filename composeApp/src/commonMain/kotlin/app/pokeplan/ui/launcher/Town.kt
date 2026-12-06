@@ -429,8 +429,8 @@ private fun Resident(
                 val sx = p.x - spot.value.x
                 val sy = p.y - spot.value.y
                 if (abs(sx) > 0.002f) facingLeft = sx < 0
-                walk = if (abs(sx) * 2f >= abs(sy)) SpriteAction.WALK_SIDE else if (sy < 0) SpriteAction.WALK_UP else SpriteAction.WALK_DOWN
-                facing = when (walk) { SpriteAction.WALK_SIDE -> SpriteAction.IDLE_SIDE; SpriteAction.WALK_UP -> SpriteAction.IDLE_UP; else -> SpriteAction.IDLE }
+                walk = TownBehavior.walkFor(sx * 2f, sy)
+                facing = TownBehavior.idleAfter(walk)
                 spot.animateTo(p, tween((millis / way.size).coerceAtLeast(60), easing = LinearEasing))
             }
         } finally {
@@ -442,8 +442,8 @@ private fun Resident(
         val dx = (to.x - spot.value.x) * widthPx
         val dy = (to.y - spot.value.y) * heightPx
         if (abs(dx) > 1f) facingLeft = dx < 0
-        walk = if (abs(dx) >= abs(dy) * 0.6f) SpriteAction.WALK_SIDE else if (dy < 0) SpriteAction.WALK_UP else SpriteAction.WALK_DOWN
-        facing = when (walk) { SpriteAction.WALK_SIDE -> SpriteAction.IDLE_SIDE; SpriteAction.WALK_UP -> SpriteAction.IDLE_UP; else -> SpriteAction.IDLE }
+        walk = TownBehavior.walkFor(dx, dy)
+        facing = TownBehavior.idleAfter(walk)
         val squares = kotlin.math.hypot(dx, dy) / g.tilePx
         val slow = (if (slowUntil?.hasPassedNow() == false) 0.45f else 1f) * (ailment?.pace ?: 1f)
         val millis = (squares * 520f / (speed * (0.85f + 0.3f * livelyNow) * slow)).toInt().coerceAtLeast(120)
@@ -700,7 +700,7 @@ private fun Resident(
         AnimatedSprite(
             shown.form.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize(), size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
             action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false },
-            fixedScale = pixel, mirror = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft && spinning == SpriteAction.IDLE_SIDE else facingLeft && (walk == SpriteAction.WALK_SIDE || (walk == null && facing != SpriteAction.IDLE_UP)),
+            fixedScale = pixel, mirror = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft && spinning == SpriteAction.IDLE_SIDE else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP)),
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {

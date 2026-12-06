@@ -86,6 +86,8 @@ enum class SpriteAction(internal val folder: String?, internal val plays: Int, i
     IDLE(null, 0), SLEEP("sleep", 0), HOP("hop", 1),
     EAT("eat", 3, stand = HOP),
     WALK_DOWN("walk-down", 0), WALK_SIDE("walk-side", 0), WALK_UP("walk-up", 0),
+    /** SpriteCollab's down-right and up-right rows (the left ones are these mirrored); a form without them walks the straight row. */
+    WALK_DIAG_DOWN("walk-diag-down", 0, stand = WALK_DOWN), WALK_DIAG_UP("walk-diag-up", 0, stand = WALK_UP),
     IDLE_SIDE("idle-side", 0), IDLE_UP("idle-up", 0),
     ROTATE("rotate", 2, stand = HOP), WAKE("wake", 1, stand = HOP), POSE("pose", 1, stand = HOP), DEEP_BREATH("deep-breath", 1),
 }

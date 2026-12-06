@@ -19,7 +19,7 @@ class PmdAssetsTest {
     @Test
     fun everySheetMatchesItsRow() {
         val tables = mapOf(
-            "" to "pmd", "sleep" to "sleep", "eat" to "eat", "hop" to "hop", "walk-down" to "walk-down", "walk-side" to "walk-side", "walk-up" to "walk-up",
+            "" to "pmd", "sleep" to "sleep", "eat" to "eat", "hop" to "hop", "walk-down" to "walk-down", "walk-side" to "walk-side", "walk-up" to "walk-up", "walk-diag-down" to "walk-diag-down", "walk-diag-up" to "walk-diag-up",
             "idle-side" to "idle-side", "idle-up" to "idle-up", "rotate" to "rotate", "wake" to "wake", "deep-breath" to "deep-breath", "pose" to "pose",
         )
         for (a in SpriteAction.entries) a.folder?.let { assertTrue(it in tables.keys, "${a.name} reads $it, which this test does not know") }
