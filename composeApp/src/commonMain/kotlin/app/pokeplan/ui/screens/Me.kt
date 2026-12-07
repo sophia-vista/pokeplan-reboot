@@ -37,7 +37,7 @@ private enum class MeSection(val label: String, val icon: String) {
     SETTINGS("Settings", "gb-sounds"), HELP("Help", "town-map"), PROGRESS("Plan progress", "exp-share"), TRENDS("Care trends", "heart-scale"),
     STATS("Stats", "exp-share"),
 
-    GENERAL("General", "gb-sounds"), PRIVACY("Privacy", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), ABOUT("About", "member-card"),
+    GENERAL("General", "gb-sounds"), PRIVACY("Privacy and access", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), ABOUT("About", "member-card"),
 }
 
 private val settingsPages = listOf(MeSection.GENERAL, MeSection.PRIVACY, MeSection.NOTIFICATIONS, MeSection.BACKUPS, MeSection.ABOUT)

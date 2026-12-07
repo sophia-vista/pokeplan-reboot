@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -50,11 +51,11 @@ private val INVERT = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
 fun appPixel(small: Boolean = false): Int = (LocalDensity.current.density * (if (small) 1.25f else 1.75f)).roundToInt().coerceAtLeast(1)
 
 @Composable
-fun PixelTitle(text: String, modifier: Modifier = Modifier, large: Boolean = false, onLight: Boolean = !Pixel.dark, alpha: Float = 1f, small: Boolean = false, tint: Color? = null) {
+fun PixelTitle(text: String, modifier: Modifier = Modifier, large: Boolean = false, onLight: Boolean = !Pixel.dark, alpha: Float = 1f, small: Boolean = false, tint: Color? = null, maxLines: Int = 1) {
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
     val f = font
-    if (f != null && f.exact(text)) PmdText(text, appPixel(small) + if (large) 1 else 0, modifier, alpha, onLight, tint)
-    else Text(text, modifier, style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = tint ?: if (onLight) Pixel.Ink else Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (f != null && f.exact(text)) PmdText(text, appPixel(small) + if (large) 1 else 0, modifier, alpha, onLight, tint, maxLines)
+    else Text(text, modifier, style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = tint ?: if (onLight) Pixel.Ink else Color.White, maxLines = maxOf(2, maxLines), overflow = TextOverflow.Ellipsis)
 }
 
 class PmdGlyph(val x: Int, val y: Int, val w: Int, val h: Int, val dy: Int)
@@ -83,6 +84,23 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
         var out = clean
         while (out.isNotEmpty() && width(out) + dots > limit) out = out.dropLast(1)
         return out.trimEnd() + "..."
+    }
+
+    /** Greedy word wrap to [maxLines] lines of at most [limit] art pixels; the last line is cut with "..." only if it still does not fit. */
+    fun wrap(clean: String, limit: Int, maxLines: Int): List<String> {
+        val lines = mutableListOf<String>()
+        var line = ""
+        val words = clean.split(' ').filter { it.isNotEmpty() }
+        var i = 0
+        while (i < words.size) {
+            val next = if (line.isEmpty()) words[i] else line + " " + words[i]
+            if (width(next) <= limit || line.isEmpty() && lines.size == maxLines - 1) { line = next; i++ }
+            else if (line.isEmpty()) { lines += fit(words[i], limit); i++ }
+            else { lines += line; line = "" }
+            if (lines.size == maxLines) return lines
+        }
+        if (line.isNotEmpty()) lines += if (lines.size == maxLines - 1) fit(line, limit) else line
+        return lines.take(maxLines)
     }
 
     companion object {
@@ -142,12 +160,17 @@ internal fun splitEmoji(text: String): List<TextRun> {
 internal fun hasEmoji(text: String): Boolean = splitEmoji(text).any { it.emoji }
 
 @Composable
-fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = false, tint: Color? = null) {
+fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = false, tint: Color? = null, maxLines: Int = 1) {
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
     val f = font ?: return
     val density = LocalDensity.current.density
     BoxWithConstraints(modifier) {
         val limit = if (constraints.hasBoundedWidth) constraints.maxWidth / pixel else Int.MAX_VALUE
+        if (!hasEmoji(text) && maxLines > 1) {
+            val lines = f.wrap(f.clean(text), limit, maxLines)
+            Column(Modifier.semantics { contentDescription = text }) { lines.forEach { PmdRun(f, it, pixel, density, alpha, onLight, tint, Modifier) } }
+            return@BoxWithConstraints
+        }
         if (!hasEmoji(text)) {
             val shown = f.fit(f.clean(text), limit)
             PmdRun(f, shown, pixel, density, alpha, onLight, tint, Modifier.semantics { contentDescription = text })

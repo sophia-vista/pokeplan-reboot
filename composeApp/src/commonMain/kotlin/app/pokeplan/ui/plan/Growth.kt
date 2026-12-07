@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -196,8 +197,8 @@ private fun GoalsSummary(model: AppModel) {
 @Composable
 internal fun GoalsView(model: AppModel) {
     val store = model.store
-    var title by remember { mutableStateOf("") }
-    var more by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var more by rememberSaveable { mutableStateOf(false) }
     var targetDate by remember { mutableStateOf<LocalDate?>(null) }
     fun add() {
         if (title.isBlank()) return

@@ -123,7 +123,7 @@ fun ScreenHeader(
             else if (icon != null) ItemIcon(icon, size = 36.dp, description = null)
             mark?.invoke()
             Column(Modifier.weight(1f)) {
-                PixelTitle(title, Modifier.semantics { heading() }, large = true, onLight = false)
+                PixelTitle(title, Modifier.semantics { heading() }, large = true, onLight = false, maxLines = 2)
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
             }
             trailing()

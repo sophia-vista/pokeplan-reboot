@@ -1313,7 +1313,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         )).let { if (it.record != null) { editing = false; onDone() } else refused = it.refused }
                     }
                 }, ModuleAccent.MINT.accent, enabled = planPurchase || amount.isNotBlank())
-                if (!planPurchase && amount.isBlank()) Text("Type an amount to save.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         } else if (asking) {
@@ -1331,7 +1330,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 if (result.record != null) onDone() else refused = result.refused ?: "That receipt could not be saved."
             }
             if (planPurchase) {
-                Text("Manage this purchase in its installment plan.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Edit", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -1590,7 +1588,6 @@ private fun BudgetsView(model: AppModel) {
                                 editTargetAmount, { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
                                 prefix = target.currency,
                             )
-                            Text("Progress uses these balances.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
                             ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
@@ -1672,7 +1669,6 @@ private fun BudgetsView(model: AppModel) {
                 large = true, prefix = currency, placeholder = "0.00",
             )
             FormDivider()
-            Text("Progress uses chosen balances.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             SavingsAccountChoices(model, currency, targetAccounts) { targetAccounts = it }
             ToggleRow("Set a target date", targetHasDay) { targetHasDay = it }
@@ -1789,11 +1785,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == o.bill.currency }
                     val amountToRecord = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
                     if (accounts.isNotEmpty()) {
-                        if (recordKey != key) PixelButton(if (inc) "Received, record it" else "Paid, record it", { recordKey = key; recordAccount = o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = amountToRecord != null, compact = true)
+                        if (recordKey != key) PixelButton(if (inc) "Save as received" else "Save as paid", { recordKey = key; recordAccount = o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = amountToRecord != null, compact = true)
                         else {
                             PixelDropdown(accounts.map { it.id }, recordAccount, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) recordAccount = id }, Modifier.fillMaxWidth(), key = accent, label = "Account")
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                                PixelButton("Record", {
+                                PixelButton("Save", {
                                     val before = model.mintData
                                     val out = amountToRecord?.let { mint.settleAndRecord(o.bill.id, o.dueDay, it, recordAccount, paidOn ?: defaultReceivedDay(o, today)) }
                                     if (out?.record != null) { paidOn = null; openKey = null; recordKey = null; model.effect(Sfx.CANDY); model.offerUndo((if (inc) "Received and recorded: " else "Paid and recorded: ") + o.bill.name) { mint.restore(before) } }

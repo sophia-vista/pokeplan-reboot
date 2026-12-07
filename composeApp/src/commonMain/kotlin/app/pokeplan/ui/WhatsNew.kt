@@ -108,7 +108,7 @@ object WhatsNew {
             "The Pokédex now shows which Pokémon you own, which you caught before, and which you have only seen on a friend's buddy or a quest.",
         ),
         "0.15.0" to listOf(
-            "Your own events: Planner, Calendar, New event. Lessons, lunch and other things that aren't tasks sit on your hours, drag like tasks and never pay.",
+            "Your own events: Planner, Calendar, Add event. Lessons, lunch and other things that aren't tasks sit on your hours, drag like tasks and never pay.",
         ),
         "0.14.0" to listOf(
             "Drag to plan: Planner, Calendar. Hold a task and drop it on an hour, drag its lower edge to change how long it takes, and switch to Week to plan seven days at once.",

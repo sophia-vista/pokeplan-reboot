@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.focusRequester
@@ -115,6 +116,7 @@ import app.pokeplan.ui.screens.pullReveal
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.SearchFieldRow
 import app.pokeplan.ui.screens.dayNames
@@ -424,7 +426,7 @@ private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.
 /** DESIGN_SYSTEM 12B 3: one "Add X" key opens the form, it closes after saving, and it is open by itself while the list is empty. */
 @Composable
 private fun AddRecord(label: String, empty: Boolean, form: @Composable (close: () -> Unit) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     if (open || empty) {
         FormBox { form { open = false } }
         if (open && !empty) PixelButton("Cancel", { open = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -495,6 +497,7 @@ private fun ChoresView(model: AppModel) {
     val due = shown.filter { inDueTab(it, today) }
     val upcoming = shown.filter { v -> v !in due && !((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind == RepeatKind.ONCE) }
     val archived = data.chores.filter { it.status == RecordStatus.ARCHIVED }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Due", "Later", "History"), tab, accent) { tab = it; openId = null }
@@ -529,6 +532,7 @@ private fun ChoresView(model: AppModel) {
         }
     }
     AddRecord("Add chore", data.chores.isEmpty()) { close -> ChoreForm(model, null, onDone = close) }
+    }
 }
 
 @Composable
@@ -607,14 +611,14 @@ private fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onCa
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var repeat by remember { mutableStateOf(initial?.recurrence ?: Recurrence()) }
     var first by remember { mutableStateOf(initial?.firstDue) }
     var areaId by remember { mutableStateOf(initial?.areaId) }
-    var category by remember { mutableStateOf(initial?.category.orEmpty()) }
-    var minutes by remember { mutableStateOf(initial?.minutes?.toString().orEmpty()) }
-    var instructions by remember { mutableStateOf(initial?.instructions.orEmpty()) }
-    var more by remember { mutableStateOf(!adding) }
+    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
+    var minutes by rememberSaveable { mutableStateOf(initial?.minutes?.toString().orEmpty()) }
+    var instructions by rememberSaveable { mutableStateOf(initial?.instructions.orEmpty()) }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val mins = if (minutes.isBlank()) null else minutes.toIntOrNull()
@@ -655,6 +659,7 @@ private fun BelongingsView(model: AppModel) {
     var openId by remember { mutableStateOf(jump?.id) }
     // A link shared while Belongings is already open switches to the Recipes tab, which takes it.
     LaunchedEffect(model.recipeLink) { if (model.recipeLink != null) { tab = RECIPES_TAB; openId = null } }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Stock", "Shopping", "Items", "Recipes"), tab, accent) { tab = it; openId = null }
@@ -668,6 +673,7 @@ private fun BelongingsView(model: AppModel) {
     }
     if (tab == 0) AddRecord("Add supply", data.supplies.isEmpty()) { close -> SupplyForm(model, null, onDone = close) }
     if (tab == 2) AddRecord("Add item", data.assets.isEmpty()) { close -> AssetForm(model, null, onDone = close) }
+    }
 }
 
 /** Consumables: quantity, the low mark, and a way on to the shopping list. */
@@ -964,9 +970,10 @@ private fun MaintenanceView(model: AppModel) {
     val jump = remember { takeJump(BaseSection.MAINTENANCE) }
     var tab by remember { mutableStateOf(jump?.tab ?: 0) }
     var openId by remember { mutableStateOf(jump?.id) }
-    var logging by remember { mutableStateOf(false) }
+    var logging by rememberSaveable { mutableStateOf(false) }
     val views = BaseRules.schedules(data, today)
     val history = BaseRules.maintenanceHistory(data).take(60)
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Later", "History"), tab, accent) { tab = it; openId = null }
@@ -983,7 +990,7 @@ private fun MaintenanceView(model: AppModel) {
                         )
                         if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
                     }
-                    PixelButton(if (logging) "Hide the form" else "Log work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     if (logging) LogWorkForm(model) { logging = false }
                 }
                 else -> {
@@ -996,12 +1003,12 @@ private fun MaintenanceView(model: AppModel) {
                             r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
                             trail = {
                                 PixelIconButton("pencil", "Edit ${r.title}", { editingRec = if (editingRec == r.id) null else r.id }, Pixel.InkSoft)
-                                PixelIconButton("trash", "Remove ${r.title} from the history", { asking = true }, Pixel.InkSoft)
+                                PixelIconButton("trash", "Delete ${r.title} from the history", { asking = true }, Pixel.InkSoft)
                             },
                         )
                         if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null }
                         if (asking) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Confirm("Remove this record?", "Remove", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false }, onKeep = { asking = false })
+                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false }, onKeep = { asking = false })
                         }
                     }
                 }
@@ -1009,6 +1016,7 @@ private fun MaintenanceView(model: AppModel) {
         }
     }
     if (tab == 0) AddRecord("Add maintenance", data.schedules.isEmpty()) { close -> ScheduleForm(model, null, onDone = close) }
+    }
 }
 
 @Composable

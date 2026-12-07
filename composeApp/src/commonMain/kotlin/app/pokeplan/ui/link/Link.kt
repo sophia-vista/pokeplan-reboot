@@ -544,30 +544,37 @@ private fun PersonScreen(model: AppModel, personId: String) {
     }
     val close = { model.linkPersonId = null }
     var choosing by remember(p.id) { mutableStateOf(false) }
+    var tab by remember(p.id) { mutableStateOf(model.linkPersonTab) }
+    var editing by remember(p.id) { mutableStateOf(false) }
     val name = LinkRules.displayName(p)
-    SectionScaffold(if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header) {
+    val places = listOf(
+        MenuEntry("0", "friend-ball", "Overview", tint = accent),
+        MenuEntry("1", "oaks-letter", "Profile", tint = accent),
+        MenuEntry("2", "tropic-mail", "Notes", tint = accent),
+        MenuEntry("3", "timer-ball", "Follow-ups", tint = accent),
+    )
+    SectionScaffold(
+        if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
+        trailing = { SectionsKey(name, places, tab.toString()) { key -> tab = key.toInt(); editing = false; choosing = false } },
+    ) {
         if (choosing) PersonPicture(model, p) { choosing = false }
         else {
             PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
-            TextBox { PersonProfile(model, p, model.linkPersonTab, close) }
+            TextBox { PersonProfile(model, p, tab, editing, { editing = it }, close) }
             if (model.link.safariOn) SafariPanel(model, p)
         }
     }
 }
 
 @Composable
-private fun PersonProfile(model: AppModel, p: Person, firstTab: Int, onClose: () -> Unit) {
-    var tab by remember(p.id) { mutableStateOf(firstTab) }
-    var editing by remember(p.id) { mutableStateOf(false) }
+private fun PersonProfile(model: AppModel, p: Person, tab: Int, editing: Boolean, setEditing: (Boolean) -> Unit, onClose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (editing) {
-            PersonForm(model, p, onDone = { editing = false })
+            PersonForm(model, p, onDone = { setEditing(false) })
             return@Column
         }
-        ModuleTabs(listOf("Overview", "Profile"), if (tab < 2) tab else -1, accent) { tab = it }
-        ModuleTabs(listOf("Notes", "Follow-ups"), tab - 2, accent) { tab = it + 2 }
         when (tab) {
-            0 -> PersonOverview(model, p, onEdit = { editing = true }, onClose = onClose)
+            0 -> PersonOverview(model, p, onEdit = { setEditing(true) }, onClose = onClose)
             1 -> PersonProfileTab(model, p)
             2 -> PersonNotes(model, p)
             else -> PersonFollowUps(model, p)
