@@ -220,5 +220,49 @@ class MintCaptureTest {
         assertEquals(400_000L, credit.amountMinor)
     }
 
+    @Test
+    fun aCreditCardPurchaseIsSpendingNotIncome() {
+        val c = ok(
+            notification(
+                CaptureSource.MARIBANK,
+                "Successful Credit Card Transaction",
+                "A MariCard Credit transaction of PHP 18,000.00 at CLUBHOUSE BGC was completed. If unauthorized, please chat with us live on the app.",
+            ),
+        )
+        assertEquals(TxType.EXPENSE, c.type)
+        assertEquals(1_800_000L, c.amountMinor)
+        assertEquals("CLUBHOUSE BGC", c.payee)
+    }
+
+    @Test
+    fun aCashbackThatIsStillComingIsNotATransaction() {
+        assertNull(
+            notification(
+                CaptureSource.MARIBANK,
+                "Your card cashback is on it...",
+                "Yay! You will receive PHP 180.00 cashback from 1% Credit Card Cashback on your purchase.",
+            ),
+        )
+        val credited = ok(sms(CaptureSource.MARIBANK, "You received PHP 180.00 cashback from MariCard."))
+        assertEquals(TxType.INCOME, credited.type)
+    }
+
+    @Test
+    fun someoneSendingYouMoneyIsIncomeAndYouSendingIsSpending() {
+        val incoming = ok(sms(CaptureSource.GCASH, "JUAN DELA CRUZ has sent you PHP 500.00 via GCash. Ref No. 1234567890123."))
+        assertEquals(TxType.INCOME, incoming.type)
+        val outgoing = ok(sms(CaptureSource.GCASH, "You have sent PHP 500.00 to JUAN DELA CRUZ. Ref No. 1234567890123."))
+        assertEquals(TxType.EXPENSE, outgoing.type)
+    }
+
+    @Test
+    fun aBanksOwnSecondPackageIsStillThatBank() {
+        assertEquals(CaptureSource.MARIBANK, CaptureSource.ofPackage("ph.maribank.app.debug"))
+        assertEquals(CaptureSource.GCASH, CaptureSource.ofPackage("com.globe.gcash.android.beta"))
+        assertEquals(null, CaptureSource.ofPackage("com.globe.telco"), "a namespace the bank shares is never enough")
+        assertEquals(null, CaptureSource.ofPackage("com.evil.maribank"))
+        assertEquals(null, CaptureSource.ofPackage("com.bdoevil.app"))
+    }
+
     private fun CaptureCandidate.capturedFromLabel(): String = CaptureSource.ofName(source)?.label ?: source
 }
