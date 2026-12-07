@@ -102,7 +102,7 @@ private fun Ends(model: AppModel, openPokemon: ((String) -> Unit)?) {
     if (end != null && end.completed) {
         val hatched = model.data.rewardLog.asReversed().firstNotNullOfOrNull { e -> e.rewards.filterIsInstance<Reward.Hatched>().lastOrNull() }?.pokemon
         val owned = hatched?.takeIf { h -> model.data.player.pokemon.any { it.id == h.id } }
-        val line = if (end.guarded) "Magic Guard saved your egg and it hatched (once a week)." else "Your egg hatched! Have a look at your Pokémon." // copy-ok: result
+        val line = if (end.guarded) "The session ended early, but Magic Guard kept your egg safe, and it hatched! (Once a week.)" else "Your egg hatched! Have a look at your Pokémon." // copy-ok: result
         SpeakerBox(model, Emotion.JOYOUS) { Text(line, style = MaterialTheme.typography.bodyLarge) }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             if (owned != null && openPokemon != null) {
@@ -217,7 +217,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                     PixelIconButton(if (deepFocusRules) "close" else "info-box", if (deepFocusRules) "Hide Deep Focus rules" else "Deep Focus rules", { deepFocusRules = !deepFocusRules }, Pixel.InkSoft)
                 }
                 if (deepFocusRules) Text(
-                    "Leaving the app for 10 seconds or moving the phone ends it unpaid. Two 3-minute pauses a day, a call and Magic Guard are fine.",
+                    "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                 )
             }
@@ -263,7 +263,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                     val title = r.taskId?.let { id -> model.data.tasks.firstOrNull { it.id == id }?.title }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         Text("${r.minutes} min", style = MaterialTheme.typography.bodyLarge)
-                        Text(title ?: "Pick a task", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title ?: "No task", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (r.completed) "Hatched" else "Stopped", style = MaterialTheme.typography.bodyMedium, color = if (r.completed) Pixel.Green else Pixel.InkSoft)
                     }
                 }
