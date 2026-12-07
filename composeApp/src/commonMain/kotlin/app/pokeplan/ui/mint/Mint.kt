@@ -2297,15 +2297,16 @@ private fun CaptureSettings(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var erasing by remember { mutableStateOf(false) }
     // Android binds a notification listener and wakes a receiver only while their part is switched on.
-    LaunchedEffect(settings.captureNotifications, settings.captureMessages) {
-        capture?.watch(settings.captureNotifications, settings.captureMessages)
+    val readScope = remember(model.mintData.accounts) { app.pokeplan.mint.CaptureScope.of(model.mintData.accounts) }
+    LaunchedEffect(settings.captureNotifications, settings.captureMessages, readScope) {
+        capture.watch(settings.captureNotifications, settings.captureMessages, readScope)
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Capture from messages")
             Text(
                 "An alert from your bank or wallet can become a record here without typing it. Reading happens on this phone only and nothing is uploaded. " +
-                    "MINT reads only the banks on its list, and only the amount, the merchant, the account's last digits and the day: the rest of the message is dropped at once and never kept. " +
+                    "MINT reads only the banks on its list that you have an account for, and any app you pick on an account (Edit account, Additional details, App), and only the amount, the merchant, the account's last digits and the day: the rest of the message is dropped at once and never kept. " +
                     "What it reads is never posted by itself; it waits in the \"To confirm\" box, where you confirm, adjust or skip it. " +
                     "While one waits, a notification says only that a transaction is waiting: never an amount, a bank or a merchant.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,

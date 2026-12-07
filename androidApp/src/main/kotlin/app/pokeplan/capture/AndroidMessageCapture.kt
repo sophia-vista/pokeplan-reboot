@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import app.pokeplan.mint.CaptureCandidate
+import app.pokeplan.mint.CaptureScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -57,7 +58,9 @@ class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCa
         launcher.launch(Manifest.permission.RECEIVE_SMS)
     }
 
-    override fun watch(notifications: Boolean, messages: Boolean) {
+    override fun watch(notifications: Boolean, messages: Boolean, scope: CaptureScope) {
+        // What the accounts allow is written first, so the listener checks the same list the player is looking at.
+        MintCaptureScopeBox.write(activity, scope)
         enable(MintNotificationService::class.java, notifications)
         enable(MintSmsReceiver::class.java, messages)
         if (notifications && notificationsGranted()) runCatching {
@@ -70,6 +73,10 @@ class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCa
         // The player is looking at the box now: the "a transaction is waiting" notification has done its job.
         if (waiting.isNotEmpty()) MintAlertNotification.cancel(activity)
         waiting
+    }
+
+    override suspend fun keep(found: List<CaptureCandidate>) {
+        if (found.isNotEmpty()) withContext(Dispatchers.IO) { MintCaptureBox.add(activity, found) }
     }
 
     override suspend fun erase() {

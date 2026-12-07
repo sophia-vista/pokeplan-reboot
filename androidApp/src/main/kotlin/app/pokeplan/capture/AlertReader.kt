@@ -21,13 +21,19 @@ internal object AlertReader {
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "mint-capture").apply { isDaemon = true } }
 
     /** Reads [text] in the background; the caller keeps nothing. */
-    fun read(context: Context, source: CaptureSource, channel: CaptureChannel, title: String, text: String, atMillis: Long) {
+    fun read(
+        context: Context, source: CaptureSource, channel: CaptureChannel, title: String, text: String, atMillis: Long,
+        appLabel: String = "", packageName: String = "",
+    ) {
         val app = context.applicationContext
-        worker.execute { readNow(app, source, channel, title, text, atMillis) }
+        worker.execute { readNow(app, source, channel, title, text, atMillis, appLabel, packageName) }
     }
 
     /** Reads on the caller's thread, for a receiver that holds the broadcast open until it is done. */
-    fun readNow(context: Context, source: CaptureSource, channel: CaptureChannel, title: String, text: String, atMillis: Long) {
+    fun readNow(
+        context: Context, source: CaptureSource, channel: CaptureChannel, title: String, text: String, atMillis: Long,
+        appLabel: String = "", packageName: String = "",
+    ) {
         try {
             if (title.isBlank() && text.isBlank()) return
             if (text.length > RAW_LIMIT || title.length > RAW_LIMIT) return
@@ -39,7 +45,7 @@ internal object AlertReader {
             }
             if (!wanted) return
             val day = Instant.fromEpochMilliseconds(atMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-            val candidate = MintCapture.parse(CaptureText(channel, source, atMillis, day, title, text), settings.currency) ?: return
+            val candidate = MintCapture.parse(CaptureText(channel, source, atMillis, day, title, text, appLabel, packageName), settings.currency) ?: return
             // One generic notification tells the player a transaction is waiting; it carries nothing of the alert itself.
             val waiting = MintCaptureBox.add(context, listOf(candidate))
             if (waiting > 0) MintAlertNotification.show(context, waiting)

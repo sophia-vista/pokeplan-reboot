@@ -11,6 +11,7 @@ import app.pokeplan.mint.BillPayment
 import app.pokeplan.mint.Budget
 import app.pokeplan.mint.BudgetPeriod
 import app.pokeplan.mint.CaptureCandidate
+import app.pokeplan.mint.CaptureScope
 import app.pokeplan.mint.CaptureSource
 import app.pokeplan.mint.Category
 import app.pokeplan.mint.CategoryKind
@@ -408,7 +409,7 @@ class MintStore(
     // --- the one review box: interest estimates and alerts the phone read (MINT.md 4.3E, 10.4) ----------------------
 
     /** What became of one captured alert: the PENDING record it proposed, or the reason it was not kept. */
-    data class CaptureResult(val record: Transaction? = null, val reason: String? = null) {
+    data class CaptureResult(val record: Transaction? = null, val reason: String? = null, val needsAccount: Boolean = false) {
         val ok: Boolean get() = record != null
     }
 
@@ -454,13 +455,16 @@ class MintStore(
      * Proposes one alert the phone read (MINT.md 10.4) as a PENDING record the player confirms, adjusts or skips. It
      * never posts by itself and never pays a reward.
      */
-    fun capture(candidate: CaptureCandidate): CaptureResult {
+    fun capture(candidate: CaptureCandidate, accountId: String? = null): CaptureResult {
         if (candidate.type != TxType.EXPENSE && candidate.type != TxType.INCOME) return CaptureResult(reason = "That alert is not a purchase or income.")
         if (candidate.amountMinor <= 0) return CaptureResult(reason = "That alert has no amount.")
         (MintRules.checkAmount(candidate.amountMinor) as? Check.Refused)?.let { return CaptureResult(reason = it.reason) }
         if (data.transactions.any { it.captureRef != null && it.captureRef == candidate.ref }) return CaptureResult(reason = "Already recorded.")
-        val label = CaptureSource.ofName(candidate.source)?.label ?: candidate.source
-        val account = captureAccount(candidate, label) ?: return CaptureResult(reason = "No account to put an alert from $label in.")
+        val label = candidate.sourceLabel
+        // An alert no account claims is not dropped: it waits for the player to say which account it belongs to (MINT.md 10.4).
+        val chosen = accountId?.let { id -> data.accounts.firstOrNull { it.id == id && it.status == AccountStatus.ACTIVE } }
+        val account = chosen ?: captureAccount(candidate)
+            ?: return CaptureResult(reason = "No account to put an alert from $label in.", needsAccount = true)
         if (account.currency != candidate.currency) return CaptureResult(reason = "That alert is in another currency.")
         val tx = Transaction(
             newId(), candidate.type, candidate.amountMinor, account.currency, candidate.atMillis, candidate.day, account.id,
@@ -474,13 +478,21 @@ class MintStore(
         return CaptureResult(tx)
     }
 
-    /** Which account an alert belongs to: the card or account it names, then one named after the source, then the only one. */
-    private fun captureAccount(candidate: CaptureCandidate, label: String): FinancialAccount? {
+    /**
+     * Which account an alert belongs to: the card or account it names, then the account its app was tied to, then one
+     * named after the source, then the only one. Null when none claims it.
+     */
+    private fun captureAccount(candidate: CaptureCandidate): FinancialAccount? {
         val open = data.accounts.filter { it.status == AccountStatus.ACTIVE }
         candidate.lastDigits?.takeIf { it.isNotBlank() }?.let { digits ->
             open.firstOrNull { it.suffix.trim().equals(digits.trim(), ignoreCase = true) }?.let { return it }
         }
-        open.firstOrNull { it.institution.contains(label, ignoreCase = true) || it.name.contains(label, ignoreCase = true) }?.let { return it }
+        candidate.packageName.takeIf { it.isNotBlank() }?.let { pkg ->
+            open.firstOrNull { it.appPackage.trim() == pkg }?.let { return it }
+        }
+        CaptureSource.ofName(candidate.source)?.takeIf { it != CaptureSource.APP }?.let { source ->
+            open.firstOrNull { CaptureScope.named(it, source) }?.let { return it }
+        }
         return open.singleOrNull()
     }
 

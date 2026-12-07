@@ -162,7 +162,11 @@ internal fun AppPick(launcher: AppLauncher, selected: String, onPick: (String) -
     var choosing by remember { mutableStateOf(false) }
     if (choosing) AppChooser(launcher, { choosing = false }) { onPick(it); choosing = false }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        FieldLabel("Open app")
+        FieldLabel("App")
+        Text(
+            "Opens from this account. With \"Capture from messages\" on, MINT also reads this app's transaction alerts for this account.",
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+        )
         if (selected.isEmpty()) PixelButton("Choose app", { choosing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         else {
             Text(launcher.label(selected) ?: selected, style = MaterialTheme.typography.bodyLarge)

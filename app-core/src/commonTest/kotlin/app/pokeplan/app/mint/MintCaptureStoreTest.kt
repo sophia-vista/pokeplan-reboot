@@ -191,4 +191,33 @@ class MintCaptureStoreTest {
         assertNotNull(m.capture(alert()).record)
         assertEquals(before + 1, m.data.transactions.size, "one record, nothing else recorded")
     }
+    @Test
+    fun anAlertNoAccountClaimsWaitsForThePlayerToPickOne() {
+        val (m, _) = store()
+        val cash = assertNotNull(m.addAccount("Cash", AccountType.CASH, "PHP", 0).record)
+        val bank = assertNotNull(m.addAccount("Everyday", AccountType.BANK, "PHP", 0).record)
+        val unclaimed = m.capture(alert(source = "MARIBANK"))
+        assertTrue(unclaimed.needsAccount, "two accounts and none named for MariBank: nobody claims it")
+        assertNull(unclaimed.record)
+        assertEquals(emptyList(), m.toReview(), "nothing is recorded until the player picks")
+        val placed = assertNotNull(m.capture(alert(source = "MARIBANK"), bank.id).record)
+        assertEquals(bank.id, placed.accountId)
+        assertEquals(TxStatus.PENDING, placed.status)
+        assertTrue(cash.id != placed.accountId)
+        assertEquals("Already recorded.", m.capture(alert(source = "MARIBANK"), cash.id).reason)
+    }
+
+    @Test
+    fun anAlertFromAnAppTiedToAnAccountGoesToThatAccount() {
+        val (m, _) = store()
+        assertNotNull(m.addAccount("Cash", AccountType.CASH, "PHP", 0).record)
+        val savings = assertNotNull(m.addAccount("Savings", AccountType.BANK, "PHP", 0).record)
+        assertNotNull(m.updateAccount(savings.copy(appPackage = "ph.acme.mobile")).record)
+        val tied = alert(source = "APP", ref = "app-1", payee = "SM CITY").copy(appLabel = "Acme", packageName = "ph.acme.mobile")
+        val tx = assertNotNull(m.capture(tied).record)
+        assertEquals(savings.id, tx.accountId)
+        assertEquals("Acme", tx.capturedFrom)
+        val stray = alert(source = "APP", ref = "app-2").copy(appLabel = "Other", packageName = "ph.other.app")
+        assertTrue(m.capture(stray).needsAccount)
+    }
 }

@@ -11,16 +11,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.AccountType
+import app.pokeplan.mint.CaptureCandidate
+import app.pokeplan.mint.CaptureScope
 import app.pokeplan.mint.EarnSchedule
 import app.pokeplan.mint.Money
 import app.pokeplan.mint.Transaction
 import app.pokeplan.mint.TxType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.screens.PixelDropdown
@@ -79,10 +84,15 @@ internal fun PendingReview(model: AppModel) {
     val capture = model.capture
     var captureProblem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(model.store.today) { mint.accrueInterest() }
+    val cscope = rememberCoroutineScope()
+    // What may be read follows the player's accounts: a listed bank that has an account, and any app tied to an account.
+    val readScope = remember(model.mintData.accounts) { CaptureScope.of(model.mintData.accounts) }
     // The Android parts that read alerts follow the switches, whichever MINT screen is opened first.
-    LaunchedEffect(capture, model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages) {
-        capture?.watch(model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages)
+    LaunchedEffect(capture, model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages, readScope) {
+        capture?.watch(model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages, readScope)
     }
+    // An alert no account claims waits here (and in the sealed box) until the player says which account it belongs to.
+    var unplaced by remember { mutableStateOf<List<CaptureCandidate>>(emptyList()) }
     // A bank alert the phone read waits in its own sealed box; it becomes a proposal here, where the player is. While
     // the box is open it looks again every few seconds, so one that arrives now shows without MINT being left and reopened.
     LaunchedEffect(capture) {
@@ -90,20 +100,33 @@ internal fun PendingReview(model: AppModel) {
         while (true) {
             val found = capture.take()
             if (found.isNotEmpty()) {
-                // One it cannot place (no account matches yet) is said out loud rather than dropped without a word.
-                captureProblem = found.mapNotNull { mint.capture(it).reason?.takeIf { reason -> reason != "Already recorded." } }.firstOrNull()
+                val results = found.map { it to mint.capture(it) }
+                // One no account claims is kept for the player to place; any other refusal is said out loud, not dropped.
+                val lost = results.filter { it.second.needsAccount }.map { it.first }
+                capture.keep(lost)
+                unplaced = lost
+                captureProblem = results.filter { !it.second.needsAccount }
+                    .mapNotNull { it.second.reason?.takeIf { reason -> reason != "Already recorded." } }.firstOrNull()
             }
             delay(5_000)
         }
     }
     val waiting = mint.toReview()
-    if (waiting.isEmpty() && captureProblem == null) return
+    if (waiting.isEmpty() && captureProblem == null && unplaced.isEmpty()) return
     var adjusting by remember { mutableStateOf<String?>(null) }
     var amount by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("To confirm")
+            unplaced.forEach { c ->
+                UnplacedRow(model, c) { accountId ->
+                    // Placed (or skipped): it is a proposal now, or gone, and leaves the sealed box either way.
+                    if (accountId != null) mint.capture(c, accountId)
+                    unplaced = unplaced.filter { it.ref != c.ref }
+                    cscope.launch { capture?.keep(capture.take().filter { it.ref != c.ref }) }
+                }
+            }
             waiting.forEach { t ->
                 PendingRow(model, t, adjusting == t.id, amount, { amount = it }, {
                     adjusting = if (adjusting == t.id) null else t.id
@@ -120,6 +143,23 @@ internal fun PendingReview(model: AppModel) {
             if (waiting.isEmpty()) captureProblem?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }
+}
+
+/** One alert no account claimed (MINT.md 10.4): the player says which account it belongs to, or skips it. */
+@Composable
+private fun UnplacedRow(model: AppModel, c: CaptureCandidate, settle: (String?) -> Unit) {
+    val mint = model.mint
+    val accounts = model.mintData.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == c.currency }
+    HorizontalDivider(color = Pixel.Border)
+    MintLine(trail = { Text((if (c.type == TxType.INCOME) "+" else "-") + mint.show(c.amountMinor, c.currency), style = MaterialTheme.typography.titleSmall) }) {
+        Text("${c.sourceLabel} \u00b7 No account", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text(c.payee, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
+    }
+    Text("Which account is this from?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    accounts.forEach { a ->
+        PixelButton(a.name, { settle(a.id); model.haptic() }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+    }
+    PixelButton("Skip", { settle(null) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 @Composable
