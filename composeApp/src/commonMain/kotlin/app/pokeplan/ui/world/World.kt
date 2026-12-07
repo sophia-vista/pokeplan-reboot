@@ -706,7 +706,7 @@ private fun WorldTownView(model: AppModel) {
                 app.pokeplan.world.SwapShop.flavors.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         ItemIcon(app.pokeplan.world.PmdArt.town(Items.berry(f)), size = Sizes.IconS, description = null)
-                        PixelButton("$f x${model.data.player.inventory[Items.berry(f)]}", { swapFrom = f }, color = if (swapFrom == f) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+                        TabButton("$f x${model.data.player.inventory[Items.berry(f)]}", swapFrom == f, { swapFrom = f })
                     }
                 }
             }
@@ -715,7 +715,7 @@ private fun WorldTownView(model: AppModel) {
                 app.pokeplan.world.SwapShop.flavors.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         ItemIcon(app.pokeplan.world.PmdArt.town(Items.berry(f)), size = Sizes.IconS, description = null)
-                        PixelButton(f, { swapTo = f }, color = if (swapTo == f) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+                        TabButton(f, swapTo == f, { swapTo = f })
                     }
                 }
             }
