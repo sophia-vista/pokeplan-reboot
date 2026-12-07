@@ -7,6 +7,7 @@ release always has the newest merge).
 
 ## 0.345.0
 
+- **LINK: one multi-select photo key in the memory form (owner, 7 December 2026; `MODULES/LINK.md` first).** Where the phone has the multi-select gallery picker, "Add a photo" is gone and "Add photos" takes one or many; the single key stays only where there is no such picker (desktop). Not run on a device.
 - **LINK: OneDrive multi-select photos (REP-083; `MODULES/LINK.md` 6.2 first; `OneDriveTest.aMemoryTakesOnlyAsManyPhotosAsItHasRoomFor` added; not run on a device).** A "Select several photos" key above the OneDrive photo grid turns the tiles into checkboxes. The selection persists across folders and shows a count with "Add N to a memory" and "Clear". The existing destination panel adds the photos one by one to the memory you tap, as normal local memory photos. The 9-photos-per-memory cap is said up front: only the room that fits is added (pure helper `OneDrive.photoRoom`) and the rest stay selected. A photo that fails is named and skipped. Still open: cache management/clear, offline copies, the Microsoft provider review and a run on a device.
 
 ## 0.344.0
