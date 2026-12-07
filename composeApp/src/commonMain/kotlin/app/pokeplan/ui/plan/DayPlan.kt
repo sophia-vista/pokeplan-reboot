@@ -341,7 +341,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
                 Segmented(listOf("Day", "Week", "Month"), mode) { mode = it }
                 if (away) PixelButton("Today", { offset = 0; weekOffset = 0 }, color = Pixel.InkSoft, compact = true)
                 Spacer(Modifier.weight(1f))
-                PixelButton("New event", {
+                PixelButton("Add event", {
                     val day = days.first()
                     val start = if (day == store.today) ((store.now.hour + 1) * 60).coerceIn(firstHour * 60, DayTimeline.LAST_START) else 9 * 60
                     draft = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)

@@ -201,12 +201,12 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
     // Each section row carries only its own local detail: the counts that used to repeat here (teams out, finds
     // waiting, jobs ready) are stated once, in the overview below.
     val sections = listOf(
-        MenuEntry(WorldSection.EXPLORE.name, WorldSection.EXPLORE.icon, "Explore", "Atlas and Guild", tint = ModuleAccent.WORLD.accent),
-        MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "Explore, Gather, Battle", tint = ModuleAccent.WORLD.accent),
-        MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent),
-        MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent),
-        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent),
-        MenuEntry(WorldSection.SETTINGS.name, WorldSection.SETTINGS.icon, WorldSection.SETTINGS.label, tint = Pixel.InkSoft),
+        MenuEntry(WorldSection.EXPLORE.name, WorldSection.EXPLORE.icon, "Explore", "Atlas and Guild", tint = ModuleAccent.WORLD.accent, group = "Play"),
+        MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "Explore, Gather, Battle", tint = ModuleAccent.WORLD.accent, group = "Play"),
+        MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent, group = "Play"),
+        MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent, group = "Collection"),
+        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent, group = "Collection"),
+        MenuEntry(WorldSection.SETTINGS.name, WorldSection.SETTINGS.icon, WorldSection.SETTINGS.label, tint = Pixel.InkSoft, group = "Collection"),
     )
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
     Column(Modifier.fillMaxSize()) {
@@ -362,7 +362,7 @@ private fun WorldMapView(model: AppModel) {
                             Text("Team ${team.id}: a floor takes about ${fit.floorMillis / 60_000} min; ${fit.favored} of ${fit.size} like this place.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
                         }
                         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            ready.forEach { team -> PixelButton("Send team ${team.id}", { if (model.store.worldStart(team.id, d.id)) model.effect(Sfx.STAIRS_DOWN) }, color = Module.WORLD.look.accent, compact = true) }
+                            ready.forEachIndexed { i, team -> PixelButton("Send team ${team.id}", { if (model.store.worldStart(team.id, d.id)) model.effect(Sfx.STAIRS_DOWN) }, color = if (i == 0) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
                         }
                     }
                 }

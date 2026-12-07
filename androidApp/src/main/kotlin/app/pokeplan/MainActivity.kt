@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Phones stay portrait; tablets and foldables (smallest width 600 dp or more) rotate freely.
+        requestedOrientation = if (resources.configuration.smallestScreenWidthDp < 600) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         // A redirect that arrives after Android killed the process starts the activity here rather than in onNewIntent.
         if (intent?.data?.scheme == app.pokeplan.ui.OneDrive.REDIRECT_SCHEME) oneDrive.complete(intent?.data)
         enableEdgeToEdge(
@@ -172,7 +174,9 @@ class MainActivity : ComponentActivity() {
     private fun matchSystemBars(dark: Boolean) {
         runCatching { getSharedPreferences(STARTUP_PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DARK, dark).apply() }
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) PAPER_DARK else PAPER_LIGHT))
-        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightNavigationBars = !dark
+        controller.isAppearanceLightStatusBars = !dark
     }
 
     private var focusSignature: Int? = null

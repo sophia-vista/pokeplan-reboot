@@ -245,7 +245,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         MenuEntry(MintSection.REVIEW.name, MintSection.REVIEW.icon, "Review", reviewDetail(model), tint = ModuleAccent.MINT.accent),
     ) + listOfNotNull(
         MenuEntry(MintSection.IMPORT.name, MintSection.IMPORT.icon, "Import", if (imports == 0) "CSV from a file or paste" else "$imports imports", tint = ModuleAccent.MINT.accent),
-        MenuEntry(MintSection.SETTINGS.name, MintSection.SETTINGS.icon, "Settings", "Ledger Research, privacy, your data", tint = Pixel.InkSoft),
+        MenuEntry(MintSection.SETTINGS.name, MintSection.SETTINGS.icon, "Settings", "Privacy and data", tint = Pixel.InkSoft),
     )
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.MINT.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.MINT), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { SectionsKey(Module.MINT.label, sections, model.mintSection?.name) { key -> model.mintStartType = null; model.mintSection = MintSection.valueOf(key) } })
@@ -687,7 +687,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
         if (shown != null) {
             if (shown.matches) {
                 Text("It matches: " + mint.show(shown.bookMinor, a.currency) + ".", style = MaterialTheme.typography.bodyLarge)
-                PixelButton("Record the check", {
+                PixelButton("Save check", {
                     mint.reconcile(a.id, shown.reportedMinor)
                     note = null; open = false; model.say("Saved."); model.haptic()
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
@@ -702,7 +702,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
                     reason, { reason = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(),
                     label = "Why the difference (needed to adjust)", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
-                FormSave("Record the adjustment", {
+                FormSave("Save adjustment", {
                     if (reason.isBlank()) { note = "Say what the difference is for, in a few words."; return@FormSave }
                     val out = mint.reconcile(a.id, shown.reportedMinor, acceptAdjustment = true, reason = reason)
                     if (out.record == null) note = out.refused ?: "That could not be saved."
@@ -753,7 +753,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                 }
             }
             if (account.status == AccountStatus.ACTIVE) {
-                PixelButton(if (adding) "Cancel statement" else "Record statement", { adding = !adding; message = null }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+                PixelButton(if (adding) "Cancel" else "Save statement", { adding = !adding; message = null }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
                 if (adding) FormStack {
                     val cardCycle = mint.currentCardCycle(account.id)
                     if (cardCycle != null && cardCycle.billedMinor > 0 && cardCycle.statementId == null) PixelButton("Use the card's cycle", {
@@ -1635,13 +1635,13 @@ private fun BudgetsView(model: AppModel) {
     }
     if (!adding) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("New budget", { adding = true; addingTarget = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-            PixelButton("New savings target", { addingTarget = true; adding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Add budget", { adding = true; addingTarget = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+            PixelButton("Add savings target", { addingTarget = true; adding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
     if (adding) FormBox {
         FormStack {
-            PixelTitle("New budget")
+            PixelTitle("Add budget")
             DecimalField(
                 amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount",
                 large = true, prefix = currency, placeholder = "0.00",
@@ -1665,7 +1665,7 @@ private fun BudgetsView(model: AppModel) {
     }
     if (addingTarget) FormBox {
         FormStack {
-            PixelTitle("New savings target")
+            PixelTitle("Add savings target")
             PixelField(targetName, { targetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
             DecimalField(
                 targetAmount, { targetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
@@ -1839,10 +1839,10 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
         }
     }
     if (!adding) {
-        PixelButton("New bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+        PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     } else FormBox {
         FormStack {
-            PixelTitle(if (incomeNew) "New income" else "New bill")
+            PixelTitle(if (incomeNew) "Add income" else "Add bill")
             PixelChoice(listOf(false, true), incomeNew, { if (it == true) "Income expected" else "Bill to pay" }, { if (it != null) { incomeNew = it; if (!it) incomeCategory = null } }, label = "Kind", key = accent)
             PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
             DecimalField(
@@ -2132,7 +2132,7 @@ private fun ReconcileCard(model: AppModel) {
             HorizontalDivider(color = Pixel.Border)
             if (shown.matches) {
                 Text("They match: Mint has " + mint.show(shown.bookMinor, cur) + ".", style = MaterialTheme.typography.bodyLarge)
-                PixelButton("Record the reconciliation", {
+                PixelButton("Save reconciliation", {
                     mint.reconcile(account.id, shown.reportedMinor)
                     model.effect(Sfx.ITEM_GET); model.say("Saved."); check = null; statement = ""; message = null
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
@@ -2150,7 +2150,7 @@ private fun ReconcileCard(model: AppModel) {
                     reason, { reason = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(),
                     label = "Why the difference (needed to adjust)", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
-                FormSave("Record with the adjustment", {
+                FormSave("Save with the adjustment", {
                     if (reason.isBlank()) { message = "Say what the difference is for, in a few words." to NoticeTone.WARNING; return@FormSave }
                     val out = mint.reconcile(account.id, shown.reportedMinor, acceptAdjustment = true, reason = reason)
                     if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
@@ -2188,7 +2188,7 @@ private fun MintSettingsView(model: AppModel) {
     var askingAll by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Ledger Research")
+            PixelTitle("Pokémon finds")
             ToggleRow("Find Pokémon from logging and reviews", settings.progression) { mint.setProgression(it) }
         }
     }
@@ -2285,7 +2285,7 @@ private fun CaptureSettings(model: AppModel) {
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Record from messages")
+            PixelTitle("Capture from messages")
             Text(
                 "An alert from your bank or wallet can become a record here without typing it. Reading happens on this phone only and nothing is uploaded. " +
                     "MINT reads only the banks on its list, and only the amount, the merchant, the account's last digits and the day: the rest of the message is dropped at once and never kept. " +
@@ -2339,7 +2339,7 @@ private fun NewCategoryRow(mint: app.pokeplan.app.mint.MintStore, kind: Category
     var name by remember { mutableStateOf("") }
     var refused by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelField(name, { name = it.take(MintRules.NAME_MAX); refused = false }, Modifier.weight(1f), label = "New category", placeholder = "Category name", singleLine = true)
+        PixelField(name, { name = it.take(MintRules.NAME_MAX); refused = false }, Modifier.weight(1f), label = "Add category", placeholder = "Category name", singleLine = true)
         PixelButton("Add", { mint.addCategory(name, kind)?.let(onAdded) ?: run { refused = true } }, color = ModuleAccent.MINT.accent, enabled = name.isNotBlank())
     }
     if (refused) Text("There is already one with that name.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

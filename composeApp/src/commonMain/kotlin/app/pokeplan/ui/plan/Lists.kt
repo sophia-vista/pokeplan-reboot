@@ -67,7 +67,7 @@ internal fun ListsSection(model: AppModel, tasks: List<Task>, onMade: ((String) 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Lists", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-            if (!creating) PixelButton("New list", { creating = true }, color = Pixel.InkSoft, compact = true)
+            if (!creating) PixelButton("Add list", { creating = true }, color = Pixel.InkSoft, compact = true)
         }
         if (creating) ListEditor(model, null) { made -> creating = false; made?.let(onMade ?: open) }
         val lists = store.activeLists

@@ -245,7 +245,33 @@ class AppModel(
         if (data.settings.haptics) haptics?.tick()
     }
 
-    fun cry(pokemon: app.pokeplan.core.pokemon.OwnedPokemon) = cry(pokemon.speciesId, CryVoice.individual(pokemon.id) * CryVoice.Voice(gain = CryVoice.LOUD))
+    /** A confirming action's feel: the tick and the sound, each already gated by its own setting. */
+    fun confirmFeel(sound: Sfx) {
+        haptic()
+        effect(sound)
+    }
+
+    /**
+     * Where the player is, as indexes only (module, then the PLAN, CARE, WORLD, BASE and LINK sections; -1 is none), so it can
+     * survive the app being killed. HEAL and MINT only keep the module itself (sealed modules): no section, page or text.
+     */
+    fun navCode(): String = listOf(
+        module?.ordinal ?: -1, planSection?.ordinal ?: -1, careSection?.ordinal ?: -1,
+        worldSection?.ordinal ?: -1, baseSection?.ordinal ?: -1, linkSection?.ordinal ?: -1,
+    ).joinToString(",")
+
+    /** The reverse of [navCode]; an index that no longer exists falls back to the module menu or the module's first screen. */
+    fun restoreNav(code: String) {
+        val at = code.split(",").map { it.toIntOrNull() ?: -1 }
+        module = Module.entries.getOrNull(at.getOrElse(0) { -1 })
+        planSection = PlanSection.entries.getOrNull(at.getOrElse(1) { -1 })
+        careSection = CareSection.entries.getOrNull(at.getOrElse(2) { -1 })
+        worldSection = WorldSection.entries.getOrNull(at.getOrElse(3) { -1 })
+        baseSection = BaseSection.entries.getOrNull(at.getOrElse(4) { -1 })
+        linkSection = LinkSection.entries.getOrNull(at.getOrElse(5) { -1 })
+    }
+
+    fun cry(pokemon: app.pokeplan.core.pokemon.OwnedPokemon) =cry(pokemon.speciesId, CryVoice.individual(pokemon.id) * CryVoice.Voice(gain = CryVoice.LOUD))
 
     fun cry(speciesId: Int, voice: CryVoice.Voice = CryVoice.NEUTRAL) {
         val volume = data.settings.criesLevel
@@ -601,6 +627,8 @@ fun App(
     startupDark: Boolean? = null,
     lockedModules: Set<Module> = emptySet(),
 ) {
+    // Survives the process being killed: indexes of the module and section only, never text or records.
+    var navSaved by rememberSaveable { mutableStateOf("") }
     fun buildModel(): AppModel {
         val clock = Clock { SystemClock.System.now().toEpochMilliseconds() }
         val store = GameStore(storage, clock)
@@ -624,6 +652,8 @@ fun App(
         if (startFromLauncher) entrance = 1
         sharedText = startSharedText
         open(start, focusTab)
+        // After the app was killed in the background: back to the module and section it was on (indexes only), unless this start asked for somewhere.
+        if (navSaved.isNotEmpty() && start == Place.HOME && startPokemon == null && !startAddTask && startSharedText == null) restoreNav(navSaved)
     }
     // Opening the save and building the stores is a decode, a few unseals and the Dex tables: on Android the startup
     // screen stays up and keeps its pixels moving while `asyncModel` does that off the UI thread, instead of the first
@@ -651,6 +681,11 @@ fun App(
     // screen is entered; every screen that reads one shows a loading state until it is open.
     LaunchedEffect(model) { if (asyncModel) model.openForHome() }
     LaunchedEffect(model, model.module) { model.module?.let { model.openModule(it) } }
+    LaunchedEffect(model) { androidx.compose.runtime.snapshotFlow { model.navCode() }.collect { navSaved = it } }
+    // Android's "Remove animations" counts as Reduce motion; the in-app toggle can only add to it.
+    var systemReduce by remember { mutableStateOf(phone?.systemReduceMotion == true) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { systemReduce = phone?.systemReduceMotion == true }
+    val reduceMotion = systemReduce || model.data.settings.reduceMotion
     // The date format and clock are applied before any screen reads them, and again whenever they change.
     remember(model.data.settings.dateFormat, model.data.settings.clock12Hour) { AppFormats.apply(model.data.settings) }
     val foreground = rememberInForeground()
@@ -732,10 +767,12 @@ fun App(
         Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
             val clock = store.now
             AppBackdrop(model.data.settings.appBackground, clock.hour, clock.minute, dark)
-            if (!model.data.onboarded) {
-                PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
-            } else {
-                CompositionLocalProvider(LocalReduceMotion provides model.data.settings.reduceMotion, app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap) { MainShell(model, focusTab, start, launches) }
+            CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+                if (!model.data.onboarded) {
+                    PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
+                } else {
+                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap) { MainShell(model, focusTab, start, launches) }
+                }
             }
         }
     }
@@ -786,9 +823,10 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     if (focusTab) FocusWatch(model)
 
     // Opened from the launcher: the app comes in as a growing pixel circle (still under Reduce motion).
-    val reveal = remember { androidx.compose.animation.core.Animatable(if (model.entrance > 0 && !model.data.settings.reduceMotion) 0f else 1f) }
+    val reduceMotion = LocalReduceMotion.current
+    val reveal = remember { androidx.compose.animation.core.Animatable(if (model.entrance > 0 && !reduceMotion) 0f else 1f) }
     LaunchedEffect(model.entrance) {
-        if (model.entrance == 0 || model.data.settings.reduceMotion) { reveal.snapTo(1f); return@LaunchedEffect }
+        if (model.entrance == 0 || reduceMotion) { reveal.snapTo(1f); return@LaunchedEffect }
         reveal.snapTo(0f)
         reveal.animateTo(1f, androidx.compose.animation.core.tween(ENTRANCE_MS, easing = androidx.compose.animation.core.LinearEasing))
     }

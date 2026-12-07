@@ -102,7 +102,7 @@ private fun Ends(model: AppModel, openPokemon: ((String) -> Unit)?) {
     if (end != null && end.completed) {
         val hatched = model.data.rewardLog.asReversed().firstNotNullOfOrNull { e -> e.rewards.filterIsInstance<Reward.Hatched>().lastOrNull() }?.pokemon
         val owned = hatched?.takeIf { h -> model.data.player.pokemon.any { it.id == h.id } }
-        val line = if (end.guarded) "The session ended early, but Magic Guard kept your egg safe, and it hatched! (Once a week.)" else "Your egg hatched! Have a look at your Pokémon." // copy-ok: result
+        val line = if (end.guarded) "Your egg was protected. Magic Guard: once a week." else "Your egg hatched! Have a look at your Pokémon." // copy-ok: result
         SpeakerBox(model, Emotion.JOYOUS) { Text(line, style = MaterialTheme.typography.bodyLarge) }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             if (owned != null && openPokemon != null) {
