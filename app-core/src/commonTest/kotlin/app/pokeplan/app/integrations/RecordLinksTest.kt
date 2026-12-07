@@ -131,4 +131,17 @@ class RecordLinksTest {
         assertEquals(RecordLabel.Found("Journal entry", LocalDate(2026, 12, 3)), dir.label(journal))
         assertEquals(listOf("Internet"), dir.candidates(RecordRef.BILL, "int").map { it.label })
     }
+
+    @Test fun anActivityLinkReadsAsActivityWhenHealIsOpenAndAsAGenericNameWhenItIsNot() {
+        val activity = RecordRef(RecordRef.ACTIVITY, "a1")
+        var healOpen = false
+        val dir = LinkDirectory(mapOf(RecordRef.ACTIVITY to LinkSource({ healOpen }, { listOf(LinkEntry("a1", "Activity", LocalDate(2026, 12, 5))) })))
+        assertEquals(RecordLabel.Unavailable("a HEAL record"), dir.label(activity))
+        healOpen = true
+        assertEquals(RecordLabel.Found("Activity", LocalDate(2026, 12, 5)), dir.label(activity), "the label is never the type, length, distance or note")
+        val store = IntegrationStore(MemoryStorage())
+        assertTrue(store.linkRecords(memory, activity))
+        assertEquals(listOf(activity), store.linksOf(memory))
+        assertEquals(listOf(memory), store.linksOf(activity))
+    }
 }
