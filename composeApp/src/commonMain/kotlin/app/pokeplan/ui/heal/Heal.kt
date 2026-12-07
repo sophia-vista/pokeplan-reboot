@@ -806,7 +806,7 @@ private fun GoalsHealView(model: AppModel) {
     var target by remember { mutableStateOf("") }
     val goals = data.goals.filter { it.status != GoalStatus.ARCHIVED }
     if (goals.isEmpty()) {
-        if (!adding) EmptyState("No goals", icon = HealSection.GOALS.icon, action = "New goal" to { adding = true })
+        if (!adding) EmptyState("No goals", icon = HealSection.GOALS.icon)
     } else {
         HistoryBox {
             goals.forEachIndexed { i, g ->
@@ -829,9 +829,9 @@ private fun GoalsHealView(model: AppModel) {
                 }
             }
         }
-        if (!adding) PixelButton("New goal", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+        if (!adding) PixelButton("Add a goal", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
     }
-    if (adding) FormBox {
+    if (adding || goals.isEmpty()) FormBox {
         FormStack {
             FormGroup {
                 PixelDropdown(GoalKind.entries.toList(), kind, { it?.title ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
@@ -858,7 +858,7 @@ private fun MedicationView(model: AppModel) {
     val medications = data.medications.sortedWith(compareBy({ it.status != MedicationStatus.ACTIVE }, { it.name.lowercase() }))
     val edited = editing?.let { id -> data.medications.firstOrNull { it.id == id } }
     if (medications.isEmpty()) {
-        if (!adding) EmptyState("No medications yet", icon = HealSection.RECORDS.icon, action = "Add one" to { adding = true })
+        if (!adding) EmptyState("No medications yet", icon = HealSection.RECORDS.icon)
     } else {
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -871,7 +871,7 @@ private fun MedicationView(model: AppModel) {
         if (!adding && editing == null) PixelButton("Add a medication", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
         MedicationLog(model)
     }
-    if (adding) MedicationForm(model, null, { adding = false }, { message = it })
+    if (adding || (medications.isEmpty() && edited == null)) MedicationForm(model, null, { adding = false }, { message = it })
     if (edited != null) MedicationForm(model, edited, { editing = null }, { message = it })
     message?.let { (text, tone) -> Report(model, text, tone) }
 }

@@ -421,6 +421,16 @@ private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.
     return listOfNotNull(when_, data.assets.firstOrNull { it.id == s.assetId }?.name, repeatText(s.recurrence).takeIf { it.isNotEmpty() }).joinToString(" · ")
 }
 
+/** DESIGN_SYSTEM 12B 3: one "Add X" key opens the form, it closes after saving, and it is open by itself while the list is empty. */
+@Composable
+private fun AddRecord(label: String, empty: Boolean, form: @Composable (close: () -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    if (open || empty) {
+        FormBox { form { open = false } }
+        if (open && !empty) PixelButton("Cancel", { open = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    } else PixelButton(label, { open = true }, Modifier.fillMaxWidth(), accent)
+}
+
 @Composable
 private fun FormActions(adding: Boolean, addLabel: String, enabled: Boolean, onSave: () -> Unit, onCancel: (() -> Unit)?) {
     FormSave(if (adding) addLabel else "Save", onSave, accent, enabled = enabled)
@@ -485,7 +495,6 @@ private fun ChoresView(model: AppModel) {
     val due = shown.filter { inDueTab(it, today) }
     val upcoming = shown.filter { v -> v !in due && !((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind == RepeatKind.ONCE) }
     val archived = data.chores.filter { it.status == RecordStatus.ARCHIVED }
-    FormBox { ChoreForm(model, null, onDone = {}) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Due", "Later", "History"), tab, accent) { tab = it; openId = null }
@@ -519,6 +528,7 @@ private fun ChoresView(model: AppModel) {
             }
         }
     }
+    AddRecord("Add chore", data.chores.isEmpty()) { close -> ChoreForm(model, null, onDone = close) }
 }
 
 @Composable
@@ -557,6 +567,13 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
             "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), choreMemoryPreset(v.chore.title, today)) },
             Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
         )
+        var more by remember(id) { mutableStateOf(false) }
+        Actions {
+            if (waiting) PixelButton("Skip", { home.skip(id); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (v.state == ChoreState.PAUSED) PixelButton("Resume", { home.setChoreStatus(id, RecordStatus.ACTIVE); onDone() }, Modifier.weight(1f), accent, compact = true)
+        }
+        FormDisclosure("More", more, { more = !more }) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (waiting) {
             FormLabel("Put off")
             Actions {
@@ -565,11 +582,8 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
                 }
             }
         }
-        Actions {
-            if (waiting) PixelButton("Skip", { home.skip(id); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            if (v.state == ChoreState.PAUSED) PixelButton("Resume", { home.setChoreStatus(id, RecordStatus.ACTIVE); onDone() }, Modifier.weight(1f), accent, compact = true)
-            else PixelButton("Pause", { home.setChoreStatus(id, RecordStatus.PAUSED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        if (v.state != ChoreState.PAUSED) Actions {
+            PixelButton("Pause", { home.setChoreStatus(id, RecordStatus.PAUSED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         val linked = model.data.tasks.any { it.link?.kind == LinkKind.HOME_CHORE && it.link?.ref == id && it.state != TaskState.DELETED }
         if (linked || (waiting && v.chore.status == RecordStatus.ACTIVE)) Actions {
@@ -583,6 +597,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
             PixelButton("Archive", { home.setChoreStatus(id, RecordStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
+        } }
     }
 }
 
@@ -638,8 +653,6 @@ private fun BelongingsView(model: AppModel) {
     val jump = remember { takeJump(BaseSection.BELONGINGS) }
     var tab by remember { mutableStateOf(jump?.tab ?: 0) }
     var openId by remember { mutableStateOf(jump?.id) }
-    if (tab == 0) FormBox { SupplyForm(model, null, onDone = {}) }
-    if (tab == 2) FormBox { AssetForm(model, null, onDone = {}) }
     // A link shared while Belongings is already open switches to the Recipes tab, which takes it.
     LaunchedEffect(model.recipeLink) { if (model.recipeLink != null) { tab = RECIPES_TAB; openId = null } }
     TextBox {
@@ -653,6 +666,8 @@ private fun BelongingsView(model: AppModel) {
             }
         }
     }
+    if (tab == 0) AddRecord("Add supply", data.supplies.isEmpty()) { close -> SupplyForm(model, null, onDone = close) }
+    if (tab == 2) AddRecord("Add item", data.assets.isEmpty()) { close -> AssetForm(model, null, onDone = close) }
 }
 
 /** Consumables: quantity, the low mark, and a way on to the shopping list. */
@@ -952,7 +967,6 @@ private fun MaintenanceView(model: AppModel) {
     var logging by remember { mutableStateOf(false) }
     val views = BaseRules.schedules(data, today)
     val history = BaseRules.maintenanceHistory(data).take(60)
-    if (tab == 0) FormBox { ScheduleForm(model, null, onDone = {}) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Later", "History"), tab, accent) { tab = it; openId = null }
@@ -994,6 +1008,7 @@ private fun MaintenanceView(model: AppModel) {
             }
         }
     }
+    if (tab == 0) AddRecord("Add maintenance", data.schedules.isEmpty()) { close -> ScheduleForm(model, null, onDone = close) }
 }
 
 @Composable
@@ -1428,6 +1443,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
     val home = model.base
     val data = model.baseData
     var name by remember { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
     var openId by remember { mutableStateOf(startOpen) }
     var renaming by remember { mutableStateOf(data.areas.firstOrNull { it.id == startOpen }?.name.orEmpty()) }
     var asking by remember { mutableStateOf(if (startAsking) startOpen else null) }
@@ -1463,10 +1479,11 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
                     }
                 }
             }
-            FormGroup {
+            if (adding || data.areas.isEmpty()) FormGroup {
                 PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Area", placeholder = "Add an area", singleLine = true, keyboardOptions = wordKeys)
-                FormSave("Add", { if (home.addArea(name) != null) name = "" }, accent, enabled = name.isNotBlank())
-            }
+                FormSave("Add", { if (home.addArea(name) != null) { name = ""; adding = false } }, accent, enabled = name.isNotBlank())
+                if (adding && data.areas.isNotEmpty()) PixelButton("Cancel", { adding = false; name = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent)
         }
     }
 }

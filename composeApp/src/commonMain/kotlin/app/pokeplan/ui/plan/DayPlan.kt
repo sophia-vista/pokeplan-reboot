@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -507,7 +508,7 @@ private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, pick: (Str
                 bars.forEach { b ->
                     AllDayBar(
                         b.item, b.item.id == picked, pick,
-                        Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp),
+                        Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp), oneLine = true,
                     )
                 }
             }
@@ -520,12 +521,12 @@ internal val BarHeight = 22.dp
 internal val BarGap = 2.dp
 
 @Composable
-internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false) {
+internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, oneLine: Boolean = small) {
     val shape = PixelShape
     Text(
         e.title,
         modifier
-            .then(if (small) Modifier.height(MonthBarHeight) else Modifier.heightIn(min = BarHeight))
+            .then(if (small) Modifier.height(MonthBarHeight) else if (oneLine) Modifier.height(BarHeight) else Modifier.heightIn(min = BarHeight))
             .clip(shape)
             .background(eventColor(e), shape)
             .border(if (selected) 2.dp else 0.dp, if (selected) Pixel.Ink else Color.Transparent, shape)
@@ -534,8 +535,8 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
             .padding(horizontal = if (small) 3.dp else Spacing.XS, vertical = if (small) 0.dp else 2.dp),
         style = if (small) MonthTextStyle else MaterialTheme.typography.bodyMedium,
         color = Color.White,
-        maxLines = if (small) 1 else 2,
-        softWrap = !small,
+        maxLines = if (oneLine) 1 else 2,
+        softWrap = !oneLine,
         overflow = TextOverflow.Clip,
     )
 }
