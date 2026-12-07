@@ -280,6 +280,15 @@ private fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = nu
     }
 }
 
+/** The keys of an opened row: Edit (lead) and Delete (neutral). A row with no edit form passes a null [onEdit]. */
+@Composable
+private fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
+    Row(Modifier.padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        if (onEdit != null) PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.Tone, compact = true)
+        PixelButton("Delete", onDelete, Modifier.weight(1f), if (onEdit != null) Pixel.InkSoft else Pixel.Tone, compact = true)
+    }
+}
+
 /** Activity is one place with two halves (HEAL.md 2.1): the exercise and activity log, and sleep. */
 @Composable
 private fun ActivityPlace(model: AppModel) {
@@ -474,10 +483,11 @@ private fun HydrationView(model: AppModel) {
     val drinks = data.hydration.filter { it.day == day }.sortedBy { it.atMillis }
     if (drinks.isEmpty()) EmptyState(if (day == today) "No drinks today" else "No drinks on ${day.short()}", icon = HealSection.WELLNESS.icon)
     else Accordion(if (day == today) "Today's drinks" else "Drinks", summary = "${drinks.size} ${if (drinks.size == 1) "drink" else "drinks"}", startOpen = drinks.size <= 3) {
+        var openDrink by remember { mutableStateOf<String?>(null) }
         HistoryBox {
             drinks.forEachIndexed { i, d ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
-                DrinkRow(model, d)
+                DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id }
             }
         }
     }
@@ -497,23 +507,20 @@ private fun HydrationView(model: AppModel) {
 }
 
 @Composable
-private fun DrinkRow(model: AppModel, d: HydrationEntry) {
+private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(d.id) { mutableStateOf(false) }
     var ml by remember(d.id) { mutableStateOf(d.ml.toString()) }
     var name by remember(d.id) { mutableStateOf(d.drink) }
     var at by remember(d.id) { mutableStateOf(d.atMillis) }
     var error by remember(d.id) { mutableStateOf<String?>(null) }
-    HistoryRow(
-        trail = {
-            PixelButton(if (editing) "Close" else "Edit", { editing = !editing }, color = Pixel.Tone, compact = true)
-            PixelButton("Delete", { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink") { heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
-        },
-    ) {
+    LaunchedEffect(open) { if (!open) editing = false }
+    HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
         Text(ml(d.ml) + d.drink.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodyLarge)
         Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    if (editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink") { heal.restore(before) } }
+    if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         DigitsField(ml, { ml = it }, 4, Modifier.fillMaxWidth(), label = "Amount (ml)")
         PixelField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = "What was it?", singleLine = true)
         PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
@@ -522,6 +529,7 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry) {
             val out = heal.updateDrink(d.copy(ml = ml.toIntOrNull() ?: 0, drink = name, atMillis = at))
             if (out.record == null) error = out.refused else { error = null; editing = false; model.say("Saved.") }
         }, Modifier.fillMaxWidth(), Pixel.Tone)
+        PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -558,10 +566,11 @@ private fun SleepView(model: AppModel) {
     if (nights.isEmpty()) EmptyState("No nights logged", icon = HealSection.ACTIVITY.icon)
     else {
         SectionLabel("History")
+        var openNight by remember { mutableStateOf<String?>(null) }
         HistoryBox {
             nights.take(shown).forEachIndexed { i, s ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
-                NightRow(model, s)
+                NightRow(model, s, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
             }
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
@@ -586,23 +595,20 @@ private fun SleepView(model: AppModel) {
 }
 
 @Composable
-private fun NightRow(model: AppModel, s: SleepRecord) {
+private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(s.id) { mutableStateOf(false) }
     var asleep by remember(s.id) { mutableStateOf(s.startMillis) }
     var woke by remember(s.id) { mutableStateOf(s.endMillis) }
     var note by remember(s.id) { mutableStateOf(s.note) }
     var error by remember(s.id) { mutableStateOf<String?>(null) }
-    HistoryRow(
-        trail = {
-            PixelButton(if (editing) "Close" else "Edit", { editing = !editing }, color = Pixel.Tone, compact = true)
-            PixelButton("Delete", { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep") { heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
-        },
-    ) {
+    LaunchedEffect(open) { if (!open) editing = false }
+    HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
         Text(HealRules.duration(s.minutes), style = MaterialTheme.typography.bodyLarge)
         Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, woke ${s.day.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    if (editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep") { heal.restore(before) } }
+    if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         PixelMomentField(asleep, { asleep = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep")
         PixelMomentField(woke, { woke = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
         PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
@@ -611,6 +617,7 @@ private fun NightRow(model: AppModel, s: SleepRecord) {
             val out = heal.updateSleep(s.copy(startMillis = asleep, endMillis = woke, note = note))
             if (out.record == null) error = out.refused else { error = null; editing = false; model.say("Saved.") }
         }, Modifier.fillMaxWidth(), Pixel.Tone)
+        PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -646,6 +653,7 @@ private fun BodyView(model: AppModel) {
     if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
     else {
         var shown by remember { mutableStateOf(10) }
+        var openMeasure by remember { mutableStateOf<String?>(null) }
         MeasureType.entries.forEach { t ->
             val own = data.measurements.filter { it.type == t }
             if (own.isEmpty()) return@forEach
@@ -656,7 +664,7 @@ private fun BodyView(model: AppModel) {
             HistoryBox {
                 own.sortedByDescending { it.atMillis }.take(shown).forEachIndexed { i, m ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    MeasurementRow(model, m)
+                    MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id }
                 }
             }
         }
@@ -727,16 +735,16 @@ private fun PeriodStartsList(model: AppModel) {
     val heal = model.heal
     var shown by remember { mutableStateOf(PAGE) }
     val starts = model.healData.periods.sortedByDescending { it.day }
+    var openPeriod by remember { mutableStateOf<String?>(null) }
     PixelTitle("Period starts")
     HistoryBox {
         starts.take(shown).forEachIndexed { i, p ->
             if (i > 0) HorizontalDivider(color = Pixel.Border)
-            HistoryRow(trail = {
-                PixelButton("Delete", { val before = model.healData; heal.deletePeriod(p.id); model.offerUndo("Deleted: period start") { heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
-            }) {
+            HistoryRow(onClick = { openPeriod = if (openPeriod == p.id) null else p.id }, onClickLabel = "Show options") {
                 Text(p.day.short(), style = MaterialTheme.typography.bodyLarge)
                 Text(p.cycleDays?.let { "Cycle of $it days" } ?: "Current cycle", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
+            if (openPeriod == p.id) RowKeys(null) { val before = model.healData; heal.deletePeriod(p.id); model.offerUndo("Deleted: period start") { heal.restore(before) }; openPeriod = null }
         }
     }
     if (starts.size > shown) ShowOlder { shown += PAGE }
@@ -748,16 +756,16 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
     val heal = model.heal
     val days = ReadingGroups.daily(model.healData, group)
     var shown by remember { mutableStateOf(PAGE) }
+    var openDay by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
     PixelTitle(group.label)
     HistoryBox {
         days.take(shown).forEachIndexed { i, d ->
             if (i > 0) HorizontalDivider(color = Pixel.Border)
-            HistoryRow(trail = {
-                PixelButton("Delete", { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}") { heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
-            }) {
+            HistoryRow(onClick = { openDay = if (openDay == d.day) null else d.day }, onClickLabel = "Show options") {
                 Text(d.line, style = MaterialTheme.typography.bodyLarge)
                 Text(d.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
+            if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}") { heal.restore(before) }; openDay = null }
         }
     }
     if (days.size > shown) ShowOlder { shown += PAGE }
@@ -765,23 +773,20 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
 }
 
 @Composable
-private fun MeasurementRow(model: AppModel, m: Measurement) {
+private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(m.id) { mutableStateOf(false) }
     var value by remember(m.id) { mutableStateOf(HealRules.format(m.value)) }
     var unit by remember(m.id) { mutableStateOf(m.unit) }
     var at by remember(m.id) { mutableStateOf(m.atMillis) }
     var error by remember(m.id) { mutableStateOf<String?>(null) }
-    HistoryRow(
-        trail = {
-            PixelButton(if (editing) "Close" else "Edit", { editing = !editing }, color = Pixel.Tone, compact = true)
-            PixelButton("Delete", { val before = model.healData; heal.deleteMeasurement(m.id); model.offerUndo("Deleted: measurement") { heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
-        },
-    ) {
+    LaunchedEffect(open) { if (!open) editing = false }
+    HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
         Text((m.label.takeIf { it.isNotBlank() }?.let { "$it: " }.orEmpty()) + HealUnits.show(m, m.unit), style = MaterialTheme.typography.bodyLarge)
         Text(m.day.short() + " " + clockText(m.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    if (editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteMeasurement(m.id); model.offerUndo("Deleted: measurement") { heal.restore(before) } }
+    if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             DecimalField(value, { value = it }, 8, Modifier.weight(1f), label = "Value")
             if (m.type.units.size > 1) m.type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
@@ -793,6 +798,7 @@ private fun MeasurementRow(model: AppModel, m: Measurement) {
             val out = if (v == null) null else heal.updateMeasurement(m.copy(value = v, unit = unit, atMillis = at))
             if (out?.record != null) { error = null; editing = false; model.say("Saved.") } else error = out?.refused ?: "Enter a number."
         }, Modifier.fillMaxWidth(), Pixel.Tone)
+        PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -986,7 +992,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
             PixelButton("Edit", onEdit, color = Pixel.Tone, compact = true)
             when (m.status) {
                 MedicationStatus.ACTIVE -> PixelButton("Pause", { heal.setMedicationStatus(m.id, MedicationStatus.PAUSED) }, color = Pixel.InkSoft, compact = true)
-                MedicationStatus.PAUSED, MedicationStatus.STOPPED -> PixelButton("Resume", { heal.setMedicationStatus(m.id, MedicationStatus.ACTIVE) }, color = Pixel.Tone, compact = true)
+                MedicationStatus.PAUSED, MedicationStatus.STOPPED -> PixelButton("Resume", { heal.setMedicationStatus(m.id, MedicationStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true)
             }
             if (m.status != MedicationStatus.STOPPED) {
                 PixelButton("Stop", { heal.setMedicationStatus(m.id, MedicationStatus.STOPPED) }, color = Pixel.InkSoft, compact = true)

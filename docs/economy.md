@@ -172,12 +172,12 @@ Perk buckets: egg luck, candy yield, Super Candy chance, item finder, shiny hunt
 Quarter, a held item +4 (Amulet Coin +10 Poké), abilities +3 to +10 (Early Bird +5 always; Guts on A-rank tasks, Technician on 5 to 20 minute sessions). A Guardian adds its
 signature perk (10, +5 for a second type). Caps in section 3.
 
-**No row reads attendance.** A streak, a run of consecutive days, a run of weekly reviews or the time of day never raises a payout, an egg rarity, a shiny roll or a drop chance, and resetting any of them takes nothing away. The streak keeper perk below only forgives a missed day in the streak display; it pays nothing itself.
+**No row reads attendance.** A streak, a run of consecutive days, a run of weekly reviews or the time of day never raises a payout, an egg rarity, a shiny roll or a drop chance, and resetting any of them takes nothing away. The streak keeper perk below only forgives a missed day in the hidden streak that the opt-in evening reminder reads (no streak is shown since 0.341.0); it pays nothing itself.
 
 - **Held items** are given from the Bag or the Pokémon's page (`GameStore.holdItem`, `takeItem`); what it held before goes
   back to the bag. Perk items, Mega Stones and trade-evolution items can be held; Guardians hold nothing.
-- **Streak keeper** at 10 or more (`STREAK_KEEPER_THRESHOLD`) forgives a second missed day a week, for the daily streak and
-  for habit streaks (`PerkBonuses.extraForgivenDays`).
+- **Streak keeper** at 10 or more (`STREAK_KEEPER_THRESHOLD`) forgives a second missed day a week in the hidden streak the opt-in evening
+  reminder reads, and in habit streaks (`PerkBonuses.extraForgivenDays`); no streak is shown since 0.341.0.
 - **Magic Guard** (Plan's lead's ability when the session started): once a week, a failed session of 5 minutes or more
   still hatches its egg, paid as a session of the minutes focused, never as Deep Focus. It stays a failed session in the
   history and does not count as an active day (`GameStore.magicGuard`, counter `magic-guard-<week>`).
