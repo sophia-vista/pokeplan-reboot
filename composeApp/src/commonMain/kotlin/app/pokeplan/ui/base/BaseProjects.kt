@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,11 +64,11 @@ private fun projectLine(model: AppModel, p: Project): String = listOfNotNull(
 internal fun ProjectsView(model: AppModel) {
     val home = model.base
     val data = model.baseData
-    var name by remember { mutableStateOf("") }
-    var budget by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var budget by rememberSaveable { mutableStateOf("") }
     var openId by remember { mutableStateOf(takeProjectJump()) }
     var message by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val showForm = adding || data.projects.isEmpty()
     val projects = data.projects.sortedWith(compareBy<Project> { it.status.ordinal >= ProjectStatus.DONE.ordinal }.thenByDescending { it.updatedMillis })
     fun delete(id: String) {
@@ -136,16 +137,16 @@ private fun AssetOffer(model: AppModel, p: Project) {
 private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
-    var name by remember(p.id) { mutableStateOf(p.name) }
-    var budget by remember(p.id) { mutableStateOf(p.budget) }
+    var name by rememberSaveable(p.id) { mutableStateOf(p.name) }
+    var budget by rememberSaveable(p.id) { mutableStateOf(p.budget) }
     var status by remember(p.id) { mutableStateOf(p.status) }
     var areaId by remember(p.id) { mutableStateOf(p.areaId) }
     var target by remember(p.id) { mutableStateOf(p.targetDay) }
-    var note by remember(p.id) { mutableStateOf(p.note) }
+    var note by rememberSaveable(p.id) { mutableStateOf(p.note) }
     var mintRef by remember(p.id) { mutableStateOf(p.mintRef) }
     var asking by remember(p.id) { mutableStateOf(false) }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
-    var more by remember(p.id) { mutableStateOf(p.areaId != null || p.targetDay != null || p.note.isNotBlank() || p.mintRef != null) }
+    var more by rememberSaveable(p.id) { mutableStateOf(p.areaId != null || p.targetDay != null || p.note.isNotBlank() || p.mintRef != null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         if (asking) {
             Confirm("Delete this project?", "Delete", onConfirm = { home.deleteProject(p.id); onDone() }, onKeep = { asking = false })

@@ -1299,11 +1299,11 @@ private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit,
     val home = model.base
     val data = model.baseData
     val jump = remember { takeJump(BaseSection.NOTES) }
-    var title by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
     var openId by remember { mutableStateOf(jump?.id) }
     var message by remember { mutableStateOf<String?>(null) }
     // Records first (DESIGN_SYSTEM 12B 3): the add form opens from one key, closes after saving, and is open by itself with no notes yet.
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val showForm = adding || data.references.isEmpty()
     fun deleteNote(id: String) {
         val before = model.baseData
@@ -1351,14 +1351,14 @@ private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit,
 private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
-    var title by remember(n.id) { mutableStateOf(n.title) }
-    var text by remember(n.id) { mutableStateOf(n.text) }
-    var category by remember(n.id) { mutableStateOf(n.category) }
+    var title by rememberSaveable(n.id) { mutableStateOf(n.title) }
+    var text by rememberSaveable(n.id) { mutableStateOf(n.text) }
+    var category by rememberSaveable(n.id) { mutableStateOf(n.category) }
     var areaId by remember(n.id) { mutableStateOf(n.areaId) }
     var assetId by remember(n.id) { mutableStateOf(n.assetId) }
     var asking by remember(n.id) { mutableStateOf(false) }
     var message by remember(n.id) { mutableStateOf<String?>(null) }
-    var more by remember(n.id) { mutableStateOf(n.category.isNotBlank() || n.areaId != null || n.assetId != null) }
+    var more by rememberSaveable(n.id) { mutableStateOf(n.category.isNotBlank() || n.areaId != null || n.assetId != null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         if (asking) {
             Confirm("Delete this note?", "Delete", onConfirm = { home.deleteReference(n.id); onDone() }, onKeep = { asking = false })
@@ -1396,6 +1396,7 @@ private fun BaseSettingsView(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<BaseKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Habitat Discovery")
@@ -1415,6 +1416,7 @@ private fun BaseSettingsView(model: AppModel) {
                 ToggleRow("Name it", settings.reminderNames) { home.setReminderNames(it) }
             }
         }
+    }
     }
     AreasBox(model)
     TextBox {
@@ -1450,8 +1452,8 @@ private fun BaseSettingsView(model: AppModel) {
 internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: Boolean = false) {
     val home = model.base
     val data = model.baseData
-    var name by remember { mutableStateOf("") }
-    var adding by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var openId by remember { mutableStateOf(startOpen) }
     var renaming by remember { mutableStateOf(data.areas.firstOrNull { it.id == startOpen }?.name.orEmpty()) }
     var asking by remember { mutableStateOf(if (startAsking) startOpen else null) }

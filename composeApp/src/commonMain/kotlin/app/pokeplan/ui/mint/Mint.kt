@@ -140,6 +140,7 @@ import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.PixelMomentField
 import app.pokeplan.ui.screens.ScreenLockGate
 import app.pokeplan.ui.screens.ScreenSwitch
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.TabButton
@@ -423,11 +424,15 @@ private fun AccountsView(model: AppModel) {
             if (first) model.mintSection = null
         }
     }
-    AccountList(model, open) { open = it }
     if (!adding) {
-        PixelButton("Add account", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+        SectionGroup {
+            AccountList(model, open) { open = it }
+            PixelButton("Add account", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+        }
         return
     }
+    SectionGroup {
+    AccountList(model, open) { open = it }
     FormBox {
         FormStack {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
@@ -477,6 +482,7 @@ private fun AccountsView(model: AppModel) {
             if (data.accounts.isNotEmpty()) PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             message?.let { (text, tone) -> Report(model, text, tone) }
         }
+    }
     }
 }
 
