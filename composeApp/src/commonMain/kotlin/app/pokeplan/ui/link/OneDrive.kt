@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pokeplan.link.LinkRules
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.OneDrive
 import app.pokeplan.ui.OneDriveItem
 import app.pokeplan.ui.OneDriveSource
 import app.pokeplan.ui.OneDriveState
@@ -135,7 +138,10 @@ private fun OneDriveBrowser(model: AppModel, source: OneDriveSource) {
     var items by remember { mutableStateOf<List<OneDriveItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var problem by remember { mutableStateOf<String?>(null) }
-    var picked by remember { mutableStateOf<OneDriveItem?>(null) }
+    // The photos the panel is about to add: one tapped photo, or every marked photo in select mode.
+    var panel by remember { mutableStateOf<List<OneDriveItem>?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    val marked = remember { mutableStateMapOf<String, OneDriveItem>() }
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     val tried = remember { mutableStateMapOf<String, Boolean>() }
 
@@ -152,7 +158,7 @@ private fun OneDriveBrowser(model: AppModel, source: OneDriveSource) {
     val folder = folderId
     if (folder != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Up", { picked = null; folderId = null; folderName = null }, color = accent, compact = true)
+            PixelButton("Up", { panel = null; folderId = null; folderName = null }, color = accent, compact = true)
             Text(folderName.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -168,23 +174,45 @@ private fun OneDriveBrowser(model: AppModel, source: OneDriveSource) {
                 folders.forEach { item ->
                     RecordRow(
                         item.name, if (item.childCount == 1) "1 item" else "${item.childCount} items",
-                        onClick = { picked = null; folderId = item.id; folderName = item.name },
+                        onClick = { panel = null; folderId = item.id; folderName = item.name },
                         onClickLabel = "Open the folder",
                     )
                 }
-                if (photos.isNotEmpty()) FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.S),
-                ) {
-                    photos.forEach { item ->
-                        PhotoTile(item, source, thumbs, tried) { picked = if (picked?.id == item.id) null else item }
+                if (photos.isNotEmpty()) {
+                    PixelButton(
+                        if (selecting) "Done selecting" else "Select several photos",
+                        { selecting = !selecting; panel = null; if (!selecting) marked.clear() },
+                        Modifier.fillMaxWidth(), if (selecting) Pixel.InkSoft else accent, compact = true,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        photos.forEach { item ->
+                            PhotoTile(item, source, thumbs, tried, selecting, marked.containsKey(item.id)) {
+                                if (selecting) {
+                                    panel = null
+                                    if (marked.containsKey(item.id)) marked.remove(item.id) else marked[item.id] = item
+                                } else panel = if (panel?.singleOrNull()?.id == item.id) null else listOf(item)
+                            }
+                        }
+                    }
+                    if (selecting) {
+                        Text(
+                            if (marked.isEmpty()) "Tap photos to select them; they stay selected across folders." else "${marked.size} selected",
+                            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                        )
+                        if (marked.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            PixelButton("Add ${marked.size} to a memory", { panel = marked.values.sortedBy { it.name.lowercase() } }, Modifier.weight(1f), accent, compact = true)
+                            PixelButton("Clear", { marked.clear(); panel = null }, color = Pixel.InkSoft, compact = true)
+                        }
                     }
                 }
             }
         }
     }
-    picked?.let { item ->
-        AddToMemoryPanel(model, source, item, thumbs) { picked = null }
+    panel?.let { chosen ->
+        AddToMemoryPanel(model, source, chosen, thumbs, onAdded = { ids -> ids.forEach { marked.remove(it) }; if (marked.isEmpty()) selecting = false }) { panel = null }
     }
 }
 
@@ -195,6 +223,8 @@ private fun PhotoTile(
     source: OneDriveSource,
     thumbs: MutableMap<String, ImageBitmap>,
     tried: MutableMap<String, Boolean>,
+    selecting: Boolean,
+    selected: Boolean,
     onOpen: () -> Unit,
 ) {
     val bitmap = thumbs[item.id]
@@ -206,11 +236,16 @@ private fun PhotoTile(
         }
     }
     Column(
-        Modifier.width(TILE.dp).clip(PixelShape).focusRing(PixelShape).clickable(role = Role.Button, onClickLabel = "Open the photo") { onOpen() },
+        Modifier.width(TILE.dp).clip(PixelShape).focusRing(PixelShape)
+            .semantics { if (selecting) stateDescription = if (selected) "Selected" else "Not selected" }
+            .clickable(role = if (selecting) Role.Checkbox else Role.Button, onClickLabel = if (selecting) "Select the photo" else "Open the photo") { onOpen() },
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        if (bitmap != null) Image(bitmap, item.name, Modifier.fillMaxWidth().aspectRatio(1f).clip(PixelShape), contentScale = ContentScale.Crop)
-        else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(PixelShape).background(Pixel.Shade))
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(PixelShape)) {
+            if (bitmap != null) Image(bitmap, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Box(Modifier.fillMaxSize().background(Pixel.Shade))
+            if (selecting) Box(Modifier.align(Alignment.TopEnd).padding(Spacing.XS)) { PixelToggle(selected) }
+        }
         Text(item.name, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -219,28 +254,47 @@ private fun PhotoTile(
 private const val DESTINATIONS_SHOWN = 6
 
 /**
- * A photo chosen from the drive, waiting for the memory it joins. No memory is chosen for the player: the list shows
- * each one's name, date and people, nothing is selected until one is tapped, and the add key stays off until then
- * (owner's Sprint 1 list: the newest memory used to be picked silently).
+ * Photos chosen from the drive (one tapped, or every one marked in select mode), waiting for the memory they join. No
+ * memory is chosen for the player: the list shows each one's name, date and people, nothing is selected until one is
+ * tapped, and the add key stays off until then (owner's Sprint 1 list: the newest memory used to be picked silently).
+ * A memory keeps up to 9 photos: more than fit is said before adding, and the rest stay selected.
  */
-@OptIn(ExperimentalEncodingApi::class)
+@OptIn(ExperimentalEncodingApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun AddToMemoryPanel(model: AppModel, source: OneDriveSource, item: OneDriveItem, thumbs: MutableMap<String, ImageBitmap>, onClose: () -> Unit) {
+private fun AddToMemoryPanel(
+    model: AppModel,
+    source: OneDriveSource,
+    items: List<OneDriveItem>,
+    thumbs: MutableMap<String, ImageBitmap>,
+    onAdded: (List<String>) -> Unit,
+    onClose: () -> Unit,
+) {
     val link = model.link
     val memories = link.memories()
-    var memoryId by remember(item.id) { mutableStateOf<String?>(null) }
-    var showAll by remember(item.id) { mutableStateOf(false) }
-    var find by remember(item.id) { mutableStateOf("") }
-    var message by remember(item.id) { mutableStateOf<String?>(null) }
-    var busy by remember(item.id) { mutableStateOf(false) }
+    val key = items.map { it.id }
+    var memoryId by remember(key) { mutableStateOf<String?>(null) }
+    var showAll by remember(key) { mutableStateOf(false) }
+    var find by remember(key) { mutableStateOf("") }
+    var message by remember(key) { mutableStateOf<String?>(null) }
+    var busy by remember(key) { mutableStateOf(false) }
     val chosen = memories.firstOrNull { it.id == memoryId }
+    val room = chosen?.let { OneDrive.photoRoom(link.photosOf(it.id).size, items.size) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Add to a memory", small = true)
-            val bitmap = thumbs[item.id]
-            if (bitmap != null) Image(bitmap, item.name, Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height), contentScale = ContentScale.Fit)
-            else Box(Modifier.fillMaxWidth().height(160.dp).clip(PixelShape).background(Pixel.Shade))
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            PixelTitle(if (items.size == 1) "Add to a memory" else "Add ${items.size} photos to a memory", small = true)
+            val single = items.singleOrNull()
+            if (single != null) {
+                val bitmap = thumbs[single.id]
+                if (bitmap != null) Image(bitmap, single.name, Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height), contentScale = ContentScale.Fit)
+                else Box(Modifier.fillMaxWidth().height(160.dp).clip(PixelShape).background(Pixel.Shade))
+                Text(single.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                items.forEach { item ->
+                    val bitmap = thumbs[item.id]
+                    if (bitmap != null) Image(bitmap, item.name, Modifier.width(56.dp).aspectRatio(1f).clip(PixelShape), contentScale = ContentScale.Crop)
+                    else Box(Modifier.width(56.dp).aspectRatio(1f).clip(PixelShape).background(Pixel.Shade))
+                }
+            }
             if (memories.isEmpty()) Text("No memories yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else {
                 // A chosen memory stays on the list even past the short cut.
@@ -258,22 +312,49 @@ private fun AddToMemoryPanel(model: AppModel, source: OneDriveSource, item: OneD
                     )
                 }
                 if (found == null && !showAll && memories.size > DESTINATIONS_SHOWN) PixelButton("Show all ${memories.size}", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                PixelButton(if (chosen == null) "Choose a memory first" else "Add to this memory", {
-                    val id = memoryId ?: return@PixelButton
-                    busy = true
-                    source.download(item.id) { bytes, why ->
-                        busy = false
-                        if (bytes == null) { message = why ?: "That photo could not be read."; return@download }
-                        val out = link.addPhoto(id, Base64.encode(bytes), mime = photoMime(bytes), caption = "")
-                        if (out.record == null) message = out.refused ?: "That photo could not be saved."
-                        else {
-                            message = null
-                            model.haptic()
-                            model.say("Added.")
-                            onClose()
+                if (room != null && room < items.size) Text(
+                    if (room == 0) "That memory already keeps ${LinkRules.PHOTOS_PER_MEMORY_MAX} photos." else "Only $room more fit in that memory; the rest stay selected.",
+                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                )
+                PixelButton(
+                    when {
+                        chosen == null -> "Choose a memory first"
+                        items.size == 1 -> "Add to this memory"
+                        else -> "Add ${room ?: items.size} to this memory"
+                    },
+                    {
+                        val id = memoryId ?: return@PixelButton
+                        val batch = items.take(room ?: items.size)
+                        busy = true
+                        message = null
+                        val added = mutableListOf<String>()
+                        var firstProblem: String? = null
+                        fun finish() {
+                            busy = false
+                            if (added.isNotEmpty()) { model.haptic(); model.say(if (added.size == 1) "Added." else "Added ${added.size} photos.") }
+                            onAdded(added.toList())
+                            if (firstProblem == null && added.size == items.size) onClose()
+                            else message = firstProblem?.let { "Added ${added.size} of ${items.size}. $it" } ?: "Added ${added.size} of ${items.size}."
                         }
-                    }
-                }, Modifier.fillMaxWidth(), accent, enabled = memoryId != null && !busy)
+                        fun next(index: Int) {
+                            if (index >= batch.size) { finish(); return }
+                            val item = batch[index]
+                            source.download(item.id) { bytes, why ->
+                                if (bytes == null) {
+                                    firstProblem = firstProblem ?: "${item.name}: ${why ?: "That photo could not be read."}"
+                                    next(index + 1)
+                                    return@download
+                                }
+                                val out = link.addPhoto(id, Base64.encode(bytes), mime = photoMime(bytes), caption = "")
+                                if (out.record == null) firstProblem = firstProblem ?: "${item.name}: ${out.refused ?: "That photo could not be saved."}"
+                                else added += item.id
+                                next(index + 1)
+                            }
+                        }
+                        next(0)
+                    },
+                    Modifier.fillMaxWidth(), accent, enabled = memoryId != null && !busy && room != 0,
+                )
             }
             message?.let { Report(model, it, NoticeTone.WARNING) }
             PixelButton("Close", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

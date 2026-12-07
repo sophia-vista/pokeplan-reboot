@@ -5,9 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.346.0
+## 0.347.0
 
 - **MINT reads the apps your accounts use (owner, 7 December 2026, decisions 1C and 2B; `MODULES/MINT.md` and `INTEGRATIONS_AND_PRIVACY.md` first; `MintCaptureTest` and `MintCaptureStoreTest` extended; not run on a device).** What MINT reads now follows the player's accounts (`CaptureScope.of(accounts)`): a listed bank is read only while an active account is named for it, and the app picked on an account (Edit account, Additional details, App; the existing `appPackage` field, now labelled "App" with a note that its alerts are read) is read for that account (`CaptureSource.APP`). The scope is kept sealed (`mint-capture-scope.sealed`, Android `MintCaptureScopeBox`) so the listener checks a package without opening the save; until MINT is opened once after the update the old fixed list applies. An alert no account claims is no longer dropped: it waits sealed and shows in To confirm as "No account" with one button per account in its currency, plus Skip (`MintStore.capture(candidate, accountId)`, `CaptureResult.needsAccount`, `MessageCapture.keep`). Files: `mint-core` `MintCapture.kt`, `app-core` `MintStore.kt` and `MessageCapture.kt`, `androidApp` `capture/*`, `composeApp` `ui/mint` `Interest.kt`, `Mint.kt` and `AccountList.kt`. No schema change (`appPackage` already existed). No reward number changed, so `RewardRules.VERSION` and the economy simulations are unchanged.
+
+## 0.346.0
+
+- **LINK: one multi-select photo key in the memory form (owner, 7 December 2026; `MODULES/LINK.md` first).** Where the phone has the multi-select gallery picker, "Add a photo" is gone and "Add photos" takes one or many; the single key stays only where there is no such picker (desktop). Not run on a device.
+- **LINK: OneDrive multi-select photos (REP-083; `MODULES/LINK.md` 6.2 first; `OneDriveTest.aMemoryTakesOnlyAsManyPhotosAsItHasRoomFor` added; not run on a device).** A "Select several photos" key above the OneDrive photo grid turns the tiles into checkboxes. The selection persists across folders and shows a count with "Add N to a memory" and "Clear". The existing destination panel adds the photos one by one to the memory you tap, as normal local memory photos. The 9-photos-per-memory cap is said up front: only the room that fits is added (pure helper `OneDrive.photoRoom`) and the rest stay selected. A photo that fails is named and skipped. Still open: cache management/clear, offline copies, the Microsoft provider review and a run on a device.
 
 ## 0.345.0
 
