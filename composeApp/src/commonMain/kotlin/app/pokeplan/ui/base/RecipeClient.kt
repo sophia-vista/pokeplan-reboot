@@ -26,7 +26,7 @@ sealed interface PageFetch {
  */
 class RecipeClient(private val newHttp: () -> HttpClient = ::newHttpClient) {
     suspend fun fetch(link: String): PageFetch {
-        if (RecipeRules.checkLink(link) is app.pokeplan.kit.Check.Refused) return PageFetch.Failed("That is not a web address the phone can open.")
+        if (RecipeRules.checkLink(link) is app.pokeplan.kit.Check.Refused) return PageFetch.Failed("That is not a web address. Check the link.")
         val http = newHttp()
         return try {
             http.prepareGet(fetchAddress(link)) {
@@ -34,7 +34,7 @@ class RecipeClient(private val newHttp: () -> HttpClient = ::newHttpClient) {
                 header(HttpHeaders.Accept, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
             }.execute { response ->
                 if (!response.status.isSuccess()) return@execute PageFetch.Failed(
-                    "The site answered with error ${response.status.value}. Some sites refuse phones; add the recipe by hand and keep the link.",
+                    "The site refused the request. Add the recipe by hand and keep the link.",
                 )
                 val declared = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
                 if (declared != null && declared > MAX_BYTES) return@execute tooLarge()
@@ -57,13 +57,13 @@ class RecipeClient(private val newHttp: () -> HttpClient = ::newHttpClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            PageFetch.Failed(if (isTimeout(e)) "That page took too long to answer." else "Could not reach that page. Check the link and the connection.")
+            PageFetch.Failed(if (isTimeout(e)) "That page took too long. Try again." else "Could not reach that page. Check the link and the connection.")
         } finally {
             http.close()
         }
     }
 
-    private fun tooLarge() = PageFetch.Failed("That page is too large to read.")
+    private fun tooLarge() = PageFetch.Failed("That page is too large. Add the recipe by hand.")
 
     private fun isTimeout(e: Exception): Boolean = e::class.simpleName.orEmpty().contains("Timeout", ignoreCase = true)
 

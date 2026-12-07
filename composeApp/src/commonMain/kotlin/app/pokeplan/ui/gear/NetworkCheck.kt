@@ -11,7 +11,7 @@ object NetworkCheck {
     }
 
     fun verdict(r: Result): String = when {
-        r.ok.isEmpty() -> "No answer. The internet could not be reached."
+        r.ok.isEmpty() -> "No answer. Check your connection and try again."
         r.failed > 0 -> "Unreliable: ${r.failed} of ${r.times.size} requests failed."
         r.median!! < 100 -> "Fast: it answers in under a tenth of a second."
         r.median!! < 300 -> "Good: fine for most things."

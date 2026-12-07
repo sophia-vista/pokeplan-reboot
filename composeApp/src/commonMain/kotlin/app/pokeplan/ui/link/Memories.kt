@@ -325,19 +325,19 @@ private fun GalleryControls(
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton(
                 "−", { onColumns(columns - 1) },
-                Modifier.semantics { contentDescription = "Fewer columns" }, accent, enabled = columns > GalleryOrder.MIN_COLUMNS, compact = true,
+                Modifier.semantics { contentDescription = "Fewer columns" }, Pixel.InkSoft, enabled = columns > GalleryOrder.MIN_COLUMNS, compact = true,
             )
             Text("$columns columns", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(
                 "+", { onColumns(columns + 1) },
-                Modifier.semantics { contentDescription = "More columns" }, accent, enabled = columns < GalleryOrder.MAX_COLUMNS, compact = true,
+                Modifier.semantics { contentDescription = "More columns" }, Pixel.InkSoft, enabled = columns < GalleryOrder.MAX_COLUMNS, compact = true,
             )
             Spacer(Modifier.weight(1f))
-            PixelButton(if (titles) "Titles on" else "Titles off", { onTitles(!titles) }, Modifier, accent, compact = true)
+            PixelButton(if (titles) "Titles on" else "Titles off", { onTitles(!titles) }, Modifier, Pixel.InkSoft, compact = true)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             GallerySort.entries.forEach { s -> ChoiceChip(s.label, sort == s, { onSort(s) }, key = accent) }
-            PixelButton(if (descending) "Descending" else "Ascending", { onDescending(!descending) }, Modifier, accent, compact = true)
+            PixelButton(if (descending) "Descending" else "Ascending", { onDescending(!descending) }, Modifier, Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -699,10 +699,10 @@ internal fun MemoryForm(
             staged.toList().forEach { photo -> StagedPhotoRow(photo) { staged.remove(photo) } }
             val room = (LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount).coerceAtLeast(1)
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (model.images != null && model.galleryPhotos == null) PixelButton("Add a photo", { pickPhoto() }, color = accent, compact = true)
-                if (model.galleryPhotos != null) PixelButton("Add photos", { pickPhotos(model.galleryPhotos, room) }, color = accent, compact = true)
-                if (model.filePhotos != null) PixelButton("From files", { pickPhotos(model.filePhotos, room) }, color = accent, compact = true)
-                if (workshop != null && LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount > 0) PixelButton("From a video", { fromVideo = true }, color = accent, compact = true)
+                if (model.images != null && model.galleryPhotos == null) PixelButton("Add a photo", { pickPhoto() }, color = Pixel.InkSoft, compact = true)
+                if (model.galleryPhotos != null) PixelButton("Add photos", { pickPhotos(model.galleryPhotos, room) }, color = Pixel.InkSoft, compact = true)
+                if (model.filePhotos != null) PixelButton("From files", { pickPhotos(model.filePhotos, room) }, color = Pixel.InkSoft, compact = true)
+                if (workshop != null && LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount > 0) PixelButton("From a video", { fromVideo = true }, color = Pixel.InkSoft, compact = true)
             }
             if (fromVideo && workshop != null) VideoFramePicker(model, workshop, { staged += StagedPhoto("image/jpeg", Base64.encode(it)); photoProblem = null; fromVideo = false }, { fromVideo = false })
             photoProblem?.let { Report(model, it, NoticeTone.WARNING) }

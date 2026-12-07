@@ -854,7 +854,7 @@ private fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit
             if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
                 "Make it a memory",
                 { startMemory(model, RecordRef(RecordRef.JOURNAL, e.id), journalMemoryPreset(e.day)) },
-                Modifier.fillMaxWidth(), ModuleAccent.LINK.accent, compact = true,
+                Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)

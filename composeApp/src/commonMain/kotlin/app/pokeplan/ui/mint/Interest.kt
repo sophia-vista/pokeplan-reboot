@@ -185,7 +185,7 @@ private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amou
                 val out = mint.confirmPending(t.id, minor)
                 if (out.record == null) problem(out.refused) else { problem(null); done(); model.haptic() }
             }
-        }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelButton(if (adjusting) "Cancel" else "Adjust", toggle, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         if (!adjusting) PixelButton("Skip", { val before = model.mintData; mint.skipPending(t.id); model.offerUndo("Skipped: record") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }

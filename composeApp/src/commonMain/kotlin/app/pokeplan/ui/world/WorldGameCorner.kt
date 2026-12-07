@@ -46,6 +46,7 @@ import app.pokeplan.ui.CacheBudget
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.rememberCachedImage
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
@@ -86,7 +87,8 @@ internal fun WorldGameCornerView(model: AppModel) {
     LaunchedEffect(game) { scroll.scrollTo(0) }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Spacing.S, vertical = Spacing.S)) {
     when (game) {
-        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M), modifier = Modifier.padding(horizontal = Spacing.S)) {
+        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.L), modifier = Modifier.padding(horizontal = Spacing.S)) {
+            SectionGroup {
             TextBox {
                 Text(
                     if (out.isEmpty()) "No team is out on a trip, so a round is just for fun. Send a team out, exploring, gathering or battling, and a round shortens its trip by 3 to 18 minutes."
@@ -100,7 +102,8 @@ internal fun WorldGameCornerView(model: AppModel) {
                     out.forEach { t -> TabButton(t.title, t.id == teamId, { teamId = t.id }, Modifier.fillMaxWidth()) }
                 }
             }
-            Game.entries.drop(1).forEach { g -> GameCard(g.title, g.text, g.button) { start(g) } }
+            }
+            SectionGroup { Game.entries.drop(1).forEach { g -> GameCard(g.title, g.text, g.button) { start(g) } } }
         }
         Game.FLIP -> VoltorbFlipGame(model, seed, teamId, "flip:$seed") { game = Game.MENU }
         Game.QUIZ -> QuizGame(model, seed, teamId, "quiz:$seed") { game = Game.MENU }
@@ -122,7 +125,7 @@ private fun GameCard(title: String, text: String, button: String, onPlay: () -> 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelButton(button, onPlay, Modifier.fillMaxWidth(), compact = true)
+            PixelButton(button, onPlay, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }

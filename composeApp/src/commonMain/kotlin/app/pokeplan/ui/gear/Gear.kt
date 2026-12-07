@@ -96,14 +96,14 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             if (query.isBlank()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(GearTool.UNITS.label, { open = GearTool.UNITS }, Modifier.weight(1f), Pixel.Tone)
-                    PixelButton(GearTool.CURRENCY.label, { open = GearTool.CURRENCY }, Modifier.weight(1f), Pixel.Tone)
+                    PixelButton(GearTool.CURRENCY.label, { open = GearTool.CURRENCY }, Modifier.weight(1f), Pixel.InkSoft)
                 }
             }
             if (query.isNotBlank()) {
                 val found = ToolCatalog.search(query, gear.favorites, gear.recents)
                 if (found.isEmpty()) {
                     Text("No tool by that name", style = MaterialTheme.typography.titleSmall)
-                    PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+                    PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
                 found.forEach { t -> PixelButton("${t.tool.label}: ${t.description}", { query = ""; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true) }
             } else {

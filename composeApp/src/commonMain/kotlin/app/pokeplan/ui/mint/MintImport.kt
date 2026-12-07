@@ -38,6 +38,7 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.label
@@ -64,6 +65,7 @@ internal fun MintImportView(model: AppModel) {
         EmptyState("Add an account first", icon = "member-card", action = "Add account" to { model.mintSection = MintSection.ACCOUNTS })
         return
     }
+    SectionGroup {
     FormBox {
         FormStack {
             if (accounts.size > 1) PixelDropdown(accounts.map { it.id }, chosen?.id, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Account")
@@ -81,7 +83,7 @@ internal fun MintImportView(model: AppModel) {
             }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = chosen != null)
             if (chooser != null) PixelButton(if (text == null) "Import a CSV file" else "Choose another file", {
                 chooser.choose { name, body, problem ->
-                    if (body == null) note = problem ?: "That file could not be read."
+                    if (body == null) note = problem ?: "Could not read that file. Try another."
                     else { text = body; fileName = name.orEmpty(); columns = null; order = null; flipped = emptySet(); note = null }
                 }
             }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = chosen != null)
@@ -164,6 +166,7 @@ internal fun MintImportView(model: AppModel) {
             }
         }
     }
+    }
 
     val batches = mint.importBatches()
     if (batches.isNotEmpty()) {
@@ -188,7 +191,7 @@ internal fun MintImportView(model: AppModel) {
                             PixelButton("Keep them", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                     } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        if (b.unreviewed > 0) PixelButton("Mark reviewed", { mint.markBatchReviewed(b.id) }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                        if (b.unreviewed > 0) PixelButton("Mark reviewed", { mint.markBatchReviewed(b.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         PixelButton("Delete this import", { asking = b.id }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }

@@ -99,7 +99,7 @@ internal fun PersonPicture(model: AppModel, p: Person, onDone: () -> Unit) {
             PixelTitle("Choose a picture")
             PixelField(query, { query = it.take(24) }, Modifier.fillMaxWidth(), placeholder = "Search Pokémon", singleLine = true)
             if (query.isBlank()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Shuffle", { mine = false; seed = Random.nextInt() }, Modifier.weight(1f), tint, compact = true)
+                PixelButton("Shuffle", { mine = false; seed = Random.nextInt() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 if (owned.isNotEmpty()) PixelButton(if (mine) "Random" else "My Pokémon", { mine = !mine }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             if (shown.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -145,7 +145,7 @@ internal fun SafariPanel(model: AppModel, p: Person) {
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
             else if (day.visited) Text("Come back tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            else if (!asking) PixelButton("Visit", { asking = true }, Modifier.fillMaxWidth(), tint, compact = true)
+            else if (!asking) PixelButton("Visit", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             else {
                 Text("Visit today? It catches one Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

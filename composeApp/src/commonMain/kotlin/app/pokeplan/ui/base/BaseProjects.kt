@@ -125,7 +125,7 @@ private fun AssetOffer(model: AppModel, p: Project) {
             PixelButton("Not now", { home.declineAsset(p.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Add as an asset", {
                 val out = home.addProjectAsset(p.id, scheduleChoices[choice].second)
-                if (out.record == null) message = out.refused ?: "That could not be added." else model.haptic()
+                if (out.record == null) message = out.refused ?: "Could not add. Try again." else model.haptic()
             }, Modifier.weight(1f), accent, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -170,11 +170,11 @@ private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val out = home.updateProject(p.copy(name = name, budget = budget, status = status, areaId = areaId, targetDay = target, note = note, mintRef = mintRef))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, accent, enabled = name.isNotBlank())
         // A memory started from a finished project: its name and today; a project is not a link end, so nothing is linked (REP-122).
         if (p.status == ProjectStatus.DONE && canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
-            "Remember this", { startMemory(model, null, choreMemoryPreset(p.name, model.store.today)) }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
+            "Remember this", { startMemory(model, null, choreMemoryPreset(p.name, model.store.today)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         Actions {
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)

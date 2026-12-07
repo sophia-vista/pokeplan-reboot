@@ -251,8 +251,10 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 ModuleLeadStage(model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX), openPokemon = openPokemon)
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
-                BaseOverview(model, overview)
-                BaseQuickActions(model)
+                SectionGroup {
+                    BaseOverview(model, overview)
+                    BaseQuickActions(model)
+                }
                 BasePartyPanel(model, openPokemon)
             }
         }
@@ -282,7 +284,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.chores.take(5).forEach { v ->
                     RecordRow(
                         v.chore.title, choreLine(data, v, today), warn = v.state == ChoreState.OVERDUE,
-                        lead = { PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, accent) },
+                        lead = { PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
                         onClick = { go(model, BaseSection.CHORES, v.chore.id, 0) }, onClickLabel = "Open chores",
                     )
                 }
@@ -293,7 +295,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.maintenance.take(5).forEach { v ->
                     RecordRow(
                         v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                        lead = { PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, accent) },
+                        lead = { PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
                         onClick = { go(model, BaseSection.MAINTENANCE, v.schedule.id, 0) }, onClickLabel = "Open maintenance",
                     )
                 }
@@ -541,7 +543,7 @@ private fun ChoreRow(model: AppModel, v: ChoreView, today: LocalDate, open: Bool
     val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
     RecordRow(
         v.chore.title, choreLine(model.baseData, v, today), warn = v.state == ChoreState.OVERDUE,
-        lead = { if (!finished && v.state != ChoreState.PAUSED) PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, accent) },
+        lead = { if (!finished && v.state != ChoreState.PAUSED) PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
         trail = {
             val entry = v.entry
             if (finished && entry != null) PixelButton("Undo", { home.undo(entry.id) }, color = Pixel.InkSoft, compact = true)
@@ -569,7 +571,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         // A memory started from this chore: its title and today (REP-121).
         if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
             "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), choreMemoryPreset(v.chore.title, today)) },
-            Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
+            Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         var more by remember(id) { mutableStateOf(false) }
         Actions {
@@ -592,10 +594,10 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         val linked = model.data.tasks.any { it.link?.kind == LinkKind.HOME_CHORE && it.link?.ref == id && it.state != TaskState.DELETED }
         if (linked || (waiting && v.chore.status == RecordStatus.ACTIVE)) Actions {
             if (linked) PixelButton("Remove from Plan", { model.store.data.tasks.firstOrNull { it.link?.ref == id && it.state != TaskState.DELETED }?.let { t -> model.store.unlinkTask(t.id) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            else PixelButton("Show in Plan", { model.store.linkChore(id) }, Modifier.weight(1f), accent, compact = true)
+            else PixelButton("Show in Plan", { model.store.linkChore(id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (v.chore.status == RecordStatus.ACTIVE) Actions {
-            PixelButton(if (v.chore.remind) "Reminder on" else "Remind me", { home.setChoreRemind(id, !v.chore.remind) }, Modifier.weight(1f), if (v.chore.remind) accent else Pixel.InkSoft, compact = true)
+            PixelButton(if (v.chore.remind) "Reminder on" else "Remind me", { home.setChoreRemind(id, !v.chore.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
             PixelButton("Archive", { home.setChoreStatus(id, RecordStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -625,7 +627,7 @@ private fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onCa
         if (minutes.isNotBlank() && mins == null) { message = "Minutes is a whole number."; return }
         val out = if (initial == null) home.addChore(title, repeat, first, instructions, areaId, category, mins)
         else home.updateChore(initial.copy(title = title, recurrence = repeat, firstDue = first, areaId = areaId, category = category, minutes = mins, instructions = instructions))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { title = ""; repeat = Recurrence(); first = null; areaId = null; category = ""; minutes = ""; instructions = ""; more = false; model.haptic() }
         onDone()
@@ -735,7 +737,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onDone: () -> Unit) {
             }
         }
         if (model.baseData.settings.reminders && s.lowMilli != null) Actions {
-            PixelButton(if (s.remind) "Low-stock reminder on" else "Tell me when low", { home.setSupplyRemind(s.id, !s.remind) }, Modifier.weight(1f), if (s.remind) accent else Pixel.InkSoft, compact = true)
+            PixelButton(if (s.remind) "Low-stock reminder on" else "Tell me when low", { home.setSupplyRemind(s.id, !s.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -933,7 +935,7 @@ private fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, on
         if (low.isNotBlank() && lowMilli == null) { message = "Check the low mark."; return }
         val out = if (initial == null) home.addSupply(name, unit, qty, lowMilli, category, areaId, notes)
         else home.updateSupply(initial.copy(name = name, unit = unit, lowMilli = lowMilli, category = category, areaId = areaId, notes = notes))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { name = ""; unit = ""; quantity = ""; low = ""; category = ""; areaId = null; notes = ""; more = false; model.haptic() }
         onDone()
@@ -984,7 +986,7 @@ private fun MaintenanceView(model: AppModel) {
                         if (i > 0) Rule()
                         RecordRow(
                             v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                            lead = { if (v.state != DueState.PAUSED) PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, accent) },
+                            lead = { if (v.state != DueState.PAUSED) PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
                             trail = { if (v.state == DueState.PAUSED) PixelButton("Resume", { home.setScheduleStatus(v.schedule.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) },
                             onClick = { openId = if (openId == v.schedule.id) null else v.schedule.id }, onClickLabel = if (openId == v.schedule.id) "Hide options" else "Show options",
                         )
@@ -996,19 +998,18 @@ private fun MaintenanceView(model: AppModel) {
                 else -> {
                     if (history.isEmpty()) PixelTitle("Nothing here yet")
                     var editingRec by remember { mutableStateOf<String?>(null) }
+                    var openRec by remember { mutableStateOf<String?>(null) }
                     history.forEachIndexed { i, r ->
                         if (i > 0) Rule()
                         var asking by remember(r.id) { mutableStateOf(false) }
                         RecordRow(
                             r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
-                            trail = {
-                                PixelIconButton("pencil", "Edit ${r.title}", { editingRec = if (editingRec == r.id) null else r.id }, Pixel.InkSoft)
-                                PixelIconButton("trash", "Delete ${r.title} from the history", { asking = true }, Pixel.InkSoft)
-                            },
+                            onClick = { openRec = if (openRec == r.id) null else r.id; editingRec = null; asking = false }, onClickLabel = if (openRec == r.id) "Hide options" else "Show options",
                         )
-                        if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null }
+                        if (openRec == r.id && editingRec != r.id && !asking) RowKeys({ editingRec = r.id }) { asking = true }
+                        if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null; openRec = null }
                         if (asking) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false }, onKeep = { asking = false })
+                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false; openRec = null }, onKeep = { asking = false })
                         }
                     }
                 }
@@ -1016,6 +1017,15 @@ private fun MaintenanceView(model: AppModel) {
         }
     }
     if (tab == 0) AddRecord("Add maintenance", data.schedules.isEmpty()) { close -> ScheduleForm(model, null, onDone = close) }
+    }
+}
+
+/** The keys of an opened row: Edit (the one accent key) and Delete (neutral). A null [onDelete] shows Edit alone. */
+@Composable
+private fun RowKeys(onEdit: () -> Unit, onDelete: (() -> Unit)?) {
+    Actions {
+        PixelButton("Edit", onEdit, Modifier.weight(1f), accent, compact = true)
+        if (onDelete != null) PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -1040,7 +1050,7 @@ private fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: () 
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (model.baseData.settings.reminders && s.status == RecordStatus.ACTIVE) Actions {
-            PixelButton(if (s.remind) "Reminder on" else "Remind me", { home.setScheduleRemind(s.id, !s.remind) }, Modifier.weight(1f), if (s.remind) accent else Pixel.InkSoft, compact = true)
+            PixelButton(if (s.remind) "Reminder on" else "Remind me", { home.setScheduleRemind(s.id, !s.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
             if (s.status == RecordStatus.PAUSED) PixelButton("Resume", { home.setScheduleStatus(s.id, RecordStatus.ACTIVE); onDone() }, Modifier.weight(1f), accent, compact = true)
@@ -1068,7 +1078,7 @@ private fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone:
     fun save() {
         val out = if (initial == null) home.addSchedule(title, due, repeat, policy, assetId, instructions)
         else home.updateSchedule(initial.copy(title = title, nextDue = due ?: initial.nextDue, recurrence = repeat, policy = policy, assetId = assetId, instructions = instructions))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { title = ""; due = null; repeat = Recurrence(); policy = SchedulePolicy.FIXED; assetId = null; instructions = ""; more = false; model.haptic() }
         onDone()
@@ -1119,7 +1129,7 @@ private fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone:
             if (d == null) message = "Choose the day."
             else {
                 val out = model.base.updateMaintenanceRecord(r.copy(title = title, day = d, assetId = assetId, notes = notes, cost = cost))
-                if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+                if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
             }
         }, onDone)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -1155,7 +1165,7 @@ private fun LogWorkForm(model: AppModel, onDone: () -> Unit) {
             if (d == null) message = "Choose the day."
             else {
                 val out = home.logMaintenance(title, assetId, notes, cost, d)
-                if (out.record == null) message = out.refused ?: "That could not be saved."
+                if (out.record == null) message = out.refused ?: "Could not save. Try again."
                 else { model.haptic(); onDone() }
             }
         }, accent, enabled = title.isNotBlank() && day != null)
@@ -1172,6 +1182,8 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
     var asking by remember(a.id) { mutableStateOf(false) }
     var warranty by remember(a.id) { mutableStateOf<String?>(null) }
     var editingRecord by remember(a.id) { mutableStateOf<String?>(null) }
+    var openWarranty by remember(a.id) { mutableStateOf<String?>(null) }
+    var openRecord by remember(a.id) { mutableStateOf<String?>(null) }
     if (editing) { AssetForm(model, a, onDone = { editing = false }, onCancel = { editing = false }); return }
     val warranties = data.warranties.filter { it.assetId == a.id }
     val schedules = BaseRules.schedules(data, today).filter { it.schedule.assetId == a.id }
@@ -1190,11 +1202,11 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
             RecordRow(
                 listOf(w.provider, w.coverage).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Warranty" },
                 listOfNotNull(state.label, w.expiryDay?.let { "until ${it.short()}" }, w.reference.takeIf { it.isNotBlank() }).joinToString(" · "), warn = state == WarrantyState.ENDING,
-                trail = { PixelIconButton("trash", "Delete this warranty", { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) } }, Pixel.InkSoft) },
-                onClick = { warranty = if (warranty == w.id) null else w.id }, onClickLabel = "Edit this warranty",
+                onClick = { openWarranty = if (openWarranty == w.id) null else w.id; warranty = null }, onClickLabel = if (openWarranty == w.id) "Hide options" else "Show options",
             )
-            if (warranty == w.id) WarrantyForm(model, a.id, w) { warranty = null }
-            if (model.baseData.settings.reminders && w.expiryDay != null) PixelButton(if (w.remind) "Reminder on" else "Remind me before it ends", { home.setWarrantyRemind(w.id, !w.remind) }, Modifier.fillMaxWidth(), if (w.remind) accent else Pixel.InkSoft, compact = true)
+            if (openWarranty == w.id && warranty != w.id) RowKeys({ warranty = w.id }) { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) }; openWarranty = null }
+            if (warranty == w.id) WarrantyForm(model, a.id, w) { warranty = null; openWarranty = null }
+            if (model.baseData.settings.reminders && w.expiryDay != null) PixelButton(if (w.remind) "Reminder on" else "Remind me before it ends", { home.setWarrantyRemind(w.id, !w.remind) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
         if (warranty == "") WarrantyForm(model, a.id, null) { warranty = null }
         else PixelButton("Add warranty", { warranty = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -1204,9 +1216,10 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
         history.forEach { r ->
             RecordRow(
                 r.title, listOfNotNull(r.day.short(), r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
-                trail = { PixelIconButton("pencil", "Edit ${r.title}", { editingRecord = if (editingRecord == r.id) null else r.id }, Pixel.InkSoft) },
+                onClick = { openRecord = if (openRecord == r.id) null else r.id; editingRecord = null }, onClickLabel = if (openRecord == r.id) "Hide options" else "Show options",
             )
-            if (editingRecord == r.id) MaintenanceRecordForm(model, r) { editingRecord = null }
+            if (openRecord == r.id && editingRecord != r.id) RowKeys({ editingRecord = r.id }, null)
+            if (editingRecord == r.id) MaintenanceRecordForm(model, r) { editingRecord = null; openRecord = null }
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1241,7 +1254,7 @@ private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, o
         FormActions(false, "Save", true, {
             val out = if (initial == null) model.base.addWarranty(assetId, provider, coverage, start, end, reference)
             else model.base.updateWarranty(initial.copy(provider = provider, coverage = coverage, startDay = start, expiryDay = end, reference = reference))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, onDone)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
@@ -1266,7 +1279,7 @@ private fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCa
     fun save() {
         val out = if (initial == null) home.addAsset(name, category, brand, modelName, serial, bought, areaId, notes)
         else home.updateAsset(initial.copy(name = name, category = category, brand = brand, model = modelName, serial = serial, purchaseDay = bought, areaId = areaId, notes = notes))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { name = ""; category = ""; brand = ""; modelName = ""; serial = ""; bought = null; areaId = null; notes = ""; more = false; model.haptic() }
         onDone()
@@ -1377,7 +1390,7 @@ private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val out = home.updateReference(n.copy(title = title, text = text, category = category, areaId = areaId, assetId = assetId))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, accent, enabled = title.isNotBlank())
         Actions {
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1457,6 +1470,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
     var openId by remember { mutableStateOf(startOpen) }
     var renaming by remember { mutableStateOf(data.areas.firstOrNull { it.id == startOpen }?.name.orEmpty()) }
     var asking by remember { mutableStateOf(if (startAsking) startOpen else null) }
+    var renameOpen by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Areas")
@@ -1464,21 +1478,15 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
                 if (i > 0) Rule()
                 RecordRow(
                     a.name, if (a.archived) "Archived" else "",
-                    onClick = { openId = if (openId == a.id) null else a.id; renaming = a.name; asking = null }, onClickLabel = if (openId == a.id) "Hide options" else "Show options",
-                    trail = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            PixelIconButton("pencil", "Rename ${a.name}", { if (openId == a.id && asking == null) openId = null else { openId = a.id; renaming = a.name; asking = null } }, Pixel.Tone)
-                            PixelIconButton("trash", "Delete ${a.name}", { openId = a.id; asking = a.id }, Pixel.InkSoft)
-                        }
-                    },
+                    onClick = { openId = if (openId == a.id) null else a.id; renaming = a.name; asking = null; renameOpen = false }, onClickLabel = if (openId == a.id) "Hide options" else "Show options",
                 )
                 if (openId == a.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     if (asking == a.id) Confirm("Delete this area? What names it stays, with no area.", "Delete", onConfirm = { home.deleteArea(a.id); openId = null; asking = null }, onKeep = { asking = null })
                     else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                        if (renameOpen) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                             PixelField(renaming, { renaming = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-                            PixelButton("Rename", { home.renameArea(a.id, renaming) }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true)
-                        }
+                            PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true)
+                        } else RowKeys({ renameOpen = true }) { asking = a.id }
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelIconButton("arrow-up", "Move ${a.name} up", { home.moveArea(a.id, true) }, enabled = i > 0)
                             PixelIconButton("arrow-down", "Move ${a.name} down", { home.moveArea(a.id, false) }, enabled = i < data.areas.lastIndex)

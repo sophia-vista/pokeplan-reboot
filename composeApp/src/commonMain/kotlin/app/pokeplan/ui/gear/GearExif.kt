@@ -52,7 +52,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
         if (handle != null) {
             val read = withContext(Dispatchers.Default) { exif.read(handle) }
             tags = read
-            if (read == null) note = "That photo could not be read." else {
+            if (read == null) note = "Could not read that photo. Pick another." else {
                 date = ExifFormat.showDate(read.dateTaken); description = read.description.orEmpty(); make = read.make.orEmpty(); cameraModel = read.model.orEmpty()
                 orientation = read.orientation; removeLocation = false; removeAll = false
             }
