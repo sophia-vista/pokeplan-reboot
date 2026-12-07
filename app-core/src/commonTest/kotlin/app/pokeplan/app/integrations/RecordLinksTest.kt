@@ -102,6 +102,19 @@ class RecordLinksTest {
         assertFalse(text.contains("amount", ignoreCase = true) || text.contains("minor", ignoreCase = true))
     }
 
+    @Test fun anArchivedRecordKeepsItsLinksIsNotOfferedAndReadsAsArchived() {
+        val store = IntegrationStore(MemoryStorage())
+        store.linkRecords(memory, bill)
+        val dir = LinkDirectory(mapOf(
+            RecordRef.BILL to LinkSource({ true }, { listOf(LinkEntry("b1", "Internet", LocalDate(2026, 12, 20), archived = true), LinkEntry("b2", "Water")) }),
+            RecordRef.MEMORY to LinkSource({ true }, { listOf(LinkEntry("m1", "Dinner")) }),
+        ))
+        store.prune(emptySet(), emptySet(), readable = dir.live())
+        assertEquals(listOf(bill), store.linksOf(memory), "archiving a bill must not delete its links")
+        assertEquals(RecordLabel.Found("Internet (archived)", LocalDate(2026, 12, 20)), dir.label(bill))
+        assertEquals(listOf("Water"), dir.candidates(RecordRef.BILL).map { it.label }, "an archived record is not offered to link to")
+    }
+
     @Test fun theDirectoryReadsAnUnreadableModuleAsUnavailableAndAMissingRecordAsMissing() {
         var careOpen = false
         val dir = LinkDirectory(mapOf(

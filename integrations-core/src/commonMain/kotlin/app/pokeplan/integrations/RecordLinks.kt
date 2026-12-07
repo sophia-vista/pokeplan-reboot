@@ -69,7 +69,11 @@ sealed interface RecordLabel {
 }
 
 /** One record a module offers to the pickers and the labels: an id, the label other screens show, and its day if any. */
-data class LinkEntry(val id: String, val label: String, val day: LocalDate? = null)
+data class LinkEntry(
+    val id: String, val label: String, val day: LocalDate? = null,
+    /** Kept but put away (an archived goal, bill or chore): it still exists, so its links stay and read "(archived)", but it is not offered to link to. */
+    val archived: Boolean = false,
+)
 
 /** What a module hands the link layer: whether it can be read now, and its records. The layer reads nothing else of the module. */
 class LinkSource(
@@ -91,7 +95,7 @@ class LinkDirectory(private val sources: Map<String, LinkSource>) {
         val source = sources[ref.module]
         if (source == null || !source.readable()) return RecordLabel.Unavailable(genericName(ref.module))
         val e = source.entries().firstOrNull { it.id == ref.id } ?: return RecordLabel.Missing
-        return RecordLabel.Found(e.label, e.day)
+        return RecordLabel.Found(if (e.archived) "${e.label} (archived)" else e.label, e.day)
     }
 
     /** The records of [module] to pick from, most recent first, matching [query] in the label; empty while it cannot be read. */
@@ -99,7 +103,7 @@ class LinkDirectory(private val sources: Map<String, LinkSource>) {
         val source = sources[module]?.takeIf { it.readable() } ?: return emptyList()
         val q = query.trim()
         return source.entries()
-            .filter { it.id !in exclude && (q.isEmpty() || it.label.contains(q, ignoreCase = true)) }
+            .filter { !it.archived && it.id !in exclude && (q.isEmpty() || it.label.contains(q, ignoreCase = true)) }
             .sortedWith(compareByDescending<LinkEntry> { it.day }.thenBy { it.label })
             .take(limit)
     }

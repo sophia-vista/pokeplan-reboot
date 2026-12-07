@@ -65,18 +65,18 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         own + phone
     }, exists = { EventKeys.isDevice(it) }),
     RecordRef.GOAL to LinkSource({ !model.locked(Module.PLAN) }, {
-        model.data.goals.filter { it.status != PlanGoalStatus.ARCHIVED }.map { LinkEntry(it.id, it.title) }
+        model.data.goals.map { LinkEntry(it.id, it.title, archived = it.status == PlanGoalStatus.ARCHIVED) }
     }),
     RecordRef.JOURNAL to LinkSource({ !model.locked(Module.CARE) && model.careReady }, {
         model.careData.journal.map { LinkEntry(it.id, "Journal entry", it.day) }
     }),
     RecordRef.BILL to LinkSource({ !model.locked(Module.MINT) && model.mintReady && !model.mintData.settings.gate }, {
         val next = MintRules.upcoming(model.mintData, model.store.today, 366).groupBy { it.bill.id }.mapValues { (_, o) -> o.minOf { it.dueDay } }
-        model.mintData.bills.filter { it.status != PlanStatus.ARCHIVED }.map { LinkEntry(it.id, it.name, next[it.id]) }
+        model.mintData.bills.map { LinkEntry(it.id, it.name, next[it.id], archived = it.status == PlanStatus.ARCHIVED) }
     }),
     RecordRef.CHORE to LinkSource({ !model.locked(Module.BASE) && model.baseReady }, {
         val due = BaseRules.views(model.baseData, model.store.today).associate { it.chore.id to (it.dueDay ?: it.occurrence) }
-        model.baseData.chores.filter { it.status != RecordStatus.ARCHIVED }.map { LinkEntry(it.id, it.title, due[it.id]) }
+        model.baseData.chores.map { LinkEntry(it.id, it.title, due[it.id], archived = it.status == RecordStatus.ARCHIVED) }
     }),
 ))
 
