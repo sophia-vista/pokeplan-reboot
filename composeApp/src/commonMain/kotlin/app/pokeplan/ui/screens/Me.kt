@@ -63,8 +63,8 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me", icon = "member-card")
                 Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.M),
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
                     TrainerCard(model)
                     MenuList(

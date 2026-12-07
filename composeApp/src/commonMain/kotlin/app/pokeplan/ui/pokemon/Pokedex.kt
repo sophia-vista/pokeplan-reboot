@@ -223,8 +223,8 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("${dexNumber(number)} ${s.name}", subtitle = if (state.caught) s.genus else state.label, icon = "great-ball", onBack = back)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M),
-            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (state.caught) SceneStage(BuddyScene.of(form.types), 232.dp) {
@@ -258,7 +258,7 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
     val counted = forms.filter { FormDex.counts(it) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(if (forms.size == 1) "Form" else "Forms", style = MaterialTheme.typography.titleMedium)
+            PixelTitle(if (forms.size == 1) "Form" else "Forms")
             if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TabButton("Regular", !shiny, { setShiny(false) }, Modifier.padding(0.dp))

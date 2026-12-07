@@ -420,6 +420,9 @@ Owner request: raise information architecture, navigation, hierarchy, layout, de
 9. **Platform fit.** Predictive back is opted in; the system-bar icon style follows the palette; the portrait lock applies only below 600 dp smallest width (Android 16 ignores it above; both activities declare `configChanges` for orientation and size so a rotation does not rebuild the model), and from 600 dp the 640 dp column and the 840 dp rail already in 8 carry the layout (decision 3, option A; not run on a tablet). Android's "Remove animations" setting counts as Reduce motion (decision 2, option A); the in-app toggle can only add.
 10. **Process death.** The tab, module, section and page survive the app being killed (indexes only). Add-form text is kept for PLAN, BASE, CARE and LINK only; HEAL and MINT text is never written to saved state (sealed modules, `CLAUDE.md`).
 11. **Streak keeper.** The perk keeps its mechanic (a second missed day a week is forgiven) but no streak is shown anywhere since 0.341.0, so it now only decides whether the opt-in evening reminder still treats a run as alive. Its text says so; it pays nothing.
+12. **One page frame (owner, 7 December 2026: "pokemon screen has different margins for box").** Every scrolling page uses `padding(horizontal = Spacing.Page, vertical = Spacing.L)` and `Spacing.L` between its boxes (inside a `SectionGroup`, `Spacing.S`). A page does not set its own margins; the Pokédex entry, the Pokémon menu, Me, World and Heal had.
+13. **One box title.** A box title is `PixelTitle` (the PMD heading font), as `SectionLabel` draws it; bold body text is for the item or fact the box is about, never for the box's own title (Pokémon detail, Pokédex entry and Settings groups used bold).
+
 
 ## 13. Change control
 

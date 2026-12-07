@@ -107,7 +107,7 @@ private fun originText(origin: Origin): String {
 @Composable
 private fun DetailBox(title: String, content: @Composable () -> Unit) = TextBox {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        app.pokeplan.ui.theme.PixelTitle(title, Modifier.semantics { heading() })
         content()
     }
 }

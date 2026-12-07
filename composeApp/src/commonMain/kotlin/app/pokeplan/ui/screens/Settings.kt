@@ -622,7 +622,7 @@ private fun SettingsGroup(title: String, glyph: String? = null, content: @Compos
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (glyph != null) app.pokeplan.ui.Glyph(glyph, Pixel.Ink, description = null)
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                app.pokeplan.ui.theme.PixelTitle(title, Modifier.semantics { heading() })
             }
             content()
         }

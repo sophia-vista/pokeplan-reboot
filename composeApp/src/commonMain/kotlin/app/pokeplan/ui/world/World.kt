@@ -212,7 +212,7 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.WORLD.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.WORLD), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.WORLD) }, onBack = onBack, color = Module.WORLD.look.header, trailing = { SectionsKey(Module.WORLD.label, sections, model.worldSection?.name) { key -> model.worldSection = WorldSection.valueOf(key) } })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             val stageTeam = world.teams.firstOrNull { it.expedition != null && it.members.isNotEmpty() } ?: world.teams.firstOrNull { it.members.isNotEmpty() }
             val stageLead = stageTeam?.members?.firstNotNullOfOrNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
             ModuleLeadStage(model, Module.WORLD, stageLead, null, openPokemon = openPokemon)

@@ -138,7 +138,7 @@ fun CollectionScreen(
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Pokémon", icon = "poke-ball")
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L)) {
                     val ready = store.activeQuests.count { store.questReady(it) }
                     MenuList(
                         listOfNotNull(

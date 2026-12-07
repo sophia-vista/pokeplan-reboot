@@ -253,7 +253,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ScreenHeader(Module.MINT.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.MINT), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { SectionsKey(Module.MINT.label, sections, model.mintSection?.name) { key -> model.mintStartType = null; model.mintSection = MintSection.valueOf(key) } })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
-            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
             FirstRecordEgg(model, Tutorials.MINT_TALLY, data.accounts.size + data.transactions.size)

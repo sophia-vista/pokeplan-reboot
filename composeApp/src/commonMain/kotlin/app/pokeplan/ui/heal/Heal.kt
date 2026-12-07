@@ -176,7 +176,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ScreenHeader(Module.HEAL.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.HEAL), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.HEAL) }, onBack = onBack, color = Module.HEAL.look.header, trailing = { SectionsKey(Module.HEAL.label, sections, model.healSection?.name) { key -> model.healSection = HealSection.valueOf(key) } })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
-            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             ModuleLeadStage(model, Module.HEAL, model.data.player.healLead, model.store.moduleEvent(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX), openPokemon = openPokemon)
             FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
