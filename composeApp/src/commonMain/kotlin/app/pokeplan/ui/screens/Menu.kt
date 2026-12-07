@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -115,7 +116,7 @@ fun MenuList(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
 }
 
 @Composable
-fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String) -> Unit) {
+fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, current: String? = null, onOpen: (String) -> Unit) {
     val ui = app.pokeplan.ui.LocalUiSound.current
     Column {
         entries.forEachIndexed { i, e ->
@@ -124,13 +125,19 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
                 Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
                     .then(if (e.shared != null) Modifier.moduleHeader(e.shared, IdentityLevel.MODULE) else Modifier)
                     .then(if (rowTint) Modifier.background(rowWash(e.tint)) else Modifier)
+                    .then(if (e.key == current) Modifier.background(Pixel.Shade) else Modifier)
                     .clickable(role = Role.Button, enabled = !e.pending) { ui(e.sound); onOpen(e.key) }
-                    .semantics(mergeDescendants = true) { contentDescription = listOf(e.title, e.count).filter { it.isNotEmpty() }.joinToString(", ") }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = listOf(e.title, e.count, if (e.key == current) "current section" else "").filter { it.isNotEmpty() }.joinToString(", ")
+                        if (e.key == current) selected = true
+                    }
                     .padding(horizontal = if (rowTint) Spacing.L else 0.dp, vertical = Spacing.M),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 ItemIcon(e.icon, size = Sizes.Icon, description = null, modifier = if (e.shared != null) Modifier.moduleIdentity(e.shared, IdentityLevel.MODULE) else Modifier)
-                Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.let { if (e.key == current) it.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else it })
+                // The section the player is in: a solid square in the module's colour, so it reads without colour too (a shape and a bold title).
+                if (e.key == current) Box(Modifier.size(10.dp).background(Pixel.Ink))
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
                     Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
                 }
