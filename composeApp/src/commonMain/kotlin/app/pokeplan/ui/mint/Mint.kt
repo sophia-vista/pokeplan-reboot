@@ -248,7 +248,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         MenuEntry(MintSection.SETTINGS.name, MintSection.SETTINGS.icon, "Settings", "Ledger Research, privacy, your data", tint = Pixel.InkSoft),
     )
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.MINT.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.MINT), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { SectionsKey(Module.MINT.label, sections, model.mintSection.name) { key -> model.mintStartType = null; model.mintSection = MintSection.valueOf(key) } })
+        ScreenHeader(Module.MINT.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.MINT), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { SectionsKey(Module.MINT.label, sections, model.mintSection?.name) { key -> model.mintStartType = null; model.mintSection = MintSection.valueOf(key) } })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),

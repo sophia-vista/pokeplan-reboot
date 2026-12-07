@@ -111,8 +111,8 @@ fun MenuGrid(entries: List<MenuEntry>, onOpen: (String) -> Unit) {
  */
 @Composable
 fun MenuList(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String) -> Unit) {
-    if (rowTint) app.pokeplan.ui.theme.TextBox(contentPadding = PaddingValues(horizontal = dialogueFillInsetX(), vertical = dialogueFillInsetY())) { MenuRows(entries, rowTint, onOpen) }
-    else app.pokeplan.ui.theme.TextBox { MenuRows(entries, rowTint, onOpen) }
+    if (rowTint) app.pokeplan.ui.theme.TextBox(contentPadding = PaddingValues(horizontal = dialogueFillInsetX(), vertical = dialogueFillInsetY())) { MenuRows(entries, rowTint, onOpen = onOpen) }
+    else app.pokeplan.ui.theme.TextBox { MenuRows(entries, rowTint, onOpen = onOpen) }
 }
 
 @Composable
