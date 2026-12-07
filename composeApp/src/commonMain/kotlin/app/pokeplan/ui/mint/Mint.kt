@@ -1023,6 +1023,12 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
         }
     }
+    val found = remember(data, find.query, find.filter) { MintRules.search(data, find.query, find.filter) }
+    // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
+    // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
+    val addingOn = if (adding) from else null
+    val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
+    SectionGroup {
     if (!adding) PixelButton("Add", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     else FormBox {
         FormStack {
@@ -1144,12 +1150,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             if (data.transactions.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
-    val found = remember(data, find.query, find.filter) { MintRules.search(data, find.query, find.filter) }
-    // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
-    // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
-    val addingOn = if (adding) from else null
-    val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
-    if (data.transactions.isEmpty()) return
+    if (data.transactions.isNotEmpty()) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -1193,6 +1194,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
             if (shown.size > limit) PixelButton("Show ${minOf(PAGE, shown.size - limit)} more", { limit += PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
+    }
+    }
     }
 }
 
@@ -1502,6 +1505,7 @@ private fun BudgetsView(model: AppModel) {
     var editTargetMessage by remember { mutableStateOf<String?>(null) }
     val currency = data.settings.currency
     val budgets = data.budgets.filter { it.status != PlanStatus.ARCHIVED }
+    SectionGroup {
     if (budgets.isNotEmpty()) TextBox {
         Column {
             budgets.forEachIndexed { i, b ->
@@ -1695,6 +1699,7 @@ private fun BudgetsView(model: AppModel) {
             targetMessage?.let { Report(model, it, NoticeTone.WARNING) }
             PixelButton("Cancel", { addingTarget = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
+    }
     }
 }
 
