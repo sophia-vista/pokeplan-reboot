@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.integrations.aboutPrompt
+import app.pokeplan.ui.integrations.startJournal
+import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.app.integrations.linksOf
 import app.pokeplan.integrations.RecordRef
@@ -99,5 +102,9 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
     if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }
     }
+    // An entry in CARE started from this memory: the journal opens with its title as the prompt and links on save (REP-121).
+    if (canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(
+        "Write about this", { startJournal(model, self, aboutPrompt(link.memoryLabel(memory))) }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.CARE.accent, compact = true,
+    )
     PixelButton("Edit", onEdit, Modifier.fillMaxWidth(), accent, compact = true)
 }

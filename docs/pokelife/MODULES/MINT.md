@@ -60,7 +60,7 @@ MINT must be useful without bank integrations and without Pokémon progression. 
 | Shared Pokémon collection, Bag and Poké currency | Shared Pokémon/economy systems |
 | Global profile, security preferences and backup lifecycle | Shared app/architecture services |
 
-A bill can link to a PLAN task when the user chooses. MINT remains the canonical owner of the bill and payment state. Completing a PLAN task does not itself mark the bill paid. A bill can also be linked to a LINK memory, a CARE journal entry, a BASE chore or a PLAN event (REP-121, owner, 7 December 2026; specified, not built): only the bill id is stored, in the clear integration document, never an amount or a name; other modules show the bill's name and due day read from MINT while it is unlocked, and "a MINT record" while it is not; linking pays nothing. "Add to calendar" opens PLAN's new-event form with the due day and the title "Bill due".
+A bill can link to a PLAN task when the user chooses. MINT remains the canonical owner of the bill and payment state. Completing a PLAN task does not itself mark the bill paid. A bill can also be linked to a LINK memory, a CARE journal entry, a BASE chore or a PLAN event (REP-121, owner, 7 December 2026; the link list built 0.336.0, "Add to calendar" 0.337.0, not run on a device): only the bill id is stored, in the clear integration document, never an amount or a name; other modules show the bill's name and due day read from MINT while it is unlocked, and "a MINT record" while it is not; linking pays nothing. "Add to calendar" opens PLAN's new-event form with an all-day event on the due day and the title "Bill due" (the event is linked when it is added).
 
 ### 2.3 Explicit non-goals
 

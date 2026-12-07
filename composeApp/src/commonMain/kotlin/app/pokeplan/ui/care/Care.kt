@@ -1,5 +1,10 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.integrations.journalMemoryPreset
+import app.pokeplan.ui.link.MemoryPreset
+import app.pokeplan.ui.integrations.startMemory
+import app.pokeplan.ui.integrations.canStart
+import app.pokeplan.ui.integrations.StartJournal
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
@@ -735,8 +740,16 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     // Records first (DESIGN_SYSTEM 12B 3): the entry form opens from one key, closes after saving, and is open by itself
     // when there is nothing yet, a draft waits, or another screen asked to write.
     var adding by remember { mutableStateOf(model.reflectJournal || text.isNotBlank() || data.journal.isEmpty()) }
+    // An entry started from another record (a memory, an event): it is linked to that record when saved, in this visit (REP-121).
+    var start by remember { mutableStateOf(model.startRequest as? StartJournal) }
+    LaunchedEffect(Unit) { if (model.startRequest is StartJournal) model.startRequest = null }
     fun save() {
-        if (care.write(text, answering, tags, writtenAt) != null) { text = ""; model.journalDraft = ""; answering = null; tags = emptySet(); writtenAt = null; adding = false }
+        val written = care.write(text, answering, tags, writtenAt)
+        if (written != null) {
+            start?.let { s -> model.integrations.linkRecords(s.from, RecordRef(RecordRef.JOURNAL, written.id)) }
+            start = null
+            text = ""; model.journalDraft = ""; answering = null; tags = emptySet(); writtenAt = null; adding = false
+        }
     }
     fun deleteEntry(id: String) {
         val before = model.careData
@@ -825,6 +838,12 @@ private fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit
             }
             // Other records tied to this entry (REP-121). Only the ids are stored, and they show this entry as "Journal entry" and its date, never its text.
             FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE)) }
+            // A memory started from this entry carries its day only, never its text (REP-121).
+            if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
+                "Make it a memory",
+                { startMemory(model, RecordRef(RecordRef.JOURNAL, e.id), journalMemoryPreset(e.day)) },
+                Modifier.fillMaxWidth(), ModuleAccent.LINK.accent, compact = true,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
                 PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft)

@@ -335,7 +335,7 @@ LINK owns the following canonical records:
 | Global Pokémon collection, Pokédex, Bag, Poké and reward ledger | Shared Pokémon/economy services | LINK emits eligible abstract progression events; a person team references shared owned Pokémon |
 | Memories, eras, captions and local photos | LINK | Canonical owner; no other module reads the private content |
 | OneDrive photos | Microsoft and the player | Read only when the player adds one to a memory; the added copy is LINK's local photo, and LINK never writes, moves or deletes a file there |
-| Journal, mood and self-care records | CARE | No access to their content. From REP-121 (owner, 7 December 2026; specified, not built) a memory and a journal entry may be linked by the player, by opaque ids in the integration layer: each shows the other's label only (a memory's title and date; "Journal entry" and its date), never the journal text or mood. "Make it a memory" on a journal entry opens the memory form with the date only; "Write about this" on a memory opens CARE's editor with the memory's title as the prompt. The link is stored when the new record is saved and pays nothing |
+| Journal, mood and self-care records | CARE | No access to their content. From REP-121 (owner, 7 December 2026; the link list built 0.336.0, the start-from actions 0.337.0, not run on a device) a memory and a journal entry may be linked by the player, by opaque ids in the integration layer: each shows the other's label only (a memory's title and date; "Journal entry" and its date), never the journal text or mood. "Make it a memory" on a journal entry opens the memory form with the date only; "Write about this" on a memory opens CARE's editor with the memory's title as the prompt. The link is stored when the new record is saved and pays nothing |
 | Health/activity/medical records | HEAL | No access |
 | Household and service records | BASE | May reference a LINK contact only through an explicit link |
 | Messaging/calls/social feeds | External apps | No ingestion or monitoring |
@@ -424,7 +424,7 @@ The archive direction adds a memory link (built 0.263.0, owner, 25 November 2026
 - An existing memory can be attached to a PLAN event instead; the link is a reference stored in the integration layer (`app.pokeplan.app.integrations`), not a duplicated calendar record.
 - A memory and its PLAN event are independent: editing or deleting the event never edits or deletes the memory, and deleting the memory never deletes the event. Breaking the link is explicit and recoverable.
 - Attaching a memory to an event pays nothing; only saving a new memory pays (9.2A).
-- From REP-121 (owner, 7 December 2026; specified, not built) the same list also links a memory to a CARE journal entry, a MINT bill or a BASE chore, shown as a label only (`../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 8.1A); "Write about this" and "Remember this" start the other record from a memory or chore; nothing pays beyond saving the new memory.
+- From REP-121 (owner, 7 December 2026; the link list built 0.336.0, the start-from actions 0.337.0, not run on a device) the same list also links a memory to a CARE journal entry, a MINT bill or a BASE chore, shown as a label only (`../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 8.1A); "Write about this" and "Remember this" start the other record from a memory or chore; nothing pays beyond saving the new memory.
 
 ### 6.4 Other integrations
 
