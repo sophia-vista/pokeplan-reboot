@@ -139,7 +139,7 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                 }
             }
 
-            PixelButton(if (showCost) "Hide what it really costs" else "What it really costs", { showCost = !showCost }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+            PixelButton(if (showCost) "Hide what it really costs" else "What it really costs", { showCost = !showCost }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             if (showCost) {
                 var priceText by remember { mutableStateOf("") }
                 var percentText by remember { mutableStateOf(if (gear.feePercent > 0) CalcEngine.format(gear.feePercent) else "") }

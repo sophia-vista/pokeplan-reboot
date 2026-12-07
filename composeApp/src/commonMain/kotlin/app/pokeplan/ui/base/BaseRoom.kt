@@ -116,7 +116,7 @@ internal fun RoomPicture(
         }.sortedBy { it.first }
         val mark = Pixel.Warning
         Box(
-            Modifier.dialogueBox().padding(horizontal = frameX, vertical = 6.dp).semantics {
+            Modifier.dialogueBox().padding(horizontal = frameX, vertical = Spacing.S).semantics {
                 contentDescription = "Secret Base room, ${placed.size} decorations" + if (party.isNotEmpty()) ", ${party.joinToString { it.nickname }}" else ""
             },
         ) {
