@@ -141,6 +141,9 @@ object OneDrive {
         return "$base?%24select=id,name,size,folder,file,photo&%24top=200"
     }
 
+    /** How many of [wanted] photos a memory already holding [existing] still takes: a memory keeps up to [max] (LINK.md 6.2). */
+    fun photoRoom(existing: Int, wanted: Int, max: Int = app.pokeplan.link.LinkRules.PHOTOS_PER_MEMORY_MAX): Int = (max - existing).coerceIn(0, wanted.coerceAtLeast(0))
+
     fun thumbnailUrl(itemId: String): String = "$GRAPH/items/${encode(itemId)}/thumbnails/0/medium/content"
 
     fun downloadUrl(itemId: String): String = "$GRAPH/items/${encode(itemId)}/content"
