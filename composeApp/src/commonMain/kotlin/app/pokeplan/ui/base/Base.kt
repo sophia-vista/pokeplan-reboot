@@ -251,8 +251,10 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 ModuleLeadStage(model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX), openPokemon = openPokemon)
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
-                BaseOverview(model, overview)
-                BaseQuickActions(model)
+                SectionGroup {
+                    BaseOverview(model, overview)
+                    BaseQuickActions(model)
+                }
                 BasePartyPanel(model, openPokemon)
             }
         }
@@ -996,19 +998,18 @@ private fun MaintenanceView(model: AppModel) {
                 else -> {
                     if (history.isEmpty()) PixelTitle("Nothing here yet")
                     var editingRec by remember { mutableStateOf<String?>(null) }
+                    var openRec by remember { mutableStateOf<String?>(null) }
                     history.forEachIndexed { i, r ->
                         if (i > 0) Rule()
                         var asking by remember(r.id) { mutableStateOf(false) }
                         RecordRow(
                             r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
-                            trail = {
-                                PixelIconButton("pencil", "Edit ${r.title}", { editingRec = if (editingRec == r.id) null else r.id }, Pixel.InkSoft)
-                                PixelIconButton("trash", "Delete ${r.title} from the history", { asking = true }, Pixel.InkSoft)
-                            },
+                            onClick = { openRec = if (openRec == r.id) null else r.id; editingRec = null; asking = false }, onClickLabel = if (openRec == r.id) "Hide options" else "Show options",
                         )
-                        if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null }
+                        if (openRec == r.id && editingRec != r.id && !asking) RowKeys({ editingRec = r.id }) { asking = true }
+                        if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null; openRec = null }
                         if (asking) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false }, onKeep = { asking = false })
+                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false; openRec = null }, onKeep = { asking = false })
                         }
                     }
                 }
@@ -1016,6 +1017,15 @@ private fun MaintenanceView(model: AppModel) {
         }
     }
     if (tab == 0) AddRecord("Add maintenance", data.schedules.isEmpty()) { close -> ScheduleForm(model, null, onDone = close) }
+    }
+}
+
+/** The keys of an opened row: Edit (the one accent key) and Delete (neutral). A null [onDelete] shows Edit alone. */
+@Composable
+private fun RowKeys(onEdit: () -> Unit, onDelete: (() -> Unit)?) {
+    Actions {
+        PixelButton("Edit", onEdit, Modifier.weight(1f), accent, compact = true)
+        if (onDelete != null) PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -1172,6 +1182,8 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
     var asking by remember(a.id) { mutableStateOf(false) }
     var warranty by remember(a.id) { mutableStateOf<String?>(null) }
     var editingRecord by remember(a.id) { mutableStateOf<String?>(null) }
+    var openWarranty by remember(a.id) { mutableStateOf<String?>(null) }
+    var openRecord by remember(a.id) { mutableStateOf<String?>(null) }
     if (editing) { AssetForm(model, a, onDone = { editing = false }, onCancel = { editing = false }); return }
     val warranties = data.warranties.filter { it.assetId == a.id }
     val schedules = BaseRules.schedules(data, today).filter { it.schedule.assetId == a.id }
@@ -1190,10 +1202,10 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
             RecordRow(
                 listOf(w.provider, w.coverage).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Warranty" },
                 listOfNotNull(state.label, w.expiryDay?.let { "until ${it.short()}" }, w.reference.takeIf { it.isNotBlank() }).joinToString(" · "), warn = state == WarrantyState.ENDING,
-                trail = { PixelIconButton("trash", "Delete this warranty", { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) } }, Pixel.InkSoft) },
-                onClick = { warranty = if (warranty == w.id) null else w.id }, onClickLabel = "Edit this warranty",
+                onClick = { openWarranty = if (openWarranty == w.id) null else w.id; warranty = null }, onClickLabel = if (openWarranty == w.id) "Hide options" else "Show options",
             )
-            if (warranty == w.id) WarrantyForm(model, a.id, w) { warranty = null }
+            if (openWarranty == w.id && warranty != w.id) RowKeys({ warranty = w.id }) { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) }; openWarranty = null }
+            if (warranty == w.id) WarrantyForm(model, a.id, w) { warranty = null; openWarranty = null }
             if (model.baseData.settings.reminders && w.expiryDay != null) PixelButton(if (w.remind) "Reminder on" else "Remind me before it ends", { home.setWarrantyRemind(w.id, !w.remind) }, Modifier.fillMaxWidth(), if (w.remind) accent else Pixel.InkSoft, compact = true)
         }
         if (warranty == "") WarrantyForm(model, a.id, null) { warranty = null }
@@ -1204,9 +1216,10 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
         history.forEach { r ->
             RecordRow(
                 r.title, listOfNotNull(r.day.short(), r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
-                trail = { PixelIconButton("pencil", "Edit ${r.title}", { editingRecord = if (editingRecord == r.id) null else r.id }, Pixel.InkSoft) },
+                onClick = { openRecord = if (openRecord == r.id) null else r.id; editingRecord = null }, onClickLabel = if (openRecord == r.id) "Hide options" else "Show options",
             )
-            if (editingRecord == r.id) MaintenanceRecordForm(model, r) { editingRecord = null }
+            if (openRecord == r.id && editingRecord != r.id) RowKeys({ editingRecord = r.id }, null)
+            if (editingRecord == r.id) MaintenanceRecordForm(model, r) { editingRecord = null; openRecord = null }
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1457,6 +1470,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
     var openId by remember { mutableStateOf(startOpen) }
     var renaming by remember { mutableStateOf(data.areas.firstOrNull { it.id == startOpen }?.name.orEmpty()) }
     var asking by remember { mutableStateOf(if (startAsking) startOpen else null) }
+    var renameOpen by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Areas")
@@ -1464,21 +1478,15 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
                 if (i > 0) Rule()
                 RecordRow(
                     a.name, if (a.archived) "Archived" else "",
-                    onClick = { openId = if (openId == a.id) null else a.id; renaming = a.name; asking = null }, onClickLabel = if (openId == a.id) "Hide options" else "Show options",
-                    trail = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            PixelIconButton("pencil", "Rename ${a.name}", { if (openId == a.id && asking == null) openId = null else { openId = a.id; renaming = a.name; asking = null } }, Pixel.Tone)
-                            PixelIconButton("trash", "Delete ${a.name}", { openId = a.id; asking = a.id }, Pixel.InkSoft)
-                        }
-                    },
+                    onClick = { openId = if (openId == a.id) null else a.id; renaming = a.name; asking = null; renameOpen = false }, onClickLabel = if (openId == a.id) "Hide options" else "Show options",
                 )
                 if (openId == a.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     if (asking == a.id) Confirm("Delete this area? What names it stays, with no area.", "Delete", onConfirm = { home.deleteArea(a.id); openId = null; asking = null }, onKeep = { asking = null })
                     else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                        if (renameOpen) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                             PixelField(renaming, { renaming = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-                            PixelButton("Rename", { home.renameArea(a.id, renaming) }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true)
-                        }
+                            PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true)
+                        } else RowKeys({ renameOpen = true }) { asking = a.id }
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelIconButton("arrow-up", "Move ${a.name} up", { home.moveArea(a.id, true) }, enabled = i > 0)
                             PixelIconButton("arrow-down", "Move ${a.name} down", { home.moveArea(a.id, false) }, enabled = i < data.areas.lastIndex)

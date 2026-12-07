@@ -631,7 +631,7 @@ private fun WorldTownView(model: AppModel) {
         }
     }
         }
-        TownPage.CAFE -> {
+        TownPage.CAFE -> SectionGroup {
     WorldBanner("map:sky-p01p04a", "Spinda's Café", null, sky = Color(0xFF29180F), top = true, height = 150.dp)
     var steam by remember { mutableStateOf(0) }
     var cafeMessage by remember { mutableStateOf(ShopLines.SPINDA_WELCOME) }
@@ -650,7 +650,7 @@ private fun WorldTownView(model: AppModel) {
         }
     }
         }
-        TownPage.KECLEON -> {
+        TownPage.KECLEON -> SectionGroup {
             WorldBanner("map:sky-t01p01a", "Kecleon Shop", "Items, for Poké", top = true, height = 150.dp)
             var kecleonSays by remember { mutableStateOf(ShopLines.KECLEON_WELCOME) }
             ShopVoice(Keepers.KECLEON, "Kecleon", kecleonSays)
@@ -658,7 +658,7 @@ private fun WorldTownView(model: AppModel) {
     ShopShelf(model, "Today's shelf", app.pokeplan.world.KecleonShop.shelf(day)) { kecleonSays = if (it) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE }
     ShopShelf(model, "Always in stock", app.pokeplan.world.KecleonShop.fixed) { kecleonSays = if (it) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE }
         }
-        TownPage.MEGA -> {
+        TownPage.MEGA -> SectionGroup {
             WorldBanner("map:sky-t01p01a", "Mega Stones", "One for every Mega form", top = true, height = 150.dp)
             var kecleonSays by remember { mutableStateOf(ShopLines.KECLEON_WELCOME) }
             ShopVoice(Keepers.KECLEON, "Kecleon", kecleonSays)
@@ -672,7 +672,7 @@ private fun WorldTownView(model: AppModel) {
         PixelIconButton("arrow-right", "Next", { megaPage = at + 1 }, Pixel.InkSoft, enabled = at < pages - 1)
     }
         }
-        TownPage.FORMS -> {
+        TownPage.FORMS -> SectionGroup {
             WorldBanner("map:sky-t01p01a", "Form Items", "Hold one to show its form", top = true, height = 150.dp)
             var kecleonSays by remember { mutableStateOf(ShopLines.KECLEON_WELCOME) }
             ShopVoice(Keepers.KECLEON, "Kecleon", kecleonSays)
@@ -686,7 +686,7 @@ private fun WorldTownView(model: AppModel) {
                 PixelIconButton("arrow-right", "Next", { formPage = at + 1 }, Pixel.InkSoft, enabled = at < pages - 1)
             }
         }
-        TownPage.SWAP -> {
+        TownPage.SWAP -> SectionGroup {
             WorldBanner("map:sky-t01p02a", "Croagunk Swap Shop", "Berry for berry", top = true, height = 150.dp)
     var swapFrom by remember { mutableStateOf(app.pokeplan.world.SwapShop.flavors[0]) }
     var swapTo by remember { mutableStateOf(app.pokeplan.world.SwapShop.flavors[1]) }
@@ -717,7 +717,7 @@ private fun WorldTownView(model: AppModel) {
         }
     }
         }
-        TownPage.DOJO -> {
+        TownPage.DOJO -> SectionGroup {
             WorldBanner("makuhita-dojo", "Makuhita's Dojo", "${model.data.player.coins} Poké to spend", height = 150.dp)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -741,17 +741,20 @@ private fun WorldTeamsView(model: AppModel) {
     val store = model.store
     val world = model.data.world
     val roster = model.data.player.pokemon
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        app.pokeplan.world.Pursuit.entries.forEach { p -> app.pokeplan.ui.screens.TabButton(p.pill, model.worldPursuit == p, { model.worldPursuit = p }, Modifier.weight(1f)) }
-    }
     val job = model.worldPursuit
     val explore = job == app.pokeplan.world.Pursuit.EXPLORE
-    if (!explore) PursuitRankCard(job, world)
+    SectionGroup {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            app.pokeplan.world.Pursuit.entries.forEach { p -> app.pokeplan.ui.screens.TabButton(p.pill, model.worldPursuit == p, { model.worldPursuit = p }, Modifier.weight(1f)) }
+        }
+        if (!explore) PursuitRankCard(job, world)
+    }
     if (pursuitLock(job, world) != null) return
     if (explore) ChoicesCard(model)
 
     // Teams that are out keep their status card: destination, floor, today's modifier, speed and recall. All three pursuits show the same card.
-    world.slots(job).filter { it.expedition != null }.forEach { team ->
+    val outTeams = world.slots(job).filter { it.expedition != null }
+    if (outTeams.isNotEmpty()) SectionGroup { outTeams.forEach { team ->
         val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
         val trip = team.expedition ?: return@forEach
         val dungeon = app.pokeplan.world.Pursuits.place(world, trip.dungeonId) ?: return@forEach
@@ -791,7 +794,7 @@ private fun WorldTeamsView(model: AppModel) {
             }
         }
         TileBox(if (job == app.pokeplan.world.Pursuit.BATTLE) "mt-steel" else dungeon.id, members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll, content = body)
-    }
+    } }
 
     // Staged dispatch: step 1 the dungeon, step 2 the team, step 3 the confirmation. The choices live here, so Back
     // between steps keeps the dungeon, the slot and every picked member.

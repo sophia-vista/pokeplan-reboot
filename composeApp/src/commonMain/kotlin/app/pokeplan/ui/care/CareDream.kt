@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -226,7 +227,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                             visit?.speciesId == v.speciesId -> Text("Visiting", style = MaterialTheme.typography.labelMedium, color = Pixel.Tone)
                             care.canVisit(v) -> PixelButton("Visit", {
                                 if (care.startVisit(v.speciesId) == null) say("Not now.") else { setPlaying(null); say(null); model.haptic(); model.cry(v.speciesId) }
-                            }, color = Pixel.Tone, compact = true)
+                            }, color = Pixel.InkSoft, compact = true)
                             else -> PixelButton(if (playing == v.speciesId) "Playing" else "Play", {
                                 setPlaying(v.speciesId); say(null); model.haptic()
                             }, color = Pixel.InkSoft, enabled = visit == null && playing != v.speciesId, compact = true)
@@ -256,7 +257,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                     Text("Send ${Dex.species(open.speciesId).name} away? It keeps what it has earned, and you can ask it back.", style = MaterialTheme.typography.bodyMedium) // copy-ok: result
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton("Send away", { care.dismiss(open.speciesId); sendAway = null; setPlaying(null); say(null) }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("Keep", { sendAway = null }, color = Pixel.Tone, compact = true)
+                        PixelButton("Keep", { sendAway = null }, color = Pixel.InkSoft, compact = true)
                     }
                 } else PixelButton("Send away", { sendAway = open.speciesId }, color = Pixel.InkSoft, compact = true)
             }
@@ -268,7 +269,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     PlainRow(
                         lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL) },
-                        trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.Tone, compact = true) },
+                        trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.InkSoft, compact = true) },
                     ) { Text(species.name, style = MaterialTheme.typography.bodyLarge) }
                 }
             }
@@ -376,7 +377,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
                         { a -> if (a != null) { activity = a; taps = 0; result = null } },
                         Modifier.fillMaxWidth(), label = "Play",
                     )
-                    PixelButton("Surprise me", { activity = care.surprise(pokemon.id); taps = 0; result = null }, color = Pixel.Tone, compact = true)
+                    PixelButton("Surprise me", { activity = care.surprise(pokemon.id); taps = 0; result = null }, color = Pixel.InkSoft, compact = true)
                 }
             } else {
                 Text("${running.label}: ${running.verb}", style = MaterialTheme.typography.bodyLarge)

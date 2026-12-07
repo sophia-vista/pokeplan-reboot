@@ -418,7 +418,7 @@ private fun AccountsView(model: AppModel) {
             annualAprBasisPoints = aprBps, interestGraceDays = grace,
             earnRateBasisPoints = earnBps.first, earnSchedule = if (canEarn(type)) earn.schedule else EarnSchedule.OFF, earnTaxBasisPoints = earnBps.second, earnAutoPost = earn.autoPost,
         )
-        if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
+        if (out.record == null) message = (out.refused ?: "Could not save. Try again.") to NoticeTone.WARNING
         else {
             message = null; name = ""; opening = ""; limit = ""; statementDay = ""; dueDay = ""; annualApr = ""; interestGraceDays = "0"; earn.rate = ""; earn.tax = ""; earn.schedule = EarnSchedule.OFF; earn.autoPost = false; suffix = ""; group = ""; card = ""; more = false; adding = false; model.haptic()
             if (first) model.mintSection = null
@@ -642,7 +642,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
             val appLabel = if (a.appPackage.isNotEmpty()) launcher?.label(a.appPackage) else null
             if (launcher != null && appLabel != null) PixelButton(
                 "Open ${if (appLabel.length > 14) appLabel.take(13) + "…" else appLabel}",
-                { if (!launcher.open(a.appPackage)) refused = "That app could not be opened." }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true,
+                { if (!launcher.open(a.appPackage)) refused = "Could not open that app. Is it installed?" }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true,
             )
             QuickBalance(model, a)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -711,7 +711,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
                 FormSave("Save adjustment", {
                     if (reason.isBlank()) { note = "Say what the difference is for, in a few words."; return@FormSave }
                     val out = mint.reconcile(a.id, shown.reportedMinor, acceptAdjustment = true, reason = reason)
-                    if (out.record == null) note = out.refused ?: "That could not be saved."
+                    if (out.record == null) note = out.refused ?: "Could not save. Try again."
                     else { note = null; open = false; reason = ""; text = ""; model.say("Adjustment recorded."); model.haptic() }
                 }, ModuleAccent.MINT.accent, enabled = reason.isNotBlank())
                 if (reason.isBlank()) Text("Say what the difference is for.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -847,7 +847,7 @@ private fun ReceiveMoneyEdit(model: AppModel, a: FinancialAccount, removing: Boo
         model.images?.choose { png, why ->
             if (png == null) { problem(why); return@choose }
             val out = mint.setReceiveQr(a.id, Base64.encode(png))
-            problem(if (out.record == null) (out.refused ?: "That picture could not be saved.") else null)
+            problem(if (out.record == null) (out.refused ?: "Could not save the picture. Try again.") else null)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -969,7 +969,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         }
         if (plansOwed.isNotEmpty() && from != null && to != null) {
             val out = mint.payPlans(to.id, minor, from.id, day, feeMinor = feeMinor)
-            if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
+            if (out.record == null) message = (out.refused ?: "Could not save. Try again.") to NoticeTone.WARNING
             else { message = null; model.say("Saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); payAt = null; amount = ""; fee = ""; adding = false; model.haptic() }
             return
         }
@@ -982,7 +982,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             splits = splits, feeMinor = feeMinor,
             status = TxStatus.POSTED, iou = isIou,
         )
-        if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
+        if (out.record == null) message = (out.refused ?: "Could not save. Try again.") to NoticeTone.WARNING
         else { message = null; model.say("Saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); payAt = null; amount = ""; fee = ""; payee = ""; note = ""; more = false; splitEnabled = false; iou = false; refundOfId = null; amountError = null; splitParts = listOf(SplitDraft(), SplitDraft()); adding = false; model.haptic() }
     }
     val installmentReady = !installmentMode || (terms.count != null && terms.fee(currency) != null)
@@ -1336,7 +1336,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
         } else {
             ReceiptAttachment(model, t) { image ->
                 val result = mint.updateTransaction(t.copy(receiptImage = image))
-                if (result.record != null) onDone() else refused = result.refused ?: "That receipt could not be saved."
+                if (result.record != null) onDone() else refused = result.refused ?: "Could not save the receipt. Try again."
             }
             if (planPurchase) {
                 PixelButton("Edit", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -1377,7 +1377,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                                         TxType.REFUND, minor, t.accountId, categoryId = t.categoryId, payee = t.payee,
                                         refundOf = t.id,
                                     )
-                                    if (out.record == null) refused = out.refused ?: "That refund could not be saved."
+                                    if (out.record == null) refused = out.refused ?: "Could not save the refund. Try again."
                                     else { refunding = false; onDone() }
                                 }
                             }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
@@ -1447,7 +1447,7 @@ private fun ReceiptAttachment(model: AppModel, transaction: Transaction, onChang
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(if (image.isEmpty()) "Attach image" else "Replace", {
                         model.images?.choose { png, problem ->
-                            if (png == null) model.say(problem ?: "That image could not be opened.")
+                            if (png == null) model.say(problem ?: "Could not open that image. Try another.")
                             else onChange(Base64.encode(png))
                         }
                     }, Modifier.weight(1f), if (image.isEmpty()) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
@@ -1984,6 +1984,7 @@ private fun MintReviewView(model: AppModel) {
     val (from, end) = MintRules.periodOf(BudgetPeriod.MONTHLY, today)
     val spent = MintRules.spent(data, from, end, currency)
     val earned = MintRules.earned(data, from, end, currency)
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("This month")
@@ -2047,6 +2048,8 @@ private fun MintReviewView(model: AppModel) {
             }
         }
     }
+    }
+    SectionGroup {
     if (data.accounts.any { it.status == AccountStatus.ACTIVE }) FormBox { Accordion("Balance check and reconciliation") { ReconcileCard(model) } }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -2057,7 +2060,7 @@ private fun MintReviewView(model: AppModel) {
             } else {
                 items.forEach { item ->
                     HorizontalDivider(color = Pixel.Border)
-                    MintLine(trail = { PixelButton("Open", { openReviewItem(model, item) }, color = ModuleAccent.MINT.accent, compact = true) }) {
+                    MintLine(trail = { PixelButton("Open", { openReviewItem(model, item) }, color = Pixel.InkSoft, compact = true) }) {
                         Text(item.title, style = MaterialTheme.typography.bodyLarge)
                         Text(item.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
@@ -2086,6 +2089,7 @@ private fun MintReviewView(model: AppModel) {
             val weekDone = data.reviews.any { Periods.weekStartOf(it.day, first) == Periods.weekStartOf(today, first) }
             PixelButton(if (weekDone) "Reviewed this week" else "Mark this week reviewed", { mint.finishReview(); model.effect(Sfx.ITEM_GET); model.say("Saved.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !weekDone && data.accounts.isNotEmpty())
         }
+    }
     }
 }
 
@@ -2129,7 +2133,7 @@ private fun ReconcileCard(model: AppModel) {
             label = "Your statement says", large = true, prefix = cur, placeholder = "0.00",
         )
         Text(
-            "A quick check only compares the two and writes nothing. Recording the reconciliation keeps the comparison; when they differ, accepting the difference records one adjustment, and it needs your reason.",
+            "A check writes nothing. Saving keeps it; a difference needs a reason.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
         FormSave("Check", {
@@ -2137,7 +2141,7 @@ private fun ReconcileCard(model: AppModel) {
             if (reported == null) { message = "Check the amount." to NoticeTone.WARNING; return@FormSave }
             check = mint.balanceCheck(account.id, reported)
             message = null
-        }, ModuleAccent.MINT.accent, enabled = parsed != null)
+        }, if (check?.takeIf { it.account.id == account.id && it.reportedMinor == parsed } == null) ModuleAccent.MINT.accent else Pixel.InkSoft, enabled = parsed != null)
         val shown = check?.takeIf { it.account.id == account.id && it.reportedMinor == parsed }
         if (shown != null) {
             HorizontalDivider(color = Pixel.Border)
@@ -2164,10 +2168,9 @@ private fun ReconcileCard(model: AppModel) {
                 FormSave("Save with the adjustment", {
                     if (reason.isBlank()) { message = "Say what the difference is for, in a few words." to NoticeTone.WARNING; return@FormSave }
                     val out = mint.reconcile(account.id, shown.reportedMinor, acceptAdjustment = true, reason = reason)
-                    if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
+                    if (out.record == null) message = (out.refused ?: "Could not save. Try again.") to NoticeTone.WARNING
                     else { model.effect(Sfx.ITEM_GET); model.say("Adjustment recorded. Saved."); check = null; statement = ""; reason = ""; message = null }
                 }, ModuleAccent.MINT.accent, enabled = reason.isNotBlank())
-                if (reason.isBlank()) Text("Say what the difference is for to record it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Not now", { check = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
