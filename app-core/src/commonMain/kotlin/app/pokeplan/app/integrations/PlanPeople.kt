@@ -34,6 +34,10 @@ data class IntegrationData(
     val linkDatesInCalendar: Boolean = true,
     /** Open LINK follow-ups with a due day, the same way. */
     val linkFollowUpsInCalendar: Boolean = true,
+    /** Bills due as read-only all-day entries in the PLAN calendar (REP-121 part 3). Off until the player turns it on: MINT is a sealed module. */
+    val billsInCalendar: Boolean = false,
+    /** Chores due, the same way. */
+    val choresInCalendar: Boolean = true,
     /** The two-way sync of PLAN events with one calendar on the phone (off until the player turns it on). */
     val calendarSync: CalendarSyncState = CalendarSyncState(),
 )
@@ -171,6 +175,10 @@ class IntegrationStore(storage: Storage) {
     fun setLinkDates(on: Boolean) = document.update { it.copy(linkDatesInCalendar = on) }
 
     fun setLinkFollowUps(on: Boolean) = document.update { it.copy(linkFollowUpsInCalendar = on) }
+
+    fun setBillsInCalendar(on: Boolean) = document.update { it.copy(billsInCalendar = on) }
+
+    fun setChoresInCalendar(on: Boolean) = document.update { it.copy(choresInCalendar = on) }
 
     fun setCalendarSync(state: CalendarSyncState) = document.update { it.copy(calendarSync = state) }
 

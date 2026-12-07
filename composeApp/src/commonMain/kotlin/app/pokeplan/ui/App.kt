@@ -348,7 +348,10 @@ class AppModel(
     }
 
     /** Outside entries drawn in the PLAN calendar, read-only; PLAN asks them, it does not know what they are. */
-    val calendarOverlays: List<CalendarOverlay> = listOf(app.pokeplan.ui.integrations.LinkCalendarOverlay(this))
+    val calendarOverlays: List<CalendarOverlay> = listOf(
+        app.pokeplan.ui.integrations.LinkCalendarOverlay(this),
+        app.pokeplan.ui.integrations.AgendaCalendarOverlay(this, bills = true), app.pokeplan.ui.integrations.AgendaCalendarOverlay(this, bills = false),
+    )
 
     fun overlayEvents(from: kotlinx.datetime.LocalDate, to: kotlinx.datetime.LocalDate): List<app.pokeplan.plan.CalendarEvent> = calendarOverlays.flatMap { it.events(from, to) }
 

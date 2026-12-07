@@ -151,3 +151,20 @@ internal fun LinkInCalendarCard(model: AppModel) {
         }
     }
 }
+
+/** Bills and chores in the calendar (REP-121 part 3): each a read-only all-day entry; bills are off until turned on because MINT is sealed. */
+@Composable
+internal fun AgendaInCalendarCard(model: AppModel) {
+    if (Module.MINT.name in model.data.settings.lockedModules && Module.BASE.name in model.data.settings.lockedModules) return
+    androidx.compose.runtime.LaunchedEffect(Unit) { model.openIntegrations() }
+    if (!model.integrationsReady) return
+    val settings = model.integrationData
+    app.pokeplan.ui.theme.TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            app.pokeplan.ui.theme.PixelTitle("Bills and chores in the calendar")
+            if (Module.MINT.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Bills due", settings.billsInCalendar) { model.integrations.setBillsInCalendar(it) }
+            if (Module.BASE.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Chores due", settings.choresInCalendar) { model.integrations.setChoresInCalendar(it) }
+            Text("Only the name and the day show; never an amount.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+    }
+}
