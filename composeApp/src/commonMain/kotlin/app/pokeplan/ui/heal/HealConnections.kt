@@ -84,7 +84,7 @@ internal fun HealConnectionsView(model: AppModel) {
                         allowing = true
                         health.request(draft) { granted = it; allowing = false; note = if (it.isEmpty()) "Nothing was allowed. Heal reads nothing, and everything you logged is still here." else null } // copy-ok: result
                     }
-                }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = draft.isNotEmpty(), compact = true, loading = allowing)
+                }, Modifier.fillMaxWidth(), if (connected) Pixel.InkSoft else Pixel.Tone, enabled = draft.isNotEmpty(), compact = true, loading = allowing)
                 if (connected) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         TabButton("Last 7 days", days == 7, { days = 7 }, Modifier.weight(1f))

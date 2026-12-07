@@ -101,6 +101,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.LocalTime
 import kotlin.math.roundToInt
 import app.pokeplan.ui.screens.EmptyState
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.CarePartyPanel
 import app.pokeplan.ui.pokemon.label
@@ -343,34 +344,36 @@ private fun RoutinesView(model: AppModel) {
         title = ""; more = false; time = null; days = emptySet(); adding = false
     }
 
-    if (!adding) PixelButton("Add routine", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
-    else FormBox {
-        FormStack {
-            PixelField(
-                title, { title = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, label = "New routine",
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { add() }),
-            )
-            FormDisclosure("Additional details", more, { more = !more }) { RoutineFields(time, { time = it }, days, { days = it }) }
-            FormSave("Add routine", ::add, ModuleAccent.CARE.accent, enabled = title.isNotBlank())
-        }
-    }
-
     val (archived, active) = data.routines.partition { it.archived }
-    if (active.isEmpty()) EmptyState("No routines yet", icon = CareSection.PRACTICE.icon, addAbove = "Add a routine")
-    val sorted = active.sortedWith(compareBy(nullsLast()) { it.time })
-    if (sorted.isNotEmpty()) TextBox {
-        Column {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                TabButton("Today", !yesterday, { yesterday = false }, Modifier.weight(1f))
-                TabButton("Yesterday", yesterday, { yesterday = true }, Modifier.weight(1f))
+    SectionGroup {
+        if (!adding) PixelButton("Add routine", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
+        else FormBox {
+            FormStack {
+                PixelField(
+                    title, { title = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, label = "New routine",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { add() }),
+                )
+                FormDisclosure("Additional details", more, { more = !more }) { RoutineFields(time, { time = it }, days, { days = it }) }
+                FormSave("Add routine", ::add, ModuleAccent.CARE.accent, enabled = title.isNotBlank())
             }
-            val (done, planned) = care.routineCount(shownDay)
-            if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
-            sorted.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
-                if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+        }
+
+        if (active.isEmpty()) EmptyState("No routines yet", icon = CareSection.PRACTICE.icon, addAbove = "Add a routine")
+        val sorted = active.sortedWith(compareBy(nullsLast()) { it.time })
+        if (sorted.isNotEmpty()) TextBox {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    TabButton("Today", !yesterday, { yesterday = false }, Modifier.weight(1f))
+                    TabButton("Yesterday", yesterday, { yesterday = true }, Modifier.weight(1f))
+                }
+                val (done, planned) = care.routineCount(shownDay)
+                if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
+                sorted.forEachIndexed { i, r ->
+                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
+                    if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+                }
             }
         }
     }

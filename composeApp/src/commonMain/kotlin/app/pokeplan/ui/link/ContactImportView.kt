@@ -89,12 +89,12 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
         PixelTitle("Import contacts")
         when (stage) {
             Stage.ASK, Stage.DENIED -> {
-                Text("Link reads names, phone numbers, emails, companies and birthdays, once, when you choose.", style = MaterialTheme.typography.bodyLarge) // copy-ok: the permission's scope
+                app.pokeplan.ui.screens.PermissionBox(
+                    "Link reads your contacts once, when you choose.", allowed = false,
+                    onAllow = { source.requestPermission { ok -> stage = if (ok) Stage.PICK else Stage.DENIED } },
+                )
                 if (stage == Stage.DENIED) Report(model, "Contacts were not allowed. Adding people by hand still works.", NoticeTone.WARNING)
                 Actions {
-                    PixelButton(if (stage == Stage.DENIED) "Ask again" else "Choose contacts", {
-                        source.requestPermission { ok -> stage = if (ok) Stage.PICK else Stage.DENIED }
-                    }, Modifier.weight(1f), accent, compact = true)
                     PixelButton("Cancel", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }

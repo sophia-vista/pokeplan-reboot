@@ -162,7 +162,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
                         PixelButton("Not now", { statementPay = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     }
                     if (c.statementId == null && !recordingStatement) {
-                        PixelButton("Record the card's statement", { recordingStatement = true; statementMinimum = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                        PixelButton("Save the card's statement", { recordingStatement = true; statementMinimum = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     }
                     if (recordingStatement) {
                         Text("The card's own figures: " + mint.show(c.billedMinor, a.currency) + " billed on " + c.statementDay.compact() + ", due " + c.dueDay.compact() + ". The lender's minimum is yours to enter.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -570,7 +570,7 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
     var refused by remember { mutableStateOf<String?>(null) }
     val total = Money.parse(amount, cur)?.takeIf { it > 0 }
     FormStack {
-        PixelTitle("New purchase plan")
+        PixelTitle("Add purchase plan")
         PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Purchase or order name", singleLine = true)
         DecimalField(
             amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
@@ -585,7 +585,7 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
         }
         InstallmentTerms(model, a, terms, total, date)
         refused?.let { Report(model, it, NoticeTone.WARNING) }
-        FormSave("Create", {
+        FormSave("Save", {
             refused = createPlanPurchase(mint, a, name, total, categoryId, date, terms)
             if (refused == null) onClose()
         }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())

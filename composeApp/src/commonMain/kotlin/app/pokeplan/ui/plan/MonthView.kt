@@ -121,7 +121,7 @@ internal fun MonthView(
             Segmented(listOf("Day", "Week", "Month"), mode, setMode)
             if (offset != 0) PixelButton("Today", { setOffset(0) }, color = Pixel.InkSoft, compact = true)
             Spacer(Modifier.weight(1f))
-            PixelButton("New event", { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }, color = OwnEventColor, compact = true)
+            PixelButton("Add event", { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }, color = OwnEventColor, compact = true)
         }
         draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people) }; draft = null; chosen = d.day }, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null } }
         if (pickedEvent != null) EventPanel(model, pickedEvent, { picked = it }) { picked = null }
@@ -230,7 +230,7 @@ private fun DayAgenda(
             val timed = events.filter { !it.allDay }.sortedBy { it.start }
             if (allDay.isEmpty() && timed.isEmpty() && tasks.isEmpty()) {
                 Text("Nothing planned", style = MaterialTheme.typography.bodyLarge)
-                PixelButton("New event", newEvent, color = Pixel.InkSoft, compact = true)
+                PixelButton("Add event", newEvent, color = Pixel.InkSoft, compact = true)
                 return@Column
             }
             if (allDay.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {

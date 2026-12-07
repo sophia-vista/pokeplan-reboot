@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -186,7 +187,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                             .padding(horizontal = Spacing.S, vertical = Spacing.XS),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                     ) {
-                        Text(dexNumber(number), Modifier.width(52.dp), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+                        Text(dexNumber(number), Modifier.widthIn(min = 52.dp), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
                         // Species not caught yet show as a grey shape: the real sprite, tinted.
                         Sprite(Dex.defaultForm(s.id).id, false, "", size = Spacing.Target, silhouette = if (state.caught) null else Pixel.Shade)
                         Column(Modifier.weight(1f)) {

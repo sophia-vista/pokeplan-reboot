@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,7 +68,7 @@ private fun PerkBucket.effect() = when (this) {
     PerkBucket.SUPER_CANDY_CHANCE -> "more Super Candies"
     PerkBucket.ITEM_FINDER -> "more item drops"
     PerkBucket.SHINY_HUNTER -> "better shiny odds"
-    PerkBucket.STREAK_KEEPER -> "at ${Perks.STREAK_KEEPER_THRESHOLD.roundToInt()}%, a second missed day a week is forgiven" // copy-ok: what the perk does
+    PerkBucket.STREAK_KEEPER -> "at ${Perks.STREAK_KEEPER_THRESHOLD.roundToInt()}%, the evening reminder waits one more missed day" // copy-ok: what the perk does
     PerkBucket.COINS -> "more Poké"
 }
 
@@ -91,7 +93,7 @@ private fun PerkRow(label: String, value: Double, cap: Double) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(label, Modifier.weight(1.2f), style = MaterialTheme.typography.bodyMedium)
         Box(Modifier.weight(1f)) { PixelBar((value / cap).toFloat().coerceIn(0f, 1f), color = Pixel.Green, label = "$label ${pct(value)}") }
-        Text(pct(value), Modifier.size(width = 48.dp, height = 24.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+        Text(pct(value), Modifier.widthIn(min = 48.dp).heightIn(min = 24.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
     }
 }
 
@@ -115,7 +117,7 @@ fun PartyPerksCard(model: AppModel) {
             }
             PerkBucket.entries.filter { totals[it] > 0 }.forEach { b -> PerkRow(b.label(), totals[b], Perks.BUCKET_CAP + Guardians.BUCKET_CAP) }
             if (totals.keepsFailedEgg) Text("Magic Guard: once a week a failed session of 5 minutes or more still hatches its egg.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
-            if (totals.extraForgivenDays > 0) Text("Streak keeper: a second missed day a week is forgiven.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
+            if (totals.extraForgivenDays > 0) Text("Streak keeper: the evening reminder waits one more missed day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
             PixelButton(if (open) "Hide where they come from" else "Where they come from", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             if (open) {
                 val byBucket = sources.groupBy { it.bucket }

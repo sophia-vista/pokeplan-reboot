@@ -58,11 +58,8 @@ private enum class Step { GREETING, NAME, CONFIRM_NAME, STARTER, CONFIRM_STARTER
 
 private val greeting = listOf(
     "Hello there! Welcome to the world of PokéLife!",
-    "I am Professor Oak. People around here just call me the Professor.",
-    "Pokémon live alongside people everywhere. And they love to help.",
-    "Finish your tasks and keep your focus, and they will grow beside you.",
-    "Eggs will hatch. Friends will join your team. It all starts with one small step.",
-    "But first, tell me a little about yourself.",
+    "I am Professor Oak. Finish your tasks and keep your focus, and the Pokémon who live beside us will grow with you.",
+    "Eggs will hatch and friends will join your team. But first, tell me a little about yourself.",
 )
 
 @Composable

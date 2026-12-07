@@ -102,7 +102,7 @@ internal fun CalendarSyncCard(model: AppModel) {
                         PixelButton("Turn off", { turningOff = true }, color = Pixel.InkSoft, compact = true)
                     }
                 }
-                !permitted -> PixelButton("Allow calendar access", { access.requestWritePermission { permitted = it } }, Modifier.fillMaxWidth(), accent, compact = true)
+                !permitted -> app.pokeplan.ui.screens.PermissionBox("Calendar access lets PokéLife write your events there.", permitted, { access.requestWritePermission { permitted = it } })
                 calendars == null -> Text("Looking for calendars", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 calendars.orEmpty().isEmpty() -> Text("No calendar you can write to.", style = MaterialTheme.typography.bodyMedium)
                 else -> {

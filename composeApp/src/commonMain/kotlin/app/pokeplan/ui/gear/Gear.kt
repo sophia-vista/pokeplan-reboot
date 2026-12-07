@@ -86,9 +86,9 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                     PixelIconButton("close", "Close search", { reveal.close() }, Pixel.InkSoft)
                 }
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("All", { category = null }, color = if (category == null) Pixel.Tone else Pixel.InkSoft, compact = true)
+                    TabButton("All", category == null, { category = null }, key = Pixel.Tone)
                     ToolCategory.entries.forEach { c ->
-                        PixelButton(c.label, { category = c }, color = if (category == c) Pixel.Tone else Pixel.InkSoft, compact = true)
+                        TabButton(c.label, category == c, { category = c }, key = Pixel.Tone)
                     }
                 }
             }
