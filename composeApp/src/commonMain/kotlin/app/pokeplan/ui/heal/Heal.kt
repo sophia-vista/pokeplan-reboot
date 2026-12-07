@@ -190,6 +190,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 private fun TodayCard(model: AppModel) {
     val data = model.healData
     val lines = HealRules.todayLines(data, model.store.today)
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Today")
@@ -203,6 +204,7 @@ private fun TodayCard(model: AppModel) {
         }
     }
     QuickActions(model)
+    }
 }
 
 /** One Today line (HEAL.md 2.2A): a value reads as ink, "Not logged" and a stale age read softer, and nothing is ever shown as a zero it is not. */
@@ -228,6 +230,12 @@ private fun QuickActions(model: AppModel) {
         if (saved) { model.say("Added $text."); model.haptic(); model.effect(Sfx.HEAL) }
         else model.say(refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
     }
+    // One lead key: the drink when nothing is logged yet, otherwise the first block shown (DESIGN_SYSTEM 12E.2).
+    val showActivity = HealRules.onToday(data.settings, TodayMetric.ACTIVITY)
+    val showWater = HealRules.onToday(data.settings, TodayMetric.WATER)
+    val leadWater = showWater && (first || !showActivity)
+    val leadActivity = showActivity && !leadWater
+    val leadWeight = !showActivity && !showWater
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Quick actions")
@@ -239,19 +247,19 @@ private fun QuickActions(model: AppModel) {
             if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
                 val last = HealRules.lastActivity(data)
                 val what = last?.let { "${it.type.label} ${HealRules.duration(it.minutes)}" }
-                QuickRow("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, if (first) Pixel.InkSoft else Pixel.Tone, what?.let { "Again: $it" }) {
+                QuickRow("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, if (leadActivity) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
                     val out = heal.repeatActivity(); repeated(out.refused, out.record != null, what.orEmpty())
                 }
             }
             if (HealRules.onToday(data.settings, TodayMetric.WATER)) {
                 val what = HealRules.lastDrink(data)?.let { ml(it.ml) }
-                QuickRow("Add a drink", { model.healWellnessTab = 0; model.healSection = HealSection.WELLNESS }, Pixel.Tone, what?.let { "Again: $it" }) {
+                QuickRow("Add a drink", { model.healWellnessTab = 0; model.healSection = HealSection.WELLNESS }, if (leadWater) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
                     val out = heal.repeatDrink(); repeated(out.refused, out.record != null, what.orEmpty())
                 }
             }
             if (HealRules.onToday(data.settings, TodayMetric.WEIGHT)) {
                 val what = HealRules.lastWeightToRepeat(data, today)?.let { HealUnits.show(it, data.settings.weightUnit) }
-                QuickRow("Log weight", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (first) Pixel.InkSoft else Pixel.Tone, what?.let { "Again: $it" }) {
+                QuickRow("Log weight", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (leadWeight && !first) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
                     val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
                 }
             }
@@ -281,12 +289,12 @@ private fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = nu
     }
 }
 
-/** The keys of an opened row: Edit (lead) and Delete (neutral). A row with no edit form passes a null [onEdit]. */
+/** The keys of an opened row: Edit and Delete, both neutral (the group's Add key leads). A row with no edit form passes a null [onEdit]. */
 @Composable
 private fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
     Row(Modifier.padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        if (onEdit != null) PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.Tone, compact = true)
-        PixelButton("Delete", onDelete, Modifier.weight(1f), if (onEdit != null) Pixel.InkSoft else Pixel.Tone, compact = true)
+        if (onEdit != null) PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -461,7 +469,7 @@ private fun HydrationView(model: AppModel) {
             FormGroup {
                 FormLabel("Add a drink")
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    listOf(150, 250, 330, 500).forEach { v -> PixelButton("+$v ml", { add(v) }, color = Pixel.Tone, compact = true) }
+                    listOf(150, 250, 330, 500).forEach { v -> PixelButton("+$v ml", { add(v) }, color = if (v == 250 && !otherAmount) Pixel.Tone else Pixel.InkSoft, compact = true) }
                     if (!otherAmount) PixelButton("Other amount", { otherAmount = true }, color = Pixel.InkSoft, compact = true)
                 }
                 if (otherAmount) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -483,6 +491,7 @@ private fun HydrationView(model: AppModel) {
             }
         }
     }
+    SectionGroup {
     val drinks = data.hydration.filter { it.day == day }.sortedBy { it.atMillis }
     if (drinks.isEmpty()) EmptyState(if (day == today) "No drinks today" else "No drinks on ${day.short()}", icon = HealSection.WELLNESS.icon)
     else Accordion(if (day == today) "Today's drinks" else "Drinks", summary = "${drinks.size} ${if (drinks.size == 1) "drink" else "drinks"}", startOpen = drinks.size <= 3) {
@@ -506,6 +515,7 @@ private fun HydrationView(model: AppModel) {
                 Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) }
             }
         }
+    }
     }
 }
 
@@ -841,7 +851,7 @@ private fun GoalsHealView(model: AppModel) {
                     if (g.status != GoalStatus.PAUSED) PixelBar(p.fraction, color = if (p.met) Pixel.Green else Pixel.Tone, label = figure)
                 }
                 if (open == g.id) Row(Modifier.padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.Tone, compact = true)
+                    PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Delete", { val before = model.healData; heal.deleteGoal(g.id); model.offerUndo("Deleted: goal") { heal.restore(before) }; open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
