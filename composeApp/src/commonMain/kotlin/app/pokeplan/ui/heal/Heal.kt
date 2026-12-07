@@ -367,6 +367,7 @@ private fun ActivityView(model: AppModel) {
                     }
                 }
                 FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
+                if (all.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 message?.let { (text, tone) -> Report(model, text, tone) }
             }
         }
@@ -577,6 +578,7 @@ private fun SleepView(model: AppModel) {
                     )
                 }
                 FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = woke > asleep)
+                if (nights.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 message?.let { (text, tone) -> Report(model, text, tone) }
             }
         }
@@ -678,6 +680,7 @@ private fun BodyView(model: AppModel) {
                 FormDivider()
                 PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
                 FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
+                if (data.measurements.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 message?.let { (text, tone) -> Report(model, text, tone) }
             }
         }
