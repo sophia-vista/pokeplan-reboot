@@ -66,6 +66,11 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
         while (true) { state = reader.state(); seen = reader.seen(); delay(if (state.walking || state.browsing) 1_000 else 3_000) }
     }
 
+    // The preview below leads while it shows ("Add them"); otherwise the read key leads.
+    val preview = remember(seen, state.walking, state.browsing, model.healData) { if (state.walking || state.browsing) null else heal.previewHuawei(seen) }
+    val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
+    val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
+    val previewShowing = !plan.isEmpty && dismissed != seen.screens.size
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Huawei Health")
@@ -122,7 +127,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                         PixelButton("Start browsing", {
                             note = null
                             reader.startBrowsing { problem -> state = reader.state(); if (problem != null) note = problem }
-                        }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy, compact = true)
+                        }, Modifier.fillMaxWidth(), if (previewShowing) Pixel.InkSoft else Pixel.Tone, enabled = !busy, compact = true)
                         Text("You open the pages; screen reading only captures them, and turns off after 20 minutes or on Done.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     } else PixelButton(if (scanAll) "Read everything" else "Read new", {
                         note = null
@@ -140,19 +145,16 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                                 else -> "$added new ${if (added == 1) "page" else "pages"}" // copy-ok: result
                             }
                         }, scan)
-                    }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !state.walking, compact = true, loading = state.walking)
+                    }, Modifier.fillMaxWidth(), if (previewShowing) Pixel.InkSoft else Pixel.Tone, enabled = !state.walking, compact = true, loading = state.walking)
                 }
                 if (state.screenReading && !state.walking && !state.browsing) PixelButton("Turn off screen reading", { reader.turnOff() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Text("Off after each read, for banking apps", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             // What the pages hold as Heal records, previewed before anything is saved (HEAL.md 10.3); Huawei sessions pay like ones logged by hand.
             // Not while a read is running: pages arrive every second then, and parsing every captured page each time froze the screen (21 November 2026).
-            val preview = remember(seen, state.walking, state.browsing, model.healData) { if (state.walking || state.browsing) null else heal.previewHuawei(seen) }
-            val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
-            val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
             // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
             preview?.let { WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty()) }
-            if (!plan.isEmpty && dismissed != seen.screens.size) ImportPreview(plan,
+            if (previewShowing) ImportPreview(plan,
                 onAdd = { val p = heal.importFromProvider(read); note = "Added ${plural(p.candidates.size, "record")}" }, // copy-ok: result
                 onCancel = { dismissed = seen.screens.size })
             if (state.installed) {

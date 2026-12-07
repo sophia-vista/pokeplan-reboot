@@ -1002,7 +1002,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
             PixelButton("Save count", {
                 val count = refillText.toIntOrNull()
                 if (count == null) onMessage("Enter a count." to NoticeTone.WARNING) else heal.refillMedication(m.id, count)
-            }, color = Pixel.Tone, compact = true)
+            }, color = Pixel.InkSoft, compact = true)
         }
         if (asking) Confirm("Delete this medication?", "Delete", onConfirm = {
             val before = model.healData
@@ -1093,7 +1093,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                 if (times.size < HealRules.MEDICATION_TIMES_MAX) {
                     var next by remember(times) { mutableStateOf(if (times.isEmpty()) LocalTime(9, 0) else shift(times.last(), 120)) }
                     PixelTimeField(next, { it?.let { t -> next = t } }, ModuleAccent.HEAL.accent, label = "New time")
-                    PixelButton("Add a time at ${clockText(next)}", { times = (times + next).distinct().sorted() }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+                    PixelButton("Add a time at ${clockText(next)}", { times = (times + next).distinct().sorted() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
                 if (times.isNotEmpty()) ToggleRow("Remind me", remind) { remind = it }
             }
@@ -1190,7 +1190,7 @@ private fun HealSettingsView(model: AppModel) {
             PixelTitle("Your data")
             val files = model.files
             if (files != null) {
-                PixelButton("Export everything", { note = files.save("pokelife-heal.json", heal.export()) }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+                PixelButton("Export everything", { note = files.save("pokelife-heal.json", heal.export()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Accordion("Export") {
                     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         HealKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-heal-${k.name.lowercase()}.json", heal.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
