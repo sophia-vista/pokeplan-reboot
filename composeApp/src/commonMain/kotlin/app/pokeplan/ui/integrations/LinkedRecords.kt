@@ -1,0 +1,160 @@
+package app.pokeplan.ui.integrations
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.app.integrations.linksOf
+import app.pokeplan.integrations.EventKeys
+import app.pokeplan.integrations.LinkDirectory
+import app.pokeplan.integrations.LinkEntry
+import app.pokeplan.integrations.LinkSource
+import app.pokeplan.integrations.Links
+import app.pokeplan.integrations.RecordLabel
+import app.pokeplan.integrations.RecordRef
+import app.pokeplan.integrations.SourceSnapshot
+import app.pokeplan.link.PartialDate
+import app.pokeplan.mint.MintRules
+import app.pokeplan.mint.PlanStatus
+import app.pokeplan.base.BaseRules
+import app.pokeplan.base.RecordStatus
+import app.pokeplan.plan.PlanEvent
+import app.pokeplan.plan.PlanGoalStatus
+import androidx.compose.runtime.LaunchedEffect
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.link.openMemory
+import app.pokeplan.ui.screens.BaseSection
+import app.pokeplan.ui.screens.CareSection
+import app.pokeplan.ui.screens.MintSection
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.ui.screens.PlanSection
+import app.pokeplan.ui.Place
+import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.FieldLabel
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.theme.Spacing
+import kotlinx.datetime.LocalDate
+
+private fun PartialDate.asDay(): LocalDate? =
+    if (year != null && month != null && day != null) runCatching { LocalDate(year!!, month!!, day!!) }.getOrNull() else null
+
+private fun AppModel.locked(module: Module) = module.name in data.settings.lockedModules
+
+/**
+ * The link layer's only view of the modules (REP-121): each module hands over an id, a label other screens may show and a day, and
+ * whether it can be read right now (open, not locked, and for MINT not behind its gate). A journal entry's label is "Journal entry"
+ * and nothing else; a bill's is its name; no amount and no journal text is ever in an entry.
+ */
+internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf(
+    RecordRef.MEMORY to LinkSource({ !model.locked(Module.LINK) && model.linkReady }, {
+        model.link.memories().map { LinkEntry(it.id, model.link.memoryLabel(it), it.date.asDay()) }
+    }),
+    RecordRef.EVENT to LinkSource({ !model.locked(Module.PLAN) }, {
+        val own = model.data.events.filter { PlanEvent.seriesOf(it.id) == it.id }.map { LinkEntry(it.id, it.title, it.day) }
+        val phone = model.integrationData.enrichments.filter { EventKeys.isDevice(it.key) }.mapNotNull { e ->
+            e.seen?.let { LinkEntry(e.key, it.title, runCatching { LocalDate.parse(it.day) }.getOrNull()) }
+        }
+        own + phone
+    }, exists = { EventKeys.isDevice(it) }),
+    RecordRef.GOAL to LinkSource({ !model.locked(Module.PLAN) }, {
+        model.data.goals.filter { it.status != PlanGoalStatus.ARCHIVED }.map { LinkEntry(it.id, it.title) }
+    }),
+    RecordRef.JOURNAL to LinkSource({ !model.locked(Module.CARE) && model.careReady }, {
+        model.careData.journal.map { LinkEntry(it.id, "Journal entry", it.day) }
+    }),
+    RecordRef.BILL to LinkSource({ !model.locked(Module.MINT) && model.mintReady && !model.mintData.settings.gate }, {
+        val next = MintRules.upcoming(model.mintData, model.store.today, 366).groupBy { it.bill.id }.mapValues { (_, o) -> o.minOf { it.dueDay } }
+        model.mintData.bills.filter { it.status != PlanStatus.ARCHIVED }.map { LinkEntry(it.id, it.name, next[it.id]) }
+    }),
+    RecordRef.CHORE to LinkSource({ !model.locked(Module.BASE) && model.baseReady }, {
+        val due = BaseRules.views(model.baseData, model.store.today).associate { it.chore.id to (it.dueDay ?: it.occurrence) }
+        model.baseData.chores.filter { it.status != RecordStatus.ARCHIVED }.map { LinkEntry(it.id, it.title, due[it.id]) }
+    }),
+))
+
+/** Opens the module a linked record lives in, on the place that lists it (a memory opens its own page). Never reads or shows the record. */
+internal fun openRecord(model: AppModel, ref: RecordRef) {
+    when (ref.module) {
+        RecordRef.MEMORY -> { model.open(Place.LINK, false); openMemory(model, ref.id) }
+        RecordRef.EVENT -> { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
+        RecordRef.GOAL -> { model.open(Place.PLAN, false); model.planSection = PlanSection.GOALS }
+        RecordRef.JOURNAL -> { model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
+        RecordRef.BILL -> { model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
+        RecordRef.CHORE -> { model.open(Place.BASE, false); model.baseSection = BaseSection.CHORES }
+    }
+}
+
+private fun moduleOf(module: String) = when (module) {
+    RecordRef.MEMORY -> Module.LINK
+    RecordRef.JOURNAL -> Module.CARE
+    RecordRef.BILL -> Module.MINT
+    RecordRef.CHORE -> Module.BASE
+    else -> Module.PLAN
+}
+
+private fun noun(module: String) = when (module) {
+    RecordRef.MEMORY -> "memory"
+    RecordRef.EVENT -> "event"
+    RecordRef.GOAL -> "goal"
+    RecordRef.JOURNAL -> "journal entry"
+    RecordRef.BILL -> "bill"
+    RecordRef.CHORE -> "chore"
+    else -> "record"
+}
+
+private fun labelText(label: RecordLabel, ref: RecordRef): String = when (label) {
+    is RecordLabel.Found -> label.day?.let { "${label.text} · ${it.short()}" } ?: label.text
+    RecordLabel.Missing -> "No longer in ${moduleOf(ref.module).label}"
+    is RecordLabel.Unavailable -> label.name
+}
+
+/**
+ * Every record tied to [self] (REP-121; INTEGRATIONS_AND_PRIVACY 8.1A): a chip to open each and a key to detach it (with Undo), and
+ * "Link a …" pickers for the modules in [offer]. A record of a locked module shows only its generic name and opens nothing;
+ * a journal entry shows "Journal entry" and its date, never its text. Only ids are stored, nothing pays, and neither record changes.
+ */
+@Composable
+internal fun LinkedRecordsSection(model: AppModel, self: RecordRef, offer: List<String>, snapshot: SourceSnapshot? = null, title: String = "Linked", editable: Boolean = true) {
+    // The link document opens on its own; LINK opens too (unless locked) so memories can be offered and named.
+    val linkLocked = model.locked(Module.LINK)
+    LaunchedEffect(linkLocked) { model.openIntegrations(); if (!linkLocked) model.openModule(Module.LINK) }
+    if (!model.integrationsReady) return
+    val dir = remember(model.integrationData, model.mintData, model.baseData, model.careData, model.linkData, model.data) { linkDirectory(model) }
+    val store = model.integrations
+    val linked = model.integrationData.linksOf(self).filter { it.module in offer }
+    val full = Links.count(model.integrationData.links, self) >= Links.MAX
+    val pickers = offer.filter { it != self.module && dir.readable(it) }.map { m ->
+        m to dir.candidates(m, exclude = linked.filter { it.module == m }.map { it.id }.toSet())
+    }.filter { it.second.isNotEmpty() }
+    if (linked.isEmpty() && (!editable || full || pickers.isEmpty())) return
+    FieldLabel(title)
+    linked.forEach { ref ->
+        val label = dir.label(ref)
+        val text = labelText(label, ref)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton(
+                "${noun(ref.module).replaceFirstChar { it.uppercase() }}: $text", { openRecord(model, ref) }, Modifier.weight(1f).semantics { contentDescription = "Open $text" },
+                color = moduleOf(ref.module).look.accent, compact = true, enabled = label is RecordLabel.Found,
+            )
+            if (editable) PixelIconButton("trash", "Detach $text", {
+                store.unlinkRecords(self, ref)
+                model.offerUndo("Detached a ${noun(ref.module)}") { store.linkRecords(self, ref, snapshot) }
+            }, Pixel.InkSoft)
+        }
+    }
+    if (editable && !full) pickers.forEach { (module, options) ->
+        PixelDropdown(
+            listOf<String?>(null) + options.map { it.id }, null,
+            { id -> if (id == null) "Link a ${noun(module)}" else options.firstOrNull { it.id == id }?.let { e -> e.day?.let { "${e.label} · ${it.short()}" } ?: e.label }.orEmpty() },
+            { id -> if (id != null) store.linkRecords(self, RecordRef(module, id), snapshot) }, Modifier.fillMaxWidth(), key = moduleOf(module).look.accent, label = noun(module).replaceFirstChar { it.uppercase() },
+        )
+    }
+}

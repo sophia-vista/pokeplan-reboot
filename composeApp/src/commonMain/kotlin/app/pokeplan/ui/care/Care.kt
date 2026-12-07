@@ -1,5 +1,7 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.integrations.LinkedRecordsSection
+import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
@@ -821,6 +823,8 @@ private fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit
                 }
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
             }
+            // Other records tied to this entry (REP-121). Only the ids are stored, and they show this entry as "Journal entry" and its date, never its text.
+            FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE)) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
                 PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft)

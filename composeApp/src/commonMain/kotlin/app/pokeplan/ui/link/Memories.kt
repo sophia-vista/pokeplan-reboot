@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.integrations.LinkedRecordsSection
+import app.pokeplan.integrations.RecordRef
 import app.pokeplan.app.platform.PhotoBatchChooser
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.kit.Calendars
@@ -695,7 +697,10 @@ internal fun MemoryForm(
             if (fromVideo && workshop != null) VideoFramePicker(model, workshop, { staged += StagedPhoto("image/jpeg", Base64.encode(it)); photoProblem = null; fromVideo = false }, { fromVideo = false })
             photoProblem?.let { Report(model, it, NoticeTone.WARNING) }
         }
-        if (existing != null) MemoryEventLinks(model, existing.id)
+        if (existing != null) {
+            MemoryEventLinks(model, existing.id)
+            LinkedRecordsSection(model, RecordRef(RecordRef.MEMORY, existing.id), listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE))
+        }
         if (data.people.isNotEmpty()) {
             FieldLabel("People")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

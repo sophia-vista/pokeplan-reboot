@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.integrations.LinkedRecordsSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -130,6 +131,9 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
 
         // Memories (REP-088): Save as Memory after the event, or attach one the player already keeps.
         EventMemoryLinks(model, key, snapshot, memoryDraft)
+
+        // Journal entries, bills and chores tied to the event (REP-121): labels only; nothing of them is copied here.
+        LinkedRecordsSection(model, RecordRef(RecordRef.EVENT, key), listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE), snapshot)
 
         // Checklist.
         FieldLabel("Checklist")

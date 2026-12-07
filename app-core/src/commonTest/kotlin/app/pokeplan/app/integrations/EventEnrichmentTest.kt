@@ -39,7 +39,7 @@ class EventEnrichmentTest {
         store.linkRecord(key, RecordRef("goal", "g1"))
         val e = assertNotNull(store.enrichmentOf(key))
         assertEquals("Bring the score", e.notes); assertEquals(listOf("Print copies"), e.checklist.map { it.text })
-        assertEquals(listOf("t1"), e.taskIds); assertEquals(listOf(RecordRef("goal", "g1")), e.records)
+        assertEquals(listOf("t1"), e.taskIds); assertEquals(listOf(RecordRef("goal", "g1")), store.linksOf(RecordRef(RecordRef.EVENT, key)))
         assertEquals(snap, e.seen)
         store.tickLine(key, "l1")
         assertTrue(store.enrichmentOf(key)!!.checklist.single().done)
@@ -114,12 +114,12 @@ class EventEnrichmentTest {
         assertEquals(setOf("series-1", key), store.eventsOfMemory("m1").toSet())
         assertEquals(snap, store.enrichmentOf(key)!!.seen, "a phone-calendar event keeps what it looked like")
         // The link is only the id: nothing of the memory is stored, so deleting or editing the memory has nothing to change here.
-        assertEquals(listOf(RecordRef(RecordRef.MEMORY, "m1"), RecordRef(RecordRef.MEMORY, "m2")), store.enrichmentOf("series-1")!!.records)
+        assertEquals(listOf(RecordRef(RecordRef.MEMORY, "m1"), RecordRef(RecordRef.MEMORY, "m2")), store.linksOf(RecordRef(RecordRef.EVENT, "series-1")))
         // Detaching is explicit and leaves other links, a goal and the event's other additions alone.
         store.linkRecord("series-1", RecordRef(RecordRef.GOAL, "g1")); store.setNotes("series-1", "Bring cake")
         store.unlinkMemory("series-1", "m1")
         assertEquals(listOf("m2"), store.memoriesOf("series-1"))
-        assertEquals(listOf(RecordRef(RecordRef.GOAL, "g1")), store.enrichmentOf("series-1")!!.records.filter { it.module == RecordRef.GOAL })
+        assertEquals(listOf(RecordRef(RecordRef.GOAL, "g1")), store.linksOf(RecordRef(RecordRef.EVENT, "series-1")).filter { it.module == RecordRef.GOAL })
         assertEquals("Bring cake", store.enrichmentOf("series-1")!!.notes)
         assertEquals(listOf(key), store.eventsOfMemory("m1"))
         // The twelve-link cap holds for memories too.

@@ -127,7 +127,7 @@ Every canonical record has exactly one owner. Cross-module screens use read-only
 
 ### 5.2 Read models and projections
 
-A dashboard or cross-module view may combine data from several repositories into a derived read model. A projection is rebuildable and is never a second editable canonical record; store one only when performance requires it, mark it derived, and define invalidation/rebuild. A linked record stores the target module and an opaque target ID, not a copy of the target.
+A dashboard or cross-module view may combine data from several repositories into a derived read model. A projection is rebuildable and is never a second editable canonical record; store one only when performance requires it, mark it derived, and define invalidation/rebuild. A linked record stores the target module and an opaque target ID, not a copy of the target. Cross-module links are one two-way list of such pairs in the `integrations` document (`INTEGRATIONS_AND_PRIVACY.md` 8.1A); a link is dropped only when its target module can be read and the record is gone, never because a module is locked or keyless (a locked store reads as empty).
 
 ## 6. Shared contracts and services
 
