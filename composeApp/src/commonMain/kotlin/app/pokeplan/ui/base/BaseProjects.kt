@@ -174,7 +174,7 @@ private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
         }, accent, enabled = name.isNotBlank())
         // A memory started from a finished project: its name and today; a project is not a link end, so nothing is linked (REP-122).
         if (p.status == ProjectStatus.DONE && canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
-            "Remember this", { startMemory(model, null, choreMemoryPreset(p.name, model.store.today)) }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
+            "Remember this", { startMemory(model, null, choreMemoryPreset(p.name, model.store.today)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         Actions {
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)

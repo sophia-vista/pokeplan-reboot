@@ -317,6 +317,7 @@ private fun WorldMapView(model: AppModel) {
     val layer = model.worldLayer
     val dungeons = Dungeons.of(layer)
     val clearedCount = dungeons.count { (world.clears[it.id] ?: 0) > 0 }
+    SectionGroup {
     WorldLayerSwitch(model) { selected = null }
     StoryProgressCard(model)
     val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
@@ -334,7 +335,8 @@ private fun WorldMapView(model: AppModel) {
     )
     Text(selected?.let { id -> Dungeons.byId(id)?.let { "${it.name}, ${it.region.label}" } } ?: "$clearedCount of ${dungeons.size} dungeons cleared", style = MaterialTheme.typography.bodyLarge)
     LegendsCard(model, layer)
-    dungeons.sortedByDescending { it.id == selected }.forEach { d ->
+    }
+    SectionGroup { dungeons.sortedByDescending { it.id == selected }.forEach { d ->
         val open = app.pokeplan.world.WorldGuide.lockReasons(world, d).isEmpty()
         val deepest = world.deepest[d.id] ?: 0
         val wild = d.wild.sortedByDescending { it.weight }.map { it.speciesId }.distinct().take(4)
@@ -369,7 +371,7 @@ private fun WorldMapView(model: AppModel) {
                 }
             }
         }
-    }
+    } }
 }
 
 private val mapSpots = mapOf(
@@ -475,6 +477,7 @@ private fun WorldMissionsView(model: AppModel) {
         WorldBanner("map:sky-g01p02a", "The mission board", "Opens at Bronze rank", sky = Color(0xFF101038), top = true)
         return
     }
+    SectionGroup {
     WorldBanner("map:sky-g01p02a", "The mission board", "${world.missions.count { it.done }} ready to report, ${world.missions.size} of ${Missions.MAX_ACTIVE} taken", sky = Color(0xFF101038), top = true) // copy-ok: game
         world.missions.forEach { p ->
         val m = Missions.byId(p.id) ?: return@forEach
@@ -514,6 +517,8 @@ private fun WorldMissionsView(model: AppModel) {
             }
         }
     }
+    }
+    SectionGroup {
     FieldLabel("On the board")
     val board = Missions.board(world, model.worldNow.takeIf { it > 0 } ?: store.nowMillis, store.utcOffsetMillis)
     val available = board.filter { it.state == Missions.BoardState.AVAILABLE }
@@ -544,6 +549,7 @@ private fun WorldMissionsView(model: AppModel) {
     if (others.isNotEmpty()) {
         PixelButton(if (showOthers) "Hide the others" else "Not available now (${others.size})", { showOthers = !showOthers }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (showOthers) others.forEach { Text("${it.mission.kind.label}: ${it.mission.title}. ${it.reason} ${it.repeats}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+    }
     }
 }
 
@@ -1227,6 +1233,7 @@ private fun rewardText(r: app.pokeplan.world.EventReward): String = when (r) {
 private fun ResearchPage(model: AppModel) {
     val world = model.data.world
     val store = model.store
+    SectionGroup {
     FieldLabel("Research: ${world.discovered.size} species discovered")
     Research.steps.forEach { step ->
         val reached = world.discovered.size >= step.species
@@ -1241,6 +1248,7 @@ private fun ResearchPage(model: AppModel) {
                 else PixelButton("Collect", { if (store.worldClaimResearch(step.species)) model.effect(Sfx.RESEARCH_DONE) }, color = Module.WORLD.look.accent, enabled = reached, compact = true)
             }
         }
+    }
     }
     NotebookCard(model)
 }
@@ -1282,6 +1290,7 @@ private fun RecordsPage(model: AppModel) {
         }
     }
     val recruited = model.data.player.pokemon.filter { model.data.origins[it.id]?.how == Origin.How.WORLD }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Adventure Log")
@@ -1302,6 +1311,7 @@ private fun RecordsPage(model: AppModel) {
                 }
             }
         }
+    }
     }
 }
 
@@ -1343,6 +1353,7 @@ private fun WorldJournalView(model: AppModel) {
 private fun WorldArchiveView(model: AppModel) {
     val world = model.data.world
     val moments = app.pokeplan.world.WorldMoments.reached(world)
+    SectionGroup {
     WorldBanner("guild-room", "Story archive", "${moments.size} moments to watch again", sky = Color(0xFF101038), top = true)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -1370,6 +1381,8 @@ private fun WorldArchiveView(model: AppModel) {
             }
         }
     }
+    }
+    SectionGroup {
     WorldLayer.entries.forEach { layer ->
         val here = moments.filter { (it is app.pokeplan.world.WorldMoment.ChapterOpened && it.layer == layer) || (it is app.pokeplan.world.WorldMoment.LegendJoined && it.quest.layer == layer) }
         if (here.isEmpty()) return@forEach
@@ -1413,6 +1426,7 @@ private fun WorldArchiveView(model: AppModel) {
                 }
             }
         }
+    }
     }
     if (moments.isEmpty()) Text("Nothing yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }

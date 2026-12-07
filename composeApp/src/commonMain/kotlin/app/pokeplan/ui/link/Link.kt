@@ -800,7 +800,7 @@ private fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
         if (similar.isNotEmpty()) Text("This may be ${similar.joinToString(" or ") { LinkRules.displayName(it) }}, already in your list. Nothing is merged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
         FormSave("Save", {
             val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, organization = organization, role = role, address = address, category = category, groupIds = groupIds, tags = LinkRules.tags(tags)))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
         }, accent, enabled = name.isNotBlank())
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -882,7 +882,7 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
             else {
                 val out = if (initial == null) link.addDate(kind, title, m, d, year.toIntOrNull(), annual, personId, note, remind)
                 else link.updateDate(initial.copy(kind = kind, title = title, month = m, day = d, year = year.toIntOrNull(), annual = annual, personId = personId, note = note))
-                if (out.record == null) message = out.refused ?: "That could not be saved."
+                if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again."
                 else {
                     message = null; model.haptic()
                     if (initial == null && presetPerson == null) { title = ""; month = ""; day = ""; year = ""; note = ""; personId = null; remind = null } else onDone()
@@ -995,7 +995,7 @@ private fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val out = link.updateFollowUp(f.copy(title = title, due = due, note = note, personId = personId))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
         }, accent, enabled = title.isNotBlank())
         Actions {
             if (f.status == FollowUpStatus.OPEN && planTask(model, f) == null) PixelButton("Cancel it", { link.cancel(f.id); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

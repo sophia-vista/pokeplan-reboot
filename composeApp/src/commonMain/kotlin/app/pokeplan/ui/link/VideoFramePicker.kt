@@ -75,7 +75,7 @@ internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (
             if (picked == null) { if (why != null) problem = why else onClose(); return@pickVideo }
             scope.launch {
                 val read = withContext(Dispatchers.Default) { images.videoInfo(picked.handle) }
-                if (read == null || read.durationMs <= 0) { problem = "That video could not be read."; return@launch }
+                if (read == null || read.durationMs <= 0) { problem = "That video would not open. Try another."; return@launch }
                 info = read; video = picked
             }
         }
@@ -95,7 +95,7 @@ internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (
                 }
                 frame
             }
-            if (bitmap != null) { preview = bitmap; problem = null } else problem = "That moment could not be read. Try a nearby one."
+            if (bitmap != null) { preview = bitmap; problem = null } else problem = "That moment would not load. Try a nearby one."
         } finally { working = false }
     }
 
@@ -118,7 +118,7 @@ internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (
                 }, LinkRules.PHOTO_MAX_CHARS)
             }
             saving = false
-            if (bytes == null) problem = "That frame could not be kept. Try another moment." else onFrame(bytes)
+            if (bytes == null) problem = "That frame was not saved. Try another moment." else onFrame(bytes)
         }
     }
 

@@ -284,7 +284,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.chores.take(5).forEach { v ->
                     RecordRow(
                         v.chore.title, choreLine(data, v, today), warn = v.state == ChoreState.OVERDUE,
-                        lead = { PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, accent) },
+                        lead = { PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
                         onClick = { go(model, BaseSection.CHORES, v.chore.id, 0) }, onClickLabel = "Open chores",
                     )
                 }
@@ -295,7 +295,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.maintenance.take(5).forEach { v ->
                     RecordRow(
                         v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                        lead = { PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, accent) },
+                        lead = { PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
                         onClick = { go(model, BaseSection.MAINTENANCE, v.schedule.id, 0) }, onClickLabel = "Open maintenance",
                     )
                 }
@@ -543,7 +543,7 @@ private fun ChoreRow(model: AppModel, v: ChoreView, today: LocalDate, open: Bool
     val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
     RecordRow(
         v.chore.title, choreLine(model.baseData, v, today), warn = v.state == ChoreState.OVERDUE,
-        lead = { if (!finished && v.state != ChoreState.PAUSED) PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, accent) },
+        lead = { if (!finished && v.state != ChoreState.PAUSED) PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
         trail = {
             val entry = v.entry
             if (finished && entry != null) PixelButton("Undo", { home.undo(entry.id) }, color = Pixel.InkSoft, compact = true)
@@ -571,7 +571,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         // A memory started from this chore: its title and today (REP-121).
         if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
             "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), choreMemoryPreset(v.chore.title, today)) },
-            Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
+            Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         var more by remember(id) { mutableStateOf(false) }
         Actions {
@@ -594,10 +594,10 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         val linked = model.data.tasks.any { it.link?.kind == LinkKind.HOME_CHORE && it.link?.ref == id && it.state != TaskState.DELETED }
         if (linked || (waiting && v.chore.status == RecordStatus.ACTIVE)) Actions {
             if (linked) PixelButton("Remove from Plan", { model.store.data.tasks.firstOrNull { it.link?.ref == id && it.state != TaskState.DELETED }?.let { t -> model.store.unlinkTask(t.id) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            else PixelButton("Show in Plan", { model.store.linkChore(id) }, Modifier.weight(1f), accent, compact = true)
+            else PixelButton("Show in Plan", { model.store.linkChore(id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (v.chore.status == RecordStatus.ACTIVE) Actions {
-            PixelButton(if (v.chore.remind) "Reminder on" else "Remind me", { home.setChoreRemind(id, !v.chore.remind) }, Modifier.weight(1f), if (v.chore.remind) accent else Pixel.InkSoft, compact = true)
+            PixelButton(if (v.chore.remind) "Reminder on" else "Remind me", { home.setChoreRemind(id, !v.chore.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
             PixelButton("Archive", { home.setChoreStatus(id, RecordStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -737,7 +737,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onDone: () -> Unit) {
             }
         }
         if (model.baseData.settings.reminders && s.lowMilli != null) Actions {
-            PixelButton(if (s.remind) "Low-stock reminder on" else "Tell me when low", { home.setSupplyRemind(s.id, !s.remind) }, Modifier.weight(1f), if (s.remind) accent else Pixel.InkSoft, compact = true)
+            PixelButton(if (s.remind) "Low-stock reminder on" else "Tell me when low", { home.setSupplyRemind(s.id, !s.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -986,7 +986,7 @@ private fun MaintenanceView(model: AppModel) {
                         if (i > 0) Rule()
                         RecordRow(
                             v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                            lead = { if (v.state != DueState.PAUSED) PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, accent) },
+                            lead = { if (v.state != DueState.PAUSED) PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
                             trail = { if (v.state == DueState.PAUSED) PixelButton("Resume", { home.setScheduleStatus(v.schedule.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) },
                             onClick = { openId = if (openId == v.schedule.id) null else v.schedule.id }, onClickLabel = if (openId == v.schedule.id) "Hide options" else "Show options",
                         )
@@ -1050,7 +1050,7 @@ private fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: () 
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (model.baseData.settings.reminders && s.status == RecordStatus.ACTIVE) Actions {
-            PixelButton(if (s.remind) "Reminder on" else "Remind me", { home.setScheduleRemind(s.id, !s.remind) }, Modifier.weight(1f), if (s.remind) accent else Pixel.InkSoft, compact = true)
+            PixelButton(if (s.remind) "Reminder on" else "Remind me", { home.setScheduleRemind(s.id, !s.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
             if (s.status == RecordStatus.PAUSED) PixelButton("Resume", { home.setScheduleStatus(s.id, RecordStatus.ACTIVE); onDone() }, Modifier.weight(1f), accent, compact = true)
@@ -1206,7 +1206,7 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
             )
             if (openWarranty == w.id && warranty != w.id) RowKeys({ warranty = w.id }) { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) }; openWarranty = null }
             if (warranty == w.id) WarrantyForm(model, a.id, w) { warranty = null; openWarranty = null }
-            if (model.baseData.settings.reminders && w.expiryDay != null) PixelButton(if (w.remind) "Reminder on" else "Remind me before it ends", { home.setWarrantyRemind(w.id, !w.remind) }, Modifier.fillMaxWidth(), if (w.remind) accent else Pixel.InkSoft, compact = true)
+            if (model.baseData.settings.reminders && w.expiryDay != null) PixelButton(if (w.remind) "Reminder on" else "Remind me before it ends", { home.setWarrantyRemind(w.id, !w.remind) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
         if (warranty == "") WarrantyForm(model, a.id, null) { warranty = null }
         else PixelButton("Add warranty", { warranty = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

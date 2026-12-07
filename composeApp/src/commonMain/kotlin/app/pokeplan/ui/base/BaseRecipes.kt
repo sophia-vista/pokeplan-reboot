@@ -110,7 +110,7 @@ internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> U
         (picked == null || r.category.equals(picked, ignoreCase = true)) && (q.isEmpty || RecipeRules.matches(r, q))
     }
     if (recipes.isEmpty()) {
-        Text("Your recipes live here: add one by hand, or import one from a web page.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        PixelTitle("No recipes yet")
         PixelButton("Import from a link", { link = ""; auto = false; panel = Panel.IMPORT }, Modifier.fillMaxWidth(), accent)
         PixelButton("Add a recipe", { panel = Panel.NEW }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         return
@@ -157,9 +157,9 @@ private fun RecipeView(model: AppModel, r: Recipe, onEdit: () -> Unit, onClose: 
         if (base != null && now != null) FormGroup {
             FormLabel("Servings")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("−", { servings = (now - 1).coerceAtLeast(1) }, color = accent, enabled = now > 1, compact = true)
+                PixelButton("−", { servings = (now - 1).coerceAtLeast(1) }, color = Pixel.InkSoft, enabled = now > 1, compact = true)
                 Text("$now", Modifier.padding(horizontal = Spacing.S), style = MaterialTheme.typography.titleMedium)
-                PixelButton("+", { servings = (now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX) }, color = accent, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
+                PixelButton("+", { servings = (now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX) }, color = Pixel.InkSoft, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
                 if (now != base) PixelButton("Back to $base", { servings = base }, color = Pixel.InkSoft, compact = true)
             }
         }
