@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.integrations.StartEvent
+import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.kit.Periods
 import app.pokeplan.ui.theme.Sizes
@@ -238,7 +240,11 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
     var offset by remember { mutableStateOf(0) }
     var weekOffset by remember { mutableStateOf(0) }
     var picked by remember { mutableStateOf<String?>(null) }
-    var draft by remember { mutableStateOf<Draft?>(null) }
+    // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
+    val started = remember { model.startRequest as? StartEvent }
+    var draft by remember { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = true) }) }
+    var draftFrom by remember { mutableStateOf(started?.from) }
+    LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
     var monthOffset by remember { mutableStateOf(0) }
     val month = monthGrid(store.today, monthOffset, model.data.settings.weekStart)
     val firstDow = model.data.settings.weekStart
@@ -338,7 +344,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
                 DayStrip(store.today, offset, firstDow, busy = { day -> tasks.any { it.isOpen && it.planned == day } || own.any { it.isOn(day) } }) { offset = it }
             }
 
-            draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people) }; draft = null }, today = store.today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null } }
+            draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people); draftFrom?.let { f -> if (model.integrationsReady) model.integrations.linkRecords(f, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(e.id))) } }; draftFrom = null; draft = null }, today = store.today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null; draftFrom = null } }
             if (chosen != null) PickedPanel(model, chosen, days) { picked = null }
             if (chosenEvent != null) EventPanel(model, chosenEvent, { picked = it }) { picked = null }
             if (chosenDevice != null) DeviceEventPanel(model, chosenDevice) { picked = null }

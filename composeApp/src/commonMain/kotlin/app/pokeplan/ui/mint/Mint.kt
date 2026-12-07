@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.integrations.startEvent
+import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.screens.LabelValueRow
@@ -1763,6 +1765,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     Text("Paid/Received settles reminder only.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text("Record it to update balance.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     LinkedRecordsSection(model, RecordRef(RecordRef.BILL, o.bill.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.CHORE))
+                    // A calendar event started from this bill: its day and the title "Bill due", never the name or an amount (REP-121).
+                    if (canStart(model, app.pokeplan.ui.screens.Module.PLAN)) PixelButton(
+                        "Add to calendar", { startEvent(model, RecordRef(RecordRef.BILL, o.bill.id), "Bill due", o.dueDay) },
+                        Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+                    )
                     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == o.bill.currency }
                     val amountToRecord = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
                     if (accounts.isNotEmpty()) {

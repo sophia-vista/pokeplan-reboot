@@ -393,6 +393,9 @@ class AppModel(
     /** Set by a quick action to open LINK's Memories with the add form open; the screen clears it once it has looked. */
     var addMemoryRequested: Boolean by mutableStateOf(false)
 
+    /** A record being started from another (REP-121): read once by the target screen, which then clears it. */
+    internal var startRequest: app.pokeplan.ui.integrations.StartRequest? by mutableStateOf(null)
+
     var sharedText: String? by mutableStateOf(null)
 
     /** A web address shared to Recipe (PokéLife): the Recipes tab of Belongings takes it, fetches it once and clears it (`MODULES/BASE.md` 4.4B). */

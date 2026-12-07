@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.integrations.StartMemory
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.app.platform.PhotoBatchChooser
@@ -486,8 +487,10 @@ internal fun MemoriesScreen(model: AppModel) {
     var detailId by remember { mutableStateOf(jump?.id?.takeIf { jump.tab != MEMORIES_CHAPTERS }) }
     var editingDetail by remember { mutableStateOf(false) }
     var openEraId by remember { mutableStateOf(jump?.id?.takeIf { jump.tab == MEMORIES_CHAPTERS }) }
-    var adding by remember { mutableStateOf(model.addMemoryRequested) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false }
+    // A memory started from another record (a journal entry, a chore): the form opens filled in and links on save (REP-121).
+    val start = remember { model.startRequest as? StartMemory }
+    var adding by remember { mutableStateOf(model.addMemoryRequested || start != null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false; if (start != null) model.startRequest = null }
 
     val detail = detailId?.let { id -> data.memories.firstOrNull { it.id == id } }
     if (detailId != null && detail == null) androidx.compose.runtime.LaunchedEffect(detailId) { detailId = null; editingDetail = false }
@@ -535,7 +538,13 @@ internal fun MemoriesScreen(model: AppModel) {
             if (memories.isEmpty()) EmptyState("No memories yet")
             else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else TimelineList(model, data, shown) { detailId = it }
-            if (adding) FormBox { MemoryForm(model, existing = null, onDone = { adding = false }) }
+            if (adding) FormBox {
+                MemoryForm(
+                    model, existing = null, preset = start?.preset,
+                    onSaved = start?.let { s -> { saved: Memory -> model.integrations.linkRecords(s.from, RecordRef(RecordRef.MEMORY, saved.id)); Unit } },
+                    onDone = { adding = false },
+                )
+            }
             else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
         } else if (tab == 1) {
             if (eras.isEmpty()) EmptyState("No chapters yet")
