@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.integrations.BILL_EVENT_TITLE
 import app.pokeplan.ui.integrations.startEvent
 import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.ui.integrations.LinkedRecordsSection
@@ -1767,7 +1768,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     LinkedRecordsSection(model, RecordRef(RecordRef.BILL, o.bill.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.CHORE))
                     // A calendar event started from this bill: its day and the title "Bill due", never the name or an amount (REP-121).
                     if (canStart(model, app.pokeplan.ui.screens.Module.PLAN)) PixelButton(
-                        "Add to calendar", { startEvent(model, RecordRef(RecordRef.BILL, o.bill.id), "Bill due", o.dueDay) },
+                        "Add to calendar", { startEvent(model, RecordRef(RecordRef.BILL, o.bill.id), BILL_EVENT_TITLE, o.dueDay) },
                         Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
                     )
                     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == o.bill.currency }

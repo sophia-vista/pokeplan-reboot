@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.integrations.journalMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
 import app.pokeplan.ui.integrations.canStart
@@ -840,7 +841,7 @@ private fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit
             // A memory started from this entry carries its day only, never its text (REP-121).
             if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
                 "Make it a memory",
-                { startMemory(model, RecordRef(RecordRef.JOURNAL, e.id), MemoryPreset("", app.pokeplan.link.PartialDate(e.day.year, e.day.monthNumber, e.day.dayOfMonth))) },
+                { startMemory(model, RecordRef(RecordRef.JOURNAL, e.id), journalMemoryPreset(e.day)) },
                 Modifier.fillMaxWidth(), ModuleAccent.LINK.accent, compact = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

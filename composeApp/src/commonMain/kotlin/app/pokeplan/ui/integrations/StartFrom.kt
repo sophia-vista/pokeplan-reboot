@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.link.PartialDate
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
@@ -24,6 +25,20 @@ internal sealed interface StartRequest {
 internal data class StartMemory(override val from: RecordRef, val preset: MemoryPreset) : StartRequest
 internal data class StartJournal(override val from: RecordRef, val prompt: String) : StartRequest
 internal data class StartEvent(override val from: RecordRef, val title: String, val day: LocalDate) : StartRequest
+
+/** The only title a bill gives a calendar event: not its name, never an amount (the player can edit it in the form). */
+internal const val BILL_EVENT_TITLE = "Bill due"
+
+private fun partial(day: LocalDate) = PartialDate(day.year, day.monthNumber, day.dayOfMonth)
+
+/** A memory started from a journal entry: its day only. The entry's text, mood and tags never cross. */
+internal fun journalMemoryPreset(day: LocalDate) = MemoryPreset("", partial(day))
+
+/** A memory started from a chore: its title and a day. */
+internal fun choreMemoryPreset(title: String, day: LocalDate) = MemoryPreset(title.trim(), partial(day))
+
+/** The first line of a journal entry started from a memory or an event: its title. Written into CARE's sealed store, which is allowed. */
+internal fun aboutPrompt(title: String) = "About ${title.trim()}: "
 
 /** A start key is offered only when the module it opens is not locked (a locked module shows nothing of itself elsewhere). */
 internal fun canStart(model: AppModel, target: Module): Boolean = target.name !in model.data.settings.lockedModules

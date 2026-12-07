@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
 import app.pokeplan.ui.integrations.canStart
@@ -550,7 +551,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         LinkedRecordsSection(model, RecordRef(RecordRef.CHORE, id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.BILL))
         // A memory started from this chore: its title and today (REP-121).
         if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
-            "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), MemoryPreset(v.chore.title, app.pokeplan.link.PartialDate(today.year, today.monthNumber, today.dayOfMonth))) },
+            "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), choreMemoryPreset(v.chore.title, today)) },
             Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
         )
         if (waiting) {

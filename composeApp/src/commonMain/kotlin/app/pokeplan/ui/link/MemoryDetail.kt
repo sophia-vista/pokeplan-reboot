@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.integrations.aboutPrompt
 import app.pokeplan.ui.integrations.startJournal
 import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.ui.integrations.LinkedRecordsSection
@@ -103,7 +104,7 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
     }
     // An entry in CARE started from this memory: the journal opens with its title as the prompt and links on save (REP-121).
     if (canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(
-        "Write about this", { startJournal(model, self, "About ${link.memoryLabel(memory)}: ") }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.CARE.accent, compact = true,
+        "Write about this", { startJournal(model, self, aboutPrompt(link.memoryLabel(memory))) }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.CARE.accent, compact = true,
     )
     PixelButton("Edit", onEdit, Modifier.fillMaxWidth(), accent, compact = true)
 }

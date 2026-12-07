@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.integrations.aboutPrompt
 import app.pokeplan.ui.integrations.startJournal
 import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.ui.integrations.LinkedRecordsSection
@@ -139,7 +140,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         // A journal entry started from this event: its title is the prompt, and the entry links back on save (REP-121).
         val eventTitle = snapshot?.title ?: model.data.events.firstOrNull { it.id == key }?.title
         if (!eventTitle.isNullOrBlank() && canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(
-            "Reflect on this", { startJournal(model, RecordRef(RecordRef.EVENT, key), "About $eventTitle: ") }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.CARE.accent, compact = true,
+            "Reflect on this", { startJournal(model, RecordRef(RecordRef.EVENT, key), aboutPrompt(eventTitle)) }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.CARE.accent, compact = true,
         )
 
         // Checklist.
