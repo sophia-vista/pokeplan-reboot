@@ -93,7 +93,7 @@ object MediaCommand {
         val kind = o.target.kind
         if (kind != MediaKind.AUDIO && !info.hasVideo) return MediaOutcome.Refused("This file has no picture, so it can only become audio.")
         if (kind == MediaKind.AUDIO && !info.hasAudio) return MediaOutcome.Refused("This file has no sound to take out.")
-        if (info.durationMs <= 0) return MediaOutcome.Refused("The length of this file could not be read.")
+        if (info.durationMs <= 0) return MediaOutcome.Refused("Could not read the length of this file. Pick another.")
         if (o.startMs >= info.durationMs) return MediaOutcome.Refused("The start is past the end of the file.")
         if (o.speed < 0.5 || o.speed > 4.0) return MediaOutcome.Refused("Speed can be 0.5 to 4 times.")
         val clipMs = (if (o.lengthMs > 0) min(o.lengthMs, info.durationMs - o.startMs) else info.durationMs - o.startMs).coerceAtLeast(1)

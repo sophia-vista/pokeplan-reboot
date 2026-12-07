@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -107,12 +108,12 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
     }
 
     val spots = listOf(0.17f to 0.70f, 0.83f to 0.70f, 0.30f to 0.97f, 0.70f to 0.97f)
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
         SceneImage(Module.CARE.look.scene, Modifier.matchParentSize(), DREAM_DARKNESS)
         @Composable
         fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Float, y: Float, size: Int) {
             val w = this@BoxWithConstraints.maxWidth
-            val h = this@BoxWithConstraints.maxHeight
+            val h = this@BoxWithConstraints.minHeight
             val asleep = awake != key
             AnimatedSprite(
                 id, shiny, if (asleep) "$name, asleep" else name,
@@ -138,14 +139,14 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
         Text(
             if (waiting == 0) "No one waiting" else "$waiting waiting",
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.TopStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = 2.dp)
+            modifier = Modifier.align(Alignment.TopStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
                 .semantics { contentDescription = if (waiting == 0) "No visitors waiting" else "$waiting visitors waiting for a place" },
         )
         val points = model.store.careEggMeter()
         Text(
             "Care Egg $points/${app.pokeplan.core.reward.RewardEngine.CARE_EGG_METER_SIZE}",
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = 2.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS),
         )
     }
     line?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -226,7 +227,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                             visit?.speciesId == v.speciesId -> Text("Visiting", style = MaterialTheme.typography.labelMedium, color = Pixel.Tone)
                             care.canVisit(v) -> PixelButton("Visit", {
                                 if (care.startVisit(v.speciesId) == null) say("Not now.") else { setPlaying(null); say(null); model.haptic(); model.cry(v.speciesId) }
-                            }, color = Pixel.Tone, compact = true)
+                            }, color = Pixel.InkSoft, compact = true)
                             else -> PixelButton(if (playing == v.speciesId) "Playing" else "Play", {
                                 setPlaying(v.speciesId); say(null); model.haptic()
                             }, color = Pixel.InkSoft, enabled = visit == null && playing != v.speciesId, compact = true)
@@ -256,7 +257,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                     Text("Send ${Dex.species(open.speciesId).name} away? It keeps what it has earned, and you can ask it back.", style = MaterialTheme.typography.bodyMedium) // copy-ok: result
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton("Send away", { care.dismiss(open.speciesId); sendAway = null; setPlaying(null); say(null) }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("Keep", { sendAway = null }, color = Pixel.Tone, compact = true)
+                        PixelButton("Keep", { sendAway = null }, color = Pixel.InkSoft, compact = true)
                     }
                 } else PixelButton("Send away", { sendAway = open.speciesId }, color = Pixel.InkSoft, compact = true)
             }
@@ -268,7 +269,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     PlainRow(
                         lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL) },
-                        trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.Tone, compact = true) },
+                        trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.InkSoft, compact = true) },
                     ) { Text(species.name, style = MaterialTheme.typography.bodyLarge) }
                 }
             }
@@ -376,7 +377,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
                         { a -> if (a != null) { activity = a; taps = 0; result = null } },
                         Modifier.fillMaxWidth(), label = "Play",
                     )
-                    PixelButton("Surprise me", { activity = care.surprise(pokemon.id); taps = 0; result = null }, color = Pixel.Tone, compact = true)
+                    PixelButton("Surprise me", { activity = care.surprise(pokemon.id); taps = 0; result = null }, color = Pixel.InkSoft, compact = true)
                 }
             } else {
                 Text("${running.label}: ${running.verb}", style = MaterialTheme.typography.bodyLarge)

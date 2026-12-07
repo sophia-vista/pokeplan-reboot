@@ -195,7 +195,7 @@ internal fun CoinTool(model: AppModel, onUse: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Dice")
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                listOf(4, 6, 8, 10, 12, 20, 100).forEach { sides -> PixelButton("d$sides", { roll("${if (count == 1) "" else count}d$sides") }, color = Pixel.Tone, compact = true) }
+                listOf(4, 6, 8, 10, 12, 20, 100).forEach { sides -> PixelButton("d$sides", { roll("${if (count == 1) "" else count}d$sides") }, color = Pixel.InkSoft, compact = true) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 listOf(1, 2, 3, 4).forEach { n -> PixelButton("x$n", { count = n }, Modifier.weight(1f), if (count == n) Pixel.Tone else Pixel.InkSoft, compact = true) }

@@ -141,7 +141,7 @@ private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val next = p.profile.copy(socials = socials, likes = likes.split(',', '\n').toList(), dislikes = dislikes.split(',', '\n').toList(), answers = answers)
-            if (save(model, p, next)) onDone() else message = "That could not be saved."
+            if (save(model, p, next)) onDone() else message = "Not saved. Check the fields and try again."
         }, tint)
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -212,7 +212,7 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
                 mbti = mbti.orEmpty(), enneagram = type ?: 0, enneagramWing = wing ?: 0, loveLanguages = listOfNotNull(love1, love2.takeIf { it != love1 }),
                 attachment = attachment, disc = listOfNotNull(disc1, disc2.takeIf { it != disc1 }), bigFive = big,
             )
-            if (save(model, p, next)) onDone() else message = "That could not be saved."
+            if (save(model, p, next)) onDone() else message = "Not saved. Check the fields and try again."
         }, tint)
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -343,14 +343,14 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
                 place == OTHER && coords == null -> message = "Write the latitude and longitude as numbers." // copy-ok: result
                 else -> {
                     val out = model.link.setBirthday(p.id, mm, dd, year.toIntOrNull())
-                    if (out.record == null) message = out.refused ?: "That could not be saved."
+                    if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again."
                     else {
                         val birth = Birth(
                             minutes = minutes, utcOffsetMinutes = off,
                             placeName = chosen?.name ?: if (coords != null) "Custom" else "", latitude = chosen?.latitude ?: coords?.first, longitude = chosen?.longitude ?: coords?.second,
                             kuaFormula = formula,
                         )
-                        if (save(model, p, p.profile.copy(birth = birth))) onDone() else message = "That could not be saved."
+                        if (save(model, p, p.profile.copy(birth = birth))) onDone() else message = "Not saved. Check the fields and try again."
                     }
                 }
             }

@@ -380,7 +380,7 @@ private fun ModuleCard(model: AppModel, concern: ModuleConcern, darkness: Float,
         onOpen = { model.identityFrom = "home-${concern.module.name}"; go(placeOf(concern.module)) },
     ) {
         StepRow(concern.step, concern.action, concern.actionTone, lead = { concern.rank?.let { RankBadge(it) } }, onClick = concern.onAction)
-        concern.live.forEach { line -> key(line.id) { StepRow(line.text, line.action, ModuleAccent.valueOf(concern.module.name).accent, onClick = { openLive(model, go, line.kind) }) } }
+        concern.live.forEach { line -> key(line.id) { StepRow(line.text, line.action, Pixel.InkSoft, onClick = { openLive(model, go, line.kind) }) } }
     }
 }
 

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -149,6 +150,23 @@ private class Drag(val item: Item, val resize: Boolean, val grabMinutes: Int, po
     var pointer by mutableStateOf(pointer)
 }
 
+/** Keeps an open event form across process death: primitives only (no ids of records, no lists). */
+internal val DraftSaver: androidx.compose.runtime.saveable.Saver<Draft?, Any> = androidx.compose.runtime.saveable.Saver(
+    save = { d ->
+        if (d == null) emptyList<Any>()
+        else listOf(d.title, d.day.toString(), d.start, d.minutes, d.allDay, d.lastDay.toString(), d.description, d.location, d.reminder ?: -1)
+    },
+    restore = { v ->
+        val l = v as List<*>
+        if (l.isEmpty()) null
+        else Draft(
+            l[0] as String, LocalDate.parse(l[1] as String), l[2] as Int, l[3] as Int, allDay = l[4] as Boolean,
+            lastDay = LocalDate.parse(l[5] as String), description = l[6] as String, location = l[7] as String,
+            reminder = (l[8] as Int).takeIf { it >= 0 },
+        )
+    },
+)
+
 internal data class Draft(
     val title: String, val day: LocalDate, val start: Int, val minutes: Int,
     val allDay: Boolean = false, val lastDay: LocalDate = day, val color: Long? = null, val repeat: EventRepeat? = null,
@@ -243,7 +261,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
     var picked by remember { mutableStateOf<String?>(null) }
     // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
     val started = remember { model.startRequest as? StartEvent }
-    var draft by remember { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
+    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
     var draftFrom by remember { mutableStateOf(started?.from) }
     LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
     // An event opened from a link or the agenda (REP-122): the day view steps to its next day and selects it.

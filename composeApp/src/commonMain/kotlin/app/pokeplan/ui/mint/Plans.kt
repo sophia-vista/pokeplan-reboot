@@ -92,7 +92,7 @@ internal fun percentToBasisPoints(raw: String): Int? {
 
 private fun LocalDate.compact(): String = "$dayOfMonth ${Calendars.monthName(monthNumber, short = true)}"
 
-private fun <T> Logged<T>.note(): String? = if (record == null) (refused ?: "That could not be saved.") else null
+private fun <T> Logged<T>.note(): String? = if (record == null) (refused ?: "Could not save. Try again.") else null
 
 internal fun money(raw: String) = raw.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(16)
 
@@ -466,7 +466,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     if (preview.canDelete) PixelButton("Delete both", {
                         val out = mint.deletePlanPurchase(planId)
-                        refused = if (out.record == true) null else (out.refused ?: "That could not be deleted.")
+                        refused = if (out.record == true) null else (out.refused ?: "Could not delete. Try again.")
                         if (refused == null) { deleting = false; problem(null) }
                     }, Modifier.weight(1f), Pixel.Danger, compact = true)
                     PixelButton("Keep them", { deleting = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -599,7 +599,7 @@ internal fun createPlanPurchase(mint: app.pokeplan.app.mint.MintStore, a: Financ
     return if (total == null) "Check the amount."
     else if (count == null) "Choose 1 to ${Installments.MAX_COUNT} installments."
     else if (fee == null) "Check the fee."
-    else mint.addPlanPurchase(a.id, name, total, categoryId, count, t.every, t.firstDue(a, date), fee, t.kind, date).let { if (it.record != null) null else (it.refused ?: "That could not be saved.") }
+    else mint.addPlanPurchase(a.id, name, total, categoryId, count, t.every, t.firstDue(a, date), fee, t.kind, date).let { if (it.record != null) null else (it.refused ?: "Could not save. Try again.") }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -68,7 +68,7 @@ internal fun QuestionSetsBox(model: AppModel) {
             if (hidden.isNotEmpty()) {
                 FieldLabel("Hidden")
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    hidden.forEach { q -> PixelButton(q, { link.setQuestions(shown, questions + q) }, color = accent, compact = true) }
+                    hidden.forEach { q -> PixelButton(q, { link.setQuestions(shown, questions + q) }, color = Pixel.InkSoft, compact = true) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {

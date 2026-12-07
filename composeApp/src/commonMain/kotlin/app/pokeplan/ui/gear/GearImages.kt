@@ -144,10 +144,10 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
 
 /** Reads, resizes, encodes and saves one picture; returns the line to show for it. Runs off the main thread. */
 private fun convertOne(images: ImageWorkshop, item: PickedImage, format: ImageFormat, quality: Int, side: Int): String {
-    val picture = images.decode(item.handle, side) ?: return "${item.name}: could not be read."
+    val picture = images.decode(item.handle, side) ?: return "${item.name}: could not be read. Pick another."
     val ready = if (format == ImageFormat.JPEG) PictureMath.flatten(picture, WHITE) else picture
     val bytes = images.encode(ready, format, quality) ?: return "${item.name}: could not be converted."
-    val place = images.save(bytes, "${baseName(item.name)}-converted.${format.extension}", format.mime) ?: return "${item.name}: could not be saved. Saving needs Android 10 or newer."
+    val place = images.save(bytes, "${baseName(item.name)}-converted.${format.extension}", format.mime) ?: return "${item.name}: could not be saved. Needs Android 10 or newer."
     val before = if (item.bytes > 0) PictureMath.size(item.bytes) else "?"
     return "${item.name}: $before to ${PictureMath.size(bytes.size.toLong())} (${picture.width} x ${picture.height}), saved in $place."
 }
@@ -193,7 +193,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
         if (videoHandle != null) {
             val info = withContext(Dispatchers.Default) { images.videoInfo(videoHandle) }
             videoInfo = info
-            if (info == null) note = "That video could not be read." else { aspect = info.width to info.height; startMs = 0f }
+            if (info == null) note = "Could not read that video. Pick another." else { aspect = info.width to info.height; startMs = 0f }
         }
     }
     val info = videoInfo
@@ -312,7 +312,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
                 PixelButton("Save to Pictures", {
                     scope.launch {
                         val place = withContext(Dispatchers.Default) { images.save(r.bytes, "PokeLife-animation.gif", "image/gif") }
-                        saved = if (place != null) "Saved in $place." else "Could not save it. Saving needs Android 10 or newer."
+                        saved = if (place != null) "Saved in $place." else "Could not save it. Needs Android 10 or newer."
                     }
                 }, Modifier.fillMaxWidth(), Pixel.Tone)
                 if (saved.isNotEmpty()) Text(saved, style = MaterialTheme.typography.bodyMedium)

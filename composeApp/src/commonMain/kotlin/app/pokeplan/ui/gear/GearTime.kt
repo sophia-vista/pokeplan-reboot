@@ -107,7 +107,7 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
             PixelField(label, { label = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = "Name (optional)")
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 QUICK_TIMER_MINUTES.forEach { m ->
-                    PixelButton("$m min", { store.timerAdd(label, m * 60_000L)?.let { store.timerStart(it.id); label = "" }; onUse() }, color = Pixel.Tone, compact = true, enabled = timers.size < GearTimers.MAX_TIMERS)
+                    PixelButton("$m min", { store.timerAdd(label, m * 60_000L)?.let { store.timerStart(it.id); label = "" }; onUse() }, color = Pixel.InkSoft, compact = true, enabled = timers.size < GearTimers.MAX_TIMERS)
                 }
             }
             TimerLength(typedSeconds, { typedSeconds = it })
@@ -135,7 +135,7 @@ private fun TimerEditor(t: GearTimer, onSave: (String, Long) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelField(name, { name = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = "Name")
         TimerLength(seconds, { seconds = it })
-        PixelButton("Save (it goes back to ready)", { seconds?.let { onSave(name, it * 1000) } }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = seconds != null)
+        PixelButton("Save", { seconds?.let { onSave(name, it * 1000) } }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = seconds != null)
     }
 }
 
