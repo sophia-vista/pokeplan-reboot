@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.ui.heal.HealSection
 import app.pokeplan.ui.base.openChore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -75,6 +76,10 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         val next = MintRules.upcoming(model.mintData, model.store.today, 366).groupBy { it.bill.id }.mapValues { (_, o) -> o.minOf { it.dueDay } }
         model.mintData.bills.map { LinkEntry(it.id, it.name, next[it.id], archived = it.status == PlanStatus.ARCHIVED) }
     }),
+    // A HEAL activity is a link end by id only (REP-122): its label is "Activity" and its day, never its kind, length, distance or note.
+    RecordRef.ACTIVITY to LinkSource({ !model.locked(Module.HEAL) && model.healReady }, {
+        model.healData.activities.map { LinkEntry(it.id, "Activity", it.day) }
+    }),
     RecordRef.CHORE to LinkSource({ !model.locked(Module.BASE) && model.baseReady }, {
         val due = BaseRules.views(model.baseData, model.store.today).associate { it.chore.id to (it.dueDay ?: it.occurrence) }
         model.baseData.chores.map { LinkEntry(it.id, it.title, due[it.id], archived = it.status == RecordStatus.ARCHIVED) }
@@ -95,6 +100,7 @@ internal fun openRecord(model: AppModel, ref: RecordRef) {
         RecordRef.JOURNAL -> { model.openRequest = ref; model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
         RecordRef.BILL -> { model.openRequest = ref; model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         RecordRef.CHORE -> { model.open(Place.BASE, false); openChore(model, ref.id) }
+        RecordRef.ACTIVITY -> { model.openRequest = ref; model.open(Place.HEAL, false); model.healSection = HealSection.ACTIVITY }
     }
 }
 
@@ -103,6 +109,7 @@ private fun moduleOf(module: String) = when (module) {
     RecordRef.JOURNAL -> Module.CARE
     RecordRef.BILL -> Module.MINT
     RecordRef.CHORE -> Module.BASE
+    RecordRef.ACTIVITY -> Module.HEAL
     else -> Module.PLAN
 }
 
@@ -113,6 +120,7 @@ private fun noun(module: String) = when (module) {
     RecordRef.JOURNAL -> "journal entry"
     RecordRef.BILL -> "bill"
     RecordRef.CHORE -> "chore"
+    RecordRef.ACTIVITY -> "activity"
     else -> "record"
 }
 

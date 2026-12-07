@@ -1,5 +1,10 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.integrations.catchUpTitle
+import app.pokeplan.ui.integrations.startEvent
+import app.pokeplan.ui.integrations.aboutPrompt
+import app.pokeplan.ui.integrations.startJournal
+import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -638,6 +643,7 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     }
     PersonConnections(model, p)
     app.pokeplan.ui.integrations.PersonEvents(model, p.id)
+    app.pokeplan.ui.integrations.PersonTimeline(model, p.id)
     Actions {
         PixelButton("Edit", onEdit, Modifier.weight(1f), accent, compact = true)
         PixelButton(if (p.favorite) "Unpin" else "Pin", { link.setFavorite(p.id, !p.favorite) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -645,6 +651,11 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     }
     Actions {
         PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        // A PLAN event with this person already tied to it (the same people link "Save as Memory" reads); a person is not a link end, so nothing else is linked (REP-122).
+        if (canStart(model, Module.PLAN)) PixelButton(
+            "Plan a catch-up", { startEvent(model, null, catchUpTitle(LinkRules.displayName(p).substringBefore(' ')), today, listOf(p.id), allDay = false) },
+            Modifier.weight(1f), accent, compact = true,
+        )
     }
 }
 
@@ -980,6 +991,8 @@ private fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
             val now = data.followUps.firstOrNull { it.id == f.id }?.remind == true
             PixelButton(if (now) "Reminder on" else "Remind me on the day", { link.setFollowUpRemind(f.id, !now) }, Modifier.fillMaxWidth(), if (now) accent else Pixel.InkSoft, compact = true)
         }
+        // A journal entry about this follow-up: its title is the prompt; a follow-up is not a link end, so nothing is linked (REP-122).
+        if (canStart(model, Module.CARE)) PixelButton("Write about this", { startJournal(model, null, aboutPrompt(f.title)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (f.status == FollowUpStatus.OPEN) {
             if (task == null) PixelButton("Make it a Plan task", { model.link.convertToPlan(f.id); model.haptic() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             else PixelButton("Stop linking to Plan", { model.store.unlinkTask(task.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

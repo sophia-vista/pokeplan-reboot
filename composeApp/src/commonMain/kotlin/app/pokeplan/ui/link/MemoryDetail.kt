@@ -97,7 +97,7 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
         }
     }
     // Journal entries, bills and chores tied to this memory (REP-121): labels only, read-only here; Edit changes them.
-    val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE)
+    val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)
     val self = RecordRef(RecordRef.MEMORY, memory.id)
     if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }

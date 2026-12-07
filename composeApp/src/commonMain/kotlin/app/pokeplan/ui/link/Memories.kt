@@ -541,7 +541,7 @@ internal fun MemoriesScreen(model: AppModel) {
             if (adding) FormBox {
                 MemoryForm(
                     model, existing = null, preset = start?.preset,
-                    onSaved = start?.let { s -> { saved: Memory -> model.integrations.linkRecords(s.from, RecordRef(RecordRef.MEMORY, saved.id)); Unit } },
+                    onSaved = start?.from?.let { f -> { saved: Memory -> model.integrations.linkRecords(f, RecordRef(RecordRef.MEMORY, saved.id)); Unit } },
                     onDone = { adding = false },
                 )
             }
@@ -708,7 +708,7 @@ internal fun MemoryForm(
         }
         if (existing != null) {
             MemoryEventLinks(model, existing.id)
-            LinkedRecordsSection(model, RecordRef(RecordRef.MEMORY, existing.id), listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE))
+            LinkedRecordsSection(model, RecordRef(RecordRef.MEMORY, existing.id), listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY))
         }
         if (data.people.isNotEmpty()) {
             FieldLabel("People")

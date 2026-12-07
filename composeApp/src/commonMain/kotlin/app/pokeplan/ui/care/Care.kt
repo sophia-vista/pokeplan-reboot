@@ -749,7 +749,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     fun save() {
         val written = care.write(text, answering, tags, writtenAt)
         if (written != null) {
-            start?.let { s -> model.integrations.linkRecords(s.from, RecordRef(RecordRef.JOURNAL, written.id)) }
+            start?.from?.let { f -> model.integrations.linkRecords(f, RecordRef(RecordRef.JOURNAL, written.id)) }
             start = null
             text = ""; model.journalDraft = ""; answering = null; tags = emptySet(); writtenAt = null; adding = false
         }
@@ -841,7 +841,7 @@ private fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
             }
             // Other records tied to this entry (REP-121). Only the ids are stored, and they show this entry as "Journal entry" and its date, never its text.
-            FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE)) }
+            FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)) }
             // A memory started from this entry carries its day only, never its text (REP-121).
             if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
                 "Make it a memory",

@@ -1,5 +1,8 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.integrations.choreMemoryPreset
+import app.pokeplan.ui.integrations.startMemory
+import app.pokeplan.ui.integrations.canStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -168,6 +171,10 @@ private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
             val out = home.updateProject(p.copy(name = name, budget = budget, status = status, areaId = areaId, targetDay = target, note = note, mintRef = mintRef))
             if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
         }, accent, enabled = name.isNotBlank())
+        // A memory started from a finished project: its name and today; a project is not a link end, so nothing is linked (REP-122).
+        if (p.status == ProjectStatus.DONE && canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
+            "Remember this", { startMemory(model, null, choreMemoryPreset(p.name, model.store.today)) }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
+        )
         Actions {
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

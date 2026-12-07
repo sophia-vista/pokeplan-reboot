@@ -125,6 +125,7 @@ class LinkDirectory(private val sources: Map<String, LinkSource>) {
             RecordRef.JOURNAL -> "a CARE entry"
             RecordRef.BILL -> "a MINT record"
             RecordRef.CHORE -> "a BASE chore"
+            RecordRef.ACTIVITY -> "a HEAL record"
             else -> "a record"
         }
     }
