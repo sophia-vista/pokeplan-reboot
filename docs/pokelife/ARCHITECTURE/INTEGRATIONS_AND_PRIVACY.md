@@ -342,7 +342,7 @@ LINK may read photos from the player's Microsoft OneDrive as one **optional** ph
 - **Limits and errors.** A folder listing is read up to 4 MB, a thumbnail up to 2 MB and a full photo up to 20 MB (refused over); failures show a short Microsoft/Graph message.
 - **Failure and revocation.** Offline, a revoked permission or an expired sign-in keeps every LINK record and every photo already added readable, and the place shows needs sign-in or unavailable; manual memory entry never depends on OneDrive. Disconnecting removes the tokens; photos already added stay as LINK's own local photos.
 - **No media permission.** The app requests no broad storage or media permission for this; OneDrive is a network read of files the player explicitly adds, alongside (not instead of) the Android Photo Picker of 8.2.
-- **Provider review and open items.** The Microsoft provider due diligence is still open (app registration, terms, privacy notice) and Microsoft Graph OneDrive read access is not advertised until it is done. Multi-select is built (0.345.0). Cache management and clearing (with a dedicated photo store/cache) and a run on a device are also open.
+- **Provider review and open items.** The Microsoft provider due diligence is still open (app registration, terms, privacy notice) and Microsoft Graph OneDrive read access is not advertised until it is done. Multi-select is built (0.346.0). Cache management and clearing (with a dedicated photo store/cache) and a run on a device are also open.
 
 ### 8.3 Location
 

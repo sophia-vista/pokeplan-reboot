@@ -256,6 +256,13 @@ class MintCaptureTest {
     }
 
     @Test
+    fun theMariBankAppIsTheRebrandedSeaBankPackage() {
+        // MariBank PH ships as ph.seabank.seabank on Google Play; its alerts are MariBank's, not the SeaBank list entry's.
+        assertEquals(CaptureSource.MARIBANK, CaptureSource.ofPackage("ph.seabank.seabank"))
+        assertEquals(CaptureSource.SEABANK, CaptureSource.ofPackage("ph.seabank.app"))
+    }
+
+    @Test
     fun aBanksOwnSecondPackageIsStillThatBank() {
         assertEquals(CaptureSource.MARIBANK, CaptureSource.ofPackage("ph.maribank.app.debug"))
         assertEquals(CaptureSource.GCASH, CaptureSource.ofPackage("com.globe.gcash.android.beta"))
