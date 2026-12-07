@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -489,7 +490,7 @@ internal fun MemoriesScreen(model: AppModel) {
     var openEraId by remember { mutableStateOf(jump?.id?.takeIf { jump.tab == MEMORIES_CHAPTERS }) }
     // A memory started from another record (a journal entry, a chore): the form opens filled in and links on save (REP-121).
     val start = remember { model.startRequest as? StartMemory }
-    var adding by remember { mutableStateOf(model.addMemoryRequested || start != null) }
+    var adding by rememberSaveable { mutableStateOf(model.addMemoryRequested || start != null) }
     androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false; if (start != null) model.startRequest = null }
 
     val detail = detailId?.let { id -> data.memories.firstOrNull { it.id == id } }
@@ -641,11 +642,11 @@ internal fun MemoryForm(
     val link = model.link
     val data = model.linkData
     val key = existing?.id ?: "new"
-    var title by remember(key) { mutableStateOf(existing?.title ?: preset?.title.orEmpty()) }
-    var note by remember(key) { mutableStateOf(existing?.note.orEmpty()) }
+    var title by rememberSaveable(key) { mutableStateOf(existing?.title ?: preset?.title.orEmpty()) }
+    var note by rememberSaveable(key) { mutableStateOf(existing?.note.orEmpty()) }
     val date = remember(key) { DateInput(existing?.date ?: preset?.date ?: PartialDate()) }
-    var place by remember(key) { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
-    var time by remember(key) { mutableStateOf(existing?.time.orEmpty()) }
+    var place by rememberSaveable(key) { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
+    var time by rememberSaveable(key) { mutableStateOf(existing?.time.orEmpty()) }
     var personIds by remember(key) { mutableStateOf(existing?.personIds ?: preset?.personIds ?: listOfNotNull(presetPersonId)) }
     var eraIds by remember(key) { mutableStateOf(existing?.eraIds.orEmpty()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
@@ -750,8 +751,8 @@ internal fun MemoryForm(
 internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
     val link = model.link
     val key = existing?.id ?: "new"
-    var title by remember(key) { mutableStateOf(existing?.title.orEmpty()) }
-    var note by remember(key) { mutableStateOf(existing?.note.orEmpty()) }
+    var title by rememberSaveable(key) { mutableStateOf(existing?.title.orEmpty()) }
+    var note by rememberSaveable(key) { mutableStateOf(existing?.note.orEmpty()) }
     val start = remember(key) { DateInput(existing?.start ?: PartialDate()) }
     val end = remember(key) { DateInput(existing?.end ?: PartialDate()) }
     var message by remember(key) { mutableStateOf<String?>(null) }

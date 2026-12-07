@@ -686,7 +686,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
     val active = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
     val low = BaseRules.lowSupplies(data, includeQuieted = true)
     val archived = data.supplies.filter { it.archived }
-    if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), accent, compact = true)
+    if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (active.isEmpty()) PixelTitle("No supplies yet")
     active.forEachIndexed { i, s ->
         if (i > 0) Rule()
@@ -805,7 +805,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
     val data = model.baseData
     val groups = BaseRules.restockGroups(data)
     val stock = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
     var supplyId by remember { mutableStateOf<String?>(null) }
     val focusKey = focus?.let { id -> groups.flatMap { it.lines }.firstOrNull { it.supply?.id == id }?.let { it.entry?.id ?: "low:${it.supply?.id}" } }
     var askingKey by remember { mutableStateOf(focusKey) }
@@ -916,15 +916,15 @@ private fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, on
     val home = model.base
     val data = model.baseData
     val adding = initial == null
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var unit by remember { mutableStateOf(initial?.unit.orEmpty()) }
-    var quantity by remember { mutableStateOf("") }
-    var low by remember { mutableStateOf(initial?.lowMilli?.let { Quantity.format(it) }.orEmpty()) }
-    var category by remember { mutableStateOf(initial?.category.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
+    var unit by rememberSaveable { mutableStateOf(initial?.unit.orEmpty()) }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var low by rememberSaveable { mutableStateOf(initial?.lowMilli?.let { Quantity.format(it) }.orEmpty()) }
+    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
     var areaId by remember { mutableStateOf(initial?.areaId) }
-    var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
-    var newUnit by remember { mutableStateOf("") }
-    var more by remember { mutableStateOf(!adding) }
+    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
+    var newUnit by rememberSaveable { mutableStateOf("") }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val qty = if (quantity.isBlank()) null else Quantity.parse(quantity)
@@ -1057,13 +1057,13 @@ private fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone:
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var due by remember { mutableStateOf<LocalDate?>(initial?.nextDue) }
     var repeat by remember { mutableStateOf(initial?.recurrence ?: Recurrence()) }
     var policy by remember { mutableStateOf(initial?.policy ?: SchedulePolicy.FIXED) }
     var assetId by remember { mutableStateOf(initial?.assetId) }
-    var instructions by remember { mutableStateOf(initial?.instructions.orEmpty()) }
-    var more by remember { mutableStateOf(!adding) }
+    var instructions by rememberSaveable { mutableStateOf(initial?.instructions.orEmpty()) }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val out = if (initial == null) home.addSchedule(title, due, repeat, policy, assetId, instructions)
@@ -1131,13 +1131,13 @@ private fun LogWorkForm(model: AppModel, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
     val today = model.store.today
-    var title by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
     var day by remember { mutableStateOf<LocalDate?>(today) }
     var assetId by remember { mutableStateOf<String?>(null) }
-    var notes by remember { mutableStateOf("") }
-    var cost by remember { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var cost by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
-    var more by remember { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
     FormStack {
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, keyboardOptions = wordKeys)
@@ -1219,13 +1219,13 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
 @Composable
 private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, onDone: () -> Unit) {
     val today = model.store.today
-    var provider by remember { mutableStateOf(initial?.provider.orEmpty()) }
-    var coverage by remember { mutableStateOf(initial?.coverage.orEmpty()) }
+    var provider by rememberSaveable { mutableStateOf(initial?.provider.orEmpty()) }
+    var coverage by rememberSaveable { mutableStateOf(initial?.coverage.orEmpty()) }
     var start by remember { mutableStateOf(initial?.startDay) }
     var end by remember { mutableStateOf(initial?.expiryDay) }
-    var reference by remember { mutableStateOf(initial?.reference.orEmpty()) }
+    var reference by rememberSaveable { mutableStateOf(initial?.reference.orEmpty()) }
     var message by remember { mutableStateOf<String?>(null) }
-    var more by remember { mutableStateOf(initial != null && (initial.coverage.isNotBlank() || initial.startDay != null || initial.reference.isNotBlank())) }
+    var more by rememberSaveable { mutableStateOf(initial != null && (initial.coverage.isNotBlank() || initial.startDay != null || initial.reference.isNotBlank())) }
     FormStack {
         FormGroup {
             PixelField(provider, { provider = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Provider", singleLine = true, keyboardOptions = wordKeys)
@@ -1253,15 +1253,15 @@ private fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCa
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var category by remember { mutableStateOf(initial?.category.orEmpty()) }
-    var brand by remember { mutableStateOf(initial?.brand.orEmpty()) }
-    var modelName by remember { mutableStateOf(initial?.model.orEmpty()) }
-    var serial by remember { mutableStateOf(initial?.serial.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
+    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
+    var brand by rememberSaveable { mutableStateOf(initial?.brand.orEmpty()) }
+    var modelName by rememberSaveable { mutableStateOf(initial?.model.orEmpty()) }
+    var serial by rememberSaveable { mutableStateOf(initial?.serial.orEmpty()) }
     var bought by remember { mutableStateOf(initial?.purchaseDay) }
     var areaId by remember { mutableStateOf(initial?.areaId) }
-    var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
-    var more by remember { mutableStateOf(!adding) }
+    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val out = if (initial == null) home.addAsset(name, category, brand, modelName, serial, bought, areaId, notes)

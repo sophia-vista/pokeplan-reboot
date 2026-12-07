@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
@@ -65,6 +66,7 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
     LaunchedEffect(list, filter.listId) { if (filter.listId != null && filter.listId != TaskFilter.INBOX && list == null) onFilter(filter.copy(listId = null)) }
     val reduce = model.data.settings.reduceMotion
 
+    SectionGroup {
     QuickAddBox(model, if (view == TasksView.TODAY) AddTo.TODAY else AddTo.NO_DATE, listId = if (view == TasksView.ALL) list?.id else null)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TasksView.entries.forEach { v ->
@@ -90,6 +92,7 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
                 })
             }
         }
+    }
     }
     val card = taskCards(model, host, onFocus = onFocus)
     // Up and Down need the whole list in view, so they wait for a search or a difficulty filter to be cleared (PLAN.md 4.8).

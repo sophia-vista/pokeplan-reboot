@@ -326,6 +326,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
     Box(Modifier.fillMaxWidth().onGloballyPositioned { grid.page = it }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             val away = if (week) weekOffset != 0 else offset != 0
+            app.pokeplan.ui.screens.SectionGroup {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                     Text(
@@ -353,6 +354,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
 
             if (!week) {
                 DayStrip(store.today, offset, firstDow, busy = { day -> tasks.any { it.isOpen && it.planned == day } || own.any { it.isOn(day) } }) { offset = it }
+            }
             }
 
             draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people); draftFrom?.let { f -> if (model.integrationsReady) model.integrations.linkRecords(f, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(e.id))) } }; draftFrom = null; draft = null }, today = store.today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null; draftFrom = null } }

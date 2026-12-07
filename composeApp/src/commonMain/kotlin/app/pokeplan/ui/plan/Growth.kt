@@ -205,6 +205,9 @@ internal fun GoalsView(model: AppModel) {
         store.addGoal(title, targetDate)
         title = ""; more = false; targetDate = null
     }
+    val (done, notDone) = model.data.goals.partition { it.completedAtMillis != null }
+    val (archived, open) = notDone.partition { it.status == PlanGoalStatus.ARCHIVED }
+    app.pokeplan.ui.screens.SectionGroup {
     FormBox {
         FormStack {
             PixelField(
@@ -225,9 +228,8 @@ internal fun GoalsView(model: AppModel) {
             FormSave("Add goal", ::add, Pixel.Tone, enabled = title.isNotBlank())
         }
     }
-    val (done, notDone) = model.data.goals.partition { it.completedAtMillis != null }
-    val (archived, open) = notDone.partition { it.status == PlanGoalStatus.ARCHIVED }
     open.sortedBy { it.status == PlanGoalStatus.ON_HOLD }.forEach { g -> GoalCard(model, g) }
+    }
     if (archived.isNotEmpty()) {
         var showArchived by remember { mutableStateOf(false) }
         TextBox {
