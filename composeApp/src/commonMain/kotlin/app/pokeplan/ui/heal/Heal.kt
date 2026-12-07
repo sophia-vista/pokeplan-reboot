@@ -1,5 +1,8 @@
 package app.pokeplan.ui.heal
 
+import androidx.compose.runtime.LaunchedEffect
+import app.pokeplan.ui.integrations.LinkedRecordsSection
+import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.ui.screens.Confirm
@@ -320,6 +323,9 @@ private fun ActivityView(model: AppModel) {
     var more by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
+    // A link opened an exact activity (REP-122): take the request once and open that row.
+    val wanted = model.openRequest?.takeIf { it.module == RecordRef.ACTIVITY }
+    LaunchedEffect(wanted) { if (wanted != null) { open = wanted.id; model.openRequest = null } }
     fun save() {
         val km = distance.replace(',', '.').toDoubleOrNull()
         val out = heal.logActivity(type, minutes ?: 0, endedAtMillis = endedAt ?: model.store.nowMillis, distanceMeters = km?.let { (it * 1000).roundToInt() }, note = note)
@@ -349,6 +355,7 @@ private fun ActivityView(model: AppModel) {
     val activities = model.healData.activities
     val all = remember(activities) { activities.sortedByDescending { it.startMillis } }
     var shown by remember { mutableStateOf(PAGE) }
+    LaunchedEffect(open) { val i = all.indexOfFirst { it.id == open }; if (i >= shown) shown = i + 1 }
     if (all.isEmpty()) EmptyState("Nothing logged yet", icon = HealSection.ACTIVITY.icon)
     else {
         SectionLabel("History")
@@ -395,10 +402,13 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
                 }, Modifier.weight(1f), Pixel.Tone, compact = true)
                 PixelButton("Cancel", { editing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
-        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        } else {
+            LinkedRecordsSection(model, RecordRef(RecordRef.ACTIVITY, a.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.Tone, compact = true)
             PixelButton("Delete", { val before = model.healData; model.heal.deleteActivity(a.id); model.offerUndo("Deleted: activity") { model.heal.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
         }
     }
 }

@@ -1,5 +1,9 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.integrations.RecordRef
+import app.pokeplan.ui.integrations.goalMemoryPreset
+import app.pokeplan.ui.integrations.startMemory
+import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.kit.plural
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormDisclosure
@@ -260,6 +264,11 @@ private fun GoalCard(model: AppModel, g: Goal) {
             BadgeCase(g)
             g.completedAtMillis?.let { done ->
                 val day = store.dayOf(done).dayMonth()
+                // A memory started from a finished goal: its title and the day it was finished, linked when saved (REP-122).
+                if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
+                    "Remember this", { startMemory(model, RecordRef(RecordRef.GOAL, g.id), goalMemoryPreset(g.title, store.dayOf(done))) },
+                    Modifier.fillMaxWidth(), app.pokeplan.ui.theme.ModuleAccent.LINK.accent, compact = true,
+                )
                 Text(if (g.hallOfFameParty.isEmpty()) "Finished $day" else "Finished $day, with", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     g.hallOfFameParty.forEach { Sprite(it.formId, it.shiny, "Level ${it.level} Pokémon", size = Sizes.SpriteS) }

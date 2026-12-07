@@ -1,5 +1,7 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.ui.heal.HealSection
+import app.pokeplan.ui.base.openChore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,30 +67,40 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         own + phone
     }, exists = { EventKeys.isDevice(it) }),
     RecordRef.GOAL to LinkSource({ !model.locked(Module.PLAN) }, {
-        model.data.goals.filter { it.status != PlanGoalStatus.ARCHIVED }.map { LinkEntry(it.id, it.title) }
+        model.data.goals.map { LinkEntry(it.id, it.title, archived = it.status == PlanGoalStatus.ARCHIVED) }
     }),
     RecordRef.JOURNAL to LinkSource({ !model.locked(Module.CARE) && model.careReady }, {
         model.careData.journal.map { LinkEntry(it.id, "Journal entry", it.day) }
     }),
     RecordRef.BILL to LinkSource({ !model.locked(Module.MINT) && model.mintReady && !model.mintData.settings.gate }, {
         val next = MintRules.upcoming(model.mintData, model.store.today, 366).groupBy { it.bill.id }.mapValues { (_, o) -> o.minOf { it.dueDay } }
-        model.mintData.bills.filter { it.status != PlanStatus.ARCHIVED }.map { LinkEntry(it.id, it.name, next[it.id]) }
+        model.mintData.bills.map { LinkEntry(it.id, it.name, next[it.id], archived = it.status == PlanStatus.ARCHIVED) }
+    }),
+    // A HEAL activity is a link end by id only (REP-122): its label is "Activity" and its day, never its kind, length, distance or note.
+    RecordRef.ACTIVITY to LinkSource({ !model.locked(Module.HEAL) && model.healReady }, {
+        model.healData.activities.map { LinkEntry(it.id, "Activity", it.day) }
     }),
     RecordRef.CHORE to LinkSource({ !model.locked(Module.BASE) && model.baseReady }, {
         val due = BaseRules.views(model.baseData, model.store.today).associate { it.chore.id to (it.dueDay ?: it.occurrence) }
-        model.baseData.chores.filter { it.status != RecordStatus.ARCHIVED }.map { LinkEntry(it.id, it.title, due[it.id]) }
+        model.baseData.chores.map { LinkEntry(it.id, it.title, due[it.id], archived = it.status == RecordStatus.ARCHIVED) }
     }),
 ))
 
-/** Opens the module a linked record lives in, on the place that lists it (a memory opens its own page). Never reads or shows the record. */
+/**
+ * Opens a linked record in the module that owns it, on the record itself where its screen can show one (REP-122): a memory, a chore, a
+ * journal entry, a bill and a PLAN event open at the record; a goal opens its section. The module's own lock still applies, and this
+ * reads and shows nothing of the record. A phone-calendar event opens the calendar on the day it was last seen.
+ */
 internal fun openRecord(model: AppModel, ref: RecordRef) {
+    model.openRequest = null
     when (ref.module) {
         RecordRef.MEMORY -> { model.open(Place.LINK, false); openMemory(model, ref.id) }
-        RecordRef.EVENT -> { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
+        RecordRef.EVENT -> { model.openRequest = ref; model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
         RecordRef.GOAL -> { model.open(Place.PLAN, false); model.planSection = PlanSection.GOALS }
-        RecordRef.JOURNAL -> { model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
-        RecordRef.BILL -> { model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
-        RecordRef.CHORE -> { model.open(Place.BASE, false); model.baseSection = BaseSection.CHORES }
+        RecordRef.JOURNAL -> { model.openRequest = ref; model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
+        RecordRef.BILL -> { model.openRequest = ref; model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
+        RecordRef.CHORE -> { model.open(Place.BASE, false); openChore(model, ref.id) }
+        RecordRef.ACTIVITY -> { model.openRequest = ref; model.open(Place.HEAL, false); model.healSection = HealSection.ACTIVITY }
     }
 }
 
@@ -97,6 +109,7 @@ private fun moduleOf(module: String) = when (module) {
     RecordRef.JOURNAL -> Module.CARE
     RecordRef.BILL -> Module.MINT
     RecordRef.CHORE -> Module.BASE
+    RecordRef.ACTIVITY -> Module.HEAL
     else -> Module.PLAN
 }
 
@@ -107,6 +120,7 @@ private fun noun(module: String) = when (module) {
     RecordRef.JOURNAL -> "journal entry"
     RecordRef.BILL -> "bill"
     RecordRef.CHORE -> "chore"
+    RecordRef.ACTIVITY -> "activity"
     else -> "record"
 }
 

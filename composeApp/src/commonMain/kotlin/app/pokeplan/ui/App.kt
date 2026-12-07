@@ -399,6 +399,9 @@ class AppModel(
     /** A record being started from another (REP-121): read once by the target screen, which then clears it. */
     internal var startRequest: app.pokeplan.ui.integrations.StartRequest? by mutableStateOf(null)
 
+    /** A record to open on the next draw of its module (REP-122): read once by the screen that lists it, which then clears it. */
+    internal var openRequest: app.pokeplan.integrations.RecordRef? by mutableStateOf(null)
+
     var sharedText: String? by mutableStateOf(null)
 
     /** A web address shared to Recipe (PokéLife): the Recipes tab of Belongings takes it, fetches it once and clears it (`MODULES/BASE.md` 4.4B). */

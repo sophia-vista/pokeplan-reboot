@@ -336,7 +336,7 @@ LINK owns the following canonical records:
 | Memories, eras, captions and local photos | LINK | Canonical owner; no other module reads the private content |
 | OneDrive photos | Microsoft and the player | Read only when the player adds one to a memory; the added copy is LINK's local photo, and LINK never writes, moves or deletes a file there |
 | Journal, mood and self-care records | CARE | No access to their content. From REP-121 (owner, 7 December 2026; the link list built 0.336.0, the start-from actions 0.337.0, not run on a device) a memory and a journal entry may be linked by the player, by opaque ids in the integration layer: each shows the other's label only (a memory's title and date; "Journal entry" and its date), never the journal text or mood. "Make it a memory" on a journal entry opens the memory form with the date only; "Write about this" on a memory opens CARE's editor with the memory's title as the prompt. The link is stored when the new record is saved and pays nothing |
-| Health/activity/medical records | HEAL | No access |
+| Health/activity/medical records | HEAL | No access to medication, measurements, sleep, water or an activity's details. From REP-122 (owner, 7 December 2026; built 0.339.0, not run on a device) a memory may be linked to a HEAL **activity** by id only; it shows as "Activity" with its day, never its type, length, distance or note |
 | Household and service records | BASE | May reference a LINK contact only through an explicit link |
 | Messaging/calls/social feeds | External apps | No ingestion or monitoring |
 

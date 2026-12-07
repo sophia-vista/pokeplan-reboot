@@ -1,5 +1,12 @@
 package app.pokeplan.ui.integrations
 
+import kotlinx.datetime.plus
+import kotlinx.datetime.DateTimeUnit
+import app.pokeplan.link.PartialDate
+import app.pokeplan.integrations.Links
+import app.pokeplan.integrations.PersonTimeline
+import app.pokeplan.integrations.OnThisDay
+import app.pokeplan.integrations.DatedItem
 import androidx.compose.ui.graphics.toArgb
 import app.pokeplan.app.platform.CalendarOverlay
 import app.pokeplan.base.BaseRules
@@ -80,10 +87,80 @@ internal fun baseAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): M
     }.groupBy({ it.first }, { it.second })
 }
 
+/** LINK's dates and follow-ups over a range, by day, honouring the same switches (one read of LINK, not one per day). */
+internal fun linkAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): Map<LocalDate, List<AgendaEntry>> {
+    val settings = model.integrationData
+    if (!model.visible(Module.LINK) || !model.linkReady || (!settings.linkDatesInCalendar && !settings.linkFollowUpsInCalendar)) return emptyMap()
+    return LinkInPlan.entries(model.linkData, from, to, model.store.today, settings.linkDatesInCalendar, settings.linkFollowUpsInCalendar)
+        .groupBy({ it.start.date }) { AgendaEntry("LINK", it.title, null, null, if (it.id.startsWith("link:follow:")) "follow" else "date") }
+}
+
+/** Everything from [from] to [to], by day, each day in the agenda's order. BASE and MINT are read once for the whole range. */
+internal fun agendaRange(model: AppModel, from: LocalDate, to: LocalDate): Map<LocalDate, List<AgendaEntry>> {
+    val link = linkAgendaRange(model, from, to)
+    val mint = mintAgendaRange(model, from, to)
+    val base = baseAgendaRange(model, from, to)
+    val days = generateSequence(from) { it.plus(1, DateTimeUnit.DAY) }.takeWhile { it <= to }.toList()
+    return days.associateWith { d -> DayAgenda.ordered(planAgenda(model, d) + link[d].orEmpty() + mint[d].orEmpty() + base[d].orEmpty()) }
+}
+
 /** Everything on [day], in the agenda's order. */
-internal fun agendaOn(model: AppModel, day: LocalDate): List<AgendaEntry> = DayAgenda.ordered(
-    planAgenda(model, day) + linkAgenda(model, day) + mintAgendaRange(model, day, day)[day].orEmpty() + baseAgendaRange(model, day, day)[day].orEmpty(),
-)
+internal fun agendaOn(model: AppModel, day: LocalDate): List<AgendaEntry> = agendaRange(model, day, day)[day].orEmpty()
+
+private fun exactDay(p: PartialDate): LocalDate? =
+    if (p.year != null && p.month != null && p.day != null && !p.approximate) runCatching { LocalDate(p.year!!, p.month!!, p.day!!) }.getOrNull() else null
+
+/**
+ * What the player kept on [today]'s date in earlier years (REP-122). Titles only: a memory's own title (never its note), "Journal entry" for
+ * a journal entry (never its text), an event's title, and only for events that have links. Each module follows its own lock.
+ */
+internal fun onThisDayItems(model: AppModel): List<DatedItem> {
+    val out = mutableListOf<DatedItem>()
+    if (model.visible(Module.LINK) && model.linkReady) model.link.memories().forEach { m ->
+        exactDay(m.date)?.let { out += DatedItem(RecordRef.MEMORY, m.title.trim().ifBlank { "A memory" }, it, RecordRef(RecordRef.MEMORY, m.id)) }
+    }
+    if (model.visible(Module.CARE) && model.careReady) model.careData.journal.forEach { e ->
+        out += DatedItem(RecordRef.JOURNAL, "Journal entry", e.day, RecordRef(RecordRef.JOURNAL, e.id))
+    }
+    if (model.visible(Module.PLAN) && model.integrationsReady) model.data.events.filter { PlanEvent.seriesOf(it.id) == it.id }.forEach { e ->
+        val ref = RecordRef(RecordRef.EVENT, e.id)
+        if (Links.count(model.integrationData.links, ref) > 0) out += DatedItem(RecordRef.EVENT, e.title, e.day, ref)
+    }
+    return OnThisDay.entries(model.store.today, out)
+}
+
+/** What is directly tied to one person (REP-122): their memories, the events they are on, their dates and their open follow-ups. */
+internal fun personTimelineItems(model: AppModel, personId: String): List<DatedItem> {
+    val out = mutableListOf<DatedItem>()
+    val today = model.store.today
+    if (model.visible(Module.LINK) && model.linkReady) {
+        model.link.memoriesOf(personId).forEach { m ->
+            val p = m.date
+            val day = p.year?.let { y -> runCatching { LocalDate(y, p.month ?: 1, p.day ?: 1) }.getOrNull() } ?: return@forEach
+            out += DatedItem(RecordRef.MEMORY, m.title.trim().ifBlank { "A memory" }, day, RecordRef(RecordRef.MEMORY, m.id), "memory")
+        }
+        model.linkData.dates.filter { it.personId == personId }.forEach { d -> app.pokeplan.link.LinkRules.next(d, today)?.let { out += DatedItem("LINK", d.title, it.day, null, "date") } }
+        app.pokeplan.link.LinkRules.open(model.linkData, today, personId).forEach { f -> f.due?.let { out += DatedItem("LINK", f.title, it, null, "follow") } }
+    }
+    if (model.visible(Module.PLAN)) {
+        val ids = model.integrationData.eventPeople.filter { personId in it.personIds }.map { it.eventId }.toSet()
+        model.data.events.filter { it.id in ids && PlanEvent.seriesOf(it.id) == it.id }.forEach { e ->
+            out += DatedItem(RecordRef.EVENT, e.title, e.day, RecordRef(RecordRef.EVENT, e.id), "event")
+        }
+    }
+    return PersonTimeline.order(out)
+}
+
+/**
+ * Ticks a chore from Home (REP-122). It is BASE's own completion, so the chore pays once exactly as in BASE (the same occurrence key,
+ * the same dedupe) and Undo is the same. Only chores can be completed here: a bill needs an amount, which Home never shows.
+ */
+internal fun completeChoreFromAgenda(model: AppModel, e: AgendaEntry) {
+    val ref = e.ref?.takeIf { it.module == RecordRef.CHORE } ?: return
+    val entry = model.base.complete(ref.id).record ?: return
+    model.haptic()
+    model.offerUndo("Done: ${e.title}") { model.base.undo(entry.id) }
+}
 
 /** Opens what an agenda row is about: its record when it has one, else the place in its module that lists it. */
 internal fun openAgendaEntry(model: AppModel, e: AgendaEntry) {

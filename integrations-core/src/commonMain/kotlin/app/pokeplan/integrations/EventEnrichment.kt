@@ -47,6 +47,9 @@ data class RecordRef(val module: String, val id: String) {
 
         /** A BASE chore (REP-121). */
         const val CHORE = "chore"
+
+        /** A HEAL activity (REP-122): its id only; other screens show "Activity" and its day, never its kind, duration, distance or note. */
+        const val ACTIVITY = "activity"
     }
 }
 

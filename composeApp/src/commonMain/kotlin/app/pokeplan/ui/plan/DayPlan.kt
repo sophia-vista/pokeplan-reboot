@@ -242,9 +242,19 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
     var picked by remember { mutableStateOf<String?>(null) }
     // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
     val started = remember { model.startRequest as? StartEvent }
-    var draft by remember { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = true) }) }
+    var draft by remember { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
     var draftFrom by remember { mutableStateOf(started?.from) }
     LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
+    // An event opened from a link or the agenda (REP-122): the day view steps to its next day and selects it.
+    val wantedEvent = remember { model.openRequest?.takeIf { it.module == RecordRef.EVENT }?.id }
+    LaunchedEffect(wantedEvent) {
+        if (wantedEvent == null) return@LaunchedEffect
+        model.openRequest = null
+        val e = model.data.events.firstOrNull { it.id == wantedEvent } ?: return@LaunchedEffect
+        val today = store.today
+        val at = e.occurrences(today, today.plus(DatePeriod(years = 1))).firstOrNull() ?: e
+        mode = 0; offset = today.daysUntil(at.day); picked = at.id
+    }
     var monthOffset by remember { mutableStateOf(0) }
     val month = monthGrid(store.today, monthOffset, model.data.settings.weekStart)
     val firstDow = model.data.settings.weekStart

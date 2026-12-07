@@ -390,6 +390,7 @@ Owner request, 4 December 2026 (built 0.319.0).
 2. **Module cards split** into "Needs attention (N)" and a closed "All quiet (M)" header; Quick actions, Mini-quests and Recently are collapsible headers with counts. Their open state and the Home scroll position survive leaving Home.
 3. **Motion is pixel-stepped:** opening and closing an accordion and switching screens move in 5 steps over 200 ms (`Ease.Pixel`), never smoothly. Reduce motion means no motion.
 4. **Module identity is shared by the icon only:** the module icon travels from a Home card, Today row or Modules directory row to the module header's mark and back; whole cards never morph. No shared element under Reduce motion.
+5. **Agenda and On this day (REP-122, built 0.339.0):** under the Today card the agenda shows one day with a stepper, or the next seven days ("Show the week" / "Show one day", four rows a day); a chore due today has a tick with Undo, nothing else does. "On this day" is a closed accordion of up to five earlier-year records of today's date (memory titles with the year, journal entries as "Journal entry · year", linked events by title); it follows module locks and is never in a widget or the launcher.
 
 ## 12D. Quick fill
 

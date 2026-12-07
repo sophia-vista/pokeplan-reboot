@@ -169,6 +169,9 @@ fun openRecipeImport(model: AppModel, link: String) {
 
 private const val RECIPES_TAB = 3
 
+/** Opens one chore's options on the next draw (links and the agenda; REP-122). */
+internal fun openChore(model: AppModel, id: String) = go(model, BaseSection.CHORES, id)
+
 /** Opens a household project in its section on the next draw (links and tests). */
 internal fun openProject(model: AppModel, id: String) = go(model, BaseSection.PROJECTS, id)
 

@@ -4,6 +4,8 @@ import app.pokeplan.integrations.RecordRef
 import app.pokeplan.link.PartialDate
 import app.pokeplan.ui.integrations.BILL_EVENT_TITLE
 import app.pokeplan.ui.integrations.aboutPrompt
+import app.pokeplan.ui.integrations.catchUpTitle
+import app.pokeplan.ui.integrations.goalMemoryPreset
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.integrations.journalMemoryPreset
 import kotlinx.datetime.LocalDate
@@ -37,5 +39,15 @@ class StartFromTest {
         // The request carries a module and an id, so what is stored when the new record is saved is only that pair.
         val from = RecordRef(RecordRef.BILL, "b1")
         assertEquals("bill", from.module); assertEquals("b1", from.id)
+    }
+
+    @Test fun aCatchUpIsTitledWithTheFirstNameOnly() {
+        assertEquals("Catch up with Sam", catchUpTitle(" Sam "))
+    }
+
+    @Test fun aMemoryStartedFromACompletedGoalCarriesItsTitleAndADay() {
+        val p = goalMemoryPreset("  Run a 10k ", LocalDate(2026, 12, 7))
+        assertEquals("Run a 10k", p.title); assertEquals(PartialDate(2026, 12, 7), p.date)
+        assertTrue(p.personIds.isEmpty()); assertEquals("", p.place)
     }
 }

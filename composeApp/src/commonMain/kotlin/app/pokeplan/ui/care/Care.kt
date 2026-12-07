@@ -736,7 +736,10 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     var answering by remember { mutableStateOf<String?>(null) }
     var tags by remember { mutableStateOf(emptySet<String>()) }
     var writtenAt by remember { mutableStateOf<Long?>(null) }
-    var editingId by remember { mutableStateOf<String?>(null) }
+    // A journal entry opened from a link (REP-122): its editor opens, and the list reaches back far enough to show it.
+    val wanted = remember { model.openRequest?.takeIf { it.module == RecordRef.JOURNAL }?.id }
+    var editingId by remember { mutableStateOf(wanted) }
+    LaunchedEffect(wanted) { if (wanted != null) model.openRequest = null }
     // Records first (DESIGN_SYSTEM 12B 3): the entry form opens from one key, closes after saving, and is open by itself
     // when there is nothing yet, a draft waits, or another screen asked to write.
     var adding by remember { mutableStateOf(model.reflectJournal || text.isNotBlank() || data.journal.isEmpty()) }
@@ -746,7 +749,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     fun save() {
         val written = care.write(text, answering, tags, writtenAt)
         if (written != null) {
-            start?.let { s -> model.integrations.linkRecords(s.from, RecordRef(RecordRef.JOURNAL, written.id)) }
+            start?.from?.let { f -> model.integrations.linkRecords(f, RecordRef(RecordRef.JOURNAL, written.id)) }
             start = null
             text = ""; model.journalDraft = ""; answering = null; tags = emptySet(); writtenAt = null; adding = false
         }
@@ -799,6 +802,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     }
     var shown by remember { mutableStateOf(30) }
     val found = care.searchJournal(query)
+    LaunchedEffect(wanted) { found.indexOfFirst { it.id == wanted }.takeIf { it >= shown }?.let { shown = it + 1 } }
     val entries = found.take(shown)
     if (data.journal.isNotEmpty() && entries.isEmpty()) EmptyState("Nothing found", icon = CareSection.REFLECT.icon, action = "Clear the search" to { onQuery(""); clearSearch() })
     entries.forEach { e ->
@@ -837,7 +841,7 @@ private fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
             }
             // Other records tied to this entry (REP-121). Only the ids are stored, and they show this entry as "Journal entry" and its date, never its text.
-            FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE)) }
+            FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)) }
             // A memory started from this entry carries its day only, never its text (REP-121).
             if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
                 "Make it a memory",

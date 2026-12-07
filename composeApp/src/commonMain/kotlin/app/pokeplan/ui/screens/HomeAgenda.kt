@@ -1,5 +1,13 @@
 package app.pokeplan.ui.screens
 
+import kotlinx.datetime.daysUntil
+import app.pokeplan.ui.integrations.openRecord
+import app.pokeplan.ui.integrations.onThisDayItems
+import app.pokeplan.ui.integrations.agendaRange
+import app.pokeplan.integrations.RecordRef
+import app.pokeplan.integrations.OnThisDay
+import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.integrations.completeChoreFromAgenda
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,33 +50,78 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
 /**
- * The day agenda under Today (REP-121 part 3; DESIGN_SYSTEM 12C): what is on today across PLAN, LINK, MINT and BASE, all-day first and
- * then by time, at most six rows and a way into the PLAN calendar, with a stepper for other days. It is built by the same function
- * as the calendar's bill and chore overlays. A row shows a title and a time, never an amount; a locked module adds nothing.
+ * The day agenda under Today (REP-121 part 3, DESIGN_SYSTEM 12C; a week view from REP-122): what is on across PLAN, LINK, MINT and BASE, all-day
+ * first and then by time. A day shows at most six rows and the week at most four a day, then a count. It is built by the same gather as the
+ * calendar's bill and chore overlays. A row shows a title and a time, never an amount; a locked module adds nothing.
  */
 @Composable
 internal fun AgendaCard(model: AppModel) {
     val today = model.store.today
     var offset by remember { mutableStateOf(0) }
-    val day = today.plus(offset, DateTimeUnit.DAY)
+    var week by remember { mutableStateOf(false) }
+    val first = today.plus(offset, DateTimeUnit.DAY)
     val state = listOf(model.data, model.linkData, model.mintData, model.baseData, model.integrationData)
-    val todays = remember(today, state) { agendaOn(model, today) }
-    val entries = if (offset == 0) todays else remember(day, state) { agendaOn(model, day) }
-    if (todays.isEmpty() && offset == 0) return
-    val (shown, more) = DayAgenda.shown(entries)
+    val ahead = remember(today, state) { agendaRange(model, today, today.plus(6, DateTimeUnit.DAY)) }
+    if (offset == 0 && !week && ahead.values.all { it.isEmpty() }) return
+    val byDay = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }))
+    val total = byDay.values.sumOf { it.size }
     TextBox {
-        Accordion("Agenda", count = entries.size, startOpen = true, memory = model.homeOpen) {
+        Accordion("Agenda", count = total, startOpen = true, memory = model.homeOpen) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton("‹", { offset -= 1 }, color = Pixel.InkSoft, compact = true)
-                    Text(dayLabel(offset, day.short()), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    PixelButton("‹", { offset -= if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
+                    Text(
+                        if (week) (if (offset == 0) "This week" else "${first.short()} on") else dayLabel(offset, first.short()),
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                    )
                     if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("›", { offset += 1 }, color = Pixel.InkSoft, compact = true)
+                    PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
                 }
-                if (shown.isEmpty()) Text("Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                shown.forEachIndexed { i, e -> key(i, e.module, e.title) { AgendaLine(model, e) } }
-                if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                byDay.forEach { (day, entries) ->
+                    if (entries.isEmpty()) return@forEach
+                    val (shown, more) = DayAgenda.shown(entries, if (week) WEEK_ROWS else DayAgenda.SHOWN)
+                    if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
+                    shown.forEachIndexed { i, e -> key(day, i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
+                    if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
                 PixelButton("Open the calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
+        }
+    }
+}
+
+private const val WEEK_ROWS = 4
+
+/**
+ * "On this day" (REP-122): what the player kept on today's date in earlier years, from LINK, CARE and PLAN, by title and year only. A memory
+ * shows its own title and never its note; a journal entry shows "Journal entry" and never its text. Nothing when nothing matches or the
+ * modules are locked; never on a widget or the launcher.
+ */
+@Composable
+internal fun OnThisDayCard(model: AppModel) {
+    val state = listOf(model.data, model.linkData, model.careData, model.integrationData)
+    val all = remember(model.store.today, state) { onThisDayItems(model) }
+    if (all.isEmpty()) return
+    val (shown, more) = OnThisDay.shown(all)
+    TextBox {
+        Accordion("On this day", count = all.size, startOpen = false, memory = model.homeOpen) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                shown.forEachIndexed { i, it ->
+                    key(i, it.module, it.title, it.day.year) {
+                        val accent = when (it.module) { RecordRef.MEMORY -> ModuleAccent.LINK; RecordRef.JOURNAL -> ModuleAccent.CARE; else -> ModuleAccent.PLAN }
+                        Row(
+                            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape)
+                                .clickable(onClickLabel = "Open ${it.title}", role = Role.Button) { it.ref?.let { r -> openRecord(model, r) } },
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                        ) {
+                            Text("${it.day.year}", style = MaterialTheme.typography.titleSmall, color = accent.accent)
+                            Text(it.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
     }
@@ -82,7 +135,7 @@ private fun dayLabel(offset: Int, short: String) = when (offset) {
 }
 
 @Composable
-private fun AgendaLine(model: AppModel, e: AgendaEntry) {
+private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
     val module = Module.valueOf(e.module)
     val linked = e.ref?.let { Links.count(model.integrationData.links, it) } ?: 0
     Row(
@@ -96,5 +149,7 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry) {
             if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
         }
         Text(e.startMinute?.let { AppFormats.time(LocalTime(it / 60, it % 60)) } ?: "All day", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
+        // A chore due today can be ticked here (REP-122); a bill opens in MINT, because paying needs an amount.
+        if (canTick && e.kind == "chore") PixelIconButton("check", "Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
     }
 }
