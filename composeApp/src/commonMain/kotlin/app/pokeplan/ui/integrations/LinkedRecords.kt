@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.ui.base.openChore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,15 +81,20 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
     }),
 ))
 
-/** Opens the module a linked record lives in, on the place that lists it (a memory opens its own page). Never reads or shows the record. */
+/**
+ * Opens a linked record in the module that owns it, on the record itself where its screen can show one (REP-122): a memory, a chore, a
+ * journal entry, a bill and a PLAN event open at the record; a goal opens its section. The module's own lock still applies, and this
+ * reads and shows nothing of the record. A phone-calendar event opens the calendar on the day it was last seen.
+ */
 internal fun openRecord(model: AppModel, ref: RecordRef) {
+    model.openRequest = null
     when (ref.module) {
         RecordRef.MEMORY -> { model.open(Place.LINK, false); openMemory(model, ref.id) }
-        RecordRef.EVENT -> { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
+        RecordRef.EVENT -> { model.openRequest = ref; model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
         RecordRef.GOAL -> { model.open(Place.PLAN, false); model.planSection = PlanSection.GOALS }
-        RecordRef.JOURNAL -> { model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
-        RecordRef.BILL -> { model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
-        RecordRef.CHORE -> { model.open(Place.BASE, false); model.baseSection = BaseSection.CHORES }
+        RecordRef.JOURNAL -> { model.openRequest = ref; model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
+        RecordRef.BILL -> { model.openRequest = ref; model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
+        RecordRef.CHORE -> { model.open(Place.BASE, false); openChore(model, ref.id) }
     }
 }
 

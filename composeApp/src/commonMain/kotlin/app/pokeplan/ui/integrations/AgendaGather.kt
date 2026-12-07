@@ -85,6 +85,17 @@ internal fun agendaOn(model: AppModel, day: LocalDate): List<AgendaEntry> = DayA
     planAgenda(model, day) + linkAgenda(model, day) + mintAgendaRange(model, day, day)[day].orEmpty() + baseAgendaRange(model, day, day)[day].orEmpty(),
 )
 
+/**
+ * Ticks a chore from Home (REP-122). It is BASE's own completion, so the chore pays once exactly as in BASE (the same occurrence key,
+ * the same dedupe) and Undo is the same. Only chores can be completed here: a bill needs an amount, which Home never shows.
+ */
+internal fun completeChoreFromAgenda(model: AppModel, e: AgendaEntry) {
+    val ref = e.ref?.takeIf { it.module == RecordRef.CHORE } ?: return
+    val entry = model.base.complete(ref.id).record ?: return
+    model.haptic()
+    model.offerUndo("Done: ${e.title}") { model.base.undo(entry.id) }
+}
+
 /** Opens what an agenda row is about: its record when it has one, else the place in its module that lists it. */
 internal fun openAgendaEntry(model: AppModel, e: AgendaEntry) {
     val ref = e.ref

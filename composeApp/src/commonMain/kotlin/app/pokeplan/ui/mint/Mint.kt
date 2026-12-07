@@ -1732,6 +1732,21 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var incomeCategory by remember { mutableStateOf<String?>(null) }
     var recordKey by remember { mutableStateOf<String?>(null) }
     var recordAccount by remember { mutableStateOf<String?>(null) }
+    // A bill opened from a link or the agenda (REP-122): its options open on the next occurrence, or its edit form when none is coming up.
+    val wanted = remember { model.openRequest?.takeIf { it.module == RecordRef.BILL }?.id }
+    androidx.compose.runtime.LaunchedEffect(wanted) {
+        if (wanted == null) return@LaunchedEffect
+        model.openRequest = null
+        val o = MintRules.upcoming(data, today, 45).firstOrNull { it.bill.id == wanted }
+        val b = data.bills.firstOrNull { it.id == wanted }
+        if (o != null) {
+            openKey = o.bill.id + o.dueDay
+            partial = (o.payment?.paidMinor ?: o.bill.expectedMinor.takeIf { o.bill.estimate })?.let { Money.plain(it, o.bill.currency) }.orEmpty()
+        } else if (b != null) {
+            manage = true; editId = b.id; editName = b.name; editAmount = b.expectedMinor?.let { Money.plain(it, b.currency) }.orEmpty(); editFirst = b.firstDue; editFrequency = b.frequency
+            MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate
+        }
+    }
     fun settle(o: Occurrence, status: SettleStatus, paid: Long, label: String) {
         val before = model.mintData
         if (mint.settle(o.bill.id, o.dueDay, status, paid, paidDay = paidOn ?: defaultReceivedDay(o, today))) { paidOn = null; openKey = null; model.offerUndo("$label: ${o.bill.name}") { mint.restore(before) } }

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.integrations.completeChoreFromAgenda
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +68,7 @@ internal fun AgendaCard(model: AppModel) {
                     PixelButton("›", { offset += 1 }, color = Pixel.InkSoft, compact = true)
                 }
                 if (shown.isEmpty()) Text("Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                shown.forEachIndexed { i, e -> key(i, e.module, e.title) { AgendaLine(model, e) } }
+                shown.forEachIndexed { i, e -> key(i, e.module, e.title) { AgendaLine(model, e, canTick = offset == 0) } }
                 if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Open the calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
@@ -82,7 +84,7 @@ private fun dayLabel(offset: Int, short: String) = when (offset) {
 }
 
 @Composable
-private fun AgendaLine(model: AppModel, e: AgendaEntry) {
+private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
     val module = Module.valueOf(e.module)
     val linked = e.ref?.let { Links.count(model.integrationData.links, it) } ?: 0
     Row(
@@ -96,5 +98,7 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry) {
             if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
         }
         Text(e.startMinute?.let { AppFormats.time(LocalTime(it / 60, it % 60)) } ?: "All day", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
+        // A chore due today can be ticked here (REP-122); a bill opens in MINT, because paying needs an amount.
+        if (canTick && e.kind == "chore") PixelIconButton("check", "Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
     }
 }
