@@ -51,8 +51,13 @@ internal fun needsChoice(id: String): Boolean = id == Items.BOTTLE_CAP || id == 
 
 /** Uses [id] on [p] and says so. */
 internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = ItemUse.Plain(id)): Boolean {
+    val before = model.store.data.player.pokemon.firstOrNull { it.id == p.id }
     val ok = model.store.useItem(use, p.id)
-    if (ok) { model.effect(Sfx.HEAL); model.say("${Items.name(id)} used on ${p.nickname}") }
+    if (ok) {
+        model.effect(Sfx.HEAL)
+        if (before != null) model.offerUndo("${Items.name(id)} used on ${p.nickname}") { model.store.undoItemUse(use.itemId, before) }
+        else model.say("${Items.name(id)} used on ${p.nickname}")
+    }
     return ok
 }
 
