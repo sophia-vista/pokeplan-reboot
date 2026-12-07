@@ -30,8 +30,34 @@ enum class CaptureSource(val label: String, val packages: List<String>, val send
     ;
 
     companion object {
-        /** The source whose notification package this is, or null (checked before any content is read). */
-        fun ofPackage(packageName: String): CaptureSource? = entries.firstOrNull { packageName.trim() in it.packages }
+        /**
+         * The source whose notification package this is, or null (checked before any content is read). A listed package
+         * matches exactly; a package under one of the bank's own namespaces ([PACKAGE_ROOTS], such as a second app id the
+         * bank ships) matches too, so a renamed or regional build of the same app is not silently missed.
+         */
+        fun ofPackage(packageName: String): CaptureSource? {
+            val pkg = packageName.trim()
+            if (pkg.isEmpty()) return null
+            entries.firstOrNull { pkg in it.packages }?.let { return it }
+            return entries.firstOrNull { s ->
+                PACKAGE_ROOTS[s].orEmpty().any { root -> pkg == root || pkg.startsWith("$root.") }
+            }
+        }
+
+        /** The bank's own reverse-domain namespaces: never a shared one such as `com.globe` or `com.android`. */
+        private val PACKAGE_ROOTS: Map<CaptureSource, List<String>> = mapOf(
+            GCASH to listOf("com.globe.gcash", "ph.mynt.gcash", "com.gcash"),
+            MAYA to listOf("com.paymaya", "ph.maya", "com.maya"),
+            MARIBANK to listOf("com.maribank", "ph.maribank", "ph.com.maribank", "com.mari.bank"),
+            GOTYME to listOf("com.gotyme", "ph.gotyme", "ph.com.gotyme"),
+            UNIONBANK to listOf("com.unionbankph", "com.unionbank", "ph.unionbank"),
+            BDO to listOf("com.bdo", "ph.com.bdo"),
+            BPI to listOf("com.bpi", "ph.com.bpi"),
+            METROBANK to listOf("com.metrobank", "ph.com.metrobank"),
+            LANDBANK to listOf("com.landbank", "ph.gov.landbank"),
+            CIMB to listOf("com.cimbbank", "com.cimb", "ph.cimb"),
+            SEABANK to listOf("com.seabank", "ph.seabank"),
+        )
 
         /** The source whose SMS sender id this is (case and spaces ignored), or null. */
         fun ofSender(sender: String): CaptureSource? {
@@ -155,6 +181,9 @@ object MintCapture {
         "will be auto-debited", "will be auto debited", "upcoming", "due on", "payment is due",
         "bill is due", "auto debit", "auto-debit", "autodebit", "standing instruction",
         "statement is ready", "e-statement", "pay before", "pay on or before",
+        // Money that has not moved yet: a promised cashback or refund is not a transaction until it is credited.
+        "will receive", "will get", "you'll receive", "you'll get", "you will earn", "is on its way",
+        "will be credited", "will be refunded", "to be credited", "cashback is on it",
     )
 
     private fun isNotATransaction(lower: String): Boolean = REFUSED.any { findWord(lower, it) >= 0 }
@@ -202,19 +231,29 @@ object MintCapture {
     private val INCOME_WORDS = listOf(
         "credited", "received", "deposit", "deposited", "cash in", "cash-in", "cashin",
         "you received", "added to your", "refund", "refunded", "cashback", "inward",
-        "credit transaction", "money in", "proceeds",
+        "money in", "proceeds", "credit transaction",
     )
+
+    /**
+     * A card alert says "credit" for the card, not for the money ("A MariCard Credit transaction of PHP 18,000.00 at
+     * CLUBHOUSE BGC was completed" is a purchase). With any of these in the text a "credit transaction" is spending.
+     */
+    private val CARD_WORDS = listOf("card", "maricard", "credit card", "debit card", "pos", "merchant")
 
     private val EXPENSE_WORDS = listOf(
         "debited", "paid", "payment", "you paid", "sent", "transfer to", "withdrawn", "withdrawal",
         "cash out", "cash-out", "cashout", "purchase", "charged", "billed", "outward",
-        "deducted", "deduction", "spent", "debit transaction",
+        "deducted", "deduction", "spent", "debit transaction", "transferred", "bought", "swiped",
+        "card transaction", "card purchase", "pos transaction", "online purchase", "bills payment",
     )
 
     /** INCOME or EXPENSE, or null when the words say both or neither (never a guess). */
-    private fun direction(lower: String): TxType? {
-        val income = INCOME_WORDS.any { findWord(lower, it) >= 0 }
-        val expense = EXPENSE_WORDS.any { findWord(lower, it) >= 0 }
+    private fun direction(raw: String): TxType? {
+        // "X sent you PHP 100" is money in; the plain word "sent" is money out.
+        val lower = raw.replace("has sent you", "received from").replace("sent you", "received from")
+        val cardSpend = findWord(lower, "credit transaction") >= 0 && CARD_WORDS.any { findWord(lower, it) >= 0 }
+        val income = INCOME_WORDS.any { (it != "credit transaction" || !cardSpend) && findWord(lower, it) >= 0 }
+        val expense = cardSpend || EXPENSE_WORDS.any { findWord(lower, it) >= 0 }
         return when {
             income && !expense -> TxType.INCOME
             expense && !income -> TxType.EXPENSE
@@ -574,6 +613,8 @@ object MintCapture {
         " on", " at", " via", " using", " with", " from", " for", " of", " ref", " reference",
         " dated", " date", " ending", " acct", " account", " card", " balance", " limit",
         " today", " yesterday", " amount", " peso", " pesos", " php", " wallet", " transaction",
+        " was", " is", " has", " have", " been", " completed", " successful", " successfully", " approved",
+        " processed", " posted", " if",
     )
 
     private val PAYEE_BAD_PARTS = listOf(
