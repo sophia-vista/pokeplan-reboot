@@ -564,7 +564,8 @@ private fun PersonProfile(model: AppModel, p: Person, firstTab: Int, onClose: ()
             PersonForm(model, p, onDone = { editing = false })
             return@Column
         }
-        ModuleTabs(listOf("Overview", "Profile", "Notes", "Follow-ups"), tab, accent) { tab = it }
+        ModuleTabs(listOf("Overview", "Profile"), if (tab < 2) tab else -1, accent) { tab = it }
+        ModuleTabs(listOf("Notes", "Follow-ups"), tab - 2, accent) { tab = it + 2 }
         when (tab) {
             0 -> PersonOverview(model, p, onEdit = { editing = true }, onClose = onClose)
             1 -> PersonProfileTab(model, p)
