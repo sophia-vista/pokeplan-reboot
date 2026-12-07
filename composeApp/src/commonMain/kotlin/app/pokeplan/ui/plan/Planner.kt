@@ -37,6 +37,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -299,7 +302,9 @@ internal fun TaskGroup(
             }
         }
         val shape = PixelShape
-        Column(Modifier.fillMaxWidth().background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape).clip(shape)) {
+        val reduce = LocalReduceMotion.current
+        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(durationMillis = 160, easing = LinearEasing))
+        Column(Modifier.fillMaxWidth().then(steps).background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape).clip(shape)) {
             tasks.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = Spacing.M), color = Pixel.Border)
                 card(t, dayOf)

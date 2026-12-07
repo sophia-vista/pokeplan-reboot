@@ -631,10 +631,10 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     val contact = model.phone?.takeIf { it.canContact }
     if (contact != null && (p.phone.isNotBlank() || p.email.isNotBlank())) Actions {
         if (p.phone.isNotBlank()) {
-            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.Tone, compact = true)
-            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.Tone, compact = true)
+            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
-        if (p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.weight(1f), Pixel.Tone, compact = true)
+        if (p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
     if (p.tags.isNotEmpty()) Text(p.tags.joinToString("  ") { "#$it" }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     profileSummary(model, p).takeIf { it.isNotEmpty() }?.let { RecordRow(it, "Sign, animal, type") }
@@ -669,7 +669,7 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
         // A PLAN event with this person already tied to it (the same people link "Save as Memory" reads); a person is not a link end, so nothing else is linked (REP-122).
         if (canStart(model, Module.PLAN)) PixelButton(
             "Plan a catch-up", { startEvent(model, null, catchUpTitle(LinkRules.displayName(p).substringBefore(' ')), today, listOf(p.id), allDay = false) },
-            Modifier.weight(1f), accent, compact = true,
+            Modifier.weight(1f), Pixel.InkSoft, compact = true,
         )
     }
 }

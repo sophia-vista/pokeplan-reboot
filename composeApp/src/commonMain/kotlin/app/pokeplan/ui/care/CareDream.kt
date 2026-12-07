@@ -107,12 +107,12 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
     }
 
     val spots = listOf(0.17f to 0.70f, 0.83f to 0.70f, 0.30f to 0.97f, 0.70f to 0.97f)
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
         SceneImage(Module.CARE.look.scene, Modifier.matchParentSize(), DREAM_DARKNESS)
         @Composable
         fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Float, y: Float, size: Int) {
             val w = this@BoxWithConstraints.maxWidth
-            val h = this@BoxWithConstraints.maxHeight
+            val h = this@BoxWithConstraints.minHeight
             val asleep = awake != key
             AnimatedSprite(
                 id, shiny, if (asleep) "$name, asleep" else name,

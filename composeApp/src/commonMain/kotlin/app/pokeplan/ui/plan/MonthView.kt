@@ -43,6 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import app.pokeplan.plan.CalendarEvent
 import app.pokeplan.plan.DaySpan
 import app.pokeplan.plan.SpanLayout
@@ -103,7 +106,7 @@ internal fun MonthView(
     val today = store.today
     var chosen by remember(month.first) { mutableStateOf(if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first) }
     var picked by remember { mutableStateOf<String?>(null) }
-    var draft by remember { mutableStateOf<Draft?>(null) }
+    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<Draft?>(null) }
     val pickedEvent = model.data.events.flatMap { it.occurrences(month.days.first(), month.days.last()) }.firstOrNull { it.id == picked }
     val open = tasks.filter { it.isOpen && (it.planned ?: it.due?.date) != null }
 
@@ -162,12 +165,12 @@ private fun MonthWeek(
                 val isToday = d == today
                 val on = d == chosen
                 Box(
-                    Modifier.weight(1f).height(30.dp).clickable(role = Role.Button, onClickLabel = "Show ${d.short()}") { choose(d) }
+                    Modifier.weight(1f).heightIn(min = 30.dp).clickable(role = Role.Button, onClickLabel = "Show ${d.short()}") { choose(d) }
                         .semantics { contentDescription = d.short() + if (isToday) ", today" else "" },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(26.dp).clip(DialogueShape)
+                        Modifier.defaultMinSize(26.dp, 26.dp).clip(DialogueShape)
                             .background(if (isToday) Pixel.Red else if (on) Pixel.Shade else Color.Transparent)
                             .border(if (on && !isToday) 1.dp else 0.dp, if (on && !isToday) Pixel.Ink else Color.Transparent, DialogueShape),
                         contentAlignment = Alignment.Center,

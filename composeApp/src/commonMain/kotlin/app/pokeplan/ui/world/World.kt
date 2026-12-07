@@ -99,6 +99,7 @@ import app.pokeplan.ui.screens.MenuList
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.ScreenSwitch
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.Confirm
@@ -586,6 +587,7 @@ private fun WorldTownView(model: AppModel) {
     val world = model.data.world
     val open = page
     if (open == null) {
+        SectionGroup {
         WorldMapHero(baseMap(starterSpecies(model.data), world.facilityLevel(Facility.CAMP)), "Exploration base", "Camp level ${world.facilityLevel(Facility.CAMP)} of ${Facility.MAX_LEVEL}")
         MenuGrid(
             TownPage.entries.map { p ->
@@ -604,6 +606,7 @@ private fun WorldTownView(model: AppModel) {
                 MenuEntry(WorldSection.SKILLS.name, WorldSection.SKILLS.icon, WorldSection.SKILLS.label, "${app.pokeplan.world.WorldSkill.entries.size} skills", tint = Module.WORLD.look.accent),
             ),
         ) { key -> WorldSection.entries.firstOrNull { it.name == key && (it == WorldSection.BAG || it == WorldSection.SKILLS) }?.let { model.worldSection = it } ?: run { page = TownPage.valueOf(key) } }
+        }
         return
     }
     UpTo { page = null }
@@ -611,7 +614,7 @@ private fun WorldTownView(model: AppModel) {
     val play = !(model.data.settings.reduceMotion || model.powerSaving)
     PixelButton("Back to the town", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     when (open) {
-        TownPage.FACILITIES -> {
+        TownPage.FACILITIES -> SectionGroup {
     Facility.entries.forEach { f ->
         val level = world.facilityLevel(f)
         if (f == Facility.CAMP) {
