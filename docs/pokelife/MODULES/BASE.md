@@ -80,7 +80,7 @@ A user may explicitly create a linked PLAN task when they want the responsibilit
 
 The link is optional and one-way in ownership: BASE remains canonical. Unlinking removes the projection/reference, not the BASE chore. If the user explicitly converts a responsibility into a PLAN-owned task, the UI must explain that it is a new PLAN record with PLAN rules; do not silently transfer or duplicate ownership.
 
-A chore may also be linked to a LINK memory, a PLAN event or a CARE journal entry through the integration layer (REP-121, owner, 7 December 2026; specified, not built): two opaque ids, the chore stays BASE's, unlinking or deleting either side deletes nothing, and linking pays nothing. "Remember this" on a chore or finished project opens the memory form with its title and day.
+A chore may also be linked to a LINK memory, a PLAN event or a CARE journal entry through the integration layer (REP-121, owner, 7 December 2026; the link list built 0.336.0, "Remember this" on a chore 0.337.0, not run on a device): two opaque ids, the chore stays BASE's, unlinking or deleting either side deletes nothing, and linking pays nothing. "Remember this" on a chore or finished project opens the memory form with its title and day (built for chores only, with today as the day; a finished project is not built).
 
 ### 2.2 BASE versus MINT
 
