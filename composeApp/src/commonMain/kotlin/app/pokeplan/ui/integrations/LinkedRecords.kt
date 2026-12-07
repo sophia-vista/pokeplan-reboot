@@ -28,9 +28,9 @@ import app.pokeplan.plan.PlanGoalStatus
 import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.link.openMemory
-import app.pokeplan.ui.screens.BaseSection
-import app.pokeplan.ui.screens.CareSection
-import app.pokeplan.ui.screens.MintSection
+import app.pokeplan.ui.base.BaseSection
+import app.pokeplan.ui.care.CareSection
+import app.pokeplan.ui.mint.MintSection
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.PlanSection
