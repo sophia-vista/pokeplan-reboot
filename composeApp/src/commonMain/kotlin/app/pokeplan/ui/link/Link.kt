@@ -544,7 +544,8 @@ private fun PersonScreen(model: AppModel, personId: String) {
     }
     val close = { model.linkPersonId = null }
     var choosing by remember(p.id) { mutableStateOf(false) }
-    SectionScaffold(if (p.isMe) "My profile" else "Profile", null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header) {
+    val name = LinkRules.displayName(p)
+    SectionScaffold(if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header) {
         if (choosing) PersonPicture(model, p) { choosing = false }
         else {
             PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
@@ -563,8 +564,7 @@ private fun PersonProfile(model: AppModel, p: Person, firstTab: Int, onClose: ()
             PersonForm(model, p, onDone = { editing = false })
             return@Column
         }
-        ModuleTabs(listOf("Overview", "Profile"), if (tab < 2) tab else -1, accent) { tab = it }
-        ModuleTabs(listOf("Notes", "Follow-ups"), tab - 2, accent) { tab = it + 2 }
+        ModuleTabs(listOf("Overview", "Profile", "Notes", "Follow-ups"), tab, accent) { tab = it }
         when (tab) {
             0 -> PersonOverview(model, p, onEdit = { editing = true }, onClose = onClose)
             1 -> PersonProfileTab(model, p)
@@ -581,6 +581,7 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     val data = model.linkData
     val today = model.store.today
     var asking by remember(p.id) { mutableStateOf(false) }
+    var moreOpen by remember(p.id) { mutableStateOf(false) }
     var addingDate by remember(p.id) { mutableStateOf(false) }
     var addingMemory by remember(p.id) { mutableStateOf(false) }
     var keepDates by remember(p.id) { mutableStateOf(true) }
@@ -647,7 +648,9 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     Actions {
         PixelButton("Edit", onEdit, Modifier.weight(1f), accent, compact = true)
         PixelButton(if (p.favorite) "Unpin" else "Pin", { link.setFavorite(p.id, !p.favorite) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
+    FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
+        PixelButton("Delete", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     Actions {
         PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

@@ -419,7 +419,7 @@ private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Bool
         Sprite(formId, shiny, name, size = Sizes.SpriteS)
         Text(
             name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal),
-            color = if (current) Pixel.Ink else Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            color = if (current) Pixel.Ink else Pixel.InkSoft, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
     }
 }

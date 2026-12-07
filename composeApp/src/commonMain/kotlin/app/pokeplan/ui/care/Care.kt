@@ -87,6 +87,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelBar
+import androidx.compose.ui.graphics.Color
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.ScreenHeader
@@ -919,11 +920,11 @@ private val moodNames = listOf("Rough", "Low", "Okay", "Good", "Great")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MoodKeys(chosen: Int?, onPick: (Int?) -> Unit) {
+internal fun MoodKeys(chosen: Int?, key: Color = ModuleAccent.CARE.accent, onPick: (Int?) -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         moodNames.forEachIndexed { i, name ->
             val level = i + 1
-            TabButton(name, chosen == level, { onPick(if (chosen == level) null else level) }, key = ModuleAccent.CARE.accent)
+            TabButton(name, chosen == level, { onPick(if (chosen == level) null else level) }, key = key)
         }
     }
 }
@@ -933,6 +934,6 @@ private fun MoodRow(model: AppModel) {
     model.careData
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FormLabel("How is today?")
-        MoodKeys(model.care.diaryToday()?.mood) { model.care.setMood(it); model.haptic() }
+        MoodKeys(model.care.diaryToday()?.mood, Pixel.InkSoft) { model.care.setMood(it); model.haptic() }
     }
 }

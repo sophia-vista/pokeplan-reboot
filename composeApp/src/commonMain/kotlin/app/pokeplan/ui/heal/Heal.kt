@@ -321,6 +321,7 @@ private fun ActivityView(model: AppModel) {
     var distance by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var more by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     // A link opened an exact activity (REP-122): take the request once and open that row.
@@ -330,28 +331,9 @@ private fun ActivityView(model: AppModel) {
         val km = distance.replace(',', '.').toDoubleOrNull()
         val out = heal.logActivity(type, minutes ?: 0, endedAtMillis = endedAt ?: model.store.nowMillis, distanceMeters = km?.let { (it * 1000).roundToInt() }, note = note)
         if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
-        else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; model.haptic(); model.effect(Sfx.HEAL) }
+        else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; model.haptic(); model.effect(Sfx.HEAL) }
     }
     InsightLine(model, InsightView.ACTIVITY)
-    FormBox {
-        FormStack {
-            FormGroup {
-                PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "What did you do?")
-                PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
-            }
-            FormDisclosure("Additional details", more, { more = !more }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
-                    DecimalField(
-                        distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)",
-                    )
-                    PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-                }
-            }
-            FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
-            message?.let { (text, tone) -> Report(model, text, tone) }
-        }
-    }
     val activities = model.healData.activities
     val all = remember(activities) { activities.sortedByDescending { it.startMillis } }
     var shown by remember { mutableStateOf(PAGE) }
@@ -368,6 +350,27 @@ private fun ActivityView(model: AppModel) {
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
     }
+    if (adding || all.isEmpty()) {
+        FormBox {
+            FormStack {
+                FormGroup {
+                    PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "What did you do?")
+                    PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
+                }
+                FormDisclosure("Additional details", more, { more = !more }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
+                        DecimalField(
+                            distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)",
+                        )
+                        PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                    }
+                }
+                FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
+                message?.let { (text, tone) -> Report(model, text, tone) }
+            }
+        }
+    } else PixelButton("Add an activity", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
 }
 
 @Composable
@@ -533,26 +536,13 @@ private fun SleepView(model: AppModel) {
     }
     var woke by remember { mutableStateOf(usual) }
     var asleep by remember { mutableStateOf(usual - 8 * 3_600_000L) }
+    var adding by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     fun save() {
         val out = heal.logSleep(asleep, woke)
-        message = if (out.record == null) (out.refused ?: "That could not be saved.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); null }
+        message = if (out.record == null) (out.refused ?: "That could not be saved.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
     }
     InsightLine(model, InsightView.SLEEP)
-    FormBox {
-        FormStack {
-            FormGroup {
-                PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
-                PixelMomentField(woke, { woke = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
-                Text(
-                    if (woke > asleep) "Slept for ${HealRules.duration(((woke - asleep) / 60_000L).toInt())}." else "Waking up has to be after falling asleep.", // copy-ok: result
-                    style = MaterialTheme.typography.bodyLarge, color = if (woke > asleep) Pixel.Ink else Pixel.Danger,
-                )
-            }
-            FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = woke > asleep)
-            message?.let { (text, tone) -> Report(model, text, tone) }
-        }
-    }
     model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
         var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
         FormBox {
@@ -575,6 +565,22 @@ private fun SleepView(model: AppModel) {
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
     }
+    if (adding || nights.isEmpty()) {
+        FormBox {
+            FormStack {
+                FormGroup {
+                    PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
+                    PixelMomentField(woke, { woke = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
+                    Text(
+                        if (woke > asleep) "Slept for ${HealRules.duration(((woke - asleep) / 60_000L).toInt())}." else "Waking up has to be after falling asleep.", // copy-ok: result
+                        style = MaterialTheme.typography.bodyLarge, color = if (woke > asleep) Pixel.Ink else Pixel.Danger,
+                    )
+                }
+                FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = woke > asleep)
+                message?.let { (text, tone) -> Report(model, text, tone) }
+            }
+        }
+    } else PixelButton("Add a night", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
 }
 
 @Composable
@@ -621,6 +627,7 @@ private fun BodyView(model: AppModel) {
     var unit by remember { mutableStateOf(data.settings.weightUnit) }
     var value by remember { mutableStateOf("") }
     var label by remember { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     fun pick(t: MeasureType) { type = t; unit = if (t == MeasureType.WEIGHT) data.settings.weightUnit else t.units.first() }
     fun save() {
@@ -631,29 +638,9 @@ private fun BodyView(model: AppModel) {
             out.record == null -> (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
             else -> null
         }
-        if (out?.record != null) { value = ""; label = ""; at = null; model.say("Saved.") }
+        if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
     }
     InsightLine(model, InsightView.WEIGHT)
-    FormBox {
-        FormStack {
-            FormGroup {
-                PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t) }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
-                if (type == MeasureType.OTHER) PixelField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), label = "What is it?", singleLine = true)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                DecimalField(
-                    value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = if (type == MeasureType.WEIGHT) (if (unit == "lb") "150.8" else "68.4") else null,
-                    large = true,
-                )
-                if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
-                else if (type.units.first().isNotEmpty()) Text(type.units.first(), style = MaterialTheme.typography.bodyLarge)
-            }
-            FormDivider()
-            PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
-            FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
-            message?.let { (text, tone) -> Report(model, text, tone) }
-        }
-    }
     if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
     else {
         var shown by remember { mutableStateOf(10) }
@@ -673,6 +660,28 @@ private fun BodyView(model: AppModel) {
         }
         if (MeasureType.entries.any { t -> data.measurements.count { it.type == t } > shown }) ShowOlder { shown += PAGE }
     }
+    if (adding || data.measurements.isEmpty()) {
+        FormBox {
+            FormStack {
+                FormGroup {
+                    PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t) }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
+                    if (type == MeasureType.OTHER) PixelField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), label = "What is it?", singleLine = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                    DecimalField(
+                        value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = if (type == MeasureType.WEIGHT) (if (unit == "lb") "150.8" else "68.4") else null,
+                        large = true,
+                    )
+                    if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
+                    else if (type.units.first().isNotEmpty()) Text(type.units.first(), style = MaterialTheme.typography.bodyLarge)
+                }
+                FormDivider()
+                PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+                FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
+                message?.let { (text, tone) -> Report(model, text, tone) }
+            }
+        }
+    } else PixelButton("Add a measurement", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
 }
 
 /**

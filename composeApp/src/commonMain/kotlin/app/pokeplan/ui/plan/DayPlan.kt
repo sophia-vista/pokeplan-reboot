@@ -106,6 +106,7 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 import app.pokeplan.ui.pokemon.label
+import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.dayMonth
@@ -524,7 +525,7 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
     Text(
         e.title,
         modifier
-            .height(if (small) MonthBarHeight else BarHeight)
+            .then(if (small) Modifier.height(MonthBarHeight) else Modifier.heightIn(min = BarHeight))
             .clip(shape)
             .background(eventColor(e), shape)
             .border(if (selected) 2.dp else 0.dp, if (selected) Pixel.Ink else Color.Transparent, shape)
@@ -533,8 +534,8 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
             .padding(horizontal = if (small) 3.dp else Spacing.XS, vertical = if (small) 0.dp else 2.dp),
         style = if (small) MonthTextStyle else MaterialTheme.typography.bodyMedium,
         color = Color.White,
-        maxLines = 1,
-        softWrap = false,
+        maxLines = if (small) 1 else 2,
+        softWrap = !small,
         overflow = TextOverflow.Clip,
     )
 }
@@ -572,13 +573,17 @@ private fun PickedPanel(model: AppModel, task: Task, days: List<LocalDate>, clos
 @Composable
 private fun Tray(today: List<Task>, undated: List<Task>, picked: String?, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit, hint: Boolean, extra: @Composable () -> Unit = {}) {
     if (today.isEmpty() && undated.isEmpty()) return
+    var userOpen by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("To plan", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            if (hint) Text("Tap one, then an hour (or drag).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            TrayGroup("Today, no time", today, picked, pick, grid, drop)
-            TrayGroup("No day", undated, picked, pick, grid, drop)
-            extra()
+            FormDisclosure("To plan (${today.size + undated.size})", userOpen || picked != null, { userOpen = !userOpen }) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (hint) Text("Tap one, then an hour (or drag).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    TrayGroup("Today, no time", today, picked, pick, grid, drop)
+                    TrayGroup("No day", undated, picked, pick, grid, drop)
+                    extra()
+                }
+            }
         }
     }
 }

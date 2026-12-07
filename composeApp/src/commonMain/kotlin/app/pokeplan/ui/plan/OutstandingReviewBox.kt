@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.pokeplan.plan.OutstandingReview
 import app.pokeplan.plan.OutstandingReview.Choice
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
@@ -33,9 +34,20 @@ import app.pokeplan.ui.theme.TextBox
 @Composable
 internal fun OutstandingReviewBox(model: AppModel, close: () -> Unit) {
     val store = model.store
+    var moreOpen by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf(setOf<String>()) }
     val left = OutstandingReview.leftovers(planTasks(model), store.now)
     val current = left.firstOrNull { it.id !in skipped }
+    @Composable
+    fun ChoiceKey(choice: Choice, color: androidx.compose.ui.graphics.Color) {
+        val before = current ?: return
+        PixelButton(choice.label, {
+            store.reviewLeftover(before.id, choice)
+            model.offerUndo("${choice.label}: ${before.title}") {
+                if (choice == Choice.WONT_DO) store.reopen(before.id) else store.updateTask(before)
+            }
+        }, color = color, compact = true)
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (current == null) {
@@ -53,20 +65,15 @@ internal fun OutstandingReviewBox(model: AppModel, close: () -> Unit) {
                 if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Choice.entries.forEach { choice ->
-                    PixelButton(choice.label, {
-                        val before = current
-                        store.reviewLeftover(before.id, choice)
-                        model.offerUndo("${choice.label}: ${before.title}") {
-                            if (choice == Choice.WONT_DO) store.reopen(before.id) else store.updateTask(before)
-                        }
-                    }, color = if (choice == Choice.WONT_DO) Pixel.InkSoft else Pixel.Tone, compact = true)
+                Choice.entries.filter { it != Choice.WONT_DO }.forEach { choice -> ChoiceKey(choice, if (choice == Choice.TODAY) Pixel.Tone else Pixel.InkSoft) }
+            }
+            FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    ChoiceKey(Choice.WONT_DO, Pixel.InkSoft)
+                    PixelButton("Skip", { skipped = skipped + current.id }, color = Pixel.InkSoft, compact = true)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Skip", { skipped = skipped + current.id }, color = Pixel.InkSoft, compact = true)
-                PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
-            }
+            PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
         }
     }
 }
