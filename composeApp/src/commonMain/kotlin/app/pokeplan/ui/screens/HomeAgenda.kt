@@ -55,40 +55,43 @@ import kotlinx.datetime.plus
  * calendar's bill and chore overlays. A row shows a title and a time, never an amount; a locked module adds nothing.
  */
 @Composable
-internal fun AgendaCard(model: AppModel) {
+internal fun rememberAgendaAhead(model: AppModel): Map<kotlinx.datetime.LocalDate, List<AgendaEntry>> {
+    val today = model.store.today
+    val state = listOf(model.data, model.linkData, model.mintData, model.baseData, model.integrationData)
+    return remember(today, state) { agendaRange(model, today, today.plus(6, DateTimeUnit.DAY)) }
+}
+
+/** The agenda part of the merged Today card (owner, 7 December 2026): rendered inside TodayCard's box, no box of its own. */
+@Composable
+internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDate, List<AgendaEntry>>) {
     val today = model.store.today
     var offset by remember { mutableStateOf(0) }
     var week by remember { mutableStateOf(false) }
     val first = today.plus(offset, DateTimeUnit.DAY)
     val state = listOf(model.data, model.linkData, model.mintData, model.baseData, model.integrationData)
-    val ahead = remember(today, state) { agendaRange(model, today, today.plus(6, DateTimeUnit.DAY)) }
     if (offset == 0 && !week && ahead.values.all { it.isEmpty() }) return
     val byDay = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }))
     val total = byDay.values.sumOf { it.size }
-    TextBox {
-        Accordion("Agenda", count = total, startOpen = true, memory = model.homeOpen) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton("‹", { offset -= if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
-                    Text(
-                        if (week) (if (offset == 0) "This week" else "${first.short()} on") else dayLabel(offset, first.short()),
-                        Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
-                    )
-                    if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
-                }
-                PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                byDay.forEach { (day, entries) ->
-                    if (entries.isEmpty()) return@forEach
-                    val (shown, more) = DayAgenda.shown(entries, if (week) WEEK_ROWS else DayAgenda.SHOWN)
-                    if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
-                    shown.forEachIndexed { i, e -> key(day, i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
-                    if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                PixelButton("Open the calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton("‹", { offset -= if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
+            Text(
+                if (week) (if (offset == 0) "This week" else "${first.short()} on") else dayLabel(offset, first.short()),
+                Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+            )
+            if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
+            PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
         }
+        PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        byDay.forEach { (day, entries) ->
+            if (entries.isEmpty()) return@forEach
+            val (shown, more) = DayAgenda.shown(entries, if (week) WEEK_ROWS else DayAgenda.SHOWN)
+            if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
+            shown.forEachIndexed { i, e -> key(day, i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
+            if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        PixelButton("Open the calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
