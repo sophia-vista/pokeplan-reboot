@@ -14,8 +14,8 @@ import app.pokeplan.mint.CaptureSource
  *
  * The component is declared off and is enabled only while the player has bank notifications switched on, so while it is
  * off Android never binds this service. Android grants notification access to an app, not to one listener, and every
- * notification reaches it: each is dropped on its package name here, before any field is read, and only a package on
- * [CaptureSource.packages] goes on to [AlertReader]. Nothing from another app is read, kept, counted or logged.
+ * notification reaches it: each is dropped on its package name here, before any field is read, and only a package the player's accounts allow
+ * ([MintCaptureScopeBox]) goes on to [AlertReader]. Nothing from another app is read, kept, counted or logged.
  *
  * Android can unbind a listener (a battery manager, an update, the process being killed) and a bank alert that arrives
  * meanwhile never reaches [onNotificationPosted]. So the service asks to be bound again when it is dropped, and when it
@@ -46,7 +46,9 @@ class MintNotificationService : NotificationListenerService() {
 
     private fun read(sbn: StatusBarNotification) {
         val pkg = sbn.packageName ?: return
-        val source = CaptureSource.ofPackage(pkg) ?: return
+        // The player's accounts decide which apps are read; any other package is dropped before a field is touched.
+        val app = MintCaptureScopeBox.scope(this).appOf(pkg) ?: return
+        val source = CaptureSource.ofName(app.source) ?: return
         val n = sbn.notification ?: return
         // A group summary only counts its children, which arrive on their own.
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
@@ -55,7 +57,10 @@ class MintNotificationService : NotificationListenerService() {
         val text = bodyOf(extras)
         if (title.isBlank() && text.isBlank()) return
         markSeen(this, sbn.postTime)
-        AlertReader.read(this, source, CaptureChannel.NOTIFICATION, title, text, sbn.postTime)
+        AlertReader.read(
+            this, source, CaptureChannel.NOTIFICATION, title, text, sbn.postTime,
+            appLabel = if (source == CaptureSource.APP) app.label else "", packageName = pkg,
+        )
     }
 
     private companion object {

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import app.pokeplan.mint.CaptureChannel
-import app.pokeplan.mint.CaptureSource
 
 /**
  * Reads a bank's text message, and nothing else (MINT.md 10.4, INTEGRATIONS_AND_PRIVACY.md 7.3).
@@ -20,7 +19,7 @@ class MintSmsReceiver : BroadcastReceiver() {
         val parts = runCatching { Telephony.Sms.Intents.getMessagesFromIntent(intent) }.getOrNull() ?: return
         if (parts.isEmpty()) return
         val sender = parts.firstOrNull()?.originatingAddress.orEmpty()
-        val source = CaptureSource.ofSender(sender) ?: return
+        val source = MintCaptureScopeBox.scope(context).sourceOfSender(sender) ?: return
         val body = parts.joinToString("") { it.messageBody.orEmpty() }
         if (body.isBlank()) return
         val at = parts.firstOrNull()?.timestampMillis?.takeIf { it > 0 } ?: System.currentTimeMillis()

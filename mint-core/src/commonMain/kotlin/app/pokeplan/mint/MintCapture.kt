@@ -27,6 +27,9 @@ enum class CaptureSource(val label: String, val packages: List<String>, val send
     LANDBANK("LandBank", listOf("com.landbank.mobilebanking", "ph.gov.landbank"), listOf("LANDBANK", "LBP")),
     CIMB("CIMB", listOf("com.cimbbank.ph", "com.cimb.ph"), listOf("CIMB")),
     SEABANK("SeaBank", listOf("com.seabank.ph", "ph.seabank.app"), listOf("SEABANK")),
+
+    /** Not a bank on the list: an app the player tied to one of their accounts ([CaptureScope]); never matched by itself. */
+    APP("Your app", emptyList(), emptyList()),
     ;
 
     companion object {
@@ -81,6 +84,10 @@ data class CaptureText(
     val day: LocalDate,
     val title: String = "",
     val text: String = "",
+    /** The name to show for an app the player tied to an account ([CaptureSource.APP]); blank for a bank on the list. */
+    val appLabel: String = "",
+    /** The notification's package name, kept with the proposal only to pick the account (never any of the alert). */
+    val packageName: String = "",
 )
 
 /**
@@ -108,8 +115,62 @@ data class CaptureCandidate(
     val atMillis: Long,
     /** The last four digits of the card or account the alert names, when it names them (used to pick the account). */
     val lastDigits: String? = null,
+    /** The name of the app the player tied to an account, for [CaptureSource.APP]; blank for a bank on the list. */
+    val appLabel: String = "",
+    /** The package the alert came from, used to find the account that app is tied to. */
+    val packageName: String = "",
 ) {
-    val sourceLabel: String get() = CaptureSource.ofName(source)?.label ?: source
+    val sourceLabel: String get() = appLabel.ifBlank { CaptureSource.ofName(source)?.label ?: source }
+}
+
+/** One app the player chose for an account: its package, and what to call it. */
+@Serializable
+data class CaptureApp(val packageName: String, val source: String, val label: String)
+
+/**
+ * What MINT may read, worked out from the player's own accounts (MINT.md 10.4): a bank on the list is read only when an
+ * account is named for it, and an app the player picked for an account (`FinancialAccount.appPackage`) is read too. It is
+ * kept sealed on the phone so the listener can check a notification's package without opening the save; it holds package
+ * names and labels only, never any alert.
+ */
+@Serializable
+data class CaptureScope(
+    /** [CaptureSource] names of the listed banks that have an account. */
+    val sources: List<String> = emptyList(),
+    /** Apps the player tied to an account. */
+    val apps: List<CaptureApp> = emptyList(),
+) {
+    /** The app this notification package is read as, or null: it is then dropped before any field is read. */
+    fun appOf(packageName: String): CaptureApp? {
+        val pkg = packageName.trim()
+        if (pkg.isEmpty()) return null
+        apps.firstOrNull { it.packageName == pkg }?.let { return it }
+        val source = CaptureSource.ofPackage(pkg)?.takeIf { it.name in sources } ?: return null
+        return CaptureApp(pkg, source.name, source.label)
+    }
+
+    /** The listed bank this text-message sender is read as, or null. */
+    fun sourceOfSender(sender: String): CaptureSource? = CaptureSource.ofSender(sender)?.takeIf { it.name in sources }
+
+    companion object {
+        /** True when [account] is the one an alert from [source] belongs to by name. */
+        fun named(account: FinancialAccount, source: CaptureSource): Boolean =
+            source != CaptureSource.APP && (account.institution.contains(source.label, ignoreCase = true) || account.name.contains(source.label, ignoreCase = true))
+
+        fun of(accounts: List<FinancialAccount>): CaptureScope {
+            val open = accounts.filter { it.status == AccountStatus.ACTIVE }
+            val sources = CaptureSource.entries.filter { s -> open.any { named(it, s) } }.map { it.name }
+            val apps = open.mapNotNull { a ->
+                val pkg = a.appPackage.trim()
+                if (pkg.isEmpty()) null
+                else {
+                    val known = CaptureSource.ofPackage(pkg)
+                    CaptureApp(pkg, (known ?: CaptureSource.APP).name, a.institution.ifBlank { a.name }.trim().take(MintRules.NAME_MAX))
+                }
+            }.distinctBy { it.packageName }
+            return CaptureScope(sources, apps)
+        }
+    }
 }
 
 /**
@@ -158,10 +219,12 @@ object MintCapture {
             amountMinor = amountMinor,
             currency = currency,
             payee = payee,
-            note = ("From " + message.source.label).take(MintRules.NOTE_MAX),
+            note = ("From " + message.appLabel.ifBlank { message.source.label }).take(MintRules.NOTE_MAX),
             day = message.day,
             atMillis = message.atMillis,
             lastDigits = lastDigits,
+            appLabel = message.appLabel,
+            packageName = message.packageName,
         )
     }
 
@@ -726,7 +789,7 @@ object MintCapture {
      * same purchase seen once by text message and once by notification is one proposal.
      */
     private fun reference(message: CaptureText, type: TxType, amountMinor: Long, payee: String, lastDigits: String?): String {
-        val key = message.source.name + "|" + type.name + "|" + amountMinor + "|" + message.day + "|" +
+        val key = message.source.name + (if (message.source == CaptureSource.APP) "/" + message.appLabel else "") + "|" + type.name + "|" + amountMinor + "|" + message.day + "|" +
             normalizeName(payee) + "|" + (lastDigits ?: "")
         var hash = -3750763034362895579L
         val prime = 1099511628211L

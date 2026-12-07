@@ -202,9 +202,11 @@ class MintCaptureTest {
     fun theAllowedSourcesAreTheElevenOnTheSpecsList() {
         assertEquals(
             listOf("GCash", "Maya", "MariBank", "GoTyme", "UnionBank", "BDO", "BPI", "Metrobank", "LandBank", "CIMB", "SeaBank"),
-            CaptureSource.entries.map { it.label },
+            CaptureSource.entries.filter { it != CaptureSource.APP }.map { it.label },
         )
-        assertEquals(11, CaptureSource.entries.size)
+        assertEquals(12, CaptureSource.entries.size, "the eleven banks plus APP, the app a player ties to an account")
+        assertEquals(null, CaptureSource.ofPackage("anything.at.all"), "APP is never matched by a package of its own")
+        assertEquals(null, CaptureSource.ofSender("APP"))
     }
     @Test
     fun theOtherWaysPhilippineBanksSayItAreReadToo() {
@@ -269,6 +271,45 @@ class MintCaptureTest {
         assertEquals(null, CaptureSource.ofPackage("com.globe.telco"), "a namespace the bank shares is never enough")
         assertEquals(null, CaptureSource.ofPackage("com.evil.maribank"))
         assertEquals(null, CaptureSource.ofPackage("com.bdoevil.app"))
+    }
+
+    private fun account(id: String, name: String, institution: String = "", appPackage: String = "", status: AccountStatus = AccountStatus.ACTIVE) =
+        FinancialAccount(id = id, name = name, type = AccountType.EWALLET, currency = "PHP", openingDay = day, institution = institution, appPackage = appPackage, status = status)
+
+    @Test
+    fun aListedBankIsReadOnlyWhenAnAccountIsNamedForIt() {
+        val none = CaptureScope.of(listOf(account("a", "Cash")))
+        assertEquals(null, none.appOf("ph.seabank.seabank"))
+        assertEquals(null, none.sourceOfSender("MARIBANK"))
+        val scope = CaptureScope.of(listOf(account("a", "Cash"), account("b", "Everyday", institution = "MariBank")))
+        assertEquals(CaptureSource.MARIBANK.name, scope.appOf("ph.seabank.seabank")?.source)
+        assertEquals(CaptureSource.MARIBANK, scope.sourceOfSender("MARIBANK"))
+        assertEquals(null, scope.appOf("com.globe.gcash.android"), "GCash has no account")
+        val closed = CaptureScope.of(listOf(account("b", "MariBank", status = AccountStatus.ARCHIVED)))
+        assertEquals(null, closed.appOf("ph.seabank.seabank"), "an archived account reads nothing")
+    }
+
+    @Test
+    fun anAppTiedToAnAccountIsReadAsThatAccountsApp() {
+        val scope = CaptureScope.of(listOf(account("a", "Savings", institution = "Acme Credit Union", appPackage = "ph.acme.mobile")))
+        val app = scope.appOf("ph.acme.mobile")
+        assertEquals(CaptureSource.APP.name, app?.source)
+        assertEquals("Acme Credit Union", app?.label)
+        assertEquals(null, scope.appOf("ph.acme.other"))
+        val c = ok(
+            MintCapture.parse(
+                CaptureText(CaptureChannel.NOTIFICATION, CaptureSource.APP, 1_763_000_000_000, day, "Paid", "You paid PHP 250.00 to SM CITY.", app!!.label, app.packageName),
+            ),
+        )
+        assertEquals("Acme Credit Union", c.sourceLabel)
+        assertEquals("From Acme Credit Union", c.note)
+        assertEquals("ph.acme.mobile", c.packageName)
+    }
+
+    @Test
+    fun aTiedBankPackageIsReadAsThatBankNotAsAnApp() {
+        val scope = CaptureScope.of(listOf(account("a", "Wallet", appPackage = "com.globe.gcash.android")))
+        assertEquals(CaptureSource.GCASH.name, scope.appOf("com.globe.gcash.android")?.source)
     }
 
     private fun CaptureCandidate.capturedFromLabel(): String = CaptureSource.ofName(source)?.label ?: source
