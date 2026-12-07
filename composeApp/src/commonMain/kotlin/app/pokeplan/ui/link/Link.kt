@@ -230,7 +230,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.LINK.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.LINK), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = {
-            SectionsKey(Module.LINK.label, sections) { key -> model.linkSection = LinkSection.valueOf(key) }
+            SectionsKey(Module.LINK.label, sections, model.linkSection?.name) { key -> model.linkSection = LinkSection.valueOf(key) }
         })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
@@ -544,7 +544,8 @@ private fun PersonScreen(model: AppModel, personId: String) {
     }
     val close = { model.linkPersonId = null }
     var choosing by remember(p.id) { mutableStateOf(false) }
-    SectionScaffold(if (p.isMe) "My profile" else "Profile", null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header) {
+    val name = LinkRules.displayName(p)
+    SectionScaffold(if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header) {
         if (choosing) PersonPicture(model, p) { choosing = false }
         else {
             PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
@@ -581,6 +582,7 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     val data = model.linkData
     val today = model.store.today
     var asking by remember(p.id) { mutableStateOf(false) }
+    var moreOpen by remember(p.id) { mutableStateOf(false) }
     var addingDate by remember(p.id) { mutableStateOf(false) }
     var addingMemory by remember(p.id) { mutableStateOf(false) }
     var keepDates by remember(p.id) { mutableStateOf(true) }
@@ -647,7 +649,9 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     Actions {
         PixelButton("Edit", onEdit, Modifier.weight(1f), accent, compact = true)
         PixelButton(if (p.favorite) "Unpin" else "Pin", { link.setFavorite(p.id, !p.favorite) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
+    FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
+        PixelButton("Delete", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     Actions {
         PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

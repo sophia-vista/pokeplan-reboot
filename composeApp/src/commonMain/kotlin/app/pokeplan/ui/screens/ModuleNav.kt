@@ -54,11 +54,11 @@ import app.pokeplan.ui.world.WorldSection
 val LocalFocusTab = staticCompositionLocalOf { true }
 
 @Composable
-fun SectionsKey(title: String, sections: List<MenuEntry>, onSection: (String) -> Unit) {
+fun SectionsKey(title: String, sections: List<MenuEntry>, current: String? = null, onSection: (String) -> Unit) {
     var show by remember { mutableStateOf(false) }
     PixelKey({ show = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("Sections", look) }
     if (show) NavSheet(title, { show = false }) {
-        MenuRows(sections) { key -> show = false; onSection(key) }
+        MenuRows(sections, current = current) { key -> show = false; onSection(key) }
     }
 }
 

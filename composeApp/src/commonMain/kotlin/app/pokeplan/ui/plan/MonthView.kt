@@ -140,7 +140,7 @@ internal fun MonthView(
                 MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), { chosen = it }) { id -> if (!model.openCalendarEntry(id)) { picked = if (picked == id) null else id; draft = null } }
             }
         }
-        DayAgenda(chosen, today, events.filter { it.isOn(chosen) }, open.filter { (it.planned ?: it.due?.date) == chosen }, picked, { id -> if (!model.openCalendarEntry(id)) { picked = id; draft = null } }, canOpen(chosen)) { openDay(chosen) }
+        DayAgenda(chosen, today, events.filter { it.isOn(chosen) }, open.filter { (it.planned ?: it.due?.date) == chosen }, picked, { id -> if (!model.openCalendarEntry(id)) { picked = id; draft = null } }, canOpen(chosen), { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }) { openDay(chosen) }
     }
 }
 
@@ -218,7 +218,7 @@ private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Un
 @Composable
 private fun DayAgenda(
     day: LocalDate, today: LocalDate, events: List<CalendarEvent>, tasks: List<Task>, picked: String?, pick: (String) -> Unit,
-    canOpen: Boolean, open: () -> Unit,
+    canOpen: Boolean, newEvent: () -> Unit, open: () -> Unit,
 ) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -229,7 +229,8 @@ private fun DayAgenda(
             val allDay = events.filter { it.allDay }
             val timed = events.filter { !it.allDay }.sortedBy { it.start }
             if (allDay.isEmpty() && timed.isEmpty() && tasks.isEmpty()) {
-                Text("Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("Nothing planned", style = MaterialTheme.typography.bodyLarge)
+                PixelButton("New event", newEvent, color = Pixel.InkSoft, compact = true)
                 return@Column
             }
             if (allDay.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {

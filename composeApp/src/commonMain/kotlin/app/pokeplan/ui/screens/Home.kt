@@ -144,9 +144,12 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
             Modifier.weight(1f).verticalScroll(model.homeScroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            WhatsNewCard(model)
-            RankUpCard(model)
-            WelcomeBackCard(model)
+            when (dueNotice(model)) {
+                HomeNotice.WelcomeBack -> WelcomeBackCard(model)
+                HomeNotice.RankUp -> RankUpCard(model)
+                HomeNotice.WhatsNew -> WhatsNewCard(model)
+                null -> {}
+            }
             RewardBox(model)
             TodayCard(model, go)
             AgendaCard(model)
@@ -773,6 +776,20 @@ private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
             }
             if (store.canRerollMiniQuests()) PixelButton("Different ones", { store.rerollMiniQuests() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         } }
+    }
+}
+
+private enum class HomeNotice { WelcomeBack, RankUp, WhatsNew }
+
+/** The one notice card due now, in order: welcome back, rank up, what's new. */
+private fun dueNotice(model: AppModel): HomeNotice? {
+    model.data
+    val version = AppVersion.NAME
+    return when {
+        model.store.welcomeBackDue() -> HomeNotice.WelcomeBack
+        model.store.newlyOpened().isNotEmpty() -> HomeNotice.RankUp
+        WhatsNew.forVersion(version) != null && model.data.lastSeenVersion != version -> HomeNotice.WhatsNew
+        else -> null
     }
 }
 
