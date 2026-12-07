@@ -98,7 +98,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                     Text("Greyed out? App info → ⋮ → Allow restricted settings", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     PixelButton("Open App info", { reader.openAppInfo() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
-                if (!state.notificationReading) PixelButton("Turn on notification reading", { reader.openNotificationSettings() }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+                if (!state.notificationReading) PixelButton("Turn on notification reading", { reader.openNotificationSettings() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 if (state.screenReading || state.canSwitchItself) {
                     // Three reads: only what is new, every page and its All data again (owner, 22 November 2026), or browse yourself (owner, 1 December 2026): you open the pages, it only captures.
                     val busy = state.walking || state.browsing
@@ -195,7 +195,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 PixelButton("Save, numbers hidden", {
                     val text = seen.sample(AppVersion.NAME)
                     note = model.files?.save("pokelife-huawei-probe.txt", text) ?: run { clipboard.setText(AnnotatedString(text)); "Copied with every number hidden" } // copy-ok: result
-                }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 if (askingClear) Confirm("Clear everything seen? This cannot be undone.", "Clear", onConfirm = { reader.clear(); seen = reader.seen(); showing = false; note = null; askingClear = false }, onKeep = { askingClear = false })
                 else PixelButton("Clear", { askingClear = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
               }

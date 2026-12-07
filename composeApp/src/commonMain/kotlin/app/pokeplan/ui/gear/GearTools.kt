@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
@@ -48,9 +50,10 @@ internal fun OptionPicker(label: String, options: List<String>, selected: Int, m
                     options.forEachIndexed { i, option ->
                         Box(
                             Modifier.fillMaxWidth().heightIn(min = Spacing.Target)
-                                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Choose $option") { onSelect(i); open = false },
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Choose $option") { onSelect(i); open = false }
+                                .semantics { this.selected = i == selected },
                             contentAlignment = Alignment.CenterStart,
-                        ) { Text(option, style = MaterialTheme.typography.bodyLarge, color = if (i == selected) Pixel.Tone else Pixel.Ink) }
+                        ) { Text(option, style = MaterialTheme.typography.bodyLarge, color = if (i == selected) Pixel.Tone else Pixel.Ink, fontWeight = if (i == selected) androidx.compose.ui.text.font.FontWeight.Bold else null) }
                     }
                 }
             }

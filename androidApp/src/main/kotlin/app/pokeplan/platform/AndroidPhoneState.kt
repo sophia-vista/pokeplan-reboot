@@ -36,6 +36,9 @@ class AndroidPhoneState(private val context: Context) : PhoneState {
         android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
     )
 
+    override val systemReduceMotion: Boolean
+        get() = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
     override val canContact: Boolean = true
 
     override fun call(number: String) = open(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", number.trim(), null)))

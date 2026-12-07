@@ -150,6 +150,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 HomeNotice.WhatsNew -> WhatsNewCard(model)
                 null -> {}
             }
+            NextUpKey(model)
             RewardBox(model)
             TodayCard(model, go)
             OnThisDayCard(model)
@@ -476,7 +477,7 @@ private fun careConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     return when {
         next != null -> ModuleConcern(Module.CARE, 2, status, next.title, "Done", Pixel.Green) { model.effect(Sfx.SELECT); model.haptic(); care.completeRoutine(next.id) }
         today.isNotEmpty() -> ModuleConcern(Module.CARE, 0, status, "Routines done for today", "Calm break", ModuleAccent.CARE.accent) { openPractice(true) }
-        careData.routines.none { !it.archived } -> ModuleConcern(Module.CARE, 0, null, "No routines yet", "Add a routine", ModuleAccent.CARE.accent) { openPractice(false) }
+        careData.routines.none { !it.archived } -> ModuleConcern(Module.CARE, 0, null, "No routines yet", "Add routine", ModuleAccent.CARE.accent) { openPractice(false) }
         else -> ModuleConcern(Module.CARE, 0, null, "No routines today", "Calm break", ModuleAccent.CARE.accent) { openPractice(true) }
     }
 }
@@ -601,24 +602,24 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
         app.pokeplan.ui.theme.Accordion("Quick actions", count = shortcuts, memory = model.homeOpen) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Task", { model.addTaskRequested = true; go(Place.PLANNER) }, color = ModuleAccent.PLAN.accent, compact = true)
+                    PixelButton("Add task", { model.addTaskRequested = true; go(Place.PLANNER) }, color = ModuleAccent.PLAN.accent, compact = true)
                     if (Module.MINT.name !in locked && !model.mintData.settings.gate) {
-                        PixelButton("Expense", { go(Place.MINT); model.mintSection = MintSection.ACTIVITY }, color = ModuleAccent.MINT.accent, compact = true)
+                        PixelButton("Add expense", { go(Place.MINT); model.mintSection = MintSection.ACTIVITY }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.CARE.name !in locked) {
                         PixelButton("Routine", {
                             if (!model.careReady) return@PixelButton
                             val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
                             if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done.") } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
-                        }, color = ModuleAccent.CARE.accent, compact = true)
+                        }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.HEAL.name !in locked) {
-                        PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = ModuleAccent.HEAL.accent, compact = true)
-                        PixelButton("Health record", { go(Place.HEAL); model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, color = ModuleAccent.HEAL.accent, compact = true)
+                        PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = Pixel.InkSoft, compact = true)
+                        PixelButton("Add health entry", { go(Place.HEAL); model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, color = Pixel.InkSoft, compact = true)
                     }
-                    if (Module.BASE.name !in locked) PixelButton("Base chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = ModuleAccent.BASE.accent, compact = true)
-                    if (Module.LINK.name !in locked) PixelButton("Add a person", { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }, color = ModuleAccent.LINK.accent, compact = true)
-                    if (Module.LINK.name !in locked) PixelButton("Memory", { go(Place.LINK); app.pokeplan.ui.link.addMemoryNow(model) }, color = ModuleAccent.LINK.accent, compact = true)
+                    if (Module.BASE.name !in locked) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
+                    if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }, color = Pixel.InkSoft, compact = true)
+                    if (Module.LINK.name !in locked) PixelButton("Add memory", { go(Place.LINK); app.pokeplan.ui.link.addMemoryNow(model) }, color = Pixel.InkSoft, compact = true)
                 }
                 if (mood != -1) MoodKeys(mood) { model.care.setMood(it); model.haptic() }
                 RestDayRow(model)

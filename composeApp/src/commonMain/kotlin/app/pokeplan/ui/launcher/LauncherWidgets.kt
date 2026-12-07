@@ -58,6 +58,8 @@ internal class WidgetEnv(
     val today: TodayState, val mood: BuddyMood, val saver: Boolean, val editing: Boolean, val onPrefs: (LauncherPrefs) -> Unit, val onEdit: () -> Unit, val onDone: () -> Unit, val onAllApps: () -> Unit, val onWidgets: () -> Unit, val onGear: () -> Unit, val onForecast: () -> Unit, val onHold: (LauncherApp) -> Unit,
     val pages: Int = 2, val goToPage: (Int) -> Unit = {},
     val battery: BatteryStatus? = null,
+    /** Asks before a widget is removed (the launcher draws the dialog); without it the widget goes at once. */
+    val askRemove: ((WidgetSlot) -> Unit)? = null,
 )
 
 internal class TodayState(today: LocalDate) {
@@ -85,6 +87,12 @@ internal fun LauncherWidget(slot: WidgetSlot, env: WidgetEnv) {
     }
 }
 
+/** Frees an Android widget's slot and drops the widget from the page. */
+internal fun removeWidget(slot: WidgetSlot, env: WidgetEnv) {
+    if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { env.host.releaseWidget(it) }
+    env.onPrefs(env.prefs.removeWidget(slot))
+}
+
 @Composable
 private fun EditBar(slot: WidgetSlot, env: WidgetEnv, onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
     val pixel = env.pixel
@@ -101,10 +109,7 @@ private fun EditBar(slot: WidgetSlot, env: WidgetEnv, onDrag: (Float) -> Unit, o
             contentAlignment = Alignment.Center,
         ) { PmdText(slot.size.label, pixel, alpha = 0.9f) }
         Box(
-            Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Remove ${slot.title}") {
-                if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { env.host.releaseWidget(it) }
-                env.onPrefs(env.prefs.removeWidget(slot))
-            }.padding(horizontal = Spacing.M),
+            Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Remove ${slot.title}") { env.askRemove?.invoke(slot) ?: removeWidget(slot, env) }.padding(horizontal = Spacing.M),
             contentAlignment = Alignment.Center,
         ) { PmdText("Remove", pixel, alpha = 0.9f) }
     }

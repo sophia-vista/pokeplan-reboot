@@ -20,6 +20,9 @@ interface PhoneState {
 
     fun openNotificationSettings() {}
 
+    /** Android's "Remove animations" (animator scale 0); counts as Reduce motion. */
+    val systemReduceMotion: Boolean get() = false
+
     val canContact: Boolean get() = false
 
     fun call(number: String) {}

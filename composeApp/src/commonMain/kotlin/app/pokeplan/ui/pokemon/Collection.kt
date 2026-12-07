@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -292,7 +294,7 @@ private fun PcBoxBar(at: Int, boxes: Int, go: (Int) -> Unit) {
 @Composable
 private fun PcTile(p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.size(width = 92.dp, height = if (tall) 152.dp else 112.dp).clip(PixelShape).background(Pixel.Panel)
+        Modifier.width(92.dp).heightIn(min = if (tall) 152.dp else 112.dp).clip(PixelShape).background(Pixel.Panel)
             .quietClickable(onClickLabel = "Open ${p.nickname}", onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${p.nickname}, level ${p.level}" + (if (p.isShiny) ", shiny" else "") + (if (favorite) ", starred" else "") +
@@ -302,7 +304,7 @@ private fun PcTile(p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boo
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Sprite(p.form.id, p.isShiny, "", size = 64.dp)
-        Text(p.nickname, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(p.nickname, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             "Lv. ${p.level}" + (if (p.isShiny) " · Shiny" else "") + (if (favorite) " · Starred" else ""),
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1,

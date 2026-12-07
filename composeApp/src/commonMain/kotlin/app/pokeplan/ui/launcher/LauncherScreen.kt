@@ -205,6 +205,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     val tapper = remember { TownTapper() }
     var lastTap by remember { mutableStateOf<kotlin.time.TimeMark?>(null) }
     var sheetKey by remember { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf<WidgetSlot?>(null) }
     var pickingTown by remember { mutableStateOf(false) }
     var menuMon by remember { mutableStateOf<OwnedPokemon?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -287,7 +288,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 val env = WidgetEnv(
                     model, apps, prefs, host, forecast, pixel, todayState, mood, saver, editing, onPrefs, onEdit = { editing = true }, onDone = { editing = false }, onAllApps = { listOpen = true }, onWidgets = { widgetsOpen = true; editing = false }, onGear = { host.openApp(Place.GEAR) },
                     onForecast = { forecastOpen = true }, onHold = { sheetKey = it.key },
-                    pages = pageCount, battery = charge,
+                    pages = pageCount, battery = charge, askRemove = { removing = it },
                     goToPage = { i -> scope.launch { if (data.settings.reduceMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
                 )
                 val widthPx0 = maxWidth.value * LocalDensity.current.density
@@ -446,6 +447,9 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
                 LauncherPage(placeOpen, calm) { PlacePage(prefs, onPrefs, host, pixel, onClose = { placeOpen = false }) }
                 LauncherPage(pickingTown, calm) { TownPicker(prefs.scene, onPick = { onPrefs(prefs.withScene(it)); pickingTown = false }, onClose = { pickingTown = false }) }
+                removing?.let { slot ->
+                    PmdConfirmDialog("Remove ${slot.title}?", "It leaves this page. Add it again from the widget list.", "Remove", pixel, onConfirm = { removing = null; removeWidget(slot, env) }, onClose = { removing = null })
+                }
                 if (sheetApp != null) AppSheet(sheetApp, prefs, onPrefs, onClose = { sheetKey = null }, host = host)
             }
         }
@@ -598,7 +602,10 @@ internal fun AppListPage(apps: List<LauncherApp>, prefs: LauncherPrefs, host: La
                 if (anyHidden) item(key = "#hidden") { Chip("Hidden", "", showHidden, pixel) { showHidden = true; category = null } }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (rows.isEmpty()) PmdText(if (query.isBlank()) "No apps here" else "Nothing matches " + query.trim(), pixel, Modifier.align(Alignment.Center), alpha = 0.7f)
+                if (rows.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    PmdText(if (query.isBlank()) "No apps here" else "Nothing matches " + query.trim(), pixel, alpha = 0.7f)
+                    if (query.isBlank() && (category != null || showHidden)) PmdMenuLine("Show all apps", pixel, center = true) { category = null; showHidden = false }
+                }
                 LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = Spacing.Page, end = Spacing.Page + 32.dp, top = Spacing.M, bottom = Spacing.XXL)) {
                     items(rows, key = { row -> when (row) { is ListRow.Header -> "#h${row.letter}"; is ListRow.Entry -> row.app.key; is ListRow.Destination -> "#p${row.to.place.name}" } }) { row ->
                         when (row) {

@@ -250,13 +250,13 @@ The **buddy** lives on the home screen and widget, reacts to real events only (s
 | Super Candy chance | Psychic, Dragon, Ghost | higher chance of Super Candy |
 | Item finder | Grass, Bug, Dark | chance of an item drop per task |
 | Shiny hunter | Electric, Ice | small shiny chance bonus |
-| Streak keeper | Water, Fire, Poison | a second missed day forgiven per week (on top of the free one) |
+| Streak keeper | Water, Fire, Poison | the evening reminder waits one more missed day (a second missed day a week is forgiven in the hidden streak; no streak is shown, 0.341.0) |
 
 - **Ability perk:** one extra, from the buddy's ability. Real abilities as flavour, data driven. Examples: Pickup (extra item chance), Early Bird (+5% candy, always), Technician (bonus for 5 to 20 minute sessions), Magic Guard (one failed session a week keeps its egg), Guts (bonus on A-rank tasks), Synchronize (+3% Super Candy chance).
 - **Stats matter:** perk strength scales with the relevant stat (e.g. Attack for candy yield) and nature, so raising and training a partner pays.
 - **Caps:** total bonus from perks, held item and party assists stays below +25% *(tune)* so no single buddy breaks the economy.
 - **Shown, not hidden:** the Party screen has a **Party perks** card (each bucket's total, and opened, every part of it: the buddy's types, its ability, its held item, each assist and each Guardian, with when a conditional ability applies). Each Pokémon's page shows what it gives as the buddy and as an assist, and its held item with Give, Swap and Take. Items are also used from the Bag: each row says what the item is for and has a key by kind (Use, Feed, Give, Evolve, Focus) that opens a list of every Pokémon it fits, wherever they are; a Pokémon's page has an Items box with the Bag's usable items for it. The Bottle Cap and Nature Mint ask which stat or nature after whom. Plan's and Care's pages (Modules) show the whole party in six equal slots with its perks, laid out alike (`PartyPanel.kt`); below the rank that opens party perks, Plan's say which rank shows them, since they already count.
-- **Magic Guard** hatches the egg of a failed session of 5 minutes or more, once a week, paid as a session of the minutes focused; the session still counts as failed. **Streak keeper** at +10% forgives a second missed day a week, for the daily streak and habit streaks; it changes only the streak display and pays nothing.
+- **Magic Guard** hatches the egg of a failed session of 5 minutes or more, once a week, paid as a session of the minutes focused; the session still counts as failed. **Streak keeper** at +10% forgives a second missed day a week in the streak the opt-in evening reminder watches (the daily and habit streaks); no streak is shown anywhere since 0.341.0, so it changes only when that reminder stops, and pays nothing.
 
 ## Guardians (legendaries and mythicals)
 

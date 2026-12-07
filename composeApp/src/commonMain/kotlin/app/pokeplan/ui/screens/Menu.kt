@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
@@ -73,6 +75,8 @@ import app.pokeplan.ui.pokemon.label
 
 data class MenuEntry(val key: String, val icon: String, val title: String, val detail: String = "", val badge: Int = 0, val tint: Color = Pixel.Blue,
     val pending: Boolean = false,
+    /** The heading this row sits under in a grouped list (see [MenuRows]); null for an ungrouped list. */
+    val group: String? = null,
     val sound: app.pokeplan.ui.Sfx = app.pokeplan.ui.Sfx.CURSOR,
     val wide: Boolean = false,
     val count: String = "",
@@ -121,6 +125,14 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, current: String
     Column {
         entries.forEachIndexed { i, e ->
             if (i > 0) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
+            // A non-interactive heading where the group changes; none when no entry has a group.
+            if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
+                Text(
+                    e.group.uppercase(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.S).semantics { heading() },
+                )
+                androidx.compose.material3.HorizontalDivider(color = Pixel.Border, modifier = Modifier.padding(top = Spacing.S))
+            }
             Row(
                 Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
                     .then(if (e.shared != null) Modifier.moduleHeader(e.shared, IdentityLevel.MODULE) else Modifier)
@@ -214,9 +226,15 @@ fun UpTo(onUp: () -> Unit) {
     }
 }
 
+/** Related boxes of one section: [SectionScaffold] puts [Spacing.L] between groups and [Spacing.S] between the boxes of one group. */
+@Composable
+fun SectionGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), content = content)
+}
+
 /**
  * A screen reached from a menu: the header with Back at its start, and scrolling content. The system back gesture also
- * goes back, and so does a page opened inside the section ([UpTo]). [subtitle] is where the section sits ("Planner"), so
+ * goes back, and so does a page opened inside the section ([UpTo]). The scrolling column puts [Spacing.L] between its children, so wrap related boxes in a [SectionGroup]. [subtitle] is where the section sits ("Planner"), so
  * the way back is never something to remember.
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -242,7 +260,7 @@ fun SectionScaffold(
         UpProvider(slot) {
             if (scroll) Column(
                 Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).padding(horizontal = Spacing.Page, vertical = Spacing.L),
-                verticalArrangement = Arrangement.spacedBy(Spacing.M),
+                verticalArrangement = Arrangement.spacedBy(Spacing.L),
             ) { content() }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }

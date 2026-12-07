@@ -80,6 +80,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = if (resources.configuration.smallestScreenWidthDp < 600) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         enableEdgeToEdge()
         launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         users = getSystemService(Context.USER_SERVICE) as UserManager

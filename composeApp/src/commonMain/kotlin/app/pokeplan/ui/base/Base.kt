@@ -227,13 +227,13 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val tint = ModuleAccent.BASE.accent
     val overview = BaseRules.overview(data, today)
     val sections = listOf(
-        MenuEntry(BaseSection.CHORES.name, BaseSection.CHORES.icon, "Chores", if (data.chores.isEmpty()) "add one" else "${overview.chores.size} to do today", tint = tint),
-        MenuEntry(BaseSection.BELONGINGS.name, BaseSection.BELONGINGS.icon, "Belongings", belongingsDetail(data, overview), tint = tint),
-        MenuEntry(BaseSection.MAINTENANCE.name, BaseSection.MAINTENANCE.icon, "Maintenance", if (data.schedules.isEmpty()) "add one" else "${overview.maintenance.size} due or soon", tint = tint),
-        MenuEntry(BaseSection.PROJECTS.name, BaseSection.PROJECTS.icon, "Projects", if (data.projects.isEmpty()) "add one" else "${data.projects.count { it.status == app.pokeplan.base.ProjectStatus.THINKING || it.status == app.pokeplan.base.ProjectStatus.PLANNED }} open", tint = tint),
-        MenuEntry(BaseSection.NOTES.name, BaseSection.NOTES.icon, "Notes", if (data.references.isEmpty()) "add one" else "${data.references.size} notes", tint = tint),
-        MenuEntry(BaseSection.ROOM.name, BaseSection.ROOM.icon, "Room", "${data.room.size} placed", tint = tint),
-        MenuEntry(BaseSection.SETTINGS.name, BaseSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft),
+        MenuEntry(BaseSection.CHORES.name, BaseSection.CHORES.icon, "Chores", if (data.chores.isEmpty()) "add one" else "${overview.chores.size} to do today", tint = tint, group = "Home"),
+        MenuEntry(BaseSection.BELONGINGS.name, BaseSection.BELONGINGS.icon, "Belongings", belongingsDetail(data, overview), tint = tint, group = "Home"),
+        MenuEntry(BaseSection.MAINTENANCE.name, BaseSection.MAINTENANCE.icon, "Maintenance", if (data.schedules.isEmpty()) "add one" else "${overview.maintenance.size} due or soon", tint = tint, group = "Home"),
+        MenuEntry(BaseSection.PROJECTS.name, BaseSection.PROJECTS.icon, "Projects", if (data.projects.isEmpty()) "add one" else "${data.projects.count { it.status == app.pokeplan.base.ProjectStatus.THINKING || it.status == app.pokeplan.base.ProjectStatus.PLANNED }} open", tint = tint, group = "Records"),
+        MenuEntry(BaseSection.NOTES.name, BaseSection.NOTES.icon, "Notes", if (data.references.isEmpty()) "add one" else "${data.references.size} notes", tint = tint, group = "Records"),
+        MenuEntry(BaseSection.ROOM.name, BaseSection.ROOM.icon, "Room", "${data.room.size} placed", tint = tint, group = "Records"),
+        MenuEntry(BaseSection.SETTINGS.name, BaseSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft, group = "Records"),
     )
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
