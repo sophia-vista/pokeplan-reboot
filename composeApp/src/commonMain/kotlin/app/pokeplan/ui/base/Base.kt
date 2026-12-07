@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.focusRequester
@@ -115,6 +116,7 @@ import app.pokeplan.ui.screens.pullReveal
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.SearchFieldRow
 import app.pokeplan.ui.screens.dayNames
@@ -424,7 +426,7 @@ private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.
 /** DESIGN_SYSTEM 12B 3: one "Add X" key opens the form, it closes after saving, and it is open by itself while the list is empty. */
 @Composable
 private fun AddRecord(label: String, empty: Boolean, form: @Composable (close: () -> Unit) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     if (open || empty) {
         FormBox { form { open = false } }
         if (open && !empty) PixelButton("Cancel", { open = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -495,6 +497,7 @@ private fun ChoresView(model: AppModel) {
     val due = shown.filter { inDueTab(it, today) }
     val upcoming = shown.filter { v -> v !in due && !((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind == RepeatKind.ONCE) }
     val archived = data.chores.filter { it.status == RecordStatus.ARCHIVED }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Due", "Later", "History"), tab, accent) { tab = it; openId = null }
@@ -529,6 +532,7 @@ private fun ChoresView(model: AppModel) {
         }
     }
     AddRecord("Add chore", data.chores.isEmpty()) { close -> ChoreForm(model, null, onDone = close) }
+    }
 }
 
 @Composable
@@ -607,14 +611,14 @@ private fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onCa
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var repeat by remember { mutableStateOf(initial?.recurrence ?: Recurrence()) }
     var first by remember { mutableStateOf(initial?.firstDue) }
     var areaId by remember { mutableStateOf(initial?.areaId) }
-    var category by remember { mutableStateOf(initial?.category.orEmpty()) }
-    var minutes by remember { mutableStateOf(initial?.minutes?.toString().orEmpty()) }
-    var instructions by remember { mutableStateOf(initial?.instructions.orEmpty()) }
-    var more by remember { mutableStateOf(!adding) }
+    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
+    var minutes by rememberSaveable { mutableStateOf(initial?.minutes?.toString().orEmpty()) }
+    var instructions by rememberSaveable { mutableStateOf(initial?.instructions.orEmpty()) }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val mins = if (minutes.isBlank()) null else minutes.toIntOrNull()
@@ -655,6 +659,7 @@ private fun BelongingsView(model: AppModel) {
     var openId by remember { mutableStateOf(jump?.id) }
     // A link shared while Belongings is already open switches to the Recipes tab, which takes it.
     LaunchedEffect(model.recipeLink) { if (model.recipeLink != null) { tab = RECIPES_TAB; openId = null } }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Stock", "Shopping", "Items", "Recipes"), tab, accent) { tab = it; openId = null }
@@ -668,6 +673,7 @@ private fun BelongingsView(model: AppModel) {
     }
     if (tab == 0) AddRecord("Add supply", data.supplies.isEmpty()) { close -> SupplyForm(model, null, onDone = close) }
     if (tab == 2) AddRecord("Add item", data.assets.isEmpty()) { close -> AssetForm(model, null, onDone = close) }
+    }
 }
 
 /** Consumables: quantity, the low mark, and a way on to the shopping list. */
@@ -680,7 +686,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
     val active = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
     val low = BaseRules.lowSupplies(data, includeQuieted = true)
     val archived = data.supplies.filter { it.archived }
-    if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), accent, compact = true)
+    if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (active.isEmpty()) PixelTitle("No supplies yet")
     active.forEachIndexed { i, s ->
         if (i > 0) Rule()
@@ -799,7 +805,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
     val data = model.baseData
     val groups = BaseRules.restockGroups(data)
     val stock = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
     var supplyId by remember { mutableStateOf<String?>(null) }
     val focusKey = focus?.let { id -> groups.flatMap { it.lines }.firstOrNull { it.supply?.id == id }?.let { it.entry?.id ?: "low:${it.supply?.id}" } }
     var askingKey by remember { mutableStateOf(focusKey) }
@@ -910,15 +916,15 @@ private fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, on
     val home = model.base
     val data = model.baseData
     val adding = initial == null
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var unit by remember { mutableStateOf(initial?.unit.orEmpty()) }
-    var quantity by remember { mutableStateOf("") }
-    var low by remember { mutableStateOf(initial?.lowMilli?.let { Quantity.format(it) }.orEmpty()) }
-    var category by remember { mutableStateOf(initial?.category.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
+    var unit by rememberSaveable { mutableStateOf(initial?.unit.orEmpty()) }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var low by rememberSaveable { mutableStateOf(initial?.lowMilli?.let { Quantity.format(it) }.orEmpty()) }
+    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
     var areaId by remember { mutableStateOf(initial?.areaId) }
-    var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
-    var newUnit by remember { mutableStateOf("") }
-    var more by remember { mutableStateOf(!adding) }
+    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
+    var newUnit by rememberSaveable { mutableStateOf("") }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val qty = if (quantity.isBlank()) null else Quantity.parse(quantity)
@@ -964,9 +970,10 @@ private fun MaintenanceView(model: AppModel) {
     val jump = remember { takeJump(BaseSection.MAINTENANCE) }
     var tab by remember { mutableStateOf(jump?.tab ?: 0) }
     var openId by remember { mutableStateOf(jump?.id) }
-    var logging by remember { mutableStateOf(false) }
+    var logging by rememberSaveable { mutableStateOf(false) }
     val views = BaseRules.schedules(data, today)
     val history = BaseRules.maintenanceHistory(data).take(60)
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             ModuleTabs(listOf("Later", "History"), tab, accent) { tab = it; openId = null }
@@ -983,7 +990,7 @@ private fun MaintenanceView(model: AppModel) {
                         )
                         if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
                     }
-                    PixelButton(if (logging) "Hide the form" else "Log work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     if (logging) LogWorkForm(model) { logging = false }
                 }
                 else -> {
@@ -996,12 +1003,12 @@ private fun MaintenanceView(model: AppModel) {
                             r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
                             trail = {
                                 PixelIconButton("pencil", "Edit ${r.title}", { editingRec = if (editingRec == r.id) null else r.id }, Pixel.InkSoft)
-                                PixelIconButton("trash", "Remove ${r.title} from the history", { asking = true }, Pixel.InkSoft)
+                                PixelIconButton("trash", "Delete ${r.title} from the history", { asking = true }, Pixel.InkSoft)
                             },
                         )
                         if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null }
                         if (asking) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Confirm("Remove this record?", "Remove", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false }, onKeep = { asking = false })
+                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false }, onKeep = { asking = false })
                         }
                     }
                 }
@@ -1009,6 +1016,7 @@ private fun MaintenanceView(model: AppModel) {
         }
     }
     if (tab == 0) AddRecord("Add maintenance", data.schedules.isEmpty()) { close -> ScheduleForm(model, null, onDone = close) }
+    }
 }
 
 @Composable
@@ -1049,13 +1057,13 @@ private fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone:
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var due by remember { mutableStateOf<LocalDate?>(initial?.nextDue) }
     var repeat by remember { mutableStateOf(initial?.recurrence ?: Recurrence()) }
     var policy by remember { mutableStateOf(initial?.policy ?: SchedulePolicy.FIXED) }
     var assetId by remember { mutableStateOf(initial?.assetId) }
-    var instructions by remember { mutableStateOf(initial?.instructions.orEmpty()) }
-    var more by remember { mutableStateOf(!adding) }
+    var instructions by rememberSaveable { mutableStateOf(initial?.instructions.orEmpty()) }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val out = if (initial == null) home.addSchedule(title, due, repeat, policy, assetId, instructions)
@@ -1123,13 +1131,13 @@ private fun LogWorkForm(model: AppModel, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
     val today = model.store.today
-    var title by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
     var day by remember { mutableStateOf<LocalDate?>(today) }
     var assetId by remember { mutableStateOf<String?>(null) }
-    var notes by remember { mutableStateOf("") }
-    var cost by remember { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var cost by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
-    var more by remember { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
     FormStack {
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, keyboardOptions = wordKeys)
@@ -1211,13 +1219,13 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
 @Composable
 private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, onDone: () -> Unit) {
     val today = model.store.today
-    var provider by remember { mutableStateOf(initial?.provider.orEmpty()) }
-    var coverage by remember { mutableStateOf(initial?.coverage.orEmpty()) }
+    var provider by rememberSaveable { mutableStateOf(initial?.provider.orEmpty()) }
+    var coverage by rememberSaveable { mutableStateOf(initial?.coverage.orEmpty()) }
     var start by remember { mutableStateOf(initial?.startDay) }
     var end by remember { mutableStateOf(initial?.expiryDay) }
-    var reference by remember { mutableStateOf(initial?.reference.orEmpty()) }
+    var reference by rememberSaveable { mutableStateOf(initial?.reference.orEmpty()) }
     var message by remember { mutableStateOf<String?>(null) }
-    var more by remember { mutableStateOf(initial != null && (initial.coverage.isNotBlank() || initial.startDay != null || initial.reference.isNotBlank())) }
+    var more by rememberSaveable { mutableStateOf(initial != null && (initial.coverage.isNotBlank() || initial.startDay != null || initial.reference.isNotBlank())) }
     FormStack {
         FormGroup {
             PixelField(provider, { provider = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Provider", singleLine = true, keyboardOptions = wordKeys)
@@ -1245,15 +1253,15 @@ private fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCa
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var category by remember { mutableStateOf(initial?.category.orEmpty()) }
-    var brand by remember { mutableStateOf(initial?.brand.orEmpty()) }
-    var modelName by remember { mutableStateOf(initial?.model.orEmpty()) }
-    var serial by remember { mutableStateOf(initial?.serial.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
+    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
+    var brand by rememberSaveable { mutableStateOf(initial?.brand.orEmpty()) }
+    var modelName by rememberSaveable { mutableStateOf(initial?.model.orEmpty()) }
+    var serial by rememberSaveable { mutableStateOf(initial?.serial.orEmpty()) }
     var bought by remember { mutableStateOf(initial?.purchaseDay) }
     var areaId by remember { mutableStateOf(initial?.areaId) }
-    var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
-    var more by remember { mutableStateOf(!adding) }
+    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
+    var more by rememberSaveable { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val out = if (initial == null) home.addAsset(name, category, brand, modelName, serial, bought, areaId, notes)
@@ -1291,11 +1299,11 @@ private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit,
     val home = model.base
     val data = model.baseData
     val jump = remember { takeJump(BaseSection.NOTES) }
-    var title by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
     var openId by remember { mutableStateOf(jump?.id) }
     var message by remember { mutableStateOf<String?>(null) }
     // Records first (DESIGN_SYSTEM 12B 3): the add form opens from one key, closes after saving, and is open by itself with no notes yet.
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val showForm = adding || data.references.isEmpty()
     fun deleteNote(id: String) {
         val before = model.baseData
@@ -1343,14 +1351,14 @@ private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit,
 private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
-    var title by remember(n.id) { mutableStateOf(n.title) }
-    var text by remember(n.id) { mutableStateOf(n.text) }
-    var category by remember(n.id) { mutableStateOf(n.category) }
+    var title by rememberSaveable(n.id) { mutableStateOf(n.title) }
+    var text by rememberSaveable(n.id) { mutableStateOf(n.text) }
+    var category by rememberSaveable(n.id) { mutableStateOf(n.category) }
     var areaId by remember(n.id) { mutableStateOf(n.areaId) }
     var assetId by remember(n.id) { mutableStateOf(n.assetId) }
     var asking by remember(n.id) { mutableStateOf(false) }
     var message by remember(n.id) { mutableStateOf<String?>(null) }
-    var more by remember(n.id) { mutableStateOf(n.category.isNotBlank() || n.areaId != null || n.assetId != null) }
+    var more by rememberSaveable(n.id) { mutableStateOf(n.category.isNotBlank() || n.areaId != null || n.assetId != null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         if (asking) {
             Confirm("Delete this note?", "Delete", onConfirm = { home.deleteReference(n.id); onDone() }, onKeep = { asking = false })
@@ -1388,6 +1396,7 @@ private fun BaseSettingsView(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<BaseKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Habitat Discovery")
@@ -1407,6 +1416,7 @@ private fun BaseSettingsView(model: AppModel) {
                 ToggleRow("Name it", settings.reminderNames) { home.setReminderNames(it) }
             }
         }
+    }
     }
     AreasBox(model)
     TextBox {
@@ -1442,8 +1452,8 @@ private fun BaseSettingsView(model: AppModel) {
 internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: Boolean = false) {
     val home = model.base
     val data = model.baseData
-    var name by remember { mutableStateOf("") }
-    var adding by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var openId by remember { mutableStateOf(startOpen) }
     var renaming by remember { mutableStateOf(data.areas.firstOrNull { it.id == startOpen }?.name.orEmpty()) }
     var asking by remember { mutableStateOf(if (startAsking) startOpen else null) }

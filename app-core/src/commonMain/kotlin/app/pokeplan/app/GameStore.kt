@@ -1613,6 +1613,13 @@ class GameStore(
 
     fun useItem(itemId: String, pokemonId: String): Boolean = useItem(ItemUse.Plain(itemId), pokemonId)
 
+    /** Takes back one [useItem]: the item returns to the bag and the Pokémon is put back as it was before. Touches nothing else, so it is exact. */
+    fun undoItemUse(itemId: String, before: OwnedPokemon) = update { d ->
+        d.copy(player = d.player.copy(
+            inventory = d.player.inventory.add(itemId), pokemon = d.player.pokemon.map { if (it.id == before.id) before else it },
+        ))
+    }
+
     fun townFinds(): List<TownFinds.Find?> {
         val taken = Counters.TOWN_FINDS.get(data.counters, today)
         return TownFinds.forDay(epochDay).mapIndexed { i, f -> f?.takeIf { taken and (1 shl i) == 0 } }

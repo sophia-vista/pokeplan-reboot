@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -301,7 +302,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
             routine.archived || !due -> Unit
             done -> PixelIconButton("undo", "Undo", { care.undoRoutine(routine.id, day) }, Pixel.InkSoft)
             skipped -> PixelIconButton("undo", "Bring back", { care.unskipRoutine(routine.id, day) }, Pixel.InkSoft)
-            else -> PixelIconButton("check", "Done", { model.effect(Sfx.SELECT); model.haptic(); care.completeRoutine(routine.id, day) })
+            else -> PixelIconButton("check", "Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
         }
         Column(Modifier.weight(1f)) {
             Text(routine.title, style = MaterialTheme.typography.bodyLarge)
@@ -330,9 +331,9 @@ private val WEEKDAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDN
 private fun RoutinesView(model: AppModel) {
     val care = model.care
     val data = model.careData
-    var title by remember { mutableStateOf("") }
-    var more by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(data.routines.none { !it.archived }) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var more by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(data.routines.none { !it.archived }) }
     var time by remember { mutableStateOf<LocalTime?>(null) }
     var days by remember { mutableStateOf(emptySet<DayOfWeek>()) }
     var open by remember { mutableStateOf<String?>(null) }
@@ -553,7 +554,7 @@ private fun DiaryView(model: AppModel) {
     var feelings by remember(saved?.id, cardDay) { mutableStateOf(saved?.feelings ?: emptyMap()) }
     var urges by remember(saved?.id, cardDay) { mutableStateOf(saved?.urges ?: emptyMap()) }
     var skills by remember(saved?.id, cardDay) { mutableStateOf(saved?.skills ?: if (cardDay == care.today) care.practisedToday() else emptySet()) }
-    var note by remember(saved?.id, cardDay) { mutableStateOf(saved?.note ?: "") }
+    var note by rememberSaveable(saved?.id, cardDay) { mutableStateOf(saved?.note ?: "") }
     var newUrge by remember { mutableStateOf("") }
     var editingUrges by remember { mutableStateOf(false) }
     var stopping by remember { mutableStateOf<String?>(null) }
@@ -628,7 +629,7 @@ private fun DiaryView(model: AppModel) {
             }
             FormSave(
                 if (saved == null) "Save $dayWord card" else "Update $dayWord card",
-                { care.saveDiary(feelings, urges, skills, note, cardDay); model.effect(Sfx.SELECT); done = true }, ModuleAccent.CARE.accent,
+                { care.saveDiary(feelings, urges, skills, note, cardDay); model.confirmFeel(Sfx.SELECT); done = true }, ModuleAccent.CARE.accent,
                 enabled = feelings.isNotEmpty() || urges.isNotEmpty() || skills.isNotEmpty() || note.isNotBlank(),
             )
             if (done) Text("Saved", style = MaterialTheme.typography.bodyMedium, color = Pixel.Tone, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -734,7 +735,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     // The field reads a local copy, not the model's state: binding the editor straight to the model made every keystroke
     // recompose the whole journal (search results included). The model still keeps the draft for another screen, and the
     // save debounce still runs.
-    var text by remember { mutableStateOf(model.journalDraft.ifEmpty { data.journalDraft }) }
+    var text by rememberSaveable { mutableStateOf(model.journalDraft.ifEmpty { data.journalDraft }) }
     LaunchedEffect(Unit) { model.journalDraft = text }
     LaunchedEffect(text) { kotlinx.coroutines.delay(1_200); care.setJournalDraft(text) }
     var answering by remember { mutableStateOf<String?>(null) }
@@ -746,7 +747,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
     LaunchedEffect(wanted) { if (wanted != null) model.openRequest = null }
     // Records first (DESIGN_SYSTEM 12B 3): the entry form opens from one key, closes after saving, and is open by itself
     // when there is nothing yet, a draft waits, or another screen asked to write.
-    var adding by remember { mutableStateOf(model.reflectJournal || text.isNotBlank() || data.journal.isEmpty()) }
+    var adding by rememberSaveable { mutableStateOf(model.reflectJournal || text.isNotBlank() || data.journal.isEmpty()) }
     // An entry started from another record (a memory, an event): it is linked to that record when saved, in this visit (REP-121).
     var start by remember { mutableStateOf(model.startRequest as? StartJournal) }
     LaunchedEffect(Unit) { if (model.startRequest is StartJournal) model.startRequest = null }
@@ -756,6 +757,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
             start?.from?.let { f -> model.integrations.linkRecords(f, RecordRef(RecordRef.JOURNAL, written.id)) }
             start = null
             text = ""; model.journalDraft = ""; answering = null; tags = emptySet(); writtenAt = null; adding = false
+            model.confirmFeel(Sfx.SELECT)
         }
     }
     fun deleteEntry(id: String) {
@@ -764,66 +766,68 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
         model.offerUndo("Deleted: journal entry") { care.restore(before) }
     }
 
-    var moreEntry by remember { mutableStateOf(false) }
-    if (!adding) PixelButton("Add an entry", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
-    else FormBox {
-        FormStack {
-            val asked = answering?.let { Prompts.byId(it) }
-            if (asked != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text(asked.text, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                PixelButton("Not this", { answering = null }, color = Pixel.InkSoft, compact = true)
-            }
-            if (prompt != null && answering == null) Accordion("Need a prompt?") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(prompt.text, style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Write about this", { answering = prompt.id }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Another question", { care.skipPrompt() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                }
-            }
-            PixelField(
-                text, { text = it.take(5_000); model.journalDraft = text }, Modifier.fillMaxWidth(), minLines = 4, label = "Entry",
-                placeholder = "Write anything",
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-            FormDisclosure("Additional details", moreEntry || tags.isNotEmpty() || writtenAt != null, { moreEntry = !moreEntry }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        FormLabel("Tags")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            JOURNAL_TAGS.forEach { t -> TabButton(t, t in tags, { tags = if (t in tags) tags - t else tags + t }) }
-                        }
-                    }
-                    PixelMomentField(writtenAt ?: model.store.nowMillis, { writtenAt = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                if (data.journal.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.weight(1f), Pixel.InkSoft)
-                FormSave("Save entry", ::save, ModuleAccent.CARE.accent, Modifier.weight(1f), enabled = text.isNotBlank())
-            }
-        }
-    }
+    var moreEntry by rememberSaveable { mutableStateOf(false) }
     var shown by remember { mutableStateOf(30) }
     val found = care.searchJournal(query)
     LaunchedEffect(wanted) { found.indexOfFirst { it.id == wanted }.takeIf { it >= shown }?.let { shown = it + 1 } }
     val entries = found.take(shown)
-    if (data.journal.isNotEmpty() && entries.isEmpty()) EmptyState("Nothing found", icon = CareSection.REFLECT.icon, action = "Clear the search" to { onQuery(""); clearSearch() })
-    entries.forEach { e ->
-        androidx.compose.runtime.key(e.id) { SwipeRow({ deleteEntry(e.id) }, "Delete entry", model.data.settings.reduceMotion) {
-        ListRow(
-            onClick = { editingId = if (editingId == e.id) null else e.id },
-            onClickLabel = if (editingId == e.id) "Close the entry" else "Edit the entry",
-        ) {
-            Text(e.day.short() + " " + app.pokeplan.ui.AppFormats.minuteOfDay(e.atMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }), style = MaterialTheme.typography.bodyMedium)
-            e.promptId?.let { Prompts.byId(it) }?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
-            Text(e.text, style = MaterialTheme.typography.bodyLarge, maxLines = 8, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (e.tags.isNotEmpty()) Text(e.tags.sorted().joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+    SectionGroup {
+        if (!adding) PixelButton("Add an entry", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
+        else FormBox {
+            FormStack {
+                val asked = answering?.let { Prompts.byId(it) }
+                if (asked != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(asked.text, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    PixelButton("Not this", { answering = null }, color = Pixel.InkSoft, compact = true)
+                }
+                if (prompt != null && answering == null) Accordion("Need a prompt?") {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        Text(prompt.text, style = MaterialTheme.typography.titleSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                            PixelButton("Write about this", { answering = prompt.id }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Another question", { care.skipPrompt() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        }
+                    }
+                }
+                PixelField(
+                    text, { text = it.take(5_000); model.journalDraft = text }, Modifier.fillMaxWidth(), minLines = 4, label = "Entry",
+                    placeholder = "Write anything",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+                FormDisclosure("Additional details", moreEntry || tags.isNotEmpty() || writtenAt != null, { moreEntry = !moreEntry }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            FormLabel("Tags")
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                JOURNAL_TAGS.forEach { t -> TabButton(t, t in tags, { tags = if (t in tags) tags - t else tags + t }) }
+                            }
+                        }
+                        PixelMomentField(writtenAt ?: model.store.nowMillis, { writtenAt = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    if (data.journal.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.weight(1f), Pixel.InkSoft)
+                    FormSave("Save entry", ::save, ModuleAccent.CARE.accent, Modifier.weight(1f), enabled = text.isNotBlank())
+                }
+            }
         }
-        } }
-        if (editingId == e.id) JournalEditor(model, e, onDelete = { editingId = null; deleteEntry(e.id) }) { editingId = null }
+        if (data.journal.isNotEmpty() && entries.isEmpty()) EmptyState("Nothing found", icon = CareSection.REFLECT.icon, action = "Clear the search" to { onQuery(""); clearSearch() })
+        entries.forEach { e ->
+            androidx.compose.runtime.key(e.id) { SwipeRow({ deleteEntry(e.id) }, "Delete entry", model.data.settings.reduceMotion) {
+            ListRow(
+                onClick = { editingId = if (editingId == e.id) null else e.id },
+                onClickLabel = if (editingId == e.id) "Close the entry" else "Edit the entry",
+            ) {
+                Text(e.day.short() + " " + app.pokeplan.ui.AppFormats.minuteOfDay(e.atMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }), style = MaterialTheme.typography.bodyMedium)
+                e.promptId?.let { Prompts.byId(it) }?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
+                Text(e.text, style = MaterialTheme.typography.bodyLarge, maxLines = 8, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (e.tags.isNotEmpty()) Text(e.tags.sorted().joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+            }
+            } }
+            if (editingId == e.id) JournalEditor(model, e, onDelete = { editingId = null; deleteEntry(e.id) }) { editingId = null }
+        }
+        if (found.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
-    if (found.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -937,6 +941,6 @@ private fun MoodRow(model: AppModel) {
     model.careData
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FormLabel("How is today?")
-        MoodKeys(model.care.diaryToday()?.mood, Pixel.InkSoft) { model.care.setMood(it); model.haptic() }
+        MoodKeys(model.care.diaryToday()?.mood, Pixel.InkSoft) { model.care.setMood(it); model.confirmFeel(Sfx.SELECT) }
     }
 }

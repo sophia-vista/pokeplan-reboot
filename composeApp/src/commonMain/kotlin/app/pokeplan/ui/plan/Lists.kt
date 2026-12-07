@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,7 @@ import app.pokeplan.ui.screens.FormStack
 @Composable
 internal fun ListsSection(model: AppModel, tasks: List<Task>, onMade: ((String) -> Unit)? = null, open: (String) -> Unit) {
     val store = model.store
-    var creating by remember { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     var showArchived by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -108,7 +109,7 @@ internal fun ListRows(lists: List<TaskList>, tasks: List<Task>, selected: String
 @Composable
 internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Unit) {
     val store = model.store
-    var name by remember { mutableStateOf(list?.name ?: "") }
+    var name by rememberSaveable(list?.id) { mutableStateOf(list?.name ?: "") }
     var color by remember { mutableStateOf(list?.color ?: TaskList.COLORS.first()) }
     var icon by remember { mutableStateOf(list?.icon ?: TaskList.ICONS.first()) }
     var kind by remember { mutableStateOf(list?.kind ?: ListKind.TASKS) }
@@ -163,7 +164,7 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton(if (list == null) "Make list" else "Save", {
+                PixelButton(if (list == null) "Add list" else "Save", {
                     if (list == null) done(store.addList(name, color, icon, kind, startFrom)?.let { made -> if (made.kind == ListKind.CHECKLIST && reset != ChecklistReset.NEVER) store.updateList(made.copy(reset = reset)); made.id })
                     else { store.updateList(list.copy(name = name, color = color, icon = icon, kind = kind, reset = reset, resetOn = list.resetOn ?: model.store.today)); done(list.id) }
                 }, Modifier.weight(1f), enabled = name.isNotBlank(), compact = true)

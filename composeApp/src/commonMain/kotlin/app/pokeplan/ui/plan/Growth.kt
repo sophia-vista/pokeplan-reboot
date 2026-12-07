@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -196,14 +197,17 @@ private fun GoalsSummary(model: AppModel) {
 @Composable
 internal fun GoalsView(model: AppModel) {
     val store = model.store
-    var title by remember { mutableStateOf("") }
-    var more by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var more by rememberSaveable { mutableStateOf(false) }
     var targetDate by remember { mutableStateOf<LocalDate?>(null) }
     fun add() {
         if (title.isBlank()) return
         store.addGoal(title, targetDate)
         title = ""; more = false; targetDate = null
     }
+    val (done, notDone) = model.data.goals.partition { it.completedAtMillis != null }
+    val (archived, open) = notDone.partition { it.status == PlanGoalStatus.ARCHIVED }
+    app.pokeplan.ui.screens.SectionGroup {
     FormBox {
         FormStack {
             PixelField(
@@ -224,9 +228,8 @@ internal fun GoalsView(model: AppModel) {
             FormSave("Add goal", ::add, Pixel.Tone, enabled = title.isNotBlank())
         }
     }
-    val (done, notDone) = model.data.goals.partition { it.completedAtMillis != null }
-    val (archived, open) = notDone.partition { it.status == PlanGoalStatus.ARCHIVED }
     open.sortedBy { it.status == PlanGoalStatus.ON_HOLD }.forEach { g -> GoalCard(model, g) }
+    }
     if (archived.isNotEmpty()) {
         var showArchived by remember { mutableStateOf(false) }
         TextBox {

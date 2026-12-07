@@ -233,8 +233,9 @@ fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixe
             .height(12.dp)
             .drawBehind {
                 val p = 2.dp.toPx()
-                drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Border)
-                if (f > 0f) drawPath(stairRect(p, 0f, 0f, maxOf(size.width * f, 2 * p), size.height, intArrayOf(1, 0)), color)
+                drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
+                drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
+                if (f > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * f, p), size.height - p, intArrayOf(0)), color)
             }
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f)

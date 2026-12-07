@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -361,7 +362,7 @@ private fun DuplicateButton(model: AppModel, task: Task) {
 @Composable
 internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, titled: Boolean = false, footer: (@Composable () -> Unit)? = null, templatesOpen: Boolean = false, optionsOpen: Boolean = false) {
     val draftKey = "$addTo:${listId.orEmpty()}"
-    var text by remember { mutableStateOf(model.quickAddDrafts[draftKey].orEmpty()) }
+    var text by rememberSaveable(draftKey) { mutableStateOf(model.quickAddDrafts[draftKey].orEmpty()) }
     LaunchedEffect(text) { if (text.isEmpty()) model.quickAddDrafts.remove(draftKey) else model.quickAddDrafts[draftKey] = text }
     var rank by remember { mutableStateOf(Rank.C) }
     val defaultReward = model.data.settings.defaultReward
@@ -386,9 +387,9 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
             model.sharedText = null
         }
     }
-    var more by remember { mutableStateOf(optionsOpen) }
+    var more by rememberSaveable { mutableStateOf(optionsOpen) }
     var chosenList by remember { mutableStateOf<String?>(null) }
-    var templates by remember { mutableStateOf(templatesOpen) }
+    var templates by rememberSaveable { mutableStateOf(templatesOpen) }
     fun add() {
         if (text.isNotBlank()) {
             val parsed = QuickAdd.parse(text, model.store.today)

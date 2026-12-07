@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.focusRequester
@@ -90,6 +91,7 @@ import app.pokeplan.ui.screens.DateField
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuGrid
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.SectionsKey
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
@@ -366,8 +368,8 @@ private const val NO_GROUP = "No group"
 private fun PeopleScreen(model: AppModel) {
     val link = model.link
     val data = model.linkData
-    var name by remember { mutableStateOf("") }
-    var adding by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var group by remember { mutableStateOf<String?>(null) }
@@ -544,30 +546,39 @@ private fun PersonScreen(model: AppModel, personId: String) {
     }
     val close = { model.linkPersonId = null }
     var choosing by remember(p.id) { mutableStateOf(false) }
+    var tab by remember(p.id) { mutableStateOf(model.linkPersonTab) }
+    var editing by remember(p.id) { mutableStateOf(false) }
     val name = LinkRules.displayName(p)
-    SectionScaffold(if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header) {
+    val places = listOf(
+        MenuEntry("0", "friend-ball", "Overview", tint = accent),
+        MenuEntry("1", "oaks-letter", "Profile", tint = accent),
+        MenuEntry("2", "tropic-mail", "Notes", tint = accent),
+        MenuEntry("3", "timer-ball", "Follow-ups", tint = accent),
+    )
+    SectionScaffold(
+        if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
+        trailing = { SectionsKey(name, places, tab.toString()) { key -> tab = key.toInt(); editing = false; choosing = false } },
+    ) {
         if (choosing) PersonPicture(model, p) { choosing = false }
         else {
-            PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
-            TextBox { PersonProfile(model, p, model.linkPersonTab, close) }
-            if (model.link.safariOn) SafariPanel(model, p)
+            SectionGroup {
+                PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
+                TextBox { PersonProfile(model, p, tab, editing, { editing = it }, close) }
+                if (model.link.safariOn) SafariPanel(model, p)
+            }
         }
     }
 }
 
 @Composable
-private fun PersonProfile(model: AppModel, p: Person, firstTab: Int, onClose: () -> Unit) {
-    var tab by remember(p.id) { mutableStateOf(firstTab) }
-    var editing by remember(p.id) { mutableStateOf(false) }
+private fun PersonProfile(model: AppModel, p: Person, tab: Int, editing: Boolean, setEditing: (Boolean) -> Unit, onClose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (editing) {
-            PersonForm(model, p, onDone = { editing = false })
+            PersonForm(model, p, onDone = { setEditing(false) })
             return@Column
         }
-        ModuleTabs(listOf("Overview", "Profile"), if (tab < 2) tab else -1, accent) { tab = it }
-        ModuleTabs(listOf("Notes", "Follow-ups"), tab - 2, accent) { tab = it + 2 }
         when (tab) {
-            0 -> PersonOverview(model, p, onEdit = { editing = true }, onClose = onClose)
+            0 -> PersonOverview(model, p, onEdit = { setEditing(true) }, onClose = onClose)
             1 -> PersonProfileTab(model, p)
             2 -> PersonNotes(model, p)
             else -> PersonFollowUps(model, p)
@@ -583,8 +594,8 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     val today = model.store.today
     var asking by remember(p.id) { mutableStateOf(false) }
     var moreOpen by remember(p.id) { mutableStateOf(false) }
-    var addingDate by remember(p.id) { mutableStateOf(false) }
-    var addingMemory by remember(p.id) { mutableStateOf(false) }
+    var addingDate by rememberSaveable(p.id) { mutableStateOf(false) }
+    var addingMemory by rememberSaveable(p.id) { mutableStateOf(false) }
     var keepDates by remember(p.id) { mutableStateOf(true) }
     var keepFollowUps by remember(p.id) { mutableStateOf(true) }
     val dates = data.dates.filter { it.personId == p.id }
@@ -666,7 +677,7 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
 @Composable
 private fun PersonNotes(model: AppModel, p: Person) {
     val link = model.link
-    var text by remember(p.id) { mutableStateOf("") }
+    var text by rememberSaveable(p.id) { mutableStateOf("") }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
     var editing by remember(p.id) { mutableStateOf<String?>(null) }
     var draft by remember(p.id) { mutableStateOf("") }
@@ -703,7 +714,7 @@ private fun dayOf(millis: Long): LocalDate = millis.toLocalDateTime(kotlinx.date
 private fun PersonFollowUps(model: AppModel, p: Person) {
     val link = model.link
     val today = model.store.today
-    var title by remember(p.id) { mutableStateOf("") }
+    var title by rememberSaveable(p.id) { mutableStateOf("") }
     var due by remember(p.id) { mutableStateOf<LocalDate?>(null) }
     var openId by remember(p.id) { mutableStateOf<String?>(null) }
     FormGroup {
@@ -733,17 +744,17 @@ private fun PersonFollowUps(model: AppModel, p: Person) {
 private fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     val link = model.link
     val data = model.linkData
-    var name by remember(p.id) { mutableStateOf(p.name) }
-    var preferred by remember(p.id) { mutableStateOf(p.preferred) }
-    var phone by remember(p.id) { mutableStateOf(p.phone) }
-    var email by remember(p.id) { mutableStateOf(p.email) }
-    var organization by remember(p.id) { mutableStateOf(p.organization) }
-    var role by remember(p.id) { mutableStateOf(p.role) }
-    var address by remember(p.id) { mutableStateOf(p.address) }
+    var name by rememberSaveable(p.id) { mutableStateOf(p.name) }
+    var preferred by rememberSaveable(p.id) { mutableStateOf(p.preferred) }
+    var phone by rememberSaveable(p.id) { mutableStateOf(p.phone) }
+    var email by rememberSaveable(p.id) { mutableStateOf(p.email) }
+    var organization by rememberSaveable(p.id) { mutableStateOf(p.organization) }
+    var role by rememberSaveable(p.id) { mutableStateOf(p.role) }
+    var address by rememberSaveable(p.id) { mutableStateOf(p.address) }
     var category by remember(p.id) { mutableStateOf(p.category) }
     var groupIds by remember(p.id) { mutableStateOf(p.groupIds) }
-    var tags by remember(p.id) { mutableStateOf(p.tags.joinToString(", ")) }
-    var newGroup by remember(p.id) { mutableStateOf("") }
+    var tags by rememberSaveable(p.id) { mutableStateOf(p.tags.joinToString(", ")) }
+    var newGroup by rememberSaveable(p.id) { mutableStateOf("") }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
     val similar = link.possibleDuplicates(name, phone, email, exceptId = p.id)
     var more by remember(p.id) { mutableStateOf(listOf(organization, role, address, tags, p.preferred).any { it.isNotBlank() }) }
@@ -803,7 +814,7 @@ private fun DatesView(model: AppModel, jump: LinkJump?) {
     val data = model.linkData
     val today = model.store.today
     var openId by remember { mutableStateOf(jump?.id) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val all = link.allDates()
     if (all.isNotEmpty()) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -827,17 +838,17 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
     val data = model.linkData
     val key = initial?.id ?: "new"
     var kind by remember(key) { mutableStateOf(initial?.kind ?: DateKind.BIRTHDAY) }
-    var title by remember(key) { mutableStateOf(initial?.title.orEmpty()) }
-    var month by remember(key) { mutableStateOf(initial?.month?.toString().orEmpty()) }
-    var day by remember(key) { mutableStateOf(initial?.day?.toString().orEmpty()) }
-    var year by remember(key) { mutableStateOf(initial?.year?.toString().orEmpty()) }
+    var title by rememberSaveable(key) { mutableStateOf(initial?.title.orEmpty()) }
+    var month by rememberSaveable(key) { mutableStateOf(initial?.month?.toString().orEmpty()) }
+    var day by rememberSaveable(key) { mutableStateOf(initial?.day?.toString().orEmpty()) }
+    var year by rememberSaveable(key) { mutableStateOf(initial?.year?.toString().orEmpty()) }
     var annual by remember(key) { mutableStateOf(initial?.annual ?: true) }
     var personId by remember(key) { mutableStateOf(initial?.personId ?: presetPerson) }
-    var note by remember(key) { mutableStateOf(initial?.note.orEmpty()) }
+    var note by rememberSaveable(key) { mutableStateOf(initial?.note.orEmpty()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
     var asking by remember(key) { mutableStateOf(false) }
     var remind by remember(key) { mutableStateOf<Int?>(null) }
-    var more by remember(key) { mutableStateOf(initial != null) }
+    var more by rememberSaveable(key) { mutableStateOf(initial != null) }
     FormStack {
         if (asking && initial != null) {
             Confirm("Delete this date?", "Delete", onConfirm = { link.deleteDate(initial.id); onDone() }, onKeep = { asking = false })
@@ -920,7 +931,7 @@ private fun FollowUpsView(model: AppModel, jump: LinkJump?) {
     val data = model.linkData
     val today = model.store.today
     var tab by remember { mutableStateOf(jump?.tab?.takeIf { it in 0..1 } ?: 0) }
-    var title by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
     var newDue by remember { mutableStateOf<LocalDate?>(null) }
     var openId by remember { mutableStateOf(jump?.id) }
     FormBox {

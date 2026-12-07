@@ -140,6 +140,7 @@ import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.PixelMomentField
 import app.pokeplan.ui.screens.ScreenLockGate
 import app.pokeplan.ui.screens.ScreenSwitch
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.TabButton
@@ -423,11 +424,15 @@ private fun AccountsView(model: AppModel) {
             if (first) model.mintSection = null
         }
     }
-    AccountList(model, open) { open = it }
     if (!adding) {
-        PixelButton("Add account", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+        SectionGroup {
+            AccountList(model, open) { open = it }
+            PixelButton("Add account", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+        }
         return
     }
+    SectionGroup {
+    AccountList(model, open) { open = it }
     FormBox {
         FormStack {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
@@ -477,6 +482,7 @@ private fun AccountsView(model: AppModel) {
             if (data.accounts.isNotEmpty()) PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             message?.let { (text, tone) -> Report(model, text, tone) }
         }
+    }
     }
 }
 
@@ -1017,6 +1023,12 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
         }
     }
+    val found = remember(data, find.query, find.filter) { MintRules.search(data, find.query, find.filter) }
+    // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
+    // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
+    val addingOn = if (adding) from else null
+    val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
+    SectionGroup {
     if (!adding) PixelButton("Add", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     else FormBox {
         FormStack {
@@ -1138,12 +1150,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             if (data.transactions.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
-    val found = remember(data, find.query, find.filter) { MintRules.search(data, find.query, find.filter) }
-    // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
-    // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
-    val addingOn = if (adding) from else null
-    val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
-    if (data.transactions.isEmpty()) return
+    if (data.transactions.isNotEmpty()) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -1187,6 +1194,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
             if (shown.size > limit) PixelButton("Show ${minOf(PAGE, shown.size - limit)} more", { limit += PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
+    }
+    }
     }
 }
 
@@ -1313,7 +1322,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         )).let { if (it.record != null) { editing = false; onDone() } else refused = it.refused }
                     }
                 }, ModuleAccent.MINT.accent, enabled = planPurchase || amount.isNotBlank())
-                if (!planPurchase && amount.isBlank()) Text("Type an amount to save.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         } else if (asking) {
@@ -1331,7 +1339,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 if (result.record != null) onDone() else refused = result.refused ?: "That receipt could not be saved."
             }
             if (planPurchase) {
-                Text("Manage this purchase in its installment plan.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Edit", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -1498,6 +1505,7 @@ private fun BudgetsView(model: AppModel) {
     var editTargetMessage by remember { mutableStateOf<String?>(null) }
     val currency = data.settings.currency
     val budgets = data.budgets.filter { it.status != PlanStatus.ARCHIVED }
+    SectionGroup {
     if (budgets.isNotEmpty()) TextBox {
         Column {
             budgets.forEachIndexed { i, b ->
@@ -1590,7 +1598,6 @@ private fun BudgetsView(model: AppModel) {
                                 editTargetAmount, { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
                                 prefix = target.currency,
                             )
-                            Text("Progress uses these balances.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
                             ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
@@ -1672,7 +1679,6 @@ private fun BudgetsView(model: AppModel) {
                 large = true, prefix = currency, placeholder = "0.00",
             )
             FormDivider()
-            Text("Progress uses chosen balances.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             SavingsAccountChoices(model, currency, targetAccounts) { targetAccounts = it }
             ToggleRow("Set a target date", targetHasDay) { targetHasDay = it }
@@ -1693,6 +1699,7 @@ private fun BudgetsView(model: AppModel) {
             targetMessage?.let { Report(model, it, NoticeTone.WARNING) }
             PixelButton("Cancel", { addingTarget = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
+    }
     }
 }
 
@@ -1753,6 +1760,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
+    SectionGroup {
     if (upcoming.isNotEmpty()) TextBox {
         Column {
             upcoming.forEachIndexed { i, o ->
@@ -1773,7 +1781,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton(if (inc) "Received" else "Paid", {
                             val paid = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
                             if (paid != null) { settle(o, SettleStatus.PAID, paid, if (inc) "Received" else "Paid"); model.effect(Sfx.CANDY) }
-                        }, Modifier.weight(1f), ModuleAccent.MINT.accent, enabled = !anyAmount || Money.parse(partial, o.bill.currency) != null, compact = true)
+                        }, Modifier.weight(1f), if (recordKey == key) Pixel.InkSoft else ModuleAccent.MINT.accent, enabled = !anyAmount || Money.parse(partial, o.bill.currency) != null, compact = true)
                         if (full != null && !est) PixelButton(if (inc) "Part received" else "Part", { Money.parse(partial, o.bill.currency)?.let { settle(o, SettleStatus.PARTIAL, it, if (inc) "Part received" else "Part paid") } }, Modifier.weight(1f), Pixel.InkSoft, enabled = Money.parse(partial, o.bill.currency) != null, compact = true)
                         PixelButton("Skip", { settle(o, SettleStatus.SKIPPED, 0, "Skipped") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         if (o.payment != null) PixelButton("Undo", { mint.unsettle(o.bill.id, o.dueDay); openKey = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1789,11 +1797,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == o.bill.currency }
                     val amountToRecord = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
                     if (accounts.isNotEmpty()) {
-                        if (recordKey != key) PixelButton(if (inc) "Received, record it" else "Paid, record it", { recordKey = key; recordAccount = o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = amountToRecord != null, compact = true)
+                        if (recordKey != key) PixelButton(if (inc) "Save as received" else "Save as paid", { recordKey = key; recordAccount = o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = amountToRecord != null, compact = true)
                         else {
                             PixelDropdown(accounts.map { it.id }, recordAccount, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) recordAccount = id }, Modifier.fillMaxWidth(), key = accent, label = "Account")
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                                PixelButton("Record", {
+                                PixelButton("Save", {
                                     val before = model.mintData
                                     val out = amountToRecord?.let { mint.settleAndRecord(o.bill.id, o.dueDay, it, recordAccount, paidOn ?: defaultReceivedDay(o, today)) }
                                     if (out?.record != null) { paidOn = null; openKey = null; recordKey = null; model.effect(Sfx.CANDY); model.offerUndo((if (inc) "Received and recorded: " else "Paid and recorded: ") + o.bill.name) { mint.restore(before) } }
@@ -1838,6 +1846,8 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             }
         }
     }
+    }
+    SectionGroup {
     if (!adding) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     } else FormBox {
@@ -1936,6 +1946,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 }
             }
         }
+    }
     }
 }
 
@@ -2186,6 +2197,7 @@ private fun MintSettingsView(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<MintKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Pokémon finds")
@@ -2206,6 +2218,8 @@ private fun MintSettingsView(model: AppModel) {
             }
         }
     }
+    }
+    SectionGroup {
     Accordion("Overview") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             OverviewCountsBox(model)
@@ -2218,6 +2232,8 @@ private fun MintSettingsView(model: AppModel) {
     }
     Accordion("Days off") { PaydaysAndHolidays(model) }
     TextBox { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
+    }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Privacy")
@@ -2226,6 +2242,7 @@ private fun MintSettingsView(model: AppModel) {
         }
     }
     CaptureSettings(model)
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             val files = model.files

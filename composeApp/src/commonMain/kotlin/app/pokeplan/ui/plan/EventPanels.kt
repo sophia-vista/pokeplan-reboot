@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,10 +78,10 @@ import app.pokeplan.ui.screens.short
 @Composable
 internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Unit, today: LocalDate = draft.day, party: List<app.pokeplan.core.pokemon.OwnedPokemon> = emptyList(), model: AppModel? = null, cancel: () -> Unit) {
     val at = LocalTime(draft.start / 60, draft.start % 60)
-    var more by remember { mutableStateOf(draft.repeat != null || draft.color != null || draft.companion != null || draft.people.isNotEmpty() || draft.description.isNotBlank() || draft.location.isNotBlank() || draft.reminder != null) }
+    var more by rememberSaveable { mutableStateOf(draft.repeat != null || draft.color != null || draft.companion != null || draft.people.isNotEmpty() || draft.description.isNotBlank() || draft.location.isNotBlank() || draft.reminder != null) }
     FormBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-            PixelTitle("New event")
+            PixelTitle("Add event")
             PixelField(
                 draft.title, { change(draft.copy(title = it)) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, placeholder = "What",
             )

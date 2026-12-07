@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.LocalReduceMotion
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.orNull
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -169,7 +171,7 @@ internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHel
     val player = model.data.player
     val party = player.partyOf(PartyIds.BASE)
     val inBox = Room.inBox(owned, data.room)
-    var arrange by remember { mutableStateOf(startArranging) }
+    var arrange by rememberSaveable { mutableStateOf(startArranging) }
     var held by remember { mutableStateOf(startHeld) }
     val calm = LocalReduceMotion.current
 
@@ -180,6 +182,7 @@ internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHel
         model.offerUndo(label) { model.base.restore(before) }
     }
 
+    SectionGroup {
     RoomPicture(roomLook(player.baseLead), placed, party, animate = !calm, arrange = arrange, held = held) { cell ->
         val here = placed.firstOrNull { it.x == cell.x && it.y == cell.y }
         val current = held
@@ -212,6 +215,7 @@ internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHel
                 }
             }
         }
+    }
     }
     BerryPlotsView(model)
 }

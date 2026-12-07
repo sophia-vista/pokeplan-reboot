@@ -87,6 +87,18 @@ class PerksStoreTest {
     }
 
     @Test
+    fun usingAnItemCanBeTakenBack() {
+        editBuddy { it.withIv(Stat.SPEED, 3) }
+        give(Items.BOTTLE_CAP)
+        val before = buddy
+        assertTrue(s.useItem(ItemUse.BottleCap(Stat.SPEED), buddy.id))
+        assertEquals(0, s.data.player.inventory[Items.BOTTLE_CAP])
+        s.undoItemUse(Items.BOTTLE_CAP, before)
+        assertEquals(1, s.data.player.inventory[Items.BOTTLE_CAP])
+        assertEquals(3, buddy.ivs[Stat.SPEED])
+    }
+
+    @Test
     fun aBottleCapAndAMintNeedAChoice() {
         editBuddy { it.withIv(Stat.SPEED, 3) }
         give(Items.BOTTLE_CAP); give(Items.NATURE_MINT)
