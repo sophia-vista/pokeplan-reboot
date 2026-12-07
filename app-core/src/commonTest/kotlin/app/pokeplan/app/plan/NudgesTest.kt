@@ -33,6 +33,9 @@ class NudgesTest {
     private fun days(vararg d: LocalDate) = d.toSet()
 
     private fun streaking(today: LocalDate, counted: Boolean = false) =
+        streakingRaw(today, counted).let { it.copy(settings = it.settings.copy(streakReminder = true)) }
+
+    private fun streakingRaw(today: LocalDate, counted: Boolean = false) =
         AppData(activeDays = buildSet {
             for (i in 1..3) add(LocalDate.fromEpochDays(today.toEpochDays() - i))
             if (counted) add(today)
@@ -132,10 +135,11 @@ class NudgesTest {
     }
 
     @Test
-    fun oldSavesLoadWithTheNewSettingsOn() {
+    fun oldSavesLoadWithTheNewSettingsOnExceptTheEveningReminder() {
         val old = Json { ignoreUnknownKeys = true }.decodeFromString(Settings.serializer(), """{"reminders":false}""")
         assertFalse(old.reminders)
-        assertTrue(old.repeatReminders && old.focusHalfway && old.focusEnd && old.streakReminder && old.weeklyRecap)
+        assertTrue(old.repeatReminders && old.focusHalfway && old.focusEnd && old.weeklyRecap)
+        assertFalse(old.streakReminder, "the evening reminder is an opt-in (owner, 7 December 2026)")
         assertEquals(20, old.streakReminderHour)
     }
 }

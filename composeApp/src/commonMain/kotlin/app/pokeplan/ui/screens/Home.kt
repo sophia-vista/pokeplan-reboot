@@ -124,7 +124,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
             Column {
                 ScreenHeader(
                     title = data.trainerName,
-                    subtitle = TrainerRank.nameFor(points) + store.streak.current.let { if (it > 0) ", $it day${if (it == 1) "" else "s"} streak" else "" },
+                    subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
                     icon = "town-map",
                     color = if (hasBuddy) Pixel.Chrome.copy(alpha = 0.82f) else Pixel.Chrome,
                     chromeColor = Pixel.Chrome,

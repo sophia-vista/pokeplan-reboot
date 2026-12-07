@@ -229,7 +229,7 @@ data class Settings(
     val focusEnd: Boolean = true,
     val worldJobAlerts: Boolean = true,
     val lockedModules: Set<String> = emptySet(),
-    val streakReminder: Boolean = true,
+    val streakReminder: Boolean = false,
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,
     val worldScroll: Boolean = true,

@@ -244,7 +244,7 @@ Requirements:
 
 ### 5.3 Forgiving progress
 
-Streaks stay secondary and are derived from completion history. Missing a day must not produce punitive copy or erase prior progress. A streak is a display only: no reward, rarity, roll or chance may read it, and resetting it takes nothing away (reward contract, `../FEATURES/POKEMON_ECOSYSTEM.md` 10.0 rule 5). Do not show streaks on every card. Do not introduce streak freezes, decay, or expiring opportunities without separate approval. Default cards prioritize action and the current occurrence.
+**Active days, not a streak (owner, 7 December 2026, option A of the UI audit):** Home's header and Me's Stats show **active days**, the number of days with a paid task, a completed focus session or a paid goal milestone (`AppData.activeDays`). It only ever grows, so a quiet week changes nothing the player sees. The consecutive-day streak is still computed (it feeds the Streak keeper perk) but is shown nowhere. The evening reminder is **off by default**, is an opt-in, and its words never mention a streak or a count. Completion history stays secondary. Missing a day must not produce punitive copy or erase prior progress. A streak is a display only: no reward, rarity, roll or chance may read it, and resetting it takes nothing away (reward contract, `../FEATURES/POKEMON_ECOSYSTEM.md` 10.0 rule 5). Do not show streaks on every card. Do not introduce streak freezes, decay, or expiring opportunities without separate approval. Default cards prioritize action and the current occurrence.
 
 ### 5.4 Completion and rewards
 

@@ -101,7 +101,6 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
 private fun TrainerCard(model: AppModel) {
     val data = model.data
     val buddy = data.player.buddy
-    val streak = model.store.streak
     val rank = TrainerRank.rankFor(data.player.trainerPoints)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -118,14 +117,12 @@ private fun TrainerCard(model: AppModel) {
 @Composable
 private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
     val data = model.data
-    val streak = model.store.streak
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             StatLine("Trainer points", "${data.player.trainerPoints}")
             StatLine("Tasks finished", "${data.tasks.count { it.state == TaskState.DONE }}")
             StatLine("Minutes focused", "${data.focusHistory.filter { it.completed }.sumOf { it.minutes }}")
-            StatLine("Streak", plural(streak.current, "day"))
-            StatLine("Best streak", plural(streak.longest, "day"))
+            StatLine("Active days", plural(data.activeDays.size, "day"))
         }
     }
     MenuList(
