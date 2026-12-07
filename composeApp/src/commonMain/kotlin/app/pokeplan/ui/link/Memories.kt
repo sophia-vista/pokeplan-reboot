@@ -699,7 +699,7 @@ internal fun MemoryForm(
             staged.toList().forEach { photo -> StagedPhotoRow(photo) { staged.remove(photo) } }
             val room = (LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount).coerceAtLeast(1)
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (model.images != null) PixelButton("Add a photo", { pickPhoto() }, color = accent, compact = true)
+                if (model.images != null && model.galleryPhotos == null) PixelButton("Add a photo", { pickPhoto() }, color = accent, compact = true)
                 if (model.galleryPhotos != null) PixelButton("Add photos", { pickPhotos(model.galleryPhotos, room) }, color = accent, compact = true)
                 if (model.filePhotos != null) PixelButton("From files", { pickPhotos(model.filePhotos, room) }, color = accent, compact = true)
                 if (workshop != null && LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount > 0) PixelButton("From a video", { fromVideo = true }, color = accent, compact = true)
