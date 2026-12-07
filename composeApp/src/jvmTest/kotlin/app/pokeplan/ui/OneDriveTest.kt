@@ -59,4 +59,13 @@ class OneDriveTest {
         assertEquals("The sign-in has expired.", OneDrive.problem("""{"error":{"code":"invalid_grant","message":"The sign-in has expired."}}"""))
         assertNull(OneDrive.problem("not json"))
     }
+
+    @Test
+    fun aMemoryTakesOnlyAsManyPhotosAsItHasRoomFor() {
+        assertEquals(3, OneDrive.photoRoom(existing = 0, wanted = 3))
+        assertEquals(2, OneDrive.photoRoom(existing = 7, wanted = 5))
+        assertEquals(0, OneDrive.photoRoom(existing = 9, wanted = 2))
+        assertEquals(0, OneDrive.photoRoom(existing = 12, wanted = 2))
+        assertEquals(0, OneDrive.photoRoom(existing = 0, wanted = -1))
+    }
 }

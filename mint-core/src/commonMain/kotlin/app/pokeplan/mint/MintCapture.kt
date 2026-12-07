@@ -18,7 +18,7 @@ enum class CaptureChannel { NOTIFICATION, MESSAGE }
 enum class CaptureSource(val label: String, val packages: List<String>, val senders: List<String>) {
     GCASH("GCash", listOf("com.globe.gcash.android", "com.globe.gcash"), listOf("GCASH", "GLOBE-GCASH")),
     MAYA("Maya", listOf("com.paymaya", "com.paymaya.stage"), listOf("MAYA", "PAYMAYA")),
-    MARIBANK("MariBank", listOf("com.maribank.android", "com.maribank.app"), listOf("MARIBANK")),
+    MARIBANK("MariBank", listOf("ph.seabank.seabank", "com.maribank.android", "com.maribank.app"), listOf("MARIBANK")),
     GOTYME("GoTyme", listOf("com.gotyme.ph", "com.gotyme"), listOf("GOTYME")),
     UNIONBANK("UnionBank", listOf("com.unionbankph.online", "com.unionbank.online"), listOf("UNIONBANK", "UBP", "UNIONBANKPH")),
     BDO("BDO", listOf("com.bdo.mobilebanking", "com.bdo.authenticator", "com.bdo.digitalbanking"), listOf("BDO")),
