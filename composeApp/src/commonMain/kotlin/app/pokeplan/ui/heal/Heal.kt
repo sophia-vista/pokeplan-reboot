@@ -226,7 +226,7 @@ private fun QuickActions(model: AppModel) {
     val first = data.activities.isEmpty() && data.hydration.isEmpty() && data.measurements.isEmpty()
     fun repeated(refused: String?, saved: Boolean, text: String) {
         if (saved) { model.say("Added $text."); model.haptic(); model.effect(Sfx.HEAL) }
-        else model.say(refused ?: "That could not be saved.", app.pokeplan.ui.FeedbackKind.ERROR)
+        else model.say(refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -340,7 +340,7 @@ private fun ActivityView(model: AppModel) {
     fun save() {
         val km = distance.replace(',', '.').toDoubleOrNull()
         val out = heal.logActivity(type, minutes ?: 0, endedAtMillis = endedAt ?: model.store.nowMillis, distanceMeters = km?.let { (it * 1000).roundToInt() }, note = note)
-        if (out.record == null) message = (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
+        if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
         else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; model.haptic(); model.effect(Sfx.HEAL) }
     }
     InsightLine(model, InsightView.ACTIVITY)
@@ -552,7 +552,7 @@ private fun SleepView(model: AppModel) {
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     fun save() {
         val out = heal.logSleep(asleep, woke)
-        message = if (out.record == null) (out.refused ?: "That could not be saved.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
+        message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
     }
     InsightLine(model, InsightView.SLEEP)
     model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
@@ -649,7 +649,7 @@ private fun BodyView(model: AppModel) {
         val out = if (v == null) null else heal.logMeasurement(type, v, unit, label, atMillis = at ?: model.store.nowMillis)
         message = when {
             out == null -> "Enter a number." to NoticeTone.WARNING
-            out.record == null -> (out.refused ?: "That could not be saved.") to NoticeTone.WARNING
+            out.record == null -> (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
             else -> null
         }
         if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
@@ -946,11 +946,11 @@ private fun MedicationRow(
                     } else {
                         PixelButton("${clockText(time)} taken", {
                             val out = heal.logDose(m.id, today, time, DoseStatus.TAKEN)
-                            if (out.record == null) onMessage((out.refused ?: "That could not be saved.") to NoticeTone.WARNING) else model.haptic()
+                            if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING) else model.haptic()
                         }, color = ModuleAccent.HEAL.accent, compact = true)
                         PixelButton("${clockText(time)} skip", {
                             val out = heal.logDose(m.id, today, time, DoseStatus.SKIPPED)
-                            if (out.record == null) onMessage((out.refused ?: "That could not be saved.") to NoticeTone.WARNING)
+                            if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
                         }, color = Pixel.InkSoft, compact = true)
                     }
                 }
@@ -960,11 +960,11 @@ private fun MedicationRow(
                 val nowTime = model.store.nowMillis.localTime()
                 PixelButton("Taken now", {
                     val out = heal.logDose(m.id, today, nowTime, DoseStatus.TAKEN)
-                    if (out.record == null) onMessage((out.refused ?: "That could not be saved.") to NoticeTone.WARNING) else model.haptic()
+                    if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING) else model.haptic()
                 }, color = ModuleAccent.HEAL.accent, compact = true)
                 PixelButton("Skip now", {
                     val out = heal.logDose(m.id, today, nowTime, DoseStatus.SKIPPED)
-                    if (out.record == null) onMessage((out.refused ?: "That could not be saved.") to NoticeTone.WARNING)
+                    if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
                 }, color = Pixel.InkSoft, compact = true)
             }
         }
@@ -1067,7 +1067,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                 ),
             )
         }
-        if (out.record == null) onMessage((out.refused ?: "That could not be saved.") to NoticeTone.WARNING)
+        if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
         else { model.say("Saved."); onDone() }
     }
     FormBox {

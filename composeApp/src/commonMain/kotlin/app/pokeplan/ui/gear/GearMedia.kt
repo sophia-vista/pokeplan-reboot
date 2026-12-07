@@ -79,7 +79,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
         if (handle != null) {
             val read = withContext(Dispatchers.Default) { media.probe(handle) }
             info = read
-            if (read == null) note = "That file could not be read." else {
+            if (read == null) note = "Could not read that file. Pick another." else {
                 startMs = 0f
                 if (!read.hasVideo && target.kind != MediaKind.AUDIO) target = MediaTarget.M4A
             }
@@ -158,7 +158,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
                         val base = (picked?.name ?: "media").substringBeforeLast('.').ifBlank { "media" }.take(60)
                         scope.launch {
                             val place = withContext(Dispatchers.Default) { media.save(path, "$base-converted.${target.extension}", target.mime) }
-                            if (place != null) { saved = "Saved in $place."; finished = null } else saved = "Could not save it. Saving needs Android 10 or newer."
+                            if (place != null) { saved = "Saved in $place."; finished = null } else saved = "Could not save it. Needs Android 10 or newer."
                         }
                     }, Modifier.fillMaxWidth(), Pixel.Tone)
                 }

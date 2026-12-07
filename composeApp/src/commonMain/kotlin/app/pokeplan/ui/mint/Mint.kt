@@ -137,6 +137,7 @@ import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelChoice
+import app.pokeplan.ui.screens.PermissionBox
 import app.pokeplan.ui.screens.PixelMomentField
 import app.pokeplan.ui.screens.ScreenLockGate
 import app.pokeplan.ui.screens.ScreenSwitch
@@ -2317,13 +2318,13 @@ private fun CaptureSettings(model: AppModel) {
                 mint.setCaptureNotifications(on)
                 if (on && !capture.notificationsGranted()) capture.openNotificationSettings()
             }
-            if (settings.captureNotifications && !capture.notificationsGranted()) {
-                Text(
-                    "Android gives notification access to an app for every app, so PokéLife drops everything that is not from a bank on the list before it reads a field. Allow it in Android's own settings.",
-                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                )
-                PixelButton("Allow notification access", { capture.openNotificationSettings() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
+            PermissionBox(
+                "Android shares notification access with every app, so MINT drops all but your banks' alerts.",
+                allowed = !settings.captureNotifications || capture.notificationsGranted(),
+                onAllow = { capture.openNotificationSettings() },
+                onOpenSettings = { capture.openNotificationSettings() },
+                denied = true,
+            )
             ToggleRow("Bank text messages", settings.captureMessages) { on ->
                 when {
                     !on -> mint.setCaptureMessages(false)
@@ -2331,14 +2332,16 @@ private fun CaptureSettings(model: AppModel) {
                     else -> capture.requestMessages { granted -> mint.setCaptureMessages(granted); if (!granted) note = "Text messages were not allowed." }
                 }
             }
-            if (settings.captureMessages && !capture.messagesGranted())
-                Text("Allow reading text messages in Android's settings, then switch this on again.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if ((settings.captureNotifications || settings.captureMessages) && !capture.alertNotificationsAllowed()) {
-                Text("Notifications are off, so MINT cannot tell you when one arrives.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelButton("Allow notifications", {
-                    capture.requestAlertNotifications { granted -> if (!granted) note = "Notifications were not allowed." }
-                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
+            PermissionBox(
+                "Allow reading text messages, then switch this on again.",
+                allowed = !settings.captureMessages || capture.messagesGranted(),
+                onAllow = { capture.requestMessages { granted -> mint.setCaptureMessages(granted); if (!granted) note = "Text messages were not allowed." } },
+            )
+            PermissionBox(
+                "Notifications are off, so MINT cannot tell you when one arrives.",
+                allowed = !(settings.captureNotifications || settings.captureMessages) || capture.alertNotificationsAllowed(),
+                onAllow = { capture.requestAlertNotifications { granted -> if (!granted) note = "Notifications were not allowed." } },
+            )
             val waiting = model.mintData.transactions.count { it.status == TxStatus.PENDING && it.captureRef != null }
             if (erasing) Confirm(
                 "Erase the $waiting alerts still waiting? The rest of MINT is untouched.",

@@ -286,7 +286,7 @@ private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved
             )
             val out = if (isNew) home.addRecipe(r) else home.updateRecipe(r)
             val saved = out.record
-            if (saved == null) message = out.refused ?: "That could not be saved." else { model.haptic(); onSaved(saved) }
+            if (saved == null) message = out.refused ?: "Could not save. Try again." else { model.haptic(); onSaved(saved) }
         }, accent, enabled = name.isNotBlank())
         PixelButton("Cancel", onCancel, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }

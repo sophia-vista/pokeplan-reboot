@@ -627,7 +627,7 @@ private fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onCa
         if (minutes.isNotBlank() && mins == null) { message = "Minutes is a whole number."; return }
         val out = if (initial == null) home.addChore(title, repeat, first, instructions, areaId, category, mins)
         else home.updateChore(initial.copy(title = title, recurrence = repeat, firstDue = first, areaId = areaId, category = category, minutes = mins, instructions = instructions))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { title = ""; repeat = Recurrence(); first = null; areaId = null; category = ""; minutes = ""; instructions = ""; more = false; model.haptic() }
         onDone()
@@ -935,7 +935,7 @@ private fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, on
         if (low.isNotBlank() && lowMilli == null) { message = "Check the low mark."; return }
         val out = if (initial == null) home.addSupply(name, unit, qty, lowMilli, category, areaId, notes)
         else home.updateSupply(initial.copy(name = name, unit = unit, lowMilli = lowMilli, category = category, areaId = areaId, notes = notes))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { name = ""; unit = ""; quantity = ""; low = ""; category = ""; areaId = null; notes = ""; more = false; model.haptic() }
         onDone()
@@ -1078,7 +1078,7 @@ private fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone:
     fun save() {
         val out = if (initial == null) home.addSchedule(title, due, repeat, policy, assetId, instructions)
         else home.updateSchedule(initial.copy(title = title, nextDue = due ?: initial.nextDue, recurrence = repeat, policy = policy, assetId = assetId, instructions = instructions))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { title = ""; due = null; repeat = Recurrence(); policy = SchedulePolicy.FIXED; assetId = null; instructions = ""; more = false; model.haptic() }
         onDone()
@@ -1129,7 +1129,7 @@ private fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone:
             if (d == null) message = "Choose the day."
             else {
                 val out = model.base.updateMaintenanceRecord(r.copy(title = title, day = d, assetId = assetId, notes = notes, cost = cost))
-                if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+                if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
             }
         }, onDone)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -1165,7 +1165,7 @@ private fun LogWorkForm(model: AppModel, onDone: () -> Unit) {
             if (d == null) message = "Choose the day."
             else {
                 val out = home.logMaintenance(title, assetId, notes, cost, d)
-                if (out.record == null) message = out.refused ?: "That could not be saved."
+                if (out.record == null) message = out.refused ?: "Could not save. Try again."
                 else { model.haptic(); onDone() }
             }
         }, accent, enabled = title.isNotBlank() && day != null)
@@ -1254,7 +1254,7 @@ private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, o
         FormActions(false, "Save", true, {
             val out = if (initial == null) model.base.addWarranty(assetId, provider, coverage, start, end, reference)
             else model.base.updateWarranty(initial.copy(provider = provider, coverage = coverage, startDay = start, expiryDay = end, reference = reference))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, onDone)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
@@ -1279,7 +1279,7 @@ private fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCa
     fun save() {
         val out = if (initial == null) home.addAsset(name, category, brand, modelName, serial, bought, areaId, notes)
         else home.updateAsset(initial.copy(name = name, category = category, brand = brand, model = modelName, serial = serial, purchaseDay = bought, areaId = areaId, notes = notes))
-        if (out.record == null) { message = out.refused ?: "That could not be saved."; return }
+        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
         message = null
         if (adding) { name = ""; category = ""; brand = ""; modelName = ""; serial = ""; bought = null; areaId = null; notes = ""; more = false; model.haptic() }
         onDone()
@@ -1390,7 +1390,7 @@ private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val out = home.updateReference(n.copy(title = title, text = text, category = category, areaId = areaId, assetId = assetId))
-            if (out.record == null) message = out.refused ?: "That could not be saved." else onDone()
+            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, accent, enabled = title.isNotBlank())
         Actions {
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
