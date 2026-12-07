@@ -124,7 +124,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
             Column {
                 ScreenHeader(
                     title = data.trainerName,
-                    subtitle = TrainerRank.nameFor(points) + store.streak.current.let { if (it > 0) ", $it day${if (it == 1) "" else "s"} streak" else "" },
+                    subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
                     icon = "town-map",
                     color = if (hasBuddy) Pixel.Chrome.copy(alpha = 0.82f) else Pixel.Chrome,
                     chromeColor = Pixel.Chrome,
@@ -152,7 +152,6 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
             }
             RewardBox(model)
             TodayCard(model, go)
-            AgendaCard(model)
             OnThisDayCard(model)
             QuickFillHomeCard(model)
             ModuleCards(model, go)
@@ -322,11 +321,16 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
         teamsOut = world.teams.count { it.expedition != null }, jobsReady = world.missions.count { it.done },
     )
     val rows = HomeToday.rows(facts)
-    if (rows.isEmpty()) return
+    // One section (owner, 7 December 2026): the Today rows, then under a thin divider the day or week agenda.
+    val ahead = rememberAgendaAhead(model)
+    val agendaOn = ahead.values.any { it.isNotEmpty() }
+    if (rows.isEmpty() && !agendaOn) return
     TextBox {
-        app.pokeplan.ui.theme.Accordion("Today", count = rows.size, startOpen = true, memory = model.homeOpen) {
+        app.pokeplan.ui.theme.Accordion("Today", count = if (rows.isEmpty()) ahead[day].orEmpty().size else rows.size, startOpen = true, memory = model.homeOpen) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 rows.forEach { row -> key(row.label) { TodayLine(row) { openToday(model, go, row) } } }
+                if (rows.isNotEmpty() && agendaOn) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
+                AgendaContent(model, ahead)
             }
         }
     }

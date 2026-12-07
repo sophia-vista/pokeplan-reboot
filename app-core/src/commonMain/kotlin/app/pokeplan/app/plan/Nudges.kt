@@ -58,7 +58,7 @@ object Nudges {
 
     fun streakText(data: AppData, nowMillis: Long, zone: TimeZone): NudgeText {
         val days = data.streakAt(nowMillis.toLocalDateTime(zone)).current
-        return NudgeText("Your $days-day streak is waiting", "One task or one focus session today keeps it going.")
+        return NudgeText("Anything for today?", "One task or one focus session adds a day to your active days.")
     }
 
     fun weeklyRecap(data: AppData, nowMillis: Long, zone: TimeZone, quietApplies: Boolean = true): NudgeText? {

@@ -176,12 +176,12 @@ internal fun NotificationSettings(model: AppModel) {
                 ToggleRow("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
                 ToggleRow("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
                 ToggleRow("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
-                ToggleRow("Streak reminder", settings.streakReminder) { store.changeSettings { s -> s.copy(streakReminder = it) } }
+                ToggleRow("Evening reminder", settings.streakReminder) { store.changeSettings { s -> s.copy(streakReminder = it) } }
                 if (settings.streakReminder) {
                     PixelDropdown(
                         (0..23).toList(), settings.streakReminderHour, { h -> if (h == null) "" else hourText(h) },
                         { h -> if (h != null) store.changeSettings { s -> s.copy(streakReminderHour = h) } },
-                        Modifier.fillMaxWidth(), label = "Streak reminder at",
+                        Modifier.fillMaxWidth(), label = "Evening reminder at",
                     )
                 }
                 ToggleRow("Weekly recap", settings.weeklyRecap) { store.changeSettings { s -> s.copy(weeklyRecap = it) } }

@@ -31,6 +31,9 @@ class PlanNudgeRemindersTest {
     private fun after(d: LocalDate, n: Int) = LocalDate.fromEpochDays(d.toEpochDays() + n)
 
     private fun streaking(today: LocalDate, counted: Boolean = false) =
+        streakingRaw(today, counted).let { it.copy(settings = it.settings.copy(streakReminder = true)) }
+
+    private fun streakingRaw(today: LocalDate, counted: Boolean = false) =
         AppData(activeDays = buildSet {
             for (i in 1..3) add(LocalDate.fromEpochDays(today.toEpochDays() - i))
             if (counted) add(today)
@@ -72,7 +75,7 @@ class PlanNudgeRemindersTest {
         val a = adapter(box)
         val request = a.requests(at(monday, 9), zone).first { it.kind == "streak" }
         assertTrue(a.isStillWanted(request))
-        assertEquals("Your 3-day streak is waiting", a.present(request)?.title)
+        assertEquals("Anything for today?", a.present(request)?.title)
         box.data = streaking(monday, counted = true)
         assertFalse(a.isStillWanted(request))
         assertNull(a.present(request).takeIf { a.isStillWanted(request) })
