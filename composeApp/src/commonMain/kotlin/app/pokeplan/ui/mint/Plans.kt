@@ -195,7 +195,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
             if (owed > 0 && a.status == AccountStatus.ACTIVE) {
                 HorizontalDivider(color = Pixel.Border)
                 if (!earlyPay) {
-                    PixelButton("Pay early", { earlyPay = true; problem(null) }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+                    PixelButton("Pay early", { earlyPay = true; problem(null) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     Text("Any amount, any time, even before a statement closes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 } else {
                     PayForm(
@@ -228,7 +228,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
                 MintLine(onClick = { finished = !finished }, onClickLabel = if (finished) "Hide finished plans" else "Show finished plans") { Text("Finished (${done.size})", style = MaterialTheme.typography.bodyLarge) }
                 if (finished) done.forEach { PlanRow(model, it, open == it.plan.id, { open = if (open == it.plan.id) null else it.plan.id }, problem) }
             }
-            PixelButton("Add purchase", { existing = false; buying = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+            PixelButton("Add purchase", { existing = false; buying = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }

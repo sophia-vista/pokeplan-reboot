@@ -1760,6 +1760,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
+    SectionGroup {
     if (upcoming.isNotEmpty()) TextBox {
         Column {
             upcoming.forEachIndexed { i, o ->
@@ -1780,7 +1781,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton(if (inc) "Received" else "Paid", {
                             val paid = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
                             if (paid != null) { settle(o, SettleStatus.PAID, paid, if (inc) "Received" else "Paid"); model.effect(Sfx.CANDY) }
-                        }, Modifier.weight(1f), ModuleAccent.MINT.accent, enabled = !anyAmount || Money.parse(partial, o.bill.currency) != null, compact = true)
+                        }, Modifier.weight(1f), if (recordKey == key) Pixel.InkSoft else ModuleAccent.MINT.accent, enabled = !anyAmount || Money.parse(partial, o.bill.currency) != null, compact = true)
                         if (full != null && !est) PixelButton(if (inc) "Part received" else "Part", { Money.parse(partial, o.bill.currency)?.let { settle(o, SettleStatus.PARTIAL, it, if (inc) "Part received" else "Part paid") } }, Modifier.weight(1f), Pixel.InkSoft, enabled = Money.parse(partial, o.bill.currency) != null, compact = true)
                         PixelButton("Skip", { settle(o, SettleStatus.SKIPPED, 0, "Skipped") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         if (o.payment != null) PixelButton("Undo", { mint.unsettle(o.bill.id, o.dueDay); openKey = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1845,6 +1846,8 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             }
         }
     }
+    }
+    SectionGroup {
     if (!adding) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     } else FormBox {
@@ -1943,6 +1946,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 }
             }
         }
+    }
     }
 }
 
@@ -2193,6 +2197,7 @@ private fun MintSettingsView(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<MintKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Pokémon finds")
@@ -2213,6 +2218,8 @@ private fun MintSettingsView(model: AppModel) {
             }
         }
     }
+    }
+    SectionGroup {
     Accordion("Overview") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             OverviewCountsBox(model)
@@ -2225,6 +2232,8 @@ private fun MintSettingsView(model: AppModel) {
     }
     Accordion("Days off") { PaydaysAndHolidays(model) }
     TextBox { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
+    }
+    SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Privacy")
@@ -2233,6 +2242,7 @@ private fun MintSettingsView(model: AppModel) {
         }
     }
     CaptureSettings(model)
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             val files = model.files
