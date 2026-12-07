@@ -107,7 +107,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 import app.pokeplan.ui.pokemon.label
-import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.dayMonth
@@ -574,17 +573,13 @@ private fun PickedPanel(model: AppModel, task: Task, days: List<LocalDate>, clos
 @Composable
 private fun Tray(today: List<Task>, undated: List<Task>, picked: String?, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit, hint: Boolean, extra: @Composable () -> Unit = {}) {
     if (today.isEmpty() && undated.isEmpty()) return
-    var userOpen by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FormDisclosure("To plan (${today.size + undated.size})", userOpen || picked != null, { userOpen = !userOpen }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (hint) Text("Tap one, then an hour (or drag).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    TrayGroup("Today, no time", today, picked, pick, grid, drop)
-                    TrayGroup("No day", undated, picked, pick, grid, drop)
-                    extra()
-                }
-            }
+            Text("To plan", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            if (hint) Text("Tap one, then an hour (or drag).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            TrayGroup("Today, no time", today, picked, pick, grid, drop)
+            TrayGroup("No day", undated, picked, pick, grid, drop)
+            extra()
         }
     }
 }
