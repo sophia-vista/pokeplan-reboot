@@ -23,8 +23,7 @@ fun PermissionBox(
     TextBox(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(reason, style = MaterialTheme.typography.bodyLarge)
-            if (!denied) PixelButton("Allow", onAllow)
-            else if (onOpenSettings != null) PixelButton("Open settings", onOpenSettings)
+            if (denied && onOpenSettings != null) PixelButton("Open settings", onOpenSettings) else PixelButton("Allow", onAllow)
         }
     }
 }

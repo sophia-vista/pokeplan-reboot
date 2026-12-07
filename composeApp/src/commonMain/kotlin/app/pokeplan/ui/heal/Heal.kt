@@ -112,6 +112,7 @@ import app.pokeplan.ui.screens.PixelDurationField
 import app.pokeplan.ui.screens.PixelMomentField
 import app.pokeplan.ui.screens.PixelTimeField
 import app.pokeplan.ui.screens.ScreenSwitch
+import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
@@ -343,6 +344,7 @@ private fun ActivityView(model: AppModel) {
         else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; model.haptic(); model.effect(Sfx.HEAL) }
     }
     InsightLine(model, InsightView.ACTIVITY)
+    SectionGroup {
     val activities = model.healData.activities
     val all = remember(activities) { activities.sortedByDescending { it.startMillis } }
     var shown by remember { mutableStateOf(PAGE) }
@@ -381,6 +383,7 @@ private fun ActivityView(model: AppModel) {
             }
         }
     } else PixelButton("Add an activity", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+    }
 }
 
 @Composable
@@ -561,6 +564,7 @@ private fun SleepView(model: AppModel) {
             }
         }
     }
+    SectionGroup {
     val nights = remember(data.sleep) { data.sleep.sortedByDescending { it.endMillis } }
     var shown by remember { mutableStateOf(PAGE) }
     if (nights.isEmpty()) EmptyState("No nights logged", icon = HealSection.ACTIVITY.icon)
@@ -592,6 +596,7 @@ private fun SleepView(model: AppModel) {
             }
         }
     } else PixelButton("Add a night", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+    }
 }
 
 @Composable
@@ -650,6 +655,7 @@ private fun BodyView(model: AppModel) {
         if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
     }
     InsightLine(model, InsightView.WEIGHT)
+    SectionGroup {
     if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
     else {
         var shown by remember { mutableStateOf(10) }
@@ -693,6 +699,7 @@ private fun BodyView(model: AppModel) {
             }
         }
     } else PixelButton("Add a measurement", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+    }
 }
 
 /**
@@ -814,6 +821,7 @@ private fun GoalsHealView(model: AppModel) {
     var kind by remember { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
     var target by remember { mutableStateOf("") }
     val goals = data.goals.filter { it.status != GoalStatus.ARCHIVED }
+    SectionGroup {
     if (goals.isEmpty()) {
         if (!adding) EmptyState("No goals", icon = HealSection.GOALS.icon)
     } else {
@@ -852,6 +860,7 @@ private fun GoalsHealView(model: AppModel) {
             }
         }
     }
+    }
 }
 
 
@@ -866,6 +875,7 @@ private fun MedicationView(model: AppModel) {
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     val medications = data.medications.sortedWith(compareBy({ it.status != MedicationStatus.ACTIVE }, { it.name.lowercase() }))
     val edited = editing?.let { id -> data.medications.firstOrNull { it.id == id } }
+    SectionGroup {
     if (medications.isEmpty()) {
         if (!adding) EmptyState("No medications yet", icon = HealSection.RECORDS.icon)
     } else {
@@ -882,6 +892,7 @@ private fun MedicationView(model: AppModel) {
     }
     if (adding || (medications.isEmpty() && edited == null)) MedicationForm(model, null, { adding = false }, { message = it })
     if (edited != null) MedicationForm(model, edited, { editing = null }, { message = it })
+    }
     message?.let { (text, tone) -> Report(model, text, tone) }
 }
 
