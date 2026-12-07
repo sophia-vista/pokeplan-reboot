@@ -4,6 +4,8 @@ import app.pokeplan.integrations.CalendarSyncState
 import app.pokeplan.integrations.ChecklistLine
 import app.pokeplan.integrations.EventEnrichment
 import app.pokeplan.integrations.EventKeys
+import app.pokeplan.integrations.Links
+import app.pokeplan.integrations.RecordLink
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.kit.Names
@@ -26,6 +28,8 @@ data class IntegrationData(
     val eventPeople: List<EventPeople> = emptyList(),
     /** Private notes, checklist and links on calendar events, kept apart from the events (PLAN 8.4). */
     val enrichments: List<EventEnrichment> = emptyList(),
+    /** The two-way list of records the player tied together across modules (REP-121): opaque ids, nothing copied, nothing pays. */
+    val links: List<RecordLink> = emptyList(),
     /** LINK dates (birthdays, anniversaries and the rest) as read-only entries in the PLAN calendar. */
     val linkDatesInCalendar: Boolean = true,
     /** Open LINK follow-ups with a due day, the same way. */
@@ -35,7 +39,7 @@ data class IntegrationData(
 )
 
 class IntegrationStore(storage: Storage) {
-    private val document = SavedDocument(storage, IntegrationData.serializer(), json) { IntegrationData() }
+    private val document = SavedDocument(storage, IntegrationData.serializer(), json, tidy = { it.foldRecords() }) { IntegrationData() }
 
     val data: IntegrationData get() = document.value
 
@@ -57,8 +61,8 @@ class IntegrationStore(storage: Storage) {
     }
 
     /** Drops links to events or people that no longer exist; changes nothing (and writes nothing) when all are live. */
-    fun prune(eventIds: Set<String>, personIds: Set<String>, taskIds: Set<String>? = null) {
-        val next = prune(data, eventIds, personIds, taskIds)
+    fun prune(eventIds: Set<String>, personIds: Set<String>, taskIds: Set<String>? = null, readable: Map<String, (String) -> Boolean> = emptyMap()) {
+        val next = prune(data, eventIds, personIds, taskIds, readable)
         if (next != data) document.update { next }
     }
 
@@ -70,8 +74,9 @@ class IntegrationStore(storage: Storage) {
         val current = d.enrichmentOf(key) ?: EventEnrichment(key)
         val next = change(current).let { if (snapshot != null) it.copy(seen = snapshot, unavailable = false) else it }
         val others = d.enrichments.filterNot { it.key == key }
-        // A record with nothing left in it (and no people on the event) is dropped.
-        d.copy(enrichments = if (next.isEmpty && d.eventPeople.none { it.eventId == key }) others else others + next)
+        // A record with nothing left in it (and no people or links on the event) is dropped.
+        val eventRef = RecordRef(RecordRef.EVENT, key)
+        d.copy(enrichments = if (next.isEmpty && d.eventPeople.none { it.eventId == key } && Links.count(d.links, eventRef) == 0) others else others + next)
     }
 
     /** Makes sure a record exists for [key] with what its source looks like now (used when people are tied to a phone-calendar event). */
@@ -95,19 +100,37 @@ class IntegrationStore(storage: Storage) {
 
     fun unlinkTask(key: String, taskId: String) = edit(key) { it.copy(taskIds = it.taskIds - taskId) }
 
-    fun linkRecord(key: String, ref: RecordRef, snapshot: SourceSnapshot? = null) =
-        edit(key, snapshot) { if (ref in it.records || it.records.size >= MAX_LINKS) it else it.copy(records = it.records + ref) }
+    /** A record tied to the event under [key] (REP-121: an event is one end of a link like any other record). */
+    fun linkRecord(key: String, ref: RecordRef, snapshot: SourceSnapshot? = null) = linkRecords(RecordRef(RecordRef.EVENT, key), ref, snapshot)
 
-    fun unlinkRecord(key: String, ref: RecordRef) = edit(key) { it.copy(records = it.records - ref) }
+    fun unlinkRecord(key: String, ref: RecordRef) = unlinkRecords(RecordRef(RecordRef.EVENT, key), ref)
+
+    // The two-way link list (REP-121). A link is two opaque ids; neither record is read, edited or deleted by it, and it pays nothing.
+
+    /** Every record linked to [ref], oldest link first. */
+    fun linksOf(ref: RecordRef): List<RecordRef> = Links.of(data.links, ref)
+
+    /**
+     * Ties [x] and [y] together. Nothing changes (and false comes back) for a link to itself, one that exists, a blank id, or an end
+     * that already has [Links.MAX]. [snapshot] is what the PLAN event looks like now, kept when either end is a phone-calendar event.
+     */
+    fun linkRecords(x: RecordRef, y: RecordRef, snapshot: SourceSnapshot? = null): Boolean {
+        if (!Links.canLink(data.links, x, y)) return false
+        document.update { d -> d.copy(links = Links.add(d.links, x, y)) }
+        if (snapshot != null) listOf(x, y).firstOrNull { it.module == RecordRef.EVENT }?.let { edit(it.id, snapshot) { e -> e } }
+        return true
+    }
+
+    fun unlinkRecords(x: RecordRef, y: RecordRef) = document.update { d -> d.copy(links = Links.remove(d.links, x, y)) }
 
     // Event and memory (REP-088): a LINK memory is attached to an event by its opaque id, in this document only. Neither record
     // is edited or deleted by the link, by changing the other, or by breaking it; a deleted memory just stops showing.
 
     /** The ids of the memories attached to the event under [key], oldest link first. */
-    fun memoriesOf(key: String): List<String> = enrichmentOf(key)?.records.orEmpty().filter { it.module == RecordRef.MEMORY }.map { it.id }
+    fun memoriesOf(key: String): List<String> = Links.idsOf(data.links, RecordRef(RecordRef.EVENT, key), RecordRef.MEMORY)
 
     /** The event keys a memory is attached to (a PLAN series id, or a phone-calendar key). */
-    fun eventsOfMemory(memoryId: String): List<String> = data.enrichments.filter { RecordRef(RecordRef.MEMORY, memoryId) in it.records }.map { it.key }
+    fun eventsOfMemory(memoryId: String): List<String> = Links.idsOf(data.links, RecordRef(RecordRef.MEMORY, memoryId), RecordRef.EVENT)
 
     fun linkMemory(key: String, memoryId: String, snapshot: SourceSnapshot? = null) = linkRecord(key, RecordRef(RecordRef.MEMORY, memoryId), snapshot)
 
@@ -138,7 +161,12 @@ class IntegrationStore(storage: Storage) {
     fun kept(): List<EventEnrichment> = data.enrichments.filter { it.unavailable }.sortedByDescending { it.seen?.day.orEmpty() }
 
     /** Deletes an enrichment for good, with its people: only ever on the player's own tap. */
-    fun discard(key: String) = document.update { d -> d.copy(enrichments = d.enrichments.filterNot { it.key == key }, eventPeople = d.eventPeople.filterNot { it.eventId == key }) }
+    fun discard(key: String) = document.update { d ->
+        d.copy(
+            enrichments = d.enrichments.filterNot { it.key == key }, eventPeople = d.eventPeople.filterNot { it.eventId == key },
+            links = Links.removeAll(d.links, RecordRef(RecordRef.EVENT, key)),
+        )
+    }
 
     fun setLinkDates(on: Boolean) = document.update { it.copy(linkDatesInCalendar = on) }
 
@@ -160,7 +188,12 @@ class IntegrationStore(storage: Storage) {
 
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-        fun prune(d: IntegrationData, eventIds: Set<String>, personIds: Set<String>, taskIds: Set<String>? = null): IntegrationData {
+        /**
+         * [readable] says, for each module that can be read right now, whether a linked record still exists ([Links.prune]); a module
+         * that is locked, keyless or still opening is left out and its links are kept. Event ends are always checked against PLAN's
+         * own events (a phone-calendar key is never dropped), whatever is passed for the event module.
+         */
+        fun prune(d: IntegrationData, eventIds: Set<String>, personIds: Set<String>, taskIds: Set<String>? = null, readable: Map<String, (String) -> Boolean> = emptyMap()): IntegrationData {
             // A phone-calendar event's key is never in PLAN's events: its people and notes stay until the player discards them (PLAN 8.4).
             val live = { key: String -> key in eventIds || EventKeys.isDevice(key) || d.enrichmentOf(key)?.unavailable == true }
             val kept = d.eventPeople.mapNotNull { link ->
@@ -172,9 +205,24 @@ class IntegrationStore(storage: Storage) {
                 else if (taskIds == null) e
                 else e.copy(taskIds = e.taskIds.filter { it in taskIds }).takeIf { !it.isEmpty || it.unavailable }
             }
-            return if (kept == d.eventPeople && notes == d.enrichments) d else d.copy(eventPeople = kept, enrichments = notes)
+            val links = Links.prune(d.links, readable + (RecordRef.EVENT to live))
+            return if (kept == d.eventPeople && notes == d.enrichments && links == d.links) d else d.copy(eventPeople = kept, enrichments = notes, links = links)
         }
     }
 }
 
 fun IntegrationData.enrichmentOf(key: String): EventEnrichment? = enrichments.firstOrNull { it.key == key }
+
+/**
+ * Moves the goal and memory references an event used to keep in [EventEnrichment.records] into the two-way link list (REP-121), once,
+ * when the document is read. Nothing else in an enrichment changes; the field stays only so an older document still reads.
+ */
+internal fun IntegrationData.foldRecords(): IntegrationData {
+    if (enrichments.none { it.records.isNotEmpty() }) return this
+    var next = links
+    enrichments.forEach { e -> e.records.forEach { r -> next = Links.add(next, RecordRef(RecordRef.EVENT, e.key), r) } }
+    return copy(enrichments = enrichments.map { if (it.records.isEmpty()) it else it.copy(records = emptyList()) }, links = next)
+}
+
+/** The records linked to [ref] (REP-121), oldest link first; what a screen reads from the observed document. */
+fun IntegrationData.linksOf(ref: RecordRef): List<RecordRef> = Links.of(links, ref)

@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.integrations.LinkedRecordsSection
+import app.pokeplan.app.integrations.linksOf
+import app.pokeplan.integrations.RecordRef
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -89,6 +92,12 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
                 events.forEach { e -> RecordRow(e.title, e.day.short()) }
             }
         }
+    }
+    // Journal entries, bills and chores tied to this memory (REP-121): labels only, read-only here; Edit changes them.
+    val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE)
+    val self = RecordRef(RecordRef.MEMORY, memory.id)
+    if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }
     }
     PixelButton("Edit", onEdit, Modifier.fillMaxWidth(), accent, compact = true)
 }

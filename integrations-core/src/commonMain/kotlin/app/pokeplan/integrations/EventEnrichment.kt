@@ -35,6 +35,18 @@ data class RecordRef(val module: String, val id: String) {
 
         /** A LINK memory (REP-088): the event keeps only the memory's id, the memory is LINK's and independent of the event. */
         const val MEMORY = "memory"
+
+        /** A PLAN event, by its event key (a series id, or `device:<calendar>:<provider id>`); REP-121. */
+        const val EVENT = "event"
+
+        /** A CARE journal entry (REP-121). Other modules show only its label and date, never its text or mood. */
+        const val JOURNAL = "journal"
+
+        /** A MINT bill (REP-121): its id only; the name and due day are read from MINT while it is unlocked, never an amount. */
+        const val BILL = "bill"
+
+        /** A BASE chore (REP-121). */
+        const val CHORE = "chore"
     }
 }
 

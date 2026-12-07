@@ -1,5 +1,7 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.integrations.LinkedRecordsSection
+import app.pokeplan.integrations.RecordRef
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -542,6 +544,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
             return@Column
         }
         if (v.chore.instructions.isNotBlank()) Text(v.chore.instructions, style = MaterialTheme.typography.bodyLarge)
+        LinkedRecordsSection(model, RecordRef(RecordRef.CHORE, id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.BILL))
         if (waiting) {
             FormLabel("Put off")
             Actions {

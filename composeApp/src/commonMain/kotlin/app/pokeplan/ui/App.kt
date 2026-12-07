@@ -184,6 +184,8 @@ class AppModel(
     val mintReady: Boolean get() = mintHandle.ready
     val baseReady: Boolean get() = baseHandle.ready
     val linkReady: Boolean get() = linkHandle.ready && integrationsHandle.ready
+    /** The integration document (the links between modules) is open; it does not need LINK itself (REP-121). */
+    val integrationsReady: Boolean get() = integrationsHandle.ready
 
     /** Whether the stores a module's screens read are open; PLAN and WORLD have none of their own. */
     fun isReady(module: Module): Boolean = when (module) {
@@ -493,7 +495,8 @@ class AppModel(
     private fun pruneDanglingLinks() {
         if (linksPruned || !linkHandle.ready || !integrationsHandle.ready) return
         linksPruned = true
-        integrations.prune(store.data.events.map { it.id }.toSet(), link.data.people.map { it.id }.toSet(), store.data.tasks.map { it.id }.toSet())
+        // Only the modules that are open and unlocked right now are checked; a locked or still-opening one keeps its links (REP-121).
+        integrations.prune(store.data.events.map { it.id }.toSet(), link.data.people.map { it.id }.toSet(), store.data.tasks.map { it.id }.toSet(), app.pokeplan.ui.integrations.linkDirectory(this).live())
     }
 
     /**
@@ -507,6 +510,8 @@ class AppModel(
     }
 
     /** Opens what a module's screens read, off the UI thread; nothing happens for PLAN, WORLD or a store that is open. */
+    suspend fun openIntegrations() = integrationsHandle.open()
+
     suspend fun openModule(module: Module) {
         when (module) {
             Module.CARE -> careHandle.open()
