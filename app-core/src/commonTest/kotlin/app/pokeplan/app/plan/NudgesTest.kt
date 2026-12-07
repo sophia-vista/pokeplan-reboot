@@ -63,8 +63,9 @@ class NudgesTest {
     }
 
     @Test
-    fun theStreakCheckIsAtEightInTheEveningByDefault() {
-        val data = AppData()
+    fun theEveningCheckIsAtEightWhenSwitchedOnAndOffByDefault() {
+        assertNull(Nudges.nextStreakCheck(AppData(), at(monday, 9), zone), "an opt-in (owner, 7 December 2026)")
+        val data = AppData().let { it.copy(settings = it.settings.copy(streakReminder = true)) }
         assertEquals(at(monday, 20), Nudges.nextStreakCheck(data, at(monday, 9), zone))
         assertEquals(at(LocalDate(2026, 10, 27), 20), Nudges.nextStreakCheck(data, at(monday, 20), zone), "strictly after now")
         val seven = data.copy(settings = data.settings.copy(streakReminderHour = 19))
