@@ -99,34 +99,6 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
 }
 
 private const val WEEK_ROWS = 4
-private const val NEXT_UP_TITLE = 26
-
-/**
- * The Home "Next up" lead key (DESIGN_SYSTEM 12E 4): the first due or overdue task today, else the next timed agenda entry that has not started,
- * else the first chore due today. Same data as the Today rows and the agenda; hidden when none exists; never a count or a loss.
- */
-@Composable
-internal fun NextUpKey(model: AppModel) {
-    val store = model.store
-    val locked = model.data.settings.lockedModules
-    val day = store.today
-    val ahead = rememberAgendaAhead(model)
-    val task = if (Module.PLAN.name in locked) null else store.openTodayTasks().firstOrNull()
-    val nowMinute = store.now.time.let { it.hour * 60 + it.minute }
-    val entry = if (task != null) null else ahead[day].orEmpty().filter { (it.startMinute ?: -1) > nowMinute }.minByOrNull { it.startMinute ?: 0 }
-    val chore = if (task != null || entry != null || Module.BASE.name in locked) null
-    else BaseRules.overview(model.baseData, day).chores.firstOrNull { it.state == ChoreState.DUE || it.state == ChoreState.OVERDUE }
-    val title = task?.title ?: entry?.title ?: chore?.chore?.title ?: return
-    val color = when { task != null -> ModuleAccent.PLAN; entry != null -> ModuleAccent.valueOf(entry.module); else -> ModuleAccent.BASE }.accent
-    val label = "Next up: " + if (title.length > NEXT_UP_TITLE) title.take(NEXT_UP_TITLE - 1).trimEnd() + "\u2026" else title
-    PixelButton(label, {
-        when {
-            task != null -> { model.open(Place.PLAN, false); model.planSection = PlanSection.TASKS }
-            entry != null -> openAgendaEntry(model, entry)
-            else -> { model.open(Place.BASE, false); model.baseSection = BaseSection.CHORES }
-        }
-    }, Modifier.fillMaxWidth(), color)
-}
 
 /**
  * "On this day" (REP-122): what the player kept on today's date in earlier years, from LINK, CARE and PLAN, by title and year only. A memory
