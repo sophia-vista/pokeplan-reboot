@@ -2987,6 +2987,21 @@ class ScreenshotTest {
         val model = AppModel(store)
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
         render("launcher-panel-town", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
+        // The handle opens it with a tap too.
+        render("launcher-panel-town-tap", height = 1170, interact = { scene ->
+            fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
+            val at = androidx.compose.ui.geometry.Offset(12f, 585f)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at); frames(2)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at); frames(60)
+        }) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
+        // Half-way through the drag.
+        render("launcher-panel-town-half", height = 1170, interact = { scene ->
+            fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
+            val to = androidx.compose.ui.input.pointer.PointerType.Touch
+            var x = 8f
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, 600f), type = to); frames(2)
+            repeat(8) { x += 25f; scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(x, 600f), type = to); frames(2) }
+        }) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
         // A drag in from the left edge opens the panel over the town; the page behind is dimmed and does not move.
         render("launcher-panel-town-open", height = 1170, interact = { scene ->
             fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
