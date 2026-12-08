@@ -550,4 +550,18 @@ class LinkRulesTest {
         assertEquals(setOf("p2", "p4", "p5"), LinkRules.photosOfPerson(data, "b").map { it.id }.toSet())
         assertEquals(listOf("a"), LinkRules.photoPeople(data, data.photos.first()).map { it })
     }
+
+    @Test
+    fun twoBirthdaysLeaveOneThatKnowsItsYear() {
+        fun b(id: String, who: String?, year: Int?, created: Long, remind: Int? = null) = ImportantDate(id, DateKind.BIRTHDAY, "Birthday", 5, 6, year, true, who, "", created, remind)
+        val data = LinkData(dates = listOf(
+            b("old", "a", null, 1, remind = 3), b("year", "a", 1990, 2), b("third", "a", 1991, 3),
+            b("solo", "b", null, 4), b("none1", null, null, 5), b("none2", null, null, 6),
+            ImportantDate("ann", DateKind.ANNIVERSARY, "Us", 1, 1, personId = "a"),
+        ))
+        val out = LinkRules.withOneBirthday(data)
+        assertEquals(setOf("year", "solo", "none1", "none2", "ann"), out.dates.map { it.id }.toSet())
+        assertEquals(3, out.dates.first { it.id == "year" }.remindDays, "it keeps the reminder of the one deleted")
+        assertEquals(out, LinkRules.withOneBirthday(out), "a second pass changes nothing")
+    }
 }

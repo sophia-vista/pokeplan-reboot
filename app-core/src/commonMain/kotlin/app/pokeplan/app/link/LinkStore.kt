@@ -59,9 +59,9 @@ class LinkStore(
 
     val data: LinkData get() = document.value
 
-    /** Gives the main category back to people a group replaced it for, once (0.243.0); nothing to do after that. */
+    /** Gives the main category back to people a group replaced it for, once (0.243.0), and keeps one birthday per person (0.352.0); nothing to do after that. */
     private fun migrate() {
-        val next = LinkRules.withCategoriesBack(document.value)
+        val next = LinkRules.withOneBirthday(LinkRules.withCategoriesBack(document.value))
         if (next != document.value) document.update { next }
     }
 

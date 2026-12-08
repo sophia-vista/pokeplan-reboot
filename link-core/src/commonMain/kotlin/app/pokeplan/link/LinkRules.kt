@@ -112,6 +112,29 @@ object LinkRules {
         return Check.Ok
     }
 
+    /**
+     * The archive with one birthday per person (owner, 8 December 2026: "if two bdays delete"): when a person has several, the one that
+     * knows its year stays (else the oldest), takes the reminder and note of a deleted one if it has none, and the others are deleted.
+     * Birthdays with no person are not touched; nothing changes when nobody has two.
+     */
+    fun withOneBirthday(d: LinkData): LinkData {
+        val extra = d.dates.filter { it.kind == DateKind.BIRTHDAY && it.personId != null }.groupBy { it.personId }.values.filter { it.size > 1 }
+        if (extra.isEmpty()) return d
+        val drop = mutableSetOf<String>()
+        val keep = mutableMapOf<String, ImportantDate>()
+        for (group in extra) {
+            val sorted = group.sortedWith(compareBy({ it.year == null }, { it.createdMillis }))
+            val winner = sorted.first()
+            val rest = sorted.drop(1)
+            keep[winner.id] = winner.copy(
+                remindDays = winner.remindDays ?: rest.firstNotNullOfOrNull { it.remindDays },
+                note = winner.note.ifBlank { rest.firstOrNull { it.note.isNotBlank() }?.note.orEmpty() },
+            )
+            rest.forEach { drop += it.id }
+        }
+        return d.copy(dates = d.dates.mapNotNull { if (it.id in drop) null else keep[it.id] ?: it })
+    }
+
     /** The connection words that make two people a couple (case ignored); a couple shares one anniversary. */
     val PARTNER_WORDS = setOf("partner", "spouse", "husband", "wife")
 
