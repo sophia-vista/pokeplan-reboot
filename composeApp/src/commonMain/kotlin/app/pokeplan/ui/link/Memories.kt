@@ -130,6 +130,7 @@ private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalizati
 
 /** The tab of the Chapters view: the number a jump carries to open it. */
 internal const val MEMORIES_CHAPTERS = 1
+private const val MEMORIES_GALLERY = 2
 
 private const val NO_YEAR = "No year"
 private const val NO_MONTH = "Month"
@@ -513,13 +514,13 @@ internal fun MemoriesScreen(model: AppModel) {
     val scroll = rememberScrollState()
     var filter by remember { mutableStateOf(TimelineFilter()) }
     val reveal = rememberPullReveal(scroll, keepOpen = { !filter.isEmpty }, onClose = { filter = TimelineFilter() })
-    val timelineOn = tab == 0 && detail == null
-    // Another tab, or a memory's page, puts the search away: it belongs to the timeline.
-    androidx.compose.runtime.LaunchedEffect(timelineOn) { if (!timelineOn) reveal.close() }
+    // The pull-down holds the Timeline's search and filters and the Gallery's view keys; another tab, or a memory's page, puts it away.
+    val pullOn = (tab == 0 || tab == MEMORIES_GALLERY) && detail == null
+    androidx.compose.runtime.LaunchedEffect(tab, pullOn) { reveal.close() }
     // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
     SectionScaffold(
         LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
-        scrollState = scroll, bodyModifier = if (timelineOn) Modifier.pullReveal(reveal) else Modifier,
+        scrollState = scroll, bodyModifier = if (pullOn) Modifier.pullReveal(reveal) else Modifier,
     ) {
         if (detail != null) {
             UpTo { if (editingDetail) editingDetail = false else detailId = null }
@@ -590,10 +591,13 @@ internal fun MemoriesScreen(model: AppModel) {
             val photos = orderPhotos(data, sort, gs.galleryDescending)
             if (photos.isEmpty()) EmptyState("No photos yet")
             else {
-                GalleryControls(
-                    columns, gs.galleryTitles, sort, gs.galleryDescending,
-                    onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
-                )
+                // The view keys stay put away until the page is pulled down at its top; the last choice is remembered (LinkSettings).
+                PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+                    GalleryControls(
+                        columns, gs.galleryTitles, sort, gs.galleryDescending,
+                        onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
+                    )
+                }
                 TextBox {
                     GalleryGrid(
                         photos, columns, gs.galleryTitles, onColumns = { save(c = it) },

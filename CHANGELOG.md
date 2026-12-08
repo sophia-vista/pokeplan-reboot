@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.355.1
+
+- **LINK: Gallery view keys on a pull-down, several photos per memory on the phone, and tidier linked-record keys (owner requests, 8 December 2026; `MODULES/LINK.md` first; NOT device-verified).** The Gallery's columns, Titles and sort keys are put away until the page is pulled down at its top, like the Timeline search (swipe up, the close key or Back puts them away; pinch still works); the last choice was already remembered in `LinkSettings`, so there is no separate default. Fixed: the Android app built the multi-photo pickers (`AndroidGalleryPhotos`, `AndroidFilePhotos`) but never passed them to `App`, so a memory could only add one photo at a time; "Add photos" and "From files" now show. Fixed: a linked journal entry read "Journal entry: Journal entry · 12/08" and clipped its second line; a label that already names its kind is no longer prefixed again and the key grows with a long title. No economy or save-schema change.
+
 ## 0.355.0
 
 - **Side panel: Trip card (REP-126 follow-up; `FEATURES/LAUNCHER.md` 8.5; NOT device-verified).** New Trip card with a destination, optional dates, local currency, local time zone and translate-to language, all typed by the user and stored on the layout (no location, calendar or Mint reading). The Travel preset starts with a Trip card, hidden until a destination is set. A Currency converter with no pair chosen converts from the Gear home currency to the trip currency; a World clock place named Destination shows the trip time zone. Weather still follows the launcher's place, not the trip. There is no travel budget card: Mint figures stay out of the panel (owner's choice). Fixed: the Name field in a component's settings and the Trip fields dropped typed spaces, so multi-word names could not be entered. No economy or save-schema change.

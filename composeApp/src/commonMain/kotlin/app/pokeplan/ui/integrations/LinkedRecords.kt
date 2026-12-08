@@ -39,8 +39,9 @@ import app.pokeplan.ui.screens.PlanSection
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.FieldLabel
+import app.pokeplan.ui.theme.KeyLabel
+import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
@@ -154,10 +155,15 @@ internal fun LinkedRecordsSection(model: AppModel, self: RecordRef, offer: List<
         val label = dir.label(ref)
         val text = labelText(label, ref)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton(
-                "${noun(ref.module).replaceFirstChar { it.uppercase() }}: $text", { openRecord(model, ref) }, Modifier.weight(1f).semantics { contentDescription = "Open $text" },
-                color = moduleOf(ref.module).look.accent, compact = true, enabled = label is RecordLabel.Found,
-            )
+            // The key grows with a long title (fill) instead of clipping the second line, and a label that already names its kind
+            // ("Journal entry · 12/08") is not given the kind a second time.
+            val kind = noun(ref.module).replaceFirstChar { it.uppercase() }
+            val shown = if (text.startsWith(kind, ignoreCase = true)) text else "$kind: $text"
+            PixelKey(
+                { openRecord(model, ref) }, Modifier.weight(1f).semantics { contentDescription = "Open $text" },
+                key = moduleOf(ref.module).look.accent, compact = true, fill = true, enabled = label is RecordLabel.Found,
+                sound = app.pokeplan.ui.Sfx.CONFIRM,
+            ) { look -> KeyLabel(shown, look) }
             if (editable) PixelIconButton("trash", "Detach $text", {
                 store.unlinkRecords(self, ref)
                 model.offerUndo("Detached a ${noun(ref.module)}") { store.linkRecords(self, ref, snapshot) }
