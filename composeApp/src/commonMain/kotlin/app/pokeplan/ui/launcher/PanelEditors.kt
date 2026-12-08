@@ -103,7 +103,8 @@ private fun TimeStepper(pe: PanelEnv, label: String, minute: Int, onChange: (Int
 internal fun PanelEditor(c: PanelComponent, pe: PanelEnv) {
     PanelCard(pe) {
         PmdText(c.kind.label, pe.pixel, alpha = 0.7f)
-        PmdField(c.label, { pe.edit { s -> s.setLabel(pe.layoutId, c.id, it) } }, "Name (optional)")
+        var label by remember(c.id) { mutableStateOf(c.label) }
+        PmdField(label, { label = it.take(PanelState.MAX_LABEL); pe.edit { s -> s.setLabel(pe.layoutId, c.id, it) } }, "Name (optional)")
         Label(pe, "Show")
         Chips { PanelVisibility.entries.forEach { v -> PanelChip(pe, v.label, selected = c.visibility == v) { pe.edit { it.setVisibility(pe.layoutId, c.id, v) } } } }
         when (c.kind) {
@@ -114,6 +115,7 @@ internal fun PanelEditor(c: PanelComponent, pe: PanelEnv) {
             PanelKind.APP -> AppEditor(c, pe)
             PanelKind.GROUP -> GroupEditor(c, pe)
             PanelKind.UNITS -> UnitsEditor(c, pe)
+            PanelKind.TRIP -> TripEditor(c, pe)
             else -> {}
         }
         c.kind.widget?.let { PmdText("Also a home-screen widget: the $it widget (add it from Android's widget picker).", pe.pixel, Modifier.padding(top = Spacing.XS), alpha = 0.6f, maxLines = 3) }
@@ -128,17 +130,50 @@ private fun ClockEditor(c: PanelComponent, pe: PanelEnv) {
     Label(pe, "Places (up to 4)")
     ids.forEach { id ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Box(Modifier.weight(1f)) { PmdText(if (id == "local") "Here" else WorldClock.place(id)?.name ?: id, pe.pixel) }
+            Box(Modifier.weight(1f)) { PmdText(if (id == "local") "Here" else if (id == PanelTrip.CLOCK_ID) "Destination" else WorldClock.place(id)?.name ?: id, pe.pixel) }
             PanelChip(pe, "Remove") { set(ids - id) }
         }
     }
     if (ids.size < 4) {
         PmdField(query, { query = it }, "Add a place")
         val q = foldedName(query)
-        val options = (listOf(ClockPlaceOption("local", "Here")) + WorldClock.places.map { ClockPlaceOption(it.id, it.name) })
+        val options = (listOf(ClockPlaceOption("local", "Here"), ClockPlaceOption(PanelTrip.CLOCK_ID, "Destination")) + WorldClock.places.map { ClockPlaceOption(it.id, it.name) })
             .filter { it.id !in ids && (q.isEmpty() || foldedName(it.name).contains(q)) }.take(6)
         Chips { options.forEach { o -> PanelChip(pe, o.name) { set(ids + o.id); query = "" } } }
     }
+}
+
+@Composable
+private fun TripEditor(c: PanelComponent, pe: PanelEnv) {
+    val t = PanelTrip.decode(c.arg)
+    var zoneQuery by remember(c.id) { mutableStateOf("") }
+    var curQuery by remember(c.id) { mutableStateOf("") }
+    // The text fields keep what was typed, spaces included; the saved copy is trimmed.
+    var name by remember(c.id) { mutableStateOf(t.name) }
+    var language by remember(c.id) { mutableStateOf(t.language) }
+    var start by remember(c.id) { mutableStateOf(t.start) }
+    var end by remember(c.id) { mutableStateOf(t.end) }
+    fun set(next: PanelTrip) = pe.edit { it.setArg(pe.layoutId, c.id, next.copy(name = name, language = language, start = start, end = end).encode()) }
+    Label(pe, "Destination")
+    PmdField(name, { name = it.take(40); set(t) }, "City or country")
+    Label(pe, "Dates (optional, like 2026-12-24)")
+    PmdField(start, { start = it.take(10); set(t) }, "First day")
+    PmdField(end, { end = it.take(10); set(t) }, "Last day")
+    Label(pe, "Local currency" + if (t.currency.isNotEmpty()) ": ${t.currency}" else "")
+    PmdField(curQuery, { curQuery = it }, "Search a currency")
+    Chips {
+        if (t.currency.isNotEmpty()) PanelChip(pe, "Clear") { set(t.copy(currency = "")) }
+        Currencies.search(curQuery, pe.model.data.gearRates?.perUsd?.keys).take(6).forEach { cur -> PanelChip(pe, cur.code, selected = cur.code == t.currency) { set(t.copy(currency = cur.code)); curQuery = "" } }
+    }
+    Label(pe, "Local time" + (WorldClock.place(t.timeZone)?.name?.let { ": $it" } ?: if (t.timeZone.isNotEmpty()) ": ${t.timeZone}" else ""))
+    PmdField(zoneQuery, { zoneQuery = it }, "Search a place")
+    val q = foldedName(zoneQuery)
+    Chips {
+        if (t.timeZone.isNotEmpty()) PanelChip(pe, "Clear") { set(t.copy(timeZone = "")) }
+        WorldClock.places.filter { q.isNotEmpty() && foldedName(it.name).contains(q) }.take(6).forEach { p -> PanelChip(pe, p.name, selected = p.id == t.timeZone) { set(t.copy(timeZone = p.id)); zoneQuery = "" } }
+    }
+    Label(pe, "Translate to")
+    PmdField(language, { language = it.take(24); set(t) }, "Language")
 }
 
 private class ClockPlaceOption(val id: String, val name: String)

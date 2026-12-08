@@ -126,6 +126,7 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
         PanelKind.GROUP -> GroupTile(c, pe)
         PanelKind.WORLD_CLOCK -> ClockTile(c, pe)
         PanelKind.CURRENCY -> CurrencyTile(c, pe)
+        PanelKind.TRIP -> TripTile(c, pe)
         PanelKind.CALCULATOR -> CalculatorTile(c, pe)
         PanelKind.TIMER -> TimerTile(c, pe)
         PanelKind.NEXT -> NextTile(c, pe)
@@ -157,6 +158,7 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
     PanelKind.GROUP -> c.items.isNotEmpty()
     PanelKind.BATTERY -> pe.w.battery != null
     PanelKind.FOCUS_NOW -> pe.model.data.focus != null
+    PanelKind.TRIP -> PanelTrip.decode(c.arg).name.isNotBlank()
     PanelKind.FAVORITES -> LauncherList.pinned(pe.apps, pe.w.prefs).isNotEmpty()
     PanelKind.OFTEN -> pe.w.prefs.suggested(pe.apps).isNotEmpty()
     else -> true
@@ -194,17 +196,45 @@ private fun ClockTile(c: PanelComponent, pe: PanelEnv) {
     val home = TimeZone.currentSystemDefault()
     val instant = Instant.fromEpochMilliseconds(now)
     val today = instant.toLocalDateTime(home).date
-    val ids = c.arg.split(',').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("local", "UTC") }.take(if (c.size == PanelSize.TALL) 4 else 2)
+    val trip = pe.layout.trip
+    val ids = c.arg.split(',').map { it.trim() }.filter { it.isNotEmpty() && (it != PanelTrip.CLOCK_ID || trip?.timeZone?.isNotBlank() == true) }.ifEmpty { listOf("local", "UTC") }.take(if (c.size == PanelSize.TALL) 4 else 2)
     PanelCard(pe) {
         PmdText(c.label.ifBlank { "World clock" }, pe.pixel, alpha = 0.7f)
         ids.forEach { id ->
-            val r = WorldClock.reading(if (id == "local") home.id else id, instant) ?: return@forEach
+            val zone = when (id) { "local" -> home.id; PanelTrip.CLOCK_ID -> trip?.timeZone?.takeIf { it.isNotBlank() } ?: return@forEach; else -> id }
+            val r = WorldClock.reading(zone, instant) ?: return@forEach
             val day = WorldClock.dayWord(r.time.date, today)
             Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Box(Modifier.weight(1f)) { PmdText(if (id == "local") "Here" else r.name, pe.pixel) }
+                Box(Modifier.weight(1f)) { PmdText(when (id) { "local" -> "Here"; PanelTrip.CLOCK_ID -> trip?.name.orEmpty(); else -> r.name }, pe.pixel) }
                 if (day != "today") PmdText(day, pe.pixel, alpha = 0.7f)
                 PmdText(AppFormats.time(r.time.hour, r.time.minute), pe.pixel)
             }
+        }
+    }
+}
+
+@Composable
+private fun TripTile(c: PanelComponent, pe: PanelEnv) {
+    val t = PanelTrip.decode(c.arg)
+    val now by produceState(pe.model.store.nowMillis) { while (true) { delay(15_000); value = pe.model.store.nowMillis } }
+    val here = TimeZone.currentSystemDefault()
+    val instant = Instant.fromEpochMilliseconds(now)
+    val local = t.timeZone.takeIf { it.isNotBlank() }?.let { WorldClock.reading(it, instant) }
+    val hereOffset = here.offsetAt(instant).totalSeconds / 60
+    PanelCard(pe) {
+        PmdText(c.label.ifBlank { "Trip" }, pe.pixel, alpha = 0.7f)
+        if (t.name.isBlank()) PmdText("No trip set. Use the pencil to set a destination.", pe.pixel, alpha = 0.8f, maxLines = 3)
+        else {
+            PmdText(t.name, pe.pixel, maxLines = 2)
+            t.dayLine(instant.toLocalDateTime(here).date).takeIf { it.isNotEmpty() }?.let { PmdText(it, pe.pixel, alpha = 0.8f) }
+            local?.let {
+                val d = it.offsetMinutes - hereOffset
+                val gap = kotlin.math.abs(d).let { m -> "${m / 60}" + (if (m % 60 != 0) ":" + (m % 60).toString().padStart(2, '0') else "") + " h" }
+                val ahead = if (d == 0) "same time as here" else if (d > 0) "$gap ahead" else "$gap behind"
+                PmdText("Local ${AppFormats.time(it.time.hour, it.time.minute)}, $ahead", pe.pixel, alpha = 0.8f, maxLines = 2)
+            }
+            if (t.currency.isNotBlank()) PmdText("Money: ${t.currency}", pe.pixel, alpha = 0.8f)
+            if (t.language.isNotBlank()) PmdText("Language: ${t.language}", pe.pixel, alpha = 0.8f)
         }
     }
 }
@@ -215,8 +245,9 @@ private fun CurrencyTile(c: PanelComponent, pe: PanelEnv) {
     val rates = data.gearRates
     val home = data.gear.homeCurrency
     val parts = c.arg.split('>')
+    val tripCurrency = pe.layout.trip?.currency?.takeIf { c.arg.isBlank() && it.isNotBlank() && it != home }
     val first = parts.getOrNull(0)?.trim().orEmpty().ifEmpty { home }
-    val second = parts.getOrNull(1)?.trim().orEmpty().ifEmpty { data.gear.currencyBoard.firstOrNull { it != first } ?: "USD" }
+    val second = tripCurrency ?: parts.getOrNull(1)?.trim().orEmpty().ifEmpty { data.gear.currencyBoard.firstOrNull { it != first } ?: "USD" }
     var swapped by remember(c.id) { mutableStateOf(false) }
     var text by remember(c.id) { mutableStateOf("100") }
     val from = if (swapped) second else first

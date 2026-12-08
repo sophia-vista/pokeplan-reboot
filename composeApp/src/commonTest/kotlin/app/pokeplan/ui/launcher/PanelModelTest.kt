@@ -224,4 +224,35 @@ class PanelModelTest {
         s = s.resize("l1", d, PanelSize.TALL)
         assertEquals(PanelSize.HALF, s.active.component(d)!!.size, "dice has no tall size")
     }
+
+    @Test fun aTripRoundTripsAndKeepsItsText() {
+        val t = PanelTrip("New York | City", "2026-12-24", "2027-01-02", "usd", "America/New_York", "English")
+        val back = PanelTrip.decode(t.encode())
+        assertEquals("New York   City", back.name, "the separator is replaced, not kept")
+        assertEquals("USD", back.currency)
+        assertEquals("America/New_York", back.timeZone)
+        assertEquals("", PanelTrip.decode("Paris|not-a-date|2026-13-40|||").start, "a bad date is dropped")
+    }
+
+    @Test fun theTripDayLineCountsFromTheDates() {
+        val t = PanelTrip("Beijing", "2026-12-10", "2026-12-19")
+        assertEquals("Starts in 2 days", t.dayLine(kotlinx.datetime.LocalDate(2026, 12, 8)))
+        assertEquals("Starts tomorrow", t.dayLine(kotlinx.datetime.LocalDate(2026, 12, 9)))
+        assertEquals("Day 1 of 10", t.dayLine(kotlinx.datetime.LocalDate(2026, 12, 10)))
+        assertEquals("Day 10 of 10", t.dayLine(kotlinx.datetime.LocalDate(2026, 12, 19)))
+        assertEquals("Trip ended", t.dayLine(kotlinx.datetime.LocalDate(2026, 12, 20)))
+        assertEquals("", PanelTrip("Beijing").dayLine(kotlinx.datetime.LocalDate(2026, 12, 8)))
+    }
+
+    @Test fun theLayoutOnlyHasATripOnceADestinationIsSet() {
+        val travel = PanelPresets.create(PanelMode.TRAVEL, "t")
+        assertTrue(travel.components.any { it.kind == PanelKind.TRIP }, "the Travel preset starts with a Trip card")
+        assertNull(travel.trip, "hidden until a destination is set")
+        val trip = travel.components.first { it.kind == PanelKind.TRIP }
+        val set = PanelState(listOf(travel)).setArg("t", trip.id, PanelTrip("Beijing", currency = "CNY", timeZone = "Asia/Shanghai").encode())
+        assertEquals("CNY", set.active.trip?.currency)
+        val reloaded = PanelState.decode(set.encode().lines())!!
+        assertEquals("Beijing", reloaded.active.trip?.name, "survives the saved text")
+        assertNull(set.setVisibility("t", trip.id, PanelVisibility.HIDDEN).active.trip, "a hidden Trip card is not followed")
+    }
 }
