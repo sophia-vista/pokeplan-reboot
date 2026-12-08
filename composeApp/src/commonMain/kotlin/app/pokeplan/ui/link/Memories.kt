@@ -130,6 +130,7 @@ private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalizati
 
 /** The tab of the Chapters view: the number a jump carries to open it. */
 internal const val MEMORIES_CHAPTERS = 1
+private const val MEMORIES_GALLERY = 2
 
 private const val NO_YEAR = "No year"
 private const val NO_MONTH = "Month"
@@ -251,6 +252,21 @@ private fun timelineDate(d: PartialDate): String {
     return if (d.approximate) "Around $text" else listOfNotNull(text, LinkRules.weekdayLabel(d)).joinToString(" · ")
 }
 
+/** A plain square with the first letter of [text], the stand-in where there is no picture. */
+@Composable
+internal fun InitialTile(text: String, size: Dp) {
+    Box(Modifier.size(size).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
+        Text(text.trim().take(1).uppercase().ifEmpty { "?" }, style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
+    }
+}
+
+/** The square that leads a memory in a list: its cover photo (`LinkRules.coverOf`), or a plain tile with its title's first letter. */
+@Composable
+internal fun MemoryLead(data: LinkData, memory: Memory, title: String, size: Dp) {
+    val photo = LinkRules.coverOf(data, memory.id)
+    if (photo != null) PhotoThumb(photo, size) else InitialTile(title, size)
+}
+
 /** Side of a timeline row's picture. */
 private val TimelineThumb = 88.dp
 
@@ -260,7 +276,7 @@ private val TimelineThumb = 88.dp
  */
 @Composable
 private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: () -> Unit) {
-    val photo = LinkRules.photosOf(data, memory.id).firstOrNull()
+    val photo = LinkRules.coverOf(data, memory.id)
     val note = memory.note.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
     val stats = memoryStats(data, memory)
     Row(
@@ -268,10 +284,7 @@ private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: (
             .padding(vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (photo != null) PhotoThumb(photo, TimelineThumb)
-        else Box(Modifier.size(TimelineThumb).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
-            Text(title.trim().take(1).uppercase().ifEmpty { "?" }, style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
-        }
+        MemoryLead(data, memory, title, TimelineThumb)
         // The theme's line heights already leave air between lines, so the lines sit together with one gap after the title, and a wrapped title
         // and note use a tighter line than the theme's.
         val titleStyle = MaterialTheme.typography.titleMedium.let { it.copy(lineHeight = it.fontSize * 1.1f) }
@@ -434,7 +447,7 @@ internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit)
  * ([onCaption], [onRemove]) and only Save applies it, so Cancel leaves the photo exactly as it was.
  */
 @Composable
-private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) -> Unit, onRemove: () -> Unit, candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit) {
+private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) -> Unit, onRemove: () -> Unit, candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit, isCover: Boolean, onCover: () -> Unit) {
     var editing by remember(photo.id) { mutableStateOf(false) }
     var draft by remember(photo.id) { mutableStateOf(caption) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
@@ -449,6 +462,7 @@ private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) ->
             } else {
                 if (caption.isNotBlank()) Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
                 WhoIsIn(candidates, tagged, onTag)
+                ChoiceChip("Cover photo", isCover, onCover, key = accent)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("Caption", { draft = caption; editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Remove", onRemove, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -462,6 +476,7 @@ private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) ->
 private class StagedPhoto(val mime: String, val data: String, caption: String = "") {
     var caption by mutableStateOf(caption)
     var people by mutableStateOf<List<String>>(emptyList())
+    var cover by mutableStateOf(false)
 }
 
 /** "In this photo": chips for the memory's people; the player says who is in the picture, nothing is guessed. Shown only when the memory names someone. */
@@ -476,7 +491,7 @@ private fun WhoIsIn(candidates: List<Person>, tagged: List<String>, onTag: (List
 }
 
 @Composable
-private fun StagedPhotoRow(photo: StagedPhoto, candidates: List<Person>, onRemove: () -> Unit) {
+private fun StagedPhotoRow(photo: StagedPhoto, candidates: List<Person>, onCover: () -> Unit, onRemove: () -> Unit) {
     val bitmap by produceState<ImageBitmap?>(null, photo.data) {
         value = decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(THUMB_EDGE) } }
     }
@@ -485,6 +500,7 @@ private fun StagedPhotoRow(photo: StagedPhoto, candidates: List<Person>, onRemov
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelField(photo.caption, { photo.caption = it.take(LinkRules.PHOTO_CAPTION_MAX) }, Modifier.fillMaxWidth(), label = "Caption", singleLine = true, keyboardOptions = sentenceKeys)
             WhoIsIn(candidates, photo.people) { photo.people = it }
+            ChoiceChip("Cover photo", photo.cover, onCover, key = accent)
             PixelButton("Remove", onRemove, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
@@ -513,13 +529,13 @@ internal fun MemoriesScreen(model: AppModel) {
     val scroll = rememberScrollState()
     var filter by remember { mutableStateOf(TimelineFilter()) }
     val reveal = rememberPullReveal(scroll, keepOpen = { !filter.isEmpty }, onClose = { filter = TimelineFilter() })
-    val timelineOn = tab == 0 && detail == null
-    // Another tab, or a memory's page, puts the search away: it belongs to the timeline.
-    androidx.compose.runtime.LaunchedEffect(timelineOn) { if (!timelineOn) reveal.close() }
+    // The pull-down holds the Timeline's search and filters and the Gallery's view keys; another tab, or a memory's page, puts it away.
+    val pullOn = (tab == 0 || tab == MEMORIES_GALLERY) && detail == null
+    androidx.compose.runtime.LaunchedEffect(tab, pullOn) { reveal.close() }
     // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
     SectionScaffold(
         LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
-        scrollState = scroll, bodyModifier = if (timelineOn) Modifier.pullReveal(reveal) else Modifier,
+        scrollState = scroll, bodyModifier = if (pullOn) Modifier.pullReveal(reveal) else Modifier,
     ) {
         if (detail != null) {
             UpTo { if (editingDetail) editingDetail = false else detailId = null }
@@ -590,10 +606,13 @@ internal fun MemoriesScreen(model: AppModel) {
             val photos = orderPhotos(data, sort, gs.galleryDescending)
             if (photos.isEmpty()) EmptyState("No photos yet")
             else {
-                GalleryControls(
-                    columns, gs.galleryTitles, sort, gs.galleryDescending,
-                    onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
-                )
+                // The view keys stay put away until the page is pulled down at its top; the last choice is remembered (LinkSettings).
+                PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+                    GalleryControls(
+                        columns, gs.galleryTitles, sort, gs.galleryDescending,
+                        onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
+                    )
+                }
                 TextBox {
                     GalleryGrid(
                         photos, columns, gs.galleryTitles, onColumns = { save(c = it) },
@@ -674,6 +693,8 @@ internal fun MemoryForm(
     var removed by remember(key) { mutableStateOf(setOf<String>()) }
     val captions = remember(key) { mutableStateMapOf<String, String>() }
     val photoPeople = remember(key) { mutableStateMapOf<String, List<String>>() }
+    // The photo that stands for this memory in previews: one stored photo (its id) or one staged here; choosing one lets go of the other, choosing it again clears it.
+    var coverId by remember(key) { mutableStateOf(existing?.coverId) }
     val inThisMemory = data.people.filter { it.id in personIds }
     val shown = stored.filter { it.id !in removed }
     var photoProblem by remember(key) { mutableStateOf<String?>(null) }
@@ -714,9 +735,12 @@ internal fun MemoryForm(
                 PhotoRow(
                     photo, captions[photo.id] ?: photo.caption, { captions[photo.id] = it }, { removed = removed + photo.id },
                     inThisMemory, (photoPeople[photo.id] ?: photo.personIds).filter { it in personIds }, { photoPeople[photo.id] = it },
+                    isCover = coverId == photo.id, onCover = { staged.forEach { it.cover = false }; coverId = if (coverId == photo.id) null else photo.id },
                 )
             }
-            staged.toList().forEach { photo -> StagedPhotoRow(photo, inThisMemory) { staged.remove(photo) } }
+            staged.toList().forEach { photo ->
+                StagedPhotoRow(photo, inThisMemory, onCover = { val on = !photo.cover; staged.forEach { it.cover = false }; photo.cover = on; if (on) coverId = null }) { staged.remove(photo) }
+            }
             val room = (LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount).coerceAtLeast(1)
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (model.images != null && model.galleryPhotos == null) PixelButton("Add a photo", { pickPhoto() }, color = Pixel.InkSoft, compact = true)
@@ -746,8 +770,8 @@ internal fun MemoryForm(
         FormSave("Save", {
             val out = link.saveMemory(
                 existing?.id, title, date.value(), note, time, place, personIds, eraIds,
-                addPhotos = staged.map { LinkStore.NewPhoto(it.data, it.mime, it.caption, it.people) },
-                removePhotoIds = removed, captions = captions.toMap(), photoPeople = photoPeople.toMap(),
+                addPhotos = staged.map { LinkStore.NewPhoto(it.data, it.mime, it.caption, it.people, it.cover) },
+                removePhotoIds = removed, captions = captions.toMap(), photoPeople = photoPeople.toMap(), coverPhotoId = coverId.orEmpty(),
             )
             if (out.record == null) { message = out.refused; return@FormSave }
             message = null; photoProblem = null; model.haptic(); onSaved?.invoke(out.record!!); onDone()

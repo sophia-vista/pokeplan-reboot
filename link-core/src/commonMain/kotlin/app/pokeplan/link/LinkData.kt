@@ -58,6 +58,8 @@ data class Memory(
     val eraIds: List<String> = emptyList(),
     val createdMillis: Long = 0,
     val updatedMillis: Long = 0,
+    /** The photo the player chose to stand for the memory in previews (the timeline row); null or a photo that is gone means its first photo. Additive, no schema step. */
+    val coverId: String? = null,
 )
 
 /** One photo in a memory: the image is a base64 string (PNG, JPEG or WebP), stored once and referenced from its memory. */
