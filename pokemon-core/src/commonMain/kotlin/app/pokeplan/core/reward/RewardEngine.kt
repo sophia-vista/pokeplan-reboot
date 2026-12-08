@@ -292,6 +292,18 @@ object DropTable {
     }
 }
 
+/** The buddy's small find (owner, 8 December 2026, REP-128): a chance of one extra berry on a paid event, with no daily limit and nothing stored. */
+object BuddyFind {
+    const val PERCENT = 3
+
+    fun add(outcome: Outcome, rng: Random): Outcome {
+        if (outcome.state.buddy == null || rng.nextInt(100) >= PERCENT) return outcome
+        val berry = Items.randomBerry(rng)
+        val (bag, extra) = outcome.state.inventory.addCapped(berry, 1)
+        return outcome.copy(state = outcome.state.copy(inventory = bag, coins = outcome.state.coins + extra), rewards = outcome.rewards + Reward.ItemDrop(berry, 1))
+    }
+}
+
 object ModuleDrops {
     const val PERCENT = 10
 
@@ -339,7 +351,7 @@ object ModuleDrops {
             state = state.copy(inventory = bag, coins = state.coins + extra)
             rewards += Reward.ItemDrop(id, n)
         }
-        return outcome.copy(state = state, rewards = rewards)
+        return BuddyFind.add(outcome.copy(state = state, rewards = rewards), rng)
     }
 }
 
@@ -444,7 +456,7 @@ object RewardEngine {
 
     fun effort(state: PlayerState, e: EffortEvent, rng: Random): Outcome {
         val buddy = state.planLead
-        val perks = Perks.total(buddy, state.party, PerkContext(sessionMinutes = e.minutes, megaActive = buddy != null && Perks.megaReady(buddy)), listOfNotNull(state.guardianOf(PartyIds.PLAN)))
+        val perks = Perks.total(buddy, state.party, PerkContext(sessionMinutes = e.minutes, megaActive = buddy != null && Perks.megaReady(buddy)), listOfNotNull(state.guardianOf(PartyIds.PLAN)), state.buddy)
         val rewards = mutableListOf<Reward>()
         var inventory = state.inventory
 
@@ -494,7 +506,7 @@ object RewardEngine {
     fun achievement(state: PlayerState, e: AchievementEvent, rng: Random): Outcome {
         val tier = e.tier
         val buddy = state.planLead
-        val perks = Perks.total(buddy, state.party, PerkContext(taskRank = tier), listOfNotNull(state.guardianOf(PartyIds.PLAN)))
+        val perks = Perks.total(buddy, state.party, PerkContext(taskRank = tier), listOfNotNull(state.guardianOf(PartyIds.PLAN)), state.buddy)
         val rewards = mutableListOf<Reward>()
         var inventory = state.inventory
         var coins = state.coins
@@ -548,17 +560,17 @@ object RewardEngine {
             coins += newOverflow
             rewards += newRewards
         }
-        return Outcome(
+        return BuddyFind.add(Outcome(
             state.copy(
                 pokemon = pokemon, inventory = inventory, coins = coins, eggMeter = meter,
                 trainerPoints = state.trainerPoints + TrainerRank.pointsForAchievement(tier), caught = caught,
             ),
             rewards,
-        )
+        ), rng)
     }
 
     fun befriend(state: PlayerState, e: BefriendEvent, rng: Random): Outcome {
-        val luck = CarePerks.total(state.careLead, state.partyOf(PartyIds.CARE), state.guardianOf(PartyIds.CARE))[CareBucket.VISITOR_LUCK] ?: 0.0
+        val luck = CarePerks.total(state.careLead, state.partyOf(PartyIds.CARE), state.guardianOf(PartyIds.CARE), state.buddy)[CareBucket.VISITOR_LUCK] ?: 0.0
         val careParty = state.partyOf(PartyIds.CARE).size
         val joins = rng.nextDouble() * 100 < BEFRIEND_DIRECT_JOIN_PERCENT + luck * BEFRIEND_LUCK_JOIN_SHARE
         val first = Dex.lineRoot(e.speciesId)
@@ -620,7 +632,7 @@ object RewardEngine {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
         val buddy = if (e.kind == CareKind.PLAY) state.pokemon.firstOrNull { it.id == e.pokemonId } ?: state.careLead else state.careLead
-        val perks = CarePerks.total(state.careLead, state.partyOf(PartyIds.CARE), state.guardianOf(PartyIds.CARE))
+        val perks = CarePerks.total(state.careLead, state.partyOf(PartyIds.CARE), state.guardianOf(PartyIds.CARE), state.buddy)
         val source = when (e.kind) {
             CareKind.ROUTINE -> FriendshipRules.Source.ROUTINE
             CareKind.CALM_BREAK -> FriendshipRules.Source.CALM_BREAK
@@ -680,7 +692,7 @@ object RewardEngine {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
         val lead = state.healLead
-        val perks = HealPerks.total(lead, state.partyOf(PartyIds.HEAL), state.guardianOf(PartyIds.HEAL))
+        val perks = HealPerks.total(lead, state.partyOf(PartyIds.HEAL), state.guardianOf(PartyIds.HEAL), state.buddy)
         if (lead != null && (e.kind == HealKind.ACTIVITY || e.kind == HealKind.STEPS)) {
             var grown = lead.gainFriendship(FriendshipRules.Source.ACTIVITY)
             val extra = perks[HealBucket.FRIENDSHIP_GAIN] ?: 0.0
@@ -731,7 +743,7 @@ object RewardEngine {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
         val lead = state.mintLead
-        val perks = MintPerks.total(lead, state.partyOf(PartyIds.MINT), state.guardianOf(PartyIds.MINT))
+        val perks = MintPerks.total(lead, state.partyOf(PartyIds.MINT), state.guardianOf(PartyIds.MINT), state.buddy)
         if (lead != null) {
             var grown = lead.gainFriendship(FriendshipRules.Source.LEDGER)
             val extra = perks[MintBucket.FRIENDSHIP_GAIN] ?: 0.0
@@ -825,7 +837,7 @@ object RewardEngine {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
         val lead = state.baseLead
-        val perks = BasePerks.total(lead, state.partyOf(PartyIds.BASE), state.guardianOf(PartyIds.BASE))
+        val perks = BasePerks.total(lead, state.partyOf(PartyIds.BASE), state.guardianOf(PartyIds.BASE), state.buddy)
         if (lead != null) {
             var grown = lead.gainFriendship(FriendshipRules.Source.HABITAT)
             val extra = perks[BaseBucket.FRIENDSHIP_GAIN] ?: 0.0
@@ -859,7 +871,7 @@ object RewardEngine {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
         val lead = state.linkLead
-        val perks = LinkPerks.total(lead, state.partyOf(PartyIds.LINK), state.guardianOf(PartyIds.LINK))
+        val perks = LinkPerks.total(lead, state.partyOf(PartyIds.LINK), state.guardianOf(PartyIds.LINK), state.buddy)
         if (lead != null) {
             var grown = lead.gainFriendship(FriendshipRules.Source.FOLLOW_UP)
             val extra = perks[LinkBucket.FRIENDSHIP_GAIN] ?: 0.0

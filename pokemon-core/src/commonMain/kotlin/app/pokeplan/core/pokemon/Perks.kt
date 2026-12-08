@@ -166,11 +166,13 @@ object Perks {
         party: List<OwnedPokemon> = emptyList(),
         ctx: PerkContext = PerkContext(),
         guardians: List<OwnedPokemon> = emptyList(),
+        companion: OwnedPokemon? = null,
     ): PerkBonuses {
         val guardian = Guardians.perks(guardians)
-        if (buddy == null) return PerkBonuses(guardian)
         val sums = mutableMapOf<PerkBucket, Double>()
         fun add(bucket: PerkBucket, value: Double) { sums[bucket] = (sums[bucket] ?: 0.0) + value }
+        companion?.let { c -> typePerks(c).forEach { (b, v) -> add(b, v * ASSIST_SHARE) } }
+        if (buddy == null) return PerkBonuses(combine(sums.mapValues { it.value.coerceAtMost(BUCKET_CAP) }, guardian))
 
         var keeps = false
         typePerks(buddy).forEach { (b, v) -> add(b, if (ctx.megaActive && (b == PerkBucket.EGG_LUCK || b == PerkBucket.SHINY_HUNTER)) v * MEGA_BOOST else v) }
@@ -182,16 +184,19 @@ object Perks {
         party.filter { it.inParty && it.id != buddy.id }.take(MAX_ASSISTS).forEach { assist ->
             typePerks(assist).forEach { (b, v) -> add(b, v * ASSIST_SHARE) }
         }
-        val ordinary = sums.mapValues { it.value.coerceAtMost(BUCKET_CAP) }
-        val combined = (ordinary.keys + guardian.keys).associateWith { (ordinary[it] ?: 0.0) + (guardian[it] ?: 0.0) }
-        return PerkBonuses(combined, keeps)
+        return PerkBonuses(combine(sums.mapValues { it.value.coerceAtMost(BUCKET_CAP) }, guardian), keeps)
     }
+
+    private fun combine(ordinary: Map<PerkBucket, Double>, guardian: Map<PerkBucket, Double>): Map<PerkBucket, Double> =
+        (ordinary.keys + guardian.keys).associateWith { (ordinary[it] ?: 0.0) + (guardian[it] ?: 0.0) }
 
     fun sources(
         buddy: OwnedPokemon?,
         party: List<OwnedPokemon> = emptyList(),
         guardians: List<OwnedPokemon> = emptyList(),
+        companion: OwnedPokemon? = null,
     ): List<PerkSource> = buildList {
+        companion?.let { c -> typePerks(c).forEach { (b, v) -> add(PerkSource(c.nickname, PerkSource.Kind.GLOBAL_BUDDY, b, v * ASSIST_SHARE)) } }
         if (buddy != null) {
             typePerks(buddy).forEach { (b, v) -> add(PerkSource(buddy.nickname, PerkSource.Kind.BUDDY_TYPE, b, v)) }
             AbilityPerks.table[buddy.ability]?.let { perk ->
@@ -213,7 +218,7 @@ data class PerkSource(
     val percent: Double,
     val condition: PerkCondition = PerkCondition.ALWAYS,
 ) {
-    enum class Kind { BUDDY_TYPE, ABILITY, HELD_ITEM, ASSIST, GUARDIAN }
+    enum class Kind { BUDDY_TYPE, ABILITY, HELD_ITEM, ASSIST, GUARDIAN, GLOBAL_BUDDY }
 }
 
 /** How a legend's bonuses grow with its level (owner, 26 November 2026): level 1 is the base number, level 100 doubles it. */
@@ -305,10 +310,11 @@ object CarePerks {
         return result
     }
 
-    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null): Map<CareBucket, Double> {
-        if (lead == null && guardian == null) return emptyMap()
+    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null, companion: OwnedPokemon? = null): Map<CareBucket, Double> {
+        if (lead == null && guardian == null && companion == null) return emptyMap()
         val sums = mutableMapOf<CareBucket, Double>()
         lead?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v }
+        companion?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         party.filter { it.id != lead?.id }.take(5).forEach { a ->
             typePerks(a).forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         }
@@ -338,10 +344,11 @@ object HealPerks {
         return result
     }
 
-    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null): Map<HealBucket, Double> {
-        if (lead == null && guardian == null) return emptyMap()
+    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null, companion: OwnedPokemon? = null): Map<HealBucket, Double> {
+        if (lead == null && guardian == null && companion == null) return emptyMap()
         val sums = mutableMapOf<HealBucket, Double>()
         lead?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v }
+        companion?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         party.filter { it.id != lead?.id }.take(5).forEach { a ->
             typePerks(a).forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         }
@@ -371,10 +378,11 @@ object MintPerks {
         return result
     }
 
-    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null): Map<MintBucket, Double> {
-        if (lead == null && guardian == null) return emptyMap()
+    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null, companion: OwnedPokemon? = null): Map<MintBucket, Double> {
+        if (lead == null && guardian == null && companion == null) return emptyMap()
         val sums = mutableMapOf<MintBucket, Double>()
         lead?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v }
+        companion?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         party.filter { it.id != lead?.id }.take(5).forEach { a ->
             typePerks(a).forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         }
@@ -404,10 +412,11 @@ object BasePerks {
         return result
     }
 
-    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null): Map<BaseBucket, Double> {
-        if (lead == null && guardian == null) return emptyMap()
+    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null, companion: OwnedPokemon? = null): Map<BaseBucket, Double> {
+        if (lead == null && guardian == null && companion == null) return emptyMap()
         val sums = mutableMapOf<BaseBucket, Double>()
         lead?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v }
+        companion?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         party.filter { it.id != lead?.id }.take(5).forEach { a ->
             typePerks(a).forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         }
@@ -437,10 +446,11 @@ object LinkPerks {
         return result
     }
 
-    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null): Map<LinkBucket, Double> {
-        if (lead == null && guardian == null) return emptyMap()
+    fun total(lead: OwnedPokemon?, party: List<OwnedPokemon> = emptyList(), guardian: OwnedPokemon? = null, companion: OwnedPokemon? = null): Map<LinkBucket, Double> {
+        if (lead == null && guardian == null && companion == null) return emptyMap()
         val sums = mutableMapOf<LinkBucket, Double>()
         lead?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v }
+        companion?.let { typePerks(it) }?.forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         party.filter { it.id != lead?.id }.take(5).forEach { a ->
             typePerks(a).forEach { (b, v) -> sums[b] = (sums[b] ?: 0.0) + v * Perks.ASSIST_SHARE }
         }

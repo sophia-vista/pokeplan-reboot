@@ -443,7 +443,7 @@ class GameStore(
     fun buyRareCandies(count: Int): Int = martBuy(Items.RARE_CANDY, count)
 
     override fun visitorLuck(): Double =
-        app.pokeplan.core.pokemon.CarePerks.total(data.player.careLead, data.player.partyOf(PartyIds.CARE), data.player.guardianOf(PartyIds.CARE))[app.pokeplan.core.pokemon.CareBucket.VISITOR_LUCK] ?: 0.0
+        app.pokeplan.core.pokemon.CarePerks.total(data.player.careLead, data.player.partyOf(PartyIds.CARE), data.player.guardianOf(PartyIds.CARE), data.player.buddy)[app.pokeplan.core.pokemon.CareBucket.VISITOR_LUCK] ?: 0.0
 
     override fun berries(): Map<String, Int> =
         data.player.inventory.counts.filter { (id, n) -> n > 0 && Items.category(id) == ItemCategory.BERRY }
@@ -1266,7 +1266,7 @@ class GameStore(
 
     val perks: PerkBonuses get() = data.perks
 
-    val perkSources: List<PerkSource> get() = data.player.let { Perks.sources(it.planLead, it.party, listOfNotNull(it.guardianOf(PartyIds.PLAN))) }
+    val perkSources: List<PerkSource> get() = data.player.let { Perks.sources(it.planLead, it.party, listOfNotNull(it.guardianOf(PartyIds.PLAN)), it.buddy) }
 
     fun startFocus(minutes: Int, deepFocus: Boolean, taskId: String? = null, lure: PokemonType? = null): FocusSession {
         data.focus?.let { return it }
@@ -1331,7 +1331,7 @@ class GameStore(
     private fun magicGuard(session: FocusSession, reason: FailReason, minutes: Int): FocusResult? {
         val player = data.player.atStartOf(session)
         if (minutes < Egg.MIN_MINUTES || Counters.MAGIC_GUARD.isSet(data.counters, weekStart)) return null
-        if (!Perks.total(player.planLead, player.party, guardians = listOfNotNull(player.guardianOf(PartyIds.PLAN))).keepsFailedEgg) return null
+        if (!Perks.total(player.planLead, player.party, guardians = listOfNotNull(player.guardianOf(PartyIds.PLAN)), companion = player.buddy).keepsFailedEgg) return null
         val event = EffortEvent(minutes, false, session.region.open, session.lure, epochDay, newId(), nowMillis)
         val outcome = RewardEngine.effort(player, event, rng)
         update { d ->
