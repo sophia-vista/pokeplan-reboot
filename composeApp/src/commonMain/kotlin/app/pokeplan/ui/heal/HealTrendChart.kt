@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.pokeplan.app.AppModel
+import app.pokeplan.ui.AppModel
 import app.pokeplan.heal.HealInsights
 import app.pokeplan.heal.HealTrends
 import app.pokeplan.heal.Trend
