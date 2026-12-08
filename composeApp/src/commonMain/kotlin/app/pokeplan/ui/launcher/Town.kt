@@ -301,6 +301,9 @@ private fun Resident(
     var ailmentStamp by remember(mon.id) { mutableIntStateOf(0) }
     var spinning by remember(mon.id) { mutableStateOf<SpriteAction?>(null) }
     var lift by remember(mon.id) { mutableFloatStateOf(0f) }
+    // the game's animation 6, Hurt: shown for a poison tick, a trip and a gust (`hurtHeld` keeps it up until the caller lets go)
+    var hurt by remember(mon.id) { mutableStateOf<SpriteAction?>(null) }
+    var hurtHeld by remember(mon.id) { mutableStateOf(false) }
     var slowUntil by remember(mon.id) { mutableStateOf<TimeMark?>(null) }
     var trapFx by remember(mon.id) { mutableStateOf<TrapFx?>(null) }
     var trapFxPlay by remember(mon.id) { mutableIntStateOf(0) }
@@ -349,10 +352,26 @@ private fun Resident(
             try { delay(millis) } finally { life.holds.remove(mon.id) }
         }
     }
+    fun hurtNow(sound: Boolean = true) {
+        hurt = when (walk ?: facing) {
+            SpriteAction.WALK_SIDE, SpriteAction.WALK_DIAG_DOWN, SpriteAction.IDLE_SIDE -> SpriteAction.HURT_SIDE
+            else -> SpriteAction.HURT
+        }
+        hopKey++
+        if (sound && interactive) model.effect(Sfx.DAMAGE)
+    }
     fun afflict(c: Condition) { ailment = c; ailmentStamp++ }
     LaunchedEffect(ailmentStamp) {
         val a = ailment ?: return@LaunchedEffect
-        delay(a.turns(random) * TownBehavior.TURN_MILLIS)
+        // poison hurts the Pokémon on its first turn and every 10th after (`gPoisonDmgCountdown`): the Hurt pose and the damage sound
+        var left = a.turns(random)
+        if (a.tickEvery > 0) hurtNow()
+        while (left > 0) {
+            val step = if (a.tickEvery > 0) minOf(a.tickEvery, left) else left
+            delay(step * TownBehavior.TURN_MILLIS)
+            left -= step
+            if (a.tickEvery > 0 && left > 0) hurtNow()
+        }
         ailment = null
         feel(StatusKind.TWINKLE, 1_000)
     }
@@ -483,6 +502,17 @@ private fun Resident(
             FloorTrap.TRIP -> Sfx.TRAP_TRIP
             FloorTrap.WONDER -> Sfx.HEAL
         })
+        // `sub_804225C`: the trap's own animation plays at the feet; the Pokémon waits 40 frames, or until the animation is over if that takes longer, and a Spin Trap turns
+        // it one way round every 2 frames the whole time (the walk pose, facing one way less each time).
+        val fxFrames = TrapFx.of(trap)?.let { it.ticks.sum() } ?: 0
+        val wait = TownBehavior.frames(maxOf(40, fxFrames))
+        if (trap == FloorTrap.SPIN) {
+            val ways = listOf(SpriteAction.WALK_DOWN to false, SpriteAction.WALK_DIAG_DOWN to false, SpriteAction.WALK_SIDE to false, SpriteAction.WALK_DIAG_UP to false,
+                SpriteAction.WALK_UP to false, SpriteAction.WALK_DIAG_UP to true, SpriteAction.WALK_SIDE to true, SpriteAction.WALK_DIAG_DOWN to true)
+            var way = 0
+            val turning = scope.launch { while (true) { ways[way].let { spinning = it.first; facingLeft = it.second }; delay(TownBehavior.frames(2).toLong()); way = (way + 7) and 7 } }
+            try { delay(wait.toLong()) } finally { turning.cancel(); spinning = null }
+        } else if (trap != FloorTrap.WONDER) delay(wait.toLong())
         when (trap) {
             FloorTrap.WARP -> {
                 // `WarpTarget` (pret/pmd-red `src/warp_target.c`): the Pokémon rises 8 pixels a frame for 20 frames, turning one of the eight ways every 4 frames,
@@ -502,27 +532,36 @@ private fun Resident(
                 feel(StatusKind.QUESTION, 1_400)
             }
             FloorTrap.SPIN -> {
-                // the game's Spin Trap only confuses (`HandleSpinTrap` calls `ConfuseStatusTarget`): the trap's swirl, then the confusion sound
+                // `HandleSpinTrap` calls `ConfuseStatusTarget`: the confusion sound, then the ducks for the status's turns
                 if (interactive) model.effect(Sfx.CONFUSION_STATUS)
                 afflict(Condition.CONFUSED)
             }
-            FloorTrap.POISON -> { afflict(Condition.POISONED); hopping = true; hopKey++; feel(StatusKind.SWEAT_DROP, 1_000) }
+            FloorTrap.POISON -> afflict(Condition.POISONED)
             FloorTrap.SLUMBER -> { napping = true; napStamp++ }
             FloorTrap.GUST -> {
-                feel(StatusKind.SHOCKED, 900, stay = false)
-                hopping = true; hopKey++
+                // `BlowAwayTarget`: the sound, the Hurt pose turned away from the way it flies (`hurtHeld`) and a square every 6 frames
                 if (interactive) model.effect(Sfx.BLOWN_AWAY)
                 val (dx, dy) = GUST_DIRECTIONS.random(random)
                 val landing = g.floor.blownTo(at, dx, dy, mover, life.standing(g, mon.id))
-                if (landing != at) {
-                    facingLeft = dx < 0
-                    val squares = maxOf(abs(landing.x - at.x), abs(landing.y - at.y))
-                    life.dests[mon.id] = landing
-                    try { spot.animateTo(g.spotOf(landing), tween(TownBehavior.frames(6 * squares), easing = LinearEasing)) } finally { life.dests.remove(mon.id) }
-                }
+                if (dx != 0) facingLeft = dx > 0
+                hurtHeld = true
+                hurtNow(sound = false)
+                try {
+                    if (landing != at) {
+                        val squares = maxOf(abs(landing.x - at.x), abs(landing.y - at.y))
+                        life.dests[mon.id] = landing
+                        try { spot.animateTo(g.spotOf(landing), tween(TownBehavior.frames(6 * squares), easing = LinearEasing)) } finally { life.dests.remove(mon.id) }
+                    }
+                } finally { hurtHeld = false; hurt = null }
             }
             FloorTrap.SLOW -> { slowUntil = TimeSource.Monotonic.markNow() + TownBehavior.slowedMillis(random).milliseconds; feel(StatusKind.SWEAT_DROP, 1_400) }
-            FloorTrap.TRIP -> { hopping = true; hopKey++; feel(StatusKind.SWEAT_DROP, 1_200) }
+            FloorTrap.TRIP -> {
+                // `HandleTripTrap`: the Hurt pose for 16 frames
+                hurtHeld = true
+                hurtNow(sound = false)
+                try { delay(TownBehavior.frames(16).toLong()) } finally { hurtHeld = false; hurt = null }
+                feel(StatusKind.SWEAT_DROP, 1_200)
+            }
             FloorTrap.WONDER -> feel(StatusKind.TWINKLE, 1_200)
         }
     }
@@ -726,11 +765,11 @@ private fun Resident(
             } else Modifier.clearAndSetSemantics {}),
     ) {
         val frame = life.sizes[mon.id] ?: TownLife.MEDIAN
-        val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
+        val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (hurt != null) facingLeft else if (spinning != null) facingLeft else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
         Canvas(Modifier.fillMaxSize()) { drawShadow(frame.first, pixel) }
         AnimatedSprite(
             shown.form.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize().graphicsLayer { translationY = -lift * pixel }, size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
-            action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false },
+            action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else hurt ?: spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false; if (!hurtHeld) hurt = null },
             fixedScale = pixel, mirror = mirrored,
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
