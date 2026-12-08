@@ -5,9 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+<<<<<<< HEAD
+## 0.361.1
+
+- **HEAL: the Browse to button shows with screen reading off (REP-129 fix; owner, 8 December 2026: "still no button?"; NOT device-verified).** The 0.360.0 button was drawn only while screen reading was on or this app could switch it on itself; on a phone without the one-time `WRITE_SECURE_SETTINGS` grant screen reading is off after every read, so no row had it. It now shows whenever Huawei Health is installed and nothing is running: with screen reading off, tapping it opens Android's Accessibility settings, selects Browse and keeps the target, and after turning it on and coming back, Start browsing shows what to open. No payout change.
+=======
 ## 0.361.0
 
 - **Home round two (owner, 8 December 2026, from a phone screenshot; NOT device-verified; `DESIGN_SYSTEM.md` 12E 4 changed first).** (1) Module cards' frames take the module's colour on the outer line too (a 20% lift of the accent, not pale white). (2) The cards are shorter: the lead window is 48 dp (was 64) and the rows use the small inset. (3) The World card names what each team is doing: "Exploring X", "Gathering at X", "Battling <ladder>, 3 of 8 beaten", with a count by pursuit ("3 teams out: 1 exploring, 1 gathering, 1 battling"), and the idle line offers all three pursuits (`tripLine`). (4) The Home "Next up" key is gone (`NextUpKey` deleted). (5) The Home header lost the icon beside the name and the Exp. Candy counter; the buddy lost its XP bar (name and level stay), and the buddy now stands fully below the header text (`HEADER_BUDDY_ROOM` 112 dp) so the scrim no longer crops it.
+>>>>>>> origin/main
 
 ## 0.360.0
 
