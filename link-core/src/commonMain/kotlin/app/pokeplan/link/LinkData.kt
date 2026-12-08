@@ -72,6 +72,8 @@ data class MemoryPhoto(
     val addedMillis: Long = 0,
     /** Quarter turns clockwise the player gave the photo (0 to 3); the stored image is never changed, so a turn can always be undone. */
     val rotation: Int = 0,
+    /** Who the player says is in this picture, chosen by hand from the memory's people (never worked out from the image). Empty means not tagged. */
+    val personIds: List<String> = emptyList(),
 )
 
 /** A life chapter the player makes by hand; [start] and [end] may each be partial or open. Eras may overlap. */
@@ -115,7 +117,11 @@ data class ImportantDate(
     val note: String = "",
     val createdMillis: Long = 0,
     val remindDays: Int? = null,
-)
+    /** The other person of a couple's [DateKind.ANNIVERSARY]: one record held by both, so it shows on both profiles and reminds once. Null for every other date. */
+    val partnerId: String? = null,
+) {
+    fun involves(id: String): Boolean = personId == id || partnerId == id
+}
 
 @Serializable
 enum class FollowUpStatus { OPEN, COMPLETED, CANCELLED }

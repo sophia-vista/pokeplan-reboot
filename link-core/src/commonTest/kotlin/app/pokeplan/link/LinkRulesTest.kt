@@ -530,4 +530,38 @@ class LinkRulesTest {
         assertEquals(listOf("p1", "p2"), LinkRules.photosOfPerson(data, "1").map { it.id }, "a person's gallery gathers the photos of their memories")
         assertTrue(LinkRules.photosOfPerson(data, "missing").isEmpty())
     }
+
+    @Test
+    fun mapsLinkEncodesTheAddressAndIsNullWhenBlank() {
+        assertNull(LinkRules.mapsUrl("  \n "))
+        assertEquals("https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Z%C3%BCrich%20%26%20Co", LinkRules.mapsUrl("1 Main St\nZürich & Co"))
+    }
+
+    @Test
+    fun aPersonsPhotosFollowTheTagsOnceAMemoryHasAny() {
+        fun person(id: String) = Person(id, id)
+        fun photo(id: String, memory: String, vararg who: String) = MemoryPhoto(id, memory, data = "x", addedMillis = id.hashCode().toLong(), personIds = who.toList())
+        val data = LinkData(
+            people = listOf(person("a"), person("b")),
+            memories = listOf(Memory("m1", "m1", personIds = listOf("a", "b")), Memory("m2", "m2", personIds = listOf("a", "b")), Memory("m3", "m3", personIds = listOf("b"))),
+            photos = listOf(photo("p1", "m1", "a"), photo("p2", "m1", "b"), photo("p3", "m1"), photo("p4", "m2"), photo("p5", "m2"), photo("p6", "m3", "a")),
+        )
+        assertEquals(setOf("p1", "p4", "p5"), LinkRules.photosOfPerson(data, "a").map { it.id }.toSet(), "m1 is tagged so only her picture; m2 has no tags so all; m3 does not name her")
+        assertEquals(setOf("p2", "p4", "p5"), LinkRules.photosOfPerson(data, "b").map { it.id }.toSet())
+        assertEquals(listOf("a"), LinkRules.photoPeople(data, data.photos.first()).map { it })
+    }
+
+    @Test
+    fun twoBirthdaysLeaveOneThatKnowsItsYear() {
+        fun b(id: String, who: String?, year: Int?, created: Long, remind: Int? = null) = ImportantDate(id, DateKind.BIRTHDAY, "Birthday", 5, 6, year, true, who, "", created, remind)
+        val data = LinkData(dates = listOf(
+            b("old", "a", null, 1, remind = 3), b("year", "a", 1990, 2), b("third", "a", 1991, 3),
+            b("solo", "b", null, 4), b("none1", null, null, 5), b("none2", null, null, 6),
+            ImportantDate("ann", DateKind.ANNIVERSARY, "Us", 1, 1, personId = "a"),
+        ))
+        val out = LinkRules.withOneBirthday(data)
+        assertEquals(setOf("year", "solo", "none1", "none2", "ann"), out.dates.map { it.id }.toSet())
+        assertEquals(3, out.dates.first { it.id == "year" }.remindDays, "it keeps the reminder of the one deleted")
+        assertEquals(out, LinkRules.withOneBirthday(out), "a second pass changes nothing")
+    }
 }

@@ -13,6 +13,7 @@ import app.pokeplan.link.FollowUpStatus
 import app.pokeplan.link.PartialDate
 import app.pokeplan.link.LinkKinds
 import app.pokeplan.link.LinkRules
+import app.pokeplan.link.birthdayOf
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -897,5 +898,97 @@ class LinkStoreTest {
         val out = s.link.saveMemory(null, "Quiet one")
         assertTrue(out.rewards.isEmpty())
         assertTrue(s.spy.events.isEmpty())
+    }
+
+    @Test
+    fun aPersonHasOneBirthday() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        val first = assertNotNull(s.link.addDate(DateKind.BIRTHDAY, "Birthday", 5, 6, personId = ana.id).record)
+        assertNull(s.link.addDate(DateKind.BIRTHDAY, "Birthday again", 7, 8, personId = ana.id).record, "a second birthday for Ana is refused")
+        assertNotNull(s.link.addDate(DateKind.BIRTHDAY, "Birthday", 7, 8, personId = ben.id).record, "another person has their own")
+        assertNotNull(s.link.addDate(DateKind.BIRTHDAY, "Someone's birthday", 1, 2).record, "a birthday with no person is not limited")
+        val other = assertNotNull(s.link.addDate(DateKind.MILESTONE, "Graduation", 3, 4, personId = ana.id).record)
+        assertNull(s.link.updateDate(other.copy(kind = DateKind.BIRTHDAY)).record, "turning her milestone into a second birthday is refused")
+        assertEquals(first.id, s.link.data.birthdayOf(ana.id)?.id)
+        assertNotNull(s.link.updateDate(first.copy(month = 6)).record, "editing her one birthday is fine")
+        assertNotNull(s.link.setBirthday(ana.id, 9, 9, null).record)
+        assertEquals(1, s.link.data.dates.count { it.personId == ana.id && it.kind == DateKind.BIRTHDAY })
+    }
+
+    @Test
+    fun partnersShareOneAnniversary() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        val cy = assertNotNull(s.link.addPerson("Cy").record)
+        assertNull(s.link.addDate(DateKind.ANNIVERSARY, "Us", 5, 6, personId = ana.id, partnerId = ben.id).record, "not partners yet")
+        assertNotNull(s.link.addConnection(ana.id, ben.id, "Partner").record)
+        val us = assertNotNull(s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 5, 6, 2019, personId = ana.id, remindDays = 1).record)
+        assertEquals(ben.id, us.partnerId, "her only partner is picked without asking")
+        assertEquals(listOf(us.id), LinkRules.datesOf(s.link.data, ben.id).map { it.id }, "it is on Ben's profile too")
+        assertEquals("Ana & Ben", LinkRules.dateWho(s.link.data, us))
+        assertEquals(1, s.link.upcoming(400).size, "one upcoming entry, not two")
+        assertNull(s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 5, 6, personId = ben.id).record, "Ben cannot add a second one for the same couple")
+        assertNotNull(s.link.addDate(DateKind.MILESTONE, "First trip", 8, 1, personId = ben.id).record)
+        assertNull(s.link.updateDate(us.copy(partnerId = cy.id)).record, "Cy is not their partner")
+        // Removing a partner keeps the anniversary with the other one.
+        s.link.deletePerson(ana.id, keepDates = false, keepFollowUps = true)
+        val kept = s.link.data.dates.single { it.id == us.id }
+        assertEquals(ben.id, kept.personId); assertNull(kept.partnerId)
+    }
+
+    @Test
+    fun becomingPartnersMergesTheirTwoAnniversaries() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        val a = assertNotNull(s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 5, 6, personId = ana.id).record)
+        s.clock.advance(1000)
+        assertNotNull(s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 5, 6, 2019, personId = ben.id, remindDays = 3).record)
+        s.link.addConnection(ana.id, ben.id, "Partner")
+        val one = s.link.data.dates.single()
+        assertEquals(a.id, one.id, "the older record stays")
+        assertEquals(ben.id, one.partnerId); assertEquals(2019, one.year); assertEquals(3, one.remindDays)
+    }
+
+    @Test
+    fun aLoneAnniversaryBecomesTheCouplesAndDifferentDaysAreLeftAlone() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        val cy = assertNotNull(s.link.addPerson("Cy").record)
+        val dee = assertNotNull(s.link.addPerson("Dee").record)
+        s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 5, 6, personId = ana.id)
+        s.link.addConnection(ana.id, ben.id, "partner")
+        assertEquals(ben.id, s.link.data.dates.single().partnerId)
+        s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 1, 1, personId = cy.id)
+        s.link.addDate(DateKind.ANNIVERSARY, "Anniversary", 2, 2, personId = dee.id)
+        s.link.addConnection(cy.id, dee.id, "Partner")
+        assertEquals(3, s.link.data.dates.size)
+        assertTrue(s.link.data.dates.filter { it.personId == cy.id || it.personId == dee.id }.all { it.partnerId == null }, "two different days are the player's to settle")
+        s.link.addConnection(cy.id, ana.id, "Friend")
+        assertEquals(ben.id, s.link.data.dates.first { it.personId == ana.id }.partnerId, "a friend changes nothing")
+    }
+
+    @Test
+    fun photoTagsStayWithinTheMemorysPeopleAndGoWhenAPersonDoes() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        val cy = assertNotNull(s.link.addPerson("Cy").record)
+        val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        val made = assertNotNull(s.link.saveMemory(
+            null, "Picnic", personIds = listOf(ana.id, ben.id),
+            addPhotos = listOf(LinkStore.NewPhoto(png, personIds = listOf(ana.id, cy.id)), LinkStore.NewPhoto(png, personIds = listOf(ben.id))),
+        ).record)
+        val photos = s.link.photosOf(made.id)
+        assertEquals(listOf(listOf(ana.id), listOf(ben.id)), photos.map { it.personIds }, "Cy is not in the memory, so she cannot be in its picture")
+        assertEquals(listOf(photos[0].id), s.link.photosOfPerson(ana.id).map { it.id }, "Ana is only in her picture")
+        s.link.saveMemory(made.id, "Picnic", personIds = listOf(ana.id))
+        assertTrue(s.link.photosOf(made.id).all { it.personIds.none { id -> id == ben.id } }, "unticking Ben takes him off the pictures")
+        s.link.deletePerson(ana.id, keepDates = true, keepFollowUps = true)
+        assertTrue(s.link.data.photos.all { it.personIds.isEmpty() })
     }
 }
