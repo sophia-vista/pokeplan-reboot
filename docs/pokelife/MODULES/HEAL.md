@@ -96,7 +96,7 @@ History is a consolidated, searchable timeline with filters for activity, workou
 
 An insight is one factual sentence about the player's own logged data, shown beside the trend it describes, with its period and its source: "Weight is 0.4 kg lower than four weeks ago (7 readings)", "Hydration reached your target on 4 of the last 7 days". It states what the data shows and how much data there is; it never says what the player should do, never grades a day, never names a cause and never appears when the data is too thin to say anything. Unknown and missing days are stated, not counted as zero. HEAL gives insights only; a recommendation would need its own decision. Insights are off for a metric the player has hidden (2.2), are computed on the phone and are never sent anywhere (section 14).
 
-*First slice built in 0.316.0 (REP-064): `HealInsights` in heal-core gives one sentence each for hydration, activity, sleep, steps and weight, at the top of Water, Exercise, Sleep, Body and Readings, plus the neutral "No drink logged for 10 days" note of owner answer 1B (a place shows it only after something was logged there once, and after 7 days, 14 for weight); Weight's line waits until the player shows weight on Today; Settings has the "Insights" switch (`HealSettings.showInsights`, default on, no migration). Not built: the goal sentence, the small pixel chart behind a pull-down (owner answer 3C), and nutrition. 2.4A to 2.4C remain the rules (REP-064).*
+*First slice built in 0.316.0 (REP-064): `HealInsights` in heal-core gives one sentence each for hydration, activity, sleep, steps and weight, at the top of Water, Exercise, Sleep, Body and Readings, plus the neutral "No drink logged for 10 days" note of owner answer 1B (a place shows it only after something was logged there once, and after 7 days, 14 for weight); Weight's line waits until the player shows weight on Today; Settings has the "Insights" switch (`HealSettings.showInsights`, default on, no migration). The small chart behind a pull-down (owner answer 3C) and sleep by day are built in 0.362.0 (2.4D, not run on a device). Not built: the goal sentence and nutrition. 2.4A to 2.4C remain the rules (REP-064).*
 
 ### 2.4A Insight rules
 
@@ -137,7 +137,7 @@ The owner wants a dashboard, trends, a place to record, goals and insights, work
 | Dashboard | Today (2.2, 2.2A) | Built; reordering Today not built (22) |
 | Trends | History and trends (2.3) | Only the weight sentence from three entries exists (22); a consolidated History and any trend view are not built, which leaves insights nothing to sit beside outside Weight (question 3) |
 | Goals | Section 9 | Weekly active minutes, weekly active days and a daily drink total built; workout frequency, walking, strength and nutrition targets wait for their records |
-| Insights | 2.4 to 2.4B | First slice built in 0.316.0 (text lines, switch); chart and goal sentence open |
+| Insights | 2.4 to 2.4B | First slice built in 0.316.0 (text lines, switch); trend charts built in 0.362.0 (2.4D); goal sentence open |
 
 The gap that matters is trends: until a metric has a trend view, its insight is the one line at the top of that metric's view, and the build of REP-064 must not wait for a chart.
 
@@ -154,6 +154,18 @@ The gap that matters is trends: until a metric has a trend view, its insight is 
 3. **How should a trend look?** Section 2.3 forbids a large analytics dashboard and requires text summaries; insights need a trend to sit beside.
    A. **Text only: a short list of weekly totals per metric with the insight above it (default).** B. A small pixel-drawn chart per metric, with the insight as its text alternative and a table behind it. C. Both, the chart behind a pull-down.
    *Recommendation: B for hydration, activity and weight, after A ships; charts add the most code and the most layout risk.*
+
+### 2.4D Trend charts and sleep by day
+
+Built in 0.362.0 (REP-064, owner answer 3C of 3 December 2026; owner asks of 8 December 2026: "improve HEAL metrics. make into charts" and "for sleep, i want day by day charts (so i can see what part of the day i am asleep)"). Not run on a device. Section 16 asks for restrained line charts and compact bars, which this is.
+
+- **Where.** A small chart behind a pull-down ("Trend", 28 days) on Water (litres, columns), Exercise (active minutes, columns), Sleep (hours, columns), Body (weight in the player's unit, a line through the days with a reading) and on each Readings list: Steps (columns), Heart rate, Blood oxygen and Skin temperature (a bar from the day's lowest to highest), Stress (a line). The Sleep reading group has no chart there; its chart is on Sleep.
+- **When.** `HealTrends.of(view, data, today)` in heal-core needs 3 logged days (`MIN_DAYS`, *(tune)*); with fewer it shows nothing and no placeholder.
+- **Drawing.** A day with no data is empty, never zero; a line joins only consecutive logged days. Columns start at zero; lines and ranges span the data's own lowest to highest. Neutral ink and the HEAL accent: no red or green, no target line, no arrow. Drawn in code as UI chrome (ASSETS_AND_AUDIO 5.5).
+- **Text alternative.** `Trend.summary` ("Drinks, last 28 days: 12 logged, from 0.3 L to 2.0 L"); the view's own rows are the table.
+- **Switches.** The chart follows the Insights switch and a metric hidden from Today (`HealInsights.hidden`).
+- **Sleep by day.** `HealTrends.sleepDays` and `SleepStrips`: behind a pull-down on Sleep, one 24-hour strip per calendar day (midnight to midnight, 6-hour gridlines, labels 0 6 12 18 24), newest day on top, the hours asleep filled in, 7 or 28 days. A night crossing midnight is split across the two days; a day with no sleep is an empty strip. Each strip's text alternative reads its clock times ("asleep 23:30 to 24:00"). Same 3-day minimum and Insights switch.
+- **Nothing else changes.** Derived in memory; nothing stored, no migration, no payout change.
 
 ## 3. Activity tracking
 

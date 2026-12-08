@@ -5,15 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-<<<<<<< HEAD
+## 0.362.0
+
+- **HEAL: trend charts and sleep by day (REP-064; owner, 3 December 2026 answer 3C, and 8 December 2026: "improve HEAL metrics. make into charts", "for sleep, i want day by day charts (so i can see what part of the day i am asleep)"; NOT run on a device; `HEAL.md` 2.4D).** A small chart behind a pull-down ("Trend", 28 days) on Water (litres, columns), Exercise (active minutes, columns), Sleep (hours, columns), Body (weight in your unit, a line through the days with a reading) and on each Readings list (Steps columns; Heart rate, Blood oxygen and Skin temperature as a bar from the day's lowest to highest; Stress a line). `HealTrends.of(view, data, today)` in heal-core needs 3 logged days (`MIN_DAYS`, tune), else nothing and no placeholder; a day with no data is empty, never zero. Columns start at zero; lines and ranges span the data's own lowest to highest. Neutral ink and the HEAL accent: no red or green, no target line, no arrow. Text alternative `Trend.summary` ("Drinks, last 28 days: 12 logged, from 0.3 L to 2.0 L"). The charts follow the Insights switch and a metric hidden from Today. Sleep by day (`HealTrends.sleepDays`, `SleepStrips`): behind a pull-down on Sleep, one 24-hour strip per calendar day (midnight to midnight, gridlines every 6 hours), newest on top, the hours asleep filled in, 7 or 28 days; a night across midnight is split over both days; each strip reads its clock times aloud ("asleep 23:30 to 24:00"). Derived in memory: nothing stored, no migration, no payout change. Files: heal-core `HealTrends.kt`, composeApp `ui/heal/HealTrendChart.kt`, test `HealTrendsTest`.
+
 ## 0.361.1
 
 - **HEAL: the Browse to button shows with screen reading off (REP-129 fix; owner, 8 December 2026: "still no button?"; NOT device-verified).** The 0.360.0 button was drawn only while screen reading was on or this app could switch it on itself; on a phone without the one-time `WRITE_SECURE_SETTINGS` grant screen reading is off after every read, so no row had it. It now shows whenever Huawei Health is installed and nothing is running: with screen reading off, tapping it opens Android's Accessibility settings, selects Browse and keeps the target, and after turning it on and coming back, Start browsing shows what to open. No payout change.
-=======
+
 ## 0.361.0
 
 - **Home round two (owner, 8 December 2026, from a phone screenshot; NOT device-verified; `DESIGN_SYSTEM.md` 12E 4 changed first).** (1) Module cards' frames take the module's colour on the outer line too (a 20% lift of the accent, not pale white). (2) The cards are shorter: the lead window is 48 dp (was 64) and the rows use the small inset. (3) The World card names what each team is doing: "Exploring X", "Gathering at X", "Battling <ladder>, 3 of 8 beaten", with a count by pursuit ("3 teams out: 1 exploring, 1 gathering, 1 battling"), and the idle line offers all three pursuits (`tripLine`). (4) The Home "Next up" key is gone (`NextUpKey` deleted). (5) The Home header lost the icon beside the name and the Exp. Candy counter; the buddy lost its XP bar (name and level stay), and the buddy now stands fully below the header text (`HEADER_BUDDY_ROOM` 112 dp) so the scrim no longer crops it.
->>>>>>> origin/main
 
 ## 0.360.0
 
