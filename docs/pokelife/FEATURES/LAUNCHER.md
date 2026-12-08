@@ -214,6 +214,35 @@ Provide a compact quick-action surface through a configurable gesture and visibl
 
 A Capture widget was proposed and dropped by the owner on 3 December 2026.
 
+### 8.5 Side panel (REP-126, owner 8 December 2026)
+
+A customizable quick-access panel that slides over the home page from the left. It is a **command shelf, not a module and not a dashboard**: it holds shortcuts, quick actions, a few compact utilities and glanceable cards, and keeps no records of its own except its layout. Owner decisions of 8 December 2026: it is an overlay (the Today page, paging and the right-edge drag stay as they are); the first build is the whole feature, not a slice; context modes switch by hand with an optional time and weekday schedule; travel documents are a link to the user's own place.
+
+**Opening and closing.** Drag in from the left edge (the gesture `Drag in from the left edge`, default: open the panel), tap the small handle that rests on the left edge of the open town, or give any gesture the job "Open the side panel". The handle is a visible alternative for people who cannot or do not wish to use gestures; a switch in Launcher settings hides it only while some gesture still opens the panel. The panel slides in with the page behind it dimmed (a short ease; no motion under Reduce motion), closes by dragging it back, tapping the dimmed page, the close control or system Back, and never changes the page underneath. It is as wide as 82% of the screen up to 360 dp, respects status-bar, navigation-bar and cut-out insets (edge-to-edge) and scrolls as one column; a long list never pushes its header off screen. The left edge's middle band is excluded from Android's back gesture so the drag can start; the handle is the guaranteed route.
+
+**Component types.** Every component is a `PanelKind` with a type, the sizes it supports, its surfaces and whether it needs a setting.
+
+| Type | Kinds | Rule |
+|---|---|---|
+| Quick action | Add task, Add expense, Add journal entry, Start Focus, Check in, All apps | Opens the owning module on its entry form (`PanelTarget`); the module service does the work, as in 5.4. No money or health figure is shown |
+| App shortcut | Any installed app; the named roles Maps, Translate, Browser and Wallet resolve to the installed app of that role | External apps stay first-class; a role with no installed app shows dimmed and says so |
+| Mini utility | World clock (up to 4 places), Currency converter (two currencies, Gear's cached rates), Calculator, Timer (quick starts) | Reuses GEAR's engines and stores; offline shows the last rates with their age; the Timer is GEAR's timer, so it rings like it |
+| Information card | Next event or task, Agenda, Weather, Activity summary, Reminders | Reads the launcher's own sources (the Today agenda, the forecast place). The activity summary counts tasks done and Focus minutes only. **Mint and Heal amounts and readings never appear on a card** (sealed data; section 9) |
+| Module shortcut | A module or a place inside one (PLAN tasks, Focus, MINT Activity or Accounts, HEAL, CARE Journal or Calm, BASE, LINK, GEAR, WORLD) | Opens the module; the app's own locks still apply |
+| Custom group | A named set of up to 8 quick actions, apps, module shortcuts and links | Shown as one tile that unfolds in place |
+| Checklist | A PLAN task list shown with its open count and first items | Reads and ticks PLAN's own tasks; the panel keeps no checklist of its own |
+| Link | A link or document the user chooses (a Wallet pass, a Drive folder, a PDF, a web page) | PokéLife stores only the link and opens it with Android; **it never stores or reads the document** |
+
+**Sizes and density.** A component is HALF (two to a row), FULL (a row) or TALL (a row with more content: more clocks, more agenda lines, more forecast days) where its kind supports it. A panel-wide density, Comfortable or Compact, sets spacing and how many lines a card shows. A component's visibility is Always, When relevant (it hides itself while it has nothing to show, such as no event or no task) or Hidden (kept in the layout, not shown), which is how a component appears only in some contexts.
+
+**Layouts, presets and modes.** The panel holds up to 8 saved layouts, each a name, a mode label, a density and an ordered list of components. The user switches layouts from the panel's header, and can add, rename, duplicate and delete them (the last one cannot be deleted). Built-in presets, which are copied into a layout when chosen and never edited in place: **Daily Life** (the default), **Travel** (Currency converter, Translate, Maps, World clock, Weather, a Travel checklist, a Documents link, Reminders), **Work**, **Study** and **Gaming**. A layout may carry a schedule (weekdays and a from and to time); when the panel opens inside a scheduled window and the user has not picked a layout since that window began, that layout is shown. There is no automatic switching from location, calendar contents or usage; no permission is asked for any of it.
+
+**Editing.** A pencil in the header turns on editing: tiles show a grip, a size control and a remove control; a tile can be dragged to a new place (long-press grip, with move up and move down buttons as the accessible alternative), resized, set to a visibility, configured (its places, currencies, app or list) and removed; "Add" opens the picker, grouped by type, with a short description and the supported sizes. Removal of a component is explicit and can be undone until the panel closes. Editing never shifts the page behind the panel.
+
+**Relationship with Android widgets.** The two surfaces stay separate. They share the definition of a component (its kind, label, target and settings), not its rendering: a kind that has a Glance widget today (Add task and the Today agenda, Focus, Care, World, Buddy) lists that widget in its settings as "Also a home-screen widget"; the home-screen widgets keep their own configuration and rendering. Built-in launcher widgets (8.2) that exist as grid widgets (Date and time, Agenda, Forecast, Calendar) are drawn by the same code in the panel's information cards.
+
+**Storage and limits.** Layouts live in the launcher preferences (so they follow launcher backup and reset; "Reset launcher settings" restores the Daily Life layout) and are read tolerantly: an unknown kind or setting is dropped, never fatal. At most 24 components per layout. The panel adds no permission, no network call beyond the forecast and rates that already exist, no notification and no background work; it draws only while open.
+
 ## 9. Notifications and contextual information
 
 `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture` remains the sole authority for scheduling, quiet hours, focus deferral, delivery, recovery and action routing. The launcher displays selected PokéLife notification/reminder information, pending indicators and contextual quick actions; it does not schedule duplicate reminders.
@@ -269,6 +298,7 @@ Review `QUERY_ALL_PACKAGES` policy and distribution eligibility before using it.
 - Horizontal swipe: move between environment pages.
 - Swipe up: app drawer (on the open town; the right-edge drag stays, but Android's own back swipe also lives on that edge).
 - Swipe down: configured quick-access surface.
+- Drag in from the left edge: the side panel (8.5; the same job can be given to any gesture, and a visible handle rests on the edge).
 - Long-press element: contextual editing.
 - Tap landmark: destination.
 - Tap Pokémon: nonverbal reaction.
@@ -437,6 +467,14 @@ Restore last valid configuration; validate scene/widget references; repair missi
 - [ ] User can select PokéLife as default launcher and restore previous launcher.
 - [ ] Home, Back, system gestures, safe areas and system bars behave correctly.
 - [ ] No mandatory sensitive permission; optional denial degrades gracefully.
+
+### Side panel (8.5)
+- [ ] A left-edge drag, the visible handle and a gesture job each open the panel; Back, a drag back and a tap outside close it.
+- [ ] The page behind never moves; insets, cut-outs and both orientations are respected.
+- [ ] Every component type works and a missing app, rate or place degrades to a clear line, not a crash.
+- [ ] Add, remove, reorder (drag and buttons), resize, visibility, layouts, presets and schedule survive process death.
+- [ ] No Mint or Heal figure, and no document, is ever shown or stored by the panel.
+- [ ] TalkBack reads each tile and its edit controls; Reduce motion removes the slide.
 
 ### Reliability, accessibility and offline
 - [ ] Animation/audio stop when hidden; battery saver reduces work.
