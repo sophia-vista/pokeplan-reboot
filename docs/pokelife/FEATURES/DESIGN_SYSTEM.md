@@ -422,6 +422,7 @@ Owner request: raise information architecture, navigation, hierarchy, layout, de
 11. **Streak keeper.** The perk keeps its mechanic (a second missed day a week is forgiven) but no streak is shown anywhere since 0.341.0, so it now only decides whether the opt-in evening reminder still treats a run as alive. Its text says so; it pays nothing.
 12. **One page frame (owner, 7 December 2026: "pokemon screen has different margins for box").** Every scrolling page uses `padding(horizontal = Spacing.Page, vertical = Spacing.L)` and `Spacing.L` between its boxes (inside a `SectionGroup`, `Spacing.S`). A page does not set its own margins; the Pokédex entry, the Pokémon menu, Me, World and Heal had.
 13. **One box title.** A box title is `PixelTitle` (the PMD heading font), as `SectionLabel` draws it; bold body text is for the item or fact the box is about, never for the box's own title (Pokémon detail, Pokédex entry and Settings groups used bold).
+14. **Tokens only.** A screen takes every gap and inset from `Spacing` (`Tight` 2, `XS` 4 … `XXL` 24), every line, frame and icon from `Sizes`, and the page frame from `Modifier.pageFrame()` (`Spacing.Page` sides, `Spacing.L` top and bottom) on its scrolling column with `Spacing.L` between boxes. No literal `12.dp` in a padding, `spacedBy` or `Spacer`, no raw `Color(0x…)` and no `.sp` outside `theme/`; scene and art files keep a counted allowance. `TokenBudgetTest` fails when a file goes over its count (lower the count when you remove one; add a token rather than a literal).
 
 
 ## 13. Change control
