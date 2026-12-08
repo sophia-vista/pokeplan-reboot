@@ -148,6 +148,13 @@ interface LauncherHost {
     val hostsWidgets: Boolean get() = false
     fun widgetSpec(id: Int): HostedWidgetSpec? = null
     fun openApp(place: Place)
+    /** Opens PokéLife on a panel target: its place, and the form or section the target names (8.5). */
+    fun openTarget(target: PanelTarget) { target.place?.let { openApp(it) } }
+    /** Opens a link or a document the user chose with Android; the panel passes only links [PanelLinks.safe] allows. */
+    fun openLink(uri: String) {}
+    /** Lets the user choose a document; hands back its link and a name to show. Null when the phone cannot. */
+    fun pickDocument(onPicked: (uri: String, name: String) -> Unit) {}
+    val canPickDocument: Boolean get() = false
     fun expandNotifications() {}
 }
 
@@ -211,6 +218,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     var settingsOpen by remember { mutableStateOf(false) }
     var widgetsOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
+    val panel = remember { androidx.compose.animation.core.Animatable(0f) }
+    val panelScope = androidx.compose.runtime.rememberCoroutineScope()
     var pageNudge by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     fun runAction(action: GestureAction) {
         when (action) {
@@ -221,6 +230,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
             GestureAction.GEAR -> host.openApp(Place.GEAR)
             GestureAction.SETTINGS -> settingsOpen = true
             GestureAction.WIDGETS -> widgetsOpen = true
+            GestureAction.PANEL -> panelScope.launch { if (data.settings.reduceMotion) panel.snapTo(1f) else panel.animateTo(1f, androidx.compose.animation.core.tween(260, easing = app.pokeplan.ui.Ease.Smooth)) }
             GestureAction.EDIT -> editing = true
             GestureAction.PAGE -> pageNudge++
             GestureAction.NOTIFICATIONS -> host.expandNotifications()
@@ -257,6 +267,16 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     var settle by remember { mutableStateOf(0) }
     var release by remember { mutableStateOf<Float?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun closePanel() { scope.launch { if (data.settings.reduceMotion) panel.snapTo(0f) else panel.animateTo(0f, androidx.compose.animation.core.tween(220, easing = app.pokeplan.ui.Ease.Smooth)) } }
+    fun dragPanel(by: Float) { scope.launch { panel.snapTo((panel.value + by).coerceIn(0f, 1f)) } }
+    fun releasePanel(perSecond: Float) {
+        scope.launch {
+            val open = if (abs(perSecond) > 1.2f) perSecond > 0f else panel.value > 0.5f
+            val to = if (open) 1f else 0f
+            if (data.settings.reduceMotion) panel.snapTo(to) else panel.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 300f), initialVelocity = perSecond)
+        }
+    }
+    LaunchedEffect(active, homePresses) { if (!active || homePresses > 0) panel.snapTo(0f) }
     LaunchedEffect(listOpen, settle) {
         val to = if (listOpen) 0f else 1f
         val velocity = release
@@ -394,7 +414,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 if (prefs.gridMode && editing && !widgetsOpen) Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
                     GridEditBar(env, order[current.coerceIn(0, pageCount - 1)])
                 }
-                BackHandler(enabled = true) { if (menuMon != null) menuMon = null else if (pickingTown) pickingTown = false else if (placeOpen) placeOpen = false else if (widgetsOpen) widgetsOpen = false else if (editing) editing = false else if (forecastOpen) forecastOpen = false else if (settingsOpen) settingsOpen = false else if (sheetApp != null) sheetKey = null else if (listOpen) listOpen = false else if (abs(page.value) > 0.5f) scope.launch { page.animateTo(0f, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } }
+                BackHandler(enabled = true) { if (menuMon != null) menuMon = null else if (pickingTown) pickingTown = false else if (placeOpen) placeOpen = false else if (widgetsOpen) widgetsOpen = false else if (editing) editing = false else if (forecastOpen) forecastOpen = false else if (settingsOpen) settingsOpen = false else if (sheetApp != null) sheetKey = null else if (listOpen) listOpen = false else if (panel.value > 0.01f) closePanel() else if (abs(page.value) > 0.5f) scope.launch { page.animateTo(0f, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } }
                 val widthPx = maxWidth.value * LocalDensity.current.density
                 var pulled by remember { mutableStateOf(1f) }
                 if (prefs.action(GestureTrigger.EDGE_DRAG) == GestureAction.APPS && !listOpen) Box(
@@ -425,6 +445,41 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                         ),
                     )
                 }
+                val panelFree = !listOpen && !settingsOpen && !widgetsOpen && !editing && !pickingTown && !placeOpen && !forecastOpen && menuMon == null
+                val panelClosed by remember { androidx.compose.runtime.derivedStateOf { panel.value < 0.001f } }
+                val panelPx = minOf(widthPx * 0.82f, 360f * LocalDensity.current.density)
+                val leftJob = prefs.action(GestureTrigger.LEFT_EDGE_DRAG)
+                if (panelFree && panelClosed && leftJob == GestureAction.PANEL) Box(
+                    Modifier.align(Alignment.CenterStart).fillMaxHeight().width(24.dp).draggable(
+                        orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                        state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> dragPanel(dx / panelPx) },
+                        onDragStopped = { velocity -> releasePanel(velocity / panelPx) },
+                    ),
+                )
+                if (panelFree && panelClosed && leftJob != GestureAction.PANEL && leftJob != GestureAction.NONE) {
+                    var travelled by remember { mutableStateOf(0f) }
+                    Box(
+                        Modifier.align(Alignment.CenterStart).fillMaxHeight().width(24.dp).draggable(
+                            orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                            state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> travelled += dx },
+                            onDragStarted = { travelled = 0f },
+                            onDragStopped = { if (travelled > widthPx * 0.2f) runAction(leftJob); travelled = 0f },
+                        ),
+                    )
+                }
+                if (prefs.panelHandle && panelFree && panelClosed && atHome) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Box(
+                        Modifier.align(Alignment.CenterStart).size(width = 28.dp, height = 88.dp)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Open the side panel") { runAction(GestureAction.PANEL) }
+                            .draggable(
+                                orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                                state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> dragPanel(dx / panelPx) },
+                                onDragStopped = { velocity -> releasePanel(velocity / panelPx) },
+                            ),
+                        contentAlignment = Alignment.CenterStart,
+                    ) { Box(Modifier.size(width = 6.dp, height = 56.dp).background(Color.White.copy(alpha = 0.4f))) }
+                }
+                PanelLayer(env, panel, onDrag = ::dragPanel, onRelease = ::releasePanel, onClose = ::closePanel)
                 val shown = (1f - reveal.value).coerceIn(0f, 1f)
                 if (reveal.value < 1f) Box(
                     Modifier.fillMaxSize().graphicsLayer { alpha = shown; translationX = (1f - shown) * 56.dp.toPx() }.then(if (shown < 0.97f && !data.settings.reduceMotion && !saver) Modifier.blur(((1f - shown) * 10f).dp) else Modifier),
