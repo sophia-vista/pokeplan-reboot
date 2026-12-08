@@ -288,6 +288,7 @@ These records are private, searchable and editable. They do not enter CARE autom
 - **Where it comes from.** Today only the Huawei Health reader (`INTEGRATIONS_AND_PRIVACY.md` 5.2.2): the Cycle Calendar's **Period records** page lists "Current cycle: 8 days, Started on 11/23" and per finished cycle "Cycle: 31 days, 10/23-11/22"; each becomes a start with the id `period:<day>`. The period's own days are drawn as dots, not words, so they are not read. A later read adds the length to a start that had none; a stored length is never replaced by a different one.
 - **Private, sealed, never paid.** The rows are sealed like every Heal row (`heal_period`, schema 17, migration `16.sqm`), are in the backup bundle, and erase by kind as "Period starts". A period start never pays: no reward, no import mark, whatever it says (`HealRules.importCounts`). It does not enter Today, the insights of 2.4, CARE, WORLD or progression. Removing a source removes its starts.
 - **Shown** in Connections' preview ("Period starts: 4") and, once the Heal screen lists them, as a plain list of dates with a length, newest first, with delete per row.
+- **Where the list is.** Wellness, Readings: it stays hidden until a start exists. The phone has not captured one yet (the Period records page was not reached or parsed), so capture it with Browse (`INTEGRATIONS_AND_PRIVACY.md` 5.2.2 3i: "Browse to Period records" from its row).
 
 ## 9. Goals and progress
 

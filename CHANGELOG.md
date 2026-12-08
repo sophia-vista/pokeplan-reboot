@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.360.0
+
+- **HEAL: Browse to a page from a row that did not read (REP-129; owner, 8 December 2026, from phone screenshots of Heal, Connections, Huawei Health; `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 5.2.2 3i; NOT run on a device).** Each "What was read" row whose page did not open (Can't open) or gave HEAL no records now has a "Browse to <page>" key (`HuaweiSourceReport.browse`, `HuaweiSources.browseHint`). It starts the Browse read aimed at that page: Connections shows what to open (menu, All data; Cycle Calendar: menu, Period records) and a live record count for that page, and Done clears the target. No deep links, nothing tapped for the player. A page the player browsed to that gave records now reads as Read even if the walk's visit was blank (`HuaweiSources.report`). Known gap: period starts (`MODULES/HEAL.md` 8.3) were never captured on the phone, so the list in Wellness, Readings stays hidden; Browse is the way to capture them, and a phone check that Browse captures Period records and Heart is still wanted. No economy or save-schema change (`RewardRules.VERSION` unchanged).
+
 ## 0.358.0
 
 - **Home header and module cards (owner, 8 December 2026, from a phone screenshot; NOT device-verified).** (1) The module cards' header band is flush with the frame: it covers the frame's dark inner rings and stops at the outer edge line (`RegionCard`), so no blackish border shows round it. (2) The buddy header no longer sits on a blue panel: the scene shows through under a neutral scrim, and the rank bar is thinner (`ExpBar(barHeight)`, 8 dp on Home). (3) The berry button is gone from every buddy stage (Home, Care and the module lead stages): `BuddyStage` lost its `berry` and `onFeed` parameters; the widget's feed key and `GameStore.buddyBerry()` are unchanged.
