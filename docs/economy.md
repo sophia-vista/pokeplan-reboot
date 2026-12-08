@@ -170,7 +170,7 @@ Bond styles (from the nature) double their matching source (Comfort: pet and rou
 Perk buckets: egg luck, candy yield, Super Candy chance, item finder, shiny hunter, streak keeper, Poké (`PerkBucket.COINS`). Plan's lead's types
 (the global buddy is cosmetic) give up to 15 each (× power, friendship up to × 1.2, nature × 1.1 or 0.9; a second type half), party members assist at a
 Quarter, a held item +4 (Amulet Coin +10 Poké), abilities +3 to +10 (Early Bird +5 always; Guts on A-rank tasks, Technician on 5 to 20 minute sessions). A Guardian adds its
-signature perk (10, +5 for a second type). Caps in section 3.
+signature perk (10, +5 for a second type). The global buddy's type perk only (no ability, no held item) counts as one assist at the same Quarter (`Perks.ASSIST_SHARE`, 25%; max about +3.75% a bucket before the cap) in every module's bucket (`companion` in `Perks`, `CarePerks`, `HealPerks`, `MintPerks`, `BasePerks`, `LinkPerks`), added before the cap (REP-128, rules version 40; `simulateEconomy` run at 0.359.0 and the Plan pacing targets still hold, but it models no buddy, so the assist is bounded analytically (at most +3.75% a bucket, inside the cap)). **Buddy find** (`BuddyFind`): a 3% *(tune)* chance of one extra berry on a paid event with a buddy (Plan tasks, Care, Heal outside steps and import, Mint, Base, Link), no daily limit or stored counter. Caps in section 3.
 
 **No row reads attendance.** A streak, a run of consecutive days, a run of weekly reviews or the time of day never raises a payout, an egg rarity, a shiny roll or a drop chance, and resetting any of them takes nothing away. The streak keeper perk below only forgives a missed day in the hidden streak that the opt-in evening reminder reads (no streak is shown since 0.341.0); it pays nothing itself.
 
@@ -217,7 +217,7 @@ signature perk (10, +5 for a second type). Caps in section 3.
 | Care | No daily count cap on routines, calm breaks, skills, plays or befriends; 1 rhythm a day, at most 11 trainer points a day, plus 5 on a rhythm day | `CareRules` |
 | EVs | 252 a stat, 510 in all | `StatCalculator` |
 | Party | 6 | `OwnedPokemon.PARTY_SIZE` |
-| Perk bucket | 25; Guardians add up to 15 on top | `BUCKET_CAP`, `Guardians` |
+| Perk bucket (the buddy assist counts inside it, in every module's bucket) | 25; Guardians add up to 15 on top | `BUCKET_CAP`, `Guardians` |
 | Care perk bucket | 25 (Friendship gain, Berry finder, Visitor luck), from Care's party only | `CarePerks` |
 | Heal perk bucket | 25 (Friendship gain, Berry finder), from Heal's party only | `HealPerks` |
 | Mint perk bucket | 25 (Candy finder, Friendship gain), from Mint's party only | `MintPerks` |

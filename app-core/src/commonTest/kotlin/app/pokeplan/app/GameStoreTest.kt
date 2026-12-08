@@ -1107,15 +1107,23 @@ class GameStoreTest {
     }
 
     @Test
-    fun theGlobalBuddyDoesNotChangeWhatPlanPays() {
+    fun theGlobalBuddyChangesWhatPlanPaysOnlyByItsTypeAssist() {
         val (a, clockA) = started()
         val (b, clockB) = started()
         hatchOne(a, clockA); hatchOne(b, clockB)
         val other = b.grantPokemon(1, "test", Origin.How.QUEST)
         assertTrue(b.setBuddy(other.id))
-        assertEquals(a.data.player.planLead?.id, b.data.player.planLead?.id)
-        assertEquals(a.perks, b.perks)
-        assertEquals(a.perkSources, b.perkSources)
+        assertEquals(a.data.player.planLead?.id, b.data.player.planLead?.id, "the buddy never changes the lead")
+        assertEquals(a.data.player.party.map { it.id }, b.data.player.party.map { it.id }, "or the party")
+        val p = b.data.player
+        assertEquals(
+            app.pokeplan.core.pokemon.Perks.total(p.planLead, p.party, guardians = listOfNotNull(p.guardianOf(app.pokeplan.core.pokemon.PartyIds.PLAN)), companion = other),
+            b.perks,
+            "the perks are the lead's and party's plus the buddy's assist and nothing else",
+        )
+        val sources = b.perkSources
+        assertTrue(sources.filter { it.kind == app.pokeplan.core.pokemon.PerkSource.Kind.GLOBAL_BUDDY }.all { it.from == b.data.player.buddy?.nickname })
+        assertEquals(a.perkSources.filter { it.kind != app.pokeplan.core.pokemon.PerkSource.Kind.GLOBAL_BUDDY }, sources.filter { it.kind != app.pokeplan.core.pokemon.PerkSource.Kind.GLOBAL_BUDDY }, "no other source changes")
     }
 
     @Test

@@ -363,7 +363,7 @@ enum class DexState(val label: String) {
     }
 }
 
-val AppData.perks: PerkBonuses get() = player.let { Perks.total(it.planLead, it.party, guardians = listOfNotNull(it.guardianOf(app.pokeplan.core.pokemon.PartyIds.PLAN))) }
+val AppData.perks: PerkBonuses get() = player.let { Perks.total(it.planLead, it.party, guardians = listOfNotNull(it.guardianOf(app.pokeplan.core.pokemon.PartyIds.PLAN)), companion = it.buddy) }
 
 fun AppData.streakAt(now: LocalDateTime): Streaks.Result =
     Streaks.daily(activeDays, restDays, Streaks.streakDay(now), perks.extraForgivenDays, settings.weekStart)
