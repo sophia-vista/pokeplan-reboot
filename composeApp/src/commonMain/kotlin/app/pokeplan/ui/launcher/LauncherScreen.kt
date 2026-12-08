@@ -884,6 +884,10 @@ internal fun LauncherSettings(
                 PmdMenuLine("Widgets: ${prefs.widgets.size}", pixel, icon = "pa-grid-2x2-2", onClick = onWidgets)
                 PmdToggleLine("Widget grid (drag, resize)", prefs.gridMode, pixel, icon = "pa-drag-and-drop") { onPrefs(prefs.withGridMode(it)) }
                 PmdToggleLine("Swipe across between pages", prefs.pageSwipe, pixel, icon = "pa-sliders") { onPrefs(prefs.withPageSwipe(it)) }
+                // The handle is the visible way in, so it can go only while some gesture still opens the panel (LAUNCHER.md 8.5).
+                PmdToggleLine("Side panel handle on the left edge", prefs.panelHandle, pixel, icon = "pa-layout") { on ->
+                    if (on || GestureTrigger.entries.any { prefs.action(it) == GestureAction.PANEL }) onPrefs(prefs.withPanelHandle(on))
+                }
             }
             Section("Gestures", "hand") {
                 GestureTrigger.entries.forEach { trigger ->
