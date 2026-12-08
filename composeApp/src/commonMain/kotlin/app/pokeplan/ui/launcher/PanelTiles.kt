@@ -54,6 +54,7 @@ import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
 /** What a shortcut (a quick action, module, app or link) shows and does; shared by its own tile and by a group's tiles. */
