@@ -2990,11 +2990,13 @@ class ScreenshotTest {
         // A drag in from the left edge opens the panel over the town; the page behind is dimmed and does not move.
         render("launcher-panel-town-open", height = 1170, interact = { scene ->
             fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
-            val at = { x: Float -> androidx.compose.ui.geometry.Offset(x, 600f) }
-            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at(8f)); frames(2)
+            val touch = androidx.compose.ui.input.pointer.PointerType.Touch
+            var ms = 1_000_000L
+            fun send(kind: androidx.compose.ui.input.pointer.PointerEventType, x: Float) { scene.sendPointerEvent(kind, androidx.compose.ui.geometry.Offset(x, 600f), timeMillis = ms, type = touch) }
+            send(androidx.compose.ui.input.pointer.PointerEventType.Press, 8f); frames(2); ms += 16
             var x = 8f
-            while (x < 420f) { x += 30f; scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at(x)); frames(1) }
-            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at(x)); frames(60)
+            while (x < 420f) { x += 30f; ms += 16; send(androidx.compose.ui.input.pointer.PointerEventType.Move, x); frames(1) }
+            ms += 16; send(androidx.compose.ui.input.pointer.PointerEventType.Release, x); frames(60)
         }) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
     }
 

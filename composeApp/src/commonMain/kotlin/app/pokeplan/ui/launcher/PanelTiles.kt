@@ -57,7 +57,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /** What a shortcut (a quick action, module, app or link) shows and does; shared by its own tile and by a group's tiles. */
-internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val onClick: () -> Unit)
+internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val hint: String = "", val onClick: () -> Unit)
 
 @Composable
 internal fun shortcutOf(kind: PanelKind, arg: String, label: String, pe: PanelEnv): Shortcut? = when (kind) {
@@ -69,7 +69,7 @@ internal fun shortcutOf(kind: PanelKind, arg: String, label: String, pe: PanelEn
     PanelKind.APP -> {
         val app = PanelRole.of(arg)?.resolve(pe.apps) ?: pe.apps.firstOrNull { it.key == arg }
         val name = label.ifBlank { PanelRole.of(arg)?.label ?: app?.label ?: "Choose an app" }
-        if (app == null) Shortcut(if (arg.isBlank()) name else "$name (not installed)", true, { Glyph("layout", Color.White.copy(alpha = 0.6f), size = 32.dp) }) {}
+        if (app == null) Shortcut(name, true, { Glyph("layout", Color.White.copy(alpha = 0.6f), size = 32.dp) }, hint = if (arg.isBlank()) "" else "Not installed") {}
         else Shortcut(name, false, { AppIcon(pe.host, app.key, 32.dp) }) { pe.host.open(app.key); pe.close() }
     }
     PanelKind.LINK -> {
@@ -90,12 +90,16 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
             s.icon()
             Spacer(Modifier.height(Spacing.XS))
             PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f, maxLines = 2)
+            if (s.hint.isNotEmpty()) PmdText(s.hint, pe.pixel, alpha = 0.5f)
         } else Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClick = go).semantics(mergeDescendants = true) { contentDescription = s.label },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             s.icon()
-            PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f)
+            Column {
+                PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f)
+                if (s.hint.isNotEmpty()) PmdText(s.hint, pe.pixel, alpha = 0.5f)
+            }
         }
     }
 }
@@ -227,7 +231,7 @@ private fun CurrencyTile(c: PanelComponent, pe: PanelEnv) {
             val rate = Currencies.rate(from, to, rates, home, data.gear.manualRates)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Box(Modifier.weight(1f)) { PmdField(text, { text = it.take(20) }, from) }
-                PanelChip(pe, "$from > $to") { swapped = !swapped }
+                PanelChip(pe, "$from to $to") { swapped = !swapped }
             }
             PmdText(if (amount == null || rate == null) "$to: no rate" else "${Currencies.plain(amount * rate, to)} $to", pe.pixel)
             if (c.size == PanelSize.TALL && rate != null) {
@@ -420,7 +424,7 @@ private fun UnitsTile(c: PanelComponent, pe: PanelEnv) {
         PmdText(c.label.ifBlank { "Units" }, pe.pixel, alpha = 0.7f)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Box(Modifier.weight(1f)) { PmdField(text, { text = it.take(20) }, from.symbol) }
-            PanelChip(pe, "${from.symbol} > ${to.symbol}") { swapped = !swapped }
+            PanelChip(pe, "${from.symbol} to ${to.symbol}") { swapped = !swapped }
         }
         PmdText(if (amount == null) "-" else app.pokeplan.ui.gear.UnitCatalog.show(app.pokeplan.ui.gear.UnitCatalog.convert(amount, from, to), 4) + " " + to.symbol, pe.pixel)
         if (c.size == PanelSize.TALL && amount != null) {
@@ -437,7 +441,7 @@ private fun BatteryTile(c: PanelComponent, pe: PanelEnv) {
         PmdText(c.label.ifBlank { "Battery" }, pe.pixel, alpha = 0.7f)
         if (b == null) PmdText("No reading", pe.pixel, alpha = 0.8f)
         else {
-            PmdText("${b.percent}%", pe.pixel)
+            PmdText("${b.percent} percent", pe.pixel)
             PmdText(if (b.charging) "Charging" else "On battery", pe.pixel, alpha = 0.8f)
         }
     }
