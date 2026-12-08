@@ -19,12 +19,12 @@ A fun productivity, growth and self-improvement app for Pokémon lovers: your Po
         focus session ──► egg hatches ──► new Pokémon (stats, nature, ability, shiny?)
              ▲                                   │ duplicates ──► transfer ──► Rare Candies
              │                                   ▼
-   buddy perks (type / ability)  ◄────  partner raised with candies, items, Vitamins
+   Plan lead perks (type / ability)  ◄────  partner raised with candies, items, Vitamins
              ▲                                   ▲
              └──────── finished tasks ───────────┘  (candies, items, Vitamins for EVs)
 ```
 
-Focus time brings new Pokémon. Finished tasks make Pokémon stronger. The buddy's perks feed back into both.
+Focus time brings new Pokémon. Finished tasks make Pokémon stronger. Plan's lead perks feed back into both.
 
 ## Focus
 
@@ -239,7 +239,7 @@ The buddy can be **swapped freely at any time**. Perks apply when a reward is ea
 
 **The buddy and the party leads are separate roles** (`docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md` section 2.2): the buddy is the global companion and is cosmetic; the perks described below come from **Plan's party lead** (slot 1) and its party, and are chosen separately ("Make Plan lead").
 
-The **buddy** lives on the home screen and widget, reacts to real events only (sleeps during focus, one emote when a task pays or an egg hatches; it never droops, nags or shows a mood, as the `compose-ui` skill and `BuddyMood.kt` say), and gives perks that scale with its level and friendship.
+The **buddy** lives on the home screen and widget, reacts to real events only (sleeps during focus, one emote when a task pays or an egg hatches; it never droops, nags or shows a mood, as the `compose-ui` skill and `BuddyMood.kt` say), and gives no ability or held-item perks. Its type perk counts as **one assist** (25% of the type perk strength, `Perks.ASSIST_SHARE`) in every module's buckets, added before the +25% cap and shown on the Party perks card as "buddy assist" (`GLOBAL_BUDDY`; `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md` section 2.3). **Buddy find** (`BuddyFind`, `RewardEngine.kt`): a 3% *(tune)* chance of one extra berry on a paid event in Plan tasks, Care, Heal (not steps or import), Mint, Base and Link; it needs a buddy and has no daily limit or counter.
 
 - **Type perk** (one per type, from the buddy's primary type; second type gives half strength *(tune)*). Starting mapping:
 

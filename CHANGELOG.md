@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.359.0
+
+- **Buddy assist and buddy find (REP-128; `FEATURES/POKEMON_ECOSYSTEM.md` 2.3, 7 and 2.2.1; `RewardRules.VERSION` 39 to 40; economy simulations not re-run; NOT device-verified).** (1) The global buddy's type perk only (not its ability or held item) counts as one assist, at `Perks.ASSIST_SHARE` (25%), in every module's perk buckets: `Perks.total` and `sources` and `CarePerks`, `HealPerks`, `MintPerks`, `BasePerks` and `LinkPerks` `.total` take `companion`; it is added before the +25% bucket cap (at most about +3.75% a bucket) and shows on the Party perks card as source kind `GLOBAL_BUDDY`, "buddy assist". (2) `BuddyFind` (`RewardEngine.kt`): a 3% *(tune)* chance of one extra berry on a paid event, called from `ModuleDrops.add` (Care, Heal outside steps and import, Mint, Base, Link) and `RewardEngine.achievement` (Plan tasks); it needs a buddy and has no daily limit or stored counter. New test `BuddyAssistTest`. No save-schema change.
+
 ## 0.358.0
 
 - **Home header and module cards (owner, 8 December 2026, from a phone screenshot; NOT device-verified).** (1) The module cards' header band is flush with the frame: it covers the frame's dark inner rings and stops at the outer edge line (`RegionCard`), so no blackish border shows round it. (2) The buddy header no longer sits on a blue panel: the scene shows through under a neutral scrim, and the rank bar is thinner (`ExpBar(barHeight)`, 8 dp on Home). (3) The berry button is gone from every buddy stage (Home, Care and the module lead stages): `BuddyStage` lost its `berry` and `onFeed` parameters; the widget's feed key and `GameStore.buddyBerry()` are unchanged.
