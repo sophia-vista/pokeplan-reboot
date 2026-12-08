@@ -254,7 +254,8 @@ fun SectionScaffold(
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()
-    val back = { slot.up?.invoke() ?: onBack() }
+    val record = app.pokeplan.ui.LocalRecordBack.current
+    val back = { slot.up?.invoke() ?: if (record != null) record(onBack) else onBack() }
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(title, subtitle = subtitle, icon = icon, onBack = back, color = color, trailing = trailing ?: { if (icon != null) ItemIcon(icon, size = 36.dp, description = null) })
