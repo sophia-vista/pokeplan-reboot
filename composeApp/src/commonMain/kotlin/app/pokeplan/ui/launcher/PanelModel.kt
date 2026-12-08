@@ -79,6 +79,16 @@ enum class PanelKind(
     ACTIVITY(PanelType.INFO_CARD, "Today so far", listOf(PanelSize.HALF, PanelSize.FULL), "Tasks done and still open today"),
     CHECKLIST(PanelType.CHECKLIST, "Checklist", listOf(PanelSize.FULL, PanelSize.TALL), "A Plan list and its open tasks", configurable = true),
     LINK(PanelType.LINK, "Link", listOf(PanelSize.HALF, PanelSize.FULL), "A web page or a file you choose", configurable = true),
+    STOPWATCH(PanelType.MINI_UTILITY, "Stopwatch", listOf(PanelSize.FULL), "Start, lap and reset Gear's stopwatch"),
+    DICE(PanelType.MINI_UTILITY, "Dice and coin", listOf(PanelSize.HALF, PanelSize.FULL), "Roll a die or flip a coin"),
+    UNITS(PanelType.MINI_UTILITY, "Unit converter", listOf(PanelSize.FULL, PanelSize.TALL), "Length, weight, temperature and more", configurable = true),
+    CLOCK_CARD(PanelType.INFO_CARD, "Date and time", listOf(PanelSize.FULL), "The launcher's clock and date"),
+    CALENDAR(PanelType.INFO_CARD, "Calendar", listOf(PanelSize.FULL, PanelSize.TALL), "A month, with your events marked"),
+    BUDDY(PanelType.INFO_CARD, "Buddy", listOf(PanelSize.FULL), "Your buddy and how it is doing", widget = "Buddy"),
+    BATTERY(PanelType.INFO_CARD, "Battery", listOf(PanelSize.HALF, PanelSize.FULL), "Charge level and whether it is charging"),
+    FOCUS_NOW(PanelType.INFO_CARD, "Focus now", listOf(PanelSize.HALF, PanelSize.FULL), "The running Focus session, if any", widget = "Focus"),
+    FAVORITES(PanelType.APP_SHORTCUT, "Favorite apps", listOf(PanelSize.FULL, PanelSize.TALL), "The apps you pinned in All apps"),
+    OFTEN(PanelType.APP_SHORTCUT, "Often used apps", listOf(PanelSize.FULL, PanelSize.TALL), "The apps you open most"),
     GROUP(PanelType.CUSTOM_GROUP, "Group", listOf(PanelSize.FULL, PanelSize.TALL), "Your own set of shortcuts", configurable = true);
 
     val defaultSize: PanelSize get() = sizes.first()
@@ -336,12 +346,14 @@ object PanelPresets {
     /** A fresh copy of a preset layout; the user edits their copy, never the preset. */
     fun create(mode: PanelMode, id: String): PanelLayout = when (mode) {
         PanelMode.DAILY -> PanelLayout(id, "Daily life", mode, components = listOf(
+            c(20, PanelKind.CLOCK_CARD),
             c(1, PanelKind.ACTION, PanelTarget.ADD_TASK.name), c(2, PanelKind.ACTION, PanelTarget.START_FOCUS.name),
             c(3, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name), c(4, PanelKind.ACTION, PanelTarget.ADD_EXPENSE.name),
             c(5, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT), c(6, PanelKind.WEATHER, size = PanelSize.FULL),
             c(7, PanelKind.MODULE, PanelTarget.PLAN.name), c(8, PanelKind.MODULE, PanelTarget.CARE.name),
             c(9, PanelKind.MODULE, PanelTarget.HEAL.name), c(10, PanelKind.MODULE, PanelTarget.MINT_ACTIVITY.name),
             c(11, PanelKind.MODULE, PanelTarget.BASE.name), c(12, PanelKind.MODULE, PanelTarget.LINK.name),
+            c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.BATTERY),
         ))
         PanelMode.TRAVEL -> PanelLayout(id, "Travel", mode, components = listOf(
             c(1, PanelKind.CURRENCY, size = PanelSize.FULL),
@@ -353,6 +365,7 @@ object PanelPresets {
             c(8, PanelKind.LINK, "", label = "Documents link"),
             c(9, PanelKind.AGENDA, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT),
             c(10, PanelKind.ACTION, PanelTarget.ADD_EXPENSE.name), c(11, PanelKind.ACTION, PanelTarget.ADD_TASK.name),
+            c(20, PanelKind.UNITS), c(21, PanelKind.BATTERY),
         ))
         PanelMode.WORK -> PanelLayout(id, "Work", mode, components = listOf(
             c(1, PanelKind.ACTION, PanelTarget.START_FOCUS.name), c(2, PanelKind.ACTION, PanelTarget.ADD_TASK.name),
@@ -360,6 +373,7 @@ object PanelPresets {
             c(5, PanelKind.MODULE, PanelTarget.PLAN.name), c(6, PanelKind.MODULE, PanelTarget.LINK.name),
             c(7, PanelKind.CALCULATOR), c(8, PanelKind.WORLD_CLOCK, "local,UTC", PanelSize.FULL),
             c(9, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name),
+            c(20, PanelKind.FOCUS_NOW, size = PanelSize.FULL), c(21, PanelKind.STOPWATCH), c(22, PanelKind.CALENDAR, size = PanelSize.FULL, vis = PanelVisibility.HIDDEN),
         ))
         PanelMode.STUDY -> PanelLayout(id, "Study", mode, components = listOf(
             c(1, PanelKind.ACTION, PanelTarget.START_FOCUS.name), c(2, PanelKind.ACTION, PanelTarget.ADD_TASK.name),
@@ -367,12 +381,14 @@ object PanelPresets {
             c(5, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT), c(6, PanelKind.CALCULATOR, size = PanelSize.TALL),
             c(7, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name), c(8, PanelKind.ACTION, PanelTarget.CHECK_IN.name),
             c(9, PanelKind.APP, role(PanelRole.TRANSLATE)), c(10, PanelKind.APP, role(PanelRole.BROWSER)),
+            c(20, PanelKind.FOCUS_NOW, size = PanelSize.FULL), c(21, PanelKind.UNITS),
         ))
         PanelMode.GAMING -> PanelLayout(id, "Gaming", mode, components = listOf(
             c(1, PanelKind.MODULE, PanelTarget.POKEMON.name), c(2, PanelKind.MODULE, PanelTarget.WORLD.name),
             c(3, PanelKind.ACTIVITY, size = PanelSize.FULL), c(4, PanelKind.ACTION, PanelTarget.START_FOCUS.name),
             c(5, PanelKind.ACTION, PanelTarget.ALL_APPS.name), c(6, PanelKind.TIMER),
             c(7, PanelKind.MODULE, PanelTarget.GEAR.name), c(8, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT),
+            c(20, PanelKind.BUDDY), c(21, PanelKind.DICE), c(22, PanelKind.OFTEN, vis = PanelVisibility.RELEVANT), c(23, PanelKind.BATTERY),
         ))
         PanelMode.CUSTOM -> PanelLayout(id, "My panel", mode)
     }
@@ -386,7 +402,7 @@ class PanelChoice(val kind: PanelKind, val arg: String, val label: String, val b
 object PanelCatalog {
     val ready: List<PanelChoice> = buildList {
         PanelTarget.entries.filter { it.quick }.forEach { add(PanelChoice(PanelKind.ACTION, it.name, it.label, it.blurb)) }
-        PanelKind.entries.filter { it.type == PanelType.MINI_UTILITY || it.type == PanelType.INFO_CARD }.forEach { add(PanelChoice(it, "", it.label, it.blurb)) }
+        PanelKind.entries.filter { it.type == PanelType.MINI_UTILITY || it.type == PanelType.INFO_CARD || it == PanelKind.FAVORITES || it == PanelKind.OFTEN }.forEach { add(PanelChoice(it, "", it.label, it.blurb)) }
         PanelTarget.entries.filter { !it.quick }.forEach { add(PanelChoice(PanelKind.MODULE, it.name, it.label, it.blurb)) }
         PanelRole.entries.forEach { add(PanelChoice(PanelKind.APP, PanelRole.PREFIX + it.name.lowercase(), it.label, "Opens whichever ${it.label.lowercase()} app is installed")) }
     }

@@ -113,6 +113,7 @@ internal fun PanelEditor(c: PanelComponent, pe: PanelEnv) {
             PanelKind.LINK -> LinkEditor(c, pe)
             PanelKind.APP -> AppEditor(c, pe)
             PanelKind.GROUP -> GroupEditor(c, pe)
+            PanelKind.UNITS -> UnitsEditor(c, pe)
             else -> {}
         }
         c.kind.widget?.let { PmdText("Also a home-screen widget: the $it widget (add it from Android's widget picker).", pe.pixel, Modifier.padding(top = Spacing.XS), alpha = 0.6f, maxLines = 3) }
@@ -248,4 +249,21 @@ private fun itemName(item: PanelItem, pe: PanelEnv): String = item.label.ifBlank
         PanelKind.APP -> PanelRole.of(item.arg)?.label ?: pe.apps.firstOrNull { it.key == item.arg }?.label ?: "App"
         else -> item.kind.label
     }
+}
+
+@Composable
+private fun UnitsEditor(c: PanelComponent, pe: PanelEnv) {
+    val (from, to) = unitPair(c.arg)
+    val category = app.pokeplan.ui.gear.UnitCatalog.category(from.category)
+    fun set(a: app.pokeplan.ui.gear.UnitInfo, b: app.pokeplan.ui.gear.UnitInfo) = pe.edit { it.setArg(pe.layoutId, c.id, "${a.id}>${b.id}") }
+    Label(pe, "Kind of unit")
+    Chips {
+        app.pokeplan.ui.gear.UnitCatalog.categories.forEach { cat ->
+            PanelChip(pe, cat.label, selected = cat.id == from.category) { if (cat.units.size >= 2) set(cat.units[0], cat.units[1]) }
+        }
+    }
+    Label(pe, "From")
+    Chips { category?.units.orEmpty().forEach { u -> PanelChip(pe, u.symbol, selected = u == from) { if (u != to) set(u, to) } } }
+    Label(pe, "To")
+    Chips { category?.units.orEmpty().forEach { u -> PanelChip(pe, u.symbol, selected = u == to) { if (u != from) set(from, u) } } }
 }
