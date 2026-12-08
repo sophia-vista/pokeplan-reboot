@@ -152,7 +152,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     val section = model.careSection
     // A page inside a place (a skill's guide, Care Play) closes first; the place's Back leaves Care.
     val up = rememberUpSlot()
-    val leave = { if (section == null) model.module = null else model.careSection = null }
+    val leave = { if (section == null) model.module = null else model.backOr { model.careSection = null } }
     val back = { up.up?.invoke() ?: leave() }
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {

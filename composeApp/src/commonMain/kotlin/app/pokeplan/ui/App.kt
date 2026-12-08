@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,6 +114,12 @@ import kotlin.time.Clock as SystemClock
 enum class Tab(val label: String, val icon: String) {
     HOME("Home", "town-map"), MODULES("Modules", "explorer-kit"), COLLECTION("Pokémon", "poke-ball"), ME("Me", "member-card"),
 }
+
+/** One hop back from a jump to a record (REP-123): the tab it started on, the key of where it landed, and how to put the start back. */
+internal class RecordReturn(val tab: Tab, val landed: String, val restore: () -> Unit)
+
+/** Lets a section's Back honour a pending [RecordReturn]; the lambda runs the section's own Back when there is none. */
+val LocalRecordBack = androidx.compose.runtime.staticCompositionLocalOf<((() -> Unit) -> Unit)?> { null }
 
 enum class Place(val tab: Tab) {
     HOME(Tab.HOME), PLAN(Tab.MODULES), PLANNER(Tab.MODULES), FOCUS(Tab.MODULES), COLLECTION(Tab.COLLECTION), PARTY(Tab.COLLECTION), ME(Tab.ME), CARE(Tab.MODULES), HEAL(Tab.MODULES), MINT(Tab.MODULES), BASE(Tab.MODULES), LINK(Tab.MODULES), GEAR(Tab.HOME), WORLD(Tab.MODULES),
@@ -435,6 +442,28 @@ class AppModel(
 
     var openPokemonId: String? by mutableStateOf(null)
 
+    /** The tab showing now; MainShell keeps it in step so a jump can remember where it started. */
+    var currentTab: Tab = Tab.HOME
+
+    /** A tab to show, set by a jump to a record and taken once by MainShell (REP-123). */
+    var tabRequest: Tab? by mutableStateOf(null)
+
+    /**
+     * Where Back goes after a jump to a record in another place (REP-123): the first Back on the screen the jump landed on returns
+     * there, once. Held in memory only; never saved. It lapses on any tab tap, any other navigation or when the player moves on in the module.
+     */
+    internal var recordReturn: RecordReturn? by mutableStateOf(null)
+
+    /** Where the player is, in enough detail to tell "still on the screen the jump landed on" from "moved on". */
+    internal fun landingKey() = "${navCode()}|${mintSection?.ordinal}|${healSection?.ordinal}|$linkPersonId"
+
+    /** Runs [default] (a screen's own Back) unless a jump to a record is waiting to be undone and the player is still where it landed. */
+    fun backOr(default: () -> Unit) {
+        val r = recordReturn
+        recordReturn = null
+        if (r != null && r.landed == landingKey()) { tabRequest = r.tab; r.restore() } else default()
+    }
+
     /** The tab a jump to a Pokémon started from: Back from that Pokémon returns there (null for a plain visit to the tab). */
     var pokemonReturnTab: Tab? by mutableStateOf(null)
 
@@ -498,6 +527,7 @@ class AppModel(
     }
 
     fun open(place: Place, focusTab: Boolean) {
+        recordReturn = null
         // A destination replaces the Pokégear when it is open, or the new screen would open behind it; only Gear asks for it.
         if (place != Place.GEAR) gearOpen = false
         when (place) {
@@ -789,7 +819,10 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     // A second tap on the tab already open returns it to its first screen, the way a bottom tab usually does.
     var collectionTaps by rememberSaveable { mutableStateOf(0) }
     var meTaps by rememberSaveable { mutableStateOf(0) }
+    SideEffect { model.currentTab = tab }
+    LaunchedEffect(model.tabRequest) { model.tabRequest?.let { selected = it.name; model.tabRequest = null } }
     val onTab = { t: Tab ->
+        model.recordReturn = null; model.openRequest = null
         if (t == tab) {
             when (t) {
                 Tab.MODULES -> model.module = null
@@ -840,7 +873,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
                         androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
-                        androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalSharedScope provides this) {
+                        androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalSharedScope provides this, LocalRecordBack provides { d -> model.backOr(d) }) {
                         ScreenSwitch(tab, identity = app.pokeplan.ui.screens.IdentityLevel.TAB) { page ->
                             when (page) {
                                 Tab.HOME -> HomeScreen(model, { id -> model.openPokemonId = id; model.pokemonReturnTab = Tab.HOME; go(Place.COLLECTION) }, go)

@@ -37,6 +37,8 @@ import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.PlanSection
 import app.pokeplan.ui.Place
+import app.pokeplan.ui.RecordReturn
+import app.pokeplan.ui.Tab
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
@@ -91,7 +93,25 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
  * journal entry, a bill and a PLAN event open at the record; a goal opens its section. The module's own lock still applies, and this
  * reads and shows nothing of the record. A phone-calendar event opens the calendar on the day it was last seen.
  */
-internal fun openRecord(model: AppModel, ref: RecordRef) {
+internal fun openRecord(model: AppModel, ref: RecordRef, from: RecordRef? = null) = jump(model, from) { openRecordHere(model, ref) }
+
+/**
+ * Goes somewhere else in the app and remembers where from (REP-123): Back on the screen it lands on returns to the start, once. The start
+ * is [from] reopened when it is a record, else the screen it was on (the tab, the module and its section). The tab is switched too, so a tap on
+ * Home arrives in the module instead of changing it behind Home.
+ */
+internal fun jump(model: AppModel, from: RecordRef?, navigate: () -> Unit) {
+    val tab = model.currentTab
+    val code = model.navCode(); val mint = model.mintSection; val heal = model.healSection; val person = model.linkPersonId
+    navigate()
+    model.tabRequest = Tab.MODULES
+    model.recordReturn = RecordReturn(tab, model.landingKey()) {
+        if (from != null) openRecordHere(model, from)
+        else { model.restoreNav(code); model.mintSection = mint; model.healSection = heal; model.linkPersonId = person }
+    }
+}
+
+private fun openRecordHere(model: AppModel, ref: RecordRef) {
     model.openRequest = null
     when (ref.module) {
         RecordRef.MEMORY -> { model.open(Place.LINK, false); openMemory(model, ref.id) }
@@ -155,7 +175,7 @@ internal fun LinkedRecordsSection(model: AppModel, self: RecordRef, offer: List<
         val text = labelText(label, ref)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton(
-                "${noun(ref.module).replaceFirstChar { it.uppercase() }}: $text", { openRecord(model, ref) }, Modifier.weight(1f).semantics { contentDescription = "Open $text" },
+                "${noun(ref.module).replaceFirstChar { it.uppercase() }}: $text", { openRecord(model, ref, from = self) }, Modifier.weight(1f).semantics { contentDescription = "Open $text" },
                 color = moduleOf(ref.module).look.accent, compact = true, enabled = label is RecordLabel.Found,
             )
             if (editable) PixelIconButton("trash", "Detach $text", {
