@@ -12,7 +12,6 @@ ROWS = {
     'question': (47, 10),
     'cross': (64, 9),
     'sleep': (232, 9),
-    'skull': (250, 8),
     'flame': (112, 7),
     'shield': (96, 13),
     'fist': (176, 8),
