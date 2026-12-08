@@ -166,6 +166,10 @@ internal fun completeChoreFromAgenda(model: AppModel, e: AgendaEntry) {
 internal fun openAgendaEntry(model: AppModel, e: AgendaEntry) {
     val ref = e.ref
     if (ref != null) { openRecord(model, ref); return }
+    jump(model, null) { openAgendaPlace(model, e) }
+}
+
+private fun openAgendaPlace(model: AppModel, e: AgendaEntry) {
     when (e.module) {
         "PLAN" -> { model.open(Place.PLAN, false); model.planSection = PlanSection.TASKS }
         "LINK" -> { model.open(Place.LINK, false); openReminders(model, dates = e.kind != "follow") }

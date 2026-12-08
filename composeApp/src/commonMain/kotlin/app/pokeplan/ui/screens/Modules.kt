@@ -143,7 +143,7 @@ private fun PlanScreen(model: AppModel, focusTab: Boolean, openPokemon: (String)
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean, openPokemon: (String) -> Unit) {
-    val back = { model.planSection = null }
+    val back = { model.backOr { model.planSection = null } }
     when (section) {
         null -> {
             val toModules = { model.module = null }
