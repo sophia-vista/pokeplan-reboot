@@ -632,7 +632,7 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                     }
                     if (Module.HEAL.name !in locked) {
                         PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("Add health entry", { go(Place.HEAL); model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, color = Pixel.InkSoft, compact = true)
+                        PixelButton("Add health entry", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3; model.healSection = HealSection.WELLNESS }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.BASE.name !in locked) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
                     if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }, color = Pixel.InkSoft, compact = true)

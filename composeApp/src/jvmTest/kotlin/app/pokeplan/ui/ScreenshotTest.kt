@@ -1606,7 +1606,7 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
-    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0, weightOn: Boolean = false, charts: Boolean = false) {
+    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0, weightOn: Boolean = false, charts: Boolean = false, range: Int? = null, group: app.pokeplan.heal.ReadingGroup? = null, period: Boolean = false) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(healParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.HEAL) }
@@ -1652,6 +1652,9 @@ class ScreenshotTest {
         model.healSection = section
         model.healActivityTab = if (sleep) 1 else 0
         model.healWellnessTab = wellness
+        model.healReadingGroup = group
+        model.healPeriodOpen = period
+        range?.let { model.healChartRange = it }
         render(name, fontScale = fontScale, height = height) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
@@ -1679,7 +1682,12 @@ class ScreenshotTest {
                 read += app.pokeplan.heal.Imported.Vital(p, app_, "skin:$d", app.pokeplan.heal.VitalType.SKIN_TEMPERATURE, 33.6 + (d % 6) * 0.2, at(d, 21))
             }
         }
+        // Four finished cycles and the one running, as Huawei's Cycle Calendar page gives them (8.3).
+        listOf(112 to 29, 83 to 28, 55 to 31, 24 to 29, 0 to null).forEach { (ago, len) ->
+            read += app.pokeplan.heal.Imported.Period(p, app_, "period:$ago", today.minus(kotlinx.datetime.DatePeriod(days = ago)), len, at(ago, 21))
+        }
         heal.importFromProvider(app.pokeplan.heal.ProviderRead(read, 0, model.store.nowMillis))
+        heal.markHuaweiRead()
     }
 
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
@@ -1690,7 +1698,7 @@ class ScreenshotTest {
         heal("heal-first-use-weight-$tone", null, height = 2800, fontScale = 1.3f, dark = dark, empty = true, weightOn = true)
         heal("heal-first-use-used-$tone", null, height = 3200, fontScale = 1.3f, dark = dark, weightOn = true)
         heal("heal-first-use-settings-$tone", app.pokeplan.ui.heal.HealSection.SETTINGS, height = 2600, fontScale = 1.3f, dark = dark, empty = true)
-        heal("heal-first-use-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2000, fontScale = 1.3f, dark = dark, empty = true, wellness = 1)
+        heal("heal-first-use-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2000, fontScale = 1.3f, dark = dark, empty = true, wellness = 2)
     }
 
     /** REP-064 charts first, lists behind a pull-down: Water, Exercise, Sleep, Body and a Readings list, 28 days of data with gaps, light and dark. */
@@ -1698,11 +1706,22 @@ class ScreenshotTest {
     fun healCharts() = listOf(false, true).forEach { dark ->
         val tone = if (dark) "dark" else "light"
         val wellness = app.pokeplan.ui.heal.HealSection.WELLNESS
-        heal("heal-charts-water-$tone", wellness, height = 2200, dark = dark, charts = true)
-        heal("heal-charts-body-$tone", wellness, height = 2000, dark = dark, charts = true, wellness = 1, weightOn = true)
-        heal("heal-charts-readings-$tone", wellness, height = 2000, dark = dark, charts = true, wellness = 2)
+        heal("heal-charts-overview-$tone", wellness, height = 2600, dark = dark, charts = true, weightOn = true)
+        heal("heal-charts-water-$tone", wellness, height = 2400, dark = dark, charts = true, wellness = 1)
+        heal("heal-charts-body-$tone", wellness, height = 2200, dark = dark, charts = true, wellness = 2, weightOn = true)
+        heal("heal-charts-readings-$tone", wellness, height = 2000, dark = dark, charts = true, wellness = 3)
         heal("heal-charts-exercise-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 2000, dark = dark, charts = true)
         heal("heal-charts-sleep-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 2600, dark = dark, charts = true, sleep = true)
+    }
+
+    /** REP-064 dashboard: the 90 day range, a reading's detail with the skin temperature average, the period history, and the overview at 1.3x text. */
+    @Test
+    fun healDashboardDetails() {
+        val wellness = app.pokeplan.ui.heal.HealSection.WELLNESS
+        heal("heal-charts-water-90", wellness, height = 2400, charts = true, wellness = 1, range = 90)
+        heal("heal-charts-skin", wellness, height = 2400, charts = true, wellness = 3, group = app.pokeplan.heal.ReadingGroup.SKIN_TEMPERATURE)
+        heal("heal-charts-period", wellness, height = 2000, charts = true, wellness = 3, period = true)
+        heal("heal-charts-overview-xl", wellness, height = 3600, fontScale = 1.3f, charts = true, weightOn = true)
     }
 
     @Test
@@ -1718,10 +1737,10 @@ class ScreenshotTest {
     fun healMenuDark() = heal("heal-menu-dark", null, height = 2400, healParty = 3, dark = true)
 
     @Test
-    fun healReadings() = heal("heal-readings", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, wellness = 2)
+    fun healReadings() = heal("heal-readings", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, wellness = 3)
 
     @Test
-    fun healReadingsDark() = heal("heal-readings-dark", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, dark = true, wellness = 2)
+    fun healReadingsDark() = heal("heal-readings-dark", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, dark = true, wellness = 3)
 
     @Test
     fun healActivity() = heal("heal-activity", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 2000)

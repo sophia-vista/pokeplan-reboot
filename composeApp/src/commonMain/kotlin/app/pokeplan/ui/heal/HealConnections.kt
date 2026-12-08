@@ -58,6 +58,8 @@ internal fun HealConnectionsView(model: AppModel) {
     LaunchedEffect(health, settings.healthKinds) { health?.granted { granted = it } }
 
     SectionGroup {
+    // Screen reading first: it is the main way Huawei Health data gets in. Health Connect follows, folded away until it is used (owner, 8 December 2026).
+    model.huawei?.let { HuaweiProbeBox(model, it) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Integrations.heal(availability, settings.healthKinds, granted).forEachIndexed { i, info ->
@@ -70,13 +72,12 @@ internal fun HealConnectionsView(model: AppModel) {
         }
     }
 
-    model.huawei?.let { HuaweiProbeBox(model, it) }
     }
 
     if (health != null && availability == ProviderAvailability.AVAILABLE) {
         TextBox {
+            Accordion("Health Connect", summary = if (settings.healthKinds.isNotEmpty()) "On" else "Optional", startOpen = settings.healthKinds.isNotEmpty() || model.huawei == null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                PixelTitle("Health Connect")
                 HealthKind.entries.forEach { k ->
                     ToggleRow(k.label, k in draft) { on -> draft = if (on) draft + k else draft - k }
                 }
@@ -122,6 +123,7 @@ internal fun HealConnectionsView(model: AppModel) {
                     PixelButton("Open Health Connect", { health.openSettings() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     if (connected) PixelButton("Disconnect", { askingDisconnect = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true, loading = revoking)
                 }
+            }
             }
         }
     }

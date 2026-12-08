@@ -246,7 +246,8 @@ private fun QuickActions(model: AppModel) {
             PixelTitle("Quick actions")
             // Import first: where the phone has a provider, reading it in is the first action, and logging by hand follows (HEAL.md 10).
             if (model.health != null || model.huawei != null) {
-                val importLabel = if (model.health != null) "Import from Health Connect" else "Read Huawei Health"
+                // Screen reading is the main route to Huawei Health data; Health Connect is the fallback (owner, 8 December 2026).
+                val importLabel = if (model.huawei != null) "Read Huawei Health" else "Import from Health Connect"
                 PixelButton(importLabel, { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
             if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
@@ -258,13 +259,13 @@ private fun QuickActions(model: AppModel) {
             }
             if (HealRules.onToday(data.settings, TodayMetric.WATER)) {
                 val what = HealRules.lastDrink(data)?.let { ml(it.ml) }
-                QuickRow("Add a drink", { model.healWellnessTab = 0; model.healSection = HealSection.WELLNESS }, if (leadWater) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
+                QuickRow("Add a drink", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (leadWater) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
                     val out = heal.repeatDrink(); repeated(out.refused, out.record != null, what.orEmpty())
                 }
             }
             if (HealRules.onToday(data.settings, TodayMetric.WEIGHT)) {
                 val what = HealRules.lastWeightToRepeat(data, today)?.let { HealUnits.show(it, data.settings.weightUnit) }
-                QuickRow("Log weight", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (leadWeight && !first) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
+                QuickRow("Log weight", { model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, if (leadWeight && !first) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
                     val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
                 }
             }
@@ -314,19 +315,21 @@ private fun ActivityPlace(model: AppModel) {
     if (sleep) SleepView(model) else ActivityView(model)
 }
 
-/** Wellness is one place with three halves (HEAL.md 2.1): hydration, body measurements and the vitals read from a provider or logged by hand. */
+/** Wellness is one place with four views (HEAL.md 2.1, 2.4E): the overview of every metric, hydration, body measurements and the vitals read from a provider or logged by hand. */
 @Composable
 private fun WellnessPlace(model: AppModel) {
     val tab = model.healWellnessTab
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Water", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1f))
-        TabButton("Body", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(1f))
-        TabButton("Readings", tab == 2, { model.healWellnessTab = 2 }, Modifier.weight(1f))
+        TabButton("Overview", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1f))
+        TabButton("Water", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(1f))
+        TabButton("Body", tab == 2, { model.healWellnessTab = 2 }, Modifier.weight(1f))
+        TabButton("Readings", tab == 3, { model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3 }, Modifier.weight(1f))
     }
     when (tab) {
-        1 -> BodyView(model)
-        2 -> ReadingsView(model)
-        else -> HydrationView(model)
+        1 -> HydrationView(model)
+        2 -> BodyView(model)
+        3 -> ReadingsView(model)
+        else -> WellnessOverview(model)
     }
 }
 
@@ -745,16 +748,20 @@ private fun BodyView(model: AppModel) {
 private fun ReadingsView(model: AppModel) {
     val data = model.healData
     val groups = ReadingGroups.withData(data)
-    var open by remember { mutableStateOf<ReadingGroup?>(null) }
-    val group = open?.takeIf { it in groups }
-    if (group != null) { BackHandler(enabled = true, onBack = { open = null }); ReadingList(model, group, onBack = { open = null }); return }
+    val group = model.healReadingGroup?.takeIf { it in groups }
+    if (model.healPeriodOpen && data.periods.isNotEmpty()) {
+        BackHandler(enabled = true, onBack = { model.healPeriodOpen = false })
+        PeriodView(model, onBack = { model.healPeriodOpen = false })
+        return
+    }
+    if (group != null) { BackHandler(enabled = true, onBack = { model.healReadingGroup = null }); ReadingList(model, group, onBack = { model.healReadingGroup = null }); return }
     if (groups.isEmpty() && data.periods.isEmpty()) { EmptyState("Nothing here", icon = HealSection.WELLNESS.icon); return }
     InsightLine(model, InsightView.STEPS)
     groups.forEach { g ->
         val latest = ReadingGroups.latest(data, g)
         val spark = remember(data, g) { groupTrend(g)?.let { HealTrends.of(it, data, model.store.today, 14) } }
         HistoryBox {
-            HistoryRow(onClick = { open = g }, onClickLabel = g.label, trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
+            HistoryRow(onClick = { model.healReadingGroup = g }, onClickLabel = g.label, trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                         ItemIcon(g.icon, size = 32.dp, description = null)
@@ -768,7 +775,25 @@ private fun ReadingsView(model: AppModel) {
             }
         }
     }
-    if (data.periods.isNotEmpty()) PeriodStartsList(model)
+    if (data.periods.isNotEmpty()) {
+        val latest = data.periods.maxByOrNull { it.day }
+        HistoryBox {
+            HistoryRow(onClick = { model.healPeriodOpen = true }, onClickLabel = "Period", trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
+                Text("Period", style = MaterialTheme.typography.bodyLarge)
+                latest?.let { Text("Last started ${it.day.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+            }
+        }
+    }
+}
+
+/** The period history (HEAL.md 8.3, 2.4E): the length of each finished cycle as a chart, then every start, newest first. History only. */
+@Composable
+private fun PeriodView(model: AppModel, onBack: () -> Unit) {
+    CycleChart(model)
+    Accordion("All starts", summary = "${model.healData.periods.size} ${if (model.healData.periods.size == 1) "start" else "starts"}", startOpen = HealTrends.cycles(model.healData) == null) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { PeriodStartsList(model) }
+    }
+    PixelButton("Back to readings", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 /**
@@ -781,7 +806,6 @@ private fun PeriodStartsList(model: AppModel) {
     var shown by remember { mutableStateOf(PAGE) }
     val starts = model.healData.periods.sortedByDescending { it.day }
     var openPeriod by remember { mutableStateOf<String?>(null) }
-    PixelTitle("Period starts")
     HistoryBox {
         starts.take(shown).forEachIndexed { i, p ->
             if (i > 0) HorizontalDivider(color = Pixel.Border)

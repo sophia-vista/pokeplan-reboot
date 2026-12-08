@@ -43,6 +43,7 @@ import app.pokeplan.heal.TrendView
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.screens.shortDate
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTitle
@@ -63,23 +64,27 @@ private val PLOT_HEIGHT = 132.dp
 private val AXIS_WIDTH = 52.dp
 private const val WEEK = 7
 
-/** The card for one metric: title, headline, chart, caption and range switch; nothing at all below three logged days (no placeholder). */
+/**
+ * The card for one metric: title, headline, chart, the facts under it (the window, the period before it, what a drawn line means), where the data is from and the last read
+ * time, and a 7, 28 or 90 day switch; nothing at all below three logged days (no placeholder). HEAL.md 2.4D, 2.4E.
+ */
 @Composable
 internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = null) {
     val data = model.healData
     val today = model.store.today
-    var own by remember(view) { mutableStateOf(view.defaultDays) }
-    val range = sharedRange ?: own
+    val range = sharedRange ?: model.healChartRange ?: view.defaultDays
     val trend = remember(data, today, view, range) { HealTrends.of(view, data, today, range) } ?: return
     var picked by remember(trend) { mutableStateOf<Int?>(null) }
     val selected = picked ?: trend.lastIndex
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle(view.title)
+            val day = selected?.let { trend.values[it] }
             Headline(
-                value = selected?.let { trend.values[it] }?.let(trend::valueLabel) ?: "Not logged",
-                caption = selected?.let { dayName(trend.days[it], today) } ?: "Nothing logged in these ${trend.days.size} days",
+                value = day?.let(trend::valueLabel) ?: "Not logged",
+                caption = selected?.let { dayName(trend.days[it], today) + partsNote(view, day) } ?: "Nothing logged in these ${trend.days.size} days",
             )
+            day?.let(trend::versusAverage)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 AxisLabels(trend)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -87,8 +92,15 @@ internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = n
                     DayAxis(trend, today)
                 }
             }
-            Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (sharedRange == null) RangeKeys(range) { own = it }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                trend.comparison?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                // What a drawn line is, in a line of text, so the chart needs no legend (2.4E): derived values are named as derived.
+                if (trend.moving != null) Text("Thin line: the average of your weigh-ins over 7 days", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. Skin, not core, temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            }
+            SourceLine(trend, model.healData.settings.huaweiLastReadMillis)
+            if (sharedRange == null) RangeKeys(range) { model.healChartRange = it }
         }
     }
 }
@@ -103,11 +115,28 @@ private fun Headline(value: String, caption: String) {
 }
 
 @Composable
-private fun RangeKeys(range: Int, onPick: (Int) -> Unit) {
+internal fun RangeKeys(range: Int, long: Boolean = true, onPick: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        TabButton("7 days", range == WEEK, { onPick(WEEK) }, Modifier.weight(1f))
-        TabButton("${HealTrends.WINDOW} days", range == HealTrends.WINDOW, { onPick(HealTrends.WINDOW) }, Modifier.weight(1f))
+        listOfNotNull(WEEK, HealTrends.WINDOW, HealTrends.LONG.takeIf { long }).forEach { n ->
+            TabButton("$n days", range == n, { onPick(n) }, Modifier.weight(1f))
+        }
     }
+}
+
+/** Where the window's records came from, and when Huawei Health was last read where any of them were (HEAL.md 2.4E). Nothing when the window holds no records. */
+@Composable
+private fun SourceLine(trend: Trend, lastReadMillis: Long) {
+    val line = trend.sources.line
+    if (line.isEmpty()) return
+    val read = if (trend.sources.huawei > 0 && lastReadMillis > 0) ", last read ${lastReadMillis.shortDate()}" else ""
+    Text(line + read, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+}
+
+/** ", 3 drinks" or ", 2 sessions" for a day made of several entries. */
+private fun partsNote(view: TrendView, d: app.pokeplan.heal.TrendDay?): String {
+    val n = d?.parts?.size ?: 0
+    if (n < 2) return ""
+    return ", $n " + if (view == TrendView.HYDRATION) "drinks" else "sessions"
 }
 
 /** The top and bottom value of the plot, in the soft ink at its left. */
@@ -155,7 +184,7 @@ private fun DayAxis(trend: Trend, today: LocalDate) {
 
 private fun initial(d: DayOfWeek): String = d.name.first().toString()
 
-private fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDays() - today.toEpochDays()) {
+internal fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDays() - today.toEpochDays()) {
     0L -> "Today"
     -1L -> "Yesterday"
     else -> d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.short()
@@ -187,12 +216,28 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
     val barW = (colW * (if (n <= WEEK) 0.52f else if (dense) 0.7f else 0.66f)).coerceAtLeast(if (dense) 2.dp.toPx() else 3.dp.toPx())
     val tick = (if (dense) 1.dp else 2.dp).toPx()
     if (selected != null && !dense) drawRect(soft.copy(alpha = 0.16f), Offset((selected * colW).toInt().toFloat(), 0f), Size(colW, h))
+    if (!dense) trend.baseline?.let { b ->
+        val yb = y(b); val t = 1.dp.toPx().coerceAtLeast(1f)
+        var px = 0f
+        while (px < w) { drawRect(ink.copy(alpha = 0.6f), Offset(px, yb), Size(minOf(2.dp.toPx(), w - px), t)); px += 5.dp.toPx() }
+    }
     when (trend.view.kind) {
         TrendKind.BARS -> trend.values.forEachIndexed { i, d ->
             val left = (x(i) - barW / 2f).toInt().toFloat()
             if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
             val top = y(d.high).coerceAtMost(h - tick * 2)
-            drawRect(accent, Offset(left, top.toInt().toFloat()), Size(barW, h - top))
+            if (!dense && d.parts.size > 1) {
+                // A day made of several drinks or sessions: each its own block, one pixel apart, so the pieces can be counted (2.4E).
+                val gap = 1.dp.toPx().coerceAtLeast(1f)
+                val total = d.parts.sum()
+                var bottom = h
+                d.parts.forEach { part ->
+                    val seg = (h - top) * (part / total).toFloat()
+                    val y0 = bottom - seg
+                    drawRect(accent, Offset(left, y0.toInt().toFloat()), Size(barW, if (seg > gap * 3) seg - gap else seg))
+                    bottom = y0
+                }
+            } else drawRect(accent, Offset(left, top.toInt().toFloat()), Size(barW, h - top))
         }
         TrendKind.RANGE -> trend.values.forEachIndexed { i, d ->
             val left = (x(i) - barW / 2f).toInt().toFloat()
@@ -213,6 +258,13 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
                     else drawLine(accent.copy(alpha = 0.55f), Offset(x(prev), y(a.high)), Offset(x(i), y(b.high)), strokeWidth = stroke, pathEffect = dashed)
                 }
                 prev = i
+            }
+            if (!dense) trend.moving?.let { m ->
+                // The derived line: thin, in ink, only between days that both have an average.
+                for (i in 1 until n) {
+                    val a = m[i - 1]; val b = m[i]
+                    if (a != null && b != null) drawLine(ink.copy(alpha = 0.7f), Offset(x(i - 1), y(a)), Offset(x(i), y(b)), strokeWidth = 1.dp.toPx().coerceAtLeast(1f))
+                }
             }
             val dot = (if (dense) 3.dp else 6.dp).toPx()
             trend.values.forEachIndexed { i, d ->
@@ -283,7 +335,7 @@ internal fun SleepChart(model: AppModel, range: Int, onRange: (Int) -> Unit) {
                     }
                 }
             }
-            RangeKeys(range, onRange)
+            RangeKeys(range, long = false, onPick = onRange)
         }
     }
 }
