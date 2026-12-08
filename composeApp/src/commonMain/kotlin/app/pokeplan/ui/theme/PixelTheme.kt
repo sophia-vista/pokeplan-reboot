@@ -93,6 +93,8 @@ object Spacing {
     val BoxX = 24.dp
     val BoxY = 18.dp
 
+    val Tight = 2.dp
+
     val Page = 20.dp
 
     val Section = 24.dp
@@ -100,9 +102,13 @@ object Spacing {
     val Target = 48.dp
 }
 
+/** The one frame of every scrolling page: same side inset and top and bottom inset on every screen. Put it on the page's scrolling column, with `Arrangement.spacedBy(Spacing.L)` between boxes. */
+fun Modifier.pageFrame(): Modifier = this.padding(horizontal = Spacing.Page, vertical = Spacing.L)
+
 object Sizes {
     val Hairline = 1.dp
     val Line = 2.dp
+    val Frame = 3.dp
     val IconS = 24.dp
     val Icon = 32.dp
     val IconL = 40.dp
@@ -250,7 +256,7 @@ fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: S
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth().semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f) },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S),
     ) {
         if (tag.isNotEmpty()) Text(tag, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = pixelFont(), fontWeight = FontWeight.Bold), color = tagColor)
         Box(
@@ -271,9 +277,9 @@ fun GameBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
         modifier
             .fillMaxWidth()
-            .border(BorderStroke(3.dp, Pixel.Ink), outer)
-            .padding(3.dp)
-            .border(BorderStroke(2.dp, Pixel.Border), inner)
+            .border(BorderStroke(Sizes.Frame, Pixel.Ink), outer)
+            .padding(Sizes.Frame)
+            .border(BorderStroke(Sizes.Line, Pixel.Border), inner)
             .background(Pixel.Panel, inner)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) { content() }

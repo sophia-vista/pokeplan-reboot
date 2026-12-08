@@ -73,6 +73,7 @@ import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.PullRevealSlot
@@ -126,7 +127,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
     val reveal = rememberPullReveal(rememberScrollState(), keepOpen = { view.search.isNotBlank() || view.filter != DexFilter.ALL }, onClose = { change(view.copy(search = "", filter = DexFilter.ALL)) })
     Column(Modifier.fillMaxSize().pullReveal(reveal)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            Modifier.fillMaxWidth().pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             // The National Dex is the null entry; a region is itself.
@@ -154,7 +155,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                     label = "Search by name or number",
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    DexFilter.entries.forEach { f -> TabButton(f.label, f == view.filter, { change(view.copy(filter = f)) }, Modifier.padding(0.dp)) }
+                    DexFilter.entries.forEach { f -> TabButton(f.label, f == view.filter, { change(view.copy(filter = f)) }, Modifier) }
                 }
             }
         }
@@ -223,8 +224,8 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("${dexNumber(number)} ${s.name}", subtitle = if (state.caught) s.genus else state.label, icon = "great-ball", onBack = back)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M),
-            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (state.caught) SceneStage(BuddyScene.of(form.types), 232.dp) {
@@ -258,11 +259,11 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
     val counted = forms.filter { FormDex.counts(it) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(if (forms.size == 1) "Form" else "Forms", style = MaterialTheme.typography.titleMedium)
+            PixelTitle(if (forms.size == 1) "Form" else "Forms")
             if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                TabButton("Regular", !shiny, { setShiny(false) }, Modifier.padding(0.dp))
-                TabButton("Shiny", shiny, { setShiny(true) }, Modifier.padding(0.dp))
+                TabButton("Regular", !shiny, { setShiny(false) }, Modifier)
+                TabButton("Shiny", shiny, { setShiny(true) }, Modifier)
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 forms.forEach { f ->

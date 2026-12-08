@@ -3,6 +3,7 @@ package app.pokeplan.ui.pokemon
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.TextBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -138,7 +139,7 @@ fun CollectionScreen(
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Pokémon", icon = "poke-ball")
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.M)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame()) {
                     val ready = store.activeQuests.count { store.questReady(it) }
                     MenuList(
                         listOfNotNull(
@@ -269,7 +270,7 @@ private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, tot
                             .semantics { this.selected = on }
                             .then(if (on) Modifier.border(2.dp, Pixel.Ink, PixelShape) else Modifier)
                             .defaultMinSize(minHeight = Spacing.Target)
-                            .padding(2.dp),
+                            .padding(Spacing.Tight),
                         contentAlignment = Alignment.Center,
                     ) { TypePlate(t, width = 56.dp) }
                 }

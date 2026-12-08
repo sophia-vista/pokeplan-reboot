@@ -84,6 +84,7 @@ import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.focusRing
@@ -244,7 +245,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.BASE.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.BASE), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { SectionsKey(Module.BASE.label, sections, model.baseSection?.name) { key -> model.baseSection = BaseSection.valueOf(key) } })
         Column(
-            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {

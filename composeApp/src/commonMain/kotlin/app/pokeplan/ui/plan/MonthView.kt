@@ -213,7 +213,7 @@ private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Un
         item.title,
         modifier.height(MonthBarHeight).clip(shape).background(item.color.copy(alpha = 0.2f), shape)
             .then(if (own) Modifier.clickable(role = Role.Button, onClickLabel = "${if (item.event?.isOwn == true) "Edit" else "Open"} ${item.title}") { pick(item.id) } else Modifier)
-            .padding(horizontal = 3.dp),
+            .padding(horizontal = Sizes.Frame),
         style = MonthTextStyle, color = Pixel.Ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
     )
 }

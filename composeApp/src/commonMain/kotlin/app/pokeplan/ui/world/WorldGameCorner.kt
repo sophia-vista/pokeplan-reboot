@@ -87,7 +87,7 @@ internal fun WorldGameCornerView(model: AppModel) {
     LaunchedEffect(game) { scroll.scrollTo(0) }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Spacing.S, vertical = Spacing.S)) {
     when (game) {
-        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.L), modifier = Modifier.padding(horizontal = Spacing.S)) {
+        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.L), modifier = Modifier.padding(horizontal = Spacing.M)) {
             SectionGroup {
             TextBox {
                 Text(

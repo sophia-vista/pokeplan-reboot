@@ -170,7 +170,7 @@ private fun ClockWidget(env: WidgetEnv) {
             PmdText(if (cells.w >= 3) "${app.pokeplan.ui.AppFormats.dateAsChosen(now.date)}   $time" else time, env.pixel, gap)
             Box(Modifier.weight(1f))
             if (cells.w >= 4) battery?.let {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     if (it.charging) app.pokeplan.ui.Glyph("zap", Color.White.copy(alpha = 0.75f), size = 16.dp, description = "Charging")
                     val low = !it.charging && it.percent <= LOW_BATTERY
                     app.pokeplan.ui.Glyph(batteryGlyph(it.percent), if (low) Pixel.Red else Color.White.copy(alpha = 0.75f), size = 20.dp, description = "Battery")

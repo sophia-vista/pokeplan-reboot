@@ -59,6 +59,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.BallMerge
 import app.pokeplan.world.BerrySort
@@ -348,7 +349,7 @@ internal fun SlidePuzzleGame(model: AppModel, seed: Long, teamId: Int?, roundId:
     val bounds = remember(picture) { picture?.opaqueBounds() }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Moves $moves", style = MaterialTheme.typography.bodyMedium)
-        for (r in 0 until SlidePuzzle.SIZE) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (r in 0 until SlidePuzzle.SIZE) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Tight)) {
             for (c in 0 until SlidePuzzle.SIZE) {
                 val i = r * SlidePuzzle.SIZE + c
                 val n = cells[i]
@@ -366,7 +367,7 @@ internal fun SlidePuzzleGame(model: AppModel, seed: Long, teamId: Int?, roundId:
                         val top = (side - dh) / 2f - ((n - 1) / SlidePuzzle.SIZE) * size.height
                         drawImage(bmp, IntOffset(bounds.left, bounds.top), IntSize(bounds.width, bounds.height), IntOffset(left.roundToInt(), top.roundToInt()), IntSize(dw.roundToInt(), dh.roundToInt()), filterQuality = FilterQuality.None)
                     }
-                    if (n != 0) Text("$n", style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, modifier = Modifier.align(Alignment.TopStart).padding(2.dp))
+                    if (n != 0) Text("$n", style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, modifier = Modifier.align(Alignment.TopStart).padding(Spacing.Tight))
                 }
             }
         }
@@ -395,14 +396,14 @@ internal fun BerrySortGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
                     BoxWithConstraints(Modifier.weight(1f)) {
                         val seg = maxWidth * 0.42f
                         Column(
-                            Modifier.fillMaxWidth().background(if (from == t) Gold.copy(alpha = 0.3f).compositeOver(Pixel.Paper) else Pixel.Paper).border(3.dp, if (from == t) Gold else Pixel.Ink).padding(3.dp)
+                            Modifier.fillMaxWidth().background(if (from == t) Gold.copy(alpha = 0.3f).compositeOver(Pixel.Paper) else Pixel.Paper).border(Sizes.Frame, if (from == t) Gold else Pixel.Ink).padding(Sizes.Frame)
                                 .clickable(enabled = !solved && !stopped, role = Role.Button, onClickLabel = "Tube ${t + 1}") {
                                     val f = from
                                     if (f == null) { if (tube.isNotEmpty()) from = t }
                                     else { val next = BerrySort.pour(tubes, f, t); if (next != tubes) { history = history + listOf(tubes); tubes = next; moves++ }; from = null }
                                 }
                                 .semantics { contentDescription = "Tube ${t + 1}: " + (if (tube.isEmpty()) "empty" else tube.joinToString(", ") { BerrySort.flavours[it] }) },
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
                         ) {
                             repeat(BerrySort.CAPACITY - tube.size) { Box(Modifier.fillMaxWidth().height(seg)) }
                             tube.reversed().forEach { f ->
@@ -481,7 +482,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
         val selected = pick
         val selectedValue = selected?.let { placed[it] }
         val peerSet = remember(selected) { selected?.let { Sudoku.peers(it).toSet() }.orEmpty() }
-        Column(Modifier.fillMaxWidth().background(line).border(2.dp, Pixel.Ink).padding(2.dp)) {
+        Column(Modifier.fillMaxWidth().background(line).border(Sizes.Line, Pixel.Ink).padding(Spacing.Tight)) {
             for (r in 0 until Sudoku.SIZE) {
                 if (r > 0) Spacer(Modifier.height(if (r % 3 == 0) 3.dp else 1.dp))
                 Row(Modifier.fillMaxWidth()) {
@@ -504,7 +505,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
                             val cellWidth = maxWidth
                             if (v != null) Text("$v", fontSize = (cellWidth.value * 0.62f).sp, color = if (i in puzzle.given) Pixel.Ink else Pixel.Blue)
                             else notes[i]?.let { ns ->
-                                Column(Modifier.fillMaxSize().padding(1.dp)) {
+                                Column(Modifier.fillMaxSize().padding(Sizes.Hairline)) {
                                     for (nr in 0 until 3) Row(Modifier.weight(1f)) {
                                         for (nc in 0 until 3) {
                                             val d = nr * 3 + nc + 1
@@ -533,7 +534,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
                     if (target != null) { place(target, puzzle.solution[target]); hints++; pick = target }
                 }, Modifier.weight(1f), Pixel.Blue, compact = true)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Tight)) {
                 for (d in 1..9) {
                     val left = Sudoku.SIZE - placed.values.count { it == d }
                     Tile(Modifier.weight(1f).height(56.dp).alpha(if (left == 0) 0.3f else 1f), label = "Number $d, $left left", enabled = left > 0, onClick = { enter(d) }) {

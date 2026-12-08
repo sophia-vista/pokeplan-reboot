@@ -287,7 +287,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
             },
         )
         Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XXL)
                 .offset { IntOffset(roam.value.dp.roundToPx(), lift.value.dp.roundToPx()) }
                 .onGloballyPositioned { spriteBounds = it.boundsInRoot() }
                 .pointerInput(doing, play, bid) {

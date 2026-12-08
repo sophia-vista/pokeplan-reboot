@@ -173,7 +173,7 @@ private fun Dialogue(text: String, onNext: () -> Unit) {
     val blink = if (reduce) 1f else rememberInfiniteTransition().animateFloat(0.2f, 1f, infiniteRepeatable(tween(500), RepeatMode.Reverse)).value
     GameBox(Modifier.clickable(onClickLabel = if (done) "Next" else "Show all", role = Role.Button) { if (!done) shown = text.length else onNext() }) {
         Box(Modifier.fillMaxWidth().padding(bottom = Spacing.XS)) {
-            Text(text.take(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(end = 28.dp, bottom = Spacing.M).semantics { contentDescription = text })
+            Text(text.take(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(end = Spacing.XXL, bottom = Spacing.M).semantics { contentDescription = text })
             if (done) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd).alpha(blink), size = Sizes.IconS)
         }
     }

@@ -192,7 +192,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
         val tilePx = TILE_PX * pixel
         val tile = with(density) { tilePx.toDp() }
         Box(Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape)) {
-            Box(Modifier.matchParentSize().padding(start = FRAME, end = FRAME, top = FRAME - 2.dp, bottom = FRAME - 2.dp).clipToBounds()) {
+            Box(Modifier.matchParentSize().padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight).clipToBounds()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val image = atlas ?: return@Canvas drawRect(Color(0xFF2A2A2A))
                     val cols = (size.width / tilePx).toInt() + 2
@@ -227,7 +227,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                     }
                 }
             }
-            Column(Modifier.padding(start = Spacing.BoxX + Spacing.S, end = Spacing.BoxX + Spacing.S, top = FRAME - 2.dp + tile * (STRIP_ROWS + 3) + Spacing.L, bottom = Spacing.BoxY + Spacing.M)) { onWall(content) }
+            Column(Modifier.padding(start = Spacing.BoxX + Spacing.S, end = Spacing.BoxX + Spacing.S, top = FRAME - Spacing.Tight + tile * (STRIP_ROWS + 3) + Spacing.L, bottom = Spacing.BoxY + Spacing.M)) { onWall(content) }
         }
     }
 }
@@ -272,7 +272,7 @@ internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean)
         val tilePx = TILE_PX * pixel
         val tile = with(density) { tilePx.toDp() }
         Box(Modifier.fillMaxWidth().height(tile * (YARD_ROWS) + FRAME * 2 - 4.dp).dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape)) {
-            Box(Modifier.matchParentSize().padding(start = FRAME, end = FRAME, top = FRAME - 2.dp, bottom = FRAME - 2.dp).clipToBounds()) {
+            Box(Modifier.matchParentSize().padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight).clipToBounds()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val image = atlas ?: return@Canvas drawRect(Color(0xFF2A2A2A))
                     fun put(ax: Int, ay: Int, x: Int, y: Int) =

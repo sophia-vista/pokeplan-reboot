@@ -3,6 +3,7 @@ package app.pokeplan.ui.plan
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -78,12 +79,12 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header)
         if (session == null && model.data.focusBreakEndsAt != null) Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) { BreakView(model) }
         else if (session == null) SetupView(model) { Ends(model, openPokemon) }
         else Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -188,7 +189,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         -2.5f, 2.5f, infiniteRepeatable(tween(1_800, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
     Column(
-        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
         verticalArrangement = Arrangement.spacedBy(Spacing.M),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
