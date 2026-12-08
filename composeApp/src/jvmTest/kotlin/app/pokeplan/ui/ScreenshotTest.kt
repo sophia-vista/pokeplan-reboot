@@ -1666,7 +1666,7 @@ class ScreenshotTest {
         for (d in 0 until 28) {
             if (d % 5 != 3) { heal.logDrink(250 + (d * 37) % 300, atMillis = at(d, 9)); heal.logDrink(330 + (d * 53) % 400, atMillis = at(d, 13)); if (d % 2 == 0) heal.logDrink(500, atMillis = at(d, 17)) }
             if (d % 3 != 1) heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 20 + (d * 7) % 55, endedAtMillis = at(d, 18))
-            if (d in 0..20 && d % 6 != 4) heal.logSleep(at(d + 1, 22 + d % 3, 15 * (d % 4)), at(d, 6 + d % 2, 10 * (d % 5)))
+            if (d in 0..20 && d % 6 != 4) heal.logSleep(at(d + 1, 21 + d % 3, 15 * (d % 4)), at(d, 6 + d % 2, 10 * (d % 5)))
             if (d % 7 == 2) heal.logSleep(at(d, 14), at(d, 14, 40))
             if (d % 3 == 0) heal.logMeasurement(app.pokeplan.heal.MeasureType.WEIGHT, 68.4 + ((d * 37) % 9 - 4) * 0.1, "kg", atMillis = at(d, 7, 12))
             if (d % 4 != 2) read += app.pokeplan.heal.Imported.Steps(p, app_, "steps:$d", 4000 + (d * 911) % 8000, at(d, 21))
