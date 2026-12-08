@@ -127,7 +127,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                     title = data.trainerName,
                     subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
                     icon = "town-map",
-                    color = if (hasBuddy) Pixel.Chrome.copy(alpha = 0.82f) else Pixel.Chrome,
+                    color = if (hasBuddy) Pixel.Scrim.copy(alpha = 0.38f) else Pixel.Chrome,
                     chromeColor = Pixel.Chrome,
                     footer = { RankProgress(points) },
                     trailing = {
@@ -171,13 +171,13 @@ private fun RegionCard(
     still: Boolean, shared: String, onOpen: () -> Unit, step: @Composable () -> Unit,
 ) {
     val shape = DialogueShape
-    Column(
-        // The frame's own border runs round the band too: the card's contents sit inside its fill, not over its edge.
-        Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).padding(horizontal = dialogueFillInsetX(), vertical = dialogueFillInsetY()).clip(PixelShape),
-    ) {
-        // The module's header band: its colour, icon and name. This is what grows into the module's own header (and back).
+    val fillX = dialogueFillInsetX()
+    val edge = 2.dp
+    Column(Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).padding(bottom = dialogueFillInsetY())) {
+        // The module's header band: its colour, icon and name, flush with the frame (it covers the frame's inner rings and stops at the outer edge line). This is what grows into the module's own header (and back).
         Row(
-            Modifier.fillMaxWidth().moduleHeader(shared, IdentityLevel.TAB).background(look.header)
+            Modifier.fillMaxWidth().padding(start = edge, end = edge, top = edge).clip(StairShape(intArrayOf(1, 0), roundBottom = false))
+                .moduleHeader(shared, IdentityLevel.TAB).background(look.header)
                 .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
@@ -186,7 +186,7 @@ private fun RegionCard(
             Text("›", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.M),
+            Modifier.fillMaxWidth().padding(horizontal = fillX).clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.M),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             val window = PixelShape
@@ -200,9 +200,9 @@ private fun RegionCard(
                 if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.S).height(1.dp).background(Pixel.Border))
+        Box(Modifier.fillMaxWidth().padding(horizontal = fillX + Spacing.S).height(1.dp).background(Pixel.Border))
         // A Column, not a Box: a card with a main step and live lines must stack its rows, never draw them on top of each other.
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.BoxX, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { step() }
+        Column(Modifier.fillMaxWidth().padding(horizontal = fillX + Spacing.BoxX, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { step() }
     }
 }
 
@@ -668,13 +668,11 @@ fun HomeBuddyStage(model: AppModel, compact: Boolean = false, flush: Boolean = f
     val store = model.store
     val data = model.data
     val buddy = data.player.buddy ?: return
-    val berry = store.buddyBerry()
     BuddyStage(
         buddy = buddy, scene = BuddyScene.of(buddy.form.types), darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(buddy), event = store.buddyEvent(),
-        calm = data.settings.reduceMotion, resting = data.focus != null, berry = berry,
+        calm = data.settings.reduceMotion, resting = data.focus != null,
         onPet = { avoid -> store.pet(); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
-        onFeed = { avoid -> berry?.let { store.useItem(it, buddy.id); model.effect(Sfx.EATING) }; BuddyReaction.feed(buddy, avoid = avoid) },
         onOpen = onOpen, onHaptic = { model.haptic() }, onEvent = { model.cry(buddy) },
         celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = compact, flush = flush, modifier = modifier,
     )
@@ -730,7 +728,7 @@ private fun RankProgress(points: Int) {
     val high = TrainerRank.thresholds.getOrNull(rank + 1)
     val next = TrainerRank.pointsToNext(points)
     val label = if (next == null) "Top rank" else "$next points to ${TrainerRank.names[rank + 1]}"
-    ExpBar(if (high == null) 1f else (points - low).toFloat() / (high - low), label, tag = "", color = Pixel.Yellow)
+    ExpBar(if (high == null) 1f else (points - low).toFloat() / (high - low), label, tag = "", color = Pixel.Yellow, barHeight = 8.dp)
 }
 
 @Composable

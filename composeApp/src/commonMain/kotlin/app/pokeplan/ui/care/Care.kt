@@ -272,13 +272,11 @@ private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
     val buddy = store.careBuddy ?: return
     val data = model.data
-    val berry = store.buddyBerry()
     BuddyStage(
         buddy = buddy, scene = Module.CARE.look.scene, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(buddy), event = store.buddyEvent(care = true),
-        calm = data.settings.reduceMotion, resting = data.focus != null, berry = berry,
+        calm = data.settings.reduceMotion, resting = data.focus != null,
         onPet = { avoid -> store.pet(buddy.id); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
-        onFeed = { avoid -> berry?.let { store.useItem(it, buddy.id); model.effect(Sfx.EATING) }; BuddyReaction.feed(buddy, avoid = avoid) },
         onOpen = { openPokemon(buddy.id) }, onHaptic = { model.haptic() },
         onEvent = { model.cry(buddy) },
         celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it },

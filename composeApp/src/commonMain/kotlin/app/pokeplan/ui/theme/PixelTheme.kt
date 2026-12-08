@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -251,7 +252,7 @@ fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixe
 }
 
 @Composable
-fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: String = "EXP", color: Color = Pixel.Blue, tagColor: Color = Color.White) {
+fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: String = "EXP", color: Color = Pixel.Blue, tagColor: Color = Color.White, barHeight: Dp = 14.dp) {
     val f = fraction.coerceIn(0f, 1f)
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth().semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f) },
@@ -260,7 +261,7 @@ fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: S
     ) {
         if (tag.isNotEmpty()) Text(tag, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = pixelFont(), fontWeight = FontWeight.Bold), color = tagColor)
         Box(
-            Modifier.weight(1f).height(14.dp).drawBehind {
+            Modifier.weight(1f).height(barHeight).drawBehind {
                 val p = 2.dp.toPx()
                 drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
                 drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
