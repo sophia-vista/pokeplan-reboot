@@ -230,6 +230,7 @@ A customizable quick-access panel that slides over the home page from the left. 
 | Information card | Next event or task, Agenda, Weather, Activity summary | Reads the launcher's own sources (the Today agenda, the forecast place). The activity summary counts tasks done and still open today only. **Mint and Heal amounts and readings never appear on a card** (sealed data; section 9) |
 | Module shortcut | A module or a place inside one (PLAN tasks, Focus, MINT Activity or Accounts, HEAL, CARE Journal or Calm, BASE, LINK, GEAR, WORLD) | Opens the module; the app's own locks still apply |
 | Custom group | A named set of up to 8 quick actions, apps, module shortcuts and links | Shown as one tile that unfolds in place |
+| Added in 0.354.0 | Stopwatch, Dice and coin, Unit converter (mini utilities); Clock card, Calendar, Buddy, Battery, Focus now (information cards); Favorites, Often used (app shortcuts) | Same rules as their type; panel text avoids the characters % and > because the PMD font lacks them. Not device-verified |
 | Checklist | A PLAN task list shown with its open count and first items | Reads PLAN's own tasks (a list is picked by id or by name, so a preset's "Travel" list binds to the user's list of that name) and opens PLAN on tap; ticking stays in PLAN, which pays the reward. The panel keeps no checklist of its own |
 | Link | A link or document the user chooses (a Wallet pass, a Drive folder, a PDF, a web page) | PokéLife stores only the link and opens it with Android; **it never stores or reads the document** |
 

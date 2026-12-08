@@ -449,7 +449,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 val panelClosed by remember { androidx.compose.runtime.derivedStateOf { panel.value < 0.001f } }
                 val panelPx = minOf(widthPx * 0.82f, 360f * LocalDensity.current.density)
                 val leftJob = prefs.action(GestureTrigger.LEFT_EDGE_DRAG)
-                if (panelFree && panelClosed && leftJob == GestureAction.PANEL) Box(
+                // Not gated on panelClosed: the first drag delta opens the panel a little, and leaving composition would cancel the drag.
+                if (panelFree && leftJob == GestureAction.PANEL) Box(
                     Modifier.align(Alignment.CenterStart).fillMaxHeight().width(24.dp).draggable(
                         orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
                         state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> dragPanel(dx / panelPx) },
@@ -467,7 +468,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                         ),
                     )
                 }
-                if (prefs.panelHandle && panelFree && panelClosed && atHome) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                if (prefs.panelHandle && panelFree && atHome) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(
                         Modifier.align(Alignment.CenterStart).size(width = 28.dp, height = 88.dp)
                             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Open the side panel") { runAction(GestureAction.PANEL) }

@@ -55,6 +55,8 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
+internal class PanelStart(val layoutId: String? = null, val editing: Boolean = false, val layouts: Boolean = false, val adding: Boolean = false, val configId: String? = null)
+
 /** What every tile and editor of the side panel needs: the launcher's widget environment, the layout being shown and the ways to change it. */
 internal class PanelEnv(
     val w: WidgetEnv, val layoutId: String, val editing: Boolean,
@@ -86,7 +88,11 @@ internal class PanelEnv(
  * the handle and the gesture job, and this layer draws the dimmed page, the sliding panel and everything in it. Nothing is composed while closed.
  */
 @Composable
-internal fun PanelLayer(w: WidgetEnv, progress: Animatable<Float, AnimationVector1D>, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, onClose: () -> Unit) {
+internal fun PanelLayer(
+    w: WidgetEnv, progress: Animatable<Float, AnimationVector1D>, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, onClose: () -> Unit,
+    /** Where the panel starts: the screenshots open it already editing, with a layout, a settings box or the picker showing. */
+    start: PanelStart = PanelStart(),
+) {
     val visible by remember { derivedStateOf { progress.value > 0.001f } }
     if (!visible) return
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -105,21 +111,21 @@ internal fun PanelLayer(w: WidgetEnv, progress: Animatable<Float, AnimationVecto
                 )
                 .background(Pixel.Night.copy(alpha = 0.95f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-        ) { PanelSurface(w, onClose) }
+        ) { PanelSurface(w, onClose, start) }
     }
 }
 
 @Composable
-private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit) {
+private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
     val first = remember {
         val (day, iso, minute) = PanelEnv(w, "", false, {}, {}, {}).clock()
         w.prefs.panelState.effective(day, iso, minute).id
     }
-    var shown by remember { mutableStateOf(first) }
-    var editing by remember { mutableStateOf(false) }
-    var layoutsOpen by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
-    var configId by remember { mutableStateOf<String?>(null) }
+    var shown by remember { mutableStateOf(start.layoutId ?: first) }
+    var editing by remember { mutableStateOf(start.editing) }
+    var layoutsOpen by remember { mutableStateOf(start.layouts) }
+    var adding by remember { mutableStateOf(start.adding) }
+    var configId by remember { mutableStateOf(start.configId) }
     var undo by remember { mutableStateOf<Pair<String, PanelState>?>(null) }
     val edit: ((PanelState) -> PanelState) -> Unit = { f -> w.onPrefs(w.prefs.withPanel(f(w.prefs.panelState))) }
     val layout = w.prefs.panelState.layouts.firstOrNull { it.id == shown } ?: w.prefs.panelState.active

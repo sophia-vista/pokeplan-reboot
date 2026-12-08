@@ -28,6 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.gear.GearTimers
 import app.pokeplan.app.gear.timerAdd
+import app.pokeplan.app.gear.stopwatchLap
+import app.pokeplan.app.gear.stopwatchPause
+import app.pokeplan.app.gear.stopwatchReset
+import app.pokeplan.app.gear.stopwatchStart
 import app.pokeplan.app.gear.timerPause
 import app.pokeplan.app.gear.timerStart
 import app.pokeplan.app.gear.timersDismissFinished
@@ -41,6 +45,7 @@ import app.pokeplan.ui.gear.CalcEngine
 import app.pokeplan.ui.gear.CalcResult
 import app.pokeplan.ui.gear.Currencies
 import app.pokeplan.ui.gear.WorldClock
+import app.pokeplan.ui.gear.formatStopwatch
 import app.pokeplan.ui.gear.formatTimer
 import app.pokeplan.ui.gear.ratesFreshness
 import app.pokeplan.ui.theme.PixelShape
@@ -52,7 +57,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /** What a shortcut (a quick action, module, app or link) shows and does; shared by its own tile and by a group's tiles. */
-internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val onClick: () -> Unit)
+internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val hint: String = "", val onClick: () -> Unit)
 
 @Composable
 internal fun shortcutOf(kind: PanelKind, arg: String, label: String, pe: PanelEnv): Shortcut? = when (kind) {
@@ -64,7 +69,7 @@ internal fun shortcutOf(kind: PanelKind, arg: String, label: String, pe: PanelEn
     PanelKind.APP -> {
         val app = PanelRole.of(arg)?.resolve(pe.apps) ?: pe.apps.firstOrNull { it.key == arg }
         val name = label.ifBlank { PanelRole.of(arg)?.label ?: app?.label ?: "Choose an app" }
-        if (app == null) Shortcut(if (arg.isBlank()) name else "$name (not installed)", true, { Glyph("layout", Color.White.copy(alpha = 0.6f), size = 32.dp) }) {}
+        if (app == null) Shortcut(name, true, { Glyph("layout", Color.White.copy(alpha = 0.6f), size = 32.dp) }, hint = if (arg.isBlank()) "" else "Not installed") {}
         else Shortcut(name, false, { AppIcon(pe.host, app.key, 32.dp) }) { pe.host.open(app.key); pe.close() }
     }
     PanelKind.LINK -> {
@@ -85,12 +90,16 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
             s.icon()
             Spacer(Modifier.height(Spacing.XS))
             PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f, maxLines = 2)
+            if (s.hint.isNotEmpty()) PmdText(s.hint, pe.pixel, alpha = 0.5f)
         } else Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClick = go).semantics(mergeDescendants = true) { contentDescription = s.label },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             s.icon()
-            PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f)
+            Column {
+                PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f)
+                if (s.hint.isNotEmpty()) PmdText(s.hint, pe.pixel, alpha = 0.5f)
+            }
         }
     }
 }
@@ -124,6 +133,16 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
         PanelKind.AGENDA -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.AGENDA, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
         PanelKind.WEATHER -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST, "", when (c.size) { PanelSize.HALF -> WidgetSize.SMALL; PanelSize.FULL -> WidgetSize.MEDIUM; PanelSize.TALL -> WidgetSize.LARGE }), pe.w)
         PanelKind.CHECKLIST -> ChecklistTile(c, pe)
+        PanelKind.STOPWATCH -> StopwatchTile(c, pe)
+        PanelKind.DICE -> DiceTile(c, pe)
+        PanelKind.UNITS -> UnitsTile(c, pe)
+        PanelKind.BATTERY -> BatteryTile(c, pe)
+        PanelKind.FOCUS_NOW -> FocusTile(c, pe)
+        PanelKind.CLOCK_CARD -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CLOCK), pe.w)
+        PanelKind.BUDDY -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.BUDDY), pe.w)
+        PanelKind.CALENDAR -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
+        PanelKind.FAVORITES -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.PINNED, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
+        PanelKind.OFTEN -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.OFTEN, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
     }
 }
 
@@ -136,6 +155,10 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
     PanelKind.LINK -> PanelLinks.safe(c.arg) != null
     PanelKind.APP -> (PanelRole.of(c.arg)?.resolve(pe.apps) ?: pe.apps.firstOrNull { it.key == c.arg }) != null
     PanelKind.GROUP -> c.items.isNotEmpty()
+    PanelKind.BATTERY -> pe.w.battery != null
+    PanelKind.FOCUS_NOW -> pe.model.data.focus != null
+    PanelKind.FAVORITES -> LauncherList.pinned(pe.apps, pe.w.prefs).isNotEmpty()
+    PanelKind.OFTEN -> pe.w.prefs.suggested(pe.apps).isNotEmpty()
     else -> true
 }
 
@@ -208,7 +231,7 @@ private fun CurrencyTile(c: PanelComponent, pe: PanelEnv) {
             val rate = Currencies.rate(from, to, rates, home, data.gear.manualRates)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Box(Modifier.weight(1f)) { PmdField(text, { text = it.take(20) }, from) }
-                PanelChip(pe, "$from > $to") { swapped = !swapped }
+                PanelChip(pe, "$from to $to") { swapped = !swapped }
             }
             PmdText(if (amount == null || rate == null) "$to: no rate" else "${Currencies.plain(amount * rate, to)} $to", pe.pixel)
             if (c.size == PanelSize.TALL && rate != null) {
@@ -344,5 +367,96 @@ private fun ChecklistTile(c: PanelComponent, pe: PanelEnv) {
             shown.forEach { PmdText("- " + it.title, pe.pixel, maxLines = 2) }
             if (found.second.size > shown.size) PmdText("${found.second.size - shown.size} more", pe.pixel, alpha = 0.7f)
         }
+    }
+}
+
+@Composable
+private fun StopwatchTile(c: PanelComponent, pe: PanelEnv) {
+    val store = pe.model.store
+    val watch = pe.model.data.gear.stopwatch
+    val now by produceState(store.nowMillis, watch.running) { while (watch.running) { value = store.nowMillis; delay(100) }; value = store.nowMillis }
+    PanelCard(pe) {
+        PmdText(c.label.ifBlank { "Stopwatch" }, pe.pixel, alpha = 0.7f)
+        PmdText(formatStopwatch(watch.elapsedAt(now)), pe.pixel)
+        if (watch.laps.isNotEmpty()) PmdText("Lap ${watch.laps.size}  " + formatStopwatch(watch.laps.last()), pe.pixel, alpha = 0.7f)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PanelChip(pe, if (watch.running) "Pause" else if (watch.accumulatedMs > 0) "Resume" else "Start", modifier = Modifier.weight(1f)) { if (watch.running) store.stopwatchPause() else store.stopwatchStart() }
+            PanelChip(pe, "Lap", modifier = Modifier.weight(1f)) { if (watch.running) store.stopwatchLap() }
+            PanelChip(pe, "Reset", modifier = Modifier.weight(1f)) { if (!watch.running) store.stopwatchReset() }
+        }
+    }
+}
+
+@Composable
+private fun DiceTile(c: PanelComponent, pe: PanelEnv) {
+    var result by remember(c.id) { mutableStateOf("") }
+    fun roll(spec: String) { result = app.pokeplan.ui.gear.Randomizer.roll(spec, kotlin.random.Random)?.let { r -> spec + ": " + (r.rolls.sum() + r.modifier) } ?: "" }
+    PanelCard(pe, half = c.size == PanelSize.HALF) {
+        PmdText(c.label.ifBlank { "Dice and coin" }, pe.pixel, alpha = 0.7f)
+        PmdText(result.ifBlank { "Roll one" }, pe.pixel)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            PanelChip(pe, "d6", modifier = Modifier.weight(1f)) { roll("d6") }
+            if (c.size != PanelSize.HALF) PanelChip(pe, "d20", modifier = Modifier.weight(1f)) { roll("d20") }
+            if (c.size != PanelSize.HALF) PanelChip(pe, "d100", modifier = Modifier.weight(1f)) { roll("d100") }
+            PanelChip(pe, "Coin", modifier = Modifier.weight(1f)) { result = if (kotlin.random.Random.nextBoolean()) "Heads" else "Tails" }
+        }
+    }
+}
+
+/** The unit converter's pair, read from "category:from>category:to"; the default is kilometres to miles. */
+internal fun unitPair(arg: String): Pair<app.pokeplan.ui.gear.UnitInfo, app.pokeplan.ui.gear.UnitInfo> {
+    val parts = arg.split('>')
+    val a = parts.getOrNull(0)?.let { app.pokeplan.ui.gear.UnitCatalog.unit(it) }
+    val b = parts.getOrNull(1)?.let { app.pokeplan.ui.gear.UnitCatalog.unit(it) }
+    return if (a != null && b != null && a.category == b.category) a to b
+    else app.pokeplan.ui.gear.UnitCatalog.unit("length:km")!! to app.pokeplan.ui.gear.UnitCatalog.unit("length:mi")!!
+}
+
+@Composable
+private fun UnitsTile(c: PanelComponent, pe: PanelEnv) {
+    val (first, second) = unitPair(c.arg)
+    var swapped by remember(c.id) { mutableStateOf(false) }
+    var text by remember(c.id) { mutableStateOf("1") }
+    val from = if (swapped) second else first
+    val to = if (swapped) first else second
+    val amount = (CalcEngine.evaluate(text.replace(',', '.')) as? CalcResult.Value)?.value
+    PanelCard(pe) {
+        PmdText(c.label.ifBlank { "Units" }, pe.pixel, alpha = 0.7f)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Box(Modifier.weight(1f)) { PmdField(text, { text = it.take(20) }, from.symbol) }
+            PanelChip(pe, "${from.symbol} to ${to.symbol}") { swapped = !swapped }
+        }
+        PmdText(if (amount == null) "-" else app.pokeplan.ui.gear.UnitCatalog.show(app.pokeplan.ui.gear.UnitCatalog.convert(amount, from, to), 4) + " " + to.symbol, pe.pixel)
+        if (c.size == PanelSize.TALL && amount != null) {
+            val others = app.pokeplan.ui.gear.UnitCatalog.category(from.category)?.units.orEmpty().filter { it != from && it != to }.take(3)
+            others.forEach { u -> PmdText(app.pokeplan.ui.gear.UnitCatalog.show(app.pokeplan.ui.gear.UnitCatalog.convert(amount, from, u), 4) + " " + u.symbol, pe.pixel, alpha = 0.7f) }
+        }
+    }
+}
+
+@Composable
+private fun BatteryTile(c: PanelComponent, pe: PanelEnv) {
+    val b = pe.w.battery
+    PanelCard(pe, half = c.size == PanelSize.HALF) {
+        PmdText(c.label.ifBlank { "Battery" }, pe.pixel, alpha = 0.7f)
+        if (b == null) PmdText("No reading", pe.pixel, alpha = 0.8f)
+        else {
+            PmdText("${b.percent} percent", pe.pixel)
+            PmdText(if (b.charging) "Charging" else "On battery", pe.pixel, alpha = 0.8f)
+        }
+    }
+}
+
+@Composable
+private fun FocusTile(c: PanelComponent, pe: PanelEnv) {
+    val store = pe.model.store
+    val session = pe.model.data.focus
+    val now by produceState(store.nowMillis, session?.id) { while (session != null) { value = store.nowMillis; delay(1_000) }; value = store.nowMillis }
+    PanelCard(pe, Modifier.clickable(role = Role.Button, enabled = !pe.editing) { pe.host.openApp(Place.FOCUS); pe.close() }, half = c.size == PanelSize.HALF) {
+        PmdText(c.label.ifBlank { "Focus" }, pe.pixel, alpha = 0.7f)
+        if (session == null) PmdText("No session. Tap to start one.", pe.pixel, maxLines = 2)
+        else if (session.phase == app.pokeplan.plan.Phase.Running) {
+            PmdText(formatTimer(session.startedAtMillis + session.durationMillis + session.pausedMillis - now) + " left", pe.pixel)
+        } else PmdText("Paused", pe.pixel)
     }
 }

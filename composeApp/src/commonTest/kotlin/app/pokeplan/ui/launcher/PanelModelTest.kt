@@ -208,4 +208,20 @@ class PanelModelTest {
             assertEquals(1, s.active.components.size, ch.label)
         }
     }
+
+    @Test fun unitConverterFallsBackToKilometresAndMiles() {
+        assertEquals("length:km" to "length:mi", unitPair("").let { it.first.id to it.second.id })
+        assertEquals("mass:kg" to "mass:lb", unitPair("mass:kg>mass:lb").let { it.first.id to it.second.id })
+        assertEquals("length:km" to "length:mi", unitPair("mass:kg>length:mi").let { it.first.id to it.second.id }, "mixed kinds fall back")
+    }
+
+    @Test fun theNewComponentsAreInThePickerAndKeepTheirSizes() {
+        val kinds = PanelCatalog.ready.map { it.kind }.toSet()
+        listOf(PanelKind.STOPWATCH, PanelKind.DICE, PanelKind.UNITS, PanelKind.BATTERY, PanelKind.FOCUS_NOW, PanelKind.CLOCK_CARD, PanelKind.CALENDAR, PanelKind.BUDDY, PanelKind.FAVORITES, PanelKind.OFTEN)
+            .forEach { assertTrue(it in kinds, "$it in the picker") }
+        var s = PanelState(listOf(PanelLayout("l1", "x"))).add("l1", PanelKind.DICE)
+        val d = s.active.components.single().id
+        s = s.resize("l1", d, PanelSize.TALL)
+        assertEquals(PanelSize.HALF, s.active.component(d)!!.size, "dice has no tall size")
+    }
 }
