@@ -8,6 +8,7 @@ release always has the newest merge).
 ## 0.355.1
 
 - **LINK: Gallery view keys on a pull-down, several photos per memory on the phone, and tidier linked-record keys (owner requests, 8 December 2026; `MODULES/LINK.md` first; NOT device-verified).** The Gallery's columns, Titles and sort keys are put away until the page is pulled down at its top, like the Timeline search (swipe up, the close key or Back puts them away; pinch still works); the last choice was already remembered in `LinkSettings`, so there is no separate default. Fixed: the Android app built the multi-photo pickers (`AndroidGalleryPhotos`, `AndroidFilePhotos`) but never passed them to `App`, so a memory could only add one photo at a time; "Add photos" and "From files" now show. Fixed: a linked journal entry read "Journal entry: Journal entry · 12/08" and clipped its second line; a label that already names its kind is no longer prefixed again and the key grows with a long title. No economy or save-schema change.
+  Also: a memory can name one of its photos as its **cover** (`Memory.coverId`, additive, no schema step; a "Cover photo" chip on each photo in the memory form, stored or just picked), and the Timeline row shows it instead of the first photo (`LinkRules.coverOf`; `LinkStoreTest` extended).
 
 ## 0.355.0
 

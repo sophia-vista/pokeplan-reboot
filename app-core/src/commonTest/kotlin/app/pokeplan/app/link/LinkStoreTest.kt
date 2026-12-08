@@ -800,6 +800,29 @@ class LinkStoreTest {
     }
 
     @Test
+    fun aMemoryKeepsTheCoverPhotoThePlayerChose() {
+        val s = setup()
+        val made = assertNotNull(s.link.saveMemory(null, "Trip", addPhotos = listOf(picture.copy(caption = "one"), picture.copy(caption = "two"))).record)
+        assertEquals("one", LinkRules.coverOf(s.link.data, made.id)?.caption, "no cover chosen: the first photo shows")
+        val (one, two) = s.link.photosOf(made.id).sortedBy { it.caption }
+
+        s.link.saveMemory(made.id, "Trip", coverPhotoId = two.id)
+        assertEquals(two.id, LinkRules.coverOf(s.link.data, made.id)?.id)
+        s.link.saveMemory(made.id, "Trip")
+        assertEquals(two.id, LinkRules.coverOf(s.link.data, made.id)?.id, "a save that names none leaves the choice")
+        s.link.saveMemory(made.id, "Trip", coverPhotoId = "")
+        assertEquals(one.id, LinkRules.coverOf(s.link.data, made.id)?.id, "an empty id clears it")
+
+        // A new picture can be the cover, and a cover that is removed falls back to the first photo.
+        val saved = assertNotNull(s.link.saveMemory(made.id, "Trip", addPhotos = listOf(picture.copy(caption = "three", cover = true))).record)
+        assertEquals("three", LinkRules.coverOf(s.link.data, made.id)?.caption)
+        assertEquals(saved.coverId, LinkRules.coverOf(s.link.data, made.id)?.id)
+        s.link.saveMemory(made.id, "Trip", removePhotoIds = setOf(saved.coverId!!), coverPhotoId = saved.coverId)
+        assertNull(s.link.data.memories.first { it.id == made.id }.coverId)
+        assertEquals(one.id, LinkRules.coverOf(s.link.data, made.id)?.id)
+    }
+
+    @Test
     fun aMemoryAndItsPhotoChangesLandTogetherOrNotAtAll() {
         val s = setup()
         val made = assertNotNull(s.link.saveMemory(null, "Trip", addPhotos = listOf(picture.copy(caption = "one"), picture.copy(caption = "two"))).record)

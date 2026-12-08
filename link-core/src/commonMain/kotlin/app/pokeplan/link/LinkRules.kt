@@ -297,6 +297,13 @@ object LinkRules {
     fun photosOf(data: LinkData, memoryId: String): List<MemoryPhoto> =
         data.photos.filter { it.memoryId == memoryId }.sortedBy { it.addedMillis }
 
+    /** The photo that stands for a memory in previews: the one the player chose as its cover, else its first photo, else none. */
+    fun coverOf(data: LinkData, memoryId: String): MemoryPhoto? {
+        val photos = photosOf(data, memoryId)
+        val chosen = data.memories.firstOrNull { it.id == memoryId }?.coverId
+        return photos.firstOrNull { it.id == chosen } ?: photos.firstOrNull()
+    }
+
     /**
      * The photos a person is in. In a memory naming them, a photo the player tagged with them counts; once any photo of that memory is
      * tagged, the untagged ones and those tagged with other people do not (the memory lists everyone, the picture may not). A memory with no

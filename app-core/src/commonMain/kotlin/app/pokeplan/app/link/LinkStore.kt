@@ -370,7 +370,7 @@ class LinkStore(
     }
 
     /** A picture waiting in a form for Save: [image] is base64, as the picture pickers give it. */
-    data class NewPhoto(val image: String, val mime: String = "image/png", val caption: String = "", val personIds: List<String> = emptyList())
+    data class NewPhoto(val image: String, val mime: String = "image/png", val caption: String = "", val personIds: List<String> = emptyList(), val cover: Boolean = false)
 
     /**
      * Saves a memory and every photo change the form staged as ONE write (owner's Sprint 1 list): the text, the added
@@ -383,7 +383,7 @@ class LinkStore(
         id: String?, title: String, date: PartialDate = PartialDate(), note: String = "", time: String = "", place: String = "",
         personIds: List<String> = emptyList(), eraIds: List<String> = emptyList(),
         addPhotos: List<NewPhoto> = emptyList(), removePhotoIds: Set<String> = emptySet(), captions: Map<String, String> = emptyMap(),
-        photoPeople: Map<String, List<String>> = emptyMap(),
+        photoPeople: Map<String, List<String>> = emptyMap(), coverPhotoId: String? = null,
     ): Logged<Memory> {
         val old = id?.let { want -> data.memories.firstOrNull { it.id == want } ?: return Logged(null, "That memory is gone.") }
         val memoryId = old?.id ?: newId()
@@ -393,13 +393,16 @@ class LinkStore(
         val kept = data.photos.filter { it.memoryId == memoryId && it.id !in removePhotoIds }
             .map { p -> (captions[p.id]?.let { p.copy(caption = it.trim()) } ?: p).let { it.copy(personIds = tags(photoPeople[p.id] ?: it.personIds)) } }
         val added = addPhotos.map { MemoryPhoto(newId(), memoryId, it.caption.trim(), it.mime, it.image, nowMillis, personIds = tags(it.personIds)) }
+        // The cover: a new picture marked as cover, else the named one ("" clears it; null leaves the memory's choice), and only a photo the memory keeps.
+        val wanted = addPhotos.indexOfFirst { it.cover }.takeIf { it >= 0 }?.let { added[it].id } ?: (coverPhotoId ?: old?.coverId).takeIf { !it.isNullOrEmpty() }
+        val cover = wanted?.takeIf { w -> (kept + added).any { it.id == w } }
         if (kept.size + added.size > LinkRules.PHOTOS_PER_MEMORY_MAX) return Logged(null, "A memory keeps up to ${LinkRules.PHOTOS_PER_MEMORY_MAX} photos.")
         (kept + added).forEach { p -> (LinkRules.checkPhoto(p, 0) as? Check.Refused)?.let { return Logged(null, it.reason) } }
         val next = Memory(
             memoryId, title.trim(), note.trim(), date, time.trim(), place.trim(),
             here,
             eraIds.filter { eid -> data.eras.any { it.id == eid } }.distinct(),
-            old?.createdMillis ?: nowMillis, nowMillis,
+            old?.createdMillis ?: nowMillis, nowMillis, cover,
         )
         (LinkRules.checkMemory(next, kept.size + added.size) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { d ->
