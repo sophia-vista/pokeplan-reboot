@@ -54,6 +54,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     var showing by remember { mutableStateOf(startShowing) }
     var scanAll by remember { mutableStateOf(false) }
     var browse by remember { mutableStateOf(false) } // the third read (owner, 1 December 2026): the player opens the pages, the reader only captures
+    var browseTarget by remember { mutableStateOf<String?>(null) } // REP-129: the source id a "Can't open" row sent the player to browse by hand
     var askingClear by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val heal = model.heal
@@ -114,11 +115,14 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                     }
                     if (browse && state.browsing) {
                         val counts = remember(seen.screens.size) { HuaweiRecords.sourceRecords(seen, model.store.nowMillis, kotlinx.datetime.TimeZone.currentSystemDefault()).mapValues { it.value.size } }
-                        Text("Huawei Health is open. Go to a page, open its menu and All data, and scroll; then the next page. Nothing is tapped for you.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        val target = browseTarget?.let { HuaweiSources.byId(it) }
+                        Text(browseTarget?.let { HuaweiSources.browseHint(it) } ?: "Huawei Health is open. Go to a page, open its menu and All data, and scroll; then the next page. Nothing is tapped for you.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         StatRow("Pages seen", seen.screens.size.toString())
+                        if (target != null) StatRow(target.name, counts[target.id]?.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" } ?: "Nothing captured yet")
                         counts.filterValues { it > 0 }.forEach { (id, n) -> StatRow(HuaweiSources.byId(id)?.name ?: id, "$n ${if (n == 1) "record" else "records"}") }
                         PixelButton("Done", {
                             reader.finishBrowsing()
+                            browseTarget = null
                             seen = reader.seen(); state = reader.state()
                             heal.markHuaweiRead()
                             note = "Browsed; ${seen.screens.size} ${if (seen.screens.size == 1) "page" else "pages"} kept" // copy-ok: result
@@ -153,7 +157,14 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
             // What the pages hold as Heal records, previewed before anything is saved (HEAL.md 10.3); Huawei sessions pay like ones logged by hand.
             // Not while a read is running: pages arrive every second then, and parsing every captured page each time froze the screen (21 November 2026).
             // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
-            preview?.let { WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty()) }
+            // A "Can't open" row can be reached by hand instead (REP-129): the same Browse read, told which page to go to.
+            val canBrowse = state.installed && !state.walking && !state.browsing && (state.screenReading || state.canSwitchItself)
+            preview?.let {
+                WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty(), onBrowse = if (canBrowse) { id ->
+                    note = null; browse = true; browseTarget = id
+                    reader.startBrowsing { problem -> state = reader.state(); if (problem != null) { note = problem; browseTarget = null } }
+                } else null)
+            }
             if (previewShowing) ImportPreview(plan,
                 onAdd = { val p = heal.importFromProvider(read); note = "Added ${plural(p.candidates.size, "record")}" }, // copy-ok: result
                 onCancel = { dismissed = seen.screens.size })
@@ -209,7 +220,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
 
 /** What each page of the last read gave (HEAL.md 22B): read, with how many records are new, or why it was not read. Never Huawei's own text. */
 @Composable
-private fun WhatWasRead(report: List<HuaweiSourceReport>, walked: Boolean) {
+private fun WhatWasRead(report: List<HuaweiSourceReport>, walked: Boolean, onBrowse: ((String) -> Unit)? = null) {
     if (report.isEmpty()) return
     val read = report.count { it.outcome == HuaweiOutcome.READ }
     Accordion("What was read", summary = "$read read, ${report.size - read} not read", startOpen = walked) {
@@ -223,6 +234,9 @@ private fun WhatWasRead(report: List<HuaweiSourceReport>, walked: Boolean) {
                     })
                     if (row.outcome != HuaweiOutcome.READ && row.reason.isNotBlank()) {
                         Text(row.reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    }
+                    if (row.browse && onBrowse != null && HuaweiSources.browseHint(row.id) != null) {
+                        PixelButton("Browse to ${row.name}", { onBrowse(row.id) }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
                     }
                 }
             }

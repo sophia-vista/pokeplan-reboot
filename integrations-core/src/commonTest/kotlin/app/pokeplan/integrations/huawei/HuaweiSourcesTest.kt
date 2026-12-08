@@ -84,6 +84,36 @@ class HuaweiSourcesTest {
         assertTrue(byId.getValue("cycle").reason.isNotBlank())
     }
 
+    /** Cycle Calendar's Period records page, as the player would browse to it (HuaweiCycleTest's fixture). */
+    private val periodRecords = ScreenCapture(3, "H5proWebViewContainerActivity", listOf(
+        n("", "Period records"), n("", "2026"), n("", "Current cycle: 8 days"), n("", "Started on 11/13"),
+        n("", "Cycle: 31 days"), n("", "10/13\u201311/12"),
+    ))
+
+    @Test fun aPageThatDidNotOpenOrGaveNothingCanBeBrowsedToByHand() {
+        val byId = reportOf(listOf(
+            HuaweiVisit("Exercise records", skipped = true),
+            HuaweiVisit("Heart", "FrameLayout", words = false),
+            HuaweiVisit("Weight", "H5proWebViewContainerActivity", words = true, menu = true),
+            HuaweiVisit("Cycle Calendar", "H5proWebViewContainerActivity", words = true),
+        ))
+        assertTrue(byId.getValue("heart").browse, "a blank window can be browsed to")
+        assertTrue(byId.getValue("cycle").browse, "a page that gave no records can be browsed to")
+        assertTrue(!byId.getValue("weight").browse, "a page that gave records needs nothing")
+        assertTrue(!byId.getValue("exercise").browse, "a skipped page already has everything")
+        assertTrue(!byId.getValue("health").browse && !byId.getValue("sleep_stages").browse, "only a card with a page of its own")
+        assertNotNull(HuaweiSources.browseHint("heart"))
+        assertTrue("Period records" in HuaweiSources.browseHint("cycle").orEmpty())
+        assertNull(HuaweiSources.browseHint("sleep_stages"))
+    }
+
+    @Test fun aBlankPageThePlayerThenBrowsedToIsRead() {
+        val byId = reportOf(listOf(HuaweiVisit("Cycle Calendar", "FrameLayout", words = false)), listOf(healthPage, periodRecords))
+        assertEquals(HuaweiOutcome.READ, byId.getValue("cycle").outcome, "records captured by hand beat the walk's blank visit")
+        assertTrue(byId.getValue("cycle").newRecords > 0)
+        assertTrue(!byId.getValue("cycle").browse)
+    }
+
     @Test fun aPageHealDoesNotReadIsUnsupportedNotRead() {
         val byId = reportOf(listOf(HuaweiVisit("Weight", "SomethingNewActivity", words = true, menu = true)))
         assertEquals(HuaweiOutcome.UNSUPPORTED, byId.getValue("weight").outcome)
