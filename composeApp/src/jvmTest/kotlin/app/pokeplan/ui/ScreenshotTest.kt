@@ -3023,6 +3023,12 @@ class ScreenshotTest {
         panelShot("launcher-panel-work", app.pokeplan.ui.launcher.PanelMode.WORK)
         panelShot("launcher-panel-study", app.pokeplan.ui.launcher.PanelMode.STUDY)
         panelShot("launcher-panel-gaming", app.pokeplan.ui.launcher.PanelMode.GAMING)
+        val withTrip = { st: app.pokeplan.ui.launcher.PanelState ->
+            val trip = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.TRIP }
+            st.setArg(st.active.id, trip.id, app.pokeplan.ui.launcher.PanelTrip("Beijing, China", "2026-12-01", "2026-12-14", "CNY", "Asia/Shanghai", "Chinese").encode())
+        }
+        panelShot("launcher-panel-trip", app.pokeplan.ui.launcher.PanelMode.TRAVEL, configure = withTrip)
+        panelShot("launcher-panel-trip-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { st -> app.pokeplan.ui.launcher.PanelStart(editing = true, configId = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.TRIP }.id) }, height = 2400, configure = withTrip)
         panelShot("launcher-panel-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { app.pokeplan.ui.launcher.PanelStart(editing = true, configId = "c1") })
         panelShot("launcher-panel-layouts", app.pokeplan.ui.launcher.PanelMode.WORK, { app.pokeplan.ui.launcher.PanelStart(editing = true, layouts = true) }, height = 2300)
         panelShot("launcher-panel-add", app.pokeplan.ui.launcher.PanelMode.GAMING, { app.pokeplan.ui.launcher.PanelStart(editing = true, adding = true) }, height = 3600)

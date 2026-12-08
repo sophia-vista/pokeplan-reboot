@@ -1,6 +1,8 @@
 package app.pokeplan.ui.launcher
 
 import app.pokeplan.ui.Place
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 /**
  * The launcher's side panel (`FEATURES/LAUNCHER.md` 8.5): what a component is, what a layout holds, the presets, the edit
@@ -89,6 +91,7 @@ enum class PanelKind(
     FOCUS_NOW(PanelType.INFO_CARD, "Focus now", listOf(PanelSize.HALF, PanelSize.FULL), "The running Focus session, if any", widget = "Focus"),
     FAVORITES(PanelType.APP_SHORTCUT, "Favorite apps", listOf(PanelSize.FULL, PanelSize.TALL), "The apps you pinned in All apps"),
     OFTEN(PanelType.APP_SHORTCUT, "Often used apps", listOf(PanelSize.FULL, PanelSize.TALL), "The apps you open most"),
+    TRIP(PanelType.INFO_CARD, "Trip", listOf(PanelSize.FULL), "A destination you set once: day of the trip, local time and currency", configurable = true),
     GROUP(PanelType.CUSTOM_GROUP, "Group", listOf(PanelSize.FULL, PanelSize.TALL), "Your own set of shortcuts", configurable = true);
 
     val defaultSize: PanelSize get() = sizes.first()
@@ -115,6 +118,43 @@ data class PanelComponent(
     val items: List<PanelItem> = emptyList(),
 ) {
     val shown: Boolean get() = visibility != PanelVisibility.HIDDEN
+}
+
+/**
+ * The destination a Trip card holds: typed by the user, never read from a location, calendar or Mint.
+ * Stored in the component's arg as `name|start|end|currency|timeZone|language`; dates are ISO (2026-12-24) or empty.
+ */
+data class PanelTrip(
+    val name: String = "", val start: String = "", val end: String = "",
+    val currency: String = "", val timeZone: String = "", val language: String = "",
+) {
+    fun encode(): String = listOf(name, start, end, currency, timeZone, language).joinToString("|") { it.replace('|', ' ').replace('\t', ' ').replace('\n', ' ').trim() }
+
+    /** "Day 3 of 10", "In 12 days", "Back in 2 days" style line for the card; empty when no dates are set. */
+    fun dayLine(today: LocalDate): String {
+        val a = date(start) ?: return ""
+        val b = date(end)
+        val toStart = today.daysUntil(a)
+        return when {
+            toStart > 0 -> if (toStart == 1) "Starts tomorrow" else "Starts in $toStart days"
+            b == null -> "Day ${-toStart + 1}"
+            today > b -> "Trip ended"
+            else -> "Day ${-toStart + 1} of ${a.daysUntil(b) + 1}"
+        }
+    }
+
+    companion object {
+        fun decode(arg: String): PanelTrip {
+            val f = arg.split('|')
+            fun at(i: Int) = f.getOrNull(i)?.trim().orEmpty()
+            return PanelTrip(at(0), at(1).takeIf { date(it) != null }.orEmpty(), at(2).takeIf { date(it) != null }.orEmpty(), at(3).uppercase(), at(4), at(5))
+        }
+
+        /** The World clock place id that means "the trip's time zone". */
+        const val CLOCK_ID = "trip"
+
+        fun date(text: String): LocalDate? = try { LocalDate.parse(text.trim()) } catch (e: Exception) { null }
+    }
 }
 
 /** Days are ISO numbers (1 = Monday to 7 = Sunday); minutes count from midnight. A window past midnight runs into the next day. */
@@ -150,6 +190,9 @@ data class PanelLayout(
     val components: List<PanelComponent> = emptyList(),
 ) {
     fun component(id: String): PanelComponent? = components.firstOrNull { it.id == id }
+
+    /** The destination the Currency and World clock components follow, if the layout has a Trip card with one set. */
+    val trip: PanelTrip? get() = components.firstOrNull { it.kind == PanelKind.TRIP && it.shown }?.let { PanelTrip.decode(it.arg) }?.takeIf { it.name.isNotBlank() }
 
     fun nextId(): String = "c" + ((components.flatMap { c -> listOf(c.id) }.mapNotNull { it.removePrefix("c").toIntOrNull() }.maxOrNull() ?: 0) + 1)
 }
@@ -356,9 +399,10 @@ object PanelPresets {
             c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.BATTERY),
         ))
         PanelMode.TRAVEL -> PanelLayout(id, "Travel", mode, components = listOf(
+            c(30, PanelKind.TRIP, vis = PanelVisibility.RELEVANT),
             c(1, PanelKind.CURRENCY, size = PanelSize.FULL),
             c(2, PanelKind.APP, role(PanelRole.TRANSLATE)), c(3, PanelKind.APP, role(PanelRole.MAPS)),
-            c(4, PanelKind.WORLD_CLOCK, "local,UTC,Asia/Tokyo,Europe/London", PanelSize.TALL),
+            c(4, PanelKind.WORLD_CLOCK, "local,${PanelTrip.CLOCK_ID},UTC,Europe/London", PanelSize.TALL),
             c(5, PanelKind.WEATHER, size = PanelSize.FULL),
             c(6, PanelKind.CHECKLIST, "Travel", PanelSize.FULL, "Travel checklist"),
             c(7, PanelKind.APP, role(PanelRole.WALLET), label = "Travel documents"),

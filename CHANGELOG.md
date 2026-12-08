@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.355.0
+
+- **Side panel: Trip card (REP-126 follow-up; `FEATURES/LAUNCHER.md` 8.5; NOT device-verified).** New Trip card with a destination, optional dates, local currency, local time zone and translate-to language, all typed by the user and stored on the layout (no location, calendar or Mint reading). The Travel preset starts with a Trip card, hidden until a destination is set. A Currency converter with no pair chosen converts from the Gear home currency to the trip currency; a World clock place named Destination shows the trip time zone. Weather still follows the launcher's place, not the trip. There is no travel budget card: Mint figures stay out of the panel (owner's choice). Fixed: the Name field in a component's settings and the Trip fields dropped typed spaces, so multi-word names could not be entered. No economy or save-schema change.
+
 ## 0.354.0
 
 - **Side panel: ten more components, updated presets and a drag fix (REP-126 follow-up; `FEATURES/LAUNCHER.md` 8.5; NOT device-verified).** New components: Stopwatch, Dice and coin, Unit converter, Clock card, Calendar, Buddy, Battery, Focus now, Favorites and Often used. Presets updated: Daily has clock, favorites and battery; Travel has units and battery; Work has focus and stopwatch, with calendar hidden; Study has focus and units; Gaming has buddy, dice, often used and battery. Fixed: dragging in from the left edge or from the handle opened the panel a little and then dropped the gesture, because the gesture strip left composition mid-drag. Panel text now avoids the characters % and > because the PMD font lacks them. No economy or save-schema change.
