@@ -7,13 +7,16 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The metrics that get a small chart behind a pull-down (HEAL.md 2.4D, REP-064): the five insight views, then the readings that are a range or a number per day. */
 enum class TrendView(val title: String, val unit: String, val kind: TrendKind, val insight: InsightView? = null) {
     HYDRATION("Drinks", "L", TrendKind.BARS, InsightView.HYDRATION),
     ACTIVITY("Active time", "min", TrendKind.BARS, InsightView.ACTIVITY),
-    SLEEP("Sleep", "h", TrendKind.BARS, InsightView.SLEEP),
+    SLEEP("Hours asleep", "h", TrendKind.BARS, InsightView.SLEEP),
     STEPS("Steps", "steps", TrendKind.BARS, InsightView.STEPS),
     WEIGHT("Weight", "", TrendKind.LINE, InsightView.WEIGHT),
     HEART("Heart rate", "bpm", TrendKind.RANGE),
@@ -37,17 +40,55 @@ data class Trend(val view: TrendView, val unit: String, val days: List<LocalDate
     val lowest: Double get() = logged.minOf { it.low }
     val highest: Double get() = logged.maxOf { it.high }
 
+    /** The index of the newest logged day, or null when the window holds none (a short window can be empty while the 28 days are not). */
+    val lastIndex: Int? get() = values.indexOfLast { it != null }.takeIf { it >= 0 }
+
+    /** The chart's lowest edge: zero for columns (a total), a little under the lowest reading for a line or a range. */
+    val axisLow: Double get() = if (view.kind == TrendKind.BARS || logged.isEmpty()) 0.0 else lowest - pad
+
+    /** The chart's top edge: the next round number above the highest total, or a little over the highest reading. Never below a sliver, so an all-equal window still draws. */
+    val axisHigh: Double
+        get() = when {
+            logged.isEmpty() -> 1.0
+            view.kind == TrendKind.BARS -> roundUp(highest)
+            else -> highest + pad
+        }
+
+    private val pad: Double get() = ((highest - lowest).takeIf { it > 0 } ?: maxOf(1.0, abs(highest) * 0.05)) * 0.12
+
+    private fun roundUp(v: Double): Double {
+        if (v <= 0) return 1.0
+        val scale = 10.0.pow(floor(log10(v)))
+        return listOf(1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0).map { it * scale }.first { it >= v - 1e-9 }
+    }
+
+    /** The shown number for one day: a single value, or "52–131 bpm" for a range. */
+    fun valueLabel(d: TrendDay): String =
+        if (d.low == d.high) label(d.high) else numberLabel(d.low) + "\u2013" + label(d.high)
+
+    /** A fact about the whole window, under the chart: an average of the days logged for a total, the readings for a line, the extremes for a range. Never a judgement. */
+    val caption: String
+        get() = if (logged.isEmpty()) "Nothing logged in these ${days.size} days" else when (view.kind) {
+            TrendKind.BARS -> "Averaged ${label(logged.sumOf { it.high } / logged.size)} over the ${logged.size} ${if (logged.size == 1) "day" else "days"} logged"
+            TrendKind.LINE -> "${logged.size} ${if (logged.size == 1) "reading" else "readings"}, from ${label(lowest)} to ${label(highest)}"
+            TrendKind.RANGE -> "Lowest ${label(lowest)}, highest ${label(highest)}"
+        }
+
     /** The chart's text alternative (read whole by TalkBack): how many days it holds and the range, no judgement. */
     val summary: String
-        get() = "${view.title}, last ${days.size} days: ${logged.size} logged, from ${label(lowest)} to ${label(highest)}"
+        get() = if (logged.isEmpty()) "${view.title}, last ${days.size} days: nothing logged"
+        else "${view.title}, last ${days.size} days: ${logged.size} logged, from ${label(lowest)} to ${label(highest)}"
 
     /** A number as the axis and the summary show it, with its unit. */
     fun label(v: Double): String {
-        val n = when (view) {
-            TrendView.STEPS, TrendView.ACTIVITY, TrendView.HEART, TrendView.SPO2, TrendView.STRESS -> v.roundToInt().toString()
-            else -> { val t = (v * 10).roundToInt(); "${t / 10}.${abs(t % 10)}" }
-        }
+        val n = numberLabel(v)
         return if (unit.isEmpty()) n else if (unit == "%" || unit == "°C") n + unit else "$n $unit"
+    }
+
+    /** The number alone, whole for counts and one decimal for the rest. */
+    fun numberLabel(v: Double): String = when (view) {
+        TrendView.STEPS, TrendView.ACTIVITY, TrendView.HEART, TrendView.SPO2, TrendView.STRESS -> v.roundToInt().toString()
+        else -> { val t = (v * 10).roundToInt(); "${t / 10}.${abs(t % 10)}" }
     }
 }
 
@@ -57,7 +98,7 @@ object HealTrends {
     const val MIN_DAYS = 3
 
     /** The chart for [view], or null when it is hidden (insights off, metric hidden from Today) or fewer than [MIN_DAYS] days hold data. */
-    fun of(view: TrendView, data: HealData, today: LocalDate): Trend? {
+    fun of(view: TrendView, data: HealData, today: LocalDate, shown: Int = WINDOW): Trend? {
         view.insight?.let { if (HealInsights.hidden(it, data.settings)) return null }
         if (!data.settings.showInsights) return null
         val days = (WINDOW - 1 downTo 0).map { today.minus(DatePeriod(days = it)) }
@@ -75,8 +116,9 @@ object HealTrends {
             TrendView.STRESS -> data.vitals.filter { it.type == VitalType.STRESS }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxByOrNull { it.atMillis }!!.value) }
         }
         val values = days.map { byDay[it] }
+        // Whether a chart exists at all is decided on the whole 28 days, so switching to 7 days never makes it vanish.
         if (values.count { it != null } < MIN_DAYS) return null
-        return Trend(view, unit, days, values)
+        return Trend(view, unit, days.takeLast(shown), values.takeLast(shown))
     }
 
     private fun one(day: LocalDate, v: Double) = TrendDay(day, v, v)

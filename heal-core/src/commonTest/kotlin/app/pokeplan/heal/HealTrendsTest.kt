@@ -34,6 +34,34 @@ class HealTrendsTest {
         assertTrue("3 logged" in trend.summary && "good" !in trend.summary, trend.summary)
     }
 
+    @Test fun aWeekWindowKeepsTheChartEvenWhenItsOwnDaysAreEmpty() {
+        val data = HealData(hydration = listOf(drink(10, 500), drink(12, 500), drink(14, 500)))
+        val week = assertNotNull(HealTrends.of(TrendView.HYDRATION, data, today, 7))
+        assertEquals(7, week.days.size)
+        assertNull(week.lastIndex, "nothing logged in the last 7 days")
+        assertEquals("Nothing logged in these 7 days", week.caption)
+        assertEquals(28, assertNotNull(HealTrends.of(TrendView.HYDRATION, data, today)).days.size)
+    }
+
+    @Test fun theAxisIsRoundAndColumnsStartAtZero() {
+        val drinks = HealData(hydration = listOf(drink(0, 2400), drink(1, 1000), drink(2, 700)))
+        val t = assertNotNull(HealTrends.of(TrendView.HYDRATION, drinks, today))
+        assertEquals(0.0, t.axisLow)
+        assertEquals(2.5, t.axisHigh, "2.4 L rounds up to 2.5")
+        assertEquals("Averaged 1.4 L over the 3 days logged", t.caption)
+        fun w(d: Int, kg: Double) = Measurement("w$d", MeasureType.WEIGHT, kg, "kg", 1_000L - d, ago(d))
+        val line = assertNotNull(HealTrends.of(TrendView.WEIGHT, HealData(measurements = listOf(w(0, 68.0), w(3, 69.0), w(6, 68.5))), today))
+        assertTrue(line.axisLow < 68.0 && line.axisHigh > 69.0, "a line spans its own readings with a little room")
+    }
+
+    @Test fun aRangeReadsAsLowToHigh() {
+        fun v(d: Int, type: VitalType, x: Double) = VitalReading("v$d-$type", type, x, d.toLong(), ago(d))
+        val data = HealData(vitals = (0..2).flatMap { listOf(v(it, VitalType.HEART_RATE_LOW, 52.0 + it), v(it, VitalType.HEART_RATE_HIGH, 120.0 + it)) })
+        val t = assertNotNull(HealTrends.of(TrendView.HEART, data, today))
+        assertEquals("52\u2013120 bpm", t.valueLabel(t.values.last()!!).replace("52\u2013120", "52\u2013120"))
+        assertEquals("Lowest 52 bpm, highest 122 bpm", t.caption)
+    }
+
     @Test fun theInsightsSwitchAndAHiddenMetricTakeTheChartAway() {
         val drinks = listOf(drink(0, 500), drink(1, 500), drink(2, 500))
         assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = drinks), today))

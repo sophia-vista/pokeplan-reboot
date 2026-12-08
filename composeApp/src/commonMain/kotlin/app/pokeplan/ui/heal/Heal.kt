@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,6 +47,7 @@ import app.pokeplan.heal.GoalStatus
 import app.pokeplan.heal.HealKinds
 import app.pokeplan.heal.HealInsights
 import app.pokeplan.heal.InsightView
+import app.pokeplan.heal.HealTrends
 import app.pokeplan.heal.TrendView
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.HealSettings
@@ -354,7 +357,7 @@ private fun ActivityView(model: AppModel) {
         else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; model.haptic(); model.effect(Sfx.HEAL) }
     }
     InsightLine(model, InsightView.ACTIVITY)
-    TrendChart(model, TrendView.ACTIVITY)
+    MetricChart(model, TrendView.ACTIVITY)
     SectionGroup {
     val activities = model.healData.activities
     val all = remember(activities) { activities.sortedByDescending { it.startMillis } }
@@ -362,7 +365,8 @@ private fun ActivityView(model: AppModel) {
     LaunchedEffect(open) { val i = all.indexOfFirst { it.id == open }; if (i >= shown) shown = i + 1 }
     if (all.isEmpty()) EmptyState("Nothing logged yet", icon = HealSection.ACTIVITY.icon)
     else {
-        SectionLabel("History")
+        Accordion("History", summary = entries(all.size), startOpen = wanted != null) {
+          Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         HistoryBox {
             all.take(shown).forEachIndexed { i, a ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
@@ -371,6 +375,8 @@ private fun ActivityView(model: AppModel) {
             }
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
+          }
+        }
     }
     if (adding || all.isEmpty()) {
         FormBox {
@@ -460,7 +466,7 @@ private fun HydrationView(model: AppModel) {
     }
     val total = HealRules.hydrationOn(data, day)
     InsightLine(model, InsightView.HYDRATION)
-    TrendChart(model, TrendView.HYDRATION)
+    MetricChart(model, TrendView.HYDRATION)
     FormBox {
         FormStack {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -512,11 +518,12 @@ private fun HydrationView(model: AppModel) {
         HealRules.hydrationOn(data, earlierDay)?.let { earlierDay to it }
     }
     if (earlier.isNotEmpty()) {
-        SectionLabel("Earlier this week")
-        HistoryBox {
-            earlier.forEachIndexed { i, (d, v) ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) }
+        Accordion("Earlier this week", summary = "${earlier.size} ${if (earlier.size == 1) "day" else "days"}") {
+            HistoryBox {
+                earlier.forEachIndexed { i, (d, v) ->
+                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) }
+                }
             }
         }
     }
@@ -569,8 +576,8 @@ private fun SleepView(model: AppModel) {
         message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
     }
     InsightLine(model, InsightView.SLEEP)
-    SleepStrips(model)
-    TrendChart(model, TrendView.SLEEP)
+    SleepChart(model)
+    MetricChart(model, TrendView.SLEEP)
     model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
         var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
         FormBox {
@@ -585,8 +592,9 @@ private fun SleepView(model: AppModel) {
     var shown by remember { mutableStateOf(PAGE) }
     if (nights.isEmpty()) EmptyState("No nights logged", icon = HealSection.ACTIVITY.icon)
     else {
-        SectionLabel("History")
         var openNight by remember { mutableStateOf<String?>(null) }
+        Accordion("History", summary = entries(nights.size)) {
+          Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         HistoryBox {
             nights.take(shown).forEachIndexed { i, s ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
@@ -594,6 +602,8 @@ private fun SleepView(model: AppModel) {
             }
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
+          }
+        }
     }
     if (adding || nights.isEmpty()) {
         FormBox {
@@ -644,6 +654,8 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
 
 private const val PAGE = 30
 
+private fun entries(n: Int) = "$n ${if (n == 1) "entry" else "entries"}"
+
 @Composable
 private fun ShowOlder(onClick: () -> Unit) = PixelButton("Show older", onClick, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 
@@ -671,12 +683,14 @@ private fun BodyView(model: AppModel) {
         if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
     }
     InsightLine(model, InsightView.WEIGHT)
-    TrendChart(model, TrendView.WEIGHT)
+    MetricChart(model, TrendView.WEIGHT)
     SectionGroup {
     if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
     else {
         var shown by remember { mutableStateOf(10) }
         var openMeasure by remember { mutableStateOf<String?>(null) }
+        Accordion("History", summary = entries(data.measurements.size)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         MeasureType.entries.forEach { t ->
             val own = data.measurements.filter { it.type == t }
             if (own.isEmpty()) return@forEach
@@ -692,6 +706,8 @@ private fun BodyView(model: AppModel) {
             }
         }
         if (MeasureType.entries.any { t -> data.measurements.count { it.type == t } > shown }) ShowOlder { shown += PAGE }
+        }
+        }
     }
     if (adding || data.measurements.isEmpty()) {
         FormBox {
@@ -735,6 +751,7 @@ private fun ReadingsView(model: AppModel) {
     InsightLine(model, InsightView.STEPS)
     groups.forEach { g ->
         val latest = ReadingGroups.latest(data, g)
+        val spark = remember(data, g) { groupTrend(g)?.let { HealTrends.of(it, data, model.store.today) } }
         HistoryBox {
             HistoryRow(onClick = { open = g }, onClickLabel = g.label, trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -743,6 +760,7 @@ private fun ReadingsView(model: AppModel) {
                         Text(g.label, style = MaterialTheme.typography.bodyLarge)
                         if (latest != null) Text(latest.line + " \u00B7 " + latest.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
+                    spark?.let { MiniTrend(it, Modifier.width(80.dp).height(36.dp)) }
                 }
             }
         }
@@ -774,6 +792,16 @@ private fun PeriodStartsList(model: AppModel) {
     if (starts.size > shown) ShowOlder { shown += PAGE }
 }
 
+/** The chart a reading group opens on; the Sleep group's length and score are Huawei's day totals and have no chart here (Sleep has its own nights). */
+private fun groupTrend(g: ReadingGroup): TrendView? = when (g) {
+    ReadingGroup.STEPS -> TrendView.STEPS
+    ReadingGroup.HEART -> TrendView.HEART
+    ReadingGroup.SPO2 -> TrendView.SPO2
+    ReadingGroup.SKIN_TEMPERATURE -> TrendView.SKIN_TEMPERATURE
+    ReadingGroup.SLEEP -> null
+    ReadingGroup.STRESS -> TrendView.STRESS
+}
+
 /** One reading's own list: a line per day, newest first, with Delete for a day. */
 @Composable
 private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit) {
@@ -781,16 +809,10 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
     val days = ReadingGroups.daily(model.healData, group)
     var shown by remember { mutableStateOf(PAGE) }
     var openDay by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
-    PixelTitle(group.label)
     // The Sleep group's length and score come from Huawei's day totals; its chart is on the Sleep view's own nights.
-    when (group) {
-        ReadingGroup.STEPS -> TrendView.STEPS
-        ReadingGroup.HEART -> TrendView.HEART
-        ReadingGroup.SPO2 -> TrendView.SPO2
-        ReadingGroup.SKIN_TEMPERATURE -> TrendView.SKIN_TEMPERATURE
-        ReadingGroup.SLEEP -> null
-        ReadingGroup.STRESS -> TrendView.STRESS
-    }?.let { TrendChart(model, it) }
+    groupTrend(group)?.let { MetricChart(model, it) } ?: PixelTitle(group.label)
+    Accordion("All days", summary = "${days.size} ${if (days.size == 1) "day" else "days"}") {
+      Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
     HistoryBox {
         days.take(shown).forEachIndexed { i, d ->
             if (i > 0) HorizontalDivider(color = Pixel.Border)
@@ -802,6 +824,8 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
         }
     }
     if (days.size > shown) ShowOlder { shown += PAGE }
+      }
+    }
     PixelButton("Back to readings", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 

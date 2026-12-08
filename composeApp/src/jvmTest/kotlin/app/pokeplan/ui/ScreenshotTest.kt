@@ -45,6 +45,7 @@ import kotlin.test.Test
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
+import kotlinx.datetime.toInstant
 import kotlin.test.assertTrue
 import app.pokeplan.app.gear.assignGearHelper
 import app.pokeplan.app.gear.changeGear
@@ -1605,7 +1606,7 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
-    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0, weightOn: Boolean = false) {
+    private fun heal(name: String, section: app.pokeplan.ui.heal.HealSection?, height: Int = 1500, healParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, sleep: Boolean = false, wellness: Int = 0, weightOn: Boolean = false, charts: Boolean = false) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(healParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.HEAL) }
@@ -1646,11 +1647,39 @@ class ScreenshotTest {
             }
             store.markRewardsSeen()
         }
+        if (charts) seedHealCharts(model)
         model.module = app.pokeplan.ui.screens.Module.HEAL
         model.healSection = section
         model.healActivityTab = if (sleep) 1 else 0
         model.healWellnessTab = wellness
         render(name, fontScale = fontScale, height = height) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+    }
+
+    /** 28 days of drinks, walks, nights, weights, steps and Huawei-style readings, with gaps, so the charts have something to draw (REP-064). */
+    private fun seedHealCharts(model: AppModel) {
+        val heal = model.heal
+        val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+        val today = model.store.today
+        fun at(daysAgo: Int, h: Int, m: Int = 0) = kotlinx.datetime.LocalDateTime(today.minus(kotlinx.datetime.DatePeriod(days = daysAgo)), kotlinx.datetime.LocalTime(h, m)).toInstant(zone).toEpochMilliseconds()
+        val p = "huawei-screen"; val app_ = "com.huawei.health"
+        val read = ArrayList<app.pokeplan.heal.Imported>()
+        for (d in 0 until 28) {
+            if (d % 5 != 3) { heal.logDrink(250 + (d * 37) % 300, atMillis = at(d, 9)); heal.logDrink(330 + (d * 53) % 400, atMillis = at(d, 13)); if (d % 2 == 0) heal.logDrink(500, atMillis = at(d, 17)) }
+            if (d % 3 != 1) heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 20 + (d * 7) % 55, endedAtMillis = at(d, 18))
+            if (d in 0..20 && d % 6 != 4) heal.logSleep(at(d + 1, 22 + d % 3, 15 * (d % 4)), at(d, 6 + d % 2, 10 * (d % 5)))
+            if (d % 7 == 2) heal.logSleep(at(d, 14), at(d, 14, 40))
+            if (d % 3 == 0) heal.logMeasurement(app.pokeplan.heal.MeasureType.WEIGHT, 68.4 + ((d * 37) % 9 - 4) * 0.1, "kg", atMillis = at(d, 7, 12))
+            if (d % 4 != 2) read += app.pokeplan.heal.Imported.Steps(p, app_, "steps:$d", 4000 + (d * 911) % 8000, at(d, 21))
+            if (d % 5 != 1) {
+                read += app.pokeplan.heal.Imported.Vital(p, app_, "hl:$d", app.pokeplan.heal.VitalType.HEART_RATE_LOW, 50.0 + d % 7, at(d, 21))
+                read += app.pokeplan.heal.Imported.Vital(p, app_, "hh:$d", app.pokeplan.heal.VitalType.HEART_RATE_HIGH, 105.0 + (d * 5) % 40, at(d, 21))
+                read += app.pokeplan.heal.Imported.Vital(p, app_, "spl:$d", app.pokeplan.heal.VitalType.SPO2_LOW, 92.0 + d % 4, at(d, 21))
+                read += app.pokeplan.heal.Imported.Vital(p, app_, "sph:$d", app.pokeplan.heal.VitalType.SPO2_HIGH, 97.0 + d % 3, at(d, 21))
+                read += app.pokeplan.heal.Imported.Vital(p, app_, "stress:$d", app.pokeplan.heal.VitalType.STRESS, 25.0 + (d * 11) % 40, at(d, 21))
+                read += app.pokeplan.heal.Imported.Vital(p, app_, "skin:$d", app.pokeplan.heal.VitalType.SKIN_TEMPERATURE, 33.6 + (d % 6) * 0.2, at(d, 21))
+            }
+        }
+        heal.importFromProvider(app.pokeplan.heal.ProviderRead(read, 0, model.store.nowMillis))
     }
 
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
@@ -1663,6 +1692,21 @@ class ScreenshotTest {
         heal("heal-first-use-settings-$tone", app.pokeplan.ui.heal.HealSection.SETTINGS, height = 2600, fontScale = 1.3f, dark = dark, empty = true)
         heal("heal-first-use-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2000, fontScale = 1.3f, dark = dark, empty = true, wellness = 1)
     }
+
+    /** REP-064 charts first, lists behind a pull-down: Water, Exercise, Sleep, Body and a Readings list, 28 days of data with gaps, light and dark. */
+    @Test
+    fun healCharts() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        val wellness = app.pokeplan.ui.heal.HealSection.WELLNESS
+        heal("heal-charts-water-$tone", wellness, height = 2200, dark = dark, charts = true)
+        heal("heal-charts-body-$tone", wellness, height = 2000, dark = dark, charts = true, wellness = 1, weightOn = true)
+        heal("heal-charts-readings-$tone", wellness, height = 2000, dark = dark, charts = true, wellness = 2)
+        heal("heal-charts-exercise-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 2000, dark = dark, charts = true)
+        heal("heal-charts-sleep-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 2600, dark = dark, charts = true, sleep = true)
+    }
+
+    @Test
+    fun healChartsLargeText() = heal("heal-charts-sleep-xl", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 3200, fontScale = 1.3f, charts = true, sleep = true)
 
     @Test
     fun healMenu() = heal("heal-menu", null, height = 2400, healParty = 3)

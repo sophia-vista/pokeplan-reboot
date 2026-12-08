@@ -1,9 +1,12 @@
 package app.pokeplan.ui.heal
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,144 +18,265 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
-import kotlinx.datetime.TimeZone
-import app.pokeplan.ui.screens.TabButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.pokeplan.ui.AppModel
 import app.pokeplan.heal.HealInsights
+import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.HealTrends
+import app.pokeplan.heal.SleepDay
 import app.pokeplan.heal.Trend
 import app.pokeplan.heal.TrendKind
 import app.pokeplan.heal.TrendView
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.short
-import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.TextBox
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
-/**
- * HEAL's small trend chart behind a pull-down (owner answer 3C, 3 December 2026; HEAL.md 2.4D, REP-064): the last 28 days of one metric, drawn in code as square columns, a line
- * or a bar from the day's lowest to highest reading. A day with nothing logged is left empty (never zero, never joined across); neutral ink, no red or green, no arrow, no
- * target line. The text alternative is the summary line, and the view's own rows below are the table. Nothing below three logged days (no placeholder); off with Insights.
+/*
+ * HEAL's charts (owner, 8 December 2026: "charts default, list secondary"; HEAL.md 2.4D, REP-064). Each metric opens on a dialogue box with its chart: a headline number
+ * (the newest logged day, or the day the player taps), the chart drawn in code, a fact under it, and a 7 or 28 day switch. The list of entries sits behind a pull-down under it.
+ * A day with nothing logged is a small tick, never a zero column and never joined across. Neutral ink and the HEAL accent: no red or green, no target, no arrow. The text
+ * alternative is `Trend.summary`; the entries behind the pull-down are the table.
  */
+
+private val PLOT_HEIGHT = 132.dp
+private val AXIS_WIDTH = 52.dp
+private const val WEEK = 7
+
+/** The card for one metric: title, headline, chart, caption and range switch; nothing at all below three logged days (no placeholder). */
 @Composable
-internal fun TrendChart(model: AppModel, view: TrendView) {
+internal fun MetricChart(model: AppModel, view: TrendView) {
     val data = model.healData
     val today = model.store.today
-    val trend = remember(data, today, view) { HealTrends.of(view, data, today) } ?: return
-    Accordion("Trend", summary = "${HealTrends.WINDOW} days", modifier = Modifier.padding(bottom = Spacing.S)) {
-        TrendCanvas(trend)
+    var range by remember(view) { mutableStateOf(WEEK) }
+    val trend = remember(data, today, view, range) { HealTrends.of(view, data, today, range) } ?: return
+    var picked by remember(trend) { mutableStateOf<Int?>(null) }
+    val selected = picked ?: trend.lastIndex
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle(view.title)
+            Headline(
+                value = selected?.let { trend.values[it] }?.let(trend::valueLabel) ?: "Not logged",
+                caption = selected?.let { dayName(trend.days[it], today) } ?: "Nothing logged in these ${trend.days.size} days",
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                AxisLabels(trend)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    TrendPlot(trend, selected, { picked = it }, Modifier.fillMaxWidth().height(PLOT_HEIGHT))
+                    DayAxis(trend, today)
+                }
+            }
+            Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            RangeKeys(range) { range = it }
+        }
     }
 }
 
-private val CHART_HEIGHT = 96.dp
+/** The big number and the day it belongs to. */
+@Composable
+private fun Headline(value: String, caption: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
+        Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+}
 
 @Composable
-private fun TrendCanvas(trend: Trend) {
+private fun RangeKeys(range: Int, onPick: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        TabButton("7 days", range == WEEK, { onPick(WEEK) }, Modifier.weight(1f))
+        TabButton("${HealTrends.WINDOW} days", range == HealTrends.WINDOW, { onPick(HealTrends.WINDOW) }, Modifier.weight(1f))
+    }
+}
+
+/** The top and bottom value of the plot, in the soft ink at its left. */
+@Composable
+private fun AxisLabels(trend: Trend, height: Dp = PLOT_HEIGHT) {
+    Column(Modifier.width(AXIS_WIDTH).height(height).clearAndSetSemantics { }, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+        Text(if (trend.logged.isEmpty()) "" else trend.numberLabel(trend.axisHigh), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+        Text(if (trend.logged.isEmpty()) "" else trend.numberLabel(trend.axisLow), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+    }
+}
+
+/** The plot: gridlines, the marks, and a tap that picks a day. */
+@Composable
+private fun TrendPlot(trend: Trend, selected: Int?, onPick: (Int) -> Unit, modifier: Modifier) {
     val ink = Pixel.Ink
-    val frame = Pixel.Border
+    val soft = Pixel.InkSoft
+    val grid = Pixel.Border
     val accent = ModuleAccent.HEAL.accent
-    // Columns start at zero because they are totals; a line or a range spans the data's own lowest to highest.
-    val floor = if (trend.view.kind == TrendKind.BARS) 0.0 else trend.lowest
-    val top = trend.highest.let { if (it <= floor) floor + 1.0 else it }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Column(Modifier.width(72.dp).height(CHART_HEIGHT).clearAndSetSemantics { }, verticalArrangement = Arrangement.SpaceBetween) {
-                Text(trend.label(top), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                Text(trend.label(floor), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            }
-            Canvas(Modifier.weight(1f).height(CHART_HEIGHT).semantics { contentDescription = trend.summary }) {
-                val h = size.height
-                val n = trend.values.size
-                val colW = size.width / n
-                val barW = (colW * 0.7f).coerceAtLeast(2.dp.toPx())
-                val pad = 2.dp.toPx()
-                fun x(i: Int) = i * colW + colW / 2f
-                fun y(v: Double): Float = (h - pad - ((v - floor) / (top - floor)).toFloat() * (h - 2 * pad)).coerceIn(pad, h - pad)
-                drawLine(frame, Offset(0f, h - 1f), Offset(size.width, h - 1f), strokeWidth = 2.dp.toPx())
-                when (trend.view.kind) {
-                    TrendKind.BARS -> trend.values.forEachIndexed { i, d ->
-                        if (d == null) return@forEachIndexed
-                        val barTop = (h - (d.high / top).toFloat() * h).coerceAtMost(h - 2.dp.toPx())
-                        drawRect(accent, Offset((x(i) - barW / 2f).toInt().toFloat(), barTop.toInt().toFloat()), Size(barW, h - barTop - 2.dp.toPx()))
-                    }
-                    TrendKind.RANGE -> trend.values.forEachIndexed { i, d ->
-                        if (d == null) return@forEachIndexed
-                        val hi = y(d.high); val lo = y(d.low)
-                        drawRect(accent, Offset((x(i) - barW / 2f).toInt().toFloat(), hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(3.dp.toPx())))
-                    }
-                    TrendKind.LINE -> {
-                        // A line joins only days that follow each other: a gap in the logging stays a gap.
-                        for (i in 0 until n - 1) {
-                            val a = trend.values[i]; val b = trend.values[i + 1]
-                            if (a != null && b != null) drawLine(ink, Offset(x(i), y(a.high)), Offset(x(i + 1), y(b.high)), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Square)
-                        }
-                        val dot = 4.dp.toPx()
-                        trend.values.forEachIndexed { i, d -> if (d != null) drawRect(ink, Offset(x(i) - dot / 2f, y(d.high) - dot / 2f), Size(dot, dot)) }
-                    }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
+    Canvas(
+        modifier
+            .semantics { contentDescription = trend.summary }
+            .pointerInput(trend) { detectTapGestures { at -> onPick((at.x / (size.width / trend.values.size)).toInt().coerceIn(0, trend.values.size - 1)) } },
+    ) {
+        drawGrid(grid)
+        drawTrend(trend, selected, accent, ink, soft, dense = false)
+    }
+}
+
+/** Weekday initials under each column for a week; the first date, the middle one and Today for a month. */
+@Composable
+private fun DayAxis(trend: Trend, today: LocalDate) {
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = if (trend.days.size <= WEEK) Arrangement.Start else Arrangement.SpaceBetween) {
+        if (trend.days.size <= WEEK) trend.days.forEach { d ->
+            Text(
+                initial(d.dayOfWeek), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
+                color = if (d == today) Pixel.Ink else Pixel.InkSoft,
+            )
+        } else {
             Text(trend.days.first().short(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            Text("Today", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            Text(trend.days[trend.days.size / 2].short(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            Text("Today", style = MaterialTheme.typography.bodySmall, color = Pixel.Ink)
         }
+    }
+}
+
+private fun initial(d: DayOfWeek): String = d.name.first().toString()
+
+private fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDays() - today.toEpochDays()) {
+    0 -> "Today"
+    -1 -> "Yesterday"
+    else -> d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.short()
+}
+
+/** Three dashed lines (top, middle, bottom) behind the marks, a pixel at a time. */
+private fun DrawScope.drawGrid(color: Color) {
+    val dash = 4.dp.toPx()
+    val t = 1.dp.toPx().coerceAtLeast(1f)
+    for (k in 0..2) {
+        val y = (size.height - t) * k / 2f
+        var x = 0f
+        while (x < size.width) { drawRect(color, Offset(x, y), Size(minOf(dash, size.width - x), t)); x += dash * 2 }
     }
 }
 
 /**
- * Sleep by day (owner, 8 December 2026: "day by day charts, so i can see what part of the day i am asleep"; HEAL.md 2.4D): one strip per calendar day, midnight to midnight, with
- * the hours asleep filled in, newest day on top. A night that crosses midnight shows on both days. A day with nothing logged is an empty strip. Each strip reads its clock times
- * aloud; the night rows below are the table. Behind a pull-down on Sleep, 7 or 28 days.
+ * The marks of one trend, shared by the big plot and the small one on the Readings tiles. Columns grow from the bottom edge; a range is a bar from the day's lowest to highest;
+ * a line joins only days that follow each other. A day with nothing is a tick on the bottom edge. [selected] gets a soft band behind it.
  */
-@Composable
-internal fun SleepStrips(model: AppModel) {
-    var span by remember { mutableStateOf(WEEK_DAYS) }
-    val all = remember(model.healData, model.store.today) { HealTrends.sleepDays(model.healData, model.store.today, TimeZone.currentSystemDefault(), HealTrends.WINDOW) } ?: return
-    val rows = all.take(span)
-    val accent = ModuleAccent.HEAL.accent
-    val frame = Pixel.Border
-    Accordion("Sleep by day", summary = "last $span days", modifier = Modifier.padding(bottom = Spacing.S)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                TabButton("7 days", span == WEEK_DAYS, { span = WEEK_DAYS }, Modifier.weight(1f))
-                TabButton("28 days", span == HealTrends.WINDOW, { span = HealTrends.WINDOW }, Modifier.weight(1f))
+internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, ink: Color, soft: Color, dense: Boolean) {
+    val n = trend.values.size
+    val w = size.width; val h = size.height
+    val colW = w / n
+    val pad = (if (dense) 1.dp else 3.dp).toPx()
+    val low = trend.axisLow; val span = (trend.axisHigh - low).takeIf { it > 0 } ?: 1.0
+    fun x(i: Int) = i * colW + colW / 2f
+    fun y(v: Double): Float = (h - pad - ((v - low) / span).toFloat() * (h - 2 * pad)).coerceIn(pad, h - pad)
+    val barW = (colW * (if (n <= WEEK) 0.52f else 0.66f)).coerceAtLeast(if (dense) 1.5.dp.toPx() else 3.dp.toPx())
+    val tick = (if (dense) 1.dp else 2.dp).toPx()
+    if (selected != null && !dense) drawRect(soft.copy(alpha = 0.16f), Offset((selected * colW).toInt().toFloat(), 0f), Size(colW, h))
+    when (trend.view.kind) {
+        TrendKind.BARS -> trend.values.forEachIndexed { i, d ->
+            val left = (x(i) - barW / 2f).toInt().toFloat()
+            if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
+            val top = y(d.high).coerceAtMost(h - tick * 2)
+            drawRect(accent, Offset(left, top.toInt().toFloat()), Size(barW, h - top))
+        }
+        TrendKind.RANGE -> trend.values.forEachIndexed { i, d ->
+            val left = (x(i) - barW / 2f).toInt().toFloat()
+            if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
+            val hi = y(d.high); val lo = y(d.low)
+            drawRect(accent, Offset(left, hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(if (dense) 2.dp.toPx() else 4.dp.toPx())))
+        }
+        TrendKind.LINE -> {
+            for (i in 0 until n - 1) {
+                val a = trend.values[i]; val b = trend.values[i + 1]
+                if (a != null && b != null) drawLine(accent, Offset(x(i), y(a.high)), Offset(x(i + 1), y(b.high)), strokeWidth = (if (dense) 1.5.dp else 2.dp).toPx(), cap = StrokeCap.Square)
             }
-            Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Spacer(Modifier.width(DAY_LABEL))
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("0", "6", "12", "18", "24").forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
-                }
-            }
-            rows.forEach { d ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    Text(d.day.short(), Modifier.width(DAY_LABEL).clearAndSetSemantics { }, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                    Canvas(Modifier.weight(1f).height(STRIP_HEIGHT).semantics { contentDescription = d.day.short() + ": " + d.summary }) {
-                        val w = size.width; val h = size.height
-                        drawRect(frame.copy(alpha = 0.35f), Offset.Zero, size)
-                        for (q in 1..3) drawRect(frame, Offset((w * q / 4f).toInt().toFloat(), 0f), Size(1.dp.toPx().coerceAtLeast(1f), h))
-                        d.spans.forEach { sp ->
-                            val x0 = (w * sp.from / HealTrends.MINUTES_IN_DAY).toInt().toFloat()
-                            val x1 = (w * sp.to / HealTrends.MINUTES_IN_DAY).toInt().toFloat()
-                            drawRect(accent, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(2.dp.toPx()), h))
-                        }
-                    }
-                }
+            val dot = (if (dense) 3.dp else 6.dp).toPx()
+            trend.values.forEachIndexed { i, d ->
+                if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(x(i) - barW / 2f, h - tick), Size(barW, tick)); return@forEachIndexed }
+                if (i == selected && !dense) drawRect(ink, Offset(x(i) - dot / 2f - 2.dp.toPx(), y(d.high) - dot / 2f - 2.dp.toPx()), Size(dot + 4.dp.toPx(), dot + 4.dp.toPx()))
+                drawRect(accent, Offset(x(i) - dot / 2f, y(d.high) - dot / 2f), Size(dot, dot))
             }
         }
     }
 }
 
-private val WEEK_DAYS = HealInsights.WEEK
-private val DAY_LABEL = 72.dp
-private val STRIP_HEIGHT = 14.dp
+/** A thumbnail of a trend for a list tile: the same marks, no grid, no labels. Silent (the tile's own text carries the meaning). */
+@Composable
+internal fun MiniTrend(trend: Trend, modifier: Modifier = Modifier) {
+    val accent = ModuleAccent.HEAL.accent
+    val ink = Pixel.Ink
+    val soft = Pixel.InkSoft
+    Canvas(modifier.clearAndSetSemantics { }) { drawTrend(trend, null, accent, ink, soft, dense = true) }
+}
+
+/**
+ * Sleep by day (owner, 8 December 2026: "day by day charts, so i can see what part of the day i am asleep"): a strip per calendar day, midnight to midnight, the hours asleep
+ * filled in, newest on top. The headline is the day picked (the newest by default); a night that crosses midnight shows on both days.
+ */
+@Composable
+internal fun SleepChart(model: AppModel) {
+    val today = model.store.today
+    var range by remember { mutableStateOf(WEEK) }
+    val all = remember(model.healData, today) { HealTrends.sleepDays(model.healData, today, TimeZone.currentSystemDefault(), HealTrends.WINDOW) } ?: return
+    val rows = all.take(range)
+    var picked by remember(rows) { mutableStateOf<LocalDate?>(null) }
+    val selected: SleepDay? = rows.firstOrNull { it.day == picked } ?: rows.firstOrNull { it.spans.isNotEmpty() }
+    val accent = ModuleAccent.HEAL.accent
+    val grid = Pixel.Border
+    val soft = Pixel.InkSoft
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Sleep by day")
+            Headline(
+                value = selected?.takeIf { it.spans.isNotEmpty() }?.let { HealRules.duration(it.spans.sumOf { s -> s.to - s.from }) } ?: "Not logged",
+                caption = selected?.let { dayName(it.day, today) + if (it.spans.isEmpty()) "" else ", " + it.summary.removePrefix("asleep ") } ?: "",
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Spacer(Modifier.width(DAY_LABEL))
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf("0", "6", "12", "18", "24").forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = soft) }
+                    }
+                }
+                rows.forEach { d ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClickLabel = "Show " + d.day.short()) { picked = d.day },
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            d.day.short(), Modifier.width(DAY_LABEL).clearAndSetSemantics { }, style = MaterialTheme.typography.bodySmall,
+                            color = if (d.day == selected?.day) Pixel.Ink else soft,
+                        )
+                        Canvas(Modifier.weight(1f).height(STRIP_HEIGHT).semantics { contentDescription = d.day.short() + ": " + d.summary }) {
+                            val w = size.width; val h = size.height
+                            drawRect(grid.copy(alpha = 0.4f), Offset.Zero, size)
+                            for (q in 1..3) drawRect(grid, Offset((w * q / 4f).toInt().toFloat(), 0f), Size(1.dp.toPx().coerceAtLeast(1f), h))
+                            d.spans.forEach { sp ->
+                                val x0 = (w * sp.from / HealTrends.MINUTES_IN_DAY).toInt().toFloat()
+                                val x1 = (w * sp.to / HealTrends.MINUTES_IN_DAY).toInt().toFloat()
+                                drawRect(accent, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(2.dp.toPx()), h))
+                            }
+                        }
+                    }
+                }
+            }
+            RangeKeys(range) { range = it }
+        }
+    }
+}
+
+private val DAY_LABEL = 64.dp
+private val STRIP_HEIGHT = 18.dp
