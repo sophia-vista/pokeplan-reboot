@@ -45,6 +45,7 @@ import app.pokeplan.heal.GoalStatus
 import app.pokeplan.heal.HealKinds
 import app.pokeplan.heal.HealInsights
 import app.pokeplan.heal.InsightView
+import app.pokeplan.heal.TrendView
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.HealSettings
 import app.pokeplan.heal.HealUnits
@@ -353,6 +354,7 @@ private fun ActivityView(model: AppModel) {
         else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; model.haptic(); model.effect(Sfx.HEAL) }
     }
     InsightLine(model, InsightView.ACTIVITY)
+    TrendChart(model, TrendView.ACTIVITY)
     SectionGroup {
     val activities = model.healData.activities
     val all = remember(activities) { activities.sortedByDescending { it.startMillis } }
@@ -458,6 +460,7 @@ private fun HydrationView(model: AppModel) {
     }
     val total = HealRules.hydrationOn(data, day)
     InsightLine(model, InsightView.HYDRATION)
+    TrendChart(model, TrendView.HYDRATION)
     FormBox {
         FormStack {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -566,6 +569,8 @@ private fun SleepView(model: AppModel) {
         message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
     }
     InsightLine(model, InsightView.SLEEP)
+    SleepStrips(model)
+    TrendChart(model, TrendView.SLEEP)
     model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
         var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
         FormBox {
@@ -666,6 +671,7 @@ private fun BodyView(model: AppModel) {
         if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
     }
     InsightLine(model, InsightView.WEIGHT)
+    TrendChart(model, TrendView.WEIGHT)
     SectionGroup {
     if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
     else {
@@ -776,6 +782,15 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
     var shown by remember { mutableStateOf(PAGE) }
     var openDay by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
     PixelTitle(group.label)
+    // The Sleep group's length and score come from Huawei's day totals; its chart is on the Sleep view's own nights.
+    when (group) {
+        ReadingGroup.STEPS -> TrendView.STEPS
+        ReadingGroup.HEART -> TrendView.HEART
+        ReadingGroup.SPO2 -> TrendView.SPO2
+        ReadingGroup.SKIN_TEMPERATURE -> TrendView.SKIN_TEMPERATURE
+        ReadingGroup.SLEEP -> null
+        ReadingGroup.STRESS -> TrendView.STRESS
+    }?.let { TrendChart(model, it) }
     HistoryBox {
         days.take(shown).forEachIndexed { i, d ->
             if (i > 0) HorizontalDivider(color = Pixel.Border)

@@ -29,23 +29,26 @@ object HealInsights {
     const val QUIET_WEIGHT_DAYS = 14
 
     fun forView(view: InsightView, data: HealData, today: LocalDate): String? {
-        val s = data.settings
-        if (!s.showInsights) return null
-        val hidden = when (view) {
-            InsightView.HYDRATION -> TodayMetric.WATER in s.todayHidden
-            InsightView.ACTIVITY -> TodayMetric.ACTIVITY in s.todayHidden
-            InsightView.SLEEP -> TodayMetric.SLEEP in s.todayHidden
-            InsightView.STEPS -> false
-            // Weight stays quiet until the player chose to see it on Today (2.2A).
-            InsightView.WEIGHT -> !s.showMeasurementsOnToday || TodayMetric.WEIGHT in s.todayHidden
-        }
-        if (hidden) return null
+        if (hidden(view, data.settings)) return null
         return when (view) {
             InsightView.HYDRATION -> hydration(data, today) ?: quiet("drink", data.hydration.map { it.day }, today, QUIET_DAYS)
             InsightView.ACTIVITY -> activity(data, today) ?: quiet("activity", data.activities.map { it.day }, today, QUIET_DAYS)
             InsightView.SLEEP -> sleep(data, today) ?: quiet("sleep", data.sleep.map { it.day }, today, QUIET_DAYS)
             InsightView.STEPS -> steps(data, today)
             InsightView.WEIGHT -> weight(data, today) ?: quiet("weight", data.measurements.filter { it.type == MeasureType.WEIGHT }.map { it.day }, today, QUIET_WEIGHT_DAYS)
+        }
+    }
+
+    /** Insights are off, or the metric is hidden from Today (2.2A): no sentence, and no trend chart either (REP-064). */
+    fun hidden(view: InsightView, s: HealSettings): Boolean {
+        if (!s.showInsights) return true
+        return when (view) {
+            InsightView.HYDRATION -> TodayMetric.WATER in s.todayHidden
+            InsightView.ACTIVITY -> TodayMetric.ACTIVITY in s.todayHidden
+            InsightView.SLEEP -> TodayMetric.SLEEP in s.todayHidden
+            InsightView.STEPS -> false
+            // Weight stays quiet until the player chose to see it on Today (2.2A).
+            InsightView.WEIGHT -> !s.showMeasurementsOnToday || TodayMetric.WEIGHT in s.todayHidden
         }
     }
 
@@ -126,7 +129,7 @@ object HealInsights {
         return if (gap >= after) "No $noun logged for $gap days" else null
     }
 
-    private fun convert(m: Measurement, unit: String): Double = when {
+    internal fun convert(m: Measurement, unit: String): Double = when {
         m.unit == unit -> m.value
         m.unit == "lb" && unit == "kg" -> m.value * 0.45359237
         m.unit == "kg" && unit == "lb" -> m.value / 0.45359237
