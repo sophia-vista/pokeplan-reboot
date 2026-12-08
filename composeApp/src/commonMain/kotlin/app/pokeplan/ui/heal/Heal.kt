@@ -576,8 +576,9 @@ private fun SleepView(model: AppModel) {
         message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
     }
     InsightLine(model, InsightView.SLEEP)
-    SleepChart(model)
-    MetricChart(model, TrendView.SLEEP)
+    var sleepRange by remember { mutableStateOf(7) }
+    SleepChart(model, sleepRange) { sleepRange = it }
+    MetricChart(model, TrendView.SLEEP, sharedRange = sleepRange)
     model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
         var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
         FormBox {
@@ -751,16 +752,18 @@ private fun ReadingsView(model: AppModel) {
     InsightLine(model, InsightView.STEPS)
     groups.forEach { g ->
         val latest = ReadingGroups.latest(data, g)
-        val spark = remember(data, g) { groupTrend(g)?.let { HealTrends.of(it, data, model.store.today) } }
+        val spark = remember(data, g) { groupTrend(g)?.let { HealTrends.of(it, data, model.store.today, 14) } }
         HistoryBox {
             HistoryRow(onClick = { open = g }, onClickLabel = g.label, trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    ItemIcon(g.icon, size = 32.dp, description = null)
-                    Column(Modifier.weight(1f)) {
-                        Text(g.label, style = MaterialTheme.typography.bodyLarge)
-                        if (latest != null) Text(latest.line + " \u00B7 " + latest.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                        ItemIcon(g.icon, size = 32.dp, description = null)
+                        Column(Modifier.weight(1f)) {
+                            Text(g.label, style = MaterialTheme.typography.bodyLarge)
+                            if (latest != null) Text(latest.line + " \u00B7 " + latest.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        }
                     }
-                    spark?.let { MiniTrend(it, Modifier.width(80.dp).height(36.dp)) }
+                    spark?.let { MiniTrend(it, Modifier.fillMaxWidth().height(40.dp)) }
                 }
             }
         }

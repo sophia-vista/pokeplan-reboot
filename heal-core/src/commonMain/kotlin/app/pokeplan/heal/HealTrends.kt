@@ -13,12 +13,12 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The metrics that get a small chart behind a pull-down (HEAL.md 2.4D, REP-064): the five insight views, then the readings that are a range or a number per day. */
-enum class TrendView(val title: String, val unit: String, val kind: TrendKind, val insight: InsightView? = null) {
+enum class TrendView(val title: String, val unit: String, val kind: TrendKind, val insight: InsightView? = null, val defaultDays: Int = 7) {
     HYDRATION("Drinks", "L", TrendKind.BARS, InsightView.HYDRATION),
     ACTIVITY("Active time", "min", TrendKind.BARS, InsightView.ACTIVITY),
     SLEEP("Hours asleep", "h", TrendKind.BARS, InsightView.SLEEP),
     STEPS("Steps", "steps", TrendKind.BARS, InsightView.STEPS),
-    WEIGHT("Weight", "", TrendKind.LINE, InsightView.WEIGHT),
+    WEIGHT("Weight", "", TrendKind.LINE, InsightView.WEIGHT, defaultDays = 28),
     HEART("Heart rate", "bpm", TrendKind.RANGE),
     SPO2("Blood oxygen", "%", TrendKind.RANGE),
     SKIN_TEMPERATURE("Skin temperature", "°C", TrendKind.RANGE),
@@ -106,7 +106,7 @@ object HealTrends {
         val byDay: Map<LocalDate, TrendDay> = when (view) {
             TrendView.HYDRATION -> data.hydration.groupBy { it.day }.mapValues { (d, l) -> one(d, l.sumOf { it.ml } / 1000.0) }
             TrendView.ACTIVITY -> data.activities.groupBy { it.day }.mapValues { (d, l) -> one(d, l.sumOf { it.minutes }.toDouble()) }
-            TrendView.SLEEP -> data.sleep.filter { it.minutes > 0 }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.sumOf { it.minutes } / 60.0) }
+            TrendView.SLEEP -> data.sleep.filter { it.minutes > 0 }.groupBy { it.day }.mapValues { (d, l) -> one(d, unionMinutes(l) / 60.0) }
             TrendView.STEPS -> data.steps.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxOf { it.steps }.toDouble()) }
             TrendView.WEIGHT -> data.measurements.filter { it.type == MeasureType.WEIGHT }.groupBy { it.day }
                 .mapValues { (d, l) -> one(d, HealInsights.convert(l.maxByOrNull { it.atMillis }!!, unit)) }
@@ -122,6 +122,18 @@ object HealTrends {
     }
 
     private fun one(day: LocalDate, v: Double) = TrendDay(day, v, v)
+
+    /** The minutes covered by [nights] with overlaps counted once (a manual night and an imported one for the same sleep are one night's sleep). */
+    private fun unionMinutes(nights: List<SleepRecord>): Int {
+        var total = 0L
+        var end = Long.MIN_VALUE
+        for (n in nights.sortedBy { it.startMillis }) {
+            val from = maxOf(n.startMillis, end)
+            if (n.endMillis > from) total += n.endMillis - from
+            end = maxOf(end, n.endMillis)
+        }
+        return (total / 60_000L).toInt()
+    }
 
     private fun range(data: HealData, vararg types: VitalType): Map<LocalDate, TrendDay> =
         data.vitals.filter { it.type in types }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.minOf { it.value }, l.maxOf { it.value }) }
@@ -148,7 +160,17 @@ object HealTrends {
             }
         }
         if (spans.size < MIN_DAYS) return null
-        return window.map { SleepDay(it, spans[it].orEmpty().sortedBy { s -> s.from }) }
+        return window.map { SleepDay(it, merged(spans[it].orEmpty())) }
+    }
+
+    /** Spans in time order with any that overlap or touch joined, so a day's strip and its total never count one hour twice. */
+    private fun merged(spans: List<SleepSpan>): List<SleepSpan> {
+        val out = ArrayList<SleepSpan>()
+        for (sp in spans.sortedBy { it.from }) {
+            val last = out.lastOrNull()
+            if (last != null && sp.from <= last.to) out[out.size - 1] = SleepSpan(last.from, maxOf(last.to, sp.to)) else out += sp
+        }
+        return out
     }
 
     const val MINUTES_IN_DAY = 24 * 60

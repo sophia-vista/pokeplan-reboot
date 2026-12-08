@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,10 +65,11 @@ private const val WEEK = 7
 
 /** The card for one metric: title, headline, chart, caption and range switch; nothing at all below three logged days (no placeholder). */
 @Composable
-internal fun MetricChart(model: AppModel, view: TrendView) {
+internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = null) {
     val data = model.healData
     val today = model.store.today
-    var range by remember(view) { mutableStateOf(WEEK) }
+    var own by remember(view) { mutableStateOf(view.defaultDays) }
+    val range = sharedRange ?: own
     val trend = remember(data, today, view, range) { HealTrends.of(view, data, today, range) } ?: return
     var picked by remember(trend) { mutableStateOf<Int?>(null) }
     val selected = picked ?: trend.lastIndex
@@ -86,7 +88,7 @@ internal fun MetricChart(model: AppModel, view: TrendView) {
                 }
             }
             Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            RangeKeys(range) { range = it }
+            if (sharedRange == null) RangeKeys(range) { own = it }
         }
     }
 }
@@ -182,7 +184,7 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
     val low = trend.axisLow; val span = (trend.axisHigh - low).takeIf { it > 0 } ?: 1.0
     fun x(i: Int) = i * colW + colW / 2f
     fun y(v: Double): Float = (h - pad - ((v - low) / span).toFloat() * (h - 2 * pad)).coerceIn(pad, h - pad)
-    val barW = (colW * (if (n <= WEEK) 0.52f else 0.66f)).coerceAtLeast(if (dense) 1.5.dp.toPx() else 3.dp.toPx())
+    val barW = (colW * (if (n <= WEEK) 0.52f else if (dense) 0.7f else 0.66f)).coerceAtLeast(if (dense) 2.dp.toPx() else 3.dp.toPx())
     val tick = (if (dense) 1.dp else 2.dp).toPx()
     if (selected != null && !dense) drawRect(soft.copy(alpha = 0.16f), Offset((selected * colW).toInt().toFloat(), 0f), Size(colW, h))
     when (trend.view.kind) {
@@ -199,9 +201,18 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
             drawRect(accent, Offset(left, hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(if (dense) 2.dp.toPx() else 4.dp.toPx())))
         }
         TrendKind.LINE -> {
-            for (i in 0 until n - 1) {
-                val a = trend.values[i]; val b = trend.values[i + 1]
-                if (a != null && b != null) drawLine(accent, Offset(x(i), y(a.high)), Offset(x(i + 1), y(b.high)), strokeWidth = (if (dense) 1.5.dp else 2.dp).toPx(), cap = StrokeCap.Square)
+            // Successive readings are joined: solid for neighbouring days, dashed and softer across a gap, so a gap in the logging stays visible and nothing is made up for it.
+            val stroke = (if (dense) 1.5.dp else 2.dp).toPx()
+            val dashed = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+            var prev = -1
+            for (i in 0 until n) {
+                val b = trend.values[i] ?: continue
+                val a = trend.values.getOrNull(prev)
+                if (prev >= 0 && a != null) {
+                    if (i == prev + 1) drawLine(accent, Offset(x(prev), y(a.high)), Offset(x(i), y(b.high)), strokeWidth = stroke, cap = StrokeCap.Square)
+                    else drawLine(accent.copy(alpha = 0.55f), Offset(x(prev), y(a.high)), Offset(x(i), y(b.high)), strokeWidth = stroke, pathEffect = dashed)
+                }
+                prev = i
             }
             val dot = (if (dense) 3.dp else 6.dp).toPx()
             trend.values.forEachIndexed { i, d ->
@@ -227,9 +238,8 @@ internal fun MiniTrend(trend: Trend, modifier: Modifier = Modifier) {
  * filled in, newest on top. The headline is the day picked (the newest by default); a night that crosses midnight shows on both days.
  */
 @Composable
-internal fun SleepChart(model: AppModel) {
+internal fun SleepChart(model: AppModel, range: Int, onRange: (Int) -> Unit) {
     val today = model.store.today
-    var range by remember { mutableStateOf(WEEK) }
     val all = remember(model.healData, today) { HealTrends.sleepDays(model.healData, today, TimeZone.currentSystemDefault(), HealTrends.WINDOW) } ?: return
     val rows = all.take(range)
     var picked by remember(rows) { mutableStateOf<LocalDate?>(null) }
@@ -257,8 +267,8 @@ internal fun SleepChart(model: AppModel) {
                         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            d.day.short(), Modifier.width(DAY_LABEL).clearAndSetSemantics { }, style = MaterialTheme.typography.bodySmall,
-                            color = if (d.day == selected?.day) Pixel.Ink else soft,
+                            stripLabel(d.day), Modifier.width(DAY_LABEL).clearAndSetSemantics { }, style = MaterialTheme.typography.bodySmall,
+                            color = if (d.day == selected?.day) Pixel.Ink else soft, maxLines = 1, softWrap = false,
                         )
                         Canvas(Modifier.weight(1f).height(STRIP_HEIGHT).semantics { contentDescription = d.day.short() + ": " + d.summary }) {
                             val w = size.width; val h = size.height
@@ -273,10 +283,13 @@ internal fun SleepChart(model: AppModel) {
                     }
                 }
             }
-            RangeKeys(range) { range = it }
+            RangeKeys(range, onRange)
         }
     }
 }
 
-private val DAY_LABEL = 64.dp
+/** "Wed 9": the weekday and the day of the month, short enough to stay on one line at a large text size. */
+private fun stripLabel(d: LocalDate): String = d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.dayOfMonth
+
+private val DAY_LABEL = 68.dp
 private val STRIP_HEIGHT = 18.dp

@@ -96,6 +96,22 @@ class HealTrendsTest {
         assertTrue(days.first { it.day == ago(5) }.spans.isEmpty(), "a day with no sleep is empty, not zero hours")
     }
 
+    @Test fun overlappingNightsAreCountedOnce() {
+        val a = night(0, 23 to 0, 6 to 0)
+        val b = SleepRecord("dup", at(ago(1), 23, 30), at(today, 7, 0), today)
+        val data = HealData(sleep = listOf(a, b, night(1, 23 to 0, 6 to 0), night(2, 23 to 0, 6 to 0)))
+        val days = assertNotNull(HealTrends.sleepDays(data, today, utc))
+        assertEquals(listOf(SleepSpan(0, 7 * 60)), days[0].spans, "00:00 to 06:00 and 00:00 to 07:00 are one stretch")
+        assertEquals(listOf(SleepSpan(23 * 60, 24 * 60)), days[1].spans.takeLast(1))
+        val hours = assertNotNull(HealTrends.of(TrendView.SLEEP, data, today)).values.last()!!
+        assertEquals(8.0, hours.high, "23:00 to 07:00 once, not 15 hours")
+    }
+
+    @Test fun weightOpensOnTwentyEightDaysAndTheRestOnAWeek() {
+        assertEquals(28, TrendView.WEIGHT.defaultDays)
+        assertEquals(7, TrendView.STEPS.defaultDays)
+    }
+
     @Test fun sleepStripsStaySilentBelowThreeDaysAndWhenHidden() {
         assertNull(HealTrends.sleepDays(HealData(sleep = listOf(night(0, 23 to 0, 6 to 0))), today, utc))
         val three = HealData(sleep = listOf(night(0, 23 to 0, 6 to 0), night(1, 23 to 0, 6 to 0), night(2, 23 to 0, 6 to 0)))
