@@ -96,7 +96,7 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
 internal fun openRecord(model: AppModel, ref: RecordRef, from: RecordRef? = null) = jump(model, from) { openRecordHere(model, ref) }
 
 /**
- * Goes somewhere else in the app and remembers where from (REP-123): Back on the screen it lands on returns to the start, once. The start
+ * Goes somewhere else in the app and remembers where from (REP-127): Back on the screen it lands on returns to the start, once. The start
  * is [from] reopened when it is a record, else the screen it was on (the tab, the module and its section). The tab is switched too, so a tap on
  * Home arrives in the module instead of changing it behind Home.
  */

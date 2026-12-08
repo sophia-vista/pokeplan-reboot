@@ -115,7 +115,7 @@ enum class Tab(val label: String, val icon: String) {
     HOME("Home", "town-map"), MODULES("Modules", "explorer-kit"), COLLECTION("Pokémon", "poke-ball"), ME("Me", "member-card"),
 }
 
-/** One hop back from a jump to a record (REP-123): the tab it started on, the key of where it landed, and how to put the start back. */
+/** One hop back from a jump to a record (REP-127): the tab it started on, the key of where it landed, and how to put the start back. */
 internal class RecordReturn(val tab: Tab, val landed: String, val restore: () -> Unit)
 
 /** Lets a section's Back honour a pending [RecordReturn]; the lambda runs the section's own Back when there is none. */
@@ -445,11 +445,11 @@ class AppModel(
     /** The tab showing now; MainShell keeps it in step so a jump can remember where it started. */
     var currentTab: Tab = Tab.HOME
 
-    /** A tab to show, set by a jump to a record and taken once by MainShell (REP-123). */
+    /** A tab to show, set by a jump to a record and taken once by MainShell (REP-127). */
     var tabRequest: Tab? by mutableStateOf(null)
 
     /**
-     * Where Back goes after a jump to a record in another place (REP-123): the first Back on the screen the jump landed on returns
+     * Where Back goes after a jump to a record in another place (REP-127): the first Back on the screen the jump landed on returns
      * there, once. Held in memory only; never saved. It lapses on any tab tap, any other navigation or when the player moves on in the module.
      */
     internal var recordReturn: RecordReturn? by mutableStateOf(null)
