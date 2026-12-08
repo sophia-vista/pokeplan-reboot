@@ -66,6 +66,9 @@ import app.pokeplan.ui.updates.UpdateRelease
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenshotTest {
+    /** The scene's clock as an `interact` block may advance it: it renders its own frames from here and leaves the new time behind. */
+    private var frameNanos = 0L
+
     private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(width = width, height = height, density = Density(density, fontScale)) { content() }
         var nanos = 0L
@@ -74,7 +77,9 @@ class ScreenshotTest {
             nanos += 50_000_000
             Thread.sleep(20)
         }
+        frameNanos = nanos
         interact(scene)
+        nanos = maxOf(nanos, frameNanos)
         repeat(10) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
         val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
         File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
@@ -2952,6 +2957,59 @@ class ScreenshotTest {
         override fun openBaseSettings() {}
         override fun openPokemon(id: String) {}
         override fun openApp(place: Place) {}
+    }
+
+    private fun panelShot(name: String, mode: app.pokeplan.ui.launcher.PanelMode, start: (app.pokeplan.ui.launcher.PanelState) -> app.pokeplan.ui.launcher.PanelStart = { app.pokeplan.ui.launcher.PanelStart() }, height: Int = 1700, configure: (app.pokeplan.ui.launcher.PanelState) -> app.pokeplan.ui.launcher.PanelState = { it }) {
+        val store = started()
+        listOf(1, 4, 7, 25, 133).forEach { store.grantPokemon(it, "test") }
+        store.timerAdd("Tea", 180_000)?.let { store.timerStart(it.id) }
+        val model = AppModel(store)
+        val state = configure(app.pokeplan.ui.launcher.PanelState().addLayout(mode).let { s -> if (mode == app.pokeplan.ui.launcher.PanelMode.DAILY) app.pokeplan.ui.launcher.PanelState() else s })
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().withPanel(state).pin("pkg.Phone").pin("pkg.Maps").pin("pkg.Camera")
+        val days = listOf("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04").mapIndexed { n, d -> app.pokeplan.ui.launcher.DayForecast(d, listOf(61, 3, 0, 71, 95)[n], 31.0 - n, 25.0) }
+        val e = app.pokeplan.ui.launcher.WidgetEnv(
+            model, fakeApps, prefs, fakeHost, app.pokeplan.ui.launcher.Forecast("Tokyo, Japan", 18.4, 3, days, 0L), 2, app.pokeplan.ui.launcher.TodayState(model.store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {},
+            battery = app.pokeplan.ui.launcher.BatteryStatus(76, false),
+        )
+        render(name, height = height, minBytes = 8_000) {
+            PixelTheme {
+                Box(Modifier.fillMaxSize().background(Pixel.Night)) {
+                    app.pokeplan.ui.launcher.PanelLayer(e, androidx.compose.animation.core.Animatable(1f), {}, {}, {}, start(state))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun launcherSidePanelOverTown() {
+        val store = started()
+        listOf(1, 4, 7, 25, 133, 150).forEach { store.grantPokemon(it, "test") }
+        val model = AppModel(store)
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
+        render("launcher-panel-town", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
+        // A drag in from the left edge opens the panel over the town; the page behind is dimmed and does not move.
+        render("launcher-panel-town-open", height = 1170, interact = { scene ->
+            fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
+            val at = { x: Float -> androidx.compose.ui.geometry.Offset(x, 600f) }
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at(8f)); frames(2)
+            var x = 8f
+            while (x < 420f) { x += 30f; scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at(x)); frames(1) }
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at(x)); frames(60)
+        }) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
+    }
+
+    @Test
+    fun launcherSidePanel() {
+        val p = app.pokeplan.ui.launcher.PanelMode.entries
+        panelShot("launcher-panel-daily", app.pokeplan.ui.launcher.PanelMode.DAILY)
+        panelShot("launcher-panel-travel", app.pokeplan.ui.launcher.PanelMode.TRAVEL)
+        panelShot("launcher-panel-work", app.pokeplan.ui.launcher.PanelMode.WORK)
+        panelShot("launcher-panel-study", app.pokeplan.ui.launcher.PanelMode.STUDY)
+        panelShot("launcher-panel-gaming", app.pokeplan.ui.launcher.PanelMode.GAMING)
+        panelShot("launcher-panel-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { app.pokeplan.ui.launcher.PanelStart(editing = true, configId = "c1") })
+        panelShot("launcher-panel-layouts", app.pokeplan.ui.launcher.PanelMode.WORK, { app.pokeplan.ui.launcher.PanelStart(editing = true, layouts = true) }, height = 2300)
+        panelShot("launcher-panel-add", app.pokeplan.ui.launcher.PanelMode.GAMING, { app.pokeplan.ui.launcher.PanelStart(editing = true, adding = true) }, height = 3600)
+        check(p.isNotEmpty())
     }
 
     @Test
