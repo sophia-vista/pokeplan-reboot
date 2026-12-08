@@ -272,6 +272,9 @@ private fun followUpLine(data: app.pokeplan.link.LinkData, f: FollowUp, today: L
     return listOfNotNull(who, dueText(f, today)).joinToString(" · ")
 }
 
+/** Side of the square that leads a memory or person on LINK's main page. */
+private val HomeThumb = 48.dp
+
 @Composable
 private fun LinkOverview(model: AppModel) {
     val data = model.linkData
@@ -280,9 +283,13 @@ private fun LinkOverview(model: AppModel) {
     val due = link.dueNow()
     val soon = LinkRules.upcoming(data, today, 14)
     val attention = due.isNotEmpty() || soon.isNotEmpty()
-    TextBox {
+    val onThisDay = link.onThisDay()
+    val empty = data.people.isEmpty() && data.followUps.isEmpty()
+    // One "today" card: what is due, then memories from this day in earlier years. With neither, a single quiet line instead of a box.
+    if (!attention && onThisDay.isEmpty() && !empty) Text("Nothing coming up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    else TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (attention) "Coming up" else if (data.people.isEmpty() && data.followUps.isEmpty()) "Add your first person" else "Nothing coming up")
+            if (attention) PixelTitle("Coming up") else if (empty) PixelTitle("Add your first person")
             if (due.isNotEmpty()) {
                 SectionLabel("Follow-ups")
                 due.take(5).forEach { f ->
@@ -301,6 +308,13 @@ private fun LinkOverview(model: AppModel) {
                     RecordRow(u.date.title, listOfNotNull(who, dateLine(u)).joinToString(" · "), onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open dates")
                 }
             }
+            if (onThisDay.isNotEmpty()) {
+                SectionLabel("On this day")
+                onThisDay.take(2).forEach { m ->
+                    val label = link.memoryLabel(m)
+                    RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(data, m, label, HomeThumb) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+                }
+            }
         }
     }
     val recentPeople = LinkRules.recentPeople(data)
@@ -310,22 +324,31 @@ private fun LinkOverview(model: AppModel) {
             PixelTitle("Recently added")
             if (recentMemories.isNotEmpty()) {
                 SectionLabel("Memories")
-                recentMemories.forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory") }
+                recentMemories.forEach { m ->
+                    val label = link.memoryLabel(m)
+                    RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(data, m, label, HomeThumb) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+                }
             }
             if (recentPeople.isNotEmpty()) {
                 SectionLabel("People")
-                recentPeople.forEach { p -> RecordRow(LinkRules.displayName(p), p.category.ifBlank { p.organization }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile") }
+                recentPeople.forEach { p ->
+                    val name = LinkRules.displayName(p)
+                    RecordRow(name, p.category.ifBlank { p.organization }, lead = { InitialTile(name, HomeThumb) }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile")
+                }
             }
         }
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
+            // Two by two, so no label is cut off on a narrow phone.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Person", { go(model, LinkSection.PEOPLE) }, Modifier.weight(1f), compact = true)
+                PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Date", { go(model, LinkSection.REMINDERS, tab = REMINDERS_DATES) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Follow-up", { go(model, LinkSection.REMINDERS, tab = 0) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }

@@ -252,6 +252,21 @@ private fun timelineDate(d: PartialDate): String {
     return if (d.approximate) "Around $text" else listOfNotNull(text, LinkRules.weekdayLabel(d)).joinToString(" · ")
 }
 
+/** A plain square with the first letter of [text], the stand-in where there is no picture. */
+@Composable
+internal fun InitialTile(text: String, size: Dp) {
+    Box(Modifier.size(size).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
+        Text(text.trim().take(1).uppercase().ifEmpty { "?" }, style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
+    }
+}
+
+/** The square that leads a memory in a list: its cover photo (`LinkRules.coverOf`), or a plain tile with its title's first letter. */
+@Composable
+internal fun MemoryLead(data: LinkData, memory: Memory, title: String, size: Dp) {
+    val photo = LinkRules.coverOf(data, memory.id)
+    if (photo != null) PhotoThumb(photo, size) else InitialTile(title, size)
+}
+
 /** Side of a timeline row's picture. */
 private val TimelineThumb = 88.dp
 
@@ -269,10 +284,7 @@ private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: (
             .padding(vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (photo != null) PhotoThumb(photo, TimelineThumb)
-        else Box(Modifier.size(TimelineThumb).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
-            Text(title.trim().take(1).uppercase().ifEmpty { "?" }, style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft)
-        }
+        MemoryLead(data, memory, title, TimelineThumb)
         // The theme's line heights already leave air between lines, so the lines sit together with one gap after the title, and a wrapped title
         // and note use a tighter line than the theme's.
         val titleStyle = MaterialTheme.typography.titleMedium.let { it.copy(lineHeight = it.fontSize * 1.1f) }
