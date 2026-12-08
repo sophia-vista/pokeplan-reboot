@@ -232,6 +232,7 @@ class LinkStore(
             },
             followUps = if (keepFollowUps) d.followUps.map { if (it.personId == id) it.copy(personId = null) else it } else d.followUps.filterNot { it.personId == id },
             memories = d.memories.map { m -> if (id in m.personIds) m.copy(personIds = m.personIds - id) else m },
+            photos = d.photos.map { ph -> if (id in ph.personIds) ph.copy(personIds = ph.personIds - id) else ph },
             connections = d.connections.filterNot { it.involves(id) },
             settings = if (id in d.settings.order) d.settings.copy(order = d.settings.order - id) else d.settings,
         )
@@ -369,7 +370,7 @@ class LinkStore(
     }
 
     /** A picture waiting in a form for Save: [image] is base64, as the picture pickers give it. */
-    data class NewPhoto(val image: String, val mime: String = "image/png", val caption: String = "")
+    data class NewPhoto(val image: String, val mime: String = "image/png", val caption: String = "", val personIds: List<String> = emptyList())
 
     /**
      * Saves a memory and every photo change the form staged as ONE write (owner's Sprint 1 list): the text, the added
@@ -382,17 +383,21 @@ class LinkStore(
         id: String?, title: String, date: PartialDate = PartialDate(), note: String = "", time: String = "", place: String = "",
         personIds: List<String> = emptyList(), eraIds: List<String> = emptyList(),
         addPhotos: List<NewPhoto> = emptyList(), removePhotoIds: Set<String> = emptySet(), captions: Map<String, String> = emptyMap(),
+        photoPeople: Map<String, List<String>> = emptyMap(),
     ): Logged<Memory> {
         val old = id?.let { want -> data.memories.firstOrNull { it.id == want } ?: return Logged(null, "That memory is gone.") }
         val memoryId = old?.id ?: newId()
+        // A photo can only show people the memory names: an untick in the memory takes the tag off its pictures too.
+        val here = personIds.filter { pid -> data.people.any { it.id == pid } }.distinct()
+        fun tags(wanted: List<String>) = wanted.filter { it in here }.distinct()
         val kept = data.photos.filter { it.memoryId == memoryId && it.id !in removePhotoIds }
-            .map { p -> captions[p.id]?.let { p.copy(caption = it.trim()) } ?: p }
-        val added = addPhotos.map { MemoryPhoto(newId(), memoryId, it.caption.trim(), it.mime, it.image, nowMillis) }
+            .map { p -> (captions[p.id]?.let { p.copy(caption = it.trim()) } ?: p).let { it.copy(personIds = tags(photoPeople[p.id] ?: it.personIds)) } }
+        val added = addPhotos.map { MemoryPhoto(newId(), memoryId, it.caption.trim(), it.mime, it.image, nowMillis, personIds = tags(it.personIds)) }
         if (kept.size + added.size > LinkRules.PHOTOS_PER_MEMORY_MAX) return Logged(null, "A memory keeps up to ${LinkRules.PHOTOS_PER_MEMORY_MAX} photos.")
         (kept + added).forEach { p -> (LinkRules.checkPhoto(p, 0) as? Check.Refused)?.let { return Logged(null, it.reason) } }
         val next = Memory(
             memoryId, title.trim(), note.trim(), date, time.trim(), place.trim(),
-            personIds.filter { pid -> data.people.any { it.id == pid } }.distinct(),
+            here,
             eraIds.filter { eid -> data.eras.any { it.id == eid } }.distinct(),
             old?.createdMillis ?: nowMillis, nowMillis,
         )

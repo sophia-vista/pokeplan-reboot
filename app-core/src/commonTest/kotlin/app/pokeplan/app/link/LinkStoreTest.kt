@@ -971,4 +971,24 @@ class LinkStoreTest {
         s.link.addConnection(cy.id, ana.id, "Friend")
         assertEquals(ben.id, s.link.data.dates.first { it.personId == ana.id }.partnerId, "a friend changes nothing")
     }
+
+    @Test
+    fun photoTagsStayWithinTheMemorysPeopleAndGoWhenAPersonDoes() {
+        val s = setup()
+        val ana = assertNotNull(s.link.addPerson("Ana").record)
+        val ben = assertNotNull(s.link.addPerson("Ben").record)
+        val cy = assertNotNull(s.link.addPerson("Cy").record)
+        val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        val made = assertNotNull(s.link.saveMemory(
+            null, "Picnic", personIds = listOf(ana.id, ben.id),
+            addPhotos = listOf(LinkStore.NewPhoto(png, personIds = listOf(ana.id, cy.id)), LinkStore.NewPhoto(png, personIds = listOf(ben.id))),
+        ).record)
+        val photos = s.link.photosOf(made.id)
+        assertEquals(listOf(listOf(ana.id), listOf(ben.id)), photos.map { it.personIds }, "Cy is not in the memory, so she cannot be in its picture")
+        assertEquals(listOf(photos[0].id), s.link.photosOfPerson(ana.id).map { it.id }, "Ana is only in her picture")
+        s.link.saveMemory(made.id, "Picnic", personIds = listOf(ana.id))
+        assertTrue(s.link.photosOf(made.id).all { it.personIds.none { id -> id == ben.id } }, "unticking Ben takes him off the pictures")
+        s.link.deletePerson(ana.id, keepDates = true, keepFollowUps = true)
+        assertTrue(s.link.data.photos.all { it.personIds.isEmpty() })
+    }
 }

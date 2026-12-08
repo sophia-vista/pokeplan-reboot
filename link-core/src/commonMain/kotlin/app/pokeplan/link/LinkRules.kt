@@ -36,6 +36,22 @@ object LinkRules {
     /** Words offered when recording a connection; the player may write any other. */
     val CONNECTION_SUGGESTIONS = listOf("Family", "Partner", "Friend", "Colleague", "Neighbour", "Classmate")
 
+    /**
+     * The Google Maps search link for a person's address (the player taps it; nothing is sent before that), or null for a blank
+     * address. The text is percent-encoded as UTF-8, so a line break or `&` in an address cannot change the link.
+     */
+    fun mapsUrl(address: String): String? {
+        val text = address.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+        if (text.isEmpty()) return null
+        val out = StringBuilder("https://www.google.com/maps/search/?api=1&query=")
+        for (b in text.encodeToByteArray()) {
+            val c = b.toInt() and 0xFF
+            if ((c in 'A'.code..'Z'.code) || (c in 'a'.code..'z'.code) || (c in '0'.code..'9'.code) || c == '-'.code || c == '_'.code || c == '.'.code || c == '~'.code) out.append(c.toChar())
+            else out.append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
+        }
+        return out.toString()
+    }
+
     fun checkName(name: String, what: String = "person"): Check = when {
         name.isBlank() -> Check.Refused("Give the $what a name.")
         name.trim().length > NAME_MAX -> Check.Refused("That name is too long.")
@@ -258,11 +274,21 @@ object LinkRules {
     fun photosOf(data: LinkData, memoryId: String): List<MemoryPhoto> =
         data.photos.filter { it.memoryId == memoryId }.sortedBy { it.addedMillis }
 
-    /** Every photo that belongs to a memory naming this person, in the order it was added. */
+    /**
+     * The photos a person is in. In a memory naming them, a photo the player tagged with them counts; once any photo of that memory is
+     * tagged, the untagged ones and those tagged with other people do not (the memory lists everyone, the picture may not). A memory with no
+     * tagged photo still gives all its photos, so nothing recorded before tagging disappears. In the order the photos were added.
+     */
     fun photosOfPerson(data: LinkData, personId: String): List<MemoryPhoto> {
         val memories = data.memories.filter { personId in it.personIds }.map { it.id }.toSet()
-        return data.photos.filter { it.memoryId in memories }.sortedBy { it.addedMillis }
+        val inMemories = data.photos.filter { it.memoryId in memories }
+        val tagged = inMemories.filter { it.personIds.isNotEmpty() }.map { it.memoryId }.toSet()
+        return inMemories.filter { it.memoryId !in tagged || personId in it.personIds }.sortedBy { it.addedMillis }
     }
+
+    /** The people tagged in a photo, by name, in the order tagged; people who are gone are left out. */
+    fun photoPeople(data: LinkData, photo: MemoryPhoto): List<String> =
+        photo.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
 
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     fun checkPhoto(p: MemoryPhoto, existing: Int = 0): Check {
@@ -571,6 +597,7 @@ object LinkRules {
                 if (me == dt.personId && partner == dt.partnerId) dt else if (me == null && partner != null) dt.copy(personId = partner, partnerId = null) else dt.copy(personId = me, partnerId = partner.takeIf { me != null })
             },
             followUps = d.followUps.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            photos = d.photos.map { ph -> if (ph.personIds.all { it in people }) ph else ph.copy(personIds = ph.personIds.filter { it in people }) },
             notes = d.notes.filter { it.personId in people },
             connections = d.connections.filter { it.aId in people && it.bId in people },
             settings = d.settings.copy(order = d.settings.order.filter { it in people }),

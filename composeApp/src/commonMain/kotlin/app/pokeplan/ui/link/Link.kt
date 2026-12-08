@@ -628,7 +628,11 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
         return
     }
     val lines = listOf("Phone" to p.phone, "Email" to p.email, "Address" to p.address).filter { it.second.isNotBlank() }
-    lines.forEach { (k, v) -> RecordRow(v, k) }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    lines.forEach { (k, v) ->
+        val maps = if (k == "Address") LinkRules.mapsUrl(v) else null
+        if (maps != null) RecordRow(v, k, onClick = { uri.openUri(maps) }, onClickLabel = "Open the address in Google Maps") else RecordRow(v, k)
+    }
     val contact = model.phone?.takeIf { it.canContact }
     if (contact != null && (p.phone.isNotBlank() || p.email.isNotBlank())) Actions {
         if (p.phone.isNotBlank()) {

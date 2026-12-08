@@ -90,6 +90,7 @@ import app.pokeplan.ui.integrations.MemoryEventLinks
 import app.pokeplan.link.LinkRules
 import app.pokeplan.link.Memory
 import app.pokeplan.link.MemoryPhoto
+import app.pokeplan.link.Person
 import app.pokeplan.link.PartialDate
 import app.pokeplan.link.TimelineFilter
 import app.pokeplan.ui.AppModel
@@ -223,7 +224,7 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
         MediaItem(
             p.id, MediaSources.base64(p.data), p.mime,
             title = memory?.let { link.memoryLabel(it) },
-            description = p.caption.ifBlank { null },
+            description = listOfNotNull(p.caption.ifBlank { null }, LinkRules.photoPeople(model.linkData, p).takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ").ifBlank { null },
             dateLabel = memory?.takeIf { it.date.year != null }?.let { LinkRules.dateLabel(it.date) },
             rotation = p.rotation,
         )
@@ -433,7 +434,7 @@ internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit)
  * ([onCaption], [onRemove]) and only Save applies it, so Cancel leaves the photo exactly as it was.
  */
 @Composable
-private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) -> Unit, onRemove: () -> Unit) {
+private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) -> Unit, onRemove: () -> Unit, candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit) {
     var editing by remember(photo.id) { mutableStateOf(false) }
     var draft by remember(photo.id) { mutableStateOf(caption) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
@@ -447,6 +448,7 @@ private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) ->
                 }
             } else {
                 if (caption.isNotBlank()) Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                WhoIsIn(candidates, tagged, onTag)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("Caption", { draft = caption; editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Remove", onRemove, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -459,10 +461,22 @@ private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) ->
 /** A photo picked in the form and not saved yet; it joins the memory only when Save applies the whole form. */
 private class StagedPhoto(val mime: String, val data: String, caption: String = "") {
     var caption by mutableStateOf(caption)
+    var people by mutableStateOf<List<String>>(emptyList())
+}
+
+/** "In this photo": chips for the memory's people; the player says who is in the picture, nothing is guessed. Shown only when the memory names someone. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WhoIsIn(candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit) {
+    if (candidates.isEmpty()) return
+    FieldLabel("In this photo")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        candidates.forEach { p -> ChoiceChip(LinkRules.displayName(p), p.id in tagged, { onTag(if (p.id in tagged) tagged - p.id else tagged + p.id) }, key = accent) }
+    }
 }
 
 @Composable
-private fun StagedPhotoRow(photo: StagedPhoto, onRemove: () -> Unit) {
+private fun StagedPhotoRow(photo: StagedPhoto, candidates: List<Person>, onRemove: () -> Unit) {
     val bitmap by produceState<ImageBitmap?>(null, photo.data) {
         value = decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(THUMB_EDGE) } }
     }
@@ -470,6 +484,7 @@ private fun StagedPhotoRow(photo: StagedPhoto, onRemove: () -> Unit) {
         PhotoImage(bitmap, "Photo to add", Modifier.size(96.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelField(photo.caption, { photo.caption = it.take(LinkRules.PHOTO_CAPTION_MAX) }, Modifier.fillMaxWidth(), label = "Caption", singleLine = true, keyboardOptions = sentenceKeys)
+            WhoIsIn(candidates, photo.people) { photo.people = it }
             PixelButton("Remove", onRemove, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
@@ -658,6 +673,8 @@ internal fun MemoryForm(
     val staged = remember(key) { mutableStateListOf<StagedPhoto>() }
     var removed by remember(key) { mutableStateOf(setOf<String>()) }
     val captions = remember(key) { mutableStateMapOf<String, String>() }
+    val photoPeople = remember(key) { mutableStateMapOf<String, List<String>>() }
+    val inThisMemory = data.people.filter { it.id in personIds }
     val shown = stored.filter { it.id !in removed }
     var photoProblem by remember(key) { mutableStateOf<String?>(null) }
     fun pickPhoto() {
@@ -694,9 +711,12 @@ internal fun MemoryForm(
         if (photoCount > 0 || model.images != null || model.galleryPhotos != null || model.filePhotos != null || workshop != null) {
             if (photoCount > 0) FieldLabel("Photos")
             shown.forEach { photo ->
-                PhotoRow(photo, captions[photo.id] ?: photo.caption, { captions[photo.id] = it }, { removed = removed + photo.id })
+                PhotoRow(
+                    photo, captions[photo.id] ?: photo.caption, { captions[photo.id] = it }, { removed = removed + photo.id },
+                    inThisMemory, (photoPeople[photo.id] ?: photo.personIds).filter { it in personIds }, { photoPeople[photo.id] = it },
+                )
             }
-            staged.toList().forEach { photo -> StagedPhotoRow(photo) { staged.remove(photo) } }
+            staged.toList().forEach { photo -> StagedPhotoRow(photo, inThisMemory) { staged.remove(photo) } }
             val room = (LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount).coerceAtLeast(1)
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (model.images != null && model.galleryPhotos == null) PixelButton("Add a photo", { pickPhoto() }, color = Pixel.InkSoft, compact = true)
@@ -726,8 +746,8 @@ internal fun MemoryForm(
         FormSave("Save", {
             val out = link.saveMemory(
                 existing?.id, title, date.value(), note, time, place, personIds, eraIds,
-                addPhotos = staged.map { LinkStore.NewPhoto(it.data, it.mime, it.caption) },
-                removePhotoIds = removed, captions = captions.toMap(),
+                addPhotos = staged.map { LinkStore.NewPhoto(it.data, it.mime, it.caption, it.people) },
+                removePhotoIds = removed, captions = captions.toMap(), photoPeople = photoPeople.toMap(),
             )
             if (out.record == null) { message = out.refused; return@FormSave }
             message = null; photoProblem = null; model.haptic(); onSaved?.invoke(out.record!!); onDone()
