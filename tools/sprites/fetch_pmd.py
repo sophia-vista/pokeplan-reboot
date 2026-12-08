@@ -22,14 +22,17 @@ FRAME_MS = 1000 / 60
 ANIMS = {'': ('Idle', 'Walk'), 'sleep': ('Sleep',), 'eat': ('Eat',), 'hop': ('Hop',)}
 WALK = {'walk-down': 0, 'walk-side': 2, 'walk-up': 4}
 DIAG = {'walk-diag-down': 1, 'walk-diag-up': 3}  # SpriteCollab's rows: 0 down, 1 down-right, 2 right, 3 up-right, 4 up (5 to 7 mirror 3 to 1)
-ROWS = {**WALK, **DIAG, 'idle-side': 2, 'idle-up': 4}
-EXTRA = {'idle-side': ('Idle',), 'idle-up': ('Idle',), 'rotate': ('Rotate',), 'wake': ('Wake',), 'deep-breath': ('DeepBreath',), 'pose': ('Pose',)}
-MODE = next((a for a in sys.argv[1:] if a in ('walk', 'diag', 'extra', 'faces')), None)
+HURT = {'hurt': 0, 'hurt-side': 2}  # the game's animation 6 (`sub_806CDD4(entity, 6, direction)`), SpriteCollab's Hurt: facing down and sideways (the away row is left out, 8 MB for a pose of a few frames)
+ROWS = {**WALK, **DIAG, **HURT, 'idle-side': 2, 'idle-up': 4}
+EXTRA = {'idle-side': ('Idle',), 'idle-up': ('Idle',), 'rotate': ('Rotate',), 'wake': ('Wake',), 'deep-breath': ('DeepBreath',), 'pose': ('Pose',), **{sub: ('Hurt',) for sub in HURT}}
+MODE = next((a for a in sys.argv[1:] if a in ('walk', 'diag', 'hurt', 'extra', 'faces')), None)
 WALK_ONLY = MODE == 'walk'
 if MODE == 'walk':
     ANIMS = {sub: ('Walk',) for sub in WALK}
 elif MODE == 'diag':
     ANIMS = {sub: ('Walk',) for sub in DIAG}
+elif MODE == 'hurt':
+    ANIMS = {sub: ('Hurt',) for sub in HURT}
 elif MODE == 'extra':
     ANIMS = dict(EXTRA)
 elif MODE == 'faces':

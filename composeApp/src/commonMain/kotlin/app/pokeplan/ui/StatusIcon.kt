@@ -23,7 +23,7 @@ import pokeplan.composeapp.generated.resources.Res
 /**
  * How long each frame of a Red Rescue Team status graphic stays up: the dungeon steps them every fourth engine frame
  * (`FrameUpdateDungeonStatusSprites` and `LoadStatusGraphics` in pret/pmd-red's `src/dungeon_pokemon_sprites.c`, frame / 4 over the graphic's frame count at 59.7275 fps), 67 ms.
- * The count of each strip below (burned 7, frozen 6, shield 13, taunted 8, confused 4) is the one the game's `sStatusGfxInfo` gives.
+ * The count of each strip below (burned 7, frozen 6, shield 13, taunted 8, confused 4, poisoned 16) is the one the game's `sStatusGfxInfo` gives.
  */
 internal const val RESCUE_FRAME = 67L
 
@@ -36,7 +36,7 @@ internal const val RESCUE_FRAME = 67L
 enum class StatusKind(val file: String, val frames: Int, val start: Int = 0, val millis: Long = 110, val cell: Int = 16, private val ticks: List<Int>? = null, val gap: Int = 11, val height: Int = cell, val repeats: Boolean = false, val flipsRight: Boolean = false) {
     ALERT("alert", 9, ticks = listOf(1, 1, 1, 2, 2, 4, 4, 4, 4)), QUESTION("question", 10, ticks = List(10) { 4 }), CROSS("cross", 9), SLEEP("sleep", 9, start = 3, millis = 220),
     ZAP("zap", 2, millis = 140, cell = 24), SWEAT("sweat", 2, millis = 300), TWINKLE("twinkle", 3, millis = 160, cell = 24),
-    SKULL("skull", 8, millis = 140), DUCKS("duck", 4, millis = RESCUE_FRAME, cell = 32, gap = -12),
+    SKULL("rr-poison", 16, millis = RESCUE_FRAME), DUCKS("duck", 4, millis = RESCUE_FRAME, cell = 32, gap = -12),
     // The game's own ground emotes (`assets/status/emotes.tsv`, from Explorers of Sky's effect file 1 and `EFFECT_ANIMATION_INFO`): frame lengths in 1/60 s, and
     // [gap] = anchor y - strip height, the distance the strip's bottom floats above the head. [cell] is the strip's width here, [height] its own.
     JOYOUS("sky-joyous", 2, cell = 40, height = 24, ticks = listOf(10, 10), gap = 10, repeats = true),
