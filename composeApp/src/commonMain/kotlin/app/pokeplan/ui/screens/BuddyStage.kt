@@ -78,8 +78,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun BuddyStage(
     buddy: OwnedPokemon, scene: String, darkness: Float, progress: Float, event: BuddyEventNow?,
-    calm: Boolean, resting: Boolean, berry: String?,
-    onPet: (avoid: ReactionIcon?) -> ReactionIcon, onFeed: (avoid: ReactionIcon?) -> ReactionIcon, onOpen: () -> Unit, onHaptic: () -> Unit,
+    calm: Boolean, resting: Boolean,
+    onPet: (avoid: ReactionIcon?) -> ReactionIcon, onOpen: () -> Unit, onHaptic: () -> Unit,
     onEvent: () -> Unit,
     celebrated: Long, onCelebrated: (Long) -> Unit,
     guests: List<StageGuest> = emptyList(),
@@ -190,15 +190,6 @@ fun BuddyStage(
                 reaction?.let { ReactionMark(it, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp), size = 28.dp, animate = !calm) }
             }
         }
-
-        if (berry != null) Box(
-            Modifier.align(Alignment.BottomEnd).padding(Spacing.S).size(Spacing.Target).clip(DialogueShape).background(Color.White.copy(alpha = 0.8f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Give ${buddy.nickname} a ${Items.get(berry)?.name ?: berry}", role = Role.Button) {
-                    onHaptic()
-                    react(onFeed(lastReaction), SpriteAction.EAT)
-                },
-            contentAlignment = Alignment.Center,
-        ) { ItemIcon(berry, size = 28.dp, description = Items.get(berry)?.name ?: berry) }
     }
 }
 
