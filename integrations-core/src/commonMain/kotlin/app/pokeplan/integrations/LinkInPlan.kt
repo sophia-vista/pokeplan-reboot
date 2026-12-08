@@ -63,15 +63,16 @@ object LinkInPlan {
 
     private fun dateEntry(data: LinkData, d: ImportantDate, day: LocalDate, color: Long?): CalendarEvent {
         val years = d.year?.takeIf { d.annual && d.kind == DateKind.BIRTHDAY }?.let { day.year - it }?.takeIf { it > 0 }
-        val title = labelled(data, d.personId, d.title) + (years?.let { " ($it)" } ?: "")
+        val title = labelled(data, d, d.title) + (years?.let { " ($it)" } ?: "")
         return allDay("${PREFIX}date:${d.id}:$day", title, day, color)
     }
 
-    private fun labelled(data: LinkData, personId: String?, title: String): String {
-        val person = personId?.let { id -> data.people.firstOrNull { it.id == id } } ?: return title
-        // The first name only: an all-day bar in a narrow week has little room, and the colour already says it is LINK's.
-        val name = LinkRules.displayName(person).trim().substringBefore(' ')
-        return if (title.contains(name, ignoreCase = true)) title else "$name: $title"
+    private fun labelled(data: LinkData, d: ImportantDate, title: String): String {
+        // The first names only: an all-day bar in a narrow week has little room, and the colour already says it is LINK's.
+        val names = listOfNotNull(d.personId, d.partnerId).mapNotNull { id -> data.people.firstOrNull { it.id == id } }
+            .map { LinkRules.displayName(it).trim().substringBefore(' ') }
+        if (names.isEmpty() || names.any { title.contains(it, ignoreCase = true) }) return title
+        return "${names.joinToString(" & ")}: $title"
     }
 
     private fun allDay(id: String, title: String, day: LocalDate, color: Long?) = CalendarEvent(

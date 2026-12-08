@@ -115,7 +115,11 @@ data class ImportantDate(
     val note: String = "",
     val createdMillis: Long = 0,
     val remindDays: Int? = null,
-)
+    /** The other person of a couple's [DateKind.ANNIVERSARY]: one record held by both, so it shows on both profiles and reminds once. Null for every other date. */
+    val partnerId: String? = null,
+) {
+    fun involves(id: String): Boolean = personId == id || partnerId == id
+}
 
 @Serializable
 enum class FollowUpStatus { OPEN, COMPLETED, CANCELLED }

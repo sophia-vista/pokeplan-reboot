@@ -220,7 +220,16 @@ class LinkStore(
         d.copy(
             people = d.people.filterNot { it.id == id },
             notes = d.notes.filterNot { it.personId == id },
-            dates = if (keepDates) d.dates.map { if (it.personId == id) it.copy(personId = null) else it } else d.dates.filterNot { it.personId == id },
+            // A couple's anniversary is also the other person's, so it stays with them whatever is chosen here.
+            dates = d.dates.mapNotNull { dt ->
+                when {
+                    dt.partnerId == id -> dt.copy(partnerId = null)
+                    dt.personId != id -> dt
+                    dt.partnerId != null -> dt.copy(personId = dt.partnerId, partnerId = null)
+                    keepDates -> dt.copy(personId = null)
+                    else -> null
+                }
+            },
             followUps = if (keepFollowUps) d.followUps.map { if (it.personId == id) it.copy(personId = null) else it } else d.followUps.filterNot { it.personId == id },
             memories = d.memories.map { m -> if (id in m.personIds) m.copy(personIds = m.personIds - id) else m },
             connections = d.connections.filterNot { it.involves(id) },
@@ -248,21 +257,29 @@ class LinkStore(
 
     fun notesOf(personId: String): List<PersonNote> = data.notes.filter { it.personId == personId }.sortedByDescending { it.atMillis }
 
-    fun addDate(kind: DateKind, title: String, month: Int, day: Int, year: Int? = null, annual: Boolean = true, personId: String? = null, note: String = "", remindDays: Int? = null): Logged<ImportantDate> {
+    fun addDate(kind: DateKind, title: String, month: Int, day: Int, year: Int? = null, annual: Boolean = true, personId: String? = null, note: String = "", remindDays: Int? = null, partnerId: String? = null): Logged<ImportantDate> {
         val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
-        val d = ImportantDate(newId(), kind, title.trim(), month, day, year, annual, personId?.takeIf { id -> data.people.any { it.id == id } }, note.trim(), nowMillis, remind)
+        val me = personId?.takeIf { id -> data.people.any { it.id == id } }
+        // An anniversary of someone with exactly one partner is that couple's anniversary, so it is saved once for both.
+        val partner = if (kind != DateKind.ANNIVERSARY || me == null) null
+        else partnerId ?: LinkRules.partnersOf(data, me).singleOrNull()?.id
+        val d = ImportantDate(newId(), kind, title.trim(), month, day, year, annual, me, note.trim(), nowMillis, remind, partner)
         (LinkRules.checkDate(d) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        (LinkRules.checkDateIn(data, d) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(dates = it.dates + d, settings = if (remind != null) it.settings.copy(reminders = true) else it.settings) }
         return Logged(d)
     }
 
     fun updateDate(d: ImportantDate): Logged<ImportantDate> {
         val old = data.dates.firstOrNull { it.id == d.id } ?: return Logged(null, "That date is gone.")
+        val me = d.personId?.takeIf { id -> data.people.any { it.id == id } }
         val next = old.copy(
             kind = d.kind, title = d.title.trim(), month = d.month, day = d.day, year = d.year, annual = d.annual,
-            personId = d.personId?.takeIf { id -> data.people.any { it.id == id } }, note = d.note.trim(),
+            personId = me, note = d.note.trim(),
+            partnerId = d.partnerId.takeIf { d.kind == DateKind.ANNIVERSARY && me != null },
         )
         (LinkRules.checkDate(next) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        (LinkRules.checkDateIn(data, next, old) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { dd -> dd.copy(dates = dd.dates.map { if (it.id == d.id) next else it }) }
         return Logged(next)
     }
@@ -275,7 +292,7 @@ class LinkStore(
     fun addConnection(aId: String, bId: String, label: String): Logged<PersonConnection> {
         (LinkRules.checkConnection(data, aId, bId, label) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val c = PersonConnection(newId(), aId, bId, label.trim(), nowMillis)
-        update { d -> d.copy(connections = d.connections + c) }
+        update { d -> shareAnniversary(d.copy(connections = d.connections + c), c) }
         return Logged(c)
     }
 
@@ -283,8 +300,30 @@ class LinkStore(
         val old = data.connections.firstOrNull { it.id == id } ?: return Logged(null, "That connection is gone.")
         (LinkRules.checkConnection(data, old.aId, old.bId, label, exceptId = id) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val c = old.copy(label = label.trim())
-        update { d -> d.copy(connections = d.connections.map { if (it.id == id) c else it }) }
+        update { d -> shareAnniversary(d.copy(connections = d.connections.map { if (it.id == id) c else it }), c) }
         return Logged(c)
+    }
+
+    /**
+     * Two people who just became partners share one anniversary instead of two: each one's own anniversary on the same day becomes a
+     * single record held by both (the older one, with its year and reminder), and a lone anniversary of either becomes theirs together.
+     * Different days are left alone for the player to settle, and a couple that already has a shared anniversary changes nothing.
+     */
+    private fun shareAnniversary(d: LinkData, c: PersonConnection): LinkData {
+        if (!LinkRules.isPartnerWord(c.label)) return d
+        if (d.dates.any { it.kind == DateKind.ANNIVERSARY && it.partnerId != null && it.involves(c.aId) && it.involves(c.bId) }) return d
+        val solos = d.dates.filter { it.kind == DateKind.ANNIVERSARY && it.partnerId == null && (it.personId == c.aId || it.personId == c.bId) }
+        val a = solos.filter { it.personId == c.aId }
+        val b = solos.filter { it.personId == c.bId }
+        fun with(x: ImportantDate, other: String) = x.copy(partnerId = other)
+        if (a.size == 1 && b.size == 1 && a[0].month == b[0].month && a[0].day == b[0].day) {
+            val (keep, drop) = if (a[0].createdMillis <= b[0].createdMillis) a[0] to b[0] else b[0] to a[0]
+            val shared = with(keep, drop.personId!!).copy(year = keep.year ?: drop.year, remindDays = keep.remindDays ?: drop.remindDays)
+            return d.copy(dates = d.dates.mapNotNull { if (it.id == keep.id) shared else if (it.id == drop.id) null else it })
+        }
+        val only = solos.singleOrNull() ?: return d
+        val other = if (only.personId == c.aId) c.bId else c.aId
+        return d.copy(dates = d.dates.map { if (it.id == only.id) with(it, other) else it })
     }
 
     fun removeConnection(id: String) = update { d -> d.copy(connections = d.connections.filterNot { it.id == id }) }

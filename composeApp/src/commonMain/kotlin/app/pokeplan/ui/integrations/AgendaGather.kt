@@ -139,7 +139,7 @@ internal fun personTimelineItems(model: AppModel, personId: String): List<DatedI
             val day = p.year?.let { y -> runCatching { LocalDate(y, p.month ?: 1, p.day ?: 1) }.getOrNull() } ?: return@forEach
             out += DatedItem(RecordRef.MEMORY, m.title.trim().ifBlank { "A memory" }, day, RecordRef(RecordRef.MEMORY, m.id), "memory")
         }
-        model.linkData.dates.filter { it.personId == personId }.forEach { d -> app.pokeplan.link.LinkRules.next(d, today)?.let { out += DatedItem("LINK", d.title, it.day, null, "date") } }
+        app.pokeplan.link.LinkRules.datesOf(model.linkData, personId).forEach { d -> app.pokeplan.link.LinkRules.next(d, today)?.let { out += DatedItem("LINK", d.title, it.day, null, "date") } }
         app.pokeplan.link.LinkRules.open(model.linkData, today, personId).forEach { f -> f.due?.let { out += DatedItem("LINK", f.title, it, null, "follow") } }
     }
     if (model.visible(Module.PLAN)) {
