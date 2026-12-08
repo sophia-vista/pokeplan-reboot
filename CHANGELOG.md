@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.360.1
+
+- **HEAL: the Browse to button shows with screen reading off (REP-129 fix; owner, 8 December 2026: "still no button?"; NOT device-verified).** The 0.360.0 button was drawn only while screen reading was on or this app could switch it on itself; on a phone without the one-time `WRITE_SECURE_SETTINGS` grant screen reading is off after every read, so no row had it. It now shows whenever Huawei Health is installed and nothing is running: with screen reading off, tapping it opens Android's Accessibility settings, selects Browse and keeps the target, and after turning it on and coming back, Start browsing shows what to open. No payout change.
+
 ## 0.360.0
 
 - **HEAL: Browse to a page from a row that did not read (REP-129; owner, 8 December 2026, from phone screenshots of Heal, Connections, Huawei Health; `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 5.2.2 3i; NOT run on a device).** Each "What was read" row whose page did not open (Can't open) or gave HEAL no records now has a "Browse to <page>" key (`HuaweiSourceReport.browse`, `HuaweiSources.browseHint`). It starts the Browse read aimed at that page: Connections shows what to open (menu, All data; Cycle Calendar: menu, Period records) and a live record count for that page, and Done clears the target. No deep links, nothing tapped for the player. A page the player browsed to that gave records now reads as Read even if the walk's visit was blank (`HuaweiSources.report`). Known gap: period starts (`MODULES/HEAL.md` 8.3) were never captured on the phone, so the list in Wellness, Readings stays hidden; Browse is the way to capture them, and a phone check that Browse captures Period records and Heart is still wanted. No economy or save-schema change (`RewardRules.VERSION` unchanged).

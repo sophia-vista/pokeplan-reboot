@@ -109,8 +109,8 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                     // Three reads: only what is new, every page and its All data again (owner, 22 November 2026), or browse yourself (owner, 1 December 2026): you open the pages, it only captures.
                     val busy = state.walking || state.browsing
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        TabButton("New only", !scanAll && !browse, { scanAll = false; browse = false }, Modifier.weight(1f), enabled = !busy)
-                        TabButton("Everything", scanAll && !browse, { scanAll = true; browse = false }, Modifier.weight(1f), enabled = !busy)
+                        TabButton("New only", !scanAll && !browse, { scanAll = false; browse = false; browseTarget = null }, Modifier.weight(1f), enabled = !busy)
+                        TabButton("Everything", scanAll && !browse, { scanAll = true; browse = false; browseTarget = null }, Modifier.weight(1f), enabled = !busy)
                         TabButton("Browse", browse, { browse = true }, Modifier.weight(1f), enabled = !busy)
                     }
                     if (browse && state.browsing) {
@@ -128,6 +128,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                             note = "Browsed; ${seen.screens.size} ${if (seen.screens.size == 1) "page" else "pages"} kept" // copy-ok: result
                         }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
                     } else if (browse) {
+                        browseTarget?.let { HuaweiSources.browseHint(it) }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                         PixelButton("Start browsing", {
                             note = null
                             reader.startBrowsing { problem -> state = reader.state(); if (problem != null) note = problem }
@@ -158,11 +159,17 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
             // Not while a read is running: pages arrive every second then, and parsing every captured page each time froze the screen (21 November 2026).
             // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
             // A "Can't open" row can be reached by hand instead (REP-129): the same Browse read, told which page to go to.
-            val canBrowse = state.installed && !state.walking && !state.browsing && (state.screenReading || state.canSwitchItself)
+            // Shown whenever Huawei Health is installed: screen reading is off after every read and this phone may not be able to switch it on itself, so the button then opens Android's Accessibility settings.
+            val canBrowse = state.installed && !state.walking && !state.browsing
             preview?.let {
                 WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty(), onBrowse = if (canBrowse) { id ->
                     note = null; browse = true; browseTarget = id
-                    reader.startBrowsing { problem -> state = reader.state(); if (problem != null) { note = problem; browseTarget = null } }
+                    if (state.screenReading || state.canSwitchItself) {
+                        reader.startBrowsing { problem -> state = reader.state(); if (problem != null) { note = problem; browseTarget = null } }
+                    } else {
+                        reader.openScreenReadingSettings()
+                        note = "Turn on PokéLife's screen reading, come back here, then tap Start browsing" // copy-ok: result
+                    }
                 } else null)
             }
             if (previewShowing) ImportPreview(plan,
