@@ -1932,7 +1932,7 @@ Each sleeping Pokémon lies down at its own darkness between 0.4 and 0.65, so th
 
 ### Naps and who may be disturbed
 
-The Slumber trap's nap is timed by its own effect (3.5 s), apart from the roaming coroutine, and counts as standing still like a hold, so cancelling a walk part way cannot leave the nap flag on. Anyone asleep or in a nap is not free (`TownLife.free`): startles, meetings, Guardian glances, chirps and weather reactions skip them. A Pokémon that leaves the town is taken off the floor (`TownLife.forget`), so a stale sleeper does not stay as an obstacle. A Pokémon walking to a bed retries up to 3 times when the walk is blocked or an unseen trap is in the way, rather than lying down in a corridor.
+The Slumber trap's nap is timed in turns (3 to 7, `gSleepTurnRange`; 0.350.0), apart from the roaming coroutine, and counts as standing still like a hold, so cancelling a walk part way cannot leave the nap flag on. Anyone asleep or in a nap is not free (`TownLife.free`): startles, meetings, Guardian glances, chirps and weather reactions skip them. A Pokémon that leaves the town is taken off the floor (`TownLife.forget`), so a stale sleeper does not stay as an obstacle. A Pokémon walking to a bed retries up to 3 times when the walk is blocked or an unseen trap is in the way, rather than lying down in a corridor.
 
 ### Guardians take turns one a day
 

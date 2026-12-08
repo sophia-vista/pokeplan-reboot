@@ -94,6 +94,11 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     EATING("eating"),
 
     /** The dungeon's own trap sounds, rendered from the Explorers of Sky ROM (`tools/sprites/extract_sky_audio.py --kinds traps`). */
+    /** Red Rescue Team's song 348, played whenever a trap is sprung (`TryTriggerTrap`), and 400, the Trip Trap's (`HandleTripTrap`). */
+    TRAP_SPRING("trap-spring"),
+    TRAP_TRIP("trap-trip"),
+    /** Song 419, played when something is blown away (`BlowAwayTarget`). */
+    BLOWN_AWAY("blown-away"),
     TRAP_SLUMBER("trap-slumber"),
     TRAP_SPIN("trap-spin"),
     TRAP_GUST("trap-gust"),

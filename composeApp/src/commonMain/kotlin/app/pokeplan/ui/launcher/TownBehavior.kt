@@ -36,6 +36,18 @@ internal object TownBehavior {
     const val WALK_SPEED = 0.7969f
     const val SQUARE_PX = 24f
 
+    /** [n] frames of the Game Boy Advance dungeon engine (59.7275 a second), in milliseconds. */
+    fun frames(n: Int): Int = (n * 1000f / 59.7275f).toInt()
+
+    /** One game turn on the town floor: one square's walk at the ordinary pace (503 ms). The status counters of the games are in turns. */
+    val TURN_MILLIS: Long = stepMillis(1f, 1f).toLong()
+
+    /** A Slumber Trap's sleep: `gSleepTurnRange` {3, 7} turns (Red Rescue Team and Explorers of Sky alike). */
+    fun sleepMillis(random: Random): Long = random.nextInt(3, 8) * TURN_MILLIS
+
+    /** A Slow Trap's slowdown: `gSpeedLowerTurnRange` {6, 8} turns, plus the one the game adds. */
+    fun slowedMillis(random: Random): Long = (random.nextInt(6, 9) + 1) * TURN_MILLIS
+
     /** How long a walk over [squares] town squares takes at [speed], a multiple of an ordinary walk (1 = the engine's 0.7969 pixels a frame): 503 ms a square. */
     fun stepMillis(squares: Float, speed: Float): Int = (squares * SQUARE_PX * 1000f / (ENGINE_FPS * WALK_SPEED * speed)).toInt()
 

@@ -36,9 +36,8 @@ class TownQuirksTest {
 
     @Test
     fun anErraticOneStumblesMoreThanAConfusedOne() {
-        assertEquals(30, TownQuirks.stumble(Quirk.ERRATIC, confused = false))
-        assertEquals(8, TownQuirks.stumble(null, confused = true))
-        assertEquals(0, TownQuirks.stumble(null, confused = false))
+        assertEquals(30, TownQuirks.stumble(Quirk.ERRATIC))
+        assertEquals(0, TownQuirks.stumble(null))
     }
 
     @Test

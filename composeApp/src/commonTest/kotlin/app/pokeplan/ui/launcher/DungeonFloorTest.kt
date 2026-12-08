@@ -139,7 +139,7 @@ class DungeonFloorTest {
     fun floorsHideTheStatusTrapsAndTheyWearOff() {
         val kinds = (0L until 80L).flatMap { floor(it).traps.values }.toSet()
         assertTrue(FloorTrap.POISON in kinds && FloorTrap.SPIN in kinds, "poison and confusion traps turn up: $kinds")
-        Condition.entries.forEach { assertTrue(it.seconds in 10..120 && it.pace in 0.3f..1f, "$it wears off in a while") }
+        Condition.entries.forEach { assertTrue(it.minTurns in 1..it.maxTurns && it.maxTurns <= 127 && it.pace in 0.3f..1f, "$it wears off in a while") }
     }
 
     @Test
