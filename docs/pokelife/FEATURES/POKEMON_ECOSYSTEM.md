@@ -48,7 +48,7 @@ An owned Pokémon is in **exactly one place** at any time: the global buddy, one
 
 | Role | Scope | What it does | What it never does |
 |---|---|---|---|
-| **Global buddy** | One for the whole app | The main companion: the face of the launcher, module headers, contextual scenes and WORLD's story | Multiply rewards, add combat stats, or gate a module action (section 2.3) |
+| **Global buddy** | One for the whole app | The main companion: the face of the launcher, module headers, contextual scenes and WORLD's story | Add combat stats, or gate a module action; its small type assist and buddy find are the only reward effects (section 2.3) |
 | **Module party** (lead + 5) | One per applicable module (PLAN, CARE, HEAL, MINT, BASE, LINK) | Six slots: the **lead** in slot 1 and five members. The party gives **bonuses to its own module** (section 2.2.1) | Affect another module, WORLD, or any utility |
 | **Person team** (LINK) | One for each LINK person, up to six; the **Me** entry shows LINK's party instead (owner, 25 November 2026; specified, not built) | The Pokémon kept with a person (section 2.2.2A); the Me entry shows LINK's own party as that person's team | Count as a module party, give module bonuses, or give Me a second roster beside LINK's party |
 | **WORLD expedition team** | WORLD only | Goes on expeditions and dungeons under WORLD's own team-size and assignment rules | Count as a module party or share its bonuses |
@@ -63,7 +63,7 @@ Done once, deterministically and without removing any Pokémon, by this priority
 #### 2.2.1 Module party bonuses
 
 - A party's bonuses apply **only to rewards and effects of its own module's activities** (for example PLAN's party affects PLAN's rewards, not CARE's). The party of one module never boosts another module or WORLD.
-- The **lead** (slot 1) carries the strongest bonus; the five members add smaller assists. The mechanics and values are those of the implementation (buddy types, abilities, held items and assists in `docs/design.md`, "Party perks").
+- The **lead** (slot 1) carries the strongest bonus; the five members add smaller assists. The global buddy adds one more assist of the same size to every module's buckets (section 2.3). The mechanics and values are those of the implementation (buddy types, abilities, held items and assists in `docs/design.md`, "Party perks").
 - Bonuses are **capped per bonus type** (starting value: +25% per bucket, a *tune* number) so no single Pokémon or build breaks the economy, and every bonus is **shown to the player**, not hidden.
 - The Shiny hunter and Egg luck buckets and the Mega boost are party bonuses, so a party bonus may raise shiny and egg-luck odds; they stay capped per bucket and shown. Bonuses **never make high IVs or a chosen nature easier** to obtain, and never gate or degrade a module's utility: every module works fully with an empty party.
 - Bonuses are settled through the shared reward ledger: the party composition and the bonus applied are recorded with the settled event, so settlement stays deterministic and idempotent. Anything locked at the start of an action (for example a focus session's egg luck) stays locked if the party changes mid-action.
@@ -91,8 +91,9 @@ There is one global buddy. It is a place of its own, not a membership of any par
 - **Where it shows:** on Home, in a scene of its own type, and in an empty state asleep. Module pages show their own party and lead, not the buddy, and the PC lists only Pokémon in no other place, so the buddy is never in the PC. **Show all Pokémon:** a switch on the PC lists every owned Pokémon instead, each tile naming its place (Buddy, Plan lead, Care, Heal Guardian, World, Pokégear), with a Where filter (PC, Buddy, Leads, Parties, Guardians, World teams, Pokégear); it only shows them, and a Pokémon still has one place.
 - Switching is immediate and does not reset campaign progress or rewrite authored dialogue. The buddy is one of the Pokémon places (section 2.2): choosing a Pokémon that is in a party, a team or a helper role takes it from there, and the previous buddy goes to the PC.
 - Story continuity is maintained by using the selected Pokémon as the visual buddy while keeping dialogue semantically coherent.
-- The buddy is the main companion. Buddy selection is cosmetic/narrative; it is not a reward multiplier, combat stat bonus, or required participant in a module action. Bonuses come from module parties (section 2.2.1), not from the buddy.
-- No separate affection meter, daily maintenance, decay, or needy pet loop.
+- The buddy is the main companion. It is not a combat stat bonus or a required participant in a module action, and it never gates one. **Buddy assist (owner, 8 December 2026, REP-128, replacing "cosmetic only"):** the buddy's own **type perk counts as one assist** (the same 25% share a party member gives, `Perks.ASSIST_SHARE`) in the buckets of **every module that has them** (PLAN, CARE, HEAL, MINT, BASE and LINK), added before each bucket's cap so the cap (+25%) still holds. Its ability and held item do not count, it is never a lead, and the lead and the party stay the main source (section 2.2.1). Because the buddy is in no party it can never count twice. The assist is shown with the other sources on the Party perks card.
+- **Buddy find (owner, 8 December 2026, REP-128):** each paid event of a module that already pays item drops has a small chance (3%, a *tune* number) of one extra berry "found by the buddy". There is no daily limit, login condition, cooldown or counter (section 10.3), no amount or content of the record is read, and the berry is announced like any other drop.
+- No separate affection meter, daily maintenance, decay, or needy pet loop. The assist and the find have none of these: they do not grow or fade with care, need no action, and an unused buddy costs nothing.
 - Outside WORLD, presentation is contextual and restrained. No unsolicited dialogue bubbles or text.
 - Each module's **lead** is slot 1 of that module's party (section 2.2), not a second buddy. CARE-specific temporary interaction participants remain CARE state and must not impose a global buddy lock.
 
@@ -253,7 +254,7 @@ Keep module-party selection quick and contextual. Do not force the user into the
 
 ## 7. Buddy presentation and behavior
 
-The buddy is a global presentation preference. It can appear in the launcher, module headers, selected empty states and contextual scenes when useful; do not add it to every screen or repeat a buddy card in every module. It never affects task priority, rewards or productivity metrics.
+The buddy is a global presentation preference. It can appear in the launcher, module headers, selected empty states and contextual scenes when useful; do not add it to every screen or repeat a buddy card in every module. It never affects task priority or productivity metrics; its only effect on rewards is the small, capped, shown assist and the buddy find of section 2.3.
 
 - PLAN: restrained appearance during focus or a contextual scene. CARE: Care Play/Meadow and approved visitor interactions. BASE and LINK: optional, revealing no household or contact data.
 - HEAL: optional; never comments on body or health measurements or implies medical judgment. MINT: decorative only; never exposes amounts or account context.

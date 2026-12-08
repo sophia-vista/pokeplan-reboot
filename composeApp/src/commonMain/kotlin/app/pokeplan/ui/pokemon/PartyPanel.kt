@@ -93,7 +93,7 @@ fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.CARE)
     val opened = model.store.sees(Feature.PERKS)
-    val totals = CarePerks.total(player.careLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE))
+    val totals = CarePerks.total(player.careLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE), player.buddy)
     PartyPanel(
         model, party, player.careLead?.id, lead = "Lead", perksTitle = "Care perks",
         perks = if (opened) CareBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
@@ -106,7 +106,7 @@ fun HealPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.HEAL)
     val opened = model.store.sees(Feature.PERKS)
-    val totals = HealPerks.total(player.healLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL))
+    val totals = HealPerks.total(player.healLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL), player.buddy)
     PartyPanel(
         model, party, player.healLead?.id, lead = "Lead", perksTitle = "Heal perks",
         perks = if (opened) HealBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
@@ -119,7 +119,7 @@ fun MintPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.MINT)
     val opened = model.store.sees(Feature.PERKS)
-    val totals = MintPerks.total(player.mintLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT))
+    val totals = MintPerks.total(player.mintLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT), player.buddy)
     PartyPanel(
         model, party, player.mintLead?.id, lead = "Lead", perksTitle = "Mint perks",
         perks = if (opened) MintBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
@@ -263,7 +263,7 @@ fun BasePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.BASE)
     val opened = model.store.sees(Feature.PERKS)
-    val totals = BasePerks.total(player.baseLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE))
+    val totals = BasePerks.total(player.baseLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE), player.buddy)
     PartyPanel(
         model, party, player.baseLead?.id, lead = "Lead", perksTitle = "Base perks",
         perks = if (opened) BaseBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
@@ -276,7 +276,7 @@ fun LinkPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.LINK)
     val opened = model.store.sees(Feature.PERKS)
-    val totals = LinkPerks.total(player.linkLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK))
+    val totals = LinkPerks.total(player.linkLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK), player.buddy)
     PartyPanel(
         model, party, player.linkLead?.id, lead = "Lead", perksTitle = "Link perks",
         perks = if (opened) LinkBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),

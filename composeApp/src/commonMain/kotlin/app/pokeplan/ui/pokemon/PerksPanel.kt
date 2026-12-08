@@ -84,6 +84,7 @@ private fun PerkSource.Kind.label() = when (this) {
     PerkSource.Kind.HELD_ITEM -> "held item"
     PerkSource.Kind.ASSIST -> "party assist"
     PerkSource.Kind.GUARDIAN -> "Guardian"
+    PerkSource.Kind.GLOBAL_BUDDY -> "buddy assist"
 }
 
 internal fun pct(v: Double): String = if (v < 10) "+${(v * 10).roundToInt() / 10.0}%".replace(".0%", "%") else "+${v.roundToInt()}%"
@@ -139,7 +140,7 @@ fun CarePerksCard(model: AppModel) {
     val player = model.data.player
     val lead = player.careLead
     val party = player.partyOf(PartyIds.CARE)
-    val totals = CarePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE))
+    val totals = CarePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE), model.data.player.buddy)
     var open by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -175,7 +176,7 @@ fun HealPerksCard(model: AppModel) {
     val player = model.data.player
     val lead = player.healLead
     val party = player.partyOf(PartyIds.HEAL)
-    val totals = HealPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL))
+    val totals = HealPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL), model.data.player.buddy)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Heal perks")
@@ -197,7 +198,7 @@ fun MintPerksCard(model: AppModel) {
     val player = model.data.player
     val lead = player.mintLead
     val party = player.partyOf(PartyIds.MINT)
-    val totals = MintPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT))
+    val totals = MintPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT), model.data.player.buddy)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Mint perks")
@@ -219,7 +220,7 @@ fun BasePerksCard(model: AppModel) {
     val player = model.data.player
     val lead = player.baseLead
     val party = player.partyOf(PartyIds.BASE)
-    val totals = BasePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE))
+    val totals = BasePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE), model.data.player.buddy)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Base perks")
@@ -241,7 +242,7 @@ fun LinkPerksCard(model: AppModel) {
     val player = model.data.player
     val lead = player.linkLead
     val party = player.partyOf(PartyIds.LINK)
-    val totals = LinkPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK))
+    val totals = LinkPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK), model.data.player.buddy)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Link perks")
