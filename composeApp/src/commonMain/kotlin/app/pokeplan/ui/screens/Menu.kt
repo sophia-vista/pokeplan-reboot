@@ -70,6 +70,7 @@ import app.pokeplan.ui.theme.dialogueFillInsetY
 import app.pokeplan.ui.theme.frameToneOf
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.focusRing
 import app.pokeplan.ui.pokemon.label
 
@@ -259,7 +260,7 @@ fun SectionScaffold(
         ScreenHeader(title, subtitle = subtitle, icon = icon, onBack = back, color = color, trailing = trailing ?: { if (icon != null) ItemIcon(icon, size = 36.dp, description = null) })
         UpProvider(slot) {
             if (scroll) Column(
-                Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+                Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).pageFrame(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.L),
             ) { content() }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }

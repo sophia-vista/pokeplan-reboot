@@ -3,6 +3,7 @@ package app.pokeplan.ui.screens
 import app.pokeplan.kit.plural
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +64,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me", icon = "member-card")
                 Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
                     TrainerCard(model)

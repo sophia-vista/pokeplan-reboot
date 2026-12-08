@@ -461,9 +461,9 @@ private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boo
                 contentDescription = (if (isToday) "Today, " else "") + day.short() + if (busy) ", has plans" else ""
                 selected = chosen
             }
-            .padding(vertical = 2.dp),
+            .padding(vertical = Spacing.Tight),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
     ) {
         Text(dayNames[day.dayOfWeek.ordinal].take(2), style = MaterialTheme.typography.bodyMedium, color = if (isToday) Pixel.Red else Pixel.InkSoft)
         Box(
@@ -756,7 +756,7 @@ private fun Hours(
                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
                             .width(laneWidth)
                             .height(height)
-                            .padding(end = 2.dp, bottom = 2.dp),
+                            .padding(end = Spacing.Tight, bottom = Spacing.Tight),
                     )
                 } }
                 plan.events.forEach { b -> key(b.event.id) {
@@ -769,7 +769,7 @@ private fun Hours(
                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
                             .width(laneWidth)
                             .height(height)
-                            .padding(end = 2.dp, bottom = 2.dp),
+                            .padding(end = Spacing.Tight, bottom = Spacing.Tight),
                     )
                 } }
                 if (plan.day == model.store.today) {
@@ -789,7 +789,7 @@ private fun Hours(
                         .offset(x = columnWidth * column, y = HourHeight * ((target.start - origin) / 60f))
                         .width(columnWidth)
                         .height((HourHeight * (target.minutes / 60f)).coerceAtLeast(28.dp))
-                        .padding(end = 2.dp, bottom = 2.dp)
+                        .padding(end = Spacing.Tight, bottom = Spacing.Tight)
                         .background(Pixel.Ink.copy(alpha = 0.08f), blockShape)
                         .border(Sizes.Line, Pixel.Ink, blockShape),
                 )

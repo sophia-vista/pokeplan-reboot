@@ -44,6 +44,7 @@ import app.pokeplan.ui.theme.RegionLook
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.base.BaseScreen
 import app.pokeplan.ui.base.baseSubtitle
 import app.pokeplan.ui.care.CareScreen
@@ -112,7 +113,7 @@ private fun ModulesMenu(model: AppModel) {
             app.pokeplan.ui.theme.PixelKey({ model.gearOpen = true }, key = Pixel.InkSoft, compact = true, sound = Sfx.DOOR_ENTER) { look -> app.pokeplan.ui.theme.KeyLabel("Gear", look) }
         })
         Column(
-            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             val routinesLeft = if (model.careReady) model.care.todayRoutines().count { !it.doneOn(model.care.today) } else 0
             PullRevealSlot(reveal, reduce) { JumpSearch(model, query, { query = it }, onDone = closeSearch) }
@@ -177,7 +178,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             trailing = { SectionsKey(Module.PLAN.label, sections, model.planSection?.name) { key -> model.planSection = PlanSection.valueOf(key) } },
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon)

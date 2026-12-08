@@ -35,6 +35,7 @@ import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelSlider
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -123,7 +124,7 @@ private fun Swatch(color: Color, on: Boolean, label: String, onClick: () -> Unit
         Modifier.size(Spacing.Target).selectable(selected = on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = "$label colour" },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(36.dp).border(if (on) 3.dp else 2.dp, if (on) Pixel.Ink else Pixel.Border).padding(3.dp).background(color))
+        Box(Modifier.size(36.dp).border(if (on) Sizes.Frame else Sizes.Line, if (on) Pixel.Ink else Pixel.Border).padding(Sizes.Frame).background(color))
     }
 }
 

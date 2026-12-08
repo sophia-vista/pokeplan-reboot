@@ -206,7 +206,6 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
             TraitsBox(p, stats)
             GrowthBox(model, p, isGuardian, stats)
             MovesBox(model, p)
-            UseItemsBox(model, p)
             EvolutionBox(model, p)
             RoleBox(model, p, isGuardian)
             if (!isGuardian && store.sees(Feature.HELD_ITEMS)) PokemonPerksBox(model, p)
@@ -350,6 +349,7 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
             PixelBar(p.friendship / 255f, color = Pixel.Pink, label = "Friendship $pct%")
         }
     }
+    UseItems(model, p)
     if (stats) {
         val values = p.stats.values
         HorizontalDivider(color = Pixel.Border)
@@ -372,7 +372,7 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
 
 /** The Bag's items that can be used on this Pokémon, so a player can pick the Pokémon first and the item second. */
 @Composable
-private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
+private fun UseItems(model: AppModel, p: OwnedPokemon) {
     val store = model.store
     if (!store.sees(Feature.BAG)) return
     val ids = model.data.player.inventory.counts.filter { it.value > 0 && ItemGuides.of(it.key).kind == ItemUseKind.USE && fitsPokemon(store, it.key, p) }
@@ -381,8 +381,8 @@ private fun UseItemsBox(model: AppModel, p: OwnedPokemon) {
     var choosing by remember(p.id) { mutableStateOf<String?>(null) }
     var open by remember(p.id) { mutableStateOf(false) }
     val groups = ids.groupBy { Items.category(it) }
-    DetailBox("Items (${ids.size})") {
-        PixelButton(if (open) "Hide items" else "Show items", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton(if (open) "Hide items" else "Use an item (${ids.size})", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (open) groups.forEach { (category, group) ->
             // Grouped by kind, one dense row each; what an item does shows when it is opened, and TalkBack hears it always.
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -519,7 +519,7 @@ private fun OriginLine(model: AppModel, p: OwnedPokemon) {
     val day = model.store.dayOf(p.caughtAtMillis)
     val origin = model.data.origins[p.id]
     val line = listOfNotNull(origin?.let { originText(it) }, "Met ${day.dayMonth()} ${day.year}").joinToString(" · ")
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         origin?.visitor?.takeIf { v -> v.note.isNotBlank() }?.let { v -> Text(v.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
     }

@@ -89,7 +89,7 @@ private fun BackgroundRow(row: List<Pair<String, String>>, current: String, hour
                     .semantics { this.selected = name == current },
             ) {
                 if (name == "day") DayBackground(hour, minute, dark = dark) else TownBackdrop(name, Modifier.fillMaxSize())
-                Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = 2.dp))
+                Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.Tight))
             }
         }
         if (row.size == 1) Box(Modifier.weight(1f))

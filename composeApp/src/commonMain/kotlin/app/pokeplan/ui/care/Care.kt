@@ -94,6 +94,7 @@ import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -165,7 +166,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
             val pulling = page == CareSection.REFLECT && journal && model.careData.journal.size > 3
             LaunchedEffect(pulling) { if (!pulling) reveal.close() }
             Column(
-                Modifier.fillMaxSize().then(if (pulling) Modifier.pullReveal(reveal) else Modifier).verticalScroll(scroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+                Modifier.fillMaxSize().then(if (pulling) Modifier.pullReveal(reveal) else Modifier).verticalScroll(scroll).pageFrame(),
             ) {
                 if (pulling) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

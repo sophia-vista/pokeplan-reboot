@@ -294,11 +294,12 @@ fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
             }
 
             val held = p.heldItem
-            ListRow(lead = { if (held != null) ItemIcon(held, size = Sizes.Icon) else ItemIcon("seal-bag", size = Sizes.Icon, description = null) }, trail = {
+            // A plain row, not a box inside the box: the held item is one more line of the perks.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (held != null) ItemIcon(held, size = Sizes.Icon) else ItemIcon("seal-bag", size = Sizes.Icon, description = null)
+                Text(if (held != null) "Holding ${Items.name(held)}" else "Holds nothing", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 if (held != null) PixelButton("Take", { store.takeItem(p.id) }, color = Pixel.InkSoft, compact = true)
                 else PixelButton(if (choosing) "Close" else "Give", { choosing = !choosing }, color = Pixel.Tone, compact = true)
-            }) {
-                Text(if (held != null) "Holding ${Items.name(held)}" else "Holds nothing", style = MaterialTheme.typography.bodyLarge)
             }
             if (held != null) PixelButton(if (choosing) "Close" else "Swap", { choosing = !choosing }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             if (choosing) {

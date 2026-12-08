@@ -81,6 +81,7 @@ import app.pokeplan.ui.theme.RankBadge
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.pageFrame
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.theme.StairShape
 import app.pokeplan.ui.theme.dialogueFillInsetY
@@ -141,7 +142,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
         }
 
         Column(
-            Modifier.weight(1f).verticalScroll(model.homeScroll).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            Modifier.weight(1f).verticalScroll(model.homeScroll).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             when (dueNotice(model)) {
