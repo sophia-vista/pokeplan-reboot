@@ -38,7 +38,7 @@ internal object TownQuirks {
 
     fun temper(quirk: Quirk?): Float = when (quirk) { Quirk.SLOW -> 0.6f; Quirk.FAST -> 1.4f; else -> 1f }
 
-    fun stumble(quirk: Quirk?, confused: Boolean): Int = if (quirk == Quirk.ERRATIC) 30 else if (confused) 8 else 0
+    fun stumble(quirk: Quirk?): Int = if (quirk == Quirk.ERRATIC) 30 else 0
 
     fun disguiseFor(mon: OwnedPokemon, town: List<OwnedPokemon>): OwnedPokemon? {
         val pool = town.filter { it.speciesId != mon.speciesId && of(it) != Quirk.DISGUISED }.sortedBy { it.id }

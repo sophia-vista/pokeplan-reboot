@@ -281,6 +281,13 @@ internal fun TrapEffect(fx: TrapFx, feet: () -> Offset, pixel: Int, onDone: () -
     }
 }
 
-internal enum class Condition(val icon: StatusKind, val seconds: Int, val pace: Float) {
-    CONFUSED(StatusKind.DUCKS, 25, 1f), POISONED(StatusKind.SKULL, 30, 0.7f),
+/**
+ * A trap's lasting status, as the games set it, counted in turns (a turn is a square's walk, `TownBehavior.TURN_MILLIS`): Red Rescue Team's `gConfusionTurnRange` {6, 12} and
+ * `gPoisonTurnRange` {127, 127} (the counter the code reads as "until cured"; Explorers of Sky's overlay 10 holds the same pairs). A confused Pokémon also turns a random way
+ * every turn (`roamFloor`); poison does not slow it.
+ */
+internal enum class Condition(val icon: StatusKind, val minTurns: Int, val maxTurns: Int, val extraTurns: Int, val pace: Float) {
+    CONFUSED(StatusKind.DUCKS, 6, 12, 1, 1f), POISONED(StatusKind.SKULL, 127, 127, 0, 1f);
+
+    fun turns(random: kotlin.random.Random): Int = random.nextInt(minTurns, maxTurns + 1) + extraTurns
 }

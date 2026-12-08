@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlin.time.TimeMark
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -87,6 +88,7 @@ import pokeplan.composeapp.generated.resources.Res
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -298,6 +300,7 @@ private fun Resident(
     var ailment by remember(mon.id) { mutableStateOf<Condition?>(null) }
     var ailmentStamp by remember(mon.id) { mutableIntStateOf(0) }
     var spinning by remember(mon.id) { mutableStateOf<SpriteAction?>(null) }
+    var lift by remember(mon.id) { mutableFloatStateOf(0f) }
     var slowUntil by remember(mon.id) { mutableStateOf<TimeMark?>(null) }
     var trapFx by remember(mon.id) { mutableStateOf<TrapFx?>(null) }
     var trapFxPlay by remember(mon.id) { mutableIntStateOf(0) }
@@ -315,7 +318,7 @@ private fun Resident(
     // part way (a startle, a meeting, a page change, a new floor), and the Pokémon then walked about with the Sleep animation on.
     LaunchedEffect(napStamp) {
         if (napStamp == 0) return@LaunchedEffect
-        delay(NAP_MILLIS)
+        delay(TownBehavior.sleepMillis(random))
         napping = false
         hopping = true; hopKey++
     }
@@ -349,7 +352,7 @@ private fun Resident(
     fun afflict(c: Condition) { ailment = c; ailmentStamp++ }
     LaunchedEffect(ailmentStamp) {
         val a = ailment ?: return@LaunchedEffect
-        delay(a.seconds * 1_000L)
+        delay(a.turns(random) * TownBehavior.TURN_MILLIS)
         ailment = null
         feel(StatusKind.TWINKLE, 1_000)
     }
@@ -469,6 +472,7 @@ private fun Resident(
     suspend fun spring(g: FloorGeometry, at: Cell, trap: FloorTrap, walked: List<Cell>) {
         if (trap != FloorTrap.WONDER) life.revealed[at] = true
         TrapFx.of(trap)?.let { trapFx = it; trapFxPlay++ }
+        if (interactive) model.effect(Sfx.TRAP_SPRING)
         if (interactive) model.effect(when (trap) {
             FloorTrap.WARP -> Sfx.QUICK_ESCAPE
             FloorTrap.SPIN -> Sfx.TRAP_SPIN
@@ -476,27 +480,30 @@ private fun Resident(
             FloorTrap.SLUMBER -> Sfx.TRAP_SLUMBER
             FloorTrap.SLOW -> Sfx.TRAP_SLOW
             FloorTrap.GUST -> Sfx.TRAP_GUST
-            FloorTrap.TRIP -> Sfx.SURPRISE
+            FloorTrap.TRIP -> Sfx.TRAP_TRIP
             FloorTrap.WONDER -> Sfx.HEAL
         })
         when (trap) {
             FloorTrap.WARP -> {
-                feel(StatusKind.SHOCKED, 500, stay = false)
-                delay(400)
-                fade.animateTo(0f, tween(260))
-                spot.snapTo(g.spotOf(g.restingCell(random, mover, crowded = life.crowded(g, mon.id))))
-                fade.animateTo(1f, tween(260))
+                // `WarpTarget` (pret/pmd-red `src/warp_target.c`): the Pokémon rises 8 pixels a frame for 20 frames, turning one of the eight ways every 4 frames,
+                // is set down at its new square 156 pixels up and drops 4 a frame (39 frames), still turning. A frame is 1/59.7275 s.
+                val frame = TownBehavior.frames(1).toFloat()
+                val ways = listOf(SpriteAction.IDLE to false, SpriteAction.WALK_DIAG_DOWN to false, SpriteAction.IDLE_SIDE to false, SpriteAction.WALK_DIAG_UP to false,
+                    SpriteAction.IDLE_UP to false, SpriteAction.WALK_DIAG_UP to true, SpriteAction.IDLE_SIDE to true, SpriteAction.WALK_DIAG_DOWN to true)
+                var way = 0
+                val turning = scope.launch { while (true) { ways[way].let { spinning = it.first; facingLeft = it.second }; delay((4 * frame).toLong()); way = (way + 1) and 7 } }
+                try {
+                    val up = Animatable(0f)
+                    up.animateTo(160f, tween((20 * frame).toInt(), easing = LinearEasing)) { lift = value }
+                    spot.snapTo(g.spotOf(g.restingCell(random, mover, crowded = life.crowded(g, mon.id))))
+                    val down = Animatable(156f)
+                    down.animateTo(0f, tween((39 * frame).toInt(), easing = LinearEasing)) { lift = value }
+                } finally { turning.cancel(); spinning = null; lift = 0f }
                 feel(StatusKind.QUESTION, 1_400)
             }
             FloorTrap.SPIN -> {
-                feel(StatusKind.SWEAT_SIDES, 1_600)
-                try {
-                    repeat(3) {
-                        for ((pose, left) in listOf(SpriteAction.IDLE to false, SpriteAction.IDLE_SIDE to false, SpriteAction.IDLE_UP to false, SpriteAction.IDLE_SIDE to true)) {
-                            spinning = pose; facingLeft = left; delay(100)
-                        }
-                    }
-                } finally { spinning = null }
+                // the game's Spin Trap only confuses (`HandleSpinTrap` calls `ConfuseStatusTarget`): the trap's swirl, then the confusion sound
+                if (interactive) model.effect(Sfx.CONFUSION_STATUS)
                 afflict(Condition.CONFUSED)
             }
             FloorTrap.POISON -> { afflict(Condition.POISONED); hopping = true; hopKey++; feel(StatusKind.SWEAT_DROP, 1_000) }
@@ -504,16 +511,17 @@ private fun Resident(
             FloorTrap.GUST -> {
                 feel(StatusKind.SHOCKED, 900, stay = false)
                 hopping = true; hopKey++
+                if (interactive) model.effect(Sfx.BLOWN_AWAY)
                 val (dx, dy) = GUST_DIRECTIONS.random(random)
                 val landing = g.floor.blownTo(at, dx, dy, mover, life.standing(g, mon.id))
                 if (landing != at) {
                     facingLeft = dx < 0
                     val squares = maxOf(abs(landing.x - at.x), abs(landing.y - at.y))
                     life.dests[mon.id] = landing
-                    try { spot.animateTo(g.spotOf(landing), tween(squares * 70 + 250, easing = LinearEasing)) } finally { life.dests.remove(mon.id) }
+                    try { spot.animateTo(g.spotOf(landing), tween(TownBehavior.frames(6 * squares), easing = LinearEasing)) } finally { life.dests.remove(mon.id) }
                 }
             }
-            FloorTrap.SLOW -> { slowUntil = TimeSource.Monotonic.markNow() + 20.seconds; feel(StatusKind.SWEAT_DROP, 1_400) }
+            FloorTrap.SLOW -> { slowUntil = TimeSource.Monotonic.markNow() + TownBehavior.slowedMillis(random).milliseconds; feel(StatusKind.SWEAT_DROP, 1_400) }
             FloorTrap.TRIP -> { hopping = true; hopKey++; feel(StatusKind.SWEAT_DROP, 1_200) }
             FloorTrap.WONDER -> feel(StatusKind.TWINKLE, 1_200)
         }
@@ -544,7 +552,18 @@ private fun Resident(
             val hit = way.drop(1).indexOfFirst { it in g.floor.traps }
             val walked = if (hit >= 0) way.take(hit + 2) else way
             for (c in walked.drop(1)) {
-                if (random.nextInt(100) < TownQuirks.stumble(quirk, ailment == Condition.CONFUSED)) {
+                if (ailment == Condition.CONFUSED) {
+                    // the game (`dungeon_ai.c`, `dungeon_main.c`): a confused Pokémon turns a random one of the eight ways every turn and goes that way if it can; if not, the turn is lost
+                    val here = g.cellOf(spot.value)
+                    val (dx, dy) = GUST_DIRECTIONS.random(random)
+                    val to = Cell(here.x + dx, here.y + dy)
+                    if (dx != 0) facingLeft = dx < 0
+                    val free = g.floor.canRoam(to, going) && to !in g.floor.traps && to !in life.standing(g, mon.id) &&
+                        (dx == 0 || dy == 0 || (g.floor.canStand(Cell(here.x + dx, here.y), going) && g.floor.canStand(Cell(here.x, here.y + dy), going)))
+                    if (free) stepOnto(g, to, speed) else { walk = null; delay(TownBehavior.TURN_MILLIS) }
+                    return roamFloor(g, g.spotOf(goal), speed, phase = phase)
+                }
+                if (random.nextInt(100) < TownQuirks.stumble(quirk)) {
                     val here = g.cellOf(spot.value)
                     val taken = life.standing(g, mon.id)
                     val aside = (-1..1).flatMap { dy -> (-1..1).map { dx -> Cell(here.x + dx, here.y + dy) } }.filter { it != here && it != c && g.floor.canRoam(it, going) && it !in g.floor.traps && it !in taken }
@@ -695,7 +714,7 @@ private fun Resident(
         }.size(sizeDp).layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) { placeable.place(0, 0, zIndex = spot.value.y.coerceIn(0f, 1f) + tieBreak) }
-        }.graphicsLayer { alpha = fade.value }
+        }.graphicsLayer { alpha = fade.value * (1f - lift / 160f) }
             .then(if (interactive) Modifier.pointerInput(mon.id, tapperOn) {
                 detectTapGestures(onLongPress = { onMenu(mon) }, onTap = if (tapperOn) null else ({ life.pets[mon.id]?.invoke() }))
             } else Modifier)
@@ -707,10 +726,10 @@ private fun Resident(
             } else Modifier.clearAndSetSemantics {}),
     ) {
         val frame = life.sizes[mon.id] ?: TownLife.MEDIAN
-        val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft && spinning == SpriteAction.IDLE_SIDE else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
+        val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (spinning != null) facingLeft else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
         Canvas(Modifier.fillMaxSize()) { drawShadow(frame.first, pixel) }
         AnimatedSprite(
-            shown.form.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize(), size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
+            shown.form.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize().graphicsLayer { translationY = -lift * pixel }, size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
             action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false },
             fixedScale = pixel, mirror = mirrored,
         )
@@ -750,7 +769,6 @@ private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
 
 private const val PHASE_PERCENT = 12
 
-private const val NAP_MILLIS = 3_500L
 
 private const val BED_TRIES = 3
 

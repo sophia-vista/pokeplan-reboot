@@ -38,3 +38,6 @@ eating	516	owner-named
 calm-end	202	owner-named
 reminder	207	owner-named
 timer-done	207	owner-named
+trap-spring	348	game code (TryTriggerTrap, pret/pmd-red)
+trap-trip	400	game code (HandleTripTrap, pret/pmd-red)
+blown-away	419	game code (BlowAwayTarget, pret/pmd-red)
