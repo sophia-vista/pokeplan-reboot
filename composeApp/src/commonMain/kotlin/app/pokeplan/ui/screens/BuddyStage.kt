@@ -176,9 +176,6 @@ fun BuddyStage(
             verticalArrangement = Arrangement.Center,
         ) {
             Text("${buddy.nickname}  Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White)
-            Box(Modifier.padding(top = 3.dp).width(84.dp).height(4.dp).background(Color.White.copy(alpha = 0.33f))) {
-                Box(Modifier.width((84 * progress).dp).height(4.dp).background(Pixel.Yellow))
-            }
         }
 
         AnimatedVisibility(reaction != null && face == null, Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp), enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
