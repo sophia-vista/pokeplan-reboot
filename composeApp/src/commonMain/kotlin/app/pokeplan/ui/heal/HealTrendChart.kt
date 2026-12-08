@@ -198,7 +198,7 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
             val left = (x(i) - barW / 2f).toInt().toFloat()
             if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
             val hi = y(d.high); val lo = y(d.low)
-            drawRect(accent, Offset(left, hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(if (dense) 2.dp.toPx() else 4.dp.toPx())))
+            drawRect(accent, Offset(left, hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(if (dense) 4.dp.toPx() else 4.dp.toPx())))
         }
         TrendKind.LINE -> {
             // Successive readings are joined: solid for neighbouring days, dashed and softer across a gap, so a gap in the logging stays visible and nothing is made up for it.
