@@ -374,6 +374,7 @@ class MainActivity : ComponentActivity() {
             place = if (recipe) Place.BASE else if (shared != null) Place.PLANNER else intent?.getStringExtra(EXTRA_TAB)?.let { name -> Place.entries.firstOrNull { it.name == name } },
             pokemon = intent?.getStringExtra(EXTRA_POKEMON),
             addTask = intent?.extras?.get(EXTRA_ADD_TASK)?.toString() == "true",
+            target = intent?.getStringExtra(EXTRA_PANEL_TARGET),
             sharedText = if (recipe) null else shared,
             recipeLink = if (recipe) RecipeRules.findLink(shared.orEmpty()) ?: shared else null,
             focusHandOff = intent?.getStringExtra(EXTRA_FOCUS_HAND_OFF),
@@ -419,6 +420,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "app.pokeplan.TAB"
         const val EXTRA_POKEMON = "app.pokeplan.POKEMON"
         const val EXTRA_ADD_TASK = "app.pokeplan.ADD_TASK"
+        const val EXTRA_PANEL_TARGET = "app.pokeplan.PANEL_TARGET"
         const val EXTRA_FOCUS_HAND_OFF = "app.pokeplan.FOCUS_HAND_OFF"
         const val EXTRA_FROM_LAUNCHER = "app.pokeplan.FROM_LAUNCHER"
         /** The manifest's share-sheet alias "Recipe (PokéLife)": it reaches this activity under its own component name. */

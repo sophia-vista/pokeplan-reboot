@@ -573,7 +573,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null, val fromLauncher: Boolean = false)
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null, val fromLauncher: Boolean = false)
 
 @Composable
 fun App(
@@ -811,6 +811,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             model.sharedText = launch.sharedText
             if (launch.fromLauncher) model.entrance++
             launch.place?.let(go)
+            launch.target?.let { name -> app.pokeplan.ui.launcher.PanelTarget.of(name)?.let { app.pokeplan.ui.launcher.applyPanelTarget(model, it) } }
             // After the move to Base, which starts at its menu; this opens Belongings on its Recipes tab.
             launch.recipeLink?.let { link -> openRecipeImport(model, link) }
             // Focus as Forest (PLAN 6.3A): only an app on the player's own allowed list can be handed off to.
