@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import app.pokeplan.ui.theme.FrameTone
 import app.pokeplan.ui.SceneImage
 import app.pokeplan.ui.theme.RegionLook
 import androidx.compose.ui.platform.LocalDensity
@@ -126,14 +128,12 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 ScreenHeader(
                     title = data.trainerName,
                     subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
-                    icon = "town-map",
                     color = if (hasBuddy) Pixel.Scrim.copy(alpha = 0.38f) else Pixel.Chrome,
                     chromeColor = Pixel.Chrome,
                     footer = { RankProgress(points) },
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             if (store.sees(Feature.COINS)) StatChip("${data.player.coins}", { ItemIcon("amulet-coin", size = 28.dp, description = "Poké") })
-                            StatChip("${data.player.inventory[Items.RARE_CANDY]}", { ItemIcon("rare-candy", size = 28.dp, description = "Exp. Candies") })
                         }
                     },
                 )
@@ -151,7 +151,6 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 HomeNotice.WhatsNew -> WhatsNewCard(model)
                 null -> {}
             }
-            NextUpKey(model)
             RewardBox(model)
             TodayCard(model, go)
             OnThisDayCard(model)
@@ -173,7 +172,7 @@ private fun RegionCard(
     val shape = DialogueShape
     val fillX = dialogueFillInsetX()
     val edge = 2.dp
-    Column(Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent)).padding(bottom = dialogueFillInsetY())) {
+    Column(Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent).let { FrameTone(edge = lerp(look.accent, Color.White, 0.2f), band = it.band, deep = it.deep) }).padding(bottom = dialogueFillInsetY())) {
         // The module's header band: its colour, icon and name, flush with the frame (it covers the frame's inner rings and stops at the outer edge line). This is what grows into the module's own header (and back).
         Row(
             Modifier.fillMaxWidth().padding(start = edge, end = edge, top = edge).clip(StairShape(intArrayOf(1, 0), roundBottom = false))
@@ -186,13 +185,13 @@ private fun RegionCard(
             Text("›", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = fillX).clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.M),
+            Modifier.fillMaxWidth().padding(horizontal = fillX).clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             val window = PixelShape
-            Box(Modifier.size(64.dp).clip(window).border(Sizes.Hairline, Pixel.Border, window), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.size(48.dp).clip(window).border(Sizes.Hairline, Pixel.Border, window), contentAlignment = Alignment.BottomCenter) {
                 SceneImage(look.scene, Modifier.matchParentSize(), darkness)
-                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = Sizes.SpriteS, animate = !still, ground = 3.dp)
+                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 44.dp, animate = !still, ground = 2.dp)
                 else ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.align(Alignment.Center))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -202,7 +201,7 @@ private fun RegionCard(
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = fillX + Spacing.S).height(1.dp).background(Pixel.Border))
         // A Column, not a Box: a card with a main step and live lines must stack its rows, never draw them on top of each other.
-        Column(Modifier.fillMaxWidth().padding(horizontal = fillX + Spacing.BoxX, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { step() }
+        Column(Modifier.fillMaxWidth().padding(horizontal = fillX + Spacing.BoxX, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { step() }
     }
 }
 
@@ -243,7 +242,7 @@ private data class ModuleConcern(
 )
 
 /** The part of the Home header left clear of text for the buddy to stand in. */
-private val HEADER_BUDDY_ROOM = 84.dp
+private val HEADER_BUDDY_ROOM = 112.dp
 
 private const val SOON_DAYS = 3
 private const val LINK_DATES_DAYS = 7
@@ -525,20 +524,37 @@ private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
 
 private fun worldConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val world = model.data.world
-    val out = world.teams.count { it.expedition != null }
+    val trips = world.teams.mapNotNull { it.expedition }
     val openSection = { section: WorldSection? ->
         go(Place.WORLD)
         model.worldSection = section
     }
     return when {
-        out > 0 -> {
-            val where = world.teams.firstNotNullOfOrNull { team -> team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }?.let { Dungeons.byId(it.dungeonId)?.name } }
+        trips.isNotEmpty() -> {
+            // One line per pursuit that has a team out: where it is, and how far a ladder has got.
+            val lines = trips.map { trip -> tripLine(world, trip) }
+            val kinds = trips.groupingBy { it.job }.eachCount()
+            val status = if (trips.size == 1) "1 team out" else "${trips.size} teams out: " + kinds.entries.joinToString(", ") { (job, n) -> "$n ${job.label.lowercase()}" }
             ModuleConcern(
-                Module.WORLD, 1, "${countOf(out, "team", "teams")} out exploring", if (where != null) "Exploring $where" else "Out in a dungeon",
+                Module.WORLD, 1, status, lines.first() + if (lines.size > 1) ", and ${lines.size - 1} more" else "",
                 "Open", ModuleAccent.WORLD.accent,
             ) { openSection(WorldSection.TEAMS) }
         }
-        else -> ModuleConcern(Module.WORLD, 0, null, "Send a team into a dungeon", "Open", ModuleAccent.WORLD.accent) { go(Place.WORLD) }
+        else -> ModuleConcern(Module.WORLD, 0, null, "Send a team exploring, gathering or battling", "Open", ModuleAccent.WORLD.accent) { go(Place.WORLD) }
+    }
+}
+
+/** "Exploring Tiny Woods", "Gathering at Tiny Woods", "Battling Kanto Gym Leaders, 3 of 8 beaten". */
+private fun tripLine(world: app.pokeplan.world.WorldData, trip: app.pokeplan.world.Expedition): String {
+    val job = trip.job
+    val place = app.pokeplan.world.Pursuits.place(world, trip.dungeonId)?.name
+    return when (job) {
+        app.pokeplan.world.Pursuit.EXPLORE -> if (place != null) "Exploring $place" else "Out in a dungeon"
+        app.pokeplan.world.Pursuit.GATHER -> if (place != null) "Gathering at $place" else "Gathering"
+        app.pokeplan.world.Pursuit.BATTLE -> {
+            val at = app.pokeplan.world.Pursuits.position(world, trip)
+            (if (place != null) "Battling $place" else "Battling") + if (at != null) ", ${at.first} of ${at.second} beaten" else ""
+        }
     }
 }
 
