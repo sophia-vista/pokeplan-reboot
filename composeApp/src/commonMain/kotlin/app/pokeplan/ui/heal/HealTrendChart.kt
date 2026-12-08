@@ -254,7 +254,7 @@ internal fun SleepChart(model: AppModel, range: Int, onRange: (Int) -> Unit) {
                 value = selected?.takeIf { it.spans.isNotEmpty() }?.let { HealRules.duration(it.spans.sumOf { s -> s.to - s.from }) } ?: "Not logged",
                 caption = selected?.let { dayName(it.day, today) + if (it.spans.isEmpty()) "" else ", " + it.summary.removePrefix("asleep ") } ?: "",
             )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Spacer(Modifier.width(DAY_LABEL))
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
