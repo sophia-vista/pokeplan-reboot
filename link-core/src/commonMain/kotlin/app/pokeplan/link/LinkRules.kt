@@ -36,6 +36,22 @@ object LinkRules {
     /** Words offered when recording a connection; the player may write any other. */
     val CONNECTION_SUGGESTIONS = listOf("Family", "Partner", "Friend", "Colleague", "Neighbour", "Classmate")
 
+    /**
+     * The Google Maps search link for a person's address (the player taps it; nothing is sent before that), or null for a blank
+     * address. The text is percent-encoded as UTF-8, so a line break or `&` in an address cannot change the link.
+     */
+    fun mapsUrl(address: String): String? {
+        val text = address.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+        if (text.isEmpty()) return null
+        val out = StringBuilder("https://www.google.com/maps/search/?api=1&query=")
+        for (b in text.encodeToByteArray()) {
+            val c = b.toInt() and 0xFF
+            if ((c in 'A'.code..'Z'.code) || (c in 'a'.code..'z'.code) || (c in '0'.code..'9'.code) || c == '-'.code || c == '_'.code || c == '.'.code || c == '~'.code) out.append(c.toChar())
+            else out.append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
+        }
+        return out.toString()
+    }
+
     fun checkName(name: String, what: String = "person"): Check = when {
         name.isBlank() -> Check.Refused("Give the $what a name.")
         name.trim().length > NAME_MAX -> Check.Refused("That name is too long.")
@@ -93,6 +109,64 @@ object LinkRules {
         if (word.isEmpty()) return Check.Refused("Say how they are connected.")
         if (word.length > CONNECTION_LABEL_MAX) return Check.Refused("That word is too long.")
         if (data.connections.any { it.id != exceptId && it.involves(aId) && it.involves(bId) && it.label.equals(word, ignoreCase = true) }) return Check.Refused("They are already connected that way.")
+        return Check.Ok
+    }
+
+    /**
+     * The archive with one birthday per person (owner, 8 December 2026: "if two bdays delete"): when a person has several, the one that
+     * knows its year stays (else the oldest), takes the reminder and note of a deleted one if it has none, and the others are deleted.
+     * Birthdays with no person are not touched; nothing changes when nobody has two.
+     */
+    fun withOneBirthday(d: LinkData): LinkData {
+        val extra = d.dates.filter { it.kind == DateKind.BIRTHDAY && it.personId != null }.groupBy { it.personId }.values.filter { it.size > 1 }
+        if (extra.isEmpty()) return d
+        val drop = mutableSetOf<String>()
+        val keep = mutableMapOf<String, ImportantDate>()
+        for (group in extra) {
+            val sorted = group.sortedWith(compareBy({ it.year == null }, { it.createdMillis }))
+            val winner = sorted.first()
+            val rest = sorted.drop(1)
+            keep[winner.id] = winner.copy(
+                remindDays = winner.remindDays ?: rest.firstNotNullOfOrNull { it.remindDays },
+                note = winner.note.ifBlank { rest.firstOrNull { it.note.isNotBlank() }?.note.orEmpty() },
+            )
+            rest.forEach { drop += it.id }
+        }
+        return d.copy(dates = d.dates.mapNotNull { if (it.id in drop) null else keep[it.id] ?: it })
+    }
+
+    /** The connection words that make two people a couple (case ignored); a couple shares one anniversary. */
+    val PARTNER_WORDS = setOf("partner", "spouse", "husband", "wife")
+
+    fun isPartnerWord(label: String) = label.trim().lowercase() in PARTNER_WORDS
+
+    /** The people [personId] is connected to as a partner, by name. */
+    fun partnersOf(data: LinkData, personId: String): List<Person> = connectionsOf(data, personId).filter { isPartnerWord(it.first.label) }.map { it.second }.distinctBy { it.id }
+
+    /** The dates that belong to [personId]: their own, and the anniversaries they share with a partner. */
+    fun datesOf(data: LinkData, personId: String): List<ImportantDate> = data.dates.filter { it.involves(personId) }
+
+    /** Who a date is about, for a list: "Ana", or "Ana & Ben" for a shared anniversary; null when it names no one. */
+    fun dateWho(data: LinkData, d: ImportantDate): String? =
+        listOfNotNull(d.personId, d.partnerId).mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }.takeIf { it.isNotEmpty() }?.joinToString(" & ")
+
+    /**
+     * What [next] may not be, given the archive: a person has one birthday, and a couple has one anniversary. [old] is the saved date
+     * being edited (null for a new one); a partner that was already saved on it is not asked to be connected again.
+     */
+    fun checkDateIn(data: LinkData, next: ImportantDate, old: ImportantDate? = null): Check {
+        val me = next.personId
+        fun name(id: String) = data.people.firstOrNull { it.id == id }?.let(::displayName) ?: "They"
+        if (next.kind == DateKind.BIRTHDAY && me != null && data.dates.any { it.id != next.id && it.kind == DateKind.BIRTHDAY && it.personId == me }) {
+            return Check.Refused("${name(me)} already has a birthday. Change that one instead.")
+        }
+        val partner = next.partnerId ?: return Check.Ok
+        if (next.kind != DateKind.ANNIVERSARY || me == null || partner == me) return Check.Refused("Only an anniversary can be shared by two different people.")
+        if (data.people.none { it.id == partner }) return Check.Refused("That person is not here any more.")
+        if (partner != old?.partnerId && partnersOf(data, me).none { it.id == partner }) return Check.Refused("Connect ${name(me)} and ${name(partner)} as partners first.")
+        if (data.dates.any { it.id != next.id && it.kind == DateKind.ANNIVERSARY && ((it.personId == me && it.partnerId == partner) || (it.personId == partner && it.partnerId == me)) }) {
+            return Check.Refused("${name(me)} and ${name(partner)} already have an anniversary. Change that one, or save this as a milestone.")
+        }
         return Check.Ok
     }
 
@@ -223,11 +297,21 @@ object LinkRules {
     fun photosOf(data: LinkData, memoryId: String): List<MemoryPhoto> =
         data.photos.filter { it.memoryId == memoryId }.sortedBy { it.addedMillis }
 
-    /** Every photo that belongs to a memory naming this person, in the order it was added. */
+    /**
+     * The photos a person is in. In a memory naming them, a photo the player tagged with them counts; once any photo of that memory is
+     * tagged, the untagged ones and those tagged with other people do not (the memory lists everyone, the picture may not). A memory with no
+     * tagged photo still gives all its photos, so nothing recorded before tagging disappears. In the order the photos were added.
+     */
     fun photosOfPerson(data: LinkData, personId: String): List<MemoryPhoto> {
         val memories = data.memories.filter { personId in it.personIds }.map { it.id }.toSet()
-        return data.photos.filter { it.memoryId in memories }.sortedBy { it.addedMillis }
+        val inMemories = data.photos.filter { it.memoryId in memories }
+        val tagged = inMemories.filter { it.personIds.isNotEmpty() }.map { it.memoryId }.toSet()
+        return inMemories.filter { it.memoryId !in tagged || personId in it.personIds }.sortedBy { it.addedMillis }
     }
+
+    /** The people tagged in a photo, by name, in the order tagged; people who are gone are left out. */
+    fun photoPeople(data: LinkData, photo: MemoryPhoto): List<String> =
+        photo.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
 
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     fun checkPhoto(p: MemoryPhoto, existing: Int = 0): Check {
@@ -432,8 +516,8 @@ object LinkRules {
             hits += Hit(HitKind.PERSON, p.id, displayName(p), answer?.let { "${it.question}: ${it.answer}".take(80) } ?: p.organization.ifBlank { p.category }, personIds = listOf(p.id))
         }
         if (wanted(HitKind.NOTE)) data.notes.filter { has(it.text) }.forEach { n -> hits += Hit(HitKind.NOTE, n.personId, person(n.personId) ?: "Note", n.text.lineSequence().first().take(80), personIds = listOf(n.personId)) }
-        if (wanted(HitKind.DATE)) data.dates.filter { has(it.title, it.note, person(it.personId)) }
-            .forEach { hits += Hit(HitKind.DATE, it.id, it.title, person(it.personId).orEmpty(), personIds = listOfNotNull(it.personId), year = it.year, status = SearchStatus.OPEN) }
+        if (wanted(HitKind.DATE)) data.dates.filter { has(it.title, it.note, person(it.personId), person(it.partnerId)) }
+            .forEach { hits += Hit(HitKind.DATE, it.id, it.title, dateWho(data, it).orEmpty(), personIds = listOfNotNull(it.personId, it.partnerId), year = it.year, status = SearchStatus.OPEN) }
         if (wanted(HitKind.FOLLOW_UP)) data.followUps.filter { has(it.title, it.note, person(it.personId)) }.forEach {
             hits += Hit(HitKind.FOLLOW_UP, it.id, it.title, person(it.personId).orEmpty(), personIds = listOfNotNull(it.personId), year = it.due?.year,
                 status = if (it.status == FollowUpStatus.OPEN) SearchStatus.OPEN else SearchStatus.DONE)
@@ -505,7 +589,7 @@ object LinkRules {
         val memories = d.memories.map { it.id }.toSet()
         val groups = d.settings.groups.map { it.id }.toSet()
         val missingPeople = d.memories.sumOf { m -> m.personIds.count { it !in people } } +
-            d.dates.count { it.personId != null && it.personId !in people } + d.followUps.count { it.personId != null && it.personId !in people } +
+            d.dates.count { (it.personId != null && it.personId !in people) || (it.partnerId != null && it.partnerId !in people) } + d.followUps.count { it.personId != null && it.personId !in people } +
             d.notes.count { it.personId !in people } + d.connections.count { it.aId !in people || it.bId !in people } +
             d.settings.order.count { it !in people }
         val ids = listOf(d.people.map { it.id }, d.memories.map { it.id }, d.eras.map { it.id }, d.photos.map { it.id }, d.notes.map { it.id }, d.dates.map { it.id }, d.followUps.map { it.id }, d.connections.map { it.id })
@@ -529,8 +613,14 @@ object LinkRules {
         return d.copy(
             people = d.people.map { p -> if (p.groupIds.all { it in groups }) p else p.copy(groupIds = p.groupIds.filter { it in groups }) },
             memories = d.memories.map { m -> if (m.personIds.all { it in people } && m.eraIds.all { it in eras }) m else m.copy(personIds = m.personIds.filter { it in people }, eraIds = m.eraIds.filter { it in eras }) },
-            dates = d.dates.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            dates = d.dates.map { dt ->
+                val me = dt.personId?.takeIf { it in people }
+                val partner = dt.partnerId?.takeIf { it in people }
+                // A shared anniversary whose first person is gone stays with the other one.
+                if (me == dt.personId && partner == dt.partnerId) dt else if (me == null && partner != null) dt.copy(personId = partner, partnerId = null) else dt.copy(personId = me, partnerId = partner.takeIf { me != null })
+            },
             followUps = d.followUps.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },
+            photos = d.photos.map { ph -> if (ph.personIds.all { it in people }) ph else ph.copy(personIds = ph.personIds.filter { it in people }) },
             notes = d.notes.filter { it.personId in people },
             connections = d.connections.filter { it.aId in people && it.bId in people },
             settings = d.settings.copy(order = d.settings.order.filter { it in people }),

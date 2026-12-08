@@ -39,7 +39,7 @@ object LinkInPlan {
             if (f.converted || due < from || due > to) return@forEach
             val state = LinkRules.state(f, today)
             if (state != FollowUpState.UPCOMING && state != FollowUpState.DUE) return@forEach
-            out += allDay("${PREFIX}follow:${f.id}", labelled(data, f.personId, f.title), due, color)
+            out += allDay("${PREFIX}follow:${f.id}", labelled(data, listOfNotNull(f.personId), f.title), due, color)
         }
         return out
     }
@@ -63,15 +63,16 @@ object LinkInPlan {
 
     private fun dateEntry(data: LinkData, d: ImportantDate, day: LocalDate, color: Long?): CalendarEvent {
         val years = d.year?.takeIf { d.annual && d.kind == DateKind.BIRTHDAY }?.let { day.year - it }?.takeIf { it > 0 }
-        val title = labelled(data, d.personId, d.title) + (years?.let { " ($it)" } ?: "")
+        val title = labelled(data, listOfNotNull(d.personId, d.partnerId), d.title) + (years?.let { " ($it)" } ?: "")
         return allDay("${PREFIX}date:${d.id}:$day", title, day, color)
     }
 
-    private fun labelled(data: LinkData, personId: String?, title: String): String {
-        val person = personId?.let { id -> data.people.firstOrNull { it.id == id } } ?: return title
-        // The first name only: an all-day bar in a narrow week has little room, and the colour already says it is LINK's.
-        val name = LinkRules.displayName(person).trim().substringBefore(' ')
-        return if (title.contains(name, ignoreCase = true)) title else "$name: $title"
+    private fun labelled(data: LinkData, personIds: List<String>, title: String): String {
+        // The first names only: an all-day bar in a narrow week has little room, and the colour already says it is LINK's.
+        val names = personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id } }
+            .map { LinkRules.displayName(it).trim().substringBefore(' ') }
+        if (names.isEmpty() || names.any { title.contains(it, ignoreCase = true) }) return title
+        return "${names.joinToString(" & ")}: $title"
     }
 
     private fun allDay(id: String, title: String, day: LocalDate, color: Long?) = CalendarEvent(

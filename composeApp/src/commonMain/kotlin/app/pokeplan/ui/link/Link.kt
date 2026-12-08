@@ -297,7 +297,7 @@ private fun LinkOverview(model: AppModel) {
             if (soon.isNotEmpty()) {
                 SectionLabel("Dates")
                 soon.take(4).forEach { u ->
-                    val who = u.date.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
+                    val who = LinkRules.dateWho(data, u.date)
                     RecordRow(u.date.title, listOfNotNull(who, dateLine(u)).joinToString(" · "), onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open dates")
                 }
             }
@@ -599,10 +599,10 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     var addingMemory by rememberSaveable(p.id) { mutableStateOf(false) }
     var keepDates by remember(p.id) { mutableStateOf(true) }
     var keepFollowUps by remember(p.id) { mutableStateOf(true) }
-    val dates = data.dates.filter { it.personId == p.id }
+    val dates = LinkRules.datesOf(data, p.id)
     val next = LinkRules.open(data, today, p.id).firstOrNull()
     if (asking) {
-        val nd = dates.size
+        val nd = dates.count { it.partnerId == null } // a shared anniversary stays with the partner
         val nf = data.followUps.count { it.personId == p.id }
         Text("Delete ${LinkRules.displayName(p)} and their notes?", style = MaterialTheme.typography.bodyLarge)
         if (data.connections.any { it.involves(p.id) }) Text("Their connections go; nobody else changes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
@@ -628,7 +628,11 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
         return
     }
     val lines = listOf("Phone" to p.phone, "Email" to p.email, "Address" to p.address).filter { it.second.isNotBlank() }
-    lines.forEach { (k, v) -> RecordRow(v, k) }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    lines.forEach { (k, v) ->
+        val maps = if (k == "Address") LinkRules.mapsUrl(v) else null
+        if (maps != null) RecordRow(v, k, onClick = { uri.openUri(maps) }, onClickLabel = "Open the address in Google Maps") else RecordRow(v, k)
+    }
     val contact = model.phone?.takeIf { it.canContact }
     if (contact != null && (p.phone.isNotBlank() || p.email.isNotBlank())) Actions {
         if (p.phone.isNotBlank()) {
@@ -821,7 +825,7 @@ private fun DatesView(model: AppModel, jump: LinkJump?) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             all.forEachIndexed { i, (d, u) ->
                 if (i > 0) Rule()
-                val who = d.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
+                val who = LinkRules.dateWho(data, d)
                 val line = if (u != null) dateLine(u) else "Passed · ${LinkRules.observed(d.month, d.day, d.year ?: today.year).short()}"
                 RecordRow(d.title, listOfNotNull(who, line).joinToString(" · "), onClick = { openId = if (openId == d.id) null else d.id }, onClickLabel = if (openId == d.id) "Close the date" else "Open the date")
                 if (openId == d.id) Column(Modifier.padding(bottom = Spacing.S)) { DateForm(model, d, onDone = { openId = null }) }
@@ -845,6 +849,7 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
     var year by rememberSaveable(key) { mutableStateOf(initial?.year?.toString().orEmpty()) }
     var annual by remember(key) { mutableStateOf(initial?.annual ?: true) }
     var personId by remember(key) { mutableStateOf(initial?.personId ?: presetPerson) }
+    var partnerId by remember(key) { mutableStateOf(initial?.partnerId) }
     var note by rememberSaveable(key) { mutableStateOf(initial?.note.orEmpty()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
     var asking by remember(key) { mutableStateOf(false) }
@@ -868,7 +873,12 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
         FormDisclosure("Additional details", more, { more = !more }) {
             FormGroup {
                 ToggleRow("Every year", annual) { annual = it }
-                PersonPicker(data.people, personId) { personId = it }
+                PersonPicker(data.people, personId) { personId = it; partnerId = null }
+                // A couple has one anniversary: with one partner it is theirs together without asking; with several the player picks.
+                val partners = personId?.let { id -> LinkRules.partnersOf(data, id) }.orEmpty()
+                if (kind == DateKind.ANNIVERSARY && partners.size > 1) {
+                    PixelChoice(listOf<String?>(null) + partners.map { it.id }, partnerId, { id -> partners.firstOrNull { it.id == id }?.let(LinkRules::displayName) ?: "Just them" }, { partnerId = it }, label = "Together with", key = accent)
+                }
                 PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", singleLine = true, keyboardOptions = sentenceKeys)
                 val saved = if (initial != null) data.dates.firstOrNull { it.id == initial.id }?.remindDays else remind
                 PixelChoice(
@@ -881,12 +891,12 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
             val m = month.toIntOrNull(); val d = day.toIntOrNull()
             if (m == null || d == null) message = "Write the day and the month as numbers." // copy-ok: result
             else {
-                val out = if (initial == null) link.addDate(kind, title, m, d, year.toIntOrNull(), annual, personId, note, remind)
-                else link.updateDate(initial.copy(kind = kind, title = title, month = m, day = d, year = year.toIntOrNull(), annual = annual, personId = personId, note = note))
+                val out = if (initial == null) link.addDate(kind, title, m, d, year.toIntOrNull(), annual, personId, note, remind, partnerId)
+                else link.updateDate(initial.copy(kind = kind, title = title, month = m, day = d, year = year.toIntOrNull(), annual = annual, personId = personId, note = note, partnerId = partnerId))
                 if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again."
                 else {
                     message = null; model.haptic()
-                    if (initial == null && presetPerson == null) { title = ""; month = ""; day = ""; year = ""; note = ""; personId = null; remind = null } else onDone()
+                    if (initial == null && presetPerson == null) { title = ""; month = ""; day = ""; year = ""; note = ""; personId = null; partnerId = null; remind = null } else onDone()
                 }
             }
         }, accent, enabled = title.isNotBlank() && month.isNotBlank() && day.isNotBlank())

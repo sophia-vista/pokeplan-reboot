@@ -19,7 +19,7 @@ object SafariGate {
         if (p.phone.isNotBlank() || p.email.isNotBlank() || p.address.isNotBlank()) n++
         if (p.organization.isNotBlank() || p.role.isNotBlank()) n++
         if (p.category.isNotBlank() || p.tags.isNotEmpty()) n++
-        if (data.dates.any { it.personId == personId }) n++
+        if (data.dates.any { it.involves(personId) }) n++
         if (data.notes.any { it.personId == personId && it.text.isNotBlank() }) n++
         if (data.memories.any { personId in it.personIds }) n++
         return n
