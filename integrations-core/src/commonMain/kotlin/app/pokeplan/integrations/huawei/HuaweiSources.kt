@@ -61,6 +61,8 @@ data class HuaweiSourceReport(
     val reason: String = "",
     /** What HEAL reads from it when it can, for the expanded rows of the report. */
     val reads: String = "",
+    /** The player can go to this page by hand (REP-129): it did not open, or it opened and gave HEAL nothing. */
+    val browse: Boolean = false,
 )
 
 /**
@@ -182,6 +184,16 @@ object HuaweiSources {
     fun byId(id: String): HuaweiSource? = SOURCES.firstOrNull { it.id == id }
 
     /**
+     * What to do by hand for a page the walk cannot open (REP-129, Browse aimed at one page): only a source with its own card on the Health page can be
+     * browsed to; null for the rest.
+     */
+    fun browseHint(id: String): String? {
+        val source = byId(id)?.takeIf { it.card.isNotBlank() } ?: return null
+        val menu = if (id == "cycle") "its menu (the four dots) and Period records" else "its menu and All data"
+        return "Open ${source.name} on the Health page, then $menu, and scroll. HEAL only captures; nothing is tapped for you."
+    }
+
+    /**
      * The table as the report reads before any walk: what HEAL can get and what it cannot, from the probe evidence. A source the owner's phone cannot
      * open at all ([HuaweiSource.blocked]) shows as that, not as its extraction status.
      */
@@ -200,7 +212,7 @@ object HuaweiSources {
         val visits = LinkedHashMap<String, HuaweiVisit>()
         for (v in seen.visits) if (v.title.isNotBlank()) visits[HuaweiWalk.canonical(v.title)] = v
         val claimed = HashSet<String>()
-        val rows = SOURCES.map { source ->
+        val rows0 = SOURCES.map { source ->
             val visit = source.card.takeIf { it.isNotBlank() }?.let { visits[HuaweiWalk.canonical(it)] }
             val found = parts[source.id].orEmpty()
             val fresh = if (source.support == HuaweiOutcome.READ) {
@@ -208,10 +220,19 @@ object HuaweiSources {
             } else emptyList()
             when {
                 visit?.skipped == true -> HuaweiSourceReport(source.id, source.name, HuaweiOutcome.READ, 0, "Not opened: Heal already has everything here.", source.reads)
-                visit != null && !visit.words -> HuaweiSourceReport(source.id, source.name, HuaweiOutcome.INACCESSIBLE, 0, visit.reason.ifBlank { BLANK }, source.reads)
+                // A page the walk could not open but the player browsed to by hand (REP-129) gave records: it is read, whatever the walk saw.
+                visit != null && !visit.words && found.isEmpty() -> HuaweiSourceReport(source.id, source.name, HuaweiOutcome.INACCESSIBLE, 0, visit.reason.ifBlank { BLANK }, source.reads)
                 source.support == HuaweiOutcome.READ -> readRow(source, visit, found, fresh)
                 else -> HuaweiSourceReport(source.id, source.name, source.support, 0, source.why, source.reads)
             }
+        }
+        // REP-129: a card with its own page that did not open, or gave nothing, can be browsed to by hand (a skipped card already has everything).
+        val rows = rows0.map { r ->
+            val source = byId(r.id)
+            val skipped = source?.card?.takeIf { it.isNotBlank() }?.let { visits[HuaweiWalk.canonical(it)]?.skipped } == true
+            val open = source != null && source.card.isNotBlank() && !skipped &&
+                (r.outcome == HuaweiOutcome.INACCESSIBLE || (r.outcome == HuaweiOutcome.READ && r.newRecords == 0 && parts[r.id].isNullOrEmpty()))
+            if (open) r.copy(browse = true) else r
         }
         // A card the walk met but HEAL does not know: opened once (the walk never retries it), and reported as not supported when it shows words.
         val skippedCards = HuaweiWalk.SKIP.map(HuaweiWalk::canonical).toSet()
