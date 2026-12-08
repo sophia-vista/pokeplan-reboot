@@ -50,7 +50,7 @@ class HealTrendsTest {
         assertEquals(2.5, t.axisHigh, "2.4 L rounds up to 2.5")
         assertEquals("Averaged 1.4 L over the 3 days logged", t.caption)
         fun w(d: Int, kg: Double) = Measurement("w$d", MeasureType.WEIGHT, kg, "kg", 1_000L - d, ago(d))
-        val line = assertNotNull(HealTrends.of(TrendView.WEIGHT, HealData(measurements = listOf(w(0, 68.0), w(3, 69.0), w(6, 68.5))), today))
+        val line = assertNotNull(HealTrends.of(TrendView.WEIGHT, HealData(measurements = listOf(w(0, 68.0), w(3, 69.0), w(6, 68.5)), settings = HealSettings(showMeasurementsOnToday = true)), today))
         assertTrue(line.axisLow < 68.0 && line.axisHigh > 69.0, "a line spans its own readings with a little room")
     }
 

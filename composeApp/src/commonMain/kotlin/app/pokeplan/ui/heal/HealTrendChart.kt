@@ -154,8 +154,8 @@ private fun DayAxis(trend: Trend, today: LocalDate) {
 private fun initial(d: DayOfWeek): String = d.name.first().toString()
 
 private fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDays() - today.toEpochDays()) {
-    0 -> "Today"
-    -1 -> "Yesterday"
+    0L -> "Today"
+    -1L -> "Yesterday"
     else -> d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.short()
 }
 
