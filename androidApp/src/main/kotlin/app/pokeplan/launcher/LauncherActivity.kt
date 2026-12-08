@@ -36,6 +36,8 @@ import app.pokeplan.ui.launcher.LauncherApp
 import app.pokeplan.ui.launcher.LauncherHost
 import app.pokeplan.ui.launcher.LauncherPrefs
 import app.pokeplan.ui.launcher.LauncherScreen
+import app.pokeplan.ui.launcher.PanelLinks
+import app.pokeplan.ui.launcher.PanelTarget
 import app.pokeplan.ui.launcher.hostedWidgetIds
 import app.pokeplan.widgetStore
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +105,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         releaseUnusedWidgetId()
         reloadApps()
         setContent { LauncherScreen(model, apps, prefs, ::savePrefs, isDefault, this, homePresses, active) }
+        excludeLeftEdge()
         keepFocusScreen()
     }
 
@@ -400,6 +403,50 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun openApp(place: Place) {
         enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, place.name))
+    }
+
+    /** Keeps Android's back gesture off a band of the left edge so the side panel's drag can start there; the handle always works (8.5). */
+    private fun excludeLeftEdge() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return
+        window.decorView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val d = resources.displayMetrics.density
+            val band = (200 * d).toInt().coerceAtMost(v.height)
+            val top = (v.height - band) / 2
+            v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, top, (24 * d).toInt(), top + band))
+        }
+    }
+
+    override fun openTarget(target: PanelTarget) {
+        val place = target.place ?: return
+        enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, place.name).putExtra(MainActivity.EXTRA_PANEL_TARGET, target.name))
+    }
+
+    /** A link or a document the user chose in the side panel; only the schemes [PanelLinks.safe] allows are opened. */
+    override fun openLink(uri: String) {
+        val safe = PanelLinks.safe(uri) ?: return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safe)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (e: Exception) {  }
+    }
+
+    private var onDocument: ((String, String) -> Unit)? = null
+    private val chooseDocument = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        val done = onDocument
+        onDocument = null
+        if (uri == null || done == null) return@registerForActivityResult
+        // Keep read access across restarts: PokéLife stores only this link, never the document.
+        try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) {  }
+        val name = try {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (e: Exception) { null } ?: "Document"
+        done(uri.toString(), name)
+    }
+
+    override val canPickDocument: Boolean get() = true
+
+    override fun pickDocument(onPicked: (uri: String, name: String) -> Unit) {
+        onDocument = onPicked
+        try { chooseDocument.launch(arrayOf("*/*")) } catch (e: Exception) { onDocument = null }
     }
 
     /** Opens PokéLife from the launcher: the system's own window animation is switched off, and the app plays a pixel circle of its own (owner, 5 December 2026). */

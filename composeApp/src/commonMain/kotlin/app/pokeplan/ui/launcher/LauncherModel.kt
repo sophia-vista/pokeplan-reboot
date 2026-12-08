@@ -131,7 +131,14 @@ data class LauncherPrefs(
     val showSeconds: Boolean = false,
     val layout: List<WidgetSlot>? = null,
     val grid: List<GridWidget>? = null,
+    /** The side panel's layouts (8.5); null until the user first changes them, which reads as the Daily life preset. */
+    val panel: PanelState? = null,
+    val panelHandle: Boolean = true,
 ) {
+    val panelState: PanelState get() = panel ?: PanelState()
+    fun withPanel(next: PanelState) = copy(panel = next)
+    fun withPanelHandle(on: Boolean) = copy(panelHandle = on)
+
     val gridWidgets: List<GridWidget> get() = grid ?: WidgetGrid.fromSlots(widgets)
     fun withGrid(next: List<GridWidget>) = copy(grid = next)
 
@@ -199,6 +206,7 @@ data class LauncherPrefs(
 
     fun action(trigger: GestureTrigger): GestureAction = gestures[trigger] ?: when (trigger) {
         GestureTrigger.EDGE_DRAG -> if (edgeDrag) GestureAction.APPS else GestureAction.NONE
+        GestureTrigger.LEFT_EDGE_DRAG -> GestureAction.PANEL
         GestureTrigger.TRIPLE_TAP -> if (gatherTap) GestureAction.GATHER else GestureAction.NONE
         GestureTrigger.DOUBLE_TAP -> GestureAction.NONE
         GestureTrigger.SWIPE_UP -> GestureAction.APPS
@@ -317,6 +325,8 @@ data class LauncherPrefs(
         place?.let { append("W ").append(it.name.replace('\t', ' ')).append('\t').append(it.latitude).append('\t').append(it.longitude).append('\n') }
         launches.entries.sortedBy { it.key }.forEach { (key, count) -> append("L ").append(key).append('\t').append(count).append('\n') }
         layout?.let { l -> if (l.isEmpty()) append("G -\n") else l.forEach { append("G ").append(it.area.name).append('\t').append(it.kind.name).append('\t').append(it.arg.replace('\t', ' ')).append('\t').append(it.size.name).append('\n') } }
+        if (!panelHandle) append("K panelHandle\t0\n")
+        panel?.let { append(it.encode()) }
         grid?.let { g -> if (g.isEmpty()) append("X -\n") else g.forEach { append("X ").append(it.page.name).append('\t').append(it.kind.name).append('\t').append(it.arg.replace('\t', ' ')).append('\t').append(it.col).append('\t').append(it.row).append('\t').append(it.w).append('\t').append(it.h).append('\n') } }
         pinned.forEach { append("P ").append(it).append('\n') }
         hidden.sorted().forEach { append("H ").append(it).append('\n') }
@@ -327,14 +337,16 @@ data class LauncherPrefs(
     companion object {
         fun decode(text: String?): LauncherPrefs {
             var prefs = LauncherPrefs()
+            val panelLines = mutableListOf<String>()
             text.orEmpty().lineSequence().forEach { line ->
                 if (line.length < 3 || line[1] != ' ') return@forEach
                 val rest = line.substring(2)
                 prefs = when (line[0]) {
                     'P' -> prefs.pin(rest)
+                    'Q', 'N', 'C', 'T' -> { panelLines += line; prefs }
                     'H' -> prefs.copy(hidden = prefs.hidden + rest)
                     'S' -> prefs.withScene(rest)
-                    'K' -> rest.split('\t').let { f -> if (f.size != 2) prefs else when (f[0]) { "walking" -> prefs.withWalking(f[1] != "0"); "chirps" -> prefs.withChirps(f[1] != "0"); "showStatus" -> prefs.withShowStatus(f[1] != "0"); "edgeDrag" -> prefs.withEdgeDrag(f[1] != "0"); "weather" -> prefs.copy(weather = Weather.entries.firstOrNull { it.name == f[1] } ?: Weather.LIVE); "fahrenheit" -> prefs.withFahrenheit(f[1] != "0"); "pageSwipe" -> prefs.withPageSwipe(f[1] != "0"); "batterySaver" -> prefs.copy(batterySaver = BatterySaver.entries.firstOrNull { it.name == f[1] } ?: BatterySaver.AUTO); "showSeconds" -> prefs.withShowSeconds(f[1] != "0"); "gatherTap" -> prefs.withGatherTap(f[1] != "0"); "gridMode" -> prefs.withGridMode(f[1] != "0"); "pages" -> prefs.withPages(f[1].toIntOrNull() ?: WidgetPage.MIN); "pageOrder" -> f[1].split(',').mapNotNull { n -> WidgetPage.entries.firstOrNull { it.name == n } }.let { o -> if (o.distinct().size == o.size && WidgetPage.HOME in o && WidgetPage.TODAY in o && o.size <= WidgetPage.MAX) prefs.copy(pageOrder = o) else prefs }; "showClock" -> prefs.withShowClock(f[1] != "0"); "townSize" -> prefs.copy(townSize = f[1].toIntOrNull()?.takeIf { it in listOf(8, 16, 24) } ?: 24); "activity" -> prefs.withActivity(f[1].toIntOrNull() ?: TownBehavior.ACTIVITY_DEFAULT); "layout" -> f[1].split(',').let { v -> val d = v.getOrNull(0)?.toLongOrNull(); val r = v.getOrNull(1)?.toIntOrNull(); if (d != null && r != null) prefs.copy(layoutDay = d, layoutRoll = r) else prefs }; else -> if (f[0].startsWith("gesture.")) GestureTrigger.entries.firstOrNull { it.name == f[0].removePrefix("gesture.") }?.let { t -> GestureAction.entries.firstOrNull { it.name == f[1] }?.let { a -> prefs.withGesture(t, a) } } ?: prefs else prefs } }
+                    'K' -> rest.split('\t').let { f -> if (f.size != 2) prefs else when (f[0]) { "walking" -> prefs.withWalking(f[1] != "0"); "chirps" -> prefs.withChirps(f[1] != "0"); "showStatus" -> prefs.withShowStatus(f[1] != "0"); "edgeDrag" -> prefs.withEdgeDrag(f[1] != "0"); "weather" -> prefs.copy(weather = Weather.entries.firstOrNull { it.name == f[1] } ?: Weather.LIVE); "fahrenheit" -> prefs.withFahrenheit(f[1] != "0"); "pageSwipe" -> prefs.withPageSwipe(f[1] != "0"); "batterySaver" -> prefs.copy(batterySaver = BatterySaver.entries.firstOrNull { it.name == f[1] } ?: BatterySaver.AUTO); "showSeconds" -> prefs.withShowSeconds(f[1] != "0"); "gatherTap" -> prefs.withGatherTap(f[1] != "0"); "panelHandle" -> prefs.withPanelHandle(f[1] != "0"); "gridMode" -> prefs.withGridMode(f[1] != "0"); "pages" -> prefs.withPages(f[1].toIntOrNull() ?: WidgetPage.MIN); "pageOrder" -> f[1].split(',').mapNotNull { n -> WidgetPage.entries.firstOrNull { it.name == n } }.let { o -> if (o.distinct().size == o.size && WidgetPage.HOME in o && WidgetPage.TODAY in o && o.size <= WidgetPage.MAX) prefs.copy(pageOrder = o) else prefs }; "showClock" -> prefs.withShowClock(f[1] != "0"); "townSize" -> prefs.copy(townSize = f[1].toIntOrNull()?.takeIf { it in listOf(8, 16, 24) } ?: 24); "activity" -> prefs.withActivity(f[1].toIntOrNull() ?: TownBehavior.ACTIVITY_DEFAULT); "layout" -> f[1].split(',').let { v -> val d = v.getOrNull(0)?.toLongOrNull(); val r = v.getOrNull(1)?.toIntOrNull(); if (d != null && r != null) prefs.copy(layoutDay = d, layoutRoll = r) else prefs }; else -> if (f[0].startsWith("gesture.")) GestureTrigger.entries.firstOrNull { it.name == f[0].removePrefix("gesture.") }?.let { t -> GestureAction.entries.firstOrNull { it.name == f[1] }?.let { a -> prefs.withGesture(t, a) } } ?: prefs else prefs } }
                     'W' -> rest.split('\t').let { f -> val lat = f.getOrNull(1)?.toDoubleOrNull(); val lon = f.getOrNull(2)?.toDoubleOrNull(); if (f.size == 3 && f[0].isNotBlank() && lat != null && lon != null) prefs.withPlace(GeoPlace(f[0], lat, lon)) else prefs }
                     'L' -> rest.lastIndexOf('\t').let { at -> val count = if (at > 0) rest.substring(at + 1).toIntOrNull() else null; if (count != null && count > 0) prefs.copy(launches = prefs.launches + (rest.substring(0, at) to count)) else prefs }
                     'G' -> if (rest == "-") prefs.copy(layout = prefs.layout ?: emptyList()) else rest.split('\t').let { f ->
@@ -358,7 +370,7 @@ data class LauncherPrefs(
                     else -> prefs
                 }
             }
-            return prefs
+            return PanelState.decode(panelLines)?.let { prefs.copy(panel = it) } ?: prefs
         }
     }
 }
@@ -538,11 +550,12 @@ object LauncherIcons {
 
 enum class GestureAction(val label: String) {
     NONE("Nothing"), APPS("Open the app list"), GATHER("Gather the Pokémon"), POKELIFE("Open PokéLife"), GEAR("Open Gear"), SETTINGS("Launcher settings"),
-    WIDGETS("Open widgets"), EDIT("Edit the home screen"), PAGE("Go to the next page"), NOTIFICATIONS("Pull down notifications"),
+    WIDGETS("Open widgets"), PANEL("Open the side panel"), EDIT("Edit the home screen"), PAGE("Go to the next page"), NOTIFICATIONS("Pull down notifications"),
 }
 
 enum class GestureTrigger(val label: String, val actions: List<GestureAction>) {
     EDGE_DRAG("Drag in from the right edge", GestureAction.entries),
+    LEFT_EDGE_DRAG("Drag in from the left edge", GestureAction.entries),
     TRIPLE_TAP("Tap three times", GestureAction.entries),
     DOUBLE_TAP("Double tap empty space", GestureAction.entries),
     SWIPE_UP("Swipe up", GestureAction.entries),
