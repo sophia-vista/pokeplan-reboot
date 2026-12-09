@@ -130,7 +130,7 @@ private fun CardFrame(title: String, value: String, caption: String, modifier: M
         contentPadding = PaddingValues(horizontal = Spacing.M, vertical = Spacing.M),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(value, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
             mini()
