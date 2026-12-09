@@ -1254,7 +1254,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     var feeError by remember(t.id) { mutableStateOf<String?>(null) }
     var refunding by remember(t.id) { mutableStateOf(false) }
     var refundAmount by remember(t.id) { mutableStateOf("") }
-    val history = mint.historyOf(t.id)
+    val history = remember(model.mintData, t.id) { mint.historyOf(t.id) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
         if (editing) {
             val accounts = model.mintData.accounts.filter { (it.status == AccountStatus.ACTIVE && it.currency == t.currency) || it.id == t.accountId }
@@ -2072,7 +2072,7 @@ private fun MintReviewView(model: AppModel) {
                     }
                 }
             }
-            val snoozed = mint.reviewSnoozed()
+            val snoozed = remember(data, today) { mint.reviewSnoozed() }
             if (snoozed.isNotEmpty()) Accordion("Put off (${snoozed.size})") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     snoozed.forEach { snooze ->

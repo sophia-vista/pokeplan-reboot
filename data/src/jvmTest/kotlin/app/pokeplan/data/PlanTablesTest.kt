@@ -168,4 +168,27 @@ class PlanTablesTest {
     }
 
     @Suppress("unused") private fun unused(e: JsonElement) = e
+
+    @Test
+    fun aCachedSaveWritesOnlyTheChangedRowsAndAnExternalChangeIsNoticed() {
+        val s = JvmDatabase.open()
+        s.live.activate(fixture("main-typical-week.json"), null, 5)
+        s.live.movePlanToTables(6)
+        val plan = s.planTables.read()
+        s.planTables.write(plan) // fills the cache
+        countWrites(s)
+        s.planTables.write(plan)
+        assertEquals(0L, writes(s), "an unchanged save writes nothing")
+        val tasks = plan["tasks"] as JsonArray
+        if (tasks.isNotEmpty()) {
+            val first = tasks[0] as JsonObject
+            val edited = JsonObject(first + ("title" to JsonPrimitive("edited-title")))
+            s.planTables.write(JsonObject(plan + ("tasks" to JsonArray(listOf<JsonElement>(edited) + tasks.drop(1)))))
+            assertTrue(writes(s) in 1L..2L, "only the changed row is written")
+        }
+        // an outside change to the table throws the cache away, so the next save puts the rows back
+        s.driver.execute(null, "DELETE FROM plan_task", 0)
+        s.planTables.write(plan)
+        same(plan, s.planTables.read(), "after an outside change")
+    }
 }
