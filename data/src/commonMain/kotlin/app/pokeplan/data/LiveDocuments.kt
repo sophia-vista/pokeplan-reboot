@@ -163,8 +163,20 @@ class LiveDocuments(private val store: DataStore) {
     }
 
     fun keepAside(name: String, json: String, nowMillis: Long) {
-        write("$ASIDE$name:$nowMillis", asideText(name, json), nowMillis)
+        // A kept copy of LINK must stand alone: its photos' bytes go back inline, since the files may be swept later.
+        val text = if (name == LINK && store.linkTables.isActive()) store.linkTables.withPhotosInline(json) else json
+        write("$ASIDE$name:$nowMillis", asideText(name, text), nowMillis)
     }
+
+    /** A LINK photo's bytes from its file, or null. */
+    fun linkPhoto(id: String): ByteArray? = store.linkTables.photoBytes(id)
+
+    /** Removes LINK photo files not in [keep] that are at least [graceMillis] old. */
+    fun sweepLinkPhotos(keep: Set<String>, nowMillis: Long, graceMillis: Long) = store.linkTables.sweepPhotoFiles(keep, nowMillis, graceMillis)
+
+    /** Once, at open: LINK photos stored inline in the tables move to files (`MODULES/LINK.md` 3.3A); the old text is kept aside first. */
+    fun moveLinkPhotosToFiles(nowMillis: Long): Boolean =
+        store.linkTables.movePhotosToFiles { text -> q.liveWrite("${ASIDE}$LINK:photos:$nowMillis", text, nowMillis) }
 
     private fun asideText(name: String, json: String): String = when {
         name == MINT -> store.mintCipher!!.seal(json)
@@ -192,7 +204,7 @@ class LiveDocuments(private val store: DataStore) {
         if (store.careTables.isActive()) store.careTables.snapshot()?.let { docs[CARE] = it }
         if (store.healTables.isActive()) store.healTables.snapshot()?.let { docs[HEAL] = it }
         if (store.baseTables.isActive()) store.baseTables.read()?.let { docs[BASE] = it }
-        if (store.linkTables.isActive()) store.linkTables.read()?.let { docs[LINK] = it }
+        if (store.linkTables.isActive()) store.linkTables.snapshot()?.let { docs[LINK] = it }
         if (store.mintTables.isActive()) store.mintTables.sealedSnapshot()?.let { docs[MINT] = it }
         if (store.planTables.isActive()) assembleSave()?.let { docs[SAVE] = it }
         docs

@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import app.pokeplan.ui.media.MediaItem
+import app.pokeplan.ui.media.MediaSource
 import app.pokeplan.ui.media.MediaSources
 import app.pokeplan.ui.media.PhotoViewerConfig
 import app.pokeplan.ui.media.ViewerAction
@@ -172,6 +173,17 @@ private fun photoMime(bytes: ByteArray): String = when {
 private fun decodePhoto(data: String): ImageBitmap? =
     if (data.isEmpty()) null else runCatching { decodePicture(Base64.decode(data)) }.getOrNull()
 
+private fun decodePhotoBytes(bytes: ByteArray?): ImageBitmap? = bytes?.let { runCatching { decodePicture(it) }.getOrNull() }
+
+/**
+ * Where a stored photo's bytes come from (`MODULES/LINK.md` 3.3A): the app provides one that reads the inline text of a photo added this session and the photo's
+ * file otherwise. Called off the main thread. The default reads only inline text, which is all a store with no photo files has.
+ */
+@OptIn(ExperimentalEncodingApi::class)
+internal val LocalPhotoBytes = androidx.compose.runtime.staticCompositionLocalOf<(MemoryPhoto) -> ByteArray?> {
+    { p -> if (p.data.isEmpty()) null else runCatching { Base64.decode(p.data) }.getOrNull() }
+}
+
 /** Longest side, in pixels, of a thumbnail kept for the lists, and of the larger tiles of a memory's photo grid. */
 private const val THUMB_EDGE = 320
 private const val GRID_EDGE = 512
@@ -187,16 +199,18 @@ private val thumbs = BitmapCache(CacheBudget.PHOTO_THUMBS)
  * [edge] pixels and turned off the main thread, then kept for every list that shows it, so scrolling and coming back never decode it again.
  */
 @Composable
-private fun rememberPhotoThumb(photo: MemoryPhoto, edge: Int = THUMB_EDGE): ImageBitmap? =
-    rememberCachedImage(thumbs, "${photo.id}:${photo.data.length}:${photo.rotation}:$edge") {
+private fun rememberPhotoThumb(photo: MemoryPhoto, edge: Int = THUMB_EDGE): ImageBitmap? {
+    val bytesOf = LocalPhotoBytes.current
+    return rememberCachedImage(thumbs, "${photo.id}:${photo.data.length}:${photo.rotation}:$edge") {
         decodeGate.withPermit {
             withContext(Dispatchers.Default) {
-                val shrunk = decodePhoto(photo.data)?.fitted(edge)
+                val shrunk = decodePhotoBytes(bytesOf(photo))?.fitted(edge)
                 // A turn that cannot be drawn leaves the photo as it is rather than losing the thumbnail.
                 shrunk?.let { runCatching { it.turned(photo.rotation) }.getOrDefault(it) }
             }
         }
     }
+}
 
 /** A photo at thumbnail size; tapping it opens the full view when [onClick] is given. */
 @Composable
@@ -223,7 +237,7 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
     val items = photos.map { p ->
         val memory = model.linkData.memories.firstOrNull { it.id == p.memoryId }
         MediaItem(
-            p.id, MediaSources.base64(p.data), p.mime,
+            p.id, MediaSource { withContext(Dispatchers.Default) { model.linkPhotoBytes(p) } }, p.mime,
             title = memory?.let { link.memoryLabel(it) },
             description = listOfNotNull(p.caption.ifBlank { null }, LinkRules.photoPeople(model.linkData, p).takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ").ifBlank { null },
             dateLabel = memory?.takeIf { it.date.year != null }?.let { LinkRules.dateLabel(it.date) },

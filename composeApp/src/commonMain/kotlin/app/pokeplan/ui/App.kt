@@ -183,6 +183,9 @@ class AppModel(
     val mint: MintStore get() = mintHandle.value
     val base: BaseStore get() = baseHandle.value
     val link: LinkStore get() = linkHandle.value
+
+    /** A LINK photo's image bytes (inline, or read from the file the store keeps it in); call off the main thread. Null while LINK is not open. */
+    fun linkPhotoBytes(photo: app.pokeplan.link.MemoryPhoto): ByteArray? = if (linkHandle.ready) link.photoBytes(photo) else null
     val integrations: app.pokeplan.app.integrations.IntegrationStore get() = integrationsHandle.value
 
     /** Whether each module's store is open; a screen or a Home section shows its loading state until it is. */
@@ -816,7 +819,7 @@ fun App(
                 if (!model.data.onboarded) {
                     PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
                 } else {
-                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap) { MainShell(model, focusTab, start, launches) }
+                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap, app.pokeplan.ui.link.LocalPhotoBytes provides model::linkPhotoBytes) { MainShell(model, focusTab, start, launches) }
                 }
             }
         }

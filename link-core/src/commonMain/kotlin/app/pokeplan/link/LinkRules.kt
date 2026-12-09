@@ -320,11 +320,13 @@ object LinkRules {
     fun photoPeople(data: LinkData, photo: MemoryPhoto): List<String> =
         photo.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
 
+    /** [stored] is a photo whose bytes are kept in a file outside the document (empty `data`, `MODULES/LINK.md` 3.3A): only its caption, type and count are checked, since its image was checked when it was added. */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
-    fun checkPhoto(p: MemoryPhoto, existing: Int = 0): Check {
+    fun checkPhoto(p: MemoryPhoto, existing: Int = 0, stored: Boolean = false): Check {
         if (existing >= PHOTOS_PER_MEMORY_MAX) return Check.Refused("A memory keeps up to $PHOTOS_PER_MEMORY_MAX photos.")
         if (p.caption.length > PHOTO_CAPTION_MAX) return Check.Refused("That caption is too long.")
         if (p.mime !in PHOTO_MIMES) return Check.Refused("That is not a picture LINK keeps.")
+        if (stored && p.data.isEmpty()) return Check.Ok
         if (p.data.isBlank()) return Check.Refused("That picture is empty.")
         if (p.data.length > PHOTO_MAX_CHARS) return Check.Refused("That picture is too big to keep.")
         val bytes = runCatching { Base64.decode(p.data) }.getOrNull() ?: return Check.Refused("That picture could not be read.")

@@ -39,6 +39,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
 import app.pokeplan.app.FollowUpTask
 import app.pokeplan.app.LinkWorld
@@ -49,7 +51,7 @@ import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
 
 class LinkStore(
-    storage: Storage,
+    private val storage: Storage,
     private val clock: Clock,
     private val world: LinkWorld,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
@@ -397,7 +399,8 @@ class LinkStore(
         val wanted = addPhotos.indexOfFirst { it.cover }.takeIf { it >= 0 }?.let { added[it].id } ?: (coverPhotoId ?: old?.coverId).takeIf { !it.isNullOrEmpty() }
         val cover = wanted?.takeIf { w -> (kept + added).any { it.id == w } }
         if (kept.size + added.size > LinkRules.PHOTOS_PER_MEMORY_MAX) return Logged(null, "A memory keeps up to ${LinkRules.PHOTOS_PER_MEMORY_MAX} photos.")
-        (kept + added).forEach { p -> (LinkRules.checkPhoto(p, 0) as? Check.Refused)?.let { return Logged(null, it.reason) } }
+        // A kept photo whose bytes live in a file has empty data here; its image was checked when it was added.
+        (kept + added).forEach { p -> (LinkRules.checkPhoto(p, 0, stored = p.data.isEmpty() && p in kept) as? Check.Refused)?.let { return Logged(null, it.reason) } }
         val next = Memory(
             memoryId, title.trim(), note.trim(), date, time.trim(), place.trim(),
             here,
@@ -649,13 +652,27 @@ class LinkStore(
         return found
     }
 
-    fun export(kinds: Set<LinkKinds> = LinkKinds.entries.toSet()): String = LinkExport.json(data, kinds)
+    /** The export carries every photo's bytes inline as base64, wherever the store keeps them. */
+    fun export(kinds: Set<LinkKinds> = LinkKinds.entries.toSet()): String = LinkExport.json(withPhotoBytes(data), kinds)
 
-    fun erase(kind: LinkKinds) = update { LinkExport.without(it, kind) }
+    /** A photo's image: the inline base64 when it has one (added this session), otherwise the file the store keeps it in; null when neither exists. */
+    @OptIn(ExperimentalEncodingApi::class)
+    fun photoBytes(photo: MemoryPhoto): ByteArray? =
+        if (photo.data.isNotEmpty()) runCatching { Base64.decode(photo.data) }.getOrNull() else storage.photo(photo.id)
 
-    fun eraseAll() = update { d -> LinkKinds.entries.fold(d) { acc, k -> LinkExport.without(acc, k) } }
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun withPhotoBytes(d: LinkData): LinkData =
+        if (d.photos.none { it.data.isEmpty() }) d
+        else d.copy(photos = d.photos.map { p -> if (p.data.isNotEmpty()) p else storage.photo(p.id)?.let { p.copy(data = Base64.encode(it)) } ?: p })
 
-    fun resetAll() = update { LinkData() }
+    /** Erasing is final (no Undo), so the files of photos no longer in the data go at once instead of after the usual grace. */
+    private fun dropPhotoFiles() = storage.sweepPhotos(data.photos.map { it.id }.toSet(), 0L)
+
+    fun erase(kind: LinkKinds) { update { LinkExport.without(it, kind) }; if (kind == LinkKinds.MEMORIES) dropPhotoFiles() }
+
+    fun eraseAll() { update { d -> LinkKinds.entries.fold(d) { acc, k -> LinkExport.without(acc, k) } }; dropPhotoFiles() }
+
+    fun resetAll() { update { LinkData() }; dropPhotoFiles() }
 
     companion object {
         const val IN_PLAN = "This one is in Plan now. Finish it there."

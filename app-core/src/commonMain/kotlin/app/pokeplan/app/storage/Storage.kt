@@ -14,6 +14,12 @@ interface Storage {
 
     /** True when a write may finish a moment after the call returns (see [StoreWrites]); false writes before it shows. */
     val deferred: Boolean get() = false
+
+    /** The bytes of a LINK photo kept as a file outside the document (`MODULES/LINK.md` 3.3A); null for a store that keeps photos inline. */
+    fun photo(id: String): ByteArray? = null
+
+    /** Removes photo files not in [keep] that are at least [graceMillis] old; a store with no photo files does nothing. */
+    fun sweepPhotos(keep: Set<String>, graceMillis: Long) {}
 }
 
 class MemoryStorage(var text: String? = null, override val shareKey: Any? = null) : Storage {
