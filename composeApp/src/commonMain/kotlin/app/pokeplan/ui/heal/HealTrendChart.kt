@@ -97,7 +97,7 @@ internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = n
                 trend.comparison?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                 // What a drawn line is, in a line of text, so the chart needs no legend (2.4E): derived values are named as derived.
                 if (trend.moving != null) Text("Thin line: the average of your weigh-ins over 7 days", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. Skin, not core, temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. This is skin temperature, not core temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             SourceLine(trend, model.healData.settings.huaweiLastReadMillis)
             if (sharedRange == null) RangeKeys(range) { model.healChartRange = it }
@@ -187,7 +187,7 @@ private fun initial(d: DayOfWeek): String = d.name.first().toString()
 internal fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDays() - today.toEpochDays()) {
     0L -> "Today"
     -1L -> "Yesterday"
-    else -> d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.short()
+    else -> d.short()
 }
 
 /** Three dashed lines (top, middle, bottom) behind the marks, a pixel at a time. */

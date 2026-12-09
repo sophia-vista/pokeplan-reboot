@@ -320,10 +320,10 @@ private fun ActivityPlace(model: AppModel) {
 private fun WellnessPlace(model: AppModel) {
     val tab = model.healWellnessTab
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Overview", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1f))
-        TabButton("Water", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(1f))
-        TabButton("Body", tab == 2, { model.healWellnessTab = 2 }, Modifier.weight(1f))
-        TabButton("Readings", tab == 3, { model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3 }, Modifier.weight(1f))
+        TabButton("Overview", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1.4f))
+        TabButton("Water", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(0.9f))
+        TabButton("Body", tab == 2, { model.healWellnessTab = 2 }, Modifier.weight(0.8f))
+        TabButton("Readings", tab == 3, { model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3 }, Modifier.weight(1.2f))
     }
     when (tab) {
         1 -> HydrationView(model)
