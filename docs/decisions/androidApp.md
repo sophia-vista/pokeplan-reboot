@@ -102,6 +102,10 @@ An uncaught exception is recorded (time and a log with no exception messages) be
 
 `diag/AndroidPerfRecorder.kt` watches frame times per screen, main-thread freezes over 700 ms (a probe thread posts to the main thread every 500 ms while a screen is on and reads the main thread's stack when it is late), memory samples and trim events, start-up time, and on Android 11+ the exit reasons of earlier runs. It wraps the pure `Diagnostics` in a lock. Its file work (keeping the last run that drew frames, reading the report) runs off the main thread. It records numbers and code locations only, never player text, exception messages or Heal/Mint values, and nothing leaves the phone until the player shares the report as a .txt through the share sheet.
 
+A stall keeps the first stack sample and the last one inside the app, so the app's own frames are never cut off.
+
+Exit reasons name 14 (frozen by the system), 15 and 16 (app updated) and show resident MB only.
+
 ### Crash record written with commit
 
 The crash ledger is written with `commit()`, not `apply()`, because the process is about to die and an asynchronous write would be lost.
