@@ -17,7 +17,6 @@ import android.util.LruCache
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -110,8 +109,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         reloadApps()
         setContent {
             val ready = model
-            if (ready == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
-            else LauncherScreen(ready, apps, prefs, ::savePrefs, isDefault, this, homePresses, active)
+            // Until the save is open nothing is drawn, so the window's own background (the wallpaper) shows.
+            if (ready != null) LauncherScreen(ready, apps, prefs, ::savePrefs, isDefault, this, homePresses, active)
         }
         excludeLeftEdge()
         // Opening the save (database, Keystore keys, migrations) is off the main thread, as in MainActivity; a plain
