@@ -36,11 +36,11 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
     private val lock = Any()
     private val tally = PerfTally()
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private val dir = File(app.filesDir, "diagnostics").apply { mkdirs() }
+    private val dir = File(app.filesDir, "diagnostics")
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "diag-io").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     private val thread = HandlerThread("diag-frames", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     private val handler = Handler(thread.looper)
-    private var previous: String? = null
+    @Volatile private var previous: String? = null
     private var started = 0
     private var firstFrameDone = false
     private var lastFlush = 0L
@@ -61,11 +61,17 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
 
     private fun init() {
         val current = File(dir, CURRENT)
-        // A widget or reminder can start the process without any screen; such a run must not push out the last run that drew frames.
-        val saved = runCatching { current.takeIf { it.exists() }?.readText() }.getOrNull()
-        val lastScreenRun = File(dir, LAST_SCREEN_RUN)
-        if (saved != null && " frames, avg " in saved) runCatching { lastScreenRun.writeText(saved) }
-        previous = runCatching { lastScreenRun.takeIf { it.exists() }?.readText() }.getOrNull()
+        // All file work runs on the diag-io thread, in order, so the saved run is read before the first flush replaces it and the main thread never waits on the disk.
+        io.execute {
+            runCatching {
+                dir.mkdirs()
+                val saved = File(dir, CURRENT).takeIf { it.exists() }?.readText()
+                val lastScreenRun = File(dir, LAST_SCREEN_RUN)
+                // A widget or reminder can start the process without any screen; such a run must not push out the last run that drew frames.
+                if (saved != null && " frames, avg " in saved) lastScreenRun.writeText(saved)
+                previous = lastScreenRun.takeIf { it.exists() }?.readText()
+            }
+        }
         app.registerActivityLifecycleCallbacks(this)
         app.registerComponentCallbacks(this)
         if (enabled) {
