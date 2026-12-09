@@ -20,6 +20,7 @@ object CrashLedger {
 
 object CrashLog {
     private const val MAX_FRAMES = 40
+    private const val TOP_FRAMES = 8
 
     fun format(nowMillis: Long, version: String, threadName: String, error: Throwable): String = buildString {
         appendLine("PokéLife crash log")
@@ -28,7 +29,9 @@ object CrashLog {
         var depth = 0
         while (cause != null && depth < 5) {
             appendLine(if (depth == 0) "Crash: ${cause::class.simpleName ?: "Throwable"}" else "Caused by: ${cause::class.simpleName ?: "Throwable"}")
-            cause.stackTraceToString().lineSequence().filter { it.trimStart().startsWith("at ") }.take(MAX_FRAMES).forEach { appendLine(it) }
+            // The top frames say where it died; the app's own frames say who asked (the first OutOfMemoryError log ended inside the JSON writer, 40 frames from the caller).
+            cause.stackTraceToString().lineSequence().filter { it.trimStart().startsWith("at ") }.toList()
+                .filterIndexed { i, line -> i < TOP_FRAMES || line.trimStart().startsWith("at app.pokeplan") }.take(MAX_FRAMES).forEach { appendLine(it) }
             cause = cause.cause?.takeIf { it !== cause }
             depth++
         }

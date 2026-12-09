@@ -27,13 +27,18 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
             }
         }
 
-    @Synchronized
-    override fun play(speciesId: Int, volume: Float) = addCry(start("cries/$speciesId.ogg", "cry-$speciesId.ogg", volume))
+    /** Opening a cry (data source, decoder) can take seconds when the media service is busy (a diagnostics report showed the main thread held 6.8 s here), so it runs on this thread. */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "cries").apply { isDaemon = true } }
+
+    override fun play(speciesId: Int, volume: Float) {
+        worker.execute { addCry(start("cries/$speciesId.ogg", "cry-$speciesId.ogg", volume)) }
+    }
+
+    override fun playVoiced(speciesId: Int, volume: Float, pitch: Float, speed: Float) {
+        worker.execute { addCry(start("cries/$speciesId.ogg", "cry-$speciesId.ogg", volume, pitch, speed)) }
+    }
 
     @Synchronized
-    override fun playVoiced(speciesId: Int, volume: Float, pitch: Float, speed: Float) =
-        addCry(start("cries/$speciesId.ogg", "cry-$speciesId.ogg", volume, pitch, speed))
-
     private fun addCry(cry: MediaPlayer?) {
         if (cry == null) return
         cries += cry
@@ -48,8 +53,10 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
     @Synchronized
     override fun effect(sound: Sfx, volume: Float) {
         if (sound.streams) {
-            effectPlayer?.release()
-            effectPlayer = start("sfx/${sound.file}.ogg", "sfx-${sound.file}.ogg", volume)
+            worker.execute {
+                val next = start("sfx/${sound.file}.ogg", "sfx-${sound.file}.ogg", volume)
+                synchronized(this) { effectPlayer?.release(); effectPlayer = next }
+            }
             return
         }
         val id = ids.getOrPut(sound.file) { load(sound.file) }

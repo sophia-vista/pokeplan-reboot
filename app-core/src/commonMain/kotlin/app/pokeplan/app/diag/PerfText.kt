@@ -8,10 +8,14 @@ object PerfText {
     fun clean(text: String, max: Int): String = text.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim().take(max)
 
     /**
-     * Keeps only code locations (`at app.pokeplan.Foo.bar(Foo.kt:12)`) from a stack: class, method, file and line, never a message.
-     * Frames from the framework are kept short, since the app's own frames are what matter.
+     * Keeps only code locations (`app.pokeplan.Foo.bar(Foo.kt:12)`), never a message: the top few frames (where it is stuck) and then the app's own
+     * frames (who asked), because the frames between are mostly framework and fill the line before the useful part (the first report was cut off that way).
      */
-    fun frames(stack: List<String>, limit: Int = 14): String = stack.map { it.trim() }.filter { it.isNotEmpty() }.take(limit).joinToString(" < ") { clean(it, 110) }
+    fun frames(stack: List<String>, top: Int = 3, appLimit: Int = 12): String {
+        val all = stack.map { it.trim() }.filter { it.isNotEmpty() }
+        val mine = all.drop(top).filter { it.startsWith("app.pokeplan") }.take(appLimit)
+        return (all.take(top) + mine).joinToString(" < ") { clean(it, 110) }
+    }
 
     fun time(millis: Long): String {
         val total = millis / 1000

@@ -13,7 +13,34 @@ class LinkTables(private val store: DataStore) {
 
     fun isActive(): Boolean = q.meta(META_LINK_TABLES).executeAsOneOrNull() == ACTIVE
 
-    fun read(): String? = store.transaction { assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) } }
+    fun read(): String? = store.transaction { assembleText() }
+
+    /**
+     * The document as text, put together from the stored rows as they are (each row and each state value is already valid JSON), without parsing every row
+     * into a tree and printing the tree again: LINK photos are base64 inside this document, and that route held about five copies of them at once, which ran a
+     * phone out of memory (OutOfMemoryError in the JSON writer, 9 December 2026 diagnostics report). Same content and key order as [assemble].
+     */
+    private fun assembleText(): String? {
+        val records = SLICES.map { slice -> slice to rows.records(slice.table) }.filter { it.second.isNotEmpty() }
+        val taken = records.map { it.first.field }.toSet()
+        val state = rows.state("link_state").filterKeys { it !in taken }
+        if (state.isEmpty() && records.isEmpty()) return null
+        var size = 2L
+        state.forEach { (k, v) -> size += k.length + v.length + 6 }
+        records.forEach { (slice, recs) -> size += slice.field.length + 8 + recs.sumOf { it.json.length + 1L } }
+        val out = StringBuilder(size.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        out.append('{')
+        var first = true
+        fun key(name: String) { if (!first) out.append(','); first = false; out.append(JsonPrimitive(name).toString()).append(':') }
+        for ((k, v) in state) { key(k); out.append(v) }
+        for ((slice, recs) in records) {
+            key(slice.field)
+            out.append('[')
+            recs.forEachIndexed { i, r -> if (i > 0) out.append(','); out.append(r.json) }
+            out.append(']')
+        }
+        return out.append('}').toString()
+    }
 
     fun write(document: String) {
         val parsed = parse(document)
