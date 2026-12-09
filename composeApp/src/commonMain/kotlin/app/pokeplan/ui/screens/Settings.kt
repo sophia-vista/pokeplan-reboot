@@ -416,13 +416,14 @@ internal fun AllModulesOpen(model: AppModel, content: @Composable () -> Unit) {
 internal fun ModuleExportsCard(model: AppModel) {
     val files = model.files ?: return
     var note by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val today = model.store.today
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Accordion("Export one module", summary = "6") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Plan and Pokémon", { note = files.save("pokeplan-export-$today.json", model.store.exportJson()) }, color = Pixel.InkSoft, compact = true)
+                PixelButton("Plan and Pokémon", { scope.launch { val text = withContext(Dispatchers.Default) { model.store.exportJson() }; note = files.save("pokeplan-export-$today.json", text) } }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Care", { note = files.save("pokeplan-care-$today.json", model.care.exportJson()) }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Heal", { note = files.save("pokelife-heal.json", model.heal.export()) }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Mint", { note = files.save("pokelife-mint.json", model.mint.export()) }, color = Pixel.InkSoft, compact = true)
@@ -659,7 +660,7 @@ internal fun WorldSettings(model: AppModel) {
 }
 
 @Composable
-private fun GlyphTitle(text: String, glyph: String) {
+internal fun GlyphTitle(text: String, glyph: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         app.pokeplan.ui.Glyph(glyph, Pixel.Ink, description = null)
         PixelTitle(text)

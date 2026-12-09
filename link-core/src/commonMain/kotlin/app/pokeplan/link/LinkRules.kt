@@ -410,11 +410,13 @@ object LinkRules {
                 (!favoritesOnly || p.favorite) &&
                 (q.isEmpty() || matches(p, q))
         }
+        // The lowercase name is made once per person, not once per comparison.
         val ordered = when (sort) {
             Sort.RECENT -> found.sortedByDescending { it.updatedMillis }
             Sort.MANUAL -> manual(data, found)
-            Sort.NAME -> found.sortedBy { displayName(it).lowercase() }
-            Sort.GROUP -> found.sortedWith(compareBy<Person> { groupRank(data, it) }.thenBy { displayName(it).lowercase() })
+            Sort.NAME -> found.map { it to displayName(it).lowercase() }.sortedBy { it.second }.map { it.first }
+            Sort.GROUP -> found.map { Triple(it, groupRank(data, it), displayName(it).lowercase()) }
+                .sortedWith(compareBy<Triple<Person, Int, String>> { it.second }.thenBy { it.third }).map { it.first }
         }
         return ordered.filter { it.isMe } + ordered.filterNot { it.isMe }
     }

@@ -257,18 +257,19 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
 private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boolean, setShiny: (Boolean) -> Unit, pick: (Int) -> Unit) {
     val forms = Dex.formsOf(speciesId)
     val counted = forms.filter { FormDex.counts(it) }
+    val owned = remember(model.data.player.pokemon) { FormDex.ownedSets(model.data.player.pokemon) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle(if (forms.size == 1) "Form" else "Forms")
-            if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it, owned) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TabButton("Regular", !shiny, { setShiny(false) }, Modifier)
                 TabButton("Shiny", shiny, { setShiny(true) }, Modifier)
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 forms.forEach { f ->
-                    val caught = FormDex.caught(model.data, f)
-                    val found = if (shiny) FormDex.shiny(model.data, f) else caught
+                    val caught = FormDex.caught(model.data, f, owned)
+                    val found = if (shiny) FormDex.shiny(model.data, f, owned) else caught
                     val canHave = FormDex.counts(f)
                     val name = if (caught) f.name else "???"
                     val shape = PixelShape

@@ -972,6 +972,12 @@ Today's one-tap mood (1 to 5) lives on today's diary card and keeps whatever els
 
 Every Care save that comes in passes through `CareStore.tidy`: visitors of an old save get an id and their warm days become progress, so nothing earned is lost when the visitor model changed.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/diag/Diagnostics.kt`
+
+### Diagnostics and PerfTally
+
+`Diagnostics` and `PerfTally` are pure and not thread safe; the platform recorder (`AndroidPerfRecorder`) wraps them in a lock. They hold numbers and code locations only, never player text or exception messages.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/gear/GearActions.kt`
 
 ### Gear helpers are cosmetic

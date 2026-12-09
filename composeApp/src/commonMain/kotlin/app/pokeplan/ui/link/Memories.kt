@@ -306,7 +306,7 @@ private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: (
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, onOpen: (String) -> Unit) {
-    val groups = LinkRules.yearGroups(shown)
+    val groups = remember(shown) { LinkRules.yearGroups(shown) }
     val scope = rememberCoroutineScope()
     val jumps = remember(groups.map { it.first }) { groups.associate { it.first to BringIntoViewRequester() } }
     var viewing by remember(groups.map { it.first }) { mutableStateOf(groups.first().first) }
@@ -506,12 +506,15 @@ private fun StagedPhotoRow(photo: StagedPhoto, candidates: List<Person>, onCover
     }
 }
 
+private const val TIMELINE_PAGE = 30
+private const val GALLERY_PAGE = 60
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoriesScreen(model: AppModel) {
     val link = model.link
     val data = model.linkData
-    val memories = link.memories()
+    val memories = remember(data) { link.memories() }
     val eras = link.eras()
     // A jump from search, a person's page or a quick action arrives with what to open: a memory (its Memory Detail), a chapter, or the add form.
     val jump = remember { takeJump(LinkSection.MEMORIES) }
@@ -528,6 +531,8 @@ internal fun MemoriesScreen(model: AppModel) {
     if (detailId != null && detail == null) androidx.compose.runtime.LaunchedEffect(detailId) { detailId = null; editingDetail = false }
     val scroll = rememberScrollState()
     var filter by remember { mutableStateOf(TimelineFilter()) }
+    // Pages of the long lists: more rows open on a key, and a new filter or sort starts again from the first page.
+    var timelinePages by remember(filter) { mutableStateOf(1) }
     val reveal = rememberPullReveal(scroll, keepOpen = { !filter.isEmpty }, onClose = { filter = TimelineFilter() })
     // The pull-down holds the Timeline's search and filters and the Gallery's view keys; another tab, or a memory's page, puts it away.
     val pullOn = (tab == 0 || tab == MEMORIES_GALLERY) && detail == null
@@ -547,7 +552,7 @@ internal fun MemoriesScreen(model: AppModel) {
             return@SectionScaffold
         }
 
-        val onThisDay = link.onThisDay()
+        val onThisDay = remember(data, link.today) { link.onThisDay() }
         if (onThisDay.isNotEmpty()) TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelTitle("On this day")
@@ -561,15 +566,19 @@ internal fun MemoriesScreen(model: AppModel) {
         }
         ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
         if (tab == 0) {
-            val shown = LinkRules.filterTimeline(memories, filter, data)
+            val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }
+            val shown = remember(filtered, timelinePages) { filtered.take(timelinePages * TIMELINE_PAGE) }
             // Search and filters stay put away until the page is pulled down at its top (the pull-down the People list uses).
             if (memories.size > 1) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                 SearchFieldRow(filter.query, { filter = filter.copy(query = it) }, reveal::close, "Search memories", 40)
                 TimelineFilters(model, filter) { filter = it }
             }
             if (memories.isEmpty()) EmptyState("No memories yet")
-            else if (shown.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            else TimelineList(model, data, shown) { detailId = it }
+            else if (filtered.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else {
+                TimelineList(model, data, shown) { detailId = it }
+                if (filtered.size > shown.size) PixelButton("Show more (${filtered.size - shown.size} left)", { timelinePages++ }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
             if (adding) FormBox {
                 MemoryForm(
                     model, existing = null, preset = start?.preset,
@@ -603,8 +612,10 @@ internal fun MemoriesScreen(model: AppModel) {
             val sort = GallerySort.from(gs.gallerySort)
             fun save(c: Int = columns, titles: Boolean = gs.galleryTitles, s: GallerySort = sort, desc: Boolean = gs.galleryDescending) =
                 link.setGalleryView(c.coerceIn(GalleryOrder.MIN_COLUMNS, GalleryOrder.MAX_COLUMNS), titles, s.name, desc)
-            val photos = orderPhotos(data, sort, gs.galleryDescending)
-            if (photos.isEmpty()) EmptyState("No photos yet")
+            val allPhotos = remember(data, sort, gs.galleryDescending) { orderPhotos(data, sort, gs.galleryDescending) }
+            var galleryPages by remember(sort, gs.galleryDescending) { mutableStateOf(1) }
+            val photos = remember(allPhotos, galleryPages) { allPhotos.take(galleryPages * GALLERY_PAGE) }
+            if (allPhotos.isEmpty()) EmptyState("No photos yet")
             else {
                 // The view keys stay put away until the page is pulled down at its top; the last choice is remembered (LinkSettings).
                 PullRevealSlot(reveal, model.data.settings.reduceMotion) {
@@ -618,8 +629,9 @@ internal fun MemoriesScreen(model: AppModel) {
                         photos, columns, gs.galleryTitles, onColumns = { save(c = it) },
                         title = { p -> data.memories.firstOrNull { it.id == p.memoryId }?.let { link.memoryLabel(it) } ?: "Photo" },
                         detail = { p -> p.caption.ifBlank { data.memories.firstOrNull { it.id == p.memoryId }?.let { LinkRules.dateLabel(it.date) }.orEmpty() } },
-                    ) { p -> openPhotos(model, photos, p) { id -> detailId = id } }
+                    ) { p -> openPhotos(model, allPhotos, p) { id -> detailId = id } }
                 }
+                if (allPhotos.size > photos.size) PixelButton("Show more (${allPhotos.size - photos.size} left)", { galleryPages++ }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
     }

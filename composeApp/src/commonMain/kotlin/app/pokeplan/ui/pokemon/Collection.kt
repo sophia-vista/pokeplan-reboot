@@ -178,11 +178,12 @@ fun CollectionScreen(
                 Section.PC -> {
                     val places = remember(model.data) { PcPlace.all(store.data) }
                     val placeOf = { id: String -> places[id] ?: PcPlace.PC }
-                    val inBox = player.pokemon.count { placeOf(it.id) == PcPlace.PC }
+                    val inBox = remember(player.pokemon, places) { player.pokemon.count { placeOf(it.id) == PcPlace.PC } }
                     if (player.pokemon.isEmpty()) EmptyState("The PC is empty", icon = "storage-key", action = "Start a focus session" to { model.open(Place.FOCUS, true) })
                     else {
                         val total = if (pcView.everyone) player.pokemon.size else inBox
-                        val shown = pcView.apply(player.pokemon, placeOf) { store.isFavorite(it) }
+                        val favorites = store.data.favorites
+                        val shown = remember(player.pokemon, places, favorites, pcView.copy(box = 0)) { pcView.apply(player.pokemon, placeOf) { it in favorites } }
                         val boxes = pcView.boxCount(shown.size)
                         val at = pcView.box.coerceIn(0, boxes - 1)
                         PcControls(pcView, { pcView = it }, shown.size, total, pcReveal, model.data.settings.reduceMotion)

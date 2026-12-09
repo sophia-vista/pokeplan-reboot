@@ -360,7 +360,7 @@ private const val HITS_PER_KIND = 5
 @Composable
 private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit, onDone: () -> Unit) {
     var filter by remember { mutableStateOf(app.pokeplan.link.SearchFilter()) }
-    val hits = model.link.search(query, filter)
+    val hits = remember(model.linkData, query, filter) { model.link.search(query, filter) }
     SearchFieldRow(query, onQuery, onDone, "Search Link", 40)
     if (query.isNotBlank()) SearchFilters(model, filter) { filter = it }
     if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -417,7 +417,7 @@ private fun PeopleScreen(model: AppModel) {
             TextBox { ContactImportView(model, contacts) { importing = false } }
             return@SectionScaffold
         }
-        val people = link.directory(query, category, null, favorites, sort, group)
+        val people = remember(data, query, category, favorites, sort, group) { link.directory(query, category, null, favorites, sort, group) }
         if (data.people.isNotEmpty()) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelField(query, { query = it.take(40) }, Modifier.weight(1f), placeholder = "Search people", singleLine = true)
@@ -717,7 +717,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
         }, accent, enabled = text.isNotBlank())
     }
     message?.let { Report(model, it, NoticeTone.WARNING) }
-    val notes = link.notesOf(p.id)
+    val notes = remember(model.linkData, p.id) { link.notesOf(p.id) }
     if (notes.isEmpty()) Text("No notes yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     notes.forEachIndexed { i, n ->
         if (i > 0) Rule()

@@ -767,7 +767,7 @@ private fun JournalView(model: AppModel, query: String, onQuery: (String) -> Uni
 
     var moreEntry by rememberSaveable { mutableStateOf(false) }
     var shown by remember { mutableStateOf(30) }
-    val found = care.searchJournal(query)
+    val found = remember(model.careData, query) { care.searchJournal(query) }
     LaunchedEffect(wanted) { found.indexOfFirst { it.id == wanted }.takeIf { it >= shown }?.let { shown = it + 1 } }
     val entries = found.take(shown)
     SectionGroup {

@@ -172,22 +172,24 @@ object HealTrends {
         view.insight?.let { if (HealInsights.hidden(it, data.settings)) return null }
         if (!data.settings.showInsights) return null
         val unit = if (view == TrendView.WEIGHT) data.settings.weightUnit else view.unit
+        val span = shown.coerceIn(1, LONG)
+        // Only the days the chart can read are grouped: the window, the comparison period before it and the moving average's lead-in.
+        val from = today.minus(DatePeriod(days = maxOf(WINDOW, span * 2, span + MOVING)))
         val byDay: Map<LocalDate, TrendDay> = when (view) {
-            TrendView.HYDRATION -> data.hydration.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.ml } / 1000.0, l.sumOf { it.ml } / 1000.0, l.map { it.ml / 1000.0 }) }
-            TrendView.ACTIVITY -> data.activities.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.minutes }.toDouble(), l.sumOf { it.minutes }.toDouble(), l.map { it.minutes.toDouble() }) }
-            TrendView.SLEEP -> data.sleep.filter { it.minutes > 0 }.groupBy { it.day }.mapValues { (d, l) -> one(d, unionMinutes(l) / 60.0) }
-            TrendView.STEPS -> data.steps.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxOf { it.steps }.toDouble()) }
-            TrendView.WEIGHT -> data.measurements.filter { it.type == MeasureType.WEIGHT }.groupBy { it.day }
+            TrendView.HYDRATION -> data.hydration.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.ml } / 1000.0, l.sumOf { it.ml } / 1000.0, l.map { it.ml / 1000.0 }) }
+            TrendView.ACTIVITY -> data.activities.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.minutes }.toDouble(), l.sumOf { it.minutes }.toDouble(), l.map { it.minutes.toDouble() }) }
+            TrendView.SLEEP -> data.sleep.filter { it.day >= from && it.minutes > 0 }.groupBy { it.day }.mapValues { (d, l) -> one(d, unionMinutes(l) / 60.0) }
+            TrendView.STEPS -> data.steps.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxOf { it.steps }.toDouble()) }
+            TrendView.WEIGHT -> data.measurements.filter { it.day >= from && it.type == MeasureType.WEIGHT }.groupBy { it.day }
                 .mapValues { (d, l) -> one(d, HealInsights.convert(l.maxByOrNull { it.atMillis }!!, unit)) }
-            TrendView.HEART -> range(data, VitalType.HEART_RATE, VitalType.HEART_RATE_LOW, VitalType.HEART_RATE_HIGH)
-            TrendView.SPO2 -> range(data, VitalType.SPO2, VitalType.SPO2_LOW, VitalType.SPO2_HIGH)
-            TrendView.SKIN_TEMPERATURE -> range(data, VitalType.SKIN_TEMPERATURE, VitalType.SKIN_TEMPERATURE_LOW, VitalType.SKIN_TEMPERATURE_HIGH)
-            TrendView.STRESS -> data.vitals.filter { it.type == VitalType.STRESS }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxByOrNull { it.atMillis }!!.value) }
+            TrendView.HEART -> range(data, from, VitalType.HEART_RATE, VitalType.HEART_RATE_LOW, VitalType.HEART_RATE_HIGH)
+            TrendView.SPO2 -> range(data, from, VitalType.SPO2, VitalType.SPO2_LOW, VitalType.SPO2_HIGH)
+            TrendView.SKIN_TEMPERATURE -> range(data, from, VitalType.SKIN_TEMPERATURE, VitalType.SKIN_TEMPERATURE_LOW, VitalType.SKIN_TEMPERATURE_HIGH)
+            TrendView.STRESS -> data.vitals.filter { it.day >= from && it.type == VitalType.STRESS }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxByOrNull { it.atMillis }!!.value) }
         }
         fun back(n: Int) = today.minus(DatePeriod(days = n))
         // Whether a chart exists at all is decided on the last 28 days, so switching range never makes it vanish.
         if ((0 until WINDOW).count { back(it) in byDay } < MIN_DAYS) return null
-        val span = shown.coerceIn(1, LONG)
         val days = (span - 1 downTo 0).map { back(it) }
         val values = days.map { byDay[it] }
         val before = (span until span * 2).mapNotNull { byDay[back(it)] }.reversed()
@@ -257,8 +259,8 @@ object HealTrends {
         return (total / 60_000L).toInt()
     }
 
-    private fun range(data: HealData, vararg types: VitalType): Map<LocalDate, TrendDay> =
-        data.vitals.filter { it.type in types }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.minOf { it.value }, l.maxOf { it.value }) }
+    private fun range(data: HealData, from: LocalDate, vararg types: VitalType): Map<LocalDate, TrendDay> =
+        data.vitals.filter { it.day >= from && it.type in types }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.minOf { it.value }, l.maxOf { it.value }) }
 
     /**
      * Sleep as a strip per calendar day (owner, 8 December 2026: "day by day charts, so i can see what part of the day i am asleep"; HEAL.md 2.4D): the minutes of each of the last

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,10 +39,10 @@ private enum class MeSection(val label: String, val icon: String) {
     SETTINGS("Settings", "gb-sounds"), HELP("Help", "town-map"), PROGRESS("Plan progress", "exp-share"), TRENDS("Care trends", "heart-scale"),
     STATS("Stats", "exp-share"),
 
-    GENERAL("General", "gb-sounds"), PRIVACY("Privacy and access", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), ABOUT("About", "member-card"),
+    GENERAL("General", "gb-sounds"), PRIVACY("Privacy and access", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "info-box"), ABOUT("About", "member-card"),
 }
 
-private val settingsPages = listOf(MeSection.GENERAL, MeSection.PRIVACY, MeSection.NOTIFICATIONS, MeSection.BACKUPS, MeSection.ABOUT)
+private val settingsPages = listOf(MeSection.GENERAL, MeSection.PRIVACY, MeSection.NOTIFICATIONS, MeSection.BACKUPS, MeSection.DIAGNOSTICS, MeSection.ABOUT)
 
 private fun parentOf(s: MeSection): MeSection? = when (s) {
     MeSection.PROGRESS, MeSection.TRENDS -> MeSection.STATS
@@ -59,6 +60,8 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
     // Once per app start, when Me is opened: a newer GitHub release is then shown beside About without a tap.
     LaunchedEffect(Unit) { if (model.updates != null && !model.updateChecked) model.checkForUpdate() }
     val data = model.data
+    // Frame timings are filed under where the player is, so the diagnostics report can say which screen is slow.
+    SideEffect { app.pokeplan.app.diag.Diagnostics.screen(section?.let { "Me > ${it.label}" } ?: "Me") }
     ScreenSwitch(section, depth = { if (it == null) 0 else if (parentOf(it) != null) 2 else 1 }) { current ->
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
@@ -89,6 +92,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                 MeSection.PRIVACY -> AllModulesOpen(model) { PrivacySettings(model) }
                 MeSection.NOTIFICATIONS -> AllModulesOpen(model) { NotificationSettings(model) }
                 MeSection.BACKUPS -> AllModulesOpen(model) { BackupsCard(model); ModuleExportsCard(model); ResetCard(model) }
+                MeSection.DIAGNOSTICS -> DiagnosticsSettings(model)
                 MeSection.ABOUT -> AboutCard(model)
                 MeSection.HELP -> HelpView()
                 MeSection.PROGRESS -> app.pokeplan.ui.plan.ProgressView(model)

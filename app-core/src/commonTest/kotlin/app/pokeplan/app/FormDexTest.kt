@@ -10,6 +10,7 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.reward.PlayerState
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -49,6 +50,23 @@ class FormDexTest {
         assertTrue(FormDex.caught(after, form("vulpix-alola")))
         assertTrue(FormDex.shiny(after, form("vulpix-alola")))
         assertFalse(FormDex.shiny(after, form("vulpix")))
+    }
+
+    @Test
+    fun the_owned_sets_match_the_per_form_lookups_and_follow_the_list() {
+        val shiny = pokemon("vulpix-alola").copy(isShiny = true)
+        val plain = pokemon("venusaur")
+        val d = data(shiny, plain)
+        val sets = FormDex.ownedSets(d.player.pokemon)
+        assertTrue(sets === FormDex.ownedSets(d.player.pokemon))
+        for (f in listOf(form("vulpix-alola"), form("vulpix"), form("venusaur"))) {
+            assertEquals(FormDex.caught(d, f), FormDex.caught(d, f, sets))
+            assertEquals(FormDex.shiny(d, f), FormDex.shiny(d, f, sets))
+        }
+        assertEquals(setOf(shiny.speciesId), sets.shinySpecies)
+        val fewer = d.player.pokemon.drop(1)
+        assertTrue(plain.form.id in FormDex.ownedSets(fewer).caught)
+        assertFalse(shiny.form.id in FormDex.ownedSets(fewer).caught)
     }
 
     @Test

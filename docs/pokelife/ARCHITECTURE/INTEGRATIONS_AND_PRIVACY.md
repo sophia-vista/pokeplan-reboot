@@ -680,6 +680,16 @@ A biometric/app lock may be offered as an optional additional UI gate, but it mu
 
 **Built.** MINT and HEAL rows and every copy of them are sealed with separate Android Keystore keys (AES-256-GCM, non-exportable, fail closed without the key, no silent reset of a database the key does not open; `DATA_AND_MIGRATIONS.md` 10.4.1). CARE journals and diary, BASE and LINK are not yet sealed, so the Sensitive row above is met for Mint and Heal only. Open: whether to seal Care, Base and Link (an owner decision for each).
 
+### 11.3 Performance diagnostics (REP-130)
+
+A slow phone must be diagnosable without a server (local-only; nothing leaves the phone until the player shares a file).
+
+- **What is recorded:** frame times per screen (buckets and the worst frame), freezes of the main thread over 700 ms with the code locations it was stuck in, memory samples and trim events, start-up time (process start to first frame), the duration of timed work (store load and save), device facts (model, Android version, memory, battery saver, heat level, refresh rate) and, on Android 11 and newer, why the earlier runs ended (freeze, memory kill, crash).
+- **What is never recorded:** any text from the player's data (titles, notes, names, amounts, health values, places), exception messages, Heal or Mint values, identifiers, or anything sealed. Events carry a kind, a name from the code, a number and code locations only; every string is one line and length-capped. The report is built from those and from the existing crash log (which has no messages).
+- **Where it lives:** app-private files, a small ring of events plus the last run that drew frames, so a run that was killed can still be read at the next start. No logcat output, no network.
+- **Control:** Settings > Diagnostics: on by default, a toggle (off clears the log), Share report (a text file through the share sheet), Copy report, Clear. The report says what it holds in its first lines.
+- **Cost:** a frame listener, a half-second probe thread while the app is on screen, and a debounced file write on a background thread; recording is skipped entirely when the toggle is off.
+
 ## 12. Network access and external dependencies
 
 Network access is optional and feature-triggered. The application must not contact a PokéLife-operated backend because none is part of the product architecture.

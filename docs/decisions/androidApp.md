@@ -98,6 +98,10 @@ Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 11.2`.
 
 An uncaught exception is recorded (time and a log with no exception messages) before the process dies. More than two crashes within a minute start the launcher in safe mode, a plain list of apps with the log to copy, so the phone can always open its apps. The previous handler still runs, so system crash reporting is unchanged.
 
+### Performance recorder
+
+`diag/AndroidPerfRecorder.kt` watches frame times per screen, main-thread freezes over 700 ms (a probe thread posts to the main thread every 500 ms while a screen is on and reads the main thread's stack when it is late), memory samples and trim events, start-up time, and on Android 11+ the exit reasons of earlier runs. It wraps the pure `Diagnostics` in a lock. Its file work (keeping the last run that drew frames, reading the report) runs off the main thread. It records numbers and code locations only, never player text, exception messages or Heal/Mint values, and nothing leaves the phone until the player shares the report as a .txt through the share sheet.
+
 ### Crash record written with commit
 
 The crash ledger is written with `commit()`, not `apply()`, because the process is about to die and an asynchronous write would be lost.

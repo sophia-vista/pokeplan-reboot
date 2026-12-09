@@ -19,20 +19,38 @@ object FormDex {
             listOfNotNull(FormRoutes.heldForm(p))
     }
 
-    fun record(data: AppData): AppData {
-        val owned = data.player.pokemon
-        val forms = owned.flatMap { p -> formsOf(p).map { it.id } }.toSet()
+    /** The form ids the owned Pokémon hold, the shiny ones among them, and the species with a shiny owned. */
+    class Owned(val owned: List<OwnedPokemon>, val caught: Set<Int>, val shiny: Set<Int>, val shinySpecies: Set<Int>)
+
+    private var last: Owned? = null // a benign race: the worst case is one extra scan
+
+    /** Computed once per owned list (the last one is kept, matched by reference), so many lookups over one unchanged list scan it only once. */
+    fun ownedSets(owned: List<OwnedPokemon>): Owned {
+        last?.let { if (it.owned === owned) return it }
+        val caught = owned.flatMap { p -> formsOf(p).map { it.id } }.toSet()
         val shiny = owned.filter { it.isShiny }.flatMap { p -> formsOf(p).map { it.id } }.toSet()
+        val shinySpecies = owned.filter { it.isShiny }.map { it.speciesId }.toSet()
+        return Owned(owned, caught, shiny, shinySpecies).also { last = it }
+    }
+
+    fun record(data: AppData): AppData {
+        val sets = ownedSets(data.player.pokemon)
+        val forms = sets.caught
+        val shiny = sets.shiny
         if (data.caughtForms.containsAll(forms) && data.shinyForms.containsAll(shiny)) return data
         return data.copy(caughtForms = data.caughtForms + forms, shinyForms = data.shinyForms + shiny)
     }
 
-    fun caught(data: AppData, form: FormInfo): Boolean =
-        form.id in data.caughtForms || data.player.pokemon.any { p -> formsOf(p).any { it.id == form.id } } ||
+    fun caught(data: AppData, form: FormInfo): Boolean = caught(data, form, ownedSets(data.player.pokemon))
+
+    fun shiny(data: AppData, form: FormInfo): Boolean = shiny(data, form, ownedSets(data.player.pokemon))
+
+    fun caught(data: AppData, form: FormInfo, sets: Owned): Boolean =
+        form.id in data.caughtForms || form.id in sets.caught ||
             (form.kind == FormKind.DEFAULT && form.speciesId in data.player.caught && unrecorded(data, form.speciesId, data.caughtForms, shiny = false))
 
-    fun shiny(data: AppData, form: FormInfo): Boolean =
-        form.id in data.shinyForms || data.player.pokemon.any { p -> p.isShiny && formsOf(p).any { it.id == form.id } } ||
+    fun shiny(data: AppData, form: FormInfo, sets: Owned): Boolean =
+        form.id in data.shinyForms || form.id in sets.shiny ||
             (form.kind == FormKind.DEFAULT && form.speciesId in data.shinySpecies && unrecorded(data, form.speciesId, data.shinyForms, shiny = true))
 
     private fun unrecorded(data: AppData, speciesId: Int, record: Set<Int>, shiny: Boolean): Boolean =

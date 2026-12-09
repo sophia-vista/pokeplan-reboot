@@ -55,7 +55,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     private var apps by mutableStateOf<List<LauncherApp>>(emptyList())
     private var prefs by mutableStateOf(LauncherPrefs())
     private var isDefault by mutableStateOf(false)
-    private lateinit var model: AppModel
+    private var model by mutableStateOf<AppModel?>(null)
+    private var appsLoaded = false
 
     private var safeMode = false
     private var safeView: SafeModeView? = null
@@ -100,13 +101,24 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
             return
         }
         prefs = LauncherPrefs.decode(getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREFS_KEY, null))
-        model = AppModel(store, cries = AndroidCryPlayer(this), haptics = AndroidHaptics(this), calendars = app.pokeplan.platform.AndroidCalendars(this))
+        val cries = AndroidCryPlayer(this)
+        val haptics = AndroidHaptics(this)
+        val calendars = app.pokeplan.platform.AndroidCalendars(this)
         launcherApps.registerCallback(packageChanges)
         releaseUnusedWidgetId()
         reloadApps()
-        setContent { LauncherScreen(model, apps, prefs, ::savePrefs, isDefault, this, homePresses, active) }
+        setContent {
+            val ready = model
+            // Until the save is open nothing is drawn, so the window's own background (the wallpaper) shows.
+            if (ready != null) LauncherScreen(ready, apps, prefs, ::savePrefs, isDefault, this, homePresses, active)
+        }
         excludeLeftEdge()
-        keepFocusScreen()
+        // Opening the save (database, Keystore keys, migrations) is off the main thread, as in MainActivity; a plain
+        // empty screen shows until it is ready.
+        lifecycleScope.launch {
+            model = withContext(Dispatchers.IO) { AppModel(store, cries = cries, haptics = haptics, calendars = calendars) }
+            keepFocusScreen()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -134,8 +146,11 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         super.onResume()
         if (safeMode) return reloadApps()
         reloadSave()
-        isDefault = isDefaultHome()
-        reloadApps()
+        // The binder call to the package manager runs off the main thread; the result lands on it.
+        lifecycleScope.launch { isDefault = withContext(Dispatchers.Default) { isDefaultHome() } }
+        // The LauncherApps callback reports every install, removal and change while this screen lives, so the list is
+        // only read again here when it was never loaded.
+        if (!appsLoaded) reloadApps()
     }
 
     override fun onDestroy() {
@@ -144,6 +159,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     }
 
     private fun reloadSave() {
+        if (model == null) return
         val now = System.currentTimeMillis()
         if (now - lastReload < 400) return
         lastReload = now
@@ -151,9 +167,11 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     }
 
     private fun keepFocusScreen() {
+        // Until the model is built the store is not open yet (it is opened off the main thread); onCreate calls this again when it is.
+        val ready = model ?: return
         reloadSave()
         if (store.data.focus?.isFinished == false) {
-            if (::model.isInitialized) model.effect(Sfx.FOCUS_LOCK)
+            ready.effect(Sfx.FOCUS_LOCK)
             openApp(Place.FOCUS)
         }
     }
@@ -179,6 +197,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
                     null
                 }
             } ?: return@launch
+            appsLoaded = true
             entries = found.associateBy { key(it) }
             val next = found.map { info ->
                 val label = info.label?.toString().orEmpty().ifBlank { info.componentName.packageName }
@@ -340,7 +359,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     @androidx.compose.runtime.Composable
     override fun HostedWidget(id: Int, size: Int, widthDp: Int, heightDp: Int, modifier: androidx.compose.ui.Modifier) {
-        val info = widgetManager.getAppWidgetInfo(id) ?: return
+        val epoch = widgetEpoch
+        val info = androidx.compose.runtime.remember(id, epoch) { widgetManager.getAppWidgetInfo(id) } ?: return
         val spec = widgetSpec(id) ?: return
         val onGrid = heightDp > 0 && widthDp > 0
         val height = if (onGrid) heightDp else (spec.minHeightDp.coerceAtLeast(48) * (1f + size.coerceIn(0, 2) / 2f)).toInt().coerceAtMost(640)
@@ -372,7 +392,18 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun powerSaving(): Boolean = (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isPowerSaveMode
 
+    private var batteryAt = 0L
+    private var batteryCached: app.pokeplan.ui.launcher.BatteryStatus? = null
+
+    /** The sticky battery broadcast is a binder call; the level moves slowly, so a read is reused for a few seconds. */
     override fun battery(): app.pokeplan.ui.launcher.BatteryStatus? {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (batteryAt != 0L && now - batteryAt < 5_000) return batteryCached
+        batteryAt = now
+        return readBattery().also { batteryCached = it }
+    }
+
+    private fun readBattery(): app.pokeplan.ui.launcher.BatteryStatus? {
         val intent = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
         val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)

@@ -34,6 +34,18 @@ class HealTrendsTest {
         assertTrue("3 logged" in trend.summary && "good" !in trend.summary, trend.summary)
     }
 
+    @Test fun recordsOlderThanTheChartCanReadDoNotChangeIt() {
+        val recent = listOf(drink(0, 500), drink(2, 700), drink(9, 300), drink(20, 400))
+        val old = (60..200).map { drink(it, 250) }
+        for (span in listOf(7, 28, 90)) {
+            assertEquals(
+                HealTrends.of(TrendView.HYDRATION, HealData(hydration = recent), today, span),
+                HealTrends.of(TrendView.HYDRATION, HealData(hydration = recent + old.filter { it.day < ago(span * 2 + 1) }), today, span),
+                "span $span",
+            )
+        }
+    }
+
     @Test fun aWeekWindowKeepsTheChartEvenWhenItsOwnDaysAreEmpty() {
         val data = HealData(hydration = listOf(drink(10, 500), drink(12, 500), drink(14, 500)))
         val week = assertNotNull(HealTrends.of(TrendView.HYDRATION, data, today, 7))
