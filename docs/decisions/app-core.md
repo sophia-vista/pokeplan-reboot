@@ -978,6 +978,8 @@ Every Care save that comes in passes through `CareStore.tidy`: visitors of an ol
 
 `Diagnostics` and `PerfTally` are pure and not thread safe; the platform recorder (`AndroidPerfRecorder`) wraps them in a lock. They hold numbers and code locations only, never player text or exception messages.
 
+`PerfText.frames` and `CrashLog.format` keep the app's own frames: the top 8 frames plus every `app.pokeplan` frame.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/gear/GearActions.kt`
 
 ### Gear helpers are cosmetic

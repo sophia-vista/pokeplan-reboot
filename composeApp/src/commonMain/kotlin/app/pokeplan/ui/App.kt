@@ -527,7 +527,13 @@ class AppModel(
 
     fun tick() {
         store.tick()
-        care.sync(); heal.sync(); mint.sync(); base.sync(); link.sync()
+        // Only the modules that are open: a closed module's getter opens it right here on the main thread (its whole document, Keystore calls for sealed rows), or
+        // waits for the open already running on another thread. A diagnostics report showed 1 to 8 s freezes from exactly that; a closed module reads what it missed when it opens.
+        if (careHandle.ready) care.sync()
+        if (healHandle.ready) heal.sync()
+        if (mintHandle.ready) mint.sync()
+        if (baseHandle.ready) base.sync()
+        if (linkHandle.ready) link.sync()
         now = store.nowMillis
     }
 

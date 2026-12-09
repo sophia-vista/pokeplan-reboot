@@ -57,7 +57,7 @@ class PerfTally(private val maxEvents: Int = 300, private val spanSamples: Int =
     }
 
     fun note(nowMillis: Long, kind: String, name: String, value: Long, detail: String) {
-        events.addLast(PerfEvent(nowMillis, PerfText.clean(kind, 20), PerfText.clean(name, 60), value, PerfText.clean(detail, 400)))
+        events.addLast(PerfEvent(nowMillis, PerfText.clean(kind, 20), PerfText.clean(name, 60), value, PerfText.clean(detail, 1_000)))
         while (events.size > maxEvents) events.removeFirst()
     }
 

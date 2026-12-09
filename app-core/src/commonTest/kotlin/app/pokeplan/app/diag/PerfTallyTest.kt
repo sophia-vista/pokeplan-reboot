@@ -76,4 +76,14 @@ class PerfTallyTest {
         assertTrue(t.summaryLines().any { "World" in it })
         assertEquals(listOf("Nothing recorded yet. Use the app for a while, then come back."), PerfTally().summaryLines())
     }
+
+    @Test
+    fun aStackKeepsTheTopFramesAndTheAppsOwnFramesButNotTheFrameworkBetween() {
+        val stack = listOf("java.util.A.x(A.java:1)", "java.util.B.y(B.java:2)", "java.util.C.z(C.java:3)") +
+            (1..30).map { "kotlin.coroutines.F$it.run(F.kt:$it)" } + listOf("app.pokeplan.ui.Home.draw(Home.kt:9)", "app.pokeplan.ui.App.go(App.kt:4)")
+        val text = PerfText.frames(stack)
+        assertTrue("A.x" in text && "C.z" in text)
+        assertTrue("Home.draw" in text && "App.go" in text)
+        assertFalse("F7" in text)
+    }
 }

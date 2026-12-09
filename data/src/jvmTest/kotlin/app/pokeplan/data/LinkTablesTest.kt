@@ -185,4 +185,19 @@ class LinkTablesTest {
         assertEquals(memories, back.memories)
         assertEquals(eras, back.eras, "the state row carries the archive records without a table or a migration")
     }
+
+    @Test
+    fun theTextReadIsTheSameDocumentWithBigPhotoStateAndEmptyAndOddKeys() {
+        val s = live()
+        val photo = "A".repeat(3_000_000)
+        val text = """{"people":[{"id":"p1","name":"Q \"quoted\" \\ \u00e9"}],"notes":[],"memories":[{"id":"m1","title":"x"}],"photos":[{"id":"ph1","memoryId":"m1","data":"$photo"}],"followUps":null,"odd \"key\"":{"a":[1,2.5,true,null]}}"""
+        s.linkTables.write(text)
+        val back = obj(s.linkTables.read()!!)
+        val want = obj(text)
+        assertEquals(want["people"], back["people"])
+        assertEquals(want["photos"], back["photos"])
+        assertEquals(want["memories"], back["memories"])
+        assertEquals(want["odd \"key\""], back["odd \"key\""])
+        assertNull(back["notes"], "an empty list of records is not stored")
+    }
 }

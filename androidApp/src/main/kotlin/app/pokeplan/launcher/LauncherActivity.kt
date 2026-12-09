@@ -190,24 +190,28 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         reloading?.cancel()
         reloading = lifecycleScope.launch {
             delay(150)
-            val found = withContext(Dispatchers.Default) {
-                try {
+            // Reading every app's label and user serial is a binder call each; all of it runs off the main thread (a diagnostics report showed 1.4 s here).
+            val loaded = withContext(Dispatchers.Default) {
+                val found = try {
                     users.userProfiles.flatMap { user -> launcherApps.getActivityList(null, user) }
                 } catch (e: Exception) {
                     null
+                } ?: return@withContext null
+                val byKey = found.associateBy { key(it) }
+                val list = found.map { info ->
+                    val label = info.label?.toString().orEmpty().ifBlank { info.componentName.packageName }
+                    val removable = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 || info.applicationInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
+                    LauncherApp(
+                        key(info), label,
+                        AppCategory.guess(info.applicationInfo.category, info.componentName.packageName, label, system = !removable),
+                        removable = removable,
+                    )
                 }
+                byKey to list
             } ?: return@launch
             appsLoaded = true
-            entries = found.associateBy { key(it) }
-            val next = found.map { info ->
-                val label = info.label?.toString().orEmpty().ifBlank { info.componentName.packageName }
-                val removable = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 || info.applicationInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
-                LauncherApp(
-                    key(info), label,
-                    AppCategory.guess(info.applicationInfo.category, info.componentName.packageName, label, system = !removable),
-                    removable = removable,
-                )
-            }
+            entries = loaded.first
+            val next = loaded.second
             if (next == apps && staleIcons.isEmpty()) return@launch
             val stale = staleIcons.toSet()
             staleIcons.clear()

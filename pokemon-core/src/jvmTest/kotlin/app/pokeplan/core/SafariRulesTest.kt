@@ -1,6 +1,8 @@
 package app.pokeplan.core
 
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.HatchRules
+import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.reward.SafariRules
 import kotlin.test.Test
@@ -32,5 +34,14 @@ class SafariRulesTest {
     fun differentKeysGiveDifferentSafaris() {
         val pools = (1..30).map { SafariRules.pool("key$it", 0).map { o -> o.speciesId } }.toSet()
         assertTrue(pools.size > 15)
+    }
+
+    @Test
+    fun aHatchPoolIsWorkedOutOnceAndHoldsExactlyItsRarity() {
+        for (region in Region.entries) for (rarity in Rarity.entries) {
+            val pool = HatchRules.pool(region, rarity)
+            assertTrue(pool === HatchRules.pool(region, rarity), "the same list is returned")
+            assertTrue(pool.all { HatchRules.rarity(it.speciesId) == rarity })
+        }
     }
 }

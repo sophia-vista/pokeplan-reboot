@@ -173,16 +173,16 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
                 main.post { answered.set(true) }
                 try { Thread.sleep(PROBE_MILLIS) } catch (_: InterruptedException) { return@Thread }
                 if (!answered.get()) {
-                    // Blocked at least a probe long: sample where it is stuck until it answers, keep the deepest app frames seen.
-                    var where = stack(mainThread)
-                    var worstWhere = where
+                    // Blocked at least a probe long: sample where it is stuck now and until it answers; the report keeps the first sample and the last one inside the app.
+                    val first = stack(mainThread)
+                    var last = first
                     while (!answered.get() && watching.get() && SystemClock.uptimeMillis() - asked < GIVE_UP_MILLIS) {
                         try { Thread.sleep(150) } catch (_: InterruptedException) { return@Thread }
-                        where = stack(mainThread)
-                        if (!answered.get() && where.contains("app.pokeplan")) worstWhere = where
+                        val now = stack(mainThread)
+                        if (!answered.get() && now.contains("app.pokeplan")) last = now
                     }
                     val stuck = SystemClock.uptimeMillis() - asked
-                    if (stuck >= PerfText.STALL_NOTE_MILLIS) note("stall", "main-thread", stuck, worstWhere)
+                    if (stuck >= PerfText.STALL_NOTE_MILLIS) note("stall", "main-thread", stuck, if (first == last) first else "first: $first || last: $last")
                 }
                 if (++ticks % MEMORY_EVERY_TICKS == 0) memory("sample")
             }
@@ -253,11 +253,14 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
                     ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "permission changed"
                     ApplicationExitInfo.REASON_EXIT_SELF -> "exited on its own"
                     ApplicationExitInfo.REASON_OTHER -> "other"
+                    14 -> "frozen by the system (cached app freezer)"
+                    15 -> "package state changed"
+                    16 -> "app was updated"
                     else -> "reason ${e.reason}"
                 }
                 // The system's own note is kept only for a freeze, where it names the cause of the wait (no player text is in it).
                 val note = if (e.reason == ApplicationExitInfo.REASON_ANR) e.description?.let { " | " + PerfText.clean(it, 160) }.orEmpty() else ""
-                "  ${PerfText.time(e.timestamp)} $why, memory ${e.pss} KB (resident ${e.rss} KB), was ${if (e.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "on screen" else "in the background"}$note"
+                "  ${PerfText.time(e.timestamp)} $why, resident ${e.rss / 1024} MB, was ${if (e.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "on screen" else "in the background"}$note"
             }
         }.getOrElse { listOf("earlier exits: not available") }
     }
