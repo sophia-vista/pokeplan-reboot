@@ -659,7 +659,7 @@ internal fun WorldSettings(model: AppModel) {
 }
 
 @Composable
-private fun GlyphTitle(text: String, glyph: String) {
+internal fun GlyphTitle(text: String, glyph: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         app.pokeplan.ui.Glyph(glyph, Pixel.Ink, description = null)
         PixelTitle(text)

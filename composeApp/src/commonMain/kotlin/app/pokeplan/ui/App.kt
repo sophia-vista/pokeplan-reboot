@@ -828,7 +828,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     // A second tap on the tab already open returns it to its first screen, the way a bottom tab usually does.
     var collectionTaps by rememberSaveable { mutableStateOf(0) }
     var meTaps by rememberSaveable { mutableStateOf(0) }
-    SideEffect { model.currentTab = tab }
+    SideEffect { model.currentTab = tab; if (tab != Tab.ME) app.pokeplan.app.diag.Diagnostics.screen(tab.label) }
     LaunchedEffect(model.tabRequest) { model.tabRequest?.let { selected = it.name; model.tabRequest = null } }
     val onTab = { t: Tab ->
         model.recordReturn = null; model.openRequest = null

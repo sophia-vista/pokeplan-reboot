@@ -52,6 +52,7 @@ class PokeLifeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashGuard.install(this)
+        app.pokeplan.diag.AndroidPerfRecorder.install(this)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             // Catch a disk, SQLite or Keystore call that slips back onto the UI thread during development; a debug
             // violation is logged, never crashes the app.
