@@ -28,14 +28,47 @@ enum class TrendView(val title: String, val unit: String, val kind: TrendKind, v
 /** How a trend is drawn: columns from zero (a total), a line through the days (one reading), or a bar from the day's lowest to its highest reading. */
 enum class TrendKind { BARS, LINE, RANGE }
 
-/** One logged day of a trend: a single value has [low] equal to [high]. */
-data class TrendDay(val day: LocalDate, val low: Double, val high: Double)
+/**
+ * One logged day of a trend: a single value has [low] equal to [high]. [parts] are the entries a total is made of (each drink, each session) so a column can show its pieces; empty
+ * for a reading and for sleep, whose nights can overlap.
+ */
+data class TrendDay(val day: LocalDate, val low: Double, val high: Double, val parts: List<Double> = emptyList()) {
+    /** The middle of the day's readings: the value itself for a single one. */
+    val mid: Double get() = (low + high) / 2.0
+}
+
+/** Where the records behind a trend's window came from: how many were entered by hand, how many were imported, and how many of those were read from Huawei Health's screens. */
+data class TrendSources(val manual: Int = 0, val imported: Int = 0, val huawei: Int = 0) {
+    val total: Int get() = manual + imported
+
+    /** One line under the chart saying where the data is from (HEAL.md 2.4E); the last read time is added by the screen. */
+    val line: String
+        get() = when {
+            total == 0 -> ""
+            imported == 0 -> "From your entries"
+            manual == 0 && huawei == imported -> "From Huawei Health, read from its screens"
+            manual == 0 -> "Imported from another app"
+            else -> "$manual from your entries, $imported imported" + if (huawei > 0) " ($huawei from Huawei Health)" else ""
+        }
+}
 
 /**
  * The last [HealTrends.WINDOW] days of one metric, oldest first, for the small chart (HEAL.md 2.4D). [values] runs parallel to [days]: a day with nothing logged is null and is left
  * empty in the chart, never drawn as zero and never joined across (2.4A, 11.1). Derived in memory when the view opens; stored nowhere.
  */
-data class Trend(val view: TrendView, val unit: String, val days: List<LocalDate>, val values: List<TrendDay?>) {
+data class Trend(
+    val view: TrendView,
+    val unit: String,
+    val days: List<LocalDate>,
+    val values: List<TrendDay?>,
+    /** The logged days of the period just before this window, as long as it (for the comparison line). */
+    val before: List<TrendDay> = emptyList(),
+    /** Weight only: the mean of the weigh-ins in the 7 days up to each day, null where fewer than two fall in them. A derived line, labelled as such. */
+    val moving: List<Double?>? = null,
+    /** Skin temperature only: the mean of this window's own days. The window's own average, not a medical baseline and not Huawei's. */
+    val baseline: Double? = null,
+    val sources: TrendSources = TrendSources(),
+) {
     val logged: List<TrendDay> get() = values.filterNotNull()
     val lowest: Double get() = logged.minOf { it.low }
     val highest: Double get() = logged.maxOf { it.high }
@@ -74,6 +107,35 @@ data class Trend(val view: TrendView, val unit: String, val days: List<LocalDate
             TrendKind.RANGE -> "Lowest ${label(lowest)}, highest ${label(highest)}"
         }
 
+    /** The average of a day-per-value trend, for the comparison with the period before. */
+    private fun mean(l: List<TrendDay>): Double = l.sumOf { it.mid } / l.size
+
+    /**
+     * The window against the period just before it, as two facts and no verdict (HEAL.md 2.4E): what that period averaged and how many days stand behind it, and the difference.
+     * A range shows the extremes of both. Null when fewer than [HealTrends.MIN_DAYS] days of either period are logged.
+     */
+    val comparison: String?
+        get() {
+            if (logged.size < HealTrends.MIN_DAYS || before.size < HealTrends.MIN_DAYS) return null
+            val n = days.size
+            val ago = "The $n days before"
+            if (view.kind == TrendKind.RANGE) return "$ago: lowest ${label(before.minOf { it.low })}, highest ${label(before.maxOf { it.high })}"
+            val now = mean(logged); val then = mean(before)
+            val gap = now - then
+            val shown = numberLabel(abs(gap))
+            val tail = if (shown.toDouble() == 0.0) "the same" else label(abs(gap)) + if (gap > 0) " more" else " less"
+            return "$ago averaged ${label(then)} over ${before.size} days logged; now $tail"
+        }
+
+    /** Skin temperature only: how a day's reading sits against this window's own average, as a fact ("0.3°C above your average for these 28 days"). Never a baseline, never core temperature. */
+    fun versusAverage(d: TrendDay): String? {
+        val b = baseline ?: return null
+        val gap = d.mid - b
+        val shown = numberLabel(abs(gap))
+        val what = if (shown.toDouble() == 0.0) "level with" else label(abs(gap)) + if (gap > 0) " above" else " below"
+        return "$what your average for these ${days.size} days"
+    }
+
     /** The chart's text alternative (read whole by TalkBack): how many days it holds and the range, no judgement. */
     val summary: String
         get() = if (logged.isEmpty()) "${view.title}, last ${days.size} days: nothing logged"
@@ -93,19 +155,26 @@ data class Trend(val view: TrendView, val unit: String, val days: List<LocalDate
 }
 
 object HealTrends {
+    /** The month view, and the span that decides whether a chart exists at all. */
     const val WINDOW = 28
+    /** The longest range (HEAL.md 2.4E): about three months. */
+    const val LONG = 90
     /** Logged days below which no chart appears, and no placeholder (2.4A). *(tune)* */
     const val MIN_DAYS = 3
+    /** The days a moving average looks back over, today included. */
+    const val MOVING = 7
 
-    /** The chart for [view], or null when it is hidden (insights off, metric hidden from Today) or fewer than [MIN_DAYS] days hold data. */
+    /**
+     * The chart for [view] over the last [shown] days (7, 28 or [LONG]), or null when it is hidden (insights off, metric hidden from Today) or fewer than [MIN_DAYS] days of the last
+     * [WINDOW] hold data. The period just before the window is kept for the comparison line (2.4E).
+     */
     fun of(view: TrendView, data: HealData, today: LocalDate, shown: Int = WINDOW): Trend? {
         view.insight?.let { if (HealInsights.hidden(it, data.settings)) return null }
         if (!data.settings.showInsights) return null
-        val days = (WINDOW - 1 downTo 0).map { today.minus(DatePeriod(days = it)) }
         val unit = if (view == TrendView.WEIGHT) data.settings.weightUnit else view.unit
         val byDay: Map<LocalDate, TrendDay> = when (view) {
-            TrendView.HYDRATION -> data.hydration.groupBy { it.day }.mapValues { (d, l) -> one(d, l.sumOf { it.ml } / 1000.0) }
-            TrendView.ACTIVITY -> data.activities.groupBy { it.day }.mapValues { (d, l) -> one(d, l.sumOf { it.minutes }.toDouble()) }
+            TrendView.HYDRATION -> data.hydration.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.ml } / 1000.0, l.sumOf { it.ml } / 1000.0, l.map { it.ml / 1000.0 }) }
+            TrendView.ACTIVITY -> data.activities.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.minutes }.toDouble(), l.sumOf { it.minutes }.toDouble(), l.map { it.minutes.toDouble() }) }
             TrendView.SLEEP -> data.sleep.filter { it.minutes > 0 }.groupBy { it.day }.mapValues { (d, l) -> one(d, unionMinutes(l) / 60.0) }
             TrendView.STEPS -> data.steps.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxOf { it.steps }.toDouble()) }
             TrendView.WEIGHT -> data.measurements.filter { it.type == MeasureType.WEIGHT }.groupBy { it.day }
@@ -115,11 +184,64 @@ object HealTrends {
             TrendView.SKIN_TEMPERATURE -> range(data, VitalType.SKIN_TEMPERATURE, VitalType.SKIN_TEMPERATURE_LOW, VitalType.SKIN_TEMPERATURE_HIGH)
             TrendView.STRESS -> data.vitals.filter { it.type == VitalType.STRESS }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxByOrNull { it.atMillis }!!.value) }
         }
+        fun back(n: Int) = today.minus(DatePeriod(days = n))
+        // Whether a chart exists at all is decided on the last 28 days, so switching range never makes it vanish.
+        if ((0 until WINDOW).count { back(it) in byDay } < MIN_DAYS) return null
+        val span = shown.coerceIn(1, LONG)
+        val days = (span - 1 downTo 0).map { back(it) }
         val values = days.map { byDay[it] }
-        // Whether a chart exists at all is decided on the whole 28 days, so switching to 7 days never makes it vanish.
-        if (values.count { it != null } < MIN_DAYS) return null
-        return Trend(view, unit, days.takeLast(shown), values.takeLast(shown))
+        val before = (span until span * 2).mapNotNull { byDay[back(it)] }.reversed()
+        val moving = if (view == TrendView.WEIGHT) days.map { d ->
+            val inside = (0 until MOVING).mapNotNull { byDay[d.minus(DatePeriod(days = it))] }
+            if (inside.size >= 2) inside.sumOf { it.high } / inside.size else null
+        } else null
+        val logged = values.filterNotNull()
+        val baseline = if (view == TrendView.SKIN_TEMPERATURE && logged.size >= MIN_DAYS) logged.sumOf { it.mid } / logged.size else null
+        return Trend(view, unit, days, values, before, moving, baseline, sourcesOf(view, data, days.first(), today))
     }
+
+    /** How many of the records in the window were entered by hand, imported, and read from Huawei Health's screens. */
+    private fun sourcesOf(view: TrendView, data: HealData, from: LocalDate, to: LocalDate): TrendSources {
+        val all: List<Triple<LocalDate, SourceKind, Provenance?>> = when (view) {
+            TrendView.HYDRATION -> data.hydration.map { Triple(it.day, it.source, it.provenance) }
+            TrendView.ACTIVITY -> data.activities.map { Triple(it.day, it.source, it.provenance) }
+            TrendView.SLEEP -> data.sleep.map { Triple(it.day, it.source, it.provenance) }
+            TrendView.STEPS -> data.steps.map { Triple(it.day, it.source, it.provenance) }
+            TrendView.WEIGHT -> data.measurements.filter { it.type == MeasureType.WEIGHT }.map { Triple(it.day, it.source, it.provenance) }
+            TrendView.HEART, TrendView.SPO2, TrendView.SKIN_TEMPERATURE, TrendView.STRESS -> {
+                val types = when (view) {
+                    TrendView.HEART -> setOf(VitalType.HEART_RATE, VitalType.HEART_RATE_LOW, VitalType.HEART_RATE_HIGH)
+                    TrendView.SPO2 -> setOf(VitalType.SPO2, VitalType.SPO2_LOW, VitalType.SPO2_HIGH)
+                    TrendView.SKIN_TEMPERATURE -> setOf(VitalType.SKIN_TEMPERATURE, VitalType.SKIN_TEMPERATURE_LOW, VitalType.SKIN_TEMPERATURE_HIGH)
+                    else -> setOf(VitalType.STRESS)
+                }
+                data.vitals.filter { it.type in types }.map { Triple(it.day, it.source, it.provenance) }
+            }
+        }
+        val inside = all.filter { it.first in from..to }
+        return TrendSources(
+            manual = inside.count { it.second == SourceKind.MANUAL },
+            imported = inside.count { it.second == SourceKind.IMPORTED },
+            huawei = inside.count { it.second == SourceKind.IMPORTED && it.third?.provider == HealImport.PROVIDER_HUAWEI_SCREEN },
+        )
+    }
+
+    /** One cycle: the day it began and how many days it lasted (HEAL.md 8.3, 2.4E). */
+    data class Cycle(val start: LocalDate, val days: Int)
+
+    /**
+     * The cycle lengths worth a chart: every finished cycle (the next start is known), oldest first, last [limit] of them. History only: the cycle still running has no length, and
+     * nothing is predicted (owner, 8 December 2026). Null when insights are off or fewer than two cycles are finished.
+     */
+    fun cycles(data: HealData, limit: Int = 12): List<Cycle>? {
+        if (!data.settings.showInsights) return null
+        val done = data.periods.filter { it.cycleDays != null }.sortedBy { it.day }.map { Cycle(it.day, it.cycleDays!!) }
+        return done.takeLast(limit).takeIf { it.size >= 2 }
+    }
+
+    /** A fact about the cycles shown: how many, the shortest to the longest, and the mean. No word that judges a length. */
+    fun cycleCaption(c: List<Cycle>): String =
+        "${c.size} finished cycles: ${c.minOf { it.days }} to ${c.maxOf { it.days }} days, averaging ${(c.sumOf { it.days }.toDouble() / c.size).roundToInt()}"
 
     private fun one(day: LocalDate, v: Double) = TrendDay(day, v, v)
 

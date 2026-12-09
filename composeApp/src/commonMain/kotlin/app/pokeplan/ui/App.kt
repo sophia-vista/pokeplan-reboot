@@ -319,8 +319,17 @@ class AppModel(
     /** Which half of Heal's Activity place is shown: the exercise and activity log (0) or sleep (1). */
     var healActivityTab: Int by mutableStateOf(0)
 
-    /** Which half of Heal's Wellness place is shown: hydration (0), body measurements (1) or readings (2). */
+    /** Which view of Heal's Wellness place is shown: the overview of every metric (0), hydration (1), body measurements (2) or readings (3). */
     var healWellnessTab: Int by mutableStateOf(0)
+
+    /** The range (7, 28 or 90 days) the player last picked on a chart; the next chart opens on it. Null until one is picked: each metric then opens on its own default. */
+    var healChartRange: Int? by mutableStateOf(null)
+
+    /** The reading group open on the Readings view (an overview card can open one straight away), or null for the list of them. */
+    var healReadingGroup: app.pokeplan.heal.ReadingGroup? by mutableStateOf(null)
+
+    /** Whether the Readings view shows the period history instead of its list. */
+    var healPeriodOpen: Boolean by mutableStateOf(false)
 
     var mintSection: MintSection? by mutableStateOf(null)
 

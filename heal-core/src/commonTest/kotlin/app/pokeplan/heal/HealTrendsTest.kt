@@ -118,4 +118,79 @@ class HealTrendsTest {
         assertNotNull(HealTrends.sleepDays(three, today, utc))
         assertNull(HealTrends.sleepDays(three.copy(settings = HealSettings(showInsights = false)), today, utc))
     }
+
+    // ---- HEAL.md 2.4E: ranges, comparison, sources, averages ----
+
+    private fun weigh(d: Int, kg: Double, source: SourceKind = SourceKind.MANUAL, provenance: Provenance? = null) =
+        Measurement("w$d-$kg", MeasureType.WEIGHT, kg, "kg", 1_000L - d, ago(d), source = source, provenance = provenance)
+
+    @Test fun theLongRangeIsNinetyDaysAndKeepsTheChartThatTheMonthDecided() {
+        val t = assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = listOf(drink(0, 500), drink(1, 500), drink(2, 500))), today, HealTrends.LONG))
+        assertEquals(90, t.days.size)
+        assertEquals(today, t.days.last())
+    }
+
+    @Test fun theComparisonSetsTheWindowAgainstTheDaysJustBeforeItAsFacts() {
+        val now = (0..2).map { drink(it, 2000) }
+        val then = (7..9).map { drink(it, 1000) }
+        val t = assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = now + then), today, 7))
+        assertEquals("The 7 days before averaged 1.0 L over 3 days logged; now 1.0 L more", t.comparison)
+        val none = assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = now), today, 7))
+        assertNull(none.comparison, "fewer than three logged days before: no comparison, no placeholder")
+        val same = assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = now + (7..9).map { drink(it, 2000) }), today, 7))
+        assertTrue(same.comparison!!.endsWith("now the same"), same.comparison)
+        assertTrue(listOf("good", "bad", "better", "worse", "should").none { it in (t.comparison + same.comparison) })
+    }
+
+    @Test fun aRangeComparesItsExtremes() {
+        fun v(d: Int, type: VitalType, x: Double) = VitalReading("v$d-$type", type, x, d.toLong(), ago(d))
+        val data = HealData(vitals = (0..2).flatMap { listOf(v(it, VitalType.HEART_RATE_LOW, 50.0), v(it, VitalType.HEART_RATE_HIGH, 130.0)) } +
+            (7..9).flatMap { listOf(v(it, VitalType.HEART_RATE_LOW, 55.0), v(it, VitalType.HEART_RATE_HIGH, 120.0)) })
+        assertEquals("The 7 days before: lowest 55 bpm, highest 120 bpm", HealTrends.of(TrendView.HEART, data, today, 7)!!.comparison)
+    }
+
+    @Test fun drinksAndSessionsKeepTheirPartsSoAColumnCanShowThem() {
+        val t = assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = listOf(drink(0, 250), drink(0, 500), drink(1, 300), drink(2, 300))), today))
+        assertEquals(listOf(0.25, 0.5), t.values.last()!!.parts)
+        assertEquals(0.75, t.values.last()!!.high)
+    }
+
+    @Test fun weightGetsASevenDayMovingAverageThatNeedsTwoWeighIns() {
+        val data = HealData(measurements = listOf(weigh(0, 70.0), weigh(1, 72.0), weigh(2, 71.0), weigh(20, 80.0)), settings = HealSettings(showMeasurementsOnToday = true))
+        val t = assertNotNull(HealTrends.of(TrendView.WEIGHT, data, today))
+        val moving = assertNotNull(t.moving)
+        assertEquals(t.days.size, moving.size)
+        assertEquals(71.0, moving.last()!!, 1e-9, "the mean of the three weigh-ins in the last 7 days")
+        assertNull(moving[moving.size - 21], "a lone weigh-in has no average (no made-up line)")
+        assertNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = (0..2).map { drink(it, 500) }), today)!!.moving)
+    }
+
+    @Test fun skinTemperatureHasItsOwnAverageAndNeverCallsItABaselineOrCoreTemperature() {
+        fun v(d: Int, x: Double) = VitalReading("t$d", VitalType.SKIN_TEMPERATURE, x, d.toLong(), ago(d))
+        val t = assertNotNull(HealTrends.of(TrendView.SKIN_TEMPERATURE, HealData(vitals = listOf(v(0, 34.0), v(1, 33.0), v(2, 35.0))), today))
+        assertEquals(34.0, t.baseline!!, 1e-9)
+        assertEquals("1.0°C above your average for these 28 days", t.versusAverage(t.values[t.values.size - 3]!!.let { TrendDay(it.day, 35.0, 35.0) }))
+        assertEquals("level with your average for these 28 days", t.versusAverage(TrendDay(today, 34.0, 34.0)))
+        assertTrue("core" !in t.summary.lowercase() && "baseline" !in t.caption.lowercase())
+        assertNull(HealTrends.of(TrendView.HEART, HealData(vitals = (0..2).map { VitalReading("h$it", VitalType.HEART_RATE, 60.0, it.toLong(), ago(it)) }), today)!!.baseline)
+    }
+
+    @Test fun theSourcesCountWhatWasTypedAndWhatWasImportedInTheWindow() {
+        val huawei = Provenance(HealImport.PROVIDER_HUAWEI_SCREEN, "Huawei Health", "x", 1L)
+        val mixed = HealData(measurements = listOf(weigh(0, 70.0), weigh(1, 70.5, SourceKind.IMPORTED, huawei), weigh(2, 71.0, SourceKind.IMPORTED, huawei), weigh(40, 75.0)), settings = HealSettings(showMeasurementsOnToday = true))
+        val s = assertNotNull(HealTrends.of(TrendView.WEIGHT, mixed, today)).sources
+        assertEquals(TrendSources(manual = 1, imported = 2, huawei = 2), s, "the weigh-in 40 days ago is outside the month")
+        assertEquals("1 from your entries, 2 imported (2 from Huawei Health)", s.line)
+        assertEquals("From your entries", TrendSources(manual = 3).line)
+        assertEquals("From Huawei Health, read from its screens", TrendSources(imported = 3, huawei = 3).line)
+    }
+
+    @Test fun cyclesAreTheFinishedOnesAndNeedTwo() {
+        fun p(d: Int, len: Int?) = PeriodRecord("p$d", ago(d), len)
+        assertNull(HealTrends.cycles(HealData(periods = listOf(p(30, 28), p(2, null)))), "one finished cycle is not a chart")
+        val c = assertNotNull(HealTrends.cycles(HealData(periods = listOf(p(90, 30), p(60, 28), p(32, 29), p(3, null)))))
+        assertEquals(listOf(30, 28, 29), c.map { it.days }, "oldest first, the running cycle left out")
+        assertEquals("3 finished cycles: 28 to 30 days, averaging 29", HealTrends.cycleCaption(c))
+        assertNull(HealTrends.cycles(HealData(periods = listOf(p(90, 30), p(60, 28)), settings = HealSettings(showInsights = false))))
+    }
 }
