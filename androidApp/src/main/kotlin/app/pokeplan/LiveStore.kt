@@ -37,6 +37,12 @@ class DatabaseStorage(private val live: LiveDocuments, private val name: String)
             false
         }
     override fun keepAside(text: String) = live.keepAside(name, text, System.currentTimeMillis())
+
+    override fun photo(id: String): ByteArray? = if (name == "link") live.linkPhoto(id) else null
+
+    override fun sweepPhotos(keep: Set<String>, graceMillis: Long) {
+        if (name == "link") live.sweepLinkPhotos(keep, System.currentTimeMillis(), graceMillis)
+    }
 }
 
 object LiveStore {
@@ -64,6 +70,7 @@ object LiveStore {
         )
         return try {
             val s = openOrRecover(app, backups, now, choice)
+            s.photoFiles = AndroidPhotoFiles(File(app.filesDir, "link-photos"))
             s.live.normalizer = GameStore::normalizeDocument
             s.live.activate(legacy(app, choice, "save.json"), legacy(app, choice, "care.json"), now)
             File(app.filesDir, ACTIVE_FLAG).writeText("database")
@@ -92,6 +99,9 @@ object LiveStore {
                 legacy(app, choice, "link.json")?.let { legacy -> if (!s.linkTables.isActive() && s.live.read("link") == null) s.live.write("link", legacy, now) }
                 s.live.moveLinkToTables(now)
             }.onFailure { Log.w(TAG, "Link tables not active this run: ${it.javaClass.simpleName}") }
+            // LINK photos stored inline move to files once (a copy of the old text is kept aside first); a failure leaves the document as it was and is tried again at the next start.
+            runCatching { s.live.moveLinkPhotosToFiles(now) }.onFailure { Log.w(TAG, "Link photos not moved this run: ${it.javaClass.simpleName}") }
+            runCatching { s.linkTables.sweepPhotoFiles(now, 24 * 60 * 60 * 1000L) }
             runCatching { s.live.moveMintToTables(now) }.onFailure { s.mintCipher = null; Log.w(TAG, "Mint tables not active this run: ${it.javaClass.simpleName}") }
             runCatching { s.live.movePokemonToTables(now) }.onFailure { Log.w(TAG, "Pokémon tables not active this run: ${it.javaClass.simpleName}") }
             if (healSealedNow || careSealedNow) runCatching { backups.refreshAfterSealing(s.live, now) }.onFailure { Log.w(TAG, "backup refresh failed: ${it.javaClass.simpleName}") }

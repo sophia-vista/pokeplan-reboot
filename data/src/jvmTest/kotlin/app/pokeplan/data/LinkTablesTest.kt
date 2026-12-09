@@ -200,4 +200,123 @@ class LinkTablesTest {
         assertEquals(want["odd \"key\""], back["odd \"key\""])
         assertNull(back["notes"], "an empty list of records is not stored")
     }
+
+    // --- Photo bytes as files (MODULES/LINK.md 3.3A) -------------------------------------------------------------
+
+    private class FakeFiles : PhotoFiles {
+        val bytes = mutableMapOf<String, ByteArray>()
+        val written = mutableMapOf<String, Long>()
+        var now = 0L
+        var puts = 0
+        var failFrom = Int.MAX_VALUE
+
+        override fun put(id: String, bytes: ByteArray) {
+            puts++
+            if (puts >= failFrom) error("disk full")
+            this.bytes[id] = bytes
+            written[id] = now
+        }
+
+        override fun get(id: String) = bytes[id]
+        override fun size(id: String) = bytes[id]?.size?.toLong()
+        override fun delete(id: String) { bytes.remove(id); written.remove(id) }
+        override fun list() = bytes.keys.map { it to (written[it] ?: 0L) }
+    }
+
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    private fun b64(vararg b: Int) = kotlin.io.encoding.Base64.encode(ByteArray(b.size) { b[it].toByte() })
+
+    private fun photoDoc(vararg photos: Pair<String, String>) =
+        """{"people":[{"id":"p1","name":"Q"}],"memories":[{"id":"m1","title":"x"}],"photos":[${photos.joinToString(",") { (id, data) -> """{"id":"$id","memoryId":"m1","caption":"c-$id","mime":"image/png","data":"$data","rotation":1}""" }}]}"""
+
+    private fun photos(text: String) = (obj(text)["photos"] as JsonArray).map { it as JsonObject }
+
+    private fun JsonObject.dataOf() = (get("data") as kotlinx.serialization.json.JsonPrimitive).content
+
+    @Test
+    fun aPhotoWrittenInlineGoesToItsFileAndTheLiveReadHoldsNoBytesButASnapshotHasThemBack() {
+        val s = live()
+        val files = FakeFiles().also { s.photoFiles = it }
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3), "ph2" to b64(9, 9)))
+        assertEquals(listOf(1, 2, 3), files.bytes.getValue("ph1").map { it.toInt() })
+        val live = photos(s.linkTables.read()!!)
+        assertEquals(listOf("", ""), live.map { it.dataOf() })
+        assertEquals(listOf("c-ph1", "c-ph2"), live.map { (it["caption"] as kotlinx.serialization.json.JsonPrimitive).content }, "the rest of the record is kept")
+        assertEquals(listOf(b64(1, 2, 3), b64(9, 9)), photos(s.linkTables.snapshot()!!).map { it.dataOf() })
+        assertEquals(listOf(b64(1, 2, 3), b64(9, 9)), photos(s.linkTables.withPhotosInline(s.linkTables.read()!!)).map { it.dataOf() })
+    }
+
+    @Test
+    fun savingAgainDoesNotWriteAFileThatIsAlreadyThere() {
+        val s = live()
+        val files = FakeFiles().also { s.photoFiles = it }
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
+        assertEquals(1, files.puts)
+    }
+
+    @Test
+    fun aPhotoWhoseFileCannotBeWrittenKeepsItsBytesInTheDocument() {
+        val s = live()
+        val files = FakeFiles().also { s.photoFiles = it; it.failFrom = 2 }
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3), "ph2" to b64(9, 9)))
+        assertEquals(listOf("", b64(9, 9)), photos(s.linkTables.read()!!).map { it.dataOf() }, "the second photo stays inline, nothing is lost")
+        assertEquals(listOf(b64(1, 2, 3), b64(9, 9)), photos(s.linkTables.snapshot()!!).map { it.dataOf() })
+    }
+
+    @Test
+    fun withNoFilesSetPhotosStayInlineAsBefore() {
+        val s = live()
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
+        assertEquals(listOf(b64(1, 2, 3)), photos(s.linkTables.read()!!).map { it.dataOf() })
+    }
+
+    @Test
+    fun photosAlreadyStoredInlineMoveToFilesOnceWithTheOldTextKeptAside() {
+        val s = live()
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3), "ph2" to b64(9, 9)))
+        val files = FakeFiles().also { s.photoFiles = it }
+        var aside: String? = null
+        assertTrue(s.linkTables.movePhotosToFiles { aside = it })
+        assertTrue(aside!!.contains(b64(1, 2, 3)), "the old inline text was kept first")
+        assertEquals(listOf("", ""), photos(s.linkTables.read()!!).map { it.dataOf() })
+        assertEquals(listOf(b64(1, 2, 3), b64(9, 9)), photos(s.linkTables.snapshot()!!).map { it.dataOf() })
+        assertEquals(setOf("people", "memories", "photos"), obj(s.linkTables.read()!!).keys, "the other state rows are untouched")
+        assertFalse(s.linkTables.movePhotosToFiles { error("not again") }, "it runs once")
+    }
+
+    @Test
+    fun aMoveThatCannotWriteEveryFileLeavesTheDocumentExactlyAsItWas() {
+        val s = live()
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3), "ph2" to b64(9, 9)))
+        val before = s.linkTables.read()
+        val files = FakeFiles().also { s.photoFiles = it; it.failFrom = 2 }
+        assertFalse(s.linkTables.movePhotosToFiles { })
+        assertEquals(before, s.linkTables.read())
+        files.failFrom = Int.MAX_VALUE
+        assertTrue(s.linkTables.movePhotosToFiles { }, "tried again at the next start, and the first file is reused")
+        assertEquals(listOf("", ""), photos(s.linkTables.read()!!).map { it.dataOf() })
+    }
+
+    @Test
+    fun theSweepRemovesOnlyUnreferencedFilesOlderThanTheGraceAndAnEraseKeepsOnlyWhatItIsTold() {
+        val s = live()
+        val files = FakeFiles().also { s.photoFiles = it }
+        s.linkTables.write(photoDoc("ph1" to b64(1), "ph2" to b64(2)))
+        files.bytes["old"] = byteArrayOf(5); files.written["old"] = 0L
+        files.bytes["new"] = byteArrayOf(6); files.written["new"] = 90_000L
+        s.linkTables.sweepPhotoFiles(nowMillis = 100_000L, graceMillis = 50_000L)
+        assertEquals(setOf("ph1", "ph2", "new"), files.bytes.keys, "kept: referenced, and the recent unreferenced one")
+        s.linkTables.sweepPhotoFiles(keep = setOf("ph2"), nowMillis = 100_000L, graceMillis = 0L)
+        assertEquals(setOf("ph2"), files.bytes.keys)
+    }
+
+    @Test
+    fun clearingTheLinkTablesRemovesTheFilesToo() {
+        val s = live()
+        val files = FakeFiles().also { s.photoFiles = it }
+        s.linkTables.write(photoDoc("ph1" to b64(1)))
+        s.linkTables.clear()
+        assertTrue(files.bytes.isEmpty())
+    }
 }

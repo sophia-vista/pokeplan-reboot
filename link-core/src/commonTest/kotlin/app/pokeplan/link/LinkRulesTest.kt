@@ -508,6 +508,8 @@ class LinkRulesTest {
         fun photo(data: String = "AQID", mime: String = "image/png", caption: String = "") = MemoryPhoto("p", "m", caption, mime, data)
         assertEquals(Check.Ok, LinkRules.checkPhoto(photo(), existing = 0))
         assertIs<Check.Refused>(LinkRules.checkPhoto(photo(data = "")))
+        assertEquals(Check.Ok, LinkRules.checkPhoto(photo(data = ""), existing = 0, stored = true), "a stored photo keeps its bytes in a file")
+        assertIs<Check.Refused>(LinkRules.checkPhoto(photo(mime = "image/gif", data = ""), existing = 0, stored = true))
         assertIs<Check.Refused>(LinkRules.checkPhoto(photo(mime = "image/gif")))
         assertIs<Check.Refused>(LinkRules.checkPhoto(photo(caption = "x".repeat(LinkRules.PHOTO_CAPTION_MAX + 1))))
         assertIs<Check.Refused>(LinkRules.checkPhoto(photo(data = "x".repeat(LinkRules.PHOTO_MAX_CHARS + 4))))
