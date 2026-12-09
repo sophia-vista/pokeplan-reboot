@@ -10,9 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import app.pokeplan.app.AppModel
+import app.pokeplan.ui.AppModel
 import app.pokeplan.app.diag.Diagnostics
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
