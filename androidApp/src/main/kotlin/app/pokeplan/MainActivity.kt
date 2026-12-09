@@ -129,17 +129,21 @@ class MainActivity : ComponentActivity() {
             var recovery by remember { mutableStateOf(false) }
             // Opening the database (integrity check, migrations, Keystore keys) is IO and CPU; do it off the main thread
             // while a small branded screen is shown, instead of blocking the first frame of the app.
+            var locked by remember { mutableStateOf<Set<app.pokeplan.ui.screens.Module>>(emptySet()) }
             LaunchedEffect(Unit) {
                 val app = applicationContext
                 val pending = withContext(Dispatchers.IO) {
                     val needsChoice = LiveStore.recoveryPending(app)
-                    if (!needsChoice) LiveStore.get(app)
+                    if (!needsChoice) {
+                        LiveStore.get(app)
+                        locked = lockedModules(app)
+                        // The daily copy is WorkManager's job now; ask for a due one at every start (KEEP: at most one is queued).
+                        runCatching { BackupWorker.runSoon(app) }
+                    }
                     needsChoice
                 }
                 recovery = pending
                 ready = true
-                // The daily copy is WorkManager's job now; ask for a due one at every start (KEEP: at most one is queued).
-                if (!pending) runCatching { BackupWorker.runSoon(app) }
             }
             when {
                 !ready -> StartupLoading(darkTheme = startupDark ?: phoneDark)
@@ -158,7 +162,6 @@ class MainActivity : ComponentActivity() {
                     val base = remember { baseStorage(this@MainActivity) }
                     val link = remember { linkStorage(this@MainActivity) }
                     val integrations = remember { integrationsStorage(this@MainActivity) }
-                    val locked = remember { lockedModules(this@MainActivity) }
                     App(
                         storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
                         cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
@@ -193,18 +196,45 @@ class MainActivity : ComponentActivity() {
     private fun keepWidgetsCurrent(data: AppData) {
         keepScreenOn(data.focus != null)
         keepFocusNotification(data)
-        keepRemindersCurrent(data)
         // Any change to the save (World's timers, a task, the buddy) may show on a widget, whether or not it moved the signature below.
         if (appData != null && data !== appData) widgetsDirty = true
         appData = data
         keepRoutineRemindersCurrent()
+        // The reminder plan and the widget signature scan tasks and inventory: computed off the main thread from the
+        // (immutable) snapshot, then applied here; a newer change supersedes one still being computed.
+        dataWork?.cancel()
+        dataWork = lifecycleScope.launch {
+            val computed = withContext(Dispatchers.Default) { computeDataPlan(data) }
+            keepRemindersCurrent(computed)
+            keepWidgetSignature(computed.widgetSignature)
+        }
+    }
+
+    private var dataWork: Job? = null
+    private var careWork: Job? = null
+
+    private class DataPlan(val ask: Boolean, val reminderSignature: Int, val alerts: AppAlerts.Plan, val widgetSignature: Int)
+
+    private fun computeDataPlan(data: AppData): DataPlan {
+        val now = System.currentTimeMillis()
+        val zone = TimeZone.currentSystemDefault()
+        val upcoming = data.upcomingReminders(now, zone)
+        val alerts = AppAlerts.plan(data, now, zone)
+        val ask = upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.activeDays.isNotEmpty()
+        val s = data.settings
+        val nudges = listOf(s.streakReminder, s.streakReminderHour, s.weeklyRecap, s.quietHours)
+        val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges).hashCode()
         val buddy = data.player.buddy
-        val signature = listOf(
+        val widgetSignature = listOf(
             buddy?.id, buddy?.form?.id, buddy?.isShiny, buddy?.nickname, buddy?.level, buddy?.candyProgress,
             data.focus != null, data.settings.reduceMotion, data.settings.effectsVolume,
             data.tasks.count { it.isOpen }, data.pending.size,
             data.player.inventory.counts.any { (id, n) -> n > 0 && Items.category(id) == ItemCategory.BERRY },
         ).hashCode()
+        return DataPlan(ask, reminderSignature, alerts, widgetSignature)
+    }
+
+    private fun keepWidgetSignature(signature: Int) {
         if (widgetSignature == null) {
             widgetSignature = signature
             return
@@ -220,15 +250,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun keepRemindersCurrent(data: AppData) {
-        val now = System.currentTimeMillis()
-        val zone = TimeZone.currentSystemDefault()
-        val upcoming = data.upcomingReminders(now, zone)
-        val alerts = AppAlerts.plan(data, now, zone)
-        if (upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.activeDays.isNotEmpty()) askForNotifications()
-        val s = data.settings
-        val nudges = listOf(s.streakReminder, s.streakReminderHour, s.weeklyRecap, s.quietHours)
-        val signature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges).hashCode()
+    private fun keepRemindersCurrent(computed: DataPlan) {
+        val alerts = computed.alerts
+        if (computed.ask) askForNotifications()
+        val signature = computed.reminderSignature
         if (signature == reminderSignature) return
         reminderSignature = signature
         reminderRefresh?.cancel()
@@ -245,19 +270,24 @@ class MainActivity : ComponentActivity() {
     private fun careChanged(data: CareData) {
         careData = data
         keepRoutineRemindersCurrent()
-        val signature = listOf(data.routines.map { listOf(it.id, it.title, it.icon, it.time, it.days, it.archived, it.completions.maxOrNull()) }, data.diary.maxOfOrNull { it.day }).hashCode()
-        if (careWidgetSignature == null) {
+        careWork?.cancel()
+        careWork = lifecycleScope.launch {
+            val signature = withContext(Dispatchers.Default) {
+                listOf(data.routines.map { listOf(it.id, it.title, it.icon, it.time, it.days, it.archived, it.completions.maxOrNull()) }, data.diary.maxOfOrNull { it.day }).hashCode()
+            }
+            if (careWidgetSignature == null) {
+                careWidgetSignature = signature
+                return@launch
+            }
+            if (signature == careWidgetSignature) return@launch
             careWidgetSignature = signature
-            return
-        }
-        if (signature == careWidgetSignature) return
-        careWidgetSignature = signature
-        widgetsDirty = true
-        widgetRefresh?.cancel()
-        widgetRefresh = lifecycleScope.launch {
-            delay(800)
-            withContext(Dispatchers.IO) { StoreWrites.flush(); updateWidgets(applicationContext) }
-            widgetsDirty = false
+            widgetsDirty = true
+            widgetRefresh?.cancel()
+            widgetRefresh = lifecycleScope.launch {
+                delay(800)
+                withContext(Dispatchers.IO) { StoreWrites.flush(); updateWidgets(applicationContext) }
+                widgetsDirty = false
+            }
         }
     }
 
@@ -391,7 +421,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        app.pokeplan.huawei.AndroidHuaweiReader(this).sync()
+        val huawei = app.pokeplan.huawei.AndroidHuaweiReader(this)
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { huawei.sync() } }
         val first = !created
         created = true
         lifecycleScope.launch {
@@ -408,7 +439,8 @@ class MainActivity : ComponentActivity() {
         deviceGate?.left()
         super.onStop()
         // Leaving the screen: let the last taps reach the disk before the system may freeze or end the process.
-        StoreWrites.flush(1_000)
+        // The thread starts before onStop returns, so the flush is under way even if the process is ended right after.
+        Thread({ StoreWrites.flush(1_000) }, "store-flush").start()
         val dirty = widgetsDirty
         lifecycleScope.launch {
             announceBuddyEvent(applicationContext, updateWhenQuiet = dirty)

@@ -19,14 +19,46 @@ class PlanTables(private val store: DataStore) {
         return JsonObject(plan) to JsonObject(parsed.filterKeys { it !in PLAN_FIELDS })
     }
 
+    /**
+     * The record rows as last written (plain: PLAN rows are not sealed), so a save need not read every table to learn which rows changed. It is used only while it
+     * provably still matches the database: each table's row count, total text length and sum of row ids (a replaced row gets a new id, so a rolled-back write
+     * shows too) are the same as when it was made; anything else, or any failure, throws it away.
+     */
+    private class Cache(val fingerprint: List<Triple<Long, Long, Long>>, val records: Map<String, Map<String, RecordRows.Row>>)
+
+    @Volatile private var cache: Cache? = null
+
+    private fun fingerprint(): List<Triple<Long, Long, Long>> = SLICES.map { slice ->
+        var n = 0L; var len = 0L; var ids = 0L
+        store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0), COALESCE(SUM(rowid), 0) FROM ${slice.table}", { c ->
+            if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L; ids = c.getLong(2) ?: 0L }
+            app.cash.sqldelight.db.QueryResult.Unit
+        }, 0)
+        Triple(n, len, ids)
+    }
+
+    private fun validCache(): Cache? {
+        val kept = cache ?: return null
+        if (kept.fingerprint == fingerprint()) return kept
+        cache = null
+        return null
+    }
+
     fun write(plan: JsonObject) {
-        for (slice in SLICES) {
-            val array = plan[slice.field] as? JsonArray
-            rows.diffRecords(slice.table, rowsOf(slice, array))
-        }
-        diffDays(plan)
-        val state = plan.filterKeys { key -> key in STATE_FIELDS }
-        rows.diffState("plan_state", state.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) })
+        try {
+            val kept = validCache()
+            val written = mutableMapOf<String, Map<String, RecordRows.Row>>()
+            for (slice in SLICES) {
+                val array = plan[slice.field] as? JsonArray
+                val wanted = rowsOf(slice, array)
+                rows.diffRecords(slice.table, wanted, known = kept?.records?.get(slice.table))
+                written[slice.table] = wanted.associateBy { it.key }
+            }
+            diffDays(plan)
+            val state = plan.filterKeys { key -> key in STATE_FIELDS }
+            rows.diffState("plan_state", state.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) })
+            cache = Cache(fingerprint(), written)
+        } catch (e: Throwable) { cache = null; throw e }
     }
 
     fun read(): JsonObject = JsonObject(assemble())
@@ -50,6 +82,7 @@ class PlanTables(private val store: DataStore) {
     }
 
     fun clear() {
+        cache = null
         store.transaction {
             for (slice in SLICES) store.driver.execute(null, "DELETE FROM ${slice.table}", 0)
             store.driver.execute(null, "DELETE FROM plan_day", 0)

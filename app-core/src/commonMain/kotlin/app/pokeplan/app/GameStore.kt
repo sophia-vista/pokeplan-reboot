@@ -163,7 +163,7 @@ class GameStore(
 
     internal fun update(change: (AppData) -> AppData) = document.update { before ->
         var after = migrations.renameBaseLock(migrations.foldPoke(before, change(before)))
-        val shinyNow = after.player.pokemon.filter { it.isShiny }.map { it.speciesId }.toSet()
+        val shinyNow = FormDex.ownedSets(after.player.pokemon).shinySpecies
         if (!after.shinySpecies.containsAll(shinyNow)) after = after.copy(shinySpecies = after.shinySpecies + shinyNow)
         FormDex.record(after)
     }
