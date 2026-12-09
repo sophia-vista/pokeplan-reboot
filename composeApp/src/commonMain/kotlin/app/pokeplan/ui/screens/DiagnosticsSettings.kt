@@ -36,11 +36,12 @@ internal fun DiagnosticsSettings(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             GlyphTitle("Diagnostics", "info-box")
-            Text(
-                "If the app feels slow, this keeps a small log of how it ran: how long screens took to draw, when it froze and where, memory, and how long it took to start. " + // copy-ok: privacy statement
-                    "It holds numbers and code locations only, never your notes, health, money or people, and it stays on this phone until you tap Share.",
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-            )
+            listOf(
+                "If the app feels slow, this keeps a small log of how it ran.", // copy-ok: privacy statement
+                "It records how long screens took to draw, when it froze and where, memory, and start-up time.", // copy-ok: privacy statement
+                "Numbers and code locations only: never your notes, health, money or people.", // copy-ok: privacy statement
+                "It stays on this phone until you tap Share.", // copy-ok: privacy statement
+            ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             if (recorder == null) {
                 Text("Diagnostics are not available on this device.", style = MaterialTheme.typography.bodyMedium)
             } else {
