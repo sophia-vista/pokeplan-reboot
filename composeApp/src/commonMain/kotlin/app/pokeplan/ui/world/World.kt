@@ -138,6 +138,9 @@ import app.pokeplan.app.world.worldTrain
 import app.pokeplan.app.world.worldUpgrade
 import app.pokeplan.app.world.WorldDigest
 
+/** The green of a dungeon's daily bonus line, on the picker, the confirmation and a running team's card. */
+private val ModifierGreen = Color(0xFFA8E6C1)
+
 enum class WorldSection(val label: String, val icon: String) {
     EXPLORE("Explore", "town-map"), TEAMS("Expeditions", "exp-share"), TOWN("Town", "scope-lens"), ARCHIVE("Journal", "oaks-letter"),
     SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), GAMES("Game Corner", "poke-ball"), SETTINGS("Settings", "storage-key"),
@@ -780,7 +783,7 @@ private fun WorldTeamsView(model: AppModel) {
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 if (explore) app.pokeplan.world.DungeonModifiers.at(dungeon.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
-                    Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA8E6C1))
+                    Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
                 }
                 if (job == app.pokeplan.world.Pursuit.GATHER) {
                     val sofar = remember(trip.floorsClimbed, trip.startedAt, team.id) { app.pokeplan.world.Gathering.hauledSoFar(team.id, trip, dungeon) }
@@ -889,7 +892,7 @@ private fun WorldTeamsView(model: AppModel) {
                                 reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
                                 if (open) trialSites[d.id]?.let { names -> Text("Evolution Trial: ${names.distinct().take(3).joinToString(", ")}", style = MaterialTheme.typography.bodyMedium, color = Module.WORLD.look.accent) }
                                 if (open) app.pokeplan.world.DungeonModifiers.at(d.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
-                                    Text("Today: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA8E6C1))
+                                    Text("Today: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
                                 }
                             }
                             val deepest = world.deepest[d.id] ?: 0
@@ -931,7 +934,7 @@ private fun WorldTeamsView(model: AppModel) {
                         Text(if (explore) "${d.name}, ${d.region.label}" else d.name, style = MaterialTheme.typography.titleSmall)
                         Text(if (explore) "${d.floors} floors, ${d.needs.label} rank, ${world.deepest[d.id]?.let { "deepest $it" } ?: "not entered yet"}" else "${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "trainers" else "floors"}", style = MaterialTheme.typography.bodyMedium)
                         if (explore) app.pokeplan.world.DungeonModifiers.at(d.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
-                            Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA8E6C1))
+                            Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             members.forEach { AnimatedSprite(it.form.id, it.isShiny, it.nickname, size = Spacing.Target, animate = false) }
