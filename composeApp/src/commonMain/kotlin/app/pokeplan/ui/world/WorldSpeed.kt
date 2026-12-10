@@ -67,38 +67,6 @@ internal fun SpeedExplainer(members: List<OwnedPokemon>, dungeon: DungeonDef, wo
 }
 
 @Composable
-internal fun ExpeditionOverview(model: AppModel) {
-    val world = model.data.world
-    val roster = model.data.player.pokemon
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("All teams", style = MaterialTheme.typography.titleSmall)
-            app.pokeplan.world.Pursuit.entries.flatMap { world.slots(it) }.filter { it.pursuit == app.pokeplan.world.Pursuit.EXPLORE || it.expedition != null || it.members.isNotEmpty() }.forEach { team ->
-                val trip = team.expedition
-                val names = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }.joinToString(", ") { it.nickname }
-                val line = when {
-                    trip != null -> {
-                        val dungeon = app.pokeplan.world.Pursuits.place(world, trip.dungeonId)
-                        val (at, total) = app.pokeplan.world.Pursuits.position(world, trip) ?: (0 to (dungeon?.floors ?: 1))
-                        val verb = when (trip.job) { app.pokeplan.world.Pursuit.EXPLORE -> "Exploring"; app.pokeplan.world.Pursuit.GATHER -> "Gathering at"; app.pokeplan.world.Pursuit.BATTLE -> "Battling the" }
-                        "$verb ${dungeon?.name ?: "somewhere"}, ${if (trip.job == app.pokeplan.world.Pursuit.BATTLE) "fight" else "floor"} ${(at + 1).coerceAtMost(total)} of $total ($names)"
-                    }
-                    team.members.isEmpty() -> "Empty"
-                    else -> "Ready at home ($names)"
-                }
-                Text("${team.title}: $line", style = MaterialTheme.typography.bodyMedium)
-            }
-            if (Missions.boardOpen(world)) {
-                val ready = world.missions.count { it.done }
-                if (ready > 0) Text("Jobs: $ready ready to report", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-            }
-            val waiting = world.finds.size
-            if (waiting > 0) Text("$waiting waiting to be recruited", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-        }
-    }
-}
-
-@Composable
 internal fun WorldReportCard(model: AppModel) {
     val report = model.store.worldReport() ?: return
     var gone by remember(report) { mutableStateOf(false) }

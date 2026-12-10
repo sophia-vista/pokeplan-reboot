@@ -53,8 +53,6 @@ class IntegrationStore(storage: Storage) {
 
     fun peopleOf(eventId: String): List<String> = data.eventPeople.firstOrNull { it.eventId == eventId }?.personIds.orEmpty()
 
-    fun eventsOf(personId: String): List<String> = data.eventPeople.filter { personId in it.personIds }.map { it.eventId }
-
     /** Replaces an event's people; an empty list removes the link record. Opaque ids, de-duplicated, at most [MAX_PEOPLE]. */
     fun setPeople(eventId: String, personIds: List<String>) {
         val ids = personIds.filter { it.isNotBlank() }.distinct().take(MAX_PEOPLE)

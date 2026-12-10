@@ -29,6 +29,8 @@ import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 
+private fun latestVital(data: app.pokeplan.heal.HealData, type: VitalType) = data.vitals.filter { it.type == type }.maxByOrNull { it.atMillis }
+
 class HealStepsAndVitalsTest {
     private class Spy(val inner: GameStore) : World {
         val events = mutableListOf<HealEvent>()
@@ -112,14 +114,14 @@ class HealStepsAndVitalsTest {
         val plan = heal.importFromProvider(heal.readHuawei(seen(page(at(20, 0), summary(7_400, 35), cards(bpm = 88, spo2 = 98)))))
         assertTrue(plan.updated >= 2)
         assertEquals(listOf(7_400), heal.data.steps.map { it.steps })
-        assertEquals(35.0, HealRules.latestVital(heal.data, VitalType.STRESS)!!.value)
+        assertEquals(35.0, latestVital(heal.data, VitalType.STRESS)!!.value)
         assertEquals(1, heal.data.vitals.count { it.type == VitalType.STRESS }); assertEquals(1, heal.data.vitals.count { it.type == VitalType.SPO2 })
         // Heart rate is a range for the day (owner, 21 November 2026): one lowest and one highest, widened by a later read, never one entry per bpm.
-        assertEquals(70.0, HealRules.latestVital(heal.data, VitalType.HEART_RATE_LOW)!!.value); assertEquals(88.0, HealRules.latestVital(heal.data, VitalType.HEART_RATE_HIGH)!!.value)
+        assertEquals(70.0, latestVital(heal.data, VitalType.HEART_RATE_LOW)!!.value); assertEquals(88.0, latestVital(heal.data, VitalType.HEART_RATE_HIGH)!!.value)
         assertEquals(0, heal.data.vitals.count { it.type == VitalType.HEART_RATE })
         // A later read that saw only a middle value does not narrow the day's range.
         heal.importFromProvider(heal.readHuawei(seen(page(at(21, 0), summary(7_400, 35), cards(bpm = 75)))))
-        assertEquals(70.0, HealRules.latestVital(heal.data, VitalType.HEART_RATE_LOW)!!.value); assertEquals(88.0, HealRules.latestVital(heal.data, VitalType.HEART_RATE_HIGH)!!.value)
+        assertEquals(70.0, latestVital(heal.data, VitalType.HEART_RATE_LOW)!!.value); assertEquals(88.0, latestVital(heal.data, VitalType.HEART_RATE_HIGH)!!.value)
         // A smaller count later (a glitch) never lowers the day.
         heal.importFromProvider(heal.readHuawei(seen(page(at(20, 30), summary(900, 35)))))
         assertEquals(listOf(7_400), heal.data.steps.map { it.steps })

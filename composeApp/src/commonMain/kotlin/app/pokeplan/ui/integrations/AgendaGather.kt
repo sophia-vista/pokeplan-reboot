@@ -52,14 +52,6 @@ internal fun planAgenda(model: AppModel, day: LocalDate): List<AgendaEntry> {
     return events + tasks
 }
 
-/** LINK's dates and open follow-ups due on [day], as the calendar already shows them, honouring the same two switches. */
-internal fun linkAgenda(model: AppModel, day: LocalDate): List<AgendaEntry> {
-    val settings = model.integrationData
-    if (!model.visible(Module.LINK) || !model.linkReady || (!settings.linkDatesInCalendar && !settings.linkFollowUpsInCalendar)) return emptyList()
-    return LinkInPlan.entries(model.linkData, day, day, model.store.today, settings.linkDatesInCalendar, settings.linkFollowUpsInCalendar)
-        .map { AgendaEntry("LINK", it.title, null, null, if (it.id.startsWith("link:follow:")) "follow" else "date") }
-}
-
 /**
  * Bills due, by the day they fall due; what is due today also includes what is overdue. Only today and later (a settled past day is
  * MINT's to show). Nothing while MINT is locked, still opening or behind its gate.

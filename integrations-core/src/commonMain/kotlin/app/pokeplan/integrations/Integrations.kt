@@ -3,23 +3,19 @@ package app.pokeplan.integrations
 import app.pokeplan.heal.HealthKind
 
 enum class IntegrationClass(val label: String) {
-    OFFICIAL_API("Official provider API"),
     ANDROID_PLATFORM("Android platform API"),
     USER_IMPORT("User-assisted import"),
     UNSUPPORTED("Unsupported or unverified"),
 }
 
 enum class IntegrationStatus(val label: String) {
-    NOT_CONFIGURED("Not set up"),
     AVAILABLE("Available"),
-    PERMISSION_REQUIRED("Needs your permission"),
     CONNECTED("Connected"),
     PARTIALLY_AUTHORIZED("Partly allowed"),
     TEMPORARILY_UNAVAILABLE("Not available right now"),
     PERMISSION_REVOKED("Permission taken away"),
     DISCONNECTED("Disconnected"),
     UNSUPPORTED("Not supported"),
-    REAUTHORIZATION_REQUIRED("Needs signing in again"),
 }
 
 enum class ProviderAvailability { AVAILABLE, UPDATE_REQUIRED, UNSUPPORTED }

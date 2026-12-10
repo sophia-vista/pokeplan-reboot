@@ -69,11 +69,6 @@ object Streaks {
         return best
     }
 
-    fun activeDaysThisWeek(active: Set<LocalDate>, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Int {
-        val start = Periods.weekStartOf(today, weekStart)
-        return (0..6).count { start.plusDays(it) in active }
-    }
-
     fun canAddRestDays(existing: Set<LocalDate>, newDays: Set<LocalDate>): Boolean =
         (existing + newDays).groupBy { it.year * 100 + it.monthNumber }.values.all { it.size <= MAX_REST_DAYS_PER_MONTH }
 

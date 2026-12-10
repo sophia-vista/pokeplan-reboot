@@ -29,26 +29,6 @@ object TaskViews {
         return (listOf<String?>(null) + listOrder).mapNotNull { id -> byList[id]?.let { OutstandingGroup(id, manualSorted(it)) } }
     }
 
-    enum class When(val label: String) { BEFORE("From before"), TODAY("Today"), TOMORROW("Tomorrow"), WEEK("Next 7 days"), LATER("Later"), NO_DATE("No date") }
-
-    fun byWhen(tasks: List<Task>, now: LocalDateTime): List<Pair<When, List<Task>>> {
-        val today = now.date
-        val late = overdue(tasks, now).toSet()
-        fun group(t: Task): When {
-            val day = t.planned ?: t.due?.date ?: return When.NO_DATE
-            return when {
-                t in late -> When.BEFORE
-                day <= today -> When.TODAY
-                day == today.plus(DatePeriod(days = 1)) -> When.TOMORROW
-                day <= today.plus(DatePeriod(days = 7)) -> When.WEEK
-                else -> When.LATER
-            }
-        }
-        val dated = compareBy<Task>({ it.planned ?: it.due?.date }, { timeOf(it) ?: LocalTime(23, 59) }, { -it.rank.tier })
-        return open(tasks).groupBy(::group).entries.sortedBy { it.key.ordinal }.map { (w, ts) ->
-            w to if (w == When.NO_DATE) ts.sortedByDescending { it.createdAtMillis } else ts.sortedWith(dated)
-        }
-    }
 
     /** Past due, or planned for an earlier day and not finished. */
     fun overdue(tasks: List<Task>, now: LocalDateTime): List<Task> = open(tasks).filter { isOverdue(it, now) }

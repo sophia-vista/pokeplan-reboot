@@ -200,7 +200,7 @@ The 'unlock' sound is Red Rescue Team 204, the game's unlocked-something sound.
 
 ### Buddy emote sounds
 
-The sounds from 'damage' to 'great-shock' in convert_pmd_sfx.py are the emotes for the buddy's reactions.
+The sounds from 'damage' to 'mad' in convert_pmd_sfx.py are the emotes for the buddy's reactions.
 
 ### Sfx surprise
 

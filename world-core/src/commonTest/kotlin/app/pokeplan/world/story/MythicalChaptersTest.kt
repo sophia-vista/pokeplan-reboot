@@ -79,13 +79,11 @@ class MythicalChaptersTest {
         assertEquals(recruits.size, recruits.map { it.speciesId }.distinct().size, "species")
         recruits.forEach { recruit ->
             assertEquals(recruit, MythicalChapters.recruitFor(recruit.key))
-            assertEquals(recruit, MythicalChapters.recruitForChapter(recruit.chapter))
             assertEquals(StoryCatalog.mythical(recruit.chapter)?.title, recruit.title)
             assertEquals(Dex.species(recruit.speciesId).name, recruit.name)
             assertTrue(recruit.joinFlag.startsWith("mythical-") && recruit.joinFlag.endsWith("-joined"), recruit.joinFlag)
         }
         assertNull(MythicalChapters.recruitFor("intro:1"))
-        assertNull(MythicalChapters.recruitForChapter(1))
     }
 
     @Test

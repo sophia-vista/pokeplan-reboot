@@ -97,7 +97,7 @@ class CapabilitiesTest {
     fun aPlatformWithoutHardwareSaysSoForEveryCapability() {
         val all = NoCapabilities.all()
         assertEquals(Capability.entries, all.map { it.capability })
-        assertTrue(all.none { it.available || it.usableNow }, "nothing is faked")
+        assertTrue(all.none { it.available }, "nothing is faked")
         assertTrue(all.all { it.describe().contains("not available") && it.describe().contains("this platform") })
     }
 
@@ -107,9 +107,9 @@ class CapabilitiesTest {
         val ask = CapabilityStatus(Capability.CAMERA, true, PermissionNeed.CAMERA, false)
         val none = CapabilityStatus(Capability.BAROMETER, false, note = "Few phones have one.")
         val free = CapabilityStatus(Capability.TORCH, true)
-        assertTrue(ready.usableNow && !ready.needsAsking && free.usableNow)
-        assertTrue(!ask.usableNow && ask.needsAsking && ask.describe().contains("asks first"))
-        assertTrue(!none.usableNow && !none.needsAsking && none.describe().startsWith("Barometer: not available."))
+        assertTrue(!ready.needsAsking && !free.needsAsking)
+        assertTrue(ask.needsAsking && ask.describe().contains("asks first"))
+        assertTrue(!none.needsAsking && none.describe().startsWith("Barometer: not available."))
     }
 }
 

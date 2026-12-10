@@ -134,9 +134,6 @@ object FormRoutes {
 
     fun formItem(id: String): FormItem? = itemsById[id]
 
-    /** The item that shows [form], or the Dynamax Band for a Gigantamax form. */
-    fun itemFor(form: FormInfo): String? = if (form.kind == FormKind.GMAX) Items.DYNAMAX_BAND else itemOfForm[form.identifier]
-
     /** The form [p] shows because of what it holds, if any: a form item, or Gigantamax with the Dynamax Band. */
     fun heldForm(p: OwnedPokemon): FormInfo? {
         val held = p.heldItem ?: return null

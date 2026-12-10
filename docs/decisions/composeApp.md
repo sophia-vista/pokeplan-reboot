@@ -842,7 +842,7 @@ Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
 
 ### CapabilityStatus.granted
 
-`CapabilityStatus.granted` is null when the capability needs no permission, true or false otherwise; `usableNow` is false only when it is explicitly false.
+`CapabilityStatus.granted` is null when the capability needs no permission, true or false otherwise.
 
 ### needsAsking at tool open
 

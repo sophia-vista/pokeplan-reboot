@@ -38,8 +38,6 @@ object Dex {
 
     fun learnset(speciesId: Int): Learnset = learnset(defaultForm(speciesId))
 
-    fun movesOfType(type: PokemonType): List<MoveInfo> = moves.filter { it.type == type }.sortedByDescending { it.power ?: 0 }
-
     fun species(id: Int): SpeciesInfo = speciesById.getValue(id)
 
     fun speciesOrNull(id: Int): SpeciesInfo? = speciesById[id]
@@ -89,7 +87,4 @@ object Dex {
         else -> null
     }
 
-    fun legendaryQuestSpecies(region: Region): List<SpeciesInfo> = regionDex(region).filter { it.isLegendaryClass }
-
-    val mythicals: List<SpeciesInfo> by lazy { species.filter { it.isMythical } }
 }

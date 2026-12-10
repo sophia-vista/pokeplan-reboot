@@ -44,17 +44,6 @@ class TaskViewsTest {
     }
 
     @Test
-    fun aListGroupsItsTasksByWhenTheyAre() {
-        val groups = TaskViews.byWhen(tasks, now).associate { (w, ts) -> w to ts.map { it.id } }
-        assertEquals(TaskViews.When.entries.toList(), groups.keys.toList())
-        assertEquals(setOf("lateDue", "oldPlan"), groups.getValue(TaskViews.When.BEFORE).toSet())
-        assertEquals(listOf("tomorrow"), groups.getValue(TaskViews.When.TOMORROW))
-        assertEquals(listOf("nextWeek"), groups.getValue(TaskViews.When.WEEK))
-        assertEquals(listOf("farAway"), groups.getValue(TaskViews.When.LATER))
-        assertEquals(listOf("inbox"), groups.getValue(TaskViews.When.NO_DATE))
-    }
-
-    @Test
     fun overdueIsPastDueOrPlannedEarlier() {
         assertEquals(setOf("lateDue", "oldPlan"), TaskViews.overdue(tasks, now).map { it.id }.toSet())
         val justNow = LocalDateTime(2026, 10, 19, 17, 1)

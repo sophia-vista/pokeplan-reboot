@@ -88,9 +88,5 @@ object ProviderEdit {
         return single.copy(rrule = null, exdate = null, duration = null)
     }
 
-    /** The first day of the series in [zone] (all-day: UTC), which a series edit keeps. */
-    fun seriesDay(p: ProviderEvent, zone: TimeZone): LocalDate =
-        Instant.fromEpochMilliseconds(p.startMillis).toLocalDateTime(if (p.allDay) UTC else zone).date
-
     private fun LocalDate.until(other: LocalDate): Int = (other.toEpochDays() - toEpochDays()).toInt()
 }

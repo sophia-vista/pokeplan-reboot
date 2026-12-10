@@ -49,7 +49,7 @@ class TrainerRankTest {
         assertTrue(TrainerRank.isVisible(Feature.HELD_ITEMS, TrainerRank.thresholds[2]))
         assertFalse(TrainerRank.isVisible(Feature.GUARDIANS, TrainerRank.thresholds[3]))
         assertTrue(TrainerRank.isVisible(Feature.GUARDIANS, TrainerRank.thresholds[4]))
-        assertEquals(listOf(Feature.HELD_ITEMS, Feature.PERKS, Feature.GROWTH_SCREEN, Feature.COINS), Feature.at(2))
+        assertEquals(listOf(Feature.HELD_ITEMS, Feature.PERKS, Feature.COINS), Feature.at(2))
         assertTrue((1..4).all { Feature.at(it).isNotEmpty() }, "every early rank opens something")
     }
 

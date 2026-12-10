@@ -35,12 +35,6 @@ internal fun pursuitLock(job: Pursuit, world: WorldData): String? = when (job) {
     Pursuit.BATTLE -> Pursuits.battleLockReason(world)
 }
 
-internal fun pursuitRankLine(job: Pursuit, world: WorldData): String {
-    val xp = pursuitXp(job, world)
-    val next = PursuitRank.nextAt(xp)
-    return "${if (job == Pursuit.GATHER) "Gathering" else "Battle"} Rank ${PursuitRank.level(xp)} of ${PursuitRank.MAX}, $xp XP" + (next?.let { ", next at $it" } ?: ", the top")
-}
-
 @Composable
 internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
     val lock = pursuitLock(job, world)

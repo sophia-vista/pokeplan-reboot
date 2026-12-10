@@ -18,17 +18,12 @@ SOUNDS = {
     'story-wind-high': 'jingle-wind-sfx-3',
     'story-flood': 'jingle-flood-sfx',
     'story-electricity': 'jingle-electricity-sfx-1',
-    'story-electricity-long': 'jingle-electricity-sfx-2',
     'story-fire': 'jingle-fire-crackling-sfx-1',
-    'story-hot-water': 'jingle-running-hot-water-sfx',
     'story-ominous': 'jingle-ominous-string-note-sfx',
     'story-ringing': 'jingle-single-tone-ringing-sfx',
-    'story-vision': 'jingle-waterfall-cave-vision-sfx',
     'story-temporal': 'jingle-temporal-pinnacle-sfx',
     'story-humming': 'jingle-humming-sfx',
-    'story-stoneship': 'jingle-rainbow-stoneship-sfx',
     'story-team-charm': 'jingle-team-charm-jingle',
-    'story-beach-dusk': 'jingle-on-the-beach-at-dusk',
 }
 
 

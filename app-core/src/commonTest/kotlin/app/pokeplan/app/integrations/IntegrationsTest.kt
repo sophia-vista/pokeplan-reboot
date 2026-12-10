@@ -26,7 +26,6 @@ class IntegrationsTest {
         val s = IntegrationStore(storage)
         s.setPeople("ev1", listOf("p1", "p2", "p1", ""))
         assertEquals(listOf("p1", "p2"), s.peopleOf("ev1"), "repeats and blanks are dropped")
-        assertEquals(listOf("ev1"), s.eventsOf("p2"))
         assertEquals(listOf("p1", "p2"), IntegrationStore(storage).peopleOf("ev1"), "kept between openings")
         s.setPeople("ev1", emptyList())
         assertTrue(s.data.eventPeople.isEmpty(), "no people removes the link record")

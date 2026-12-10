@@ -13,7 +13,6 @@ move-pickup	307	guessed
 move-drop	343	guessed
 uninstall-warn	405	guessed
 focus-lock	404	guessed
-habit-tick	311	guessed
 focus-start	414	guessed
 focus-end	200	owner-named
 egg-get	478	guessed
@@ -28,12 +27,10 @@ surprise	356	owner-named
 confusion-status	406	owner-named
 quick-escape	421	owner-named
 shock	455	owner-named
-urgent-shock	457	owner-named
 curious	466	owner-named
 confused	468	owner-named
 sad	470	owner-named
 mad	471	owner-named
-great-shock	473	owner-named
 eating	516	owner-named
 calm-end	202	owner-named
 reminder	207	owner-named
