@@ -24,7 +24,8 @@ enum class GearTool(val label: String, val icon: String, val signature: Set<Int>
     GIF("GIF maker", "prism-scale", setOf(479, 122)),
     MEDIA("Video and audio", "up-grade", setOf(233, 474, 479)),
     EXIF("Photo details", "scope-lens", setOf(235, 137, 479)),
-    LOCKET("Locket photo dater", "scope-lens", setOf(137, 479));
+    LOCKET("Locket photo dater", "scope-lens", setOf(137, 479)),
+    COMPOSITION("Composition camera", "scope-lens", setOf(235, 479, 405));
 
     fun helps(speciesId: Int): Boolean = speciesId in signature
 }

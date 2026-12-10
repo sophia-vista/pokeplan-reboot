@@ -187,12 +187,28 @@ data class GearData(
     val seaLevelHpa: Float = 1013.25f,
     val waypoints: List<Waypoint> = emptyList(),
     val soundOffsetDb: Float = 90f,
+    val camera: CameraPrefs = CameraPrefs(),
 ) {
     companion object {
         const val MAX_RECENTS = 6
         const val MAX_HISTORY = 30
     }
 }
+
+/**
+ * What the Composition Camera remembers (GEAR 5.24), device-only like the rest of [GearData]: the guide and its orientation, the
+ * starred guides, the picture shape and flash by name, and the two switches. [levelLine] null means "as the guide says" (Horizon starts it on).
+ */
+@Serializable
+data class CameraPrefs(
+    val template: String = "",
+    val orientation: Int = 0,
+    val favourites: List<String> = emptyList(),
+    val shape: String = "R4_3",
+    val flash: String = "OFF",
+    val levelLine: Boolean? = null,
+    val suggestZoom: Boolean = true,
+)
 
 @Serializable
 data class Waypoint(val id: String, val name: String, val latitude: Double, val longitude: Double, val accuracyMeters: Float, val atMillis: Long) {

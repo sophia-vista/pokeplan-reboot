@@ -153,6 +153,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.MEDIA -> MediaConverterTool(model, onUse)
                 GearTool.EXIF -> ExifTool(model, onUse)
                 GearTool.LOCKET -> LocketTool(model, onUse)
+                GearTool.COMPOSITION -> CompositionCameraTool(model, onUse)
             }
         }
     }
@@ -216,4 +217,5 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.MEDIA -> false to "sliders"
     GearTool.EXIF -> false to "sliders"
     GearTool.LOCKET -> false to "sliders"
+    GearTool.COMPOSITION -> false to "heart"
 }

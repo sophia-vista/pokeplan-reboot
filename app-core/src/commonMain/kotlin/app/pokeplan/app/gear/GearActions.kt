@@ -121,6 +121,7 @@ import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
 import app.pokeplan.app.GameStore
+import app.pokeplan.app.CameraPrefs
 import app.pokeplan.app.GearData
 import app.pokeplan.app.GearHelper
 import app.pokeplan.app.GearRates
@@ -151,6 +152,9 @@ fun GameStore.setPickerOptions(options: List<String>) = update { it.copy(pickerO
 fun GameStore.saveGearRates(rates: GearRates) = update { it.copy(gearRates = rates) }
 
 fun GameStore.changeGear(change: (GearData) -> GearData) = update { it.copy(gear = change(it.gear)) }
+
+/** The Composition Camera's remembered choices (GEAR 5.24). */
+fun GameStore.changeCamera(change: (CameraPrefs) -> CameraPrefs) = changeGear { it.copy(camera = change(it.camera)) }
 
 fun GameStore.timerAdd(label: String, durationMs: Long): GearTimer? {
     val id = newId()
