@@ -40,6 +40,8 @@ import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 
+private fun app.pokeplan.app.base.BaseStore.choreViews() = app.pokeplan.base.BaseRules.views(data, today)
+
 class BaseStoreTest {
 
     private val utc = TimeZone.UTC

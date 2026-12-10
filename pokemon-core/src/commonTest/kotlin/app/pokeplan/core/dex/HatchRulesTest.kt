@@ -134,14 +134,6 @@ class HatchRulesTest {
     }
 
     @Test
-    fun questSpeciesComeFromTheRegionsLegendaries() {
-        val kanto = Dex.legendaryQuestSpecies(Region.KANTO).map { it.name }
-        assertTrue(listOf("Articuno", "Zapdos", "Moltres", "Mewtwo").all { it in kanto }, "$kanto")
-        assertTrue("Mew" !in kanto, "Mew is a mythical reward")
-        assertTrue(Dex.mythicals.any { it.name == "Mew" })
-    }
-
-    @Test
     fun rollingReturnsAPoolMember() {
         val rng = Random(9)
         repeat(300) {

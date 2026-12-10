@@ -141,10 +141,8 @@ class HealRulesTest {
     fun aLoggedDoseDropsOutOfTheDueTimesAndIsCountedAsTaken() {
         val m = medication(supply = 3)
         val data = HealData(medications = listOf(m), doses = listOf(MedicationDose("d", "m", day, LocalTime(8, 0), DoseStatus.TAKEN, now)))
-        assertEquals(listOf(LocalTime(20, 0)), HealRules.medicationDueTimes(data, m, day))
         assertEquals(1, HealRules.medicationTakenOn(data, day))
         assertEquals(2, HealRules.medicationScheduledOn(data, day))
-        assertEquals(emptyList(), HealRules.medicationDueTimes(data.copy(doses = data.doses + MedicationDose("d2", "m", day, LocalTime(20, 0), DoseStatus.SKIPPED, now)), m, day))
     }
 
     @Test

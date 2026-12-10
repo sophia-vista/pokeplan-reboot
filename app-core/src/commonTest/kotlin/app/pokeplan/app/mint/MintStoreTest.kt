@@ -44,6 +44,8 @@ import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 
+private fun app.pokeplan.app.mint.MintStore.bookBalance(accountId: String): Long? = data.accounts.firstOrNull { it.id == accountId }?.let { app.pokeplan.mint.MintRules.balance(data, it).postedMinor }
+
 class MintStoreTest {
 
     private val utc = TimeZone.UTC

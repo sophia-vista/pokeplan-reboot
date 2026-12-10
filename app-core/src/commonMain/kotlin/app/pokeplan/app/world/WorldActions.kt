@@ -338,20 +338,6 @@ fun GameStore.worldStartPursuit(team: Int, placeId: String): Boolean {
     return true
 }
 
-fun GameStore.worldStartGather(team: Int, siteId: String): Boolean {
-    worldSettle()
-    val next = data.world.startGather(team, siteId, nowMillis) ?: return false
-    update { it.copy(world = next) }
-    return true
-}
-
-fun GameStore.worldStartBattle(team: Int, ladderId: String): Boolean {
-    worldSettle()
-    val next = data.world.startBattle(team, ladderId, nowMillis) ?: return false
-    update { it.copy(world = next) }
-    return true
-}
-
 fun GameStore.worldRecall(team: Int) {
     worldSettle()
     data.world.recall(team)?.let { next -> update { it.copy(world = next) } }

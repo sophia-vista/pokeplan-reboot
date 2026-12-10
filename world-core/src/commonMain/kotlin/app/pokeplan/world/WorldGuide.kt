@@ -2,23 +2,7 @@ package app.pokeplan.world
 
 data class NextStep(val title: String, val reason: String, val dungeonId: String? = null)
 
-enum class PrimaryKind { REVIEW_FINDS, CLAIM_JOB, EXPLORE, CONTINUE }
-
-data class PrimaryAction(val kind: PrimaryKind, val title: String, val reason: String, val dungeonId: String? = null)
-
 object WorldGuide {
-    fun primaryAction(data: WorldData, layer: WorldLayer = WorldLayer.RESCUE): PrimaryAction {
-        val finds = data.finds.size
-        if (finds > 0) return PrimaryAction(PrimaryKind.REVIEW_FINDS, "Recruit ${if (finds == 1) "a new friend" else "$finds new friends"}", "${if (finds == 1) "A Pokémon is" else "$finds Pokémon are"} waiting to join you. They stay in Finds until you decide.")
-        val done = data.missions.count { it.done }
-        if (done > 0) return PrimaryAction(PrimaryKind.CLAIM_JOB, "Report back: ${if (done == 1) "a job is done" else "$done jobs are done"}", "Thanks and a reward are waiting on the mission board.")
-        if (data.slots().any { it.expedition == null }) {
-            val next = nextStep(data, layer)
-            return PrimaryAction(PrimaryKind.EXPLORE, next.title, next.reason, next.dungeonId)
-        }
-        return PrimaryAction(PrimaryKind.CONTINUE, "Your teams are exploring", "Every team is out. Look in on them, or come back later: they keep going while you are away, up to 12 hours.")
-    }
-
     fun lockReasons(data: WorldData, dungeon: DungeonDef): List<String> = buildList {
         if (data.rank < dungeon.needs) add("Needs ${dungeon.needs.label} rank: ${dungeon.needs.points - data.xp} more Exploration XP (you have ${data.xp} of ${dungeon.needs.points}).")
         val layer = dungeon.layer

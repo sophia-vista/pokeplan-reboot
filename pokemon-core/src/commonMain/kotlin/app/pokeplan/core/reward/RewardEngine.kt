@@ -76,11 +76,6 @@ data class PlayerState(
 
     val linkLead: OwnedPokemon? get() = lead(PartyIds.LINK)
 
-    fun partySlots(partyId: String): List<OwnedPokemon> {
-        val lead = lead(partyId) ?: return emptyList()
-        return listOf(lead) + partyOf(partyId).filter { it.id != lead.id }
-    }
-
     fun partyOf(partyId: String): List<OwnedPokemon> = pokemon.filter { it.inParty && it.partyId == partyId }
 
     val rank: Int get() = TrainerRank.rankFor(trainerPoints)

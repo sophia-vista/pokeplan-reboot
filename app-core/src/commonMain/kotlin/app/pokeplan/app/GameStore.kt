@@ -440,8 +440,6 @@ class GameStore(
         return n
     }
 
-    fun buyRareCandies(count: Int): Int = martBuy(Items.RARE_CANDY, count)
-
     override fun visitorLuck(): Double =
         app.pokeplan.core.pokemon.CarePerks.total(data.player.careLead, data.player.partyOf(PartyIds.CARE), data.player.guardianOf(PartyIds.CARE), data.player.buddy)[app.pokeplan.core.pokemon.CareBucket.VISITOR_LUCK] ?: 0.0
 
@@ -1049,8 +1047,6 @@ class GameStore(
             next
         }
     }
-
-    fun restoreSeries(series: List<TaskSeries>) = update { it.copy(series = series) }
 
     fun addGoal(title: String, targetDate: LocalDate? = null): Goal {
         val goal = Goal(newId(), title.trim(), targetDate, createdAtMillis = nowMillis)

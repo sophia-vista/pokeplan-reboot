@@ -179,8 +179,6 @@ class BaseStore(
 
     fun deleteChore(id: String) = update { d -> d.copy(chores = d.chores.filterNot { it.id == id }, entries = d.entries.filterNot { it.choreId == id }) }
 
-    fun choreViews(): List<ChoreView> = BaseRules.views(data, today)
-
     fun choreView(id: String): ChoreView? = data.chores.firstOrNull { it.id == id }?.let { BaseRules.view(data, it, today) }
 
     private fun openOccurrence(id: String): Pair<Chore, LocalDate>? {

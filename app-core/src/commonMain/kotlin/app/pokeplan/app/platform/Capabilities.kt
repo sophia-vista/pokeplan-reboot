@@ -9,8 +9,6 @@ enum class Capability(val label: String) {
 enum class PermissionNeed(val label: String) { NONE("none"), CAMERA("Camera"), RECORD_AUDIO("Microphone"), LOCATION("Location"), NEARBY_DEVICES("Nearby devices"), NOTIFICATIONS("Notifications") }
 
 data class CapabilityStatus(val capability: Capability, val available: Boolean, val permission: PermissionNeed = PermissionNeed.NONE, val granted: Boolean? = null, val note: String = "") {
-    val usableNow: Boolean get() = available && granted != false
-
     val needsAsking: Boolean get() = available && granted == false
 }
 

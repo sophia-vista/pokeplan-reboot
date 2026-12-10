@@ -56,11 +56,11 @@ class GenerousEconomyTest {
         s.tick()
         val coins = s.data.player.coins
         val before = candies()
-        val n = s.buyRareCandies(1_000_000)
+        val n = s.martBuy(Items.RARE_CANDY, 1_000_000)
         assertTrue(n > 0)
         assertEquals(coins / Shop.COINS_PER_RARE_CANDY, n, "as many as the coins allow")
         assertEquals(before + n, candies())
         assertEquals(coins % Shop.COINS_PER_RARE_CANDY, s.data.player.coins)
-        assertEquals(0, s.buyRareCandies(1), "nothing left to spend")
+        assertEquals(0, s.martBuy(Items.RARE_CANDY, 1), "nothing left to spend")
     }
 }

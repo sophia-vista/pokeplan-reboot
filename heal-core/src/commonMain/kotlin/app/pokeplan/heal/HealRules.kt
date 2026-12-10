@@ -106,7 +106,6 @@ object HealRules {
     fun stepsPaidOn(data: HealData, day: LocalDate): Int =
         maxOf(data.steps.filter { it.day == day }.maxOfOrNull { it.paidBuckets } ?: 0, data.settings.paidMarks.maxOfOrNull { m -> m.split('|').let { if (it[0] == "steps" && it.getOrNull(1) == day.toString()) it.getOrNull(2)?.toIntOrNull() ?: 0 else 0 } } ?: 0)
 
-    fun activitiesPaidOn(data: HealData, day: LocalDate): Int = data.activities.count { it.day == day && it.paid }
     fun participationPaidOn(data: HealData, day: LocalDate): Int = data.hydration.count { it.day == day && it.paid }
 
     fun activeMinutes(data: HealData, day: LocalDate): Int? =
@@ -120,8 +119,6 @@ object HealRules {
 
     fun hydrationOn(data: HealData, day: LocalDate): Int? =
         data.hydration.filter { it.day == day }.takeIf { it.isNotEmpty() }?.sumOf { it.ml }
-
-    fun stepsOn(data: HealData, day: LocalDate): Int? = data.steps.filter { it.day == day }.maxOfOrNull { it.steps }
 
     fun latestVital(data: HealData, type: VitalType): VitalReading? = data.vitals.filter { it.type == type }.maxByOrNull { it.atMillis }
 
@@ -237,12 +234,6 @@ object HealRules {
 
     fun medicationDosesOn(data: HealData, medicationId: String, day: LocalDate): List<MedicationDose> =
         data.doses.filter { it.medicationId == medicationId && it.day == day }
-
-    /** The scheduled times on [day] with no adherence entry yet. */
-    fun medicationDueTimes(data: HealData, m: Medication, day: LocalDate): List<LocalTime> {
-        val logged = medicationDosesOn(data, m.id, day).mapTo(HashSet()) { it.time }
-        return medicationTimesOn(m, day).filter { it !in logged }
-    }
 
     fun medicationScheduledOn(data: HealData, day: LocalDate): Int = data.medications.sumOf { medicationTimesOn(it, day).size }
 

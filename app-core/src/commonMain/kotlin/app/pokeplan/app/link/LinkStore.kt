@@ -455,8 +455,6 @@ class LinkStore(
         return Logged(next)
     }
 
-    fun deletePhoto(id: String) = update { d -> d.copy(photos = d.photos.filterNot { it.id == id }) }
-
     fun addEra(title: String, start: PartialDate = PartialDate(), end: PartialDate = PartialDate(), note: String = ""): Logged<Era> {
         val e = Era(newId(), title.trim(), note.trim(), start, end, nowMillis, nowMillis)
         (LinkRules.checkEra(e) as? Check.Refused)?.let { return Logged(null, it.reason) }
