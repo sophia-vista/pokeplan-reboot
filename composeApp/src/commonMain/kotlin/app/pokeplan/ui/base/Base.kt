@@ -243,7 +243,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.references.isNotEmpty() || data.schedules.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.BASE.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.BASE), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { SectionsKey(Module.BASE.label, sections, model.baseSection?.name) { key -> model.baseSection = BaseSection.valueOf(key) } })
+        ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { SectionsKey(Module.BASE.label, sections, model.baseSection?.name) { key -> model.baseSection = BaseSection.valueOf(key) } })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {

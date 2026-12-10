@@ -38,35 +38,6 @@ fun Modifier.moduleIdentity(key: String, level: IdentityLevel): Modifier {
     }
 }
 
-/**
- * The module's header band (owner, 5 December 2026: "take module name and background too, make into header"): the band on a Home card,
- * or a Modules row, grows into the module screen's header, keeping its colour and name. [source] is the same key as the icon's.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun Modifier.moduleHeader(key: String, level: IdentityLevel): Modifier {
-    val shared = LocalSharedScope.current ?: return this
-    val visible = (if (level == IdentityLevel.TAB) LocalTabScope.current else LocalModuleScope.current) ?: return this
-    if (LocalReduceMotion.current) return this
-    return with(shared) {
-        this@moduleHeader.sharedBounds(
-            rememberSharedContentState("$key-head"), visible,
-            enter = androidx.compose.animation.fadeIn(tween(PixelMotion.MS, easing = Ease.Pixel)),
-            exit = androidx.compose.animation.fadeOut(tween(PixelMotion.MS, easing = Ease.Pixel)),
-            boundsTransform = { _, _ -> tween(PixelMotion.MS, easing = Ease.Pixel) },
-        )
-    }
-}
-
-/** The module screen's own header takes the band's place, whichever of the Home card, a Today row or a Modules row opened it. */
-@Composable
-fun moduleHeaderBounds(model: AppModel, module: Module): Modifier {
-    val source = model.identityFrom
-    val level = identityLevel(source)
-    val key = if (level == IdentityLevel.MODULE && identityKey(source, module) == source) source!! else "home-${module.name}"
-    return Modifier.moduleHeader(key, level)
-}
-
 /** Which element opened the module last: "home-PLAN", "today-PLAN-Tasks" or "modules-PLAN". */
 fun identityKey(source: String?, module: Module): String =
     if (source != null && source.split("-").getOrNull(1) == module.name) source else "mark-${module.name}"
