@@ -19,8 +19,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private fun IntegrationStore.syncedProviderIds(): Set<Long> = data.calendarSync.links.map { it.providerId }.toSet()
-
 class PlanCalendarSyncTest {
     private val zone = TimeZone.UTC
     private var millis = LocalDate(2026, 11, 24).atStartOfDayIn(zone).toEpochMilliseconds() + 9 * 3_600_000L
