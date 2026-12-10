@@ -82,7 +82,6 @@ data class MenuEntry(val key: String, val icon: String, val title: String, val d
     val wide: Boolean = false,
     val count: String = "",
     /** The key of the icon that moves into the screen this row opens; null for rows that open nothing with an identity. */
-    val shared: String? = null,
 )
 
 private val menuShape = DialogueShape
@@ -146,7 +145,7 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, current: String
                     .padding(horizontal = if (rowTint) Spacing.L else 0.dp, vertical = Spacing.M),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
-                ItemIcon(e.icon, size = Sizes.Icon, description = null, modifier = if (e.shared != null) Modifier.moduleIdentity(e.shared, IdentityLevel.MODULE) else Modifier)
+                ItemIcon(e.icon, size = Sizes.Icon, description = null)
                 Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.let { if (e.key == current) it.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else it })
                 // The section the player is in: a solid square in the module's colour, so it reads without colour too (a shape and a bold title).
                 if (e.key == current) Box(Modifier.size(10.dp).background(Pixel.Ink))
@@ -273,7 +272,7 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 val LocalBuddy = staticCompositionLocalOf<app.pokeplan.core.pokemon.OwnedPokemon?> { null }
 
 @Composable
-fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, identity: IdentityLevel? = null, content: @Composable (T) -> Unit) {
+fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
     // Which pixel transition this move uses, written by the transition spec and read by the page.
@@ -290,11 +289,6 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         },
         label = "screen",
     ) { page ->
-        val provided = when (identity) {
-            IdentityLevel.TAB -> LocalTabScope provides this
-            IdentityLevel.MODULE -> LocalModuleScope provides this
-            null -> null
-        }
         // Pixel wipe, circle or dissolve (owner, 4 December 2026): the new page comes in, and the old one goes, in coarse blocks. Still under Reduce motion.
         val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(app.pokeplan.ui.PixelMotion.MS, easing = androidx.compose.animation.core.LinearEasing) }, label = "pixels") {
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
@@ -304,7 +298,7 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         saved.SaveableStateProvider(page.toString()) {
           CompositionLocalProvider(app.pokeplan.ui.theme.LocalPageActive provides active) {
             Box(if (progress != null) Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting) else Modifier.fillMaxSize()) {
-                if (provided != null) CompositionLocalProvider(provided) { content(page) } else content(page)
+                content(page)
             }
           }
         }
