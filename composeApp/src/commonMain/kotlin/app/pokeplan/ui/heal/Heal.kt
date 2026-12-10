@@ -178,7 +178,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         MenuEntry(HealSection.SETTINGS.name, HealSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft),
     )
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.HEAL.label, modifier = app.pokeplan.ui.screens.moduleHeaderBounds(model, Module.HEAL), mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.HEAL) }, onBack = onBack, color = Module.HEAL.look.header, trailing = { SectionsKey(Module.HEAL.label, sections, model.healSection?.name) { key -> model.healSection = HealSection.valueOf(key) } })
+        ScreenHeader(Module.HEAL.label, mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.HEAL) }, onBack = onBack, color = Module.HEAL.look.header, trailing = { SectionsKey(Module.HEAL.label, sections, model.healSection?.name) { key -> model.healSection = HealSection.valueOf(key) } })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
