@@ -103,17 +103,6 @@ fun SkeletonLine(modifier: Modifier = Modifier, fraction: Float = 1f, height: Dp
     Skeleton(modifier.fillMaxWidth(fraction), height = height)
 }
 
-/** A paragraph of skeleton lines; the last one is short, the way a line of text ends. */
-@Composable
-fun SkeletonText(modifier: Modifier = Modifier, lines: Int = 3, height: Dp = 12.dp) {
-    Column(
-        modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Loading" },
-        verticalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        repeat(lines) { i -> SkeletonLine(fraction = if (i == lines - 1 && lines > 1) 0.6f else 1f, height = height) }
-    }
-}
-
 /** One list row's shape: a square for the icon or sprite and two short lines beside it. */
 @Composable
 fun SkeletonRow(modifier: Modifier = Modifier, leading: Dp = Sizes.Icon) {

@@ -1854,7 +1854,6 @@ class ScreenshotTest {
             home.addProject("Paint the hall")
             val sofa = home.addProject("New sofa", "600").record!!
             home.setProjectStatus(sofa.id, app.pokeplan.base.ProjectStatus.DONE)
-            if (edit) app.pokeplan.ui.base.openProject(model, aircon.id)
         }
         model.module = app.pokeplan.ui.screens.Module.BASE
         model.baseSection = app.pokeplan.ui.base.BaseSection.PROJECTS
@@ -2778,7 +2777,6 @@ class ScreenshotTest {
             }
             Row(horizontalArrangement = A.spacedBy(Spacing.S)) {
                 app.pokeplan.ui.theme.SkeletonPanel(Modifier.weight(1f), height = 72.dp)
-                app.pokeplan.ui.theme.SkeletonText(Modifier.weight(1f), lines = 3)
             }
             app.pokeplan.ui.theme.LoadingState("Reading contacts")
             Box(Modifier.fillMaxWidth().height(150.dp)) { app.pokeplan.ui.theme.LoadingOverlay("Restoring your save…") }

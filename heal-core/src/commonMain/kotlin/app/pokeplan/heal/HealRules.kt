@@ -120,8 +120,6 @@ object HealRules {
     fun hydrationOn(data: HealData, day: LocalDate): Int? =
         data.hydration.filter { it.day == day }.takeIf { it.isNotEmpty() }?.sumOf { it.ml }
 
-    fun latestVital(data: HealData, type: VitalType): VitalReading? = data.vitals.filter { it.type == type }.maxByOrNull { it.atMillis }
-
     fun latestSleep(data: HealData): SleepRecord? = data.sleep.maxByOrNull { it.endMillis }
 
     fun latestMeasurement(data: HealData, type: MeasureType): Measurement? =

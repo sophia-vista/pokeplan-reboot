@@ -38,12 +38,7 @@ class SensorMathTest {
         assertEquals("3.4°", SensorMath.degreesText(3.44f)); assertEquals("-0.5°", SensorMath.degreesText(-0.5f)); assertEquals("0.0°", SensorMath.degreesText(-0.01f))
     }
 
-    @Test fun pressureToHeight() {
-        assertEquals(0f, SensorMath.altitudeMeters(1013.25f)!!, 0.5f)
-        val h = SensorMath.altitudeMeters(899f)!!
-        assertTrue(h in 950f..1050f, "about 1 km up: $h")
-        assertTrue(SensorMath.altitudeMeters(1013.25f, 1023.25f)!! > 70f, "a higher sea-level reference puts the same reading higher")
-        assertNull(SensorMath.altitudeMeters(20f)); assertNull(SensorMath.altitudeMeters(1000f, 500f))
-        assertEquals("1013.3 hPa", SensorMath.pressureText(1013.25f)); assertNotNull(SensorMath.pointOnCircle(90f, 10f))
+    @Test fun aPointOnTheCircleExists() {
+        assertNotNull(SensorMath.pointOnCircle(90f, 10f))
     }
 }

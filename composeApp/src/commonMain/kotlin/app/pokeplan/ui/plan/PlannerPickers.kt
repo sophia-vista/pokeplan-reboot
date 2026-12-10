@@ -41,15 +41,3 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.label
 
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DayPicker(
-    label: String, value: LocalDate?, today: LocalDate, presets: List<Pair<String, Int>>, noneLabel: String = "No date",
-    onChange: (LocalDate?) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        FieldLabel(label)
-        PixelDateField(value, today, ModuleAccent.PLAN.accent, onChange, presets = presets, noneLabel = noneLabel)
-    }
-}

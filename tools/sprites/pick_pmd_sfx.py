@@ -8,7 +8,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'assets/pmd-sfx')
 OUT = os.path.join(ROOT, 'assets/sfx')
-PICKS = {'recruit': 206, 'stairs-up': 340, 'stairs-down': 341, 'learn': 312}
+PICKS = {'recruit': 206, 'stairs-down': 341, 'learn': 312}
 PEAK = 0.7
 MAX_GAIN = 4.0
 

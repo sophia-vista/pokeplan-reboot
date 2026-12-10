@@ -94,13 +94,6 @@ internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange
     }
 }
 
-/** The editor of an existing event: the people tied to it, saved as they change. */
-@Composable
-internal fun SavedEventPeople(model: AppModel, eventId: String) {
-    val series = PlanEvent.seriesOf(eventId)
-    EventPeoplePicker(model, peopleOfEvent(model, series)) { if (model.linkReady) model.integrations.setPeople(series, it) }
-}
-
 /** A person's page: the next events they are tied to, each opening the PLAN calendar. Nothing when none are. */
 @Composable
 internal fun PersonEvents(model: AppModel, personId: String) {

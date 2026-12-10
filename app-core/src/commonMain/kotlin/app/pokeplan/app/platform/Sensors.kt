@@ -64,13 +64,6 @@ object SensorMath {
 
     fun degreesText(d: Float): String { val t = (abs(d) * 10).roundToInt(); return (if (d < 0 && t != 0) "-" else "") + t / 10 + "." + t % 10 + "°" }
 
-    fun altitudeMeters(hpa: Float, seaLevelHpa: Float = 1013.25f): Float? {
-        if (hpa < 300f || hpa > 1100f || seaLevelHpa < 900f || seaLevelHpa > 1100f) return null
-        return (44330.0 * (1.0 - (hpa.toDouble() / seaLevelHpa).pow(1.0 / 5.255))).toFloat()
-    }
-
-    fun pressureText(hpa: Float): String { val t = (hpa * 10).roundToInt(); return "${t / 10}.${t % 10} hPa" }
-
     fun pointOnCircle(degrees: Float, r: Float): Pair<Float, Float> {
         val a = (degrees - 90f) / DEG.toFloat()
         return (r * cos(a.toDouble())).toFloat() to (r * sin(a.toDouble())).toFloat()
