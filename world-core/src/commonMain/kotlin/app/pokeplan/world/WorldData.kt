@@ -190,7 +190,7 @@ data class WorldData(
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
-        if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.done(this, ladder)) return null
+        if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.done(this, ladder) || Battling.lockReason(this, ladder) != null) return null
         return replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
     }
 
