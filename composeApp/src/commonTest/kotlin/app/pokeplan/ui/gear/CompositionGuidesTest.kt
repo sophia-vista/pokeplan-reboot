@@ -16,6 +16,20 @@ class CompositionGuidesTest {
 
     private fun inside(v: Float) = v >= -slack && v <= 1f + slack
 
+    /** A guide's numbers to four places, so 1 - (1 - x) matches x despite float rounding. */
+    private fun snap(guides: List<Guide>): List<String> = guides.map { g ->
+        fun f(v: Float) = (kotlin.math.round(v * 10_000f) / 10_000f).toString()
+        when (g) {
+            is Guide.Line -> "L ${f(g.x1)} ${f(g.y1)} ${f(g.x2)} ${f(g.y2)} ${g.faint}"
+            is Guide.Ring -> "R ${f(g.cx)} ${f(g.cy)} ${f(g.r)}"
+            is Guide.Box -> "B ${f(g.left)} ${f(g.top)} ${f(g.right)} ${f(g.bottom)}"
+            is Guide.Shade -> "S ${f(g.left)} ${f(g.top)} ${f(g.right)} ${f(g.bottom)}"
+            is Guide.Curve -> "C " + g.points.joinToString(" ") { (x, y) -> "${f(x)},${f(y)}" }
+            is Guide.Mark -> "M ${f(g.cx)} ${f(g.cy)}"
+            is Guide.Label -> "T ${f(g.x)} ${f(g.y)} ${g.text}"
+        }
+    }
+
     @Test
     fun theCatalogueHasTwentyGuidesWithUniqueIds() {
         val all = CompositionGuides.all
@@ -78,8 +92,8 @@ class CompositionGuidesTest {
     fun mirroringTwiceGivesTheOriginal() {
         CompositionGuides.all.forEach { t ->
             val g = t.guides(0, 0.75f)
-            assertEquals(g, CompositionGuides.mirrorX(CompositionGuides.mirrorX(g)), t.id)
-            assertEquals(g, CompositionGuides.mirrorY(CompositionGuides.mirrorY(g)), t.id)
+            assertEquals(snap(g), snap(CompositionGuides.mirrorX(CompositionGuides.mirrorX(g))), t.id)
+            assertEquals(snap(g), snap(CompositionGuides.mirrorY(CompositionGuides.mirrorY(g))), t.id)
         }
     }
 
