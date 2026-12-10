@@ -62,7 +62,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import app.pokeplan.app.CameraPrefs
 import app.pokeplan.app.gear.changeCamera
 import app.pokeplan.ui.AppModel
@@ -76,9 +76,6 @@ import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.min
-
-private val Yellow = Color(0xFFFFD84D)
-private val LevelGreen = Color(0xFF7CFF9B)
 
 /** GEAR 5.24: a camera with a composition guide over the live view. The photo is saved clean; the guide is only drawn on screen. */
 @Composable
@@ -173,6 +170,7 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
     val portrait = win.height >= win.width
     val aspect = shape.frameAspect(portrait)
     val measurer = rememberTextMeasurer()
+    val labelSize = MaterialTheme.typography.labelLarge.fontSize
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Box(Modifier.fillMaxWidth().aspectRatio(aspect).background(Color.Black)) {
@@ -199,8 +197,8 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
                         }
                     },
             ) {
-                if (template != null) drawGuides(template.guides(orientation, aspect), Color.White, 2.dp.toPx(), measurer, 13.sp.toPx())
-                if (levelOn) roll?.let { drawLevel(it, measurer) }
+                if (template != null) drawGuides(template.guides(orientation, aspect), Color.White, 2.dp.toPx(), measurer, labelSize)
+                if (levelOn) roll?.let { drawLevel(it, measurer, labelSize) }
                 focus?.let { drawFocus(it, exposure) }
             }
             note?.let {
@@ -225,7 +223,7 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
                             .clickable(role = Role.Button, onClickLabel = "Zoom ${chip.label}") { controller?.setZoom(chip.ratio) }
                             .semantics { selected = chip.selected; contentDescription = "Zoom ${chip.label}" },
                         contentAlignment = Alignment.Center,
-                    ) { Text(chip.label, color = if (chip.selected) Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
+                    ) { Text(chip.label, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
                 }
             }
         }
@@ -294,7 +292,7 @@ private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Take photo", onClick = onClick)
             .semantics { contentDescription = "Take photo" }
             .border(4.dp, if (enabled) Pixel.Ink else Pixel.InkSoft, CircleShape)
-            .padding(8.dp)
+            .padding(Spacing.S)
             .background(if (enabled) Pixel.Ink else Pixel.InkSoft, CircleShape),
     )
 }
@@ -309,11 +307,11 @@ private fun GuideCell(template: GuideTemplate?, selected: Boolean, starred: Bool
             .semantics { this.selected = selected; contentDescription = if (template == null) "No guide" else "$name. ${template.description}" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        Box(Modifier.size(76.dp, 100.dp).background(Color(0xFF1B1B22)).border(if (selected) 3.dp else 1.dp, if (selected) Pixel.Tone else Pixel.Border), contentAlignment = Alignment.Center) {
-            if (template != null) Canvas(Modifier.fillMaxSize().padding(4.dp)) { drawGuides(template.guides(0, 0.75f), Color.White, 1.2.dp.toPx(), null, 0f) }
+        Box(Modifier.size(76.dp, 100.dp).background(Pixel.Night).border(if (selected) 3.dp else 1.dp, if (selected) Pixel.Tone else Pixel.Border), contentAlignment = Alignment.Center) {
+            if (template != null) Canvas(Modifier.fillMaxSize().padding(Spacing.XS)) { drawGuides(template.guides(0, 0.75f), Color.White, 1.2.dp.toPx(), null, TextUnit.Unspecified) }
             else Text("Off", color = Color.White, style = MaterialTheme.typography.titleSmall)
-            if (selected) Glyph("check", Color.White, Modifier.align(Alignment.TopEnd).padding(2.dp), size = 18.dp)
-            if (starred) Glyph("heart", Yellow, Modifier.align(Alignment.TopStart).padding(2.dp), size = 16.dp)
+            if (selected) Glyph("check", Color.White, Modifier.align(Alignment.TopEnd).padding(Spacing.Tight), size = 18.dp)
+            if (starred) Glyph("heart", Pixel.Yellow, Modifier.align(Alignment.TopStart).padding(Spacing.Tight), size = 16.dp)
         }
         Text(name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, color = if (selected) Pixel.Ink else Pixel.InkSoft)
     }
@@ -322,7 +320,7 @@ private fun GuideCell(template: GuideTemplate?, selected: Boolean, starred: Bool
 // --- drawing -----------------------------------------------------------------------------------------------------------------
 
 /** Draws [guides] over a frame of this scope's size. Dashed lines, each with a faint dark edge so they read on a bright table too. */
-internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Float, measurer: TextMeasurer?, labelPx: Float) {
+internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Float, measurer: TextMeasurer?, labelSize: TextUnit) {
     val w = size.width; val h = size.height; val m = min(w, h)
     val dash = PathEffect.dashPathEffect(floatArrayOf(stroke * 6f, stroke * 4f))
     val shadow = Color.Black.copy(alpha = 0.3f)
@@ -358,20 +356,20 @@ internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Flo
                 drawCircle(shadow, stroke * 3.2f, c)
                 drawCircle(color, stroke * 2.2f, c)
             }
-            is Guide.Label -> if (measurer != null && labelPx > 0f) {
-                drawText(measurer, g.text, Offset(g.x * w, g.y * h), TextStyle(color = color, fontSize = labelPx.toSp(), shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
+            is Guide.Label -> if (measurer != null && labelSize != TextUnit.Unspecified) {
+                drawText(measurer, g.text, Offset(g.x * w, g.y * h), TextStyle(color = color, fontSize = labelSize, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
             }
         }
     }
 }
 
 /** The level line: a fixed faint reference across the middle and a line that tilts against the phone's roll; ticks and a word, not just colour, say it is level. */
-private fun DrawScope.drawLevel(roll: Float, measurer: TextMeasurer) {
+private fun DrawScope.drawLevel(roll: Float, measurer: TextMeasurer, labelSize: TextUnit) {
     val level = CameraLevel.isLevel(roll)
     val c = Offset(size.width / 2, size.height / 2)
     val half = size.width * 0.22f
     val tick = 9.dp.toPx()
-    val col = if (level) LevelGreen else Color.White
+    val col = if (level) Pixel.Yellow else Color.White
     drawLine(Color.White.copy(alpha = 0.4f), Offset(c.x - half, c.y), Offset(c.x + half, c.y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     rotate(-roll, c) {
         drawLine(Color.Black.copy(alpha = 0.4f), Offset(c.x - half, c.y), Offset(c.x + half, c.y), 5.dp.toPx())
@@ -382,22 +380,22 @@ private fun DrawScope.drawLevel(roll: Float, measurer: TextMeasurer) {
         }
     }
     val text = if (level) "Level" else "${abs(roll).toInt().coerceAtLeast(1)}° off"
-    drawText(measurer, text, Offset(c.x - 24.dp.toPx(), c.y + tick + 8.dp.toPx()), TextStyle(color = col, fontSize = 13.sp, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
+    drawText(measurer, text, Offset(c.x - 24.dp.toPx(), c.y + tick + 8.dp.toPx()), TextStyle(color = col, fontSize = labelSize, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
 }
 
 /** The focus box and, beside it, the sun that is dragged up or down to set the exposure. */
 private fun DrawScope.drawFocus(at: Offset, exposure: Float) {
     val c = Offset(at.x * size.width, at.y * size.height)
     val half = 36.dp.toPx()
-    drawRect(Yellow, Offset(c.x - half, c.y - half), Size(half * 2, half * 2), style = Stroke(1.5.dp.toPx()))
+    drawRect(Pixel.Yellow, Offset(c.x - half, c.y - half), Size(half * 2, half * 2), style = Stroke(1.5.dp.toPx()))
     val sx = (c.x + half + 18.dp.toPx()).coerceAtMost(size.width - 14.dp.toPx())
     val span = 52.dp.toPx()
-    drawLine(Yellow.copy(alpha = 0.7f), Offset(sx, c.y - span), Offset(sx, c.y + span), 1.dp.toPx())
+    drawLine(Pixel.Yellow.copy(alpha = 0.7f), Offset(sx, c.y - span), Offset(sx, c.y + span), 1.dp.toPx())
     val sy = c.y - exposure * span
-    drawCircle(Yellow, 5.dp.toPx(), Offset(sx, sy))
+    drawCircle(Pixel.Yellow, 5.dp.toPx(), Offset(sx, sy))
     for (i in 0 until 8) {
         val a = i * (kotlin.math.PI / 4).toFloat()
         val dx = kotlin.math.cos(a); val dy = kotlin.math.sin(a)
-        drawLine(Yellow, Offset(sx + dx * 8.dp.toPx(), sy + dy * 8.dp.toPx()), Offset(sx + dx * 11.dp.toPx(), sy + dy * 11.dp.toPx()), 1.5.dp.toPx())
+        drawLine(Pixel.Yellow, Offset(sx + dx * 8.dp.toPx(), sy + dy * 8.dp.toPx()), Offset(sx + dx * 11.dp.toPx(), sy + dy * 11.dp.toPx()), 1.5.dp.toPx())
     }
 }
