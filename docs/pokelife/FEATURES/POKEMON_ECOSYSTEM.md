@@ -139,6 +139,15 @@ Every alternate form and every Gigantamax form has exactly one route (`FormRoute
 3. **Separate encounter** (no item exists: a size, a plumage, a colour, a costume). The variant is a find of its own, as Unown's letters are: a hatch of that species rolls among its variants, and evolution carries the variant over where the games do. Costume and event-only variants are rare (1 in 20 *(tune)*).
 4. **Not collectible.** Battle forms (a stance, Zen Mode, Ash-Greninja, Terastal), ride modes and Totem or boss forms are runtime state (3.3), not owned identity. The form dex lists them faded and never counts them.
 
+#### 3.3.2 Cosmetic forms: the side collection (10 December 2026)
+
+A cosmetic form is a look the games do not treat as a form of its own: Unown's letters, Shellos's and Gastrodon's seas, Deerling's and Sawsbuck's seasons, Vivillon's patterns, Alcremie's creams, Furfrou's trims. A hatch of the species rolls among its plain form and its variants (3.3.1, route 3), and an evolved Pokémon keeps its variant where the new species has one of that name (Shellos East to Gastrodon East).
+
+1. **Shown.** A Pokémon shows its variant's real sprite (PokeAPI/sprites, a still) everywhere it is drawn, shiny too. A variant with no sprite shows the species' own, and still counts.
+2. **Side collection.** Each species with variants has a Variants box on its Pokédex page: the plain form and every variant, each caught or not, with a "x of y" count. The Pokédex list shows one bar for the whole collection (every such species' plain form and variants). The collection never counts toward 100% Pokédex or the form dex.
+3. **Owned only.** What counts as caught is what the player owns now. Past catches are not recorded (a record needs its own table: not built).
+4. **Gender looks are not variants.** A difference the games tie to gender (Frillish, Jellicent, Pyroar's female) is not rolled, shown or counted here.
+
 ### 3.4 Catalog coverage and fallbacks
 
 The target catalog covers official Pokémon species and relevant official forms. Asset availability does not define species availability. Missing sprites or portraits must use the shared asset fallback policy in `FEATURES/ASSETS_AND_AUDIO.md`; they must never create substitute species identities or block acquisition.

@@ -44,6 +44,7 @@ import app.pokeplan.app.Origin
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.pokemon.BondStyle
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.pokemon.Stat
 import app.pokeplan.core.pokemon.CandyRules
@@ -197,7 +198,7 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                     p.form.id, p.isShiny, p.nickname,
                     Modifier.align(Alignment.TopCenter).padding(top = Spacing.L).quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
                     size = 176.dp, animate = !model.data.settings.reduceMotion,
-                    action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false },
+                    action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
                 )
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     p.form.types.forEach { TypePlate(it, width = 84.dp) }

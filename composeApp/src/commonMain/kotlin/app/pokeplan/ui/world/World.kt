@@ -41,6 +41,7 @@ import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.Origin
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.describe
@@ -215,7 +216,7 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
     )
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.WORLD.label, mark = { app.pokeplan.ui.screens.ModuleMark(model, Module.WORLD) }, onBack = onBack, color = Module.WORLD.look.header, trailing = { SectionsKey(Module.WORLD.label, sections, model.worldSection?.name) { key -> model.worldSection = WorldSection.valueOf(key) } })
+        ScreenHeader(Module.WORLD.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.WORLD) }, onBack = onBack, color = Module.WORLD.look.header, trailing = { SectionsKey(Module.WORLD.label, sections, model.worldSection?.name) { key -> model.worldSection = WorldSection.valueOf(key) } })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             val stageTeam = world.teams.firstOrNull { it.expedition != null && it.members.isNotEmpty() } ?: world.teams.firstOrNull { it.members.isNotEmpty() }
             val stageLead = stageTeam?.members?.firstNotNullOfOrNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
@@ -937,7 +938,7 @@ private fun WorldTeamsView(model: AppModel) {
                             Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            members.forEach { AnimatedSprite(it.form.id, it.isShiny, it.nickname, size = Spacing.Target, animate = false) }
+                            members.forEach { AnimatedSprite(it.form.id, it.isShiny, it.nickname, size = Spacing.Target, animate = false, cosmetic = CosmeticForms.artKey(it)) }
                         }
                         if (members.isEmpty()) Text("No one is picked yet. Go back and choose the team.", style = MaterialTheme.typography.bodyMedium)
                         else {
@@ -1026,7 +1027,7 @@ internal fun TeamEditor(
         val shown = (slots + pool.sortedByDescending { app.pokeplan.world.TeamAdvice.matching(chosen, it).isNotEmpty() }).distinctBy { it.id }
         shown.forEach { p ->
             val reason = advice?.picks?.firstOrNull { it.pokemon.id == p.id }?.takeIf { p.id in picked }?.reason
-            ChoiceRow(selected = p.id in picked, onClick = { setPicked(if (p.id in picked) picked - p.id else if (picked.size < WorldTeam.MAX_MEMBERS) picked + p.id else picked) }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false) }) {
+            ChoiceRow(selected = p.id in picked, onClick = { setPicked(if (p.id in picked) picked - p.id else if (picked.size < WorldTeam.MAX_MEMBERS) picked + p.id else picked) }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(p)) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { p.form.types.forEach { TypePlate(it, width = 48.dp) } }
@@ -1315,7 +1316,7 @@ private fun RecordsPage(model: AppModel) {
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 recruited.forEach { p ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Spacing.Target, animate = false)
+                        AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Spacing.Target, animate = false, cosmetic = CosmeticForms.artKey(p))
                         Text(p.nickname, style = MaterialTheme.typography.bodyMedium)
                     }
                 }

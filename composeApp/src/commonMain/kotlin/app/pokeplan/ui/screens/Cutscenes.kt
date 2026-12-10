@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.world.bonusText
 import app.pokeplan.world.displayName
@@ -216,7 +217,7 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
             } else {
                 AnimatedSprite(
                     p.form.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).padding(top = Spacing.XL), size = 176.dp, animate = !still,
-                    action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false },
+                    action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false }, cosmetic = CosmeticForms.artKey(p),
                 )
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     p.form.types.forEach { TypePlate(it, width = 84.dp) }
@@ -341,7 +342,7 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
                 val walking = !arrived && t < 1f && kind != Acquisition.LEDGER
                 AnimatedSprite(
                     p.form.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(enter), size = 176.dp, animate = !still,
-                    action = if (walking) SpriteAction.WALK_SIDE else SpriteAction.IDLE, mirror = walking && kind == Acquisition.FIELD,
+                    action = if (walking) SpriteAction.WALK_SIDE else SpriteAction.IDLE, mirror = walking && kind == Acquisition.FIELD, cosmetic = CosmeticForms.artKey(p),
                 )
             }
             if (arrived) {
@@ -417,7 +418,7 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
 
     if (stopped) {
         SceneFrame(close, 0f, FlashWhite) {
-            Stage("bw08", 260.dp) { Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.Center), size = 160.dp) }
+            Stage("bw08", 260.dp) { Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.Center), size = 160.dp, cosmetic = CosmeticForms.artKey(before)) }
             SceneText(text = "Huh? ${before.nickname} stopped evolving!", detail = null, done = true, skip = close, close = close)
         }
         return
@@ -427,7 +428,7 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
             if (done) {
                 AnimatedSprite(
                     after.form.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).padding(top = Spacing.XL), size = 176.dp, animate = !still,
-                    action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false },
+                    action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
                 )
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     after.form.types.forEach { TypePlate(it, width = 84.dp) }
@@ -435,8 +436,8 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
             } else {
                 val shown = if (showNew) after else before
                 Box(Modifier.align(Alignment.Center)) {
-                    Sprite(shown.form.id, shown.isShiny, before.nickname, Modifier.alpha(1f - white.value), size = 160.dp)
-                    Sprite(shown.form.id, shown.isShiny, before.nickname, Modifier.alpha(white.value), size = 160.dp, silhouette = Color.White)
+                    Sprite(shown.form.id, shown.isShiny, before.nickname, Modifier.alpha(1f - white.value), size = 160.dp, cosmetic = CosmeticForms.artKey(shown))
+                    Sprite(shown.form.id, shown.isShiny, before.nickname, Modifier.alpha(white.value), size = 160.dp, silhouette = Color.White, cosmetic = CosmeticForms.artKey(shown))
                 }
             }
         }

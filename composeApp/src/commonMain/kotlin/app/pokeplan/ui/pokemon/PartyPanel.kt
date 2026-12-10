@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.pokeplan.core.pokemon.CareBucket
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.HealBucket
 import app.pokeplan.core.pokemon.HealPerks
 import app.pokeplan.core.pokemon.BaseBucket
@@ -220,7 +221,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
             AnimatedSprite(
                 p.form.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
                 size = if (compact) COMPACT_SPRITE else Sizes.SpriteS, animate = !calm, ground = 4.dp,
-                action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE },
+                action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(p),
             )
             if (!compact) Text(
                 p.nickname, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),

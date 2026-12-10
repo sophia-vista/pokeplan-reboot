@@ -101,8 +101,28 @@ fun Glyph(name: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 2
     }
 }
 
+/**
+ * A Pokémon's sprite. A [cosmetic] art key (`CosmeticForms.artKey`: Unown's letter, a Vivillon pattern) draws that variant's
+ * own still sprite when there is one, and the form's sprite otherwise.
+ */
 @Composable
-fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = 96.dp, silhouette: Color? = null) {
+fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = 96.dp, silhouette: Color? = null, cosmetic: String? = null) {
+    val art by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
+    val variant = art
+    if (cosmetic != null && (variant == null || cosmetic in variant)) {
+        // The variant's still, or an empty box while the table of variants is read for the first time.
+        val name = if (variant != null) "cosmetic/$cosmetic" + if (shiny && variant.getValue(cosmetic)) "-shiny" else "" else null
+        val bitmap = name?.let { n -> rememberCachedImage(cache, n) { decodeAsset("files/$n.png") } }
+        Box(modifier.size(size)) {
+            bitmap?.let {
+                Image(
+                    it, description, Modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
+                    colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
+                )
+            }
+        }
+        return
+    }
     val pmd by produceState(loadedAnimations()?.get(formId)?.takeIf { it.dir == "pmd" }, formId) {
         value = animations()[formId]?.takeIf { it.dir == "pmd" }
     }
@@ -133,6 +153,24 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
         }
     }
 }
+
+private var cosmeticArt: Map<String, Boolean>? = null
+
+/** The cosmetic variants that have art (`assets/cosmetic/manifest.tsv`), each with whether it has a shiny. */
+internal suspend fun cosmeticArt(): Map<String, Boolean> {
+    cosmeticArt?.let { return it }
+    val read = withContext(Dispatchers.Default) {
+        orNull {
+            Res.readBytes("files/cosmetic/manifest.tsv").decodeToString().lines().filter { '\t' in it }.associate { line ->
+                line.substringBefore('\t') to line.substringAfter('\t').split(',').contains("shiny")
+            }
+        } ?: emptyMap()
+    }
+    cosmeticArt = read
+    return read
+}
+
+internal fun loadedCosmeticArt(): Map<String, Boolean>? = cosmeticArt
 
 @Composable
 fun NpcPortrait(name: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {

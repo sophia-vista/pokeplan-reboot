@@ -169,7 +169,15 @@ fun AnimatedSprite(
     action: SpriteAction = SpriteAction.IDLE, actionKey: Int = 0, onActionDone: () -> Unit = {},
     fixedScale: Int? = null,
     mirror: Boolean = false,
+    cosmetic: String? = null,
 ) {
+    val variants by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
+    val variantArt = variants
+    if (cosmetic != null && (variantArt == null || cosmetic in variantArt)) {
+        // A variant is a still: the species' own animation would show the plain form.
+        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
+        return
+    }
     val animation by produceState(loadedAnimations()?.get(formId), formId) { value = animations()[formId] }
     val idle = animation
     val name = idle?.sheetName(formId, shiny)

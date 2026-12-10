@@ -62,6 +62,7 @@ import app.pokeplan.app.BuddyEvent
 import app.pokeplan.app.BuddyEventNow
 import app.pokeplan.app.ReactionIcon
 import app.pokeplan.ui.ReactionMark
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AnimatedSprite
@@ -161,7 +162,7 @@ fun BuddyStage(
                     react(onPet(lastReaction))
                 },
             size = spriteSize, animate = !calm,
-            action = if (resting) SpriteAction.SLEEP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE },
+            action = if (resting) SpriteAction.SLEEP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )
 
         if (resting) StatusIcon(StatusKind.SLEEP, (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)

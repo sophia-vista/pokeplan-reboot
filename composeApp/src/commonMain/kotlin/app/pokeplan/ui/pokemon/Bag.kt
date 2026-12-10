@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.PcPlace
 import app.pokeplan.app.Places
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.pokemon.ItemCategory
 import app.pokeplan.core.pokemon.ItemGuides
@@ -118,7 +119,7 @@ internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit,
             val lead = places[p.id] == PcPlace.LEAD
             val where = Places.short(store.data, p.id, lead) ?: "PC"
             ListRow(
-                lead = { Sprite(p.form.id, p.isShiny, p.nickname, size = Sizes.SpriteS) },
+                lead = { Sprite(p.form.id, p.isShiny, p.nickname, size = Sizes.SpriteS, cosmetic = CosmeticForms.artKey(p)) },
                 trail = { Trail(model, id, kind, p) },
                 onClick = {
                     when (kind) {

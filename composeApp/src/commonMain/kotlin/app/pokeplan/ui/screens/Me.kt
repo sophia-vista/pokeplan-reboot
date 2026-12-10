@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel
@@ -110,7 +111,7 @@ private fun TrainerCard(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                if (buddy != null) Sprite(buddy.form.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL)
+                if (buddy != null) Sprite(buddy.form.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL, cosmetic = CosmeticForms.artKey(buddy))
                 Text(data.trainerName, style = MaterialTheme.typography.titleMedium)
             }
             StatLine("Rank", TrainerRank.names[rank.coerceIn(0, TrainerRank.names.lastIndex)])

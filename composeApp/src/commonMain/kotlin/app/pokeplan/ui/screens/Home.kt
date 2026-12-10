@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import app.pokeplan.care.Visitors
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.ui.AnimatedSprite
@@ -167,7 +168,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
 @Composable
 private fun RegionCard(
     name: String, icon: String, look: RegionLook, darkness: Float, lead: OwnedPokemon?, status: String?,
-    still: Boolean, shared: String, onOpen: () -> Unit, step: @Composable () -> Unit,
+    still: Boolean, onOpen: () -> Unit, step: @Composable () -> Unit,
 ) {
     val shape = DialogueShape
     val fillX = dialogueFillInsetX()
@@ -180,7 +181,7 @@ private fun RegionCard(
                 .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
-            ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.moduleIdentity(shared, IdentityLevel.TAB))
+            ItemIcon(icon, size = Sizes.Icon, description = null)
             PixelTitle(name, Modifier.weight(1f), large = true, onLight = false)
             Text("›", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
@@ -191,7 +192,7 @@ private fun RegionCard(
             val window = PixelShape
             Box(Modifier.size(48.dp).clip(window).border(Sizes.Hairline, Pixel.Border, window), contentAlignment = Alignment.BottomCenter) {
                 SceneImage(look.scene, Modifier.matchParentSize(), darkness)
-                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 44.dp, animate = !still, ground = 2.dp)
+                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 44.dp, animate = !still, ground = 2.dp, cosmetic = CosmeticForms.artKey(lead))
                 else ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.align(Alignment.Center))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -264,8 +265,7 @@ private fun ModuleCards(model: AppModel, go: (Place) -> Unit) {
     val darkness = BuddyScene.darkness(model.store.now.hour, model.store.now.minute)
     // Built in the canonical order, then a stable sort puts the modules with something due first.
     val live = liveLines(model)
-    // Whatever opens a module from its card says which icon moves with it.
-    fun from(module: Module): (Place) -> Unit = { place -> model.identityFrom = "home-${module.name}"; go(place) }
+    fun from(module: Module): (Place) -> Unit = go
     val concerns = listOf(
         planConcern(model, from(Module.PLAN)),
         mintConcern(model, from(Module.MINT)),
@@ -346,7 +346,7 @@ private fun TodayLine(row: TodayRow, onOpen: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ItemIcon(row.module.icon, size = Sizes.IconS, description = null, modifier = Modifier.moduleIdentity(todayKey(row), IdentityLevel.TAB))
+            ItemIcon(row.module.icon, size = Sizes.IconS, description = null)
             Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2)
             Text(row.value, style = MaterialTheme.typography.bodyMedium, color = if (row.done) Pixel.Green else Pixel.InkSoft, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
@@ -354,10 +354,8 @@ private fun TodayLine(row: TodayRow, onOpen: () -> Unit) {
     }
 }
 
-private fun todayKey(row: TodayRow) = "today-${row.module.name}-${row.label}"
-
 private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
-    val go = { place: Place -> model.identityFrom = todayKey(row); goTo(place) }
+    val go = goTo
     when (row.label) {
         "Calendar" -> openLive(model, go, HomeLiveAction.PLAN_CALENDAR)
         "Bills" -> { go(Place.MINT); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
@@ -376,8 +374,8 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
 private fun ModuleCard(model: AppModel, concern: ModuleConcern, darkness: Float, go: (Place) -> Unit) {
     RegionCard(
         concern.module.label, concern.module.icon, concern.module.look, darkness, leadOf(model, concern.module),
-        concern.status, still = model.data.settings.reduceMotion, shared = "home-${concern.module.name}",
-        onOpen = { model.identityFrom = "home-${concern.module.name}"; go(placeOf(concern.module)) },
+        concern.status, still = model.data.settings.reduceMotion,
+        onOpen = { go(placeOf(concern.module)) },
     ) {
         StepRow(concern.step, concern.action, concern.actionTone, lead = { concern.rank?.let { RankBadge(it) } }, onClick = concern.onAction)
         concern.live.forEach { line -> key(line.id) { StepRow(line.text, line.action, Pixel.InkSoft, onClick = { openLive(model, go, line.kind) }) } }
@@ -659,7 +657,7 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
         ListRow(
             lead = {
                 Box(Modifier.size(Spacing.Target), contentAlignment = Alignment.Center) {
-                    if (hatched != null) Sprite(hatched.form.id, hatched.isShiny, hatched.nickname, size = Spacing.Target)
+                    if (hatched != null) Sprite(hatched.form.id, hatched.isShiny, hatched.nickname, size = Spacing.Target, cosmetic = CosmeticForms.artKey(hatched))
                     else entry.rewards.firstNotNullOfOrNull { it.iconItem() }?.let { ItemIcon(it, size = Sizes.Icon, description = null) }
                 }
             },

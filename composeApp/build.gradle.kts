@@ -22,6 +22,7 @@ val storySkyMaps = arrayOf(
 val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     into(layout.buildDirectory.dir("generated/composeAssets"))
     from(rootProject.file("assets/sprites")) { include("*.png"); into("files/sprites") }
+    from(rootProject.file("assets/cosmetic")) { include("*.png", "manifest.tsv"); into("files/cosmetic") }
     from(rootProject.file("assets/backgrounds")) { include("*.png"); into("files/backgrounds") }
     from(rootProject.file("assets/npc")) { include("*.png"); into("files/npc") }
     from(rootProject.file("assets/types")) { include("*.png"); into("files/types") }
