@@ -520,8 +520,6 @@ class AppModel(
     /** Counts the times the app was opened from the launcher; each one plays the pixel circle that opens the app (owner, 5 December 2026). */
     var entrance: Int by mutableStateOf(0)
 
-    /** Which element opened a module last ("home-PLAN"), so its icon is the one that moves into the module's header and back. */
-    var identityFrom: String? by mutableStateOf(null)
     val homeScroll = androidx.compose.foundation.ScrollState(0)
     val homeOpen = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
 
@@ -890,16 +888,14 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                 Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(chrome.value))
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
-                        androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
-                        androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalSharedScope provides this, LocalRecordBack provides { d -> model.backOr(d) }) {
-                        ScreenSwitch(tab, identity = app.pokeplan.ui.screens.IdentityLevel.TAB) { page ->
+                        androidx.compose.runtime.CompositionLocalProvider(LocalRecordBack provides { d -> model.backOr(d) }) {
+                        ScreenSwitch(tab) { page ->
                             when (page) {
                                 Tab.HOME -> HomeScreen(model, { id -> model.openPokemonId = id; model.pokemonReturnTab = Tab.HOME; go(Place.COLLECTION) }, go)
                                 Tab.MODULES -> ModulesScreen(model, focusTab) { id -> model.openPokemonId = id; model.pokemonReturnTab = Tab.MODULES; go(Place.COLLECTION) }
                                 Tab.COLLECTION -> CollectionScreen(model, resetSignal = collectionTaps, onReturnToTab = { selected = it.name })
                                 Tab.ME -> MeScreen(model, resetSignal = meTaps)
                             }
-                        }
                         }
                         }
                         androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter)) {
