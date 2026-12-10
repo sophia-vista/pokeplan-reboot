@@ -235,6 +235,12 @@ object HealRules {
     fun medicationDosesOn(data: HealData, medicationId: String, day: LocalDate): List<MedicationDose> =
         data.doses.filter { it.medicationId == medicationId && it.day == day }
 
+    /** The scheduled times on [day] with no adherence entry yet. */
+    fun medicationDueTimes(data: HealData, m: Medication, day: LocalDate): List<LocalTime> {
+        val logged = medicationDosesOn(data, m.id, day).mapTo(HashSet()) { it.time }
+        return medicationTimesOn(m, day).filter { it !in logged }
+    }
+
     fun medicationScheduledOn(data: HealData, day: LocalDate): Int = data.medications.sumOf { medicationTimesOn(it, day).size }
 
     fun medicationTakenOn(data: HealData, day: LocalDate): Int = data.doses.count { it.day == day && it.status == DoseStatus.TAKEN }

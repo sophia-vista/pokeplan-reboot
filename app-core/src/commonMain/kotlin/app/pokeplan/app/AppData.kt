@@ -122,8 +122,6 @@ object Tutorials {
     const val BASE_TIDY = "home-tidy"
 
     const val LINK_POSTCARD = "link-postcard"
-
-    const val DEMO_SECONDS = 5
 }
 
 @Serializable

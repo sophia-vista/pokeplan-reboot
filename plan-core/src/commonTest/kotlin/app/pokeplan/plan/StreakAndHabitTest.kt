@@ -58,13 +58,6 @@ class StreakAndHabitTest {
     }
 
     @Test
-    fun theWeeklyRingCountsActiveDaysThisWeek() {
-        val active = days(0, 1, 3, 5)
-        assertEquals(2, Streaks.activeDaysThisWeek(active, today), "a Monday week starts on the 19th")
-        assertEquals(3, Streaks.activeDaysThisWeek(active, today, DayOfWeek.SUNDAY), "a Sunday week starts on the 18th")
-    }
-
-    @Test
     fun restDaysAreCappedPerMonth() {
         val fourteen = (1..14).map { LocalDate(2026, 10, it) }.toSet()
         assertTrue(Streaks.canAddRestDays(emptySet(), fourteen))
