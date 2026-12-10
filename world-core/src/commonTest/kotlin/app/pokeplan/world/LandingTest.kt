@@ -17,20 +17,6 @@ class LandingTest {
         Hatching.create(id, HatchOption(species, Dex.defaultForm(species).identifier), OwnedPokemon.PARTY_SIZE, 0L, 60, Random(1)).copy(level = level)
 
     @Test
-    fun thePrimaryActionIsTheMostUsefulThingInOrder() {
-        val fresh = WorldGuide.primaryAction(WorldData())
-        assertEquals(PrimaryKind.EXPLORE, fresh.kind)
-        assertEquals("tiny-woods", fresh.dungeonId)
-        assertEquals("viridian-forest", WorldGuide.primaryAction(WorldData(), WorldLayer.KANTO).dungeonId)
-        val job = WorldData(xp = 400, missions = listOf(MissionProgress("explore-woods-3", 1, true)))
-        assertEquals(PrimaryKind.CLAIM_JOB, WorldGuide.primaryAction(job).kind)
-        val find = job.copy(finds = listOf(Find(25, "tiny-woods", 2, 0L)))
-        assertEquals(PrimaryKind.REVIEW_FINDS, WorldGuide.primaryAction(find).kind)
-        val out = WorldData().assign(1, listOf("a"))!!.assign(2, listOf("b"))!!.start(1, "tiny-woods", 0L)!!.start(2, "tiny-woods", 0L)!!
-        assertEquals(PrimaryKind.CONTINUE, WorldGuide.primaryAction(out).kind)
-    }
-
-    @Test
     fun theNextRankSaysWhatItOpens() {
         val bronze = ExplorerRank.NORMAL.nextRankOpens()
         assertTrue(bronze.none { "expedition teams" in it }, "Bronze brings no new team: $bronze")

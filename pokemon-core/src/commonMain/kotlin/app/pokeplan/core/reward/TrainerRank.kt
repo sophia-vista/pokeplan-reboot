@@ -5,9 +5,9 @@ import app.pokeplan.core.dex.Region
 enum class Feature(val step: Int, val label: String) {
     TASKS(0, "Tasks and habits"), FOCUS(0, "Focus and eggs"), BUDDY(0, "Your buddy"), PARTY(0, "Party and PC"),
     POKEDEX(0, "Pokédex"), RARE_CANDY(0, "Exp. Candy"),
-    EVOLUTION(1, "Evolution with Super Candy"), BAG(1, "The Bag"), GOALS(1, "Goals"), REGION_PICKER(1, "Choosing a hatching region"),
+    EVOLUTION(1, "Evolution with Super Candy"), BAG(1, "The Bag"), GOALS(1, "Goals"),
     MINI_QUESTS(1, "Daily mini-quests"),
-    HELD_ITEMS(2, "Held items"), PERKS(2, "Party perks"), GROWTH_SCREEN(2, "Growth trends"), COINS(2, "Poké"),
+    HELD_ITEMS(2, "Held items"), PERKS(2, "Party perks"), COINS(2, "Poké"),
     TRAINING_ITEMS(3, "Nature Mints, Bottle Caps, Ability Capsules and Tera Shards"), STATS_DETAIL(3, "Stats and the IV judge"),
     GUARDIANS(4, "Guardians"), LEGENDARY_QUESTS(4, "Legendary quests"),
     ;

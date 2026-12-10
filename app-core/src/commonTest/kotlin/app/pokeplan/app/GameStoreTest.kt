@@ -1187,7 +1187,7 @@ class GameStoreTest {
         assertEquals(0, s.data.world.pokeEarned)
         assertEquals(cordBefore + 1, s.data.player.inventory[app.pokeplan.core.pokemon.Items.LINK_CORD])
         val afterShop = s.data.player.coins
-        assertEquals(1, s.buyRareCandies(1))
+        assertEquals(1, s.martBuy(app.pokeplan.core.pokemon.Items.RARE_CANDY, 1))
         assertEquals(afterShop - app.pokeplan.core.pokemon.Shop.COINS_PER_RARE_CANDY, s.data.player.coins, "Plan's shop is paid from the same balance")
         assertEquals(0, s.data.world.pokeEarned)
     }

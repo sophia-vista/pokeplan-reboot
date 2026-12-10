@@ -47,11 +47,4 @@ class MoveDataTest {
         val mega = assertNotNull(Dex.form("charizard-mega-x"))
         assertEquals(Dex.learnset(charizard), Dex.learnset(mega))
     }
-
-    @Test
-    fun movesOfATypeAreStrongestFirst() {
-        val fire = Dex.movesOfType(PokemonType.FIRE)
-        assertTrue(fire.isNotEmpty() && fire.all { it.type == PokemonType.FIRE })
-        assertEquals(fire.map { it.power ?: 0 }.sortedDescending(), fire.map { it.power ?: 0 })
-    }
 }

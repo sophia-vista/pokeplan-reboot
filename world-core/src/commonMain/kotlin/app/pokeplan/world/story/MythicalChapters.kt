@@ -59,8 +59,6 @@ object MythicalChapters {
 
     fun recruitFor(key: String): MythicalRecruit? = recruits.firstOrNull { it.key == key }
 
-    fun recruitForChapter(chapter: Int): MythicalRecruit? = recruits.firstOrNull { it.chapter == chapter }
-
     fun all(): List<StoryEpisode> = listOf(hoopa(), victini(), celebi(), jirachi(), marshadow(), shaymin(), darkrai())
 
     private fun episode(recruit: MythicalRecruit, scenes: List<StoryScene>) =

@@ -13,19 +13,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
 
-@Composable
-internal fun IntegrationCard(info: IntegrationInfo) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(info.name)
-            Text(if (info.cls == app.pokeplan.integrations.IntegrationClass.UNSUPPORTED) info.cls.label else "${info.cls.label}  ·  ${info.status.label}", style = MaterialTheme.typography.bodyLarge)
-            Text(info.does, style = MaterialTheme.typography.bodyMedium)
-            Text("Reads: ${info.data}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text(info.limits, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
-    }
-}
-
 internal fun Long.shortDate(zone: kotlinx.datetime.TimeZone = kotlinx.datetime.TimeZone.currentSystemDefault()): String {
     val t = toLocalDateTime(zone)
     return t.date.long() + " " + app.pokeplan.ui.AppFormats.time(t.time)

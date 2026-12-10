@@ -23,8 +23,6 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
 
     STAIRS_DOWN("stairs-down"),
 
-    STAIRS_UP("stairs-up"),
-
     LEARN("learn"),
 
     DOOR_ENTER("door-enter"),
@@ -44,7 +42,6 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
 
     FOCUS_LOCK("focus-lock"),
 
-    HABIT_TICK("habit-tick"),
     FOCUS_START("focus-start"),
     FOCUS_END("focus-end"),
     EGG_GET("egg-get"),
@@ -68,29 +65,21 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     STORY_WIND_HIGH("story-wind-high"),
     STORY_FLOOD("story-flood"),
     STORY_ELECTRICITY("story-electricity"),
-    STORY_ELECTRICITY_LONG("story-electricity-long"),
     STORY_FIRE("story-fire"),
-    STORY_HOT_WATER("story-hot-water"),
     STORY_OMINOUS("story-ominous"),
     STORY_RINGING("story-ringing"),
-    STORY_VISION("story-vision"),
     STORY_TEMPORAL("story-temporal"),
     STORY_HUMMING("story-humming"),
-    STORY_STONESHIP("story-stoneship"),
     STORY_TEAM_CHARM("story-team-charm"),
-    STORY_BEACH_DUSK("story-beach-dusk"),
-
     DAMAGE("damage"),
     SURPRISE("surprise"),
     CONFUSION_STATUS("confusion-status"),
     QUICK_ESCAPE("quick-escape"),
     SHOCK("shock"),
-    URGENT_SHOCK("urgent-shock"),
     CURIOUS("curious"),
     CONFUSED("confused"),
     SAD("sad"),
     MAD("mad"),
-    GREAT_SHOCK("great-shock"),
     EATING("eating"),
 
     /** The dungeon's own trap sounds, rendered from the Explorers of Sky ROM (`tools/sprites/extract_sky_audio.py --kinds traps`). */

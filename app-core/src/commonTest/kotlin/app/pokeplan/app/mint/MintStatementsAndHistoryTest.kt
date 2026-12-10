@@ -20,6 +20,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The card month, bulk work and the short record history (MINT.md 5.6B, 5.7). */
+private fun app.pokeplan.app.mint.MintStore.cardCycles(accountId: String) = data.accounts.firstOrNull { it.id == accountId }?.let { app.pokeplan.mint.CardCycles.recent(data, it, today) }.orEmpty()
+
 class MintStatementsAndHistoryTest {
 
     private val utc = TimeZone.UTC

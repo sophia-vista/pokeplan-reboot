@@ -75,7 +75,6 @@ class ExactInputTest {
     @Test fun endOfDay() {
         assertEquals(1440, ExactInput.parseMinuteOfDay("24:00", allowEndOfDay = true))
         assertNull(ExactInput.parseMinuteOfDay("24:30", allowEndOfDay = true))
-        assertEquals("09:05", ExactInput.formatMinuteOfDay(9 * 60 + 5))
     }
 
     @Test fun durations() {
@@ -120,10 +119,7 @@ class ExactInputTest {
         assertEquals(LocalDate(2026, 11, 7), ExactInput.parseDate("2026-11-07", today, monthFirst = true))
     }
 
-    @Test fun timesShowInTheChosenClock() {
-        assertEquals("21:05", ExactInput.formatTime(LocalTime(21, 5)))
-        assertEquals("9:05 PM", ExactInput.formatTime(LocalTime(21, 5), hour12 = true))
+    @Test fun timesAreParsedInEitherClock() {
         assertEquals(LocalTime(21, 5), ExactInput.parseTime("9:05 PM"))
-        assertEquals("7:30 AM", ExactInput.formatMinuteOfDay(7 * 60 + 30, hour12 = true))
     }
 }

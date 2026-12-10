@@ -398,14 +398,6 @@ class MintStore(
         return Logged(next)
     }
 
-    fun confirmAllInterest(): Int = interestToReview().count { confirmInterest(it.id).record != null }
-
-    fun skipInterest(id: String): Boolean {
-        if (data.transactions.none { it.id == id && it.interestThrough != null && it.status == TxStatus.PENDING }) return false
-        setStatus(id, TxStatus.VOIDED)
-        return true
-    }
-
     // --- the one review box: interest estimates and alerts the phone read (MINT.md 4.3E, 10.4) ----------------------
 
     /** What became of one captured alert: the PENDING record it proposed, or the reason it was not kept. */
@@ -541,10 +533,6 @@ class MintStore(
     }
 
     // --- the card month (MINT.md 5.6B, 5.6D) -------------------------------------------------------------------------
-
-    /** The credit line's cycles, newest first, derived from its statement and due days. */
-    fun cardCycles(accountId: String): List<app.pokeplan.mint.CardCycles.Cycle> =
-        data.accounts.firstOrNull { it.id == accountId }?.let { app.pokeplan.mint.CardCycles.recent(data, it, today) }.orEmpty()
 
     /** The open cycle of a credit line: what the last close billed and what is still to pay. */
     fun currentCardCycle(accountId: String): app.pokeplan.mint.CardCycles.Cycle? =
@@ -1140,8 +1128,6 @@ class MintStore(
         }
         return Logged(statement)
     }
-
-    fun bookBalance(accountId: String): Long? = data.accounts.firstOrNull { it.id == accountId }?.let { MintRules.balance(data, it).postedMinor }
 
     /**
      * One balance check before anything is written (MINT.md 5.8): what Mint holds, what the player's statement says, the

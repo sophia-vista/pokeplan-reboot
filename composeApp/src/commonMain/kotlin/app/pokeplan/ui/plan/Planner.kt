@@ -958,19 +958,3 @@ fun taskMeta(t: Task, day: LocalDate? = null, repeats: String? = null): String =
     if (t.subtasks.isNotEmpty()) add("${t.subtasks.count { it.done }}/${t.subtasks.size} steps")
     if (repeats != null) add(repeats)
 }.joinToString(", ")
-
-@Composable
-internal fun WhenGroups(model: AppModel, tasks: List<Task>, card: @Composable (Task, LocalDate?) -> Unit) {
-    val today = model.store.today
-    TaskViews.byWhen(tasks, model.store.now).forEach { (w, ts) ->
-        TaskGroup(
-            w.label, ts, color = if (w == TaskViews.When.BEFORE) Pixel.Warning else Pixel.Ink,
-            dayOf = when (w) {
-                TaskViews.When.TODAY -> today
-                TaskViews.When.TOMORROW -> today.plus(DatePeriod(days = 1))
-                else -> null
-            },
-            card = card,
-        )
-    }
-}

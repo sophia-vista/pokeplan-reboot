@@ -40,8 +40,6 @@ object ExactInput {
         return null
     }
 
-    fun formatDate(d: LocalDate): String = d.toString()
-
     private fun month(name: String): Int? {
         if (name.length < 3) return null
         val i = MONTHS.indexOfFirst { name.startsWith(it) }
@@ -89,10 +87,6 @@ object ExactInput {
     }
 
     fun parseTime(text: String): LocalTime? = parseMinuteOfDay(text)?.let { LocalTime(it / 60, it % 60) }
-
-    fun formatTime(t: LocalTime, hour12: Boolean = false): String = formatMinuteOfDay(t.hour * 60 + t.minute, hour12)
-
-    fun formatMinuteOfDay(minute: Int, hour12: Boolean = false): String = app.pokeplan.kit.ClockText.ofMinute(minute, hour12)
 
     private val TOKEN = Regex("""(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)?""")
     private val COLONS = Regex("""(\d+):(\d{1,2})(?::(\d{1,2}))?""")

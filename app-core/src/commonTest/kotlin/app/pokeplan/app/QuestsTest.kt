@@ -36,7 +36,7 @@ class QuestsTest {
 
     @Test
     fun mythicalsGetLongTermQuestsAvailableEarly() {
-        for (s in Dex.mythicals.filter { it.id !in app.pokeplan.world.Legends.coveredSpecies }) {
+        for (s in Dex.species.filter { it.isMythical }.filter { it.id !in app.pokeplan.world.Legends.coveredSpecies }) {
             val q = assertNotNull(Quests.forSpecies(s.id), s.name)
             if (q.id in setOf("uxie", "mesprit", "azelf")) continue
             assertTrue(q.longTerm, s.name)

@@ -56,7 +56,7 @@ class DexDataTest {
     @Test
     fun legendaryAndMythicalFlagsAndSpecialLists() {
         assertTrue(Dex.species.count { it.isLegendary } >= 60)
-        assertTrue(Dex.mythicals.size >= 20)
+        assertTrue(Dex.species.filter { it.isMythical }.size >= 20)
         val byIdentifier = Dex.species.associateBy { it.identifier }
         for (id in SpecialSpecies.legendaryClass) assertTrue(id in byIdentifier, "unknown special species $id")
         assertTrue(byIdentifier.getValue("iron-treads").isSpecial)
