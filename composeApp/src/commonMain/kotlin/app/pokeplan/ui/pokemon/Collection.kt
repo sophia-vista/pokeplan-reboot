@@ -48,6 +48,7 @@ import app.pokeplan.app.PcSort
 import app.pokeplan.app.Places
 import app.pokeplan.app.PcView
 import app.pokeplan.app.quest.Quests
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.Region
@@ -305,7 +306,7 @@ private fun PcTile(p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boo
             .padding(horizontal = Spacing.XS, vertical = Spacing.S),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Sprite(p.form.id, p.isShiny, "", size = 64.dp)
+        Sprite(p.form.id, p.isShiny, "", size = 64.dp, cosmetic = CosmeticForms.artKey(p))
         Text(p.nickname, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             "Lv. ${p.level}" + (if (p.isShiny) " · Shiny" else "") + (if (favorite) " · Starred" else ""),

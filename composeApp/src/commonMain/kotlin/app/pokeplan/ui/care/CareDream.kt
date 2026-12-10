@@ -40,6 +40,7 @@ import app.pokeplan.care.PlayActivity
 import app.pokeplan.care.PlayReaction
 import app.pokeplan.care.Visitors
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.pokemon.CosmeticForms
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material3.HorizontalDivider
@@ -111,7 +112,7 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
         SceneImage(Module.CARE.look.scene, Modifier.matchParentSize(), DREAM_DARKNESS)
         @Composable
-        fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Float, y: Float, size: Int) {
+        fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Float, y: Float, size: Int, cosmetic: String? = null) {
             val w = this@BoxWithConstraints.maxWidth
             val h = this@BoxWithConstraints.minHeight
             val asleep = awake != key
@@ -125,14 +126,14 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
                     )
                     .semantics { customActions = listOf(CustomAccessibilityAction("Details of $name") { panel = key; true }) },
                 size = size.dp, animate = !calm,
-                action = if (asleep) SpriteAction.SLEEP else SpriteAction.IDLE,
+                action = if (asleep) SpriteAction.SLEEP else SpriteAction.IDLE, cosmetic = cosmetic,
             )
             if (asleep && !calm) StatusIcon(
                 StatusKind.SLEEP, (2 * LocalDensity.current.density).roundToInt(),
                 Modifier.align(Alignment.TopStart).padding(start = w * x + (size / 10).dp, top = h * y - (size * 0.62f).dp - 30.dp), loop = true, animate = true,
             )
         }
-        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, 0.5f, 0.90f, 144)
+        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, 0.5f, 0.90f, 144, cosmetic = CosmeticForms.artKey(buddy))
         meadow.zip(spots).forEach { (v, p) ->
             Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72)
         }
@@ -349,7 +350,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedSprite(pokemon.form.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion)
+                AnimatedSprite(pokemon.form.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, cosmetic = CosmeticForms.artKey(pokemon))
                 Column(Modifier.weight(1f)) {
                     PixelTitle(name)
                     if (known.isNotEmpty()) Text("Likes: " + known.joinToString(", ") { it.playName() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

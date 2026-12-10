@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.GearHelper
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.GearTool
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
@@ -169,7 +170,7 @@ private fun HelperBar(model: AppModel, tool: GearTool, used: Int) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (helper != null) {
             Box(Modifier.size(Sizes.IconL)) {
-                AnimatedSprite(helper.form.id, helper.isShiny, helper.nickname, size = Sizes.IconL, animate = false)
+                AnimatedSprite(helper.form.id, helper.isShiny, helper.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(helper))
                 if (reaction) reactionFor(tool).let { (art, name) -> if (art) ItemIcon(name, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon, description = null) else Glyph(name, Pixel.Tone, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon) }
             }
             Text(helper.nickname, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
@@ -180,7 +181,7 @@ private fun HelperBar(model: AppModel, tool: GearTool, used: Int) {
     if (choosing) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             candidates.forEach { p ->
-                ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); choosing = false }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false) }) {
+                ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); choosing = false }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(p)) }) {
                     Column {
                         Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
                         if (helper?.id != p.id && store.placeOf(p.id) != app.pokeplan.app.Place.Pc) {

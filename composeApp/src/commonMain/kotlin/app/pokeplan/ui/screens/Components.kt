@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.reward.CandyType
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.ui.AnimatedSprite
@@ -60,7 +61,7 @@ fun RewardBox(model: AppModel) {
                 Text(entry.source.removePrefix("Task: "), style = MaterialTheme.typography.titleMedium)
                 entry.rewards.filterIsInstance<Reward.Hatched>().forEach { r ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        AnimatedSprite(r.pokemon.form.id, r.pokemon.isShiny, r.pokemon.nickname, size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, ground = 4.dp)
+                        AnimatedSprite(r.pokemon.form.id, r.pokemon.isShiny, r.pokemon.nickname, size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, ground = 4.dp, cosmetic = CosmeticForms.artKey(r.pokemon))
                         Text(r.describe(entry.source), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
@@ -174,7 +175,7 @@ fun EmptyState(
     val buddy = if (sleeper) LocalBuddy.current else null
     TextBox {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (buddy != null) AnimatedSprite(buddy.form.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1)
+            if (buddy != null) AnimatedSprite(buddy.form.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1, cosmetic = CosmeticForms.artKey(buddy))
             else if (icon != null) ItemIcon(icon, size = Sizes.IconL, description = null)
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)

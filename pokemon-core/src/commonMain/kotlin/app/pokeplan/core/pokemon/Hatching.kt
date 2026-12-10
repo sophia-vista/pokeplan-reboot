@@ -47,7 +47,7 @@ object Hatching {
         val species = Dex.species(option.speciesId)
         val form = checkNotNull(Dex.form(option.formIdentifier)) { "unknown form ${option.formIdentifier}" }
         val abilities = form.abilities.ifEmpty { listOfNotNull(form.hiddenAbility) }
-        val cosmetic = species.cosmeticForms.let { forms ->
+        val cosmetic = CosmeticForms.variants(species.id).let { forms ->
             if (forms.isEmpty()) null else (listOf<String?>(null) + forms).let { it[rng.nextInt(it.size)] }
         }
         return OwnedPokemon(
