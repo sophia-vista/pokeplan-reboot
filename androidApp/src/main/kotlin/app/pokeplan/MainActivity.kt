@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
         val gate = AndroidDeviceGate(this).also { deviceGate = it }
         val health = AndroidHealthConnect(this)
         val textFiles = AndroidTextFiles(this)
+        val aiKeys = app.pokeplan.platform.AndroidAiKeyVault(this)
         val images = AndroidImagePicker(this)
         val galleryPhotos = app.pokeplan.platform.AndroidGalleryPhotos(this)
         val filePhotos = app.pokeplan.platform.AndroidFilePhotos(this)
@@ -164,7 +165,7 @@ class MainActivity : ComponentActivity() {
                     val integrations = remember { integrationsStorage(this@MainActivity) }
                     App(
                         storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
-                        cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
+                        cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                     )
                 }
             }

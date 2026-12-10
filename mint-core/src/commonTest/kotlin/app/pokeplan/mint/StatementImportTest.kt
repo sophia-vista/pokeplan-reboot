@@ -106,4 +106,22 @@ class StatementImportTest {
         assertTrue("(none yet" in text)
         assertTrue("Money that left the account is NEGATIVE" in StatementImport.prompt(account, emptyList(), emptyList()))
     }
+
+    @Test fun theAgentPromptNeverAsksAQuestionTakesTheYearFromTodayAndWantsOnlyTheCsv() {
+        val text = StatementImport.agentPrompt(account, listOf("Food"), listOf("Salary"), kotlinx.datetime.LocalDate(2026, 12, 10))
+        assertTrue("ask me" !in text, text)
+        assertTrue("use the year of today's date (2026-12-10)" in text, text)
+        assertTrue("Food" in text && "Salary" in text && "date,description,amount,category" in text)
+        assertTrue("row count and the sum" !in text, text)
+        assertTrue(text.endsWith("No code fence, no row count, no other text."), text)
+    }
+
+    @Test fun theCsvIsFoundInsideAFencedOrChattyReplyAndNothingElseIsKept() {
+        val csv = "date,description,amount,category\n2026-11-01,Lunch,-100.00,Food\n2026-11-02,\"Pay, Co\",500.00,Salary"
+        assertEquals(csv, StatementImport.csvFromReply(csv))
+        assertEquals(csv, StatementImport.csvFromReply("Here you go:\n```csv\n$csv\n```\n\n2 rows, sum 400.00"))
+        assertEquals(csv, StatementImport.csvFromReply(csv.replace("\n", "\r\n") + "\r\n\r\nNote"))
+        assertNull(StatementImport.csvFromReply("I cannot read these."))
+        assertNull(StatementImport.csvFromReply("date,description,amount,category"), "a header with no rows is nothing")
+    }
 }
