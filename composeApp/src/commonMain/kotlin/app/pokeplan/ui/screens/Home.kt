@@ -173,10 +173,10 @@ private fun RegionCard(
     val fillX = dialogueFillInsetX()
     val edge = 2.dp
     Column(Modifier.fillMaxWidth().dialogueBox(tone = frameToneOf(look.accent).let { FrameTone(edge = lerp(look.accent, Color.White, 0.2f), band = it.band, deep = it.deep) }).padding(bottom = dialogueFillInsetY())) {
-        // The module's header band: its colour, icon and name, flush with the frame (it covers the frame's inner rings and stops at the outer edge line). This is what grows into the module's own header (and back).
+        // The module's header band: its colour, icon and name, flush with the frame (it covers the frame's inner rings and stops at the outer edge line).
         Row(
             Modifier.fillMaxWidth().padding(start = edge, end = edge, top = edge).clip(StairShape(intArrayOf(1, 0), roundBottom = false))
-                .moduleHeader(shared, IdentityLevel.TAB).background(look.header)
+                .background(look.header)
                 .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onOpen).padding(horizontal = Spacing.BoxX, vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {

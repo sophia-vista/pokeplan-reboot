@@ -174,7 +174,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
     )
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
-            Module.PLAN.label, modifier = moduleHeaderBounds(model, Module.PLAN), mark = { ModuleMark(model, Module.PLAN) }, onBack = onBack, color = Module.PLAN.look.header,
+            Module.PLAN.label, mark = { ModuleMark(model, Module.PLAN) }, onBack = onBack, color = Module.PLAN.look.header,
             trailing = { SectionsKey(Module.PLAN.label, sections, model.planSection?.name) { key -> model.planSection = PlanSection.valueOf(key) } },
         )
         Column(

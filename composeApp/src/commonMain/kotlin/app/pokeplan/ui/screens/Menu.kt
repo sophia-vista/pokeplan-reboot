@@ -136,7 +136,6 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, current: String
             }
             Row(
                 Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                    .then(if (e.shared != null) Modifier.moduleHeader(e.shared, IdentityLevel.MODULE) else Modifier)
                     .then(if (rowTint) Modifier.background(rowWash(e.tint)) else Modifier)
                     .then(if (e.key == current) Modifier.background(Pixel.Shade) else Modifier)
                     .clickable(role = Role.Button, enabled = !e.pending) { ui(e.sound); onOpen(e.key) }
