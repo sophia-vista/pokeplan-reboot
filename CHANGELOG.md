@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.368.1
+
+- **Fixed a flaky Mint test (found by the full gate on 0.368.0).** `MintTablesTest.theStoredRowsHoldNoFigureNameOrDateInClear` searched the raw table text, sealed cells included, for short secrets such as "PHP"; the sealed cells are random base64, so the gate failed by chance about once in a hundred runs. The test now sets the sealed cells aside and searches only what is stored outside them, where a figure, name or date would really be in the clear, and still checks that the rows are sealed. Test-only: no Mint code, sealing or data changed.
+
 ## 0.368.0
 
 - **WORLD Gathering shows its finds and Battling has a ladder for every region (REP-115, REP-116; spec `MODULES/WORLD.md` 3.9.1 and 3.9.2; economy simulation of the three pursuits still open; NOT run on a device).** The Gather site list shows what each site can yield at the player's Gathering Rank (item icons and names) and what a higher rank adds ("From Gathering Rank 2: ..."): `Gathering.findable(site, level)` in world-core `Pursuits.kt`, `GatherFindings` in composeApp `ui/world/WorldPursuits.kt`, used in `World.kt`. Battling has ladders for Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos, Alola (four kahunas, Kukui as champion), Galar and Paldea (8 gym leaders each); Rescue Team, Explorers and Hisui have none. `Ladder` gains `layer` and `needsRank`; each ladder opens at a Battle Rank (Kanto, Johto 1; Hoenn, Sinnoh 2; Unova, Kalos 3; Alola, Galar 4; Paldea 5; tune) through `Battling.lockReason`, enforced in `WorldData.startBattle` and shown on the place list. The Battle place lists one region at a time with region chips (`WorldLayerSwitch` takes layers and the selected one); non-Kanto ladders are sorted by strength. No schema change (ladder progress is a map by id). Rewards unchanged, so `RewardRules.VERSION` and the golden vector are untouched. Tests in world-core `PursuitsTest.kt`.
