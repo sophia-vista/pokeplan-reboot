@@ -186,6 +186,50 @@ class SavedDocumentTest {
     }
 
     @Test
+    fun aDeferredWriteThatThrowsIsTriedAgainSoTheChangeSurvivesARestart() {
+        val flaky = object : Storage {
+            override val deferred = true
+            var fails = 2
+            @Volatile var text: String? = null
+            override fun load() = text
+            override fun save(text: String) { saved(text) }
+            override fun saved(text: String): Boolean {
+                if (fails-- > 0) throw OutOfMemoryError("encoding a big document")
+                this.text = text
+                return true
+            }
+            override fun keepAside(text: String) {}
+        }
+        val doc = document(flaky)
+        doc.write(Doc(5))
+        assertTrue(StoreWrites.flush())
+        assertEquals("{\"n\":5}", flaky.text, "the third try reached the disk")
+    }
+
+    @Test
+    fun aDeferredWriteThatKeepsThrowingIsReportedAndTheNextWriteStillSaves() {
+        val broken = object : Storage {
+            override val deferred = true
+            var fail = true
+            @Volatile var text: String? = null
+            override fun load() = text
+            override fun save(text: String) { saved(text) }
+            override fun saved(text: String): Boolean { if (fail) error("database error"); this.text = text; return true }
+            override fun keepAside(text: String) {}
+        }
+        StoreWrites.failed = false
+        val doc = document(broken)
+        doc.write(Doc(1))
+        assertTrue(StoreWrites.flush())
+        assertTrue(StoreWrites.failed, "the failure is not silent")
+        assertEquals(null, broken.text)
+        broken.fail = false
+        doc.write(Doc(2))
+        assertTrue(StoreWrites.flush())
+        assertEquals("{\"n\":2}", broken.text)
+    }
+
+    @Test
     fun twoStoresOnOneFileNeverWriteAnOlderTextOverANewerOne() {
         val key = Any()
         val disk = SlowDisk(key)

@@ -1,5 +1,7 @@
 package app.pokeplan.app.storage
 
+import app.pokeplan.app.diag.PerfText
+import app.pokeplan.app.diag.Diagnostics
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -89,9 +91,24 @@ internal class SavedDocument<T>(
     private fun drain(slot: Any) {
         while (true) {
             val job = lock.withLock { SharedDocuments.next(slot) } ?: return
-            val onDisk = try { job.storage.saved(job.text.value) } catch (e: Throwable) { StoreWrites.failed = true; false }
+            val onDisk = writeWithRetry(job)
             lock.withLock { if (!SharedDocuments.hasQueued(slot)) shareKey?.let { SharedDocuments.keep(it, job.text.takeUnless { onDisk }) } }
         }
+    }
+
+    /**
+     * A write that throws (an out-of-memory while encoding a big document, a database error) is tried again, because
+     * the screen already shows the change and a lost write only shows after a restart or an update. A failure that
+     * stays is put in the diagnostics report (the kind and where, never the content) and raises [StoreWrites.failed].
+     */
+    private fun writeWithRetry(job: SharedDocuments.Job): Boolean {
+        var last: Throwable? = null
+        repeat(WRITE_TRIES) {
+            try { return job.storage.saved(job.text.value) } catch (e: Throwable) { last = e }
+        }
+        StoreWrites.failed = true
+        last?.let { Diagnostics.note("save-failed", it::class.simpleName ?: "error", 0, PerfText.frames(it.stackTraceToString().lines().map { l -> l.trim() }.filter { l -> l.startsWith("at ") }.map { l -> l.removePrefix("at ") }, top = 4)) }
+        return false
     }
 
     fun reload() {
@@ -114,5 +131,8 @@ internal class SavedDocument<T>(
     } catch (e: IllegalArgumentException) {
         null
     }
-}
 
+    private companion object {
+        const val WRITE_TRIES = 3
+    }
+}
