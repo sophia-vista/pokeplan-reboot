@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.367.2
+
+- **MINT import: read screenshots with AI (REP-137; owner, 10 December 2026: "1a and 2a, go ahead. use case ... send screenshots of my transactions"; spec `MODULES/MINT.md` 22A and `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 12.2; NOT run on a device; the real API call was only tested against a mock).** Mint → Settings has an opt-in switch and a field for the player's own Anthropic API key. The key is sealed with its own Android Keystore key (outside Mint data, excluded from backups). Import → "Read screenshots with AI" picks up to 10 screenshots and asks before every send (destination and data sent), then makes one call to `api.anthropic.com/v1/messages` (model `claude-sonnet-5-5`). The CSV in the reply goes into the same preview as a pasted CSV, so nothing is saved until Add. mint-core `StatementImport.kt` (`agentPrompt`, `csvFromReply`); composeApp `ui/mint/MintAi.kt` (`MintAiClient`), `MintAiViews.kt` (`AiReaderSettings`, `AiReadBox`), `MintImport.kt`, `Mint.kt`; app-core `platform/Integrations.kt` (`AiKeyVault`), `ui/App.kt` (`aiKeys`); androidApp `platform/AndroidAiKeyVault.kt`, `MainActivity.kt`; data `KeystoreAiKey`. Tests `StatementImportTest`, `MintAiTest`. No schema change; no reward change (`RewardRules.VERSION` unchanged). Not built: other providers, PDFs, a cost cap. REP-112 (BASE recipe import) could reuse `AiKeyVault`.
+
 ## 0.367.1
 
 - **Daily dungeon bonus shown before a team is sent, and dead code removed (owner, 10 December 2026: "1a, 2a, 3a. go ahead", answering a dead-code audit).** The daily Dungeon modifier (for example "Berry season") now also shows on the World dungeon picker (one line per open dungeon) and on the step-3 confirmation, before a team is sent; before, it showed only on an exploring team's card (composeApp `ui/world/World.kt`). No rule change.

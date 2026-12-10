@@ -713,6 +713,18 @@ Requirements:
 
 Before adding a provider SDK/library, review license, maintenance activity, Android/Kotlin compatibility, permissions, transitive dependencies, network destinations, data collection, security advisories, and exit strategy. Pin versions and update deliberately. A dependency that violates no-telemetry/no-advertising principles is rejected even if its primary API is useful.
 
+### 12.2 AI screenshot reader (Mint; REP-137; owner, 10 December 2026)
+
+This is the **first feature that sends Mint content to a third party**, so its declaration is complete here (section 1 rule 3, section 12): 
+
+- **Destination:** `https://api.anthropic.com/v1/messages`, over HTTPS, one request per reading. No PokéLife server, relay or account; the call is made from the phone with the player's own Anthropic API key.
+- **Data sent:** the screenshots the player chose in that moment, the chosen account's name, currency and type, and the names of the open categories. Not sent: balances, other transactions, notes, Heal, Care, LINK or any other module's data, a device or player identifier.
+- **Consent:** off by default (Mint → Settings); a second, per-send confirmation names the destination and the data before every request; there is no background, scheduled or automatic send. Turning the switch off or removing the key stops all use.
+- **Key:** sealed with an Android Keystore key of its own (AES-256-GCM) in app-private preferences, which are excluded from cloud backup and device transfer (`data_extraction_rules.xml`; `allowBackup=false`). It is sent only as the `x-api-key` header, never in a body, URL, error message, log or the sealed Mint rows, and the Mint backup and off-phone copy never contain it.
+- **Retention:** PokéLife keeps neither the screenshots after the request nor the reply; the reply is only the CSV shown in the import preview. What Anthropic retains is governed by its API terms and the player's own account, which the confirmation says.
+- **Result:** the reply is untrusted text: it can only fill the usual import preview, and nothing is saved until the player taps Add.
+- **Offline / failure:** no internet, a refused key, a rate limit or an outage only disable this button; manual entry, CSV file import and pasting a CSV are unchanged (section 12 rule "a provider outage must not block local record creation").
+
 ## 13. Local-first and graceful failure behavior
 
 | Failure | Required behavior |

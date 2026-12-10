@@ -2203,6 +2203,7 @@ private fun MintSettingsView(model: AppModel) {
     var asking by remember { mutableStateOf<MintKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
     SectionGroup {
+    AiReaderSettings(model)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Pokémon finds")
