@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.366.3
+
+- **Module icon move removed too (owner, 10 December 2026).** The module icon no longer travels from a Home card, Today row or Modules row to the module's header and back: `ModuleIdentity.kt`, `SharedTransitionLayout` in `MainShell`, `AppModel.identityFrom`, `ScreenSwitch`'s `identity` and the `shared` keys on `RegionCard` / `MenuEntry` are gone; `ModuleMark` is a plain icon. The screen change is the pixel circle, wipe or dissolve alone. composeApp only; no economy or save change.
+
 ## 0.366.2
 
 - **Module header transition removed (owner, 10 December 2026: "too busy screen").** The header band of a Home card or Modules row no longer grows into the module screen's header (and back): `moduleHeader` / `moduleHeaderBounds` are gone, and the module screens' `ScreenHeader` takes no shared bounds. The module's icon still moves between the card or row and the header (4 December). composeApp only; no economy or save change.
