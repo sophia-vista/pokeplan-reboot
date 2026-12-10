@@ -132,10 +132,10 @@ class PursuitsTest {
         assertEquals(ladder.trainers.size, place.floors)
         assertEquals(ladder.name, place.name)
         assertEquals(setOf(site.id), Pursuits.places(d, Pursuit.GATHER).map { it.def.id }.toSet())
-        assertEquals(listOf(ladder.id), Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
-        assertNull(Pursuits.places(d, Pursuit.BATTLE).single().lock)
+        assertEquals(Ladders.all.map { it.id }, Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
+        assertNull(Pursuits.places(d, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
         val fought = WorldData(xp = 300, gatherXp = 30, ladderWins = mapOf(ladder.id to ladder.trainers.size))
-        assertNotNull(Pursuits.places(fought, Pursuit.BATTLE).single().lock)
+        assertNotNull(Pursuits.places(fought, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
     }
 
     @Test
@@ -212,5 +212,46 @@ class PursuitsTest {
         assertTrue("Gathering Rank 2" in battle && "10 of 30" in battle, battle)
         assertNull(Pursuits.gatherLockReason(WorldData(xp = 300)))
         assertNull(Pursuits.battleLockReason(WorldData(xp = 300, gatherXp = 30)))
+    }
+
+    @Test
+    fun everyRegionWithTrainersHasALadderOfRealSpeciesInRisingOrder() {
+        assertEquals(listOf("Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"), Ladders.layers.map { it.label })
+        assertEquals(Ladders.all.size, Ladders.all.map { it.id }.toSet().size, "ids are unique")
+        Ladders.all.forEach { l ->
+            assertTrue(l.trainers.size >= 5, "${l.name} has a ladder")
+            l.trainers.forEach { t ->
+                assertTrue(t.species.isNotEmpty() && t.species.size <= 6, "${t.name} has a team")
+                t.species.forEach { (id, level) ->
+                    assertNotNull(Dex.speciesOrNull(id), "${t.name}: species $id is in the Dex")
+                    assertTrue(level in 1..100)
+                }
+                assertTrue(t.favoured.isNotEmpty())
+            }
+            assertEquals(l.trainers.map { it.strength }, l.trainers.map { it.strength }.sorted(), "${l.name} rises in strength")
+            assertEquals(l.layer, Ladders.of(l.layer).first { it.id == l.id }.layer)
+        }
+        assertEquals(1, Ladders.all.minOf { it.needsRank })
+        assertTrue(Ladders.all.maxOf { it.needsRank } <= PursuitRank.MAX)
+    }
+
+    @Test
+    fun aLaterRegionsLadderOpensAtItsBattleRank() {
+        val paldea = Ladders.byId("paldea-gyms")!!
+        assertNotNull(Battling.lockReason(ready(strong, gather = 30, id = 201), paldea))
+        assertNull(ready(strong, gather = 30, id = 201).startBattle(201, paldea.id, start), "locked by Battle Rank")
+        val ranked = ready(strong, gather = 30, battle = PursuitRank.thresholds[paldea.needsRank - 1], id = 201)
+        assertNull(Battling.lockReason(ranked, paldea))
+        assertNotNull(ranked.startBattle(201, paldea.id, start))
+        assertNotNull(Pursuits.places(ready(strong, gather = 30, id = 201), Pursuit.BATTLE).first { it.def.id == paldea.id }.lock)
+    }
+
+    @Test
+    fun aSiteShowsWhatItCanYieldAndWhatAHigherRankAdds() {
+        val low = Gathering.findable(site, 1)
+        assertEquals(Gathering.table(site, 1), low.now)
+        assertTrue(low.later.all { it !in low.now })
+        assertEquals(Gathering.table(site, PursuitRank.MAX).toSet(), (low.now + low.later).toSet())
+        assertTrue(Gathering.findable(site, PursuitRank.MAX).later.isEmpty(), "nothing is hidden at the top rank")
     }
 }

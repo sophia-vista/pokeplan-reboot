@@ -9,7 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
@@ -63,10 +66,24 @@ internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
     }
 }
 
+/** What a gathering site can yield at the player's Gathering Rank, as item icons with names, and what a higher rank adds. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun GatherFindings(site: DungeonDef, level: Int) {
+    val found = app.pokeplan.world.Gathering.findable(site, level)
+    Text("Can find: ${found.now.joinToString(", ") { Items.name(it) }}", style = MaterialTheme.typography.bodyMedium)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        found.now.forEach { ItemIcon(it, size = 24.dp) }
+    }
+    if (found.later.isNotEmpty()) {
+        Text("From Gathering Rank ${found.laterRank}: ${found.later.joinToString(", ") { Items.name(it) }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+}
+
 /** One line before sending: the next trainer against the team, or what a haul is. Null for Exploring (which has its own outcome text). */
 internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members): String? = when (job) {
     Pursuit.EXPLORE -> null
-    Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.haulSize(PursuitRank.level(world.gatherXp)).let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor."
+    Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.haulSize(PursuitRank.level(world.gatherXp)).let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, PursuitRank.level(world.gatherXp)).size} kinds of item."
     Pursuit.BATTLE -> Ladders.byId(place.id)?.let { Battling.next(world, it) }?.let { trainer ->
         val power = Pursuits.power(members, trainer.favoured)
         "${trainer.name}: your team ${power.toInt()} against ${trainer.strength.toInt()}. " + if (Battling.win(power, trainer)) "Looks winnable." else "Not strong enough yet; a loss just brings the team home."

@@ -388,10 +388,10 @@ private val mapSpots = mapOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WorldLayerSwitch(model: AppModel, onChange: () -> Unit = {}) {
+private fun WorldLayerSwitch(model: AppModel, layers: List<WorldLayer> = WorldLayer.entries, selected: WorldLayer = model.worldLayer, onChange: () -> Unit = {}) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        WorldLayer.entries.forEach { l ->
-            TabButton(l.label, l == model.worldLayer, { model.worldLayer = l; onChange() })
+        layers.forEach { l ->
+            TabButton(l.label, l == selected, { model.worldLayer = l; onChange() })
         }
     }
 }
@@ -810,7 +810,17 @@ private fun WorldTeamsView(model: AppModel) {
     // Staged dispatch: step 1 the dungeon, step 2 the team, step 3 the confirmation. The choices live here, so Back
     // between steps keeps the dungeon, the slot and every picked member.
     // Gathering sites are every dungeon ever cleared, so like Exploring they are listed one region at a time.
-    val others = remember(world, job, model.worldLayer) { app.pokeplan.world.Pursuits.places(world, job).filter { job != app.pokeplan.world.Pursuit.GATHER || it.def.layer == model.worldLayer } }
+    // A ladder belongs to a region too (Rescue Team, Explorers and Hisui have none), so Battling shows one region's ladder at a time.
+    val battleLayer = if (model.worldLayer in app.pokeplan.world.Ladders.layers) model.worldLayer else app.pokeplan.world.Ladders.layers.first()
+    val others = remember(world, job, model.worldLayer) {
+        app.pokeplan.world.Pursuits.places(world, job).filter {
+            when (job) {
+                app.pokeplan.world.Pursuit.GATHER -> it.def.layer == model.worldLayer
+                app.pokeplan.world.Pursuit.BATTLE -> app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
+                app.pokeplan.world.Pursuit.EXPLORE -> true
+            }
+        }
+    }
     val enterable = if (explore) Dungeons.of(model.worldLayer).filter { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() } else others.filter { it.lock == null }.map { it.def }
     var stage by rememberSaveable(job.name) { mutableStateOf(1) }
     var dungeonId by rememberSaveable(job.name) { mutableStateOf<String?>(null) }
@@ -839,6 +849,7 @@ private fun WorldTeamsView(model: AppModel) {
                 1 -> if (!explore) {
                     // With nothing cleared anywhere there is nothing to filter, so the region chips wait until a site exists.
                     if (job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model) { dungeonId = null }
+                    if (job == app.pokeplan.world.Pursuit.BATTLE) WorldLayerSwitch(model, app.pokeplan.world.Ladders.layers, battleLayer) { dungeonId = null }
                     others.forEach { pl ->
                         val d = pl.def
                         val open = pl.lock == null
@@ -851,6 +862,7 @@ private fun WorldTeamsView(model: AppModel) {
                                 Text(d.name, style = MaterialTheme.typography.bodyLarge)
                                 Text(pl.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                 if (job == app.pokeplan.world.Pursuit.BATTLE) Text("${pl.done} of ${pl.total} trainers beaten", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                if (job == app.pokeplan.world.Pursuit.GATHER) GatherFindings(d, app.pokeplan.world.PursuitRank.level(world.gatherXp))
                                 pl.lock?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
                             }
                             Text(if (d.id == dungeonId) "Chosen" else if (open) "Choose" else "Done", style = MaterialTheme.typography.bodyMedium, color = if (d.id == dungeonId) Module.WORLD.look.accent else Pixel.InkSoft)
