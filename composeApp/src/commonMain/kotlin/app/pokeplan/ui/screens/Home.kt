@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import app.pokeplan.care.Visitors
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.ui.AnimatedSprite
@@ -191,7 +192,7 @@ private fun RegionCard(
             val window = PixelShape
             Box(Modifier.size(48.dp).clip(window).border(Sizes.Hairline, Pixel.Border, window), contentAlignment = Alignment.BottomCenter) {
                 SceneImage(look.scene, Modifier.matchParentSize(), darkness)
-                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 44.dp, animate = !still, ground = 2.dp)
+                if (lead != null) AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 44.dp, animate = !still, ground = 2.dp, cosmetic = CosmeticForms.artKey(lead))
                 else ItemIcon(icon, size = Sizes.Icon, description = null, modifier = Modifier.align(Alignment.Center))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -659,7 +660,7 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
         ListRow(
             lead = {
                 Box(Modifier.size(Spacing.Target), contentAlignment = Alignment.Center) {
-                    if (hatched != null) Sprite(hatched.form.id, hatched.isShiny, hatched.nickname, size = Spacing.Target)
+                    if (hatched != null) Sprite(hatched.form.id, hatched.isShiny, hatched.nickname, size = Spacing.Target, cosmetic = CosmeticForms.artKey(hatched))
                     else entry.rewards.firstNotNullOfOrNull { it.iconItem() }?.let { ItemIcon(it, size = Sizes.Icon, description = null) }
                 }
             },

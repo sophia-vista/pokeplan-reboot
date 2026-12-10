@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.StatusKind
 import app.pokeplan.ui.StatusIcon
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.reward.RewardEngine
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -492,7 +493,7 @@ private fun CalmBreakView(model: AppModel) {
                 waking -> SpriteAction.WAKE
                 else -> SpriteAction.IDLE
             },
-            actionKey = wake, onActionDone = { waking = false; breathing = false },
+            actionKey = wake, onActionDone = { waking = false; breathing = false }, cosmetic = CosmeticForms.artKey(buddy),
         )
         if (start != null) StatusIcon(StatusKind.SLEEP, (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XXL + 96.dp).offset(x = 36.dp), loop = true, animate = !reduce)
     }

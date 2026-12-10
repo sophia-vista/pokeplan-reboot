@@ -28,6 +28,7 @@ import app.pokeplan.app.Places
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.pokemon.CareBucket
 import app.pokeplan.core.pokemon.CarePerks
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.HealPerks
 import app.pokeplan.core.pokemon.BasePerks
@@ -84,7 +85,7 @@ internal fun PartySwitcher(
                 val members = party(r)
                 val guardian = model.data.player.guardianOf(partyIdOf(r))
                 ListRow(
-                    lead = { (lead(r) ?: members.firstOrNull())?.let { Sprite(it.form.id, it.isShiny, "", size = Sizes.IconL) } ?: Box(Modifier.size(Sizes.IconL)) },
+                    lead = { (lead(r) ?: members.firstOrNull())?.let { Sprite(it.form.id, it.isShiny, "", size = Sizes.IconL, cosmetic = CosmeticForms.artKey(it)) } ?: Box(Modifier.size(Sizes.IconL)) },
                     onClick = { onSelect(r); open = false },
                 ) {
                     Text(moduleName(r) + if (r == selected) " (open)" else "", style = MaterialTheme.typography.titleMedium, color = accent(r))
@@ -156,7 +157,7 @@ internal fun GuardianSlot(model: AppModel, region: Region, accent: Color) {
             SectionLabel("${moduleName(region)}'s Guardian")
             if (current != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                    Sprite(current.form.id, current.isShiny, current.nickname, size = Sizes.SpriteS)
+                    Sprite(current.form.id, current.isShiny, current.nickname, size = Sizes.SpriteS, cosmetic = CosmeticForms.artKey(current))
                     Column(Modifier.weight(1f)) {
                         Text(current.nickname, style = MaterialTheme.typography.titleMedium)
                         Text(guardianPerkText(current, partyId), style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
@@ -171,7 +172,7 @@ internal fun GuardianSlot(model: AppModel, region: Region, accent: Color) {
             }
             if (picking) candidates.forEach { c ->
                 ListRow(
-                    lead = { Sprite(c.form.id, c.isShiny, c.nickname, size = Sizes.IconL) },
+                    lead = { Sprite(c.form.id, c.isShiny, c.nickname, size = Sizes.IconL, cosmetic = CosmeticForms.artKey(c)) },
                     onClick = {
                         val from = Places.label(model.data, c.id)
                         if (store.slotGuardian(c.id, partyId)) model.say("${c.nickname} guards ${moduleName(region)} (was: $from)")
