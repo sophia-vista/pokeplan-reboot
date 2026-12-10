@@ -30,7 +30,7 @@ fun androidGearServices(activity: ComponentActivity): GearServices = GearService
     location = AndroidLocationFeed(activity), sound = AndroidSoundFeed(activity), network = AndroidNetworkFeed(activity), scanner = AndroidCodeScanner(activity), images = AndroidImageWorkshop(activity), media = AndroidMediaWorkshop(activity), exif = AndroidExifWorkshop(activity), locket = app.pokeplan.locket.AndroidLocketProbe(activity),
 )
 
-private class PermissionAsker(private val activity: ComponentActivity, private val permission: String) {
+internal class PermissionAsker(private val activity: ComponentActivity, private val permission: String) {
     private var waiting: ((Boolean) -> Unit)? = null
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> waiting?.invoke(granted); waiting = null }
 

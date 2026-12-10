@@ -46,9 +46,9 @@ GEAR retains five broad catalog groups while allowing search and favorites to be
 | Convert | Currency Converter; Unit Converter; Image Converter; GIF Maker; Media Converter; Photo EXIF Editor; Locket Photo Dater (temporary) |
 | Time | Timer; Stopwatch; World Clock |
 | Light | Flashlight / Screen Light |
-| Choose & Measure | Picker (with Coin & Dice); Compass; Level; Waypoints; Sound Meter; QR; Network Check |
+| Choose & Measure | Picker (with Coin & Dice); Compass; Level; Waypoints; Sound Meter; QR; Network Check; Composition Camera |
 
-The current baseline contains 20 tools: 15 after Barometer and Device check were removed and Coin and dice merged into Picker on 29 November 2026, plus the Image Converter, GIF Maker, Media Converter and Photo EXIF Editor added on 30 November 2026 and the temporary Locket Photo Dater added on 1 December 2026. This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
+The current baseline contains 20 tools: 15 after Barometer and Device check were removed and Coin and dice merged into Picker on 29 November 2026, plus the Image Converter, GIF Maker, Media Converter and Photo EXIF Editor added on 30 November 2026 and the temporary Locket Photo Dater added on 1 December 2026. The Composition Camera (5.24) added on 10 December 2026 makes 21. This specification preserves that coherent core and upgrades the tools before considering additions. Catalog taxonomy may be simplified in the UI, but search must find every tool regardless of group.
 
 **As built:** the five spec groups are presented in the menu as seven one-word shelves (`ToolCategory` in `ToolCatalog.kt`): Everyday (everyday calculators), Numbers (calculator), Convert (unit converter, image converter, GIF maker, video and audio converter, photo details, Locket photo dater), Money (currency), Time (timer, stopwatch, world clock), Sensors (compass, level, sound meter) and Utilities (flashlight, picker with coin and dice, waypoints, QR, network). The shelf is only a reading order and a filter: every tool is still on exactly one shelf and search matches every tool by name, category name or keyword. The unit converter and the currency converter are pinned as a top row of two buttons, always shown while the search field is empty (no stored state). Favourites and recent tools have their own strips below it.
 
@@ -392,6 +392,70 @@ Removed 29 November 2026; each sensor tool says in plain words what the phone la
 - **Screen reading rules:** reuses the Huawei Health service pattern (`../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`). The service is limited to the one app named by the tool (Locket, found by its label), reads and taps only while the person has started a reading or a run, taps only the share, Download and Cancel buttons and swipes only across the photo, never reads password fields, keeps what it read in memory only (cleared by **Clear**, by leaving the tool, or when the app closes), and writes nothing to the log, the save or a backup. It can be switched off from the tool or in the phone's Accessibility settings.
 - Originals are never changed; the dated copy is a new picture. No network, no file names remembered, no reward or progression event.
 
+### 5.24 Composition Camera (added 10 December 2026)
+
+**Purpose:** take a photo with a composition guide drawn over the live view, so the person can line up a subject on a thirds point, a triangle, a spiral or a diagonal before pressing the shutter. Added at the owner's request from a cafe-photo example (10 December 2026: "can this be done in gear", then "go with the recommendations, research composition guidelines and add all"). Owner decisions: a new Gear tool that takes the photo itself (not a guide over the system camera); photos saved to the gallery in their own album; every researched guideline is a template, not a starter set.
+
+**Camera**
+- Live preview with a back and a front camera (flip button). Shutter takes a JPEG. The guide is only an overlay: it is never drawn into the saved picture.
+- **What you see is what is saved:** the preview is cropped to the chosen picture shape, so the guide's frame is the saved frame. Shapes: 4:3 (default), 16:9, 1:1. The shape and the preview use one viewport; the guide is laid out on the visible frame, never on the full sensor.
+- **Zoom chips** are built from what the phone really has: the ultra-wide (0.5x) and main lens (1x) when present, then 2x, 3x and further steps up to the camera's own maximum. A chip the phone cannot reach is not shown. Pinch zoom also works and moves the chips' highlight. Zoom never goes past the camera's reported range.
+- **Flash:** off, auto, on, one button cycling them; hidden when the selected camera has no flash unit. **Tap to focus** puts a focus box where the finger lands and meters there; a sun slider beside it sets exposure compensation within the camera's own range; the box fades after 3 seconds. Focus and exposure reset when the camera is flipped.
+- **Level line** (switch, off by default except in the Horizon template): a short line that tilts with the phone's roll and changes colour (not colour alone: it also gains a tick mark) when within 1 degree of level. It reads the same sensor feed as the Level tool (5.12), only while this tool is on screen.
+- Photos are saved through `MediaStore` into Pictures/PokéLife (Android 10 and newer, no permission; older phones are told saving is not available, as in 5.19). Never any location (the tool asks for no location permission), orientation applied to the pixels, no file names remembered. A short "Saved" note with the thumbnail of the last photo opens it in the system gallery. The camera, torch, preview and sensor stop the moment the person leaves the tool or the app goes to the background.
+- **Permission:** the camera permission is asked when the tool is opened, with one plain sentence saying what it is for. Denied: the tool shows that the camera is off, a button to ask again and a button to the phone's settings, and nothing else; nothing is retried in a loop. A phone with no camera says so.
+
+**Templates (the guideline catalogue).** A template is pure data: a name, a group, a one-line tip, a list of shapes in 0..1 coordinates of the visible frame, and an optional suggested zoom. Shapes are dashed lines, circles (radius is a fraction of the shorter side), rectangles, a shaded area, a polyline or curve, and a small label. Everything is drawn in code on a canvas; there is no image asset and no hand-drawn art (the art rule). The strip below the preview shows each template as a small drawing of its own guide, not a photo. A **None** cell comes first (plain viewfinder). Choosing the selected template again cycles its **orientation** (a mirror, a flip, or the next placement, as listed); the last template and its orientation are remembered.
+
+*Grids*
+| Template | What is drawn | Orientations |
+|---|---|---|
+| Thirds | Lines at 1/3 and 2/3 across and down; the four crossings marked as power points | none |
+| Phi grid | The same, at 0.382 and 0.618 of each side | none |
+| Golden spiral | The golden-rectangle spiral stretched to the frame, with its eye marked | four (mirror, flip) |
+| Golden triangle | The corner-to-corner diagonal and a perpendicular from each of the two other corners | two (mirror) |
+| Diagonals | Both corner-to-corner diagonals | none |
+| Centre | A cross through the middle and a centre circle | none |
+| Symmetry | A mirror axis | vertical, horizontal, both |
+
+*Points* (dashed circles say where a subject goes; the tip says what to put there)
+| Template | What is drawn | Orientations |
+|---|---|---|
+| 1 point | One circle on a power point | the four power points |
+| 2 point | A large and a small circle on a diagonal, joined by a dashed line | two (mirror) |
+| Odds | Three circles of unequal size in a staggered row (the rule of odds: groups of three or five feel balanced) | two (mirror) |
+| Triangle 1 | Three circles at the corners of a triangle with its edges dashed, apex up | two (apex up, apex down) |
+| Triangle 2 | A skewed triangle: three circles of unequal size | two (mirror) |
+| Flat lay | A large plate circle near the centre and three small circles around it, for a shot from straight above | two (mirror) |
+
+*Lines and space*
+| Template | What is drawn | Orientations |
+|---|---|---|
+| Leading lines | Lines converging from the edges to a vanishing point on a power point | four |
+| S-curve | A smooth S running corner to corner | two (mirror) |
+| Frame in frame | An inner rectangle about 12% in from each edge and a small circle inside | none |
+| Negative space | The empty two thirds shaded, and the subject circle in the other third | two (mirror) |
+| Fill the frame | A rectangle about 6% in from each edge with corner marks and a large centre circle: get closer | none |
+| Horizon | A line on the lower third (more sky) or the upper third (more ground) with the level line on | two (lower, upper) |
+| Layers | Two lines at 1/3 and 2/3 labelled Back, Middle, Front | none |
+
+That is 20 templates. The **suggested zoom** is data, not a rule: 2x for 1 point, 2 point, Triangle 1, Triangle 2, Odds and Fill the frame; 1x for Flat lay; none for the rest. It is applied on choosing a template only if the **Suggest a zoom** switch is on (default on) and the phone has that zoom; a short note says "Applied the suggested zoom for <template>"; a zoom the person set afterwards is never undone by the tool.
+
+**Strip, favourites and info**
+- The strip scrolls sideways, shows the selected template with a check, and has a **group filter** (All, Favourites, Grids, Points, Lines and space). A **heart** on the preview marks the selected template a favourite; favourites come first in the strip and have their own filter. The **i** button opens a sheet with the template's tip, a plain-words description of the guide for screen readers ("three circles at the corners of a triangle, apex up"), and where the idea comes from.
+- Tips are one sentence each and say what the guide is for, e.g. thirds: put the subject on a crossing, not in the middle; flat lay: shoot straight down, plates and flat food; odds: three items look more natural than two or four; negative space: leave the empty area empty.
+
+**Saved state** (device-only, defaulted, in `GearData`): last template and orientation, favourites, picture shape, flash mode, the Level line and Suggest a zoom switches. Device-only like the rest of `gear` (left out of "Export my data", see 8); never uploaded. The photos themselves are ordinary gallery files and are not part of any backup.
+
+**Rules**
+- A utility. No reward, item or progression event; nothing reads the game save. No network, no account, no telemetry, no cloud. The photos never leave the phone unless the person shares them from the gallery.
+- No face detection, scene recognition, AI scoring of the composition, filters, beauty effects or video; the guide is drawn, never measured from the picture.
+- Quality bar: usable single-handed, shutter within thumb reach, all targets at least 48 dp, TalkBack names for every control, respects Reduce motion (the focus box and the "Saved" note do not animate).
+
+**Where the ideas come from** (the guidelines are common photographic practice, not anyone's artwork; the overlays are drawn from their geometry): the rule of thirds, phi grid, golden ratio, golden spiral and golden triangle ([Adobe](https://www.adobe.com/creativecloud/photography/technique/composition), [Wikipedia "Golden triangle (composition)"](https://en.wikipedia.org/wiki/Golden_triangle_(composition)), [PHLEARN](https://phlearn.com/magazine/golden-ratio-fibonacci-sequence-photographers/), [Expert Photography](https://expertphotography.com/golden-ratio-photography)); diagonals, leading lines, S-curve, symmetry, frame in frame, negative space, fill the frame, odds and layers ([Adobe](https://www.adobe.com/creativecloud/photography/technique/composition), [Expert Photography](https://expertphotography.com/rules-of-composition), [TechRadar](https://www.techradar.com/how-to/photography-composition)); overhead, 45-degree and straight-on food shots, triangles and negative space in food ([Expert Photography](https://expertphotography.com/food-photography-composition)). The cafe-photo example that prompted the tool is a Korean camera-assistant app; the layout idea (preview, strip of guides, zoom chips) is borrowed, no art or text from it.
+
+**Not in v1:** a picture-in-picture check of a photo from the gallery against a guide (the fallback when the camera permission is denied), video, a self-timer, burst, RAW, a grid-only mode that is not a template, dragging the circles, user-made templates, per-template zoom edited by the person.
+
 ## 6. Helper Pokémon — visual-only policy
 
 Helper Pokémon are an optional visual identity element, not a GEAR system of progression or capability.
@@ -451,6 +515,7 @@ All GEAR records and preferences are local-only. They must not be uploaded, sync
 | Waypoints | Location permission only on explicit capture; manual entry supported | Manual/saved waypoint use offline; new fix depends on location provider |
 | Sound meter | Microphone permission on explicit start | Local estimate; no audio saved or transmitted |
 | QR scan | Camera permission on explicit scan; generation requires none | Local scan/generation where libraries are bundled |
+| Composition Camera | Camera permission when the tool is opened; saving through `MediaStore` needs none (Android 10+); no location | Fully local; camera, preview and level sensor stop on leaving the tool |
 | Network check | Network state and test endpoints; disclose data use for throughput tests | Local connection details; internet checks unavailable offline |
 
 Additional rules:
@@ -508,11 +573,13 @@ GEAR is accepted only when all applicable criteria pass:
 - Sensor tests cover missing hardware, noisy readings, calibration, permission denial and lifecycle stop.
 - Waypoint tests cover accuracy metadata, manual entry, permission denial and no background tracking.
 - QR tests cover malformed and malicious payloads, safe preview and no automatic navigation.
+- Composition Camera tests cover the guide geometry (every template's shapes inside 0..1, unique ids, thirds at 1/3 and phi at 0.382, orientation cycles that return to the start, the spiral eye inside the last rectangle), the viewport maths for 4:3, 16:9 and 1:1, the zoom chips built from a phone's real lens list, the suggested zoom clamped to the phone's range, the favourites order, and the level line's 1-degree threshold.
 - Network tests distinguish reachability, latency, packet loss and throughput; no ping-as-speed-test labeling.
 
 ### Privacy and security
 - Automated tests prove picker lists, waypoints, timer history, conversion presets, QR history and tool preferences are never uploaded or synchronized.
 - Microphone audio is never persisted or transmitted; microphone capture stops on exit.
+- Composition Camera photos carry no location, are saved only to Pictures/PokéLife, and the camera and sensor stop on exit or backgrounding.
 - Location is not collected in the background.
 - QR payloads are previewed and never auto-executed.
 - No banking credentials, OTPs or account tokens are requested by Currency Converter.

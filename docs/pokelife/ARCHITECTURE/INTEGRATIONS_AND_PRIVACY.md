@@ -125,7 +125,7 @@ Never repeatedly prompt after denial. Do not use a permission rationale to press
 | Location | `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION` | Foreground, only when invoking a location-dependent tool; prefer approximate location |
 | Background location | `ACCESS_BACKGROUND_LOCATION` | Not supported by the baseline product |
 | Microphone | `RECORD_AUDIO` | Only when starting an audio measurement/recording tool; no background capture |
-| Camera | Camera permission only for an implemented direct-camera workflow | Prefer system camera intents or scanner APIs where practical; request at capture time |
+| Camera | Camera permission only for an implemented direct-camera workflow | Prefer system camera intents or scanner APIs where practical; request at capture time. The one direct-camera workflow is GEAR's Composition Camera (`MODULES/GEAR.md` 5.24: a live viewfinder with composition guides, asked when the tool is opened, nothing uploaded, no location) |
 | Contacts | `READ_CONTACTS` or platform contact picker | Only when user explicitly invokes LINK import; prefer picker-based selection. Built: `READ_CONTACTS`, asked at "Import contacts" after the list of what is read, nothing else |
 | Photos/media | Android Photo Picker | Use selected-item access; no broad media permission for ordinary import |
 | Microsoft OneDrive (Microsoft account) | No Android runtime permission; Microsoft OAuth consent for read-only OneDrive photo scopes (8.2A) | Only when the player connects OneDrive in LINK; optional and revocable; read-only scopes, never a write scope |

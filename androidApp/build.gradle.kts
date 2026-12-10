@@ -102,6 +102,12 @@ dependencies {
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.9")
     // GEAR Photo EXIF Editor (5.21): reads and writes the details inside JPEG, PNG and WebP photos.
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+    // GEAR Composition Camera (5.24): the live view and still capture (CameraX, Apache-2.0). Only the preview and ImageCapture are used.
+    val cameraX = "1.4.2"
+    implementation("androidx.camera:camera-core:$cameraX")
+    implementation("androidx.camera:camera-camera2:$cameraX")
+    implementation("androidx.camera:camera-lifecycle:$cameraX")
+    implementation("androidx.camera:camera-view:$cameraX")
 
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
