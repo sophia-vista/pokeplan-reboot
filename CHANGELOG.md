@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.366.3
+
+- **Daily dungeon bonus shown before a team is sent, and dead code removed (owner, 10 December 2026: "1a, 2a, 3a. go ahead", answering a dead-code audit).** The daily Dungeon modifier (for example "Berry season") now also shows on the World dungeon picker (one line per open dungeon) and on the step-3 confirmation, before a team is sent; before, it showed only on an exploring team's card (composeApp `ui/world/World.kt`). No rule change.
+- **Dead code removed after a UI-usage audit.** `GameStore.restoreSeries` and `buyRareCandies`, `WorldActions.worldStartGather` and `worldStartBattle`, `HealRules.activitiesPaidOn` and `stepsOn`, `ProviderEdit.seriesDay`, `PlayerState.partySlots`, `Dex.movesOfType`, `Dex.legendaryQuestSpecies` and `Dex.mythicals`, `MythicalChapters.recruitForChapter`, `WorldGuide.primaryAction` with `PrimaryKind` and `PrimaryAction`, `MintStore.confirmAllInterest`, `skipInterest`, `cardCycles` and `bookBalance`, `BaseStore.choreViews`, `LinkStore.deletePhoto`, `IntegrationStore.eventsOf`, `CapabilityStatus.usableNow`, `Streaks.activeDaysThisWeek` and `AppData` `DEMO_SECONDS`. Tests that called them now use the rule they wrapped (`BaseRules.views`, `MintRules.balance`, `CardCycles.recent`, `martBuy(Items.RARE_CANDY, n)`, `WorldDigest.nextStep`, `recruitFor(key)`) or were dropped. No reward change (`RewardRules.VERSION` unchanged), no migration.
+
 ## 0.366.2
 
 - **Module header transition removed (owner, 10 December 2026: "too busy screen").** The header band of a Home card or Modules row no longer grows into the module screen's header (and back): `moduleHeader` / `moduleHeaderBounds` are gone, and the module screens' `ScreenHeader` takes no shared bounds. The module's icon still moves between the card or row and the header (4 December). composeApp only; no economy or save change.
