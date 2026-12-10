@@ -132,10 +132,10 @@ class PursuitsTest {
         assertEquals(ladder.trainers.size, place.floors)
         assertEquals(ladder.name, place.name)
         assertEquals(setOf(site.id), Pursuits.places(d, Pursuit.GATHER).map { it.def.id }.toSet())
-        assertEquals(listOf(ladder.id), Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
-        assertNull(Pursuits.places(d, Pursuit.BATTLE).single().lock)
+        assertEquals(Ladders.all.map { it.id }, Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
+        assertNull(Pursuits.places(d, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
         val fought = WorldData(xp = 300, gatherXp = 30, ladderWins = mapOf(ladder.id to ladder.trainers.size))
-        assertNotNull(Pursuits.places(fought, Pursuit.BATTLE).single().lock)
+        assertNotNull(Pursuits.places(fought, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
     }
 
     @Test
