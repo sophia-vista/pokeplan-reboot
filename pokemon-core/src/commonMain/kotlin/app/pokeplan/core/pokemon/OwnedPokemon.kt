@@ -120,7 +120,7 @@ data class OwnedPokemon(
             formIdentifier = formIdentifier,
             nickname = if (nickname == oldName) Dex.species(speciesId).name else nickname,
             ability = newAbility,
-            cosmeticForm = null,
+            cosmeticForm = CosmeticForms.carryOver(cosmeticForm, speciesId),
         )
     }
 

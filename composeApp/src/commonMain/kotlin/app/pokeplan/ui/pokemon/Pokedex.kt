@@ -52,6 +52,7 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.SpeciesInfo
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.ui.AppModel
@@ -149,6 +150,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                     PixelBar(caught.toFloat() / rows.size.coerceAtLeast(1), color = if (caught == rows.size) Pixel.Warning else Pixel.Red)
                 }
             }
+            VariantsProgress(player.pokemon)
             PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                 PixelField(
                     view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
@@ -205,6 +207,22 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
     }
 }
 
+/** The side collection's bar (docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 3.3.2): every cosmetic variant the player owns, of all there are. */
+@Composable
+private fun VariantsProgress(owned: List<app.pokeplan.core.pokemon.OwnedPokemon>) {
+    val have = remember(owned) { CosmeticForms.held(owned).size }
+    val all = CosmeticForms.total
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text("Variants: $have of $all collected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (have == all) Glyph("star", Pixel.Warning, size = 18.dp, description = "Every variant collected")
+            }
+            PixelBar(have.toFloat() / all.coerceAtLeast(1), color = if (have == all) Pixel.Warning else Pixel.Red)
+        }
+    }
+}
+
 private fun tenths(value: Int, unit: String) = "${value / 10}.${value % 10} $unit"
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -247,6 +265,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
 
             if (state.caught) {
                 FormsBox(model, id, form.id, shinyView, { shinyView = it }) { picked = it }
+                VariantsBox(model, id, shinyView)
                 CaughtEntry(model, s, form, open)
             } else if (state != DexState.UNKNOWN) LocationBox(id)
         }
@@ -285,6 +304,49 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Sprite(f.id, shiny && found, name, size = 64.dp, silhouette = if (found) null else Color.Black)
+                        Text(
+                            name, Modifier.padding(horizontal = Spacing.XS),
+                            style = MaterialTheme.typography.labelMedium, color = if (found) Pixel.Ink else Pixel.InkSoft,
+                            maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A species' cosmetic variants, plain form first: each one owned, or a shape until it is (3.3.2). */
+@Composable
+private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
+    val variants = CosmeticForms.variants(speciesId)
+    if (variants.isEmpty()) return
+    val owned = model.data.player.pokemon
+    val held = remember(owned) { CosmeticForms.held(owned) }
+    val heldShiny = remember(owned) { CosmeticForms.held(owned.filter { it.isShiny }) }
+    val all = listOf<String?>(null) + variants
+    val formId = Dex.defaultForm(speciesId).id
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Variants")
+            Text("${all.count { (speciesId to it) in held }} of ${all.size} collected", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                all.forEach { v ->
+                    val caught = (speciesId to v) in held
+                    val found = if (shiny) (speciesId to v) in heldShiny else caught
+                    val name = if (caught) CosmeticForms.label(speciesId, v) else "???"
+                    val shape = PixelShape
+                    Column(
+                        Modifier.size(width = 80.dp, height = 92.dp).clip(shape).background(Pixel.Panel).border(Sizes.Line, Pixel.Border, shape)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = (if (caught) CosmeticForms.label(speciesId, v) else "Unknown variant") + ", " + (if (found) "collected" else "not collected yet") + if (shiny) ", shiny" else ""
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Sprite(
+                            formId, shiny && found, name, size = 56.dp, silhouette = if (found) null else Color.Black,
+                            cosmetic = v?.let { CosmeticForms.artKey(speciesId, it) },
+                        )
                         Text(
                             name, Modifier.padding(horizontal = Spacing.XS),
                             style = MaterialTheme.typography.labelMedium, color = if (found) Pixel.Ink else Pixel.InkSoft,
