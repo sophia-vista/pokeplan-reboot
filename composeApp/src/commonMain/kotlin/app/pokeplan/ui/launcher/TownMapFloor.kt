@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -133,7 +132,7 @@ internal fun TownMapBackdrop(scene: String, view: MapView, darkness: Float, modi
     val image = rememberScene(scene)
     val fade by rememberFadeIn(image != null)
     Canvas(modifier) {
-        val picture = image ?: return@Canvas drawRect(Color(0xFF8FCB7F))
+        val picture = image ?: return@Canvas drawRect(PmdPalette.Loading)
         val tile = 24 * view.scale
         drawImage(
             picture, IntOffset.Zero, IntSize(picture.width, picture.height),
