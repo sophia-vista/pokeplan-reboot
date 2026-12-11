@@ -31,13 +31,13 @@ class CompositionGuidesTest {
     }
 
     @Test
-    fun theCatalogueHasTwentyGuidesWithUniqueIds() {
+    fun theCatalogueHasTwentyEightGuidesWithUniqueIds() {
         val all = CompositionGuides.all
-        assertEquals(20, all.size)
+        assertEquals(28, all.size)
         assertEquals(all.size, all.map { it.id }.toSet().size)
-        assertEquals(7, all.count { it.group == GuideGroup.GRIDS })
-        assertEquals(6, all.count { it.group == GuideGroup.POINTS })
-        assertEquals(7, all.count { it.group == GuideGroup.LINES })
+        assertEquals(10, all.count { it.group == GuideGroup.GRIDS })
+        assertEquals(8, all.count { it.group == GuideGroup.POINTS })
+        assertEquals(10, all.count { it.group == GuideGroup.LINES })
         assertTrue(all.all { it.name.isNotBlank() && it.tip.isNotBlank() && it.description.isNotBlank() && it.orientations >= 1 })
         all.forEach { assertEquals(it, CompositionGuides.byId(it.id)) }
         assertNull(CompositionGuides.byId("nope"))
@@ -153,7 +153,7 @@ class CompositionGuidesTest {
         val points = CompositionGuides.strip(GuideFilter.POINTS, listOf("odds"))
         assertEquals("odds", points.first().id)
         assertTrue(points.all { it.group == GuideGroup.POINTS })
-        assertEquals(6, points.size)
+        assertEquals(8, points.size)
     }
 
     @Test
@@ -219,5 +219,97 @@ class CompositionGuidesTest {
         assertEquals(6, FrameFit.exposureIndex(0.5f, -12, 12)); assertEquals(0, FrameFit.exposureIndex(0f, -12, 12))
         assertEquals(0, FrameFit.exposureIndex(1f, 0, 0)); assertEquals(12, FrameFit.exposureIndex(5f, -12, 12))
         assertNotEquals(PhotoShape.R4_3, PhotoShape.R16_9)
+    }
+
+    @Test
+    fun everySceneNamesRealGuidesAndStartsWithItsFirst() {
+        assertEquals(7, CompositionGuides.scenes.size)
+        assertEquals(CompositionGuides.scenes.map { it.id }, GuideFilter.entries.mapNotNull { it.sceneId })
+        CompositionGuides.scenes.forEach { sc ->
+            assertTrue(sc.guideIds.size in 4..6, "${sc.id} offers a few guides")
+            sc.guideIds.forEach { assertTrue(CompositionGuides.byId(it) != null, "${sc.id} names $it") }
+            assertEquals(sc.guideIds.size, sc.guideIds.toSet().size, "${sc.id} has no repeats")
+            val filter = GuideFilter.entries.single { it.sceneId == sc.id }
+            // Scene order, not catalogue order, and a favourite does not reorder a preset.
+            assertEquals(sc.guideIds, CompositionGuides.strip(filter, listOf("odds", "thirds")).map { it.id })
+        }
+        assertTrue(CompositionGuides.scene("selfie")!!.front)
+        assertEquals(1, CompositionGuides.scenes.count { it.front })
+        assertNull(CompositionGuides.scene("nope"))
+    }
+
+    @Test
+    fun theHeldOrientationHasHysteresisAndMapsToSurfaceRotations() {
+        assertEquals(0, DeviceTurns.fromDegrees(10, 0))
+        assertEquals(0, DeviceTurns.fromDegrees(50, 0)) // 50 degrees: still inside the 55 of hysteresis
+        assertEquals(1, DeviceTurns.fromDegrees(60, 0))
+        assertEquals(1, DeviceTurns.fromDegrees(40, 1)) // coming back stays until 55 away from 90
+        assertEquals(1, DeviceTurns.fromDegrees(100, 1))
+        assertEquals(2, DeviceTurns.fromDegrees(190, 1))
+        assertEquals(3, DeviceTurns.fromDegrees(270, 2))
+        assertEquals(0, DeviceTurns.fromDegrees(350, 3))
+        assertEquals(2, DeviceTurns.fromDegrees(-1, 2)) // unknown (flat): keep what it was
+        assertEquals(listOf(0, 3, 2, 1), (0..3).map { DeviceTurns.surfaceRotation(it) })
+        assertEquals(1, DeviceTurns.relativeToDisplay(3, 2))
+        assertTrue(DeviceTurns.photoPortrait(true, 0)); assertFalse(DeviceTurns.photoPortrait(true, 1)); assertTrue(DeviceTurns.photoPortrait(true, 2))
+        assertTrue(DeviceTurns.photoPortrait(false, 1))
+    }
+
+    @Test
+    fun turningTheWindowMapKeepsPointsInsideAndIsAProperRotation() {
+        for (q in 0..3) {
+            // A point and its image: the centre stays put, and turning four times is the identity.
+            val (cx, cy) = DeviceTurns.point(0.5f, 0.5f, q)
+            assertEquals(0.5f, cx, 1e-5f); assertEquals(0.5f, cy, 1e-5f)
+            var p = 0.2f to 0.7f
+            repeat(4) { p = DeviceTurns.point(p.first, p.second, q.coerceAtLeast(1)) }
+            assertEquals(0.2f, p.first, 1e-4f); assertEquals(0.7f, p.second, 1e-4f)
+        }
+        // Held a quarter turn clockwise, the photo's top edge is the window's left edge, and the photo's left edge the window's bottom.
+        assertEquals(0f, DeviceTurns.point(0.3f, 0f, 1).first, 1e-5f)
+        assertEquals(1f, DeviceTurns.point(0f, 0.4f, 1).second, 1e-5f)
+        // The horizon, a horizontal line across the photo, is a vertical line at two thirds of the way across when held sideways.
+        val horizon = CompositionGuides.byId("horizon")!!.guides(0, 4f / 3f).filterIsInstance<Guide.Line>().filter { !it.faint && it.y1 == it.y2 }
+        assertTrue(horizon.isNotEmpty())
+        val turned = DeviceTurns.onWindow(horizon, 1).filterIsInstance<Guide.Line>()
+        turned.forEach { assertEquals(it.x1, it.x2, 1e-5f, "the horizon is vertical in a sideways window") }
+        assertEquals(CompositionGuides.byId("horizon")!!.guides(0, 4f / 3f).size, DeviceTurns.onWindow(CompositionGuides.byId("horizon")!!.guides(0, 4f / 3f), 3).size)
+        assertEquals(snap(horizon), snap(DeviceTurns.onWindow(horizon, 0)))
+        // Every guide stays inside the frame after turning, for every quarter.
+        CompositionGuides.all.forEach { t ->
+            for (q in 1..3) DeviceTurns.onWindow(t.guides(0, 4f / 3f), q).forEach { g ->
+                when (g) {
+                    is Guide.Line -> assertTrue(inside(g.x1) && inside(g.y1) && inside(g.x2) && inside(g.y2), "${t.id} q$q")
+                    is Guide.Ring -> assertTrue(inside(g.cx) && inside(g.cy), "${t.id} q$q")
+                    is Guide.Curve -> assertTrue(g.points.all { (x, y) -> inside(x) && inside(y) }, "${t.id} q$q")
+                    is Guide.Mark -> assertTrue(inside(g.cx) && inside(g.cy), "${t.id} q$q")
+                    is Guide.Box -> assertTrue(g.left <= g.right && g.top <= g.bottom && inside(g.left) && inside(g.right), "${t.id} q$q")
+                    is Guide.Shade -> assertTrue(g.left <= g.right && g.top <= g.bottom && inside(g.left) && inside(g.right), "${t.id} q$q")
+                    is Guide.Label -> assertTrue(inside(g.x) && inside(g.y), "${t.id} q$q")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theLevelLineIsDrawnVerticalWhenHeldSideways() {
+        assertEquals(-4f, DeviceTurns.levelLineAngle(4f, 0), 1e-4f)
+        assertEquals(86f, DeviceTurns.levelLineAngle(4f, 1), 1e-4f)
+        assertEquals(90f, DeviceTurns.levelLineAngle(0f, 3), 1e-4f)
+        assertEquals(0f, DeviceTurns.levelLineAngle(0f, 2), 1e-4f)
+    }
+
+    @Test
+    fun theLevelTickFiresOnceOnReachingLevelAndRearmsAfterLeaving() {
+        val watch = LevelWatch()
+        assertFalse(watch.update(8f))
+        assertTrue(watch.update(0.5f))
+        assertFalse(watch.update(0.2f)) // still level: no second tick
+        assertFalse(watch.update(1.2f)) // wobbling just outside the level band: still inside the hysteresis
+        assertFalse(watch.update(0.8f)) // and back in without having left properly: no second tick
+        assertFalse(watch.update(3f))   // left
+        assertTrue(watch.update(0.9f))  // came back: one more tick
+        assertFalse(watch.update(null)) // no horizon (flat): resets
+        assertTrue(watch.update(0f))
     }
 }
