@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_camera_background">#F2B8B0</color>
+    <color name="ic_camera_background">#BFD7EA</color>
     <string name="camera_label">PokéLife Camera</string>
     <string name="camera_tile">Camera</string>
     <string name="shortcut_selfie">Selfie</string>

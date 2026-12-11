@@ -249,8 +249,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun open(key: String) {
         val info = entries[key] ?: return reloadApps()
-        // PokéLife's own icon opens the app the same way as its widgets and the town do.
-        if (info.componentName.packageName == packageName) return enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.HOME.name))
+        // PokéLife's own icon opens the app the same way as its widgets and the town do; its Camera icon is a separate entry and opens the camera.
+        if (info.componentName.packageName == packageName && info.componentName.className != app.pokeplan.CameraActivity::class.java.name) return enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.HOME.name))
         try {
             launcherApps.startMainActivity(info.componentName, info.user, null, null)
         } catch (e: Exception) {
