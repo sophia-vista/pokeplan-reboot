@@ -110,7 +110,7 @@ An entry in the town picker (a "Town maps" group beside the dungeons and scenes,
 - **Weather and time:** as for a whole-picture scene (the night grade over the picture; the tile colour ramps of 4.4 belong to tile towns).
 - **Loading:** the picture is a plain scene until its walkable data has loaded, and stays one if the data cannot be read.
 - **Licence and credit:** Nintendo / Chunsoft art, private use only (`docs/assets.md`).
-- **Status:** built in 0.370.0 and 0.371.0 (the data and the tool, then the floor from the mask, the strip and the picker group), NOT run on a device. Open: tuning how many Pokémon fit the narrow roads, a rendering check on a phone, and the pick-ups question above.
+- **Status:** built in 0.370.0 (the data and the tool) and 0.372.0 (the floor from the mask, the strip and the picker group), NOT run on a device. Open: tuning how many Pokémon fit the narrow roads, a rendering check on a phone, and the pick-ups question above.
 
 ## 5. Main navigation and app access
 
