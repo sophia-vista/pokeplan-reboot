@@ -99,6 +99,32 @@
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
+        <!-- PokéLife Camera (GEAR 5.24A.4): its own launcher entry and task, the system's camera intents, and the lock-screen camera (STILL_IMAGE_CAMERA_SECURE),
+             where it never opens the save. -->
+        <activity
+            android:name=".CameraActivity"
+            android:exported="true"
+            android:label="@string/camera_label"
+            android:icon="@mipmap/ic_camera"
+            android:roundIcon="@mipmap/ic_camera"
+            android:taskAffinity="app.pokeplan.camera"
+            android:showWhenLocked="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/camera_shortcuts" />
+        </activity>
         <!-- A second entry in the share sheet: a web address shared here opens the recipe import (BASE.md 4.4B); MainActivity tells it by its name. -->
         <activity-alias
             android:name=".RecipeShareActivity"
@@ -177,6 +203,9 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mint_due" />
         </receiver>
         <service android:name=".AddTaskTile" android:exported="true" android:label="Add task" android:icon="@drawable/ic_tile_check" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".CameraTile" android:exported="true" android:label="@string/camera_tile" android:icon="@drawable/ic_tile_camera" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
         <service android:name=".FocusTile" android:exported="true" android:label="Focus" android:icon="@drawable/ic_tile_timer" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">

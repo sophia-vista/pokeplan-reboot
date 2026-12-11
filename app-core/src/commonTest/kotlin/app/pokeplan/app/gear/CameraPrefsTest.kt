@@ -26,11 +26,17 @@ class CameraPrefsTest {
         assertEquals("", g.camera.template)
         assertNull(g.camera.levelLine)
         assertTrue(g.camera.suggestZoom)
+        // GEAR 5.24A: feedback and the shutter sound start on, nothing extra is added to a photo, and no scene is chosen.
+        assertTrue(g.camera.feedback); assertTrue(g.camera.shutterSound)
+        assertEquals("OFF", g.camera.enhance)
+        assertEquals(false, g.camera.location)
+        assertEquals("", g.camera.scene)
     }
 
     @Test
     fun theChoicesRoundTripThroughTheSave() {
-        val prefs = CameraPrefs(template = "spiral", orientation = 3, favourites = listOf("odds", "thirds"), shape = "R16_9", flash = "AUTO", levelLine = true, suggestZoom = false)
+        val prefs = CameraPrefs(template = "spiral", orientation = 3, favourites = listOf("odds", "thirds"), shape = "R16_9", flash = "AUTO", levelLine = true, suggestZoom = false,
+            feedback = false, shutterSound = false, enhance = "NIGHT", location = true, scene = "food")
         val json = Json.encodeToString(GearData.serializer(), GearData(camera = prefs))
         assertEquals(prefs, Json.decodeFromString(GearData.serializer(), json).camera)
     }

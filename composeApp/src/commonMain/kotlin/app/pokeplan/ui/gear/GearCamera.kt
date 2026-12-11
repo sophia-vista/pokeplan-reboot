@@ -1,6 +1,7 @@
 package app.pokeplan.ui.gear
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,11 +31,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,11 +46,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,23 +73,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import app.pokeplan.app.CameraPrefs
 import app.pokeplan.app.gear.changeCamera
+import app.pokeplan.app.platform.SensorFeed
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.rememberInForeground
+import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.min
 
-/** GEAR 5.24: a camera with a composition guide over the live view. The photo is saved clean; the guide is only drawn on screen. */
+/** GEAR 5.24: the Composition Camera as a GEAR tool. It reads and writes the app's own save; the camera screen itself is [CompositionCamera]. */
 @Composable
 internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit) {
     val host = model.camera
     if (host == null || !host.hasCamera()) return Missing("No camera on this device")
+    val prefs = model.data.gear.camera
+    val settings = model.data.settings
+    LaunchedEffect(host, prefs, settings.haptics, settings.reduceMotion) { host.keepPrefs(prefs, settings.haptics, settings.reduceMotion) }
+    CameraPermission(host) {
+        CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, settings.reduceMotion, onUse)
+    }
+}
+
+/** Asks for the camera when it is first shown and shows [content] once it is given; otherwise says so, with a way to ask again or open the phone's settings. */
+@Composable
+fun CameraPermission(host: CameraHost, content: @Composable () -> Unit) {
     val foreground = rememberInForeground()
     var granted by remember { mutableStateOf(host.granted()) }
     var asked by remember { mutableStateOf(false) }
@@ -90,62 +116,123 @@ internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit) {
     }
     // Coming back from the phone's settings page: look again.
     LaunchedEffect(foreground) { if (foreground) granted = host.granted() }
-    if (!granted) {
-        if (!asked) return Missing("Asking for the camera")
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Text("The camera is off", style = MaterialTheme.typography.titleSmall)
-                Text("This tool needs the camera to show the guide over the view. Nothing is uploaded and no location is saved.", style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Ask again", { host.ask { granted = it } }, compact = true)
-                    PixelButton("Phone settings", { host.openSettings() }, color = Pixel.InkSoft, compact = true)
-                }
+    if (granted) { content(); return }
+    if (!asked) return Missing("Asking for the camera")
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            Text("The camera is off", style = MaterialTheme.typography.titleSmall)
+            Text("This tool needs the camera to show the guide over the view. Nothing is uploaded.", style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelButton("Ask again", { host.ask { granted = it } }, compact = true)
+                PixelButton("Phone settings", { host.openSettings() }, color = Pixel.InkSoft, compact = true)
             }
         }
-        return
     }
-    CameraBody(model, host, onUse, foreground)
 }
 
+/** The whole screen of the camera's own activity (GEAR 5.24A.4): the theme, a scrolling page and the camera behind its permission. */
 @Composable
-private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, foreground: Boolean) {
-    val store = model.store
-    val prefs = model.data.gear.camera
+fun CameraScreen(
+    host: CameraHost,
+    prefs: CameraPrefs,
+    change: ((CameraPrefs) -> CameraPrefs) -> Unit,
+    sensors: SensorFeed?,
+    hapticsOn: Boolean,
+    reduceMotion: Boolean,
+    dark: Boolean,
+    onOpenApp: (() -> Unit)?,
+    startFront: Boolean,
+) {
+    PixelTheme(dark) {
+        CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+            Column(Modifier.fillMaxSize().background(Pixel.Paper).systemBarsPadding().verticalScroll(rememberScrollState()).padding(Spacing.M)) {
+                CameraPermission(host) { CompositionCamera(host, prefs, change, sensors, hapticsOn, reduceMotion, onOpenApp = onOpenApp, startFront = startFront) }
+            }
+        }
+    }
+}
+
+/**
+ * The camera screen (GEAR 5.24, 5.24A): the live view with the guide over it, the controls and the guide strip. It knows nothing of the
+ * save: [prefs] come in and [change] sends a change out, so the same screen runs in the app and in the camera's own fast activity
+ * (which, over the lock screen, never opens the save). [onUse] is told when a photo was taken; [onOpenApp] adds a button that opens the app.
+ */
+@Composable
+fun CompositionCamera(
+    host: CameraHost,
+    prefs: CameraPrefs,
+    change: ((CameraPrefs) -> CameraPrefs) -> Unit,
+    sensors: SensorFeed?,
+    hapticsOn: Boolean,
+    reduceMotion: Boolean,
+    onUse: () -> Unit = {},
+    onOpenApp: (() -> Unit)? = null,
+    startFront: Boolean = false,
+) {
+    val foreground = rememberInForeground()
+    val locked = host.locked
     val template = CompositionGuides.byId(prefs.template)
     val shape = PhotoShape.entries.firstOrNull { it.name == prefs.shape } ?: PhotoShape.R4_3
     val flash = CameraFlash.entries.firstOrNull { it.name == prefs.flash } ?: CameraFlash.OFF
+    val enhance = CameraEnhance.entries.firstOrNull { it.name == prefs.enhance } ?: CameraEnhance.OFF
     val orientation = if (template == null) 0 else prefs.orientation.mod(template.orientations)
     val levelOn = prefs.levelLine ?: template?.levelByDefault ?: false
     val starred = template != null && template.id in prefs.favourites
 
-    var front by remember { mutableStateOf(false) }
+    var front by remember { mutableStateOf(startFront) }
     var controller by remember { mutableStateOf<CameraController?>(null) }
     var status by remember { mutableStateOf(CameraStatus()) }
-    var filter by remember { mutableStateOf(GuideFilter.ALL) }
+    var filter by remember { mutableStateOf(GuideFilter.entries.firstOrNull { it.sceneId != null && it.sceneId == prefs.scene } ?: GuideFilter.ALL) }
     var note by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var blink by remember { mutableStateOf(false) }
     var lastPhoto by remember { mutableStateOf<PhotoSaved?>(null) }
+    var thumb by remember { mutableStateOf<ImageBitmap?>(null) }
     var focus by remember { mutableStateOf<Offset?>(null) }
     var exposure by remember { mutableStateOf(0f) }
     var roll by remember { mutableStateOf<Float?>(null) }
     val latest by rememberUpdatedState(status)
+    val liveController by rememberUpdatedState(controller)
+    val scope = rememberCoroutineScope()
+    val turns = status.turns.mod(4)
+    // Icons and words stay upright to the person holding the phone; the picture and the guide do not move.
+    val upright = Modifier.graphicsLayer { rotationZ = -90f * turns }
 
-    fun save(change: (CameraPrefs) -> CameraPrefs) = store.changeCamera(change)
+    fun save(update: (CameraPrefs) -> CameraPrefs) = change(update)
 
     LaunchedEffect(controller, flash) { controller?.setFlash(flash) }
+    LaunchedEffect(controller, prefs.feedback, hapticsOn, prefs.shutterSound) { controller?.setFeedback(prefs.feedback && hapticsOn, prefs.shutterSound) }
+    LaunchedEffect(controller, prefs.location) {
+        controller?.setLocation(prefs.location && !locked) { given -> if (!given) save { it.copy(location = false) } }
+    }
     LaunchedEffect(front) { focus = null; exposure = 0f }
     LaunchedEffect(note) { if (note != null) { delay(3500); note = null } }
     LaunchedEffect(focus) { if (focus != null) { delay(3000); focus = null } }
+    LaunchedEffect(lastPhoto) { lastPhoto?.let { p -> thumb = withContext(Dispatchers.Default) { host.thumbnail(p.uri, 160) } } }
 
-    // The level line reads the phone's gravity only while this tool is on screen, in front, and the line is on.
-    val feed = model.sensors
-    DisposableEffect(feed, levelOn, foreground) {
+    // The level line reads the phone's gravity only while this tool is on screen, in front, and the line is on; it ticks once on reaching level.
+    val watch = remember { LevelWatch() }
+    DisposableEffect(sensors, levelOn, foreground) {
         var stop: (() -> Unit)? = null
-        if (feed != null && levelOn && foreground) {
-            stop = feed.gravity { g -> CameraLevel.rollDegrees(g)?.let { r -> roll = roll?.let { p -> p + (r - p) * 0.3f } ?: r } }
-        } else roll = null
+        if (sensors != null && levelOn && foreground) {
+            stop = sensors.gravity { g ->
+                val r = CameraLevel.rollDegrees(g)
+                val next = if (r == null) roll else roll?.let { p -> p + (r - p) * 0.3f } ?: r
+                roll = next
+                if (watch.update(next)) liveController?.feedback(CameraEffect.LEVEL)
+            }
+        } else { roll = null; watch.update(null) }
         onDispose { stop?.invoke() }
+    }
+
+    fun apply(t: GuideTemplate) {
+        save { it.copy(template = t.id, orientation = 0) }
+        if (prefs.suggestZoom) ZoomChips.suggest(t.suggestedZoom, status.zoomMin, status.zoomMax)?.let { z ->
+            controller?.setZoom(z)
+            note = "Applied the suggested zoom for ${t.name}"
+        }
     }
 
     fun choose(t: GuideTemplate?) {
@@ -156,25 +243,29 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
                 save { it.copy(orientation = next) }
                 if (t.orientations > 1) note = "${t.name}, ${next + 1} of ${t.orientations}"
             }
-            else -> {
-                save { it.copy(template = t.id, orientation = 0) }
-                if (prefs.suggestZoom) ZoomChips.suggest(t.suggestedZoom, status.zoomMin, status.zoomMax)?.let { z ->
-                    controller?.setZoom(z)
-                    note = "Applied the suggested zoom for ${t.name}"
-                }
-            }
+            else -> apply(t)
         }
+    }
+
+    fun pick(f: GuideFilter) {
+        filter = f
+        if (f.sceneId != null || prefs.scene.isNotEmpty()) save { it.copy(scene = f.sceneId ?: "") }
+        val scene = f.sceneId?.let { CompositionGuides.scene(it) } ?: return
+        if (scene.front) front = true
+        CompositionGuides.byId(scene.guideIds.firstOrNull().orEmpty())?.takeIf { it.id != prefs.template }?.let { apply(it) }
     }
 
     val win = LocalWindowInfo.current.containerSize
     val portrait = win.height >= win.width
     val aspect = shape.frameAspect(portrait)
+    // The guide is built for the shape of the saved photo, then laid onto the window for how the phone is held.
+    val guideAspect = shape.frameAspect(DeviceTurns.photoPortrait(portrait, turns))
     val measurer = rememberTextMeasurer()
     val labelSize = MaterialTheme.typography.labelLarge.fontSize
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Box(Modifier.fillMaxWidth().aspectRatio(aspect).background(Color.Black)) {
-            host.Viewfinder(CameraSettings(front, shape, portrait), Modifier.fillMaxSize(), { controller = it }, { status = it })
+            host.Viewfinder(CameraSettings(front, shape, portrait, enhance), Modifier.fillMaxSize(), { controller = it }, { status = it })
             Canvas(
                 Modifier.fillMaxSize()
                     .pointerInput(controller) {
@@ -197,20 +288,21 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
                         }
                     },
             ) {
-                if (template != null) drawGuides(template.guides(orientation, aspect), Color.White, 2.dp.toPx(), measurer, labelSize)
-                if (levelOn) roll?.let { drawLevel(it, measurer, labelSize) }
+                if (template != null) drawGuides(DeviceTurns.onWindow(template.guides(orientation, guideAspect), turns), Color.White, 2.dp.toPx(), measurer, labelSize, turns)
+                if (levelOn) roll?.let { drawLevel(it, turns, measurer, labelSize) }
                 focus?.let { drawFocus(it, exposure) }
             }
+            if (blink) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
             note?.let {
                 Text(
                     it,
-                    Modifier.align(Alignment.TopCenter).padding(Spacing.S).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = Spacing.M, vertical = Spacing.S)
+                    Modifier.align(Alignment.TopCenter).padding(Spacing.S).then(upright).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = Spacing.M, vertical = Spacing.S)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                 )
             }
             status.problem?.let {
-                Text(it, Modifier.align(Alignment.Center).padding(Spacing.L), color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                Text(it, Modifier.align(Alignment.Center).padding(Spacing.L).then(upright), color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
             val chips = ZoomChips.build(status.zoomMin, status.zoomMax, status.zoom)
             if (chips.size > 1) Row(
@@ -223,42 +315,68 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
                             .clickable(role = Role.Button, onClickLabel = "Zoom ${chip.label}") { controller?.setZoom(chip.ratio) }
                             .semantics { selected = chip.selected; contentDescription = "Zoom ${chip.label}" },
                         contentAlignment = Alignment.Center,
-                    ) { Text(chip.label, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
+                    ) { Text(chip.label, upright, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
                 }
             }
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            if (status.hasFlash) PixelIconButton("zap", flash.label, { save { it.copy(flash = flash.next().name) } }, if (flash != CameraFlash.OFF) Pixel.Tone else Pixel.InkSoft)
-            PixelIconButton("sliders", if (levelOn) "Level line on" else "Level line off", { save { it.copy(levelLine = !levelOn) } }, if (levelOn) Pixel.Tone else Pixel.InkSoft)
-            PixelButton(shape.label, { save { it.copy(shape = shape.next().name) } }, color = Pixel.InkSoft, compact = true)
-            PixelIconButton("reload", if (front) "Use the back camera" else "Use the front camera", { front = !front })
+            if (status.hasFlash) PixelIconButton("zap", flash.label, { save { it.copy(flash = flash.next().name) } }, if (flash != CameraFlash.OFF) Pixel.Tone else Pixel.InkSoft, modifier = upright)
+            PixelIconButton("sliders", if (levelOn) "Level line on" else "Level line off", { save { it.copy(levelLine = !levelOn) } }, if (levelOn) Pixel.Tone else Pixel.InkSoft, modifier = upright)
+            PixelButton(shape.label, { save { it.copy(shape = shape.next().name) } }, upright, color = Pixel.InkSoft, compact = true)
+            PixelIconButton("reload", if (front) "Use the back camera" else "Use the front camera", { front = !front }, modifier = upright)
+            PixelIconButton("settings-cog", "Camera settings", { panel = !panel }, if (panel) Pixel.Tone else Pixel.InkSoft, modifier = upright)
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelIconButton(
                     "heart", if (starred) "Remove ${template?.name} from favourites" else "Add the guide to favourites",
                     { template?.let { t -> save { p -> p.copy(favourites = if (t.id in p.favourites) p.favourites - t.id else p.favourites + t.id) } } },
-                    if (starred) Pixel.Tone else Pixel.InkSoft, enabled = template != null,
+                    if (starred) Pixel.Tone else Pixel.InkSoft, enabled = template != null, modifier = upright,
                 )
-                PixelIconButton("info-box", "About this guide", { info = !info }, if (info) Pixel.Tone else Pixel.InkSoft, enabled = template != null)
+                PixelIconButton("info-box", "About this guide", { info = !info }, if (info) Pixel.Tone else Pixel.InkSoft, enabled = template != null, modifier = upright)
             }
             Shutter(enabled = controller != null && status.ready && !saving) {
                 val c = controller ?: return@Shutter
                 saving = true
+                if (!reduceMotion) scope.launch { blink = true; delay(120); blink = false }
                 c.capture { saved, problem ->
                     saving = false
-                    if (saved != null) { lastPhoto = saved; note = "Saved to ${saved.place}"; onUse() } else note = problem ?: "The photo could not be saved."
+                    if (saved != null) { lastPhoto = saved; note = "Saved"; onUse() } else note = problem ?: "The photo could not be saved."
                 }
             }
-            Spacer(Modifier.width(Spacing.Target * 2 + Spacing.S))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                val shot = lastPhoto
+                val picture = thumb
+                if (shot != null && picture != null) {
+                    Image(
+                        picture, if (locked) "The last photo" else "Open the last photo",
+                        Modifier.size(Spacing.Target).then(upright).border(Sizes.Line, Pixel.Border)
+                            .then(if (locked) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = "Open the last photo") { host.view(shot.uri) }),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
         }
 
-        lastPhoto?.let { p ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                Text("Last photo: ${p.place}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
-                PixelButton("Open", { host.view(p.uri) }, color = Pixel.InkSoft, compact = true)
+        if (panel) TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text("Camera settings", style = MaterialTheme.typography.titleSmall)
+                PixelButton(if (prefs.feedback) "Feedback: on" else "Feedback: off", { save { it.copy(feedback = !prefs.feedback) } }, color = Pixel.InkSoft, compact = true)
+                Text("A small buzz when you take a photo, when it is saved and when the level line reaches level (it also follows the Haptics switch in Settings), and a short blink.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                PixelButton(if (prefs.shutterSound) "Shutter sound: on" else "Shutter sound: off", { save { it.copy(shutterSound = !prefs.shutterSound) } }, color = Pixel.InkSoft, compact = true)
+                Text("The sound follows the phone's silent mode, and always plays where the law asks for it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                PixelButton(if (prefs.suggestZoom) "Suggest a zoom: on" else "Suggest a zoom: off", { save { it.copy(suggestZoom = !prefs.suggestZoom) } }, color = Pixel.InkSoft, compact = true)
+                if (status.enhancements.isNotEmpty()) {
+                    val options = listOf(CameraEnhance.OFF) + status.enhancements
+                    PixelButton(enhance.label, { save { it.copy(enhance = options[(options.indexOf(enhance) + 1).mod(options.size)].name) } }, color = Pixel.InkSoft, compact = true)
+                }
+                if (!locked) {
+                    PixelButton(if (prefs.location) "Add location: on" else "Add location: off", { save { it.copy(location = !prefs.location) } }, color = Pixel.InkSoft, compact = true)
+                    Text("Adds the phone's last known place to each photo. Off by default; nothing is looked up for it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                if (onOpenApp != null && !locked) PixelButton("Open PokéLife", onOpenApp, color = Pixel.InkSoft, compact = true)
             }
         }
 
@@ -269,12 +387,11 @@ private fun CameraBody(model: AppModel, host: CameraHost, onUse: () -> Unit, for
                 Text(template.description, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (template.orientations > 1) Text("Tap the guide again to change it (${template.orientations} ways).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Text("Common photographic practice; the lines are drawn on screen and never saved in the photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelButton(if (prefs.suggestZoom) "Suggest a zoom: on" else "Suggest a zoom: off", { save { it.copy(suggestZoom = !prefs.suggestZoom) } }, color = Pixel.InkSoft, compact = true)
             }
         }
 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            GuideFilter.entries.forEach { f -> PixelButton(f.label, { filter = f }, color = if (f == filter) Pixel.Tone else Pixel.InkSoft, compact = true) }
+            GuideFilter.entries.forEach { f -> PixelButton(f.label, { pick(f) }, color = if (f == filter) Pixel.Tone else Pixel.InkSoft, compact = true) }
         }
         val strip = CompositionGuides.strip(filter, prefs.favourites)
         if (strip.isEmpty()) Text("No favourites yet. Tap the heart on a guide you like.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -320,7 +437,7 @@ private fun GuideCell(template: GuideTemplate?, selected: Boolean, starred: Bool
 // --- drawing -----------------------------------------------------------------------------------------------------------------
 
 /** Draws [guides] over a frame of this scope's size. Dashed lines, each with a faint dark edge so they read on a bright table too. */
-internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Float, measurer: TextMeasurer?, labelSize: TextUnit) {
+internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Float, measurer: TextMeasurer?, labelSize: TextUnit, labelTurns: Int = 0) {
     val w = size.width; val h = size.height; val m = min(w, h)
     val dash = PathEffect.dashPathEffect(floatArrayOf(stroke * 6f, stroke * 4f))
     val shadow = Color.Black.copy(alpha = 0.3f)
@@ -357,21 +474,24 @@ internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Flo
                 drawCircle(color, stroke * 2.2f, c)
             }
             is Guide.Label -> if (measurer != null && labelSize != TextUnit.Unspecified) {
-                drawText(measurer, g.text, Offset(g.x * w, g.y * h), TextStyle(color = color, fontSize = labelSize, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
+                val at = Offset(g.x * w, g.y * h)
+                rotate(-90f * labelTurns, at) { drawText(measurer, g.text, at, TextStyle(color = color, fontSize = labelSize, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f))) }
             }
         }
     }
 }
 
-/** The level line: a fixed faint reference across the middle and a line that tilts against the phone's roll; ticks and a word, not just colour, say it is level. */
-private fun DrawScope.drawLevel(roll: Float, measurer: TextMeasurer, labelSize: TextUnit) {
+/** The level line: a fixed faint reference across the middle and a line that tilts against the phone's roll (a vertical one when it is held sideways, [turns]); ticks and a word, not just colour, say it is level. */
+private fun DrawScope.drawLevel(roll: Float, turns: Int, measurer: TextMeasurer, labelSize: TextUnit) {
     val level = CameraLevel.isLevel(roll)
     val c = Offset(size.width / 2, size.height / 2)
-    val half = size.width * 0.22f
+    val half = (if (turns.mod(2) == 1) size.height else size.width) * 0.22f
     val tick = 9.dp.toPx()
     val col = if (level) Pixel.Yellow else Color.White
-    drawLine(Color.White.copy(alpha = 0.4f), Offset(c.x - half, c.y), Offset(c.x + half, c.y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-    rotate(-roll, c) {
+    rotate(90f * turns.mod(2), c) {
+        drawLine(Color.White.copy(alpha = 0.4f), Offset(c.x - half, c.y), Offset(c.x + half, c.y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+    }
+    rotate(DeviceTurns.levelLineAngle(roll, turns), c) {
         drawLine(Color.Black.copy(alpha = 0.4f), Offset(c.x - half, c.y), Offset(c.x + half, c.y), 5.dp.toPx())
         drawLine(col, Offset(c.x - half, c.y), Offset(c.x + half, c.y), 3.dp.toPx())
         if (level) {
@@ -380,7 +500,9 @@ private fun DrawScope.drawLevel(roll: Float, measurer: TextMeasurer, labelSize: 
         }
     }
     val text = if (level) "Level" else "${abs(roll).toInt().coerceAtLeast(1)}° off"
-    drawText(measurer, text, Offset(c.x - 24.dp.toPx(), c.y + tick + 8.dp.toPx()), TextStyle(color = col, fontSize = labelSize, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
+    rotate(-90f * turns, c) {
+        drawText(measurer, text, Offset(c.x - 24.dp.toPx(), c.y + tick + 8.dp.toPx()), TextStyle(color = col, fontSize = labelSize, shadow = Shadow(Color.Black, Offset(1f, 1f), 3f)))
+    }
 }
 
 /** The focus box and, beside it, the sun that is dragged up or down to set the exposure. */

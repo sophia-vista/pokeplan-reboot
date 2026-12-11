@@ -197,7 +197,7 @@ data class GearData(
 
 /**
  * What the Composition Camera remembers (GEAR 5.24), device-only like the rest of [GearData]: the guide and its orientation, the
- * starred guides, the picture shape and flash by name, and the two switches. [levelLine] null means "as the guide says" (Horizon starts it on).
+ * starred guides, the picture shape and flash by name, and the switches. [levelLine] null means "as the guide says" (Horizon starts it on).
  */
 @Serializable
 data class CameraPrefs(
@@ -208,6 +208,15 @@ data class CameraPrefs(
     val flash: String = "OFF",
     val levelLine: Boolean? = null,
     val suggestZoom: Boolean = true,
+    /** GEAR 5.24A: the haptics and the blink on a photo (default on); the shutter sound follows the phone's silent mode (default on). */
+    val feedback: Boolean = true,
+    val shutterSound: Boolean = true,
+    /** "OFF", "HDR" or "NIGHT": only offered when the phone's camera extensions report it. */
+    val enhance: String = "OFF",
+    /** Adds the phone's last known location to a photo; off by default and never in locked mode. */
+    val location: Boolean = false,
+    /** The last scene chosen (a scene id, or empty for all guides). */
+    val scene: String = "",
 )
 
 @Serializable
