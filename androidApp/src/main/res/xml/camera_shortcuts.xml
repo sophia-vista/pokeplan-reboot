@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="selfie"
+        android:enabled="true"
+        android:icon="@mipmap/ic_camera"
+        android:shortcutShortLabel="@string/shortcut_selfie"
+        android:shortcutLongLabel="@string/shortcut_selfie_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.pokeplan"
+            android:targetClass="app.pokeplan.CameraActivity">
+            <extra android:name="app.pokeplan.FRONT" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>
