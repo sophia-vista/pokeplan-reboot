@@ -144,21 +144,31 @@ internal fun Town(
         val widthPx = maxWidth.value * density
         val heightPx = maxHeight.value * density
         val screenPx = widthPx / screens
-        val pixel = townScale(screenPx)
+        // A town map (REP-140) waits for the game's walkable data; until it has loaded, or if it cannot be read, the picture is drawn as a plain scene.
+        val mapMask by produceState<MapMask?>(null, scene) {
+            value = if (TownMaps.isMap(scene)) orNull { MapMask.parse(Res.readBytes(TownMaps.maskPath(scene)).decodeToString()) } else null
+        }
+        val mapView = remember(mapMask, widthPx, heightPx, screenPx) { mapMask?.let { MapView.of(it, widthPx, heightPx, townScale(screenPx)) } }
+        val pixel = mapView?.scale ?: townScale(screenPx)
         val dungeon = TownScenes.isDungeon(scene)
         val day = model.store.today.toEpochDays().toLong()
         val avoidLatest by rememberUpdatedState(avoid)
-        val geo = if (!dungeon) null else {
+        val tilePx = (TILE * pixel).toFloat()
+        val soft: (Cell) -> Boolean = { c ->
+            val l = c.x * tilePx / screenPx
+            val r = (c.x + 1) * tilePx / screenPx
+            val t = c.y * tilePx / heightPx
+            val b = (c.y + 1) * tilePx / heightPx
+            avoidLatest.any { w -> l < w.right && w.left < r && t < w.bottom && w.top < b }
+        }
+        val mask = mapMask
+        val geo = if (mask != null && mapView != null) {
+            val floor = remember(mask, mapView, avoid.isEmpty()) { TownMapFloor.build(mask, mapView, soft) }
+            remember(floor, screenPx, heightPx, pixel) { FloorGeometry.of(floor, pixel, screenPx, heightPx) }
+        } else if (!dungeon) null else {
             val (perScreen, rows) = FloorGeometry.size(screenPx, heightPx, pixel)
-            val tilePx = (TILE * pixel).toFloat()
             val floor = remember(scene, day, layoutRoll, screens, home, perScreen, rows, avoid.isEmpty()) {
-                DungeonFloor.build(screens, perScreen, rows, TownTiles.seed(scene, day, layoutRoll), home, TownTiles.organic(scene)) { c ->
-                    val l = c.x * tilePx / screenPx
-                    val r = (c.x + 1) * tilePx / screenPx
-                    val t = c.y * tilePx / heightPx
-                    val b = (c.y + 1) * tilePx / heightPx
-                    avoidLatest.any { w -> l < w.right && w.left < r && t < w.bottom && w.top < b }
-                }
+                DungeonFloor.build(screens, perScreen, rows, TownTiles.seed(scene, day, layoutRoll), home, TownTiles.organic(scene), soft = soft)
             }
             remember(floor, screenPx, heightPx, pixel) { FloorGeometry.of(floor, pixel, screenPx, heightPx) }
         }
@@ -167,7 +177,7 @@ internal fun Town(
         life.heads = heads
         SideEffect { life.floor = geo }
         val pickups = remember { FloorPickups() }
-        val finds = if (geo == null) emptyList() else remember(data.counters, day) { model.store.townFinds() }
+        val finds = if (geo == null || mapView != null) emptyList() else remember(data.counters, day) { model.store.townFinds() }
         fun collect(i: Int, heard: Boolean = true): Boolean {
             val g = geo ?: return false
             val find = finds.getOrNull(i) ?: return false
@@ -182,11 +192,13 @@ internal fun Town(
         }
         if (geo != null) {
             LaunchedEffect(geo.floor) { life.revealed.clear() }
-            FloorBackdrop(scene, geo.floor, pixel, weather, Modifier.fillMaxSize())
-            FloorThings(
-                geo, pixel, life.revealed.keys, finds, onScreen = { c -> ((c.x + 0.5f) * geo.tilePx / screenPx).let { it >= home && it < home + 1 } },
-                onCollect = ::collect, pickups = pickups, modifier = Modifier.fillMaxSize(),
-            )
+            if (mapView != null) TownMapBackdrop(scene, mapView, 0f, Modifier.fillMaxSize()) else {
+                FloorBackdrop(scene, geo.floor, pixel, weather, Modifier.fillMaxSize())
+                FloorThings(
+                    geo, pixel, life.revealed.keys, finds, onScreen = { c -> ((c.x + 0.5f) * geo.tilePx / screenPx).let { it >= home && it < home + 1 } },
+                    onCollect = ::collect, pickups = pickups, modifier = Modifier.fillMaxSize(),
+                )
+            }
         } else androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
             repeat(screens) { TownBackdrop(scene, Modifier.weight(1f).fillMaxHeight(), weather = weather) }
         }
