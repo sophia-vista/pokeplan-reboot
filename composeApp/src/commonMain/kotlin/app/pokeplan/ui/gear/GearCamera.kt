@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -29,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,7 +77,9 @@ import app.pokeplan.app.platform.SensorFeed
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.rememberInForeground
+import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Sizes
@@ -120,6 +125,28 @@ fun CameraPermission(host: CameraHost, content: @Composable () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Ask again", { host.ask { granted = it } }, compact = true)
                 PixelButton("Phone settings", { host.openSettings() }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+    }
+}
+
+/** The whole screen of the camera's own activity (GEAR 5.24A.4): the theme, a scrolling page and the camera behind its permission. */
+@Composable
+fun CameraScreen(
+    host: CameraHost,
+    prefs: CameraPrefs,
+    change: ((CameraPrefs) -> CameraPrefs) -> Unit,
+    sensors: SensorFeed?,
+    hapticsOn: Boolean,
+    reduceMotion: Boolean,
+    dark: Boolean,
+    onOpenApp: (() -> Unit)?,
+    startFront: Boolean,
+) {
+    PixelTheme(dark) {
+        CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+            Column(Modifier.fillMaxSize().background(Pixel.Paper).systemBarsPadding().verticalScroll(rememberScrollState()).padding(Spacing.M)) {
+                CameraPermission(host) { CompositionCamera(host, prefs, change, sensors, hapticsOn, reduceMotion, onOpenApp = onOpenApp, startFront = startFront) }
             }
         }
     }
