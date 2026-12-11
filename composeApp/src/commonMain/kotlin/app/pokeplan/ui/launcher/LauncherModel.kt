@@ -290,7 +290,7 @@ data class LauncherPrefs(
 
     fun withIcon(key: String, item: String?) = if (item == null) copy(icons = icons - key) else if (item in LauncherIcons.items) copy(icons = icons + (key to item)) else this
 
-    fun withScene(name: String) = if (name in TownScenes.all.map { it.first }) copy(scene = name) else this
+    fun withScene(name: String) = if (name in TownScenes.all.map { it.first } || TownMaps.isMap(name)) copy(scene = name) else this
 
     fun pin(key: String) = if (key in pinned) this else copy(pinned = pinned + key)
     fun unpin(key: String) = copy(pinned = pinned - key)

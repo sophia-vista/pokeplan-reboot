@@ -793,7 +793,7 @@ internal fun TownPicker(current: String, onPick: (String) -> Unit, onClose: () -
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("Scenes", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
                 TownChoices(TownScenes.scenes, current, onPick)
-                listOf("Dungeons" to TownScenes.dungeons, "Rescue Team dungeons" to TownScenes.rescueTeam, "Explorers of Sky dungeons" to TownScenes.explorers).forEach { (heading, list) ->
+                listOf("Town maps" to TownMaps.all, "Dungeons" to TownScenes.dungeons, "Rescue Team dungeons" to TownScenes.rescueTeam, "Explorers of Sky dungeons" to TownScenes.explorers).forEach { (heading, list) ->
                     app.pokeplan.ui.ChoiceGroup(heading, list.size, initiallyOpen = heading == "Dungeons" || list.any { it.first == current }) { TownChoices(list, current, onPick) }
                 }
             }
@@ -869,7 +869,7 @@ internal fun LauncherSettings(
                 }
             }
             Section("Town", "map") {
-                PmdMenuLine("Scene: ${(TownScenes.all.firstOrNull { it.first == prefs.scene } ?: TownScenes.all.first()).second}", pixel, icon = "pa-layout", onClick = onTown)
+                PmdMenuLine("Scene: ${((TownScenes.all + TownMaps.all).firstOrNull { it.first == prefs.scene } ?: TownScenes.all.first()).second}", pixel, icon = "pa-layout", onClick = onTown)
                 PmdChoiceLine("Pokémon in the town", "${prefs.townSize}", pixel, icon = "pa-heart") {
                     choose("Pokémon in the town", listOf(8, 16, 24).map { ChoiceOption(it, "$it Pokémon") }, prefs.townSize) { onPrefs(prefs.copy(townSize = it)) }
                 }
