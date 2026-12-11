@@ -7,7 +7,7 @@ release always has the newest merge).
 
 ## 0.372.1
 
-- **Fix: the PokéLife Camera icon opened the app's Home (REP-139; owner report, 11 December 2026).** PokéLife's own launcher treated every icon from the app's package as "PokéLife" and opened `MainActivity` at Home; the Camera's separate icon is now opened as its own entry (`LauncherActivity.open`). A phone using another home screen was never affected. Not run on a device.
+- **Fix: the PokéLife Camera icon opened the app's Home (REP-139; owner report, 11 December 2026).** PokéLife's own launcher treated every icon from the app's package as "PokéLife" and opened `MainActivity` at Home; the Camera's separate icon is now opened as its own entry (`LauncherActivity.open`). A phone using another home screen was never affected. The Camera's launcher icon is now the game's own Zoom Lens item sprite (there is no camera item in the games; the Zoom Lens is the closest, scaled up with no smoothing) on a pale blue background, with a flat silhouette for themed icons. Not run on a device.
 
 ## 0.372.0
 

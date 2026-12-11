@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- PokéLife Camera's launcher icon, drawn in code (UI chrome, not game art): a camera with the rule-of-thirds lines on its lens. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#14151F" android:pathData="M30,38 h12 l4,-6 h16 l4,6 h12 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-48 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4 z" />
-    <path android:fillColor="#F7F5F0" android:pathData="M54,44 a14,14 0 1 0 0.01,0 z" />
-    <path android:fillColor="#FFCB05" android:pathData="M54,49 a9,9 0 1 0 0.01,0 z" />
-    <path android:strokeColor="#14151F" android:strokeWidth="1" android:pathData="M51,49 L51,63 M57,49 L57,63 M45,56 L63,56" />
-</vector>
