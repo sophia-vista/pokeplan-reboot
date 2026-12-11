@@ -52,7 +52,7 @@ Widget measurement: a widget is measured against the dimensions its grid cells a
 
 ### 4.1 Scene concept and hierarchy
 
-The default home is PokéLife's own recognizable settlement. It should contain a central landmark, a small number of identifiable facilities, connected paths, natural scenery, depth layers and locations suitable for Pokémon to rest or gather. It may evoke PMD's visual language but must not copy an existing game's town layout wholesale.
+The default home is PokéLife's own recognizable settlement. It should contain a central landmark, a small number of identifiable facilities, connected paths, natural scenery, depth layers and locations suitable for Pokémon to rest or gather. It may evoke PMD's visual language but its default must not copy an existing game's town layout wholesale; a real game town is only ever an explicit choice in the town picker (section 4.6, owner 11 December 2026).
 
 Visual hierarchy:
 
@@ -98,6 +98,18 @@ A town of a dungeon's tiles is a Mystery Dungeon floor that the app lays out fro
 - **Finds:** `TownFinds.PER_DAY` (3) places each hold a thing with only `APPEAR_PERCENT` (25) chance (owner, 23 November 2026, "low chance"; about 0.75 a day, often none, the same all day): berries, vitamins or a little Poké (`docs/economy.md`, `TownFinds`). They come from the date, not the layout, so a new layout moves them and never makes more. A tap picks one up into the Bag (or adds its Poké), with the game's pick-up sound; so does a Pokémon that walks onto one, as a team picks up items in the games, and now and then one heads for a find it has spotted. Either way it rises from the floor with its name and is gone until tomorrow; the Pokémon only walk while the home screen shows, and the sound plays only on Home. Never under a widget. Pictures from `assets/tiles/floor-items.png`, the game's own floor pictures for those items.
 - **Sky:** none, closed by design. The engine has none: pret/pmd-red has no dungeon sky or backdrop (a dungeon is its tiles on black; `NIGHT_SKY` is a ground map for story scenes only), and a sky from another game would not match.
 - **Ghosts and walls:** a Ghost type takes a short cut through walls only rarely (12% of long legs), fades while inside, and never rests or sleeps in a wall; one caught in a wall walks out or is set on the floor. Trap effects are not cancelled by the trap's own status icon.
+
+### 4.6 Town maps: a real game town as the home (REP-140, owner 11 December 2026)
+
+An entry in the town picker (a "Town maps" group beside the dungeons and scenes), not a separate launcher mode: the picker, the battery modes, widgets, the drawer, weather and the Reduce motion rules behave as for any town. The default stays the app's own settlement (4.1).
+
+- **Maps:** a whole ground map of a main town, drawn from the game's own picture and never redrawn. Built first: **Pokémon Square** of Red Rescue Team (`assets/rescue-maps/POKEMON_SQUARE.png`, 960 x 720). Rescue Team's `SQUARE` is left out (a flat placeholder map in the game's files, owner 11 December 2026). **Treasure Town** (`T00P01` to `T00P03`, `T01P01A`, `T01P02A`) and the other Explorers of Sky towns wait: their maps come from the owner's ROM and so do their walkable data, which `extract_sky_maps.py` does not yet write (owner runs it locally; no mask is ever guessed from colours).
+- **Where Pokémon may walk (owner: walkable ground from the map):** the game's own collision layer, one value per 8 px tile (`tools/sprites/extract_map_collision.py`, from pret/pmd-red's BMA; `assets/rescue-maps/collision/<ID>.txt`, `.` free, `#` blocked). The engine's grid is the game's own 3 x 3 tile chunk (24 px, the floor's square): a square is floor only when all nine tiles are free, else wall. The floor rules of 4.5 then apply unchanged (one Pokémon to a square, sight stops at a wall, widgets are soft walls, a Pokémon rests anywhere on free ground). Only free ground is floor: no rooms and corridors, no water. Pokémon Square's free ground is about a fifth of the picture (roads, the plaza and doorsteps).
+- **No stairs, no traps, no pick-ups:** a Guardian comes and goes by the free square nearest the middle of the map's top edge (nothing is drawn there); the town has no traps. Pick-ups (4.5 "Finds") are off, as on a whole-picture scene (open for the owner: paying finds here would change what the town pays, `docs/economy.md`).
+- **Scale and pan (owner: pages scroll across the map):** the whole-number scale (no smoothing) is the smallest that covers the screen's height and width; extra height is cropped from the top. The home pages are positions along the map: page *i* of *n* shows the viewport at `i / (n - 1)` of the pannable width (`mapWidth x scale - screenWidth`), so any page count works and the first and last page show the map's edges. Pokémon and widgets keep their map positions; parallax is off. Reduce motion pans without easing.
+- **Weather and time:** as for a whole-picture scene (the layers of 4.4 over the picture, the day and night grade, no tile ramps).
+- **Licence and credit:** Nintendo / Chunsoft art, private use only (`docs/assets.md`).
+- **Status:** the walkable data for Pokémon Square is built and checked against the picture by eye (a 120 x 90 tile layer, about 80% blocked). The floor from a mask, the pan and the picker entry are open (REP-140).
 
 ## 5. Main navigation and app access
 
