@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.375.0
+
+- **Fix: 0.373.0 and 0.374.0 did not open (owner report, 12 December 2026: "v0.373 not opening").** They were the first R8-shrunk release builds (REP-141). The published APK is the debug build again, signed with the same committed key, so it installs over them with no data move. The release build stays on hold until it can be checked on a device.
+- **Owner answers, 12 December 2026 (second product review; REP-146):** no daily cap on the record-kept reward (1C); a task's title on the Today widget and the launcher agenda opens Plan, and only the tick finishes it (2A); no minimum age before a task or subtask pays (3B); a task quick-added on Plan's home is filed for today (6A).
+
 ## 0.374.0
 
 - **PC: highlight duplicates and transfer several at once (owner, 12 December 2026: "multiple release option when pokemon is long pressed. then highlight dupes option (with advanced version that only highlights if i already have all of a pokemons evo line)"; spec `FEATURES/POKEMON_ECOSYSTEM.md` 6.5.1; NOT run on a device, no screenshot rendered).** "Highlight duplicates" and a Choose key sit above the PC grid (the choice is kept); a long press on a tile also starts choosing. Spares are copies in the PC other than the best of a species, never a starred, shiny, item-holding or busy one, and grouped by gender where the line evolves by gender. Back cancels choosing; the bar names the chosen and shows what will really arrive; the result is said and logged once. The advanced option highlights only when the whole evolution line is owned right now. "Select highlighted" picks them all, and "Hold to transfer N" transfers the chosen Pokémon at once (`PcSpares`, `GameStore.canTransfer`/`transferMany`).
