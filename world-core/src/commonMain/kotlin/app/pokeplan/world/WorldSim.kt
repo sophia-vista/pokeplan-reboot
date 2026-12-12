@@ -105,6 +105,14 @@ object WorldSim {
             val stored = team.expedition ?: continue
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             if (members.isEmpty()) continue
+            // A clock set back marks how far time had already been paid, for every job, so going forward again pays no hour twice.
+            if (stored.settledTo > now) {
+                rewound = maxOf(rewound, stored.settledTo)
+                out = out.withTeam((out.team(team.id) ?: team).copy(expedition = stored.copy(settledTo = now)))
+                continue
+            }
+            val trip = if (rewound in (stored.settledTo + 1)..now) stored.copy(settledTo = rewound) else stored
+            if (trip != stored) out = out.withTeam((out.team(team.id) ?: team).copy(expedition = trip))
             if (stored.job != Pursuit.EXPLORE) {
                 val done = (if (stored.job == Pursuit.GATHER) Gathering.settle(out, team.id, members, now, roster) else Battling.settle(out, team.id, members, now)) ?: continue
                 out = done.data
@@ -113,13 +121,6 @@ object WorldSim {
                 continue
             }
             val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
-            if (stored.settledTo > now) {
-                rewound = maxOf(rewound, stored.settledTo)
-                out = out.withTeam((out.team(team.id) ?: team).copy(expedition = stored.copy(settledTo = now)))
-                continue
-            }
-            val trip = if (rewound in (stored.settledTo + 1)..now) stored.copy(settledTo = rewound) else stored
-            if (trip != stored) out = out.withTeam((out.team(team.id) ?: team).copy(expedition = trip))
             val per = floorMillis(dungeon, power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
             val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
             val total = real + trip.creditMillis

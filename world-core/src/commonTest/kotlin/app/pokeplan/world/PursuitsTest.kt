@@ -34,6 +34,18 @@ class PursuitsTest {
     }
 
     @Test
+    fun aClockSetBackAndForwardAgainDoesNotHaulTheSameHoursTwice() {
+        val hour = 3_600_000L
+        val honest = WorldSim.settle(ready(strong).startGather(101, site.id, start)!!, strong, start + 10 * hour).data
+        val hauled = honest.team(101)!!.expedition!!.floorsClimbed
+        assertTrue(hauled > 0)
+        val back = WorldSim.settle(honest, strong, start + 2 * hour).data
+        val forward = WorldSim.settle(back, strong, start + 10 * hour).data
+        assertEquals(hauled, forward.team(101)!!.expedition!!.floorsClimbed, "the eight hours were hauled once already")
+        assertEquals(honest.items, forward.items)
+    }
+
+    @Test
     fun hauledItemsAreDeterministicIdempotentAndNeverLostToFrequentSettling() {
         val d = ready(strong).startGather(101, site.id, start)!!
         val late = start + 3 * 3_600_000L
