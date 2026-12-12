@@ -27,4 +27,7 @@ internal object SharedDocuments {
     /** Takes the pending job; when there is none the writer for this slot is done. */
     fun next(slot: Any): Job? = queued.remove(slot).also { if (it == null) draining.remove(slot) }
     fun hasQueued(slot: Any): Boolean = slot in queued
+
+    /** A restore put new text on disk behind the open stores: their queued and unsaved text is older, and the next read must see the disk. */
+    fun replaced(key: Any) { queued.remove(key); unsaved.remove(key); written(key) }
 }

@@ -22,6 +22,27 @@ class SavedDocumentTest {
     private fun folder(): File = Files.createTempDirectory("saved-document").toFile()
 
     @Test
+    fun aRestoreIsWhatTheNextEditBuildsOnNotTheOlderCopyAStoreHeld() {
+        val key = "restore-test-${System.nanoTime()}"
+        val disk = object : Storage {
+            var text: String? = null
+            override val shareKey: Any get() = key
+            override val deferred: Boolean get() = true
+            override fun load() = text
+            override fun save(text: String) { this.text = text }
+            override fun keepAside(text: String) {}
+        }
+        val doc = document(disk)
+        doc.write(Doc(1))
+        doc.write(Doc(2)) // queued behind the restore or still unsaved: older than it either way
+        StoreWrites.replacing(listOf(key)) { disk.text = "{\"n\":40}" }
+        doc.update { it.copy(n = it.n + 1) }
+        assertTrue(StoreWrites.flush())
+        assertEquals(Doc(41), doc.value, "the edit lands on the restored document")
+        assertEquals("{\"n\":41}", disk.text)
+    }
+
+    @Test
     fun aSaveThatThrowsLeavesTheDocumentAndItsListenersAsTheyWere() {
         val failing = object : Storage {
             var fail = false

@@ -117,7 +117,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     override fun restoreAutomatic(millis: Long): String {
         val s = store ?: return "The data could not be opened, so nothing was restored."
         StoreWrites.flush()
-        return runCatching { if (backups?.restore(s.live, millis, System.currentTimeMillis()) == true) restoredNote(backups?.leftByLastRestore.orEmpty()) else "That backup is gone." }
+        return runCatching { if (StoreWrites.replacing(LIVE_DOCUMENTS) { backups?.restore(s.live, millis, System.currentTimeMillis()) } == true) restoredNote(backups?.leftByLastRestore.orEmpty()) else "That backup is gone." }
             .getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
     }
 
@@ -156,7 +156,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             val note = runCatching {
                 val docs = BackupBundle.unlock(ready, passphrase, Pbkdf2Sealer())
                 if (docs == null) "That passphrase does not open this backup. Nothing was changed."
-                else restoredNote(s.live.replaceAll(docs, System.currentTimeMillis()))
+                else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) })
             }.getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
             activity.runOnUiThread { if (note.startsWith("Restored")) staged = null; onDone(note) }
         }.start()
@@ -167,5 +167,9 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         return "Restored. What was here is kept aside." + if (names.isEmpty()) "" else " Not in this backup, so left as ${if (names.size == 1) "it was" else "they were"}: ${names.joinToString(", ")}."
     }
 
-    private companion object { const val MAX_BYTES = 64 * 1024 * 1024 }
+    private companion object {
+        const val MAX_BYTES = 64 * 1024 * 1024
+        /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
+        val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK)
+    }
 }
