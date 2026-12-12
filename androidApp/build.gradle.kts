@@ -46,12 +46,12 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    // Two keys: the committed debug key (its password is public by design, like every Android debug key) signs local and
-    // "Latest build" debug APKs, and a release key kept OUTSIDE the repo signs release builds. The release key comes from CI
-    // secrets: POKEPLAN_KEYSTORE (path to the .jks), POKEPLAN_KEYSTORE_PASSWORD, POKEPLAN_KEY_ALIAS and POKEPLAN_KEY_PASSWORD.
-    // With no release key a release build is left unsigned: it is never quietly signed with the debug key.
-    // Owner action before a public release: store the key as a secret, build release APKs with these variables set and
-    // re-register the new key's SHA-1 (INTEGRATIONS_AND_PRIVACY.md 4.4).
+    // Two keys: the committed key (its password is public, like every Android debug key) and an optional private key from
+    // CI secrets: POKEPLAN_KEYSTORE (path to the .jks), POKEPLAN_KEYSTORE_PASSWORD, POKEPLAN_KEY_ALIAS and POKEPLAN_KEY_PASSWORD.
+    // The installed app is the release build (owner, 12 December 2026, review question 2A: a non-debuggable, minified build
+    // signed with the SAME committed key, so it installs over the earlier debug builds with no reinstall and no data move).
+    // A private key would need a one-time export, reinstall and restore (Android refuses an update signed with another key):
+    // an owner decision, so the secret is only used when it is set.
     val releaseKeystore = System.getenv("POKEPLAN_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         create("debugKey") {
@@ -74,8 +74,15 @@ android {
             signingConfig = signingConfigs.getByName("debugKey")
         }
         release {
-            isMinifyEnabled = false
-            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release") else null
+            // R8 shrinks and optimises (no renaming: proguard-rules.pro keeps names, so stack traces and the diagnostics
+            // report stay readable), resources are shrunk, and src/main/baseline-prof.txt is compiled into the APK so ART
+            // compiles the startup code ahead of time (profileinstaller writes it on a sideloaded install).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The phone is arm64; x86_64 is only for emulators, which run the debug build.
+            ndk { abiFilters += "arm64-v8a" }
+            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debugKey")
         }
     }
     testOptions {
@@ -94,6 +101,11 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.glance.appwidget)
+    // Installs the release build's baseline profile (and the libraries' own) on a sideloaded install (REP-141).
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    // A dependency brings an old Fragment (before 1.3), whose activity-result handling the release build's lint refuses for
+    // every registerForActivityResult call; PokéLife has no fragments, so pinning a current one only satisfies that check.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.health.connect:connect-client:1.1.0")

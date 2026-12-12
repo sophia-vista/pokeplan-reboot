@@ -52,6 +52,8 @@ class BaseStoreTest {
         val events = mutableListOf<BaseEvent>()
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun base(event: BaseEvent): List<Reward>? { events += event; return inner.base(event) }
+        val kept = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
+        override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { kept += event; return inner.kept(event) }
     }
 
     private class Setup(val game: GameStore, val storage: MemoryStorage, var home: BaseStore, val spy: Spy, val clock: FakeClock)
@@ -737,5 +739,18 @@ class BaseStoreTest {
         s.home.deleteArea(a.id)
         assertTrue(s.home.data.areas.none { it.id == a.id })
         assertNotNull(s.home.data.chores.firstOrNull { it.id == c.id })
+    }
+
+    @Test
+    fun creatingASupplyCallsKeptOnceAndEditingItDoesNot() {
+        val s = setup()
+        val supply = assertNotNull(s.home.addSupply("Rice", "kg", 2_000).record)
+        val mine = s.spy.kept.filter { it.id == "home:supply:${supply.id}" }
+        assertEquals(1, mine.size)
+        assertEquals(app.pokeplan.core.reward.KeptModule.BASE, mine.single().module)
+        val before = s.spy.kept.size
+        assertNotNull(s.home.updateSupply(supply.copy(notes = "brown")).record)
+        s.home.adjust(supply.id, 500)
+        assertEquals(before, s.spy.kept.size, "an edit or a quantity change is not kept")
     }
 }

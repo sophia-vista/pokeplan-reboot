@@ -59,7 +59,7 @@ internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
             )
             Text("$slots ${if (slots == 1) "team" else "teams"} of up to 4 at this rank.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(
-                if (job == Pursuit.GATHER) "Berries and stones from places you have cleared. It never fails." else "A ladder of trainers, one a floor. A loss only brings the team home safely.",
+                if (job == Pursuit.GATHER) "Berries and stones from places you have cleared. It never fails." else "A ladder of Pokémon teams, one a floor. A loss only brings the team home safely.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
         }
@@ -80,13 +80,13 @@ internal fun GatherFindings(site: DungeonDef, level: Int) {
     }
 }
 
-/** One line before sending: the next trainer against the team, or what a haul is. Null for Exploring (which has its own outcome text). */
+/** One line before sending: the next opposing team against yours, or what a haul is. Null for Exploring (which has its own outcome text). */
 internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members): String? = when (job) {
     Pursuit.EXPLORE -> null
     Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.haulSize(PursuitRank.level(world.gatherXp)).let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, PursuitRank.level(world.gatherXp)).size} kinds of item."
-    Pursuit.BATTLE -> Ladders.byId(place.id)?.let { Battling.next(world, it) }?.let { trainer ->
-        val power = Pursuits.power(members, trainer.favoured)
-        "${trainer.name}: your team ${power.toInt()} against ${trainer.strength.toInt()}. " + if (Battling.win(power, trainer)) "Looks winnable." else "Not strong enough yet; a loss just brings the team home."
+    Pursuit.BATTLE -> Ladders.byId(place.id)?.let { Battling.next(world, it) }?.let { foe ->
+        val power = Pursuits.power(members, foe.favoured)
+        "${foe.name}: your team ${power.toInt()} against ${foe.strength.toInt()}. " + if (Battling.win(power, foe)) "Looks winnable." else "Not strong enough yet; a loss just brings the team home."
     }
 }
 

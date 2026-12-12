@@ -89,7 +89,7 @@ internal fun WorldReportCard(model: AppModel) {
                 }
             }
             report.fights.forEach { f ->
-                Text(if (f.won) "Beat ${f.trainer}" else "Lost to ${f.trainer} and went home safely", style = MaterialTheme.typography.bodyMedium, color = if (f.won) Pixel.Green else Pixel.InkSoft)
+                Text(if (f.won) "Beat ${f.opponent}" else "Lost to ${f.opponent} and went home safely", style = MaterialTheme.typography.bodyMedium, color = if (f.won) Pixel.Green else Pixel.InkSoft)
             }
             if (report.bonusItems.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("First win bonus:", style = MaterialTheme.typography.bodyMedium)

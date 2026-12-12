@@ -23,8 +23,8 @@ sealed interface WorldEvent {
     data class FloorEvent(val kind: FloorEventKind, val dungeonId: String, val floor: Int, val userName: String?, val gave: String) : WorldEvent
     /** One Gathering haul at a site (3.9.1): the items it brought back. */
     data class Hauled(val siteId: String, val items: List<String>) : WorldEvent
-    /** One Battling fight (3.9.2): the trainer, the result, the Poké a win paid and the one-time bonus item of a first win. */
-    data class Fought(val ladderId: String, val trainer: String, val title: String, val won: Boolean, val poke: Int, val bonusItem: String?) : WorldEvent
+    /** One Battling fight (3.9.2): the opposing team, the result, the Poké a win paid and the one-time bonus item of a first win. */
+    data class Fought(val ladderId: String, val opponent: String, val title: String, val won: Boolean, val poke: Int, val bonusItem: String?) : WorldEvent
     data object GuardianFaced : WorldEvent
     data class LayerGuardianFaced(val layer: WorldLayer) : WorldEvent
 }
@@ -105,6 +105,14 @@ object WorldSim {
             val stored = team.expedition ?: continue
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             if (members.isEmpty()) continue
+            // A clock set back marks how far time had already been paid, for every job, so going forward again pays no hour twice.
+            if (stored.settledTo > now) {
+                rewound = maxOf(rewound, stored.settledTo)
+                out = out.withTeam((out.team(team.id) ?: team).copy(expedition = stored.copy(settledTo = now)))
+                continue
+            }
+            val trip = if (rewound in (stored.settledTo + 1)..now) stored.copy(settledTo = rewound) else stored
+            if (trip != stored) out = out.withTeam((out.team(team.id) ?: team).copy(expedition = trip))
             if (stored.job != Pursuit.EXPLORE) {
                 val done = (if (stored.job == Pursuit.GATHER) Gathering.settle(out, team.id, members, now, roster) else Battling.settle(out, team.id, members, now)) ?: continue
                 out = done.data
@@ -113,13 +121,6 @@ object WorldSim {
                 continue
             }
             val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
-            if (stored.settledTo > now) {
-                rewound = maxOf(rewound, stored.settledTo)
-                out = out.withTeam((out.team(team.id) ?: team).copy(expedition = stored.copy(settledTo = now)))
-                continue
-            }
-            val trip = if (rewound in (stored.settledTo + 1)..now) stored.copy(settledTo = rewound) else stored
-            if (trip != stored) out = out.withTeam((out.team(team.id) ?: team).copy(expedition = trip))
             val per = floorMillis(dungeon, power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
             val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
             val total = real + trip.creditMillis

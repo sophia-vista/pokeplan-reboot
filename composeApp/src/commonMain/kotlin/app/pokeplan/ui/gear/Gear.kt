@@ -62,6 +62,7 @@ import app.pokeplan.app.gear.clearGearHelper
 import app.pokeplan.app.gear.gearCandidates
 import app.pokeplan.app.gear.gearFavorite
 import app.pokeplan.app.gear.gearHelper
+import app.pokeplan.app.gear.gearKept
 import app.pokeplan.app.gear.gearUsed
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -128,7 +129,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             }
         }
     } else {
-        LaunchedEffect(tool) { store.gearUsed(tool) }
+        LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
         SectionScaffold(tool.label, null, { open = null }, icon = tool.icon, color = ModuleAccent.GEAR.header) {
             HelperBar(model, tool, used)
             val onUse: () -> Unit = { used++ }

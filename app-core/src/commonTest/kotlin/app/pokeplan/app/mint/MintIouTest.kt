@@ -78,7 +78,7 @@ class MintIouTest {
         val wallet = assertNotNull(m.addAccount("Wallet", AccountType.CASH, "PHP", 500_000).record).id
         val received = m.record(TxType.INCOME, 50_000, wallet, payee = "Ana", atMillis = day, iou = true)
         assertNotNull(received.record, received.refused)
-        assertTrue(received.rewards.isEmpty(), "money coming back pays no reward")
+        assertTrue(received.rewards.none { it is app.pokeplan.core.reward.Reward.Friendship }, "money coming back pays only the flat record-kept reward (4A)")
         assertEquals(550_000, MintRules.balances(m.data).single().postedMinor)
 
         assertNull(m.record(TxType.EXPENSE, 50_000, wallet, payee = "Taxi", atMillis = day, iou = true).record, "an expense cannot be an IOU")

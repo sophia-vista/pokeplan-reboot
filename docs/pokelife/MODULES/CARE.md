@@ -65,7 +65,7 @@ Diary Card and Journal remain separate data concepts and records while sharing o
 - A saved-state indicator and one clear action should make today's check-in status visible.
 - **"Not logged today" (REP-056):** while today's Diary Card has no save, the Diary Card tab shows a quiet one-line "Not logged today" in the soft ink colour above the form: no icon, no badge, no count, no streak, no colour change and no reminder; it goes away on save, and past days show none. The Journal tab shows no such line (free writing has no daily expectation).
 - No streak or penalty for missing a check-in.
-- Never inspect or reward the emotion values, urge ratings, note content, positivity, or amount of personal disclosure. Saving a diary card or journal entry pays nothing at all (the contents are never inputs to rewards; a module's first-record egg is the only reward).
+- Never inspect or reward the emotion values, urge ratings, note content, positivity, or amount of personal disclosure. Saving a diary card or journal entry pays nothing at all (the contents are never inputs to rewards; a module's first-record egg is the only reward). **Changed 12 December 2026 (owner, review question 4A):** a record created here that earns nothing else now pays the flat record-kept reward once (`FEATURES/POKEMON_ECOSYSTEM.md` 13.2A). Its contents stay out of it.
 
 ### 3.4 Privacy boundary
 

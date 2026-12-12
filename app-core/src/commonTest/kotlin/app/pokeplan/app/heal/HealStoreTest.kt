@@ -43,6 +43,8 @@ class HealStoreTest {
 
     private class Spy(val inner: GameStore) : World {
         val events = mutableListOf<HealEvent>()
+        val keptEvents = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
+        override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { keptEvents += event; return inner.kept(event) }
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun heal(event: HealEvent): List<Reward>? { events += event; return inner.heal(event) }
     }
@@ -159,6 +161,17 @@ class HealStoreTest {
         assertNotNull(s.game.heal(e))
         assertNull(s.game.heal(e))
         assertEquals(1, s.game.data.healPaid.size)
+    }
+
+    @Test
+    fun aTypedMeasurementPaysRecordKeptOnceAndEditingItDoesNot() {
+        val s = setup()
+        val m = assertNotNull(s.heal.logMeasurement(MeasureType.WEIGHT, 70.0, "kg").record)
+        assertEquals(1, s.spy.keptEvents.size)
+        assertEquals(app.pokeplan.core.reward.KeptModule.HEAL, s.spy.keptEvents.single().module)
+        assertEquals("heal:measurement:${m.id}", s.spy.keptEvents.single().id)
+        s.heal.updateMeasurement(m.copy(value = 71.0))
+        assertEquals(1, s.spy.keptEvents.size)
     }
 
     @Test
@@ -364,7 +377,7 @@ class HealStoreTest {
         s.heal.deleteDose(dose.id)
         assertEquals(10, s.heal.data.medications.single().supplyLeft)
         assertEquals(0, s.heal.data.doses.size)
-        assertTrue(s.spy.events.isEmpty() && s.candies == 0, "logging a dose never pays")
+        assertTrue(s.spy.events.isEmpty() && s.candies == app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, "a dose pays only the flat record-kept reward, once (4A)")
     }
 
     @Test

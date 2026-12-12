@@ -66,6 +66,29 @@ class GameStoreTest {
     }
 
     @Test
+    fun aKeptRecordPaysItsFlatRewardOnce() {
+        val (s, clock) = started()
+        val coins = s.data.player.coins
+        val candy = s.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY]
+        val event = app.pokeplan.core.reward.KeptEvent("care:journal:j1", app.pokeplan.core.reward.KeptModule.CARE, clock.nowMillis())
+        assertNotNull(s.kept(event), "a record kept pays (4A)")
+        assertEquals(coins + app.pokeplan.core.reward.RewardEngine.KEPT_POKE, s.data.player.coins)
+        assertEquals(candy + app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY])
+        assertNull(s.kept(event), "one record pays once")
+        assertEquals(coins + app.pokeplan.core.reward.RewardEngine.KEPT_POKE, s.data.player.coins)
+    }
+
+    @Test
+    fun keptRewardsStopAtTheDailyCapAndStartAgainTomorrow() {
+        val (s, clock) = started()
+        fun kept(n: Int) = s.kept(app.pokeplan.core.reward.KeptEvent("base:chore:c$n", app.pokeplan.core.reward.KeptModule.BASE, clock.nowMillis()))
+        repeat(GameStore.KEPT_DAILY_CAP) { assertNotNull(kept(it), "record $it is within the cap") }
+        assertNull(kept(1000), "adding and deleting records cannot farm the flat reward")
+        clock.advanceMinutes(24 * 60)
+        assertNotNull(kept(1001), "a new day pays again")
+    }
+
+    @Test
     fun startCreatesTheTrainerBuddyAndAFirstTask() {
         val (s, _) = started()
         assertEquals("Sophia", s.data.trainerName)

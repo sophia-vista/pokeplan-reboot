@@ -80,7 +80,7 @@ Every tool page follows the same interaction expectations:
 - Loading, empty, offline, stale, error, unavailable hardware, denied permission and interrupted states are explicit where applicable.
 - Long-running work and sensor subscriptions stop when the tool is no longer active unless a documented user-started background behavior requires otherwise.
 - Tool preferences and histories are local-only. They are included in user-controlled local backup/export according to the data policy, but never silently uploaded or synchronized.
-- No utility action emits a Pokémon progression or reward event.
+- No utility action emits a Pokémon progression or reward event. **Changed 12 December 2026 (owner, review question 4A):** a tool used pays the flat record-kept reward once per tool per day (`FEATURES/POKEMON_ECOSYSTEM.md` 13.2A); no reading, figure or result is a reward input.
 
 ### 4.1 Shared platform behavior
 

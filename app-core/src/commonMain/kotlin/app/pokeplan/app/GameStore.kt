@@ -35,6 +35,8 @@ import app.pokeplan.core.pokemon.Perks
 import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.core.pokemon.TransferBlock
 import app.pokeplan.core.reward.CandyType
+import app.pokeplan.core.reward.KeptEvent
+import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.core.reward.RewardRules
 import app.pokeplan.core.reward.TownFinds
 import app.pokeplan.core.pokemon.Inventory
@@ -350,6 +352,24 @@ class GameStore(
             noted(d, log(LINK_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.POSTCARD_EGG, Region.LINK)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
         }
         return rewards
+    }
+
+    override fun kept(event: KeptEvent): List<Reward>? {
+        if (!data.onboarded) return null
+        var paid: List<Reward>? = null
+        // Read, pay and record in one update, so two calls for the same record cannot both pay.
+        // The shared save keeps an opaque key, never the module's record id (13.1: no source record id leaves its module's store).
+        val key = keptKey(event.id)
+        update { d ->
+            if (key in d.keptPaid) return@update d.also { paid = null }
+            val used = if (d.keptDay == today) d.keptToday else 0
+            if (used >= KEPT_DAILY_CAP) return@update d.also { paid = null }
+            val outcome = RewardEngine.kept(d.player)
+            paid = outcome.rewards
+            val counted = d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT), keptDay = today, keptToday = used + 1)
+            noted(d, log(KEPT_SOURCES.getValue(event.module), outcome.rewards, counted), key, event.module.name.lowercase(), key, "kept", event.nowMillis)
+        }
+        return paid
     }
 
     override fun safari(event: SafariEvent): List<Reward>? {
@@ -793,7 +813,9 @@ class GameStore(
         val was = before.associateBy { it.id }
         return after.map { e ->
             val old = was[e.id]
-            val moved = old != null && (old.day != e.day || old.start != e.start || old.minutes != e.minutes || old.allDay != e.allDay || old.repeat != e.repeat)
+            // An event the edit made (a dragged occurrence, the future half of a split) starts its companion now, so no
+            // occurrence that had already passed pays on its account.
+            val moved = old == null || (old.day != e.day || old.start != e.start || old.minutes != e.minutes || old.allDay != e.allDay || old.repeat != e.repeat)
             if (e.companionId != null && moved) e.copy(companionSince = nowMillis) else e
         }
     }
@@ -1697,6 +1719,22 @@ class GameStore(
         ).mapValues { LINK_LOG_PREFIX + it.value }
 
         const val LINK_PAID_KEPT = 1000
+
+        /** An opaque 128-bit key for a kept record's event id (two FNV-1a 64 passes with different offsets): not a secret, just not the id. */
+        internal fun keptKey(id: String): String {
+            fun fnv(seed: ULong): ULong { var h = seed; for (b in id.encodeToByteArray()) { h = h xor (b.toULong() and 0xffuL); h *= 0x100000001b3uL }; return h }
+            return "kept:" + fnv(0xcbf29ce484222325uL).toString(16).padStart(16, '0') + fnv(0x84222325cbf29ce4uL).toString(16).padStart(16, '0')
+        }
+
+        /** Record ids are random and paid only when the record is made, so this list only stops a repeat call; kept long anyway. */
+        const val KEPT_PAID_KEPT = 5000
+        /** Flat record-kept rewards a day across every module (13.2A, tune): enough for a full day of logging, too few to farm. */
+        const val KEPT_DAILY_CAP = 20
+
+        private val KEPT_SOURCES = mapOf(
+            KeptModule.CARE to "Care: a record kept", KeptModule.HEAL to "Heal: a record kept", KeptModule.MINT to "Mint: a record kept",
+            KeptModule.BASE to "Base: a record kept", KeptModule.LINK to "Link: a record kept", KeptModule.GEAR to "Gear: a tool used",
+        )
 
         const val HOME_PAID_KEPT = 1000
 

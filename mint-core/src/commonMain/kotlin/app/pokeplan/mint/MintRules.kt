@@ -229,7 +229,9 @@ object MintRules {
                 index++
             }
             val owed = balance.coerceAtLeast(0)
-            val numerator = (owed / denominator) * apr + (owed % denominator) * apr
+            // owed × apr / denominator without overflow: the quotient part is already whole, only the remainder carries a fraction.
+            whole += (owed / denominator) * apr
+            val numerator = (owed % denominator) * apr
             whole += numerator / denominator
             fraction += numerator % denominator
             whole += fraction / denominator

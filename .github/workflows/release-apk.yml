@@ -49,8 +49,9 @@ jobs:
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew :androidApp:assembleDebug --no-daemon
-          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk pokeplan.apk
+          # The release build (REP-141): not debuggable, R8-minified, with a baseline profile, signed with the committed key.
+          ./gradlew :androidApp:assembleRelease --no-daemon
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk pokeplan.apk
           cp pokeplan.apk "pokeplan-v${{ steps.version.outputs.name }}.apk"
       - name: Write the update manifest
         env:

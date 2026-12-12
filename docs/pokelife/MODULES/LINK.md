@@ -512,7 +512,7 @@ Only a player-completed, eligible LINK follow-up can contribute progress.
 - The event must not include the person's identity or any follow-up text.
 - A saved new memory pays through 9.2A. The future memory milestone progression in 9.6 is a separate, specified-only source; until it is specified, eras and milestones pay nothing.
 
-Explicitly ineligible today:
+Explicitly ineligible today: (**Changed 12 December 2026 (owner, review question 4A):** a record created here that earns nothing else now pays the flat record-kept reward once (`FEATURES/POKEMON_ECOSYSTEM.md` 13.2A). Imports, tags, favourites and edits stay ineligible.)
 - Adding or importing contacts.
 - Editing contact details, categories, groups, tags or favorites.
 - Writing, browsing or viewing notes.

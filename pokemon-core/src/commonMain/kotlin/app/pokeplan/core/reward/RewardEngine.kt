@@ -257,6 +257,24 @@ data class LinkEvent(
     companion object { const val MODULE = "link"; const val POLICY = 1 }
 }
 
+/**
+ * A module record that earns nothing else (owner, 12 December 2026, review question 4A; Bible principle 11 "reward every
+ * action"): a diary card or journal entry, a HEAL value, a MINT income, budget or bill, a BASE record created, a LINK person,
+ * note or date, a GEAR tool used. The event carries the module and an opaque id only: never a figure, a name or a word.
+ */
+@Serializable
+enum class KeptModule {
+    @SerialName("care") CARE,
+    @SerialName("heal") HEAL,
+    @SerialName("mint") MINT,
+    @SerialName("home") BASE,
+    @SerialName("link") LINK,
+    @SerialName("gear") GEAR,
+}
+
+@Serializable
+data class KeptEvent(val id: String, val module: KeptModule, val nowMillis: Long)
+
 object Spotlight {
     fun typeFor(epochDay: Long): PokemonType = PokemonType.entries[(((epochDay % PokemonType.entries.size) + PokemonType.entries.size) % PokemonType.entries.size).toInt()]
 }
@@ -861,6 +879,15 @@ object RewardEngine {
             listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
         )
     }
+
+    /** A record kept (4A): a small flat reward, the same everywhere: [KEPT_CANDIES] Rare Candy and [KEPT_POKE] Poké, nothing else. */
+    fun kept(state: PlayerState): Outcome {
+        val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, KEPT_CANDIES)
+        return Outcome(state.copy(inventory = bag, coins = state.coins + overflow + KEPT_POKE), listOf(Reward.Candies(CandyType.RARE, KEPT_CANDIES), Reward.Coins(KEPT_POKE)))
+    }
+
+    const val KEPT_CANDIES = 1
+    const val KEPT_POKE = 5
 
     fun link(state: PlayerState, e: LinkEvent, rng: Random): Outcome {
         val rewards = mutableListOf<Reward>()

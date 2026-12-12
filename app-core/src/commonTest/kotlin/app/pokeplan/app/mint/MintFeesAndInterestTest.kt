@@ -61,6 +61,17 @@ class MintFeesAndInterestTest {
     }
 
     @Test
+    fun interestOnALargeBalanceIsTheWholeRateNotAFractionOfIt() {
+        val (m, clock) = store()
+        // PHP 1,000,000 at 6% a year: 100,000,000 × 600 / 3,650,000 = 16,438.36 a day (the quotient was once divided twice: 238).
+        assertNotNull(m.addAccount("Big Savings", AccountType.DIGITAL_BANK, "PHP", 100_000_000, earnRateBasisPoints = 600, earnSchedule = EarnSchedule.DAILY).record)
+        m.accrueInterest()
+        clock.advanceDays(1)
+        assertEquals(1, m.accrueInterest())
+        assertEquals(16_438L, m.interestToReview().single().amountMinor)
+    }
+
+    @Test
     fun aDailySavingsScheduleMakesOnePendingEstimateAfterDaysAwayAndTaxIsWithheld() {
         val (m, clock) = store()
         val acct = assertNotNull(m.addAccount("Maya Savings", AccountType.DIGITAL_BANK, "PHP", 1_000_000, earnRateBasisPoints = 365, earnSchedule = EarnSchedule.DAILY, earnTaxBasisPoints = 2_000).record)

@@ -55,6 +55,8 @@ class MintStoreTest {
         val events = mutableListOf<MintEvent>()
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun mint(event: MintEvent): List<Reward>? { events += event; return inner.mint(event) }
+        val kept = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
+        override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { kept += event; return inner.kept(event) }
     }
 
     private class Setup(val game: GameStore, val mint: MintStore, val spy: Spy, val clock: FakeClock)
@@ -105,11 +107,11 @@ class MintStoreTest {
     @Test
     fun incomeAndABackdatedEntryNeverPayButAPurchaseLoggedTodayPaysAFlatEvent() {
         val s = setup()
-        val before = s.candies
         val a = s.withHistory()
+        val before = s.candies
         s.mint.record(TxType.INCOME, 50_000, a, categoryId = "cat-salary")
         assertTrue(s.spy.events.isEmpty(), "income and a backdated entry are never an event")
-        assertEquals(before, s.candies)
+        assertEquals(before + app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.candies, "income pays only the flat record-kept reward (4A)")
         assertTrue(s.game.data.mintPaid.isEmpty())
         val out = s.mint.record(TxType.EXPENSE, 123_456, a, categoryId = "cat-food", payee = "Market")
         assertTrue(out.rewards.isNotEmpty())
@@ -987,5 +989,21 @@ class MintStoreTest {
         assertEquals(1, d.creditLines.size)
         assertEquals(180_000L, d.creditLines.single().leftMinor)
         assertEquals(wallet, d.assets.first().accountId)
+    }
+
+    @Test
+    fun aRecordThatEarnsNothingTodayCallsKeptOnceAndAnEditOrAPaidLogDoesNot() {
+        val s = setup()
+        val a = s.withHistory()
+        val income = assertNotNull(s.mint.record(TxType.INCOME, 50_000, a, categoryId = "cat-salary").record)
+        val mine = s.spy.kept.filter { it.id == "mint:income:${income.id}" }
+        assertEquals(1, mine.size)
+        assertEquals(app.pokeplan.core.reward.KeptModule.MINT, mine.single().module)
+        val before = s.spy.kept.size
+        assertNotNull(s.mint.updateTransaction(income.copy(note = "March")).record)
+        assertEquals(before, s.spy.kept.size, "an edit is not kept again")
+        val spent = assertNotNull(s.mint.record(TxType.EXPENSE, 1_000, a, categoryId = "cat-food", payee = "Market").record)
+        assertEquals(MintKind.LOGGED, s.spy.events.last().kind)
+        assertTrue(s.spy.kept.none { it.id.endsWith(spent.id) }, "a paid log is not also kept")
     }
 }

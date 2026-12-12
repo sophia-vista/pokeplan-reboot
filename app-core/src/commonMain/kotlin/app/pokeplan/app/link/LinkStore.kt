@@ -1,6 +1,8 @@
 package app.pokeplan.app.link
 
 import app.pokeplan.kit.Names
+import app.pokeplan.core.reward.KeptEvent
+import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.core.reward.LinkEvent
 import app.pokeplan.core.reward.LinkMoment
 import app.pokeplan.core.reward.Reward
@@ -87,6 +89,11 @@ class LinkStore(
     private fun pay(id: String, ref: String): List<Reward>? =
         if (!data.settings.postcardTrail) null else world.link(LinkEvent("link:followup:$id", LinkMoment.FOLLOW_UP, nowMillis, ref))
 
+    /** A created record pays the small flat "record kept" reward once; the id holds only the kind and the random record id (LINK 9.2). */
+    private fun keptRewards(kind: String, recordId: String): List<Reward> =
+        if (!data.settings.postcardTrail) emptyList()
+        else world.kept(KeptEvent("link:$kind:$recordId", KeptModule.LINK, nowMillis)).orEmpty()
+
     /** A brand-new memory pays once, by how much it holds; editing, importing or re-saving it never pays again (LINK 9.6). */
     private fun payMemory(m: Memory, photoCount: Int): List<Reward>? {
         if (!data.settings.postcardTrail) return null
@@ -119,7 +126,7 @@ class LinkStore(
 
     fun addPerson(
         name: String, preferred: String = "", phone: String = "", email: String = "", organization: String = "", role: String = "", address: String = "",
-        category: String = "", tags: List<String> = emptyList(), favorite: Boolean = false,
+        category: String = "", tags: List<String> = emptyList(), favorite: Boolean = false, pays: Boolean = true,
     ): Logged<Person> {
         val p = Person(
             newId(), name.trim(), preferred.trim(), phone.trim(), email.trim(), organization.trim(), role.trim(), address.trim(), category.trim(),
@@ -128,7 +135,7 @@ class LinkStore(
         (LinkRules.checkPerson(p) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(people = it.people + p) }
         migrate()
-        return Logged(data.people.firstOrNull { it.id == p.id } ?: p)
+        return Logged(data.people.firstOrNull { it.id == p.id } ?: p, rewards = if (pays) keptRewards("person", p.id) else emptyList())
     }
 
     fun updatePerson(p: Person): Logged<Person> {
@@ -147,7 +154,7 @@ class LinkStore(
 
     fun createMe(name: String): Logged<Person> {
         data.people.firstOrNull { it.isMe }?.let { return Logged(it) }
-        val out = addPerson(name.ifBlank { "Me" }, category = "Me")
+        val out = addPerson(name.ifBlank { "Me" }, category = "Me", pays = false)
         val made = out.record ?: return out
         val me = made.copy(isMe = true)
         update { d -> d.copy(people = d.people.map { if (it.id == me.id) me else it }) }
@@ -245,7 +252,7 @@ class LinkStore(
         (LinkRules.checkNote(text) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val n = PersonNote(newId(), personId, text.trim(), nowMillis)
         update { it.copy(notes = it.notes + n, people = it.people.map { p -> if (p.id == personId) p.copy(updatedMillis = nowMillis) else p }) }
-        return Logged(n)
+        return Logged(n, rewards = keptRewards("note", n.id))
     }
 
     fun updateNote(id: String, text: String): Logged<PersonNote> {
@@ -270,7 +277,7 @@ class LinkStore(
         (LinkRules.checkDate(d) as? Check.Refused)?.let { return Logged(null, it.reason) }
         (LinkRules.checkDateIn(data, d) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(dates = it.dates + d, settings = if (remind != null) it.settings.copy(reminders = true) else it.settings) }
-        return Logged(d)
+        return Logged(d, rewards = keptRewards("date", d.id))
     }
 
     fun updateDate(d: ImportantDate): Logged<ImportantDate> {
@@ -296,7 +303,7 @@ class LinkStore(
         (LinkRules.checkConnection(data, aId, bId, label) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val c = PersonConnection(newId(), aId, bId, label.trim(), nowMillis)
         update { d -> shareAnniversary(d.copy(connections = d.connections + c), c) }
-        return Logged(c)
+        return Logged(c, rewards = keptRewards("connection", c.id))
     }
 
     fun updateConnection(id: String, label: String): Logged<PersonConnection> {
@@ -459,7 +466,7 @@ class LinkStore(
         val e = Era(newId(), title.trim(), note.trim(), start, end, nowMillis, nowMillis)
         (LinkRules.checkEra(e) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(eras = it.eras + e) }
-        return Logged(e)
+        return Logged(e, rewards = keptRewards("era", e.id))
     }
 
     fun updateEra(e: Era): Logged<Era> {
@@ -521,7 +528,7 @@ class LinkStore(
         val f = FollowUp(newId(), title.trim(), personId?.takeIf { id -> data.people.any { it.id == id } }, due, note.trim(), createdMillis = nowMillis, updatedMillis = nowMillis)
         (LinkRules.checkFollowUp(f) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(followUps = it.followUps + f) }
-        return Logged(f)
+        return Logged(f, rewards = keptRewards("followup", f.id))
     }
 
     fun updateFollowUp(f: FollowUp): Logged<FollowUp> {

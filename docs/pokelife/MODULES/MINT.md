@@ -800,6 +800,8 @@ This identity is distinct from HEAL's Field Research and BASE's Habitat Discover
 
 ### 16.2 Eligible activity families
 
+**Changed 12 December 2026 (owner, review question 4A):** a record created here that earns nothing else now pays the flat record-kept reward once (`FEATURES/POKEMON_ECOSYSTEM.md` 13.2A). That covers income, refunds, fees, adjustments, back-dated records, balances, budgets, savings targets, bills and accounts typed by the player; imports keep their own rule.
+
 Eligible activity events may include:
 - Completing an optional financial review.
 - Reconciling an account.
