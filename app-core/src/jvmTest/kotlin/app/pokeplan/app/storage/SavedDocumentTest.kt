@@ -177,6 +177,31 @@ class SavedDocumentTest {
     }
 
     @Test
+    fun theTickSyncNeverWaitsForTheStoreLockAndCatchesUpOnALaterTick() {
+        val key = Any()
+        val disk = SlowDisk(key)
+        val first = document(disk)
+        val other = document(disk)
+        first.write(Doc(5))
+        val holding = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val busy = Executors.newSingleThreadExecutor()
+        // Another store's edit holds the shared store lock (as a module opening or a widget loading the save does).
+        val busyDisk = SlowDisk().also { it.gate.countDown() }
+        busy.submit { document(busyDisk).update { holding.countDown(); release.await(10, TimeUnit.SECONDS); it } }
+        assertTrue(holding.await(5, TimeUnit.SECONDS))
+        val started = System.nanoTime()
+        assertEquals(false, other.sync(), "a busy lock skips this tick")
+        assertTrue(System.nanoTime() - started < 1_000_000_000L, "without waiting for the lock")
+        release.countDown()
+        busy.shutdown(); assertTrue(busy.awaitTermination(5, TimeUnit.SECONDS))
+        assertEquals(true, other.sync(), "the next tick catches up")
+        assertEquals(Doc(5), other.value)
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
+    }
+
+    @Test
     fun anotherStoreInThisProcessSeesAChangeThatIsNotOnDiskYet() {
         val key = Any()
         val disk = SlowDisk(key)

@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.1
+
+- **Fix: freezes of 1 to 4 seconds and a 7 second start (owner diagnostics report, 12 December 2026).** The screen's twice-a-second refresh waited on the save lock on the main thread whenever a module was opening or a widget was loading the save. It now takes no lock when nothing changed and skips a busy moment instead of waiting. The home-screen widgets load the save off the main thread, so they no longer hold up the app's first frame.
+- **Diagnostics:** crashes before the app finished starting are now caught in the crash log, and the report's list of earlier exits names the exception classes behind a crash (never its message). The report showed six background crashes at update time with no log.
+
 ## 0.376.0
 
 - **Owner answers, 12 December 2026 (second product review; REP-146), continued:** Goals, the Bag and Poké show from the start; trainer rank still opens evolution, mini quests, held items, perks and the rest (rank 1 is now evolution and mini quests, rank 2 held items and perks) (4A). Every paid action in any module gives at least 1 trainer point: a Mint logged record, Heal steps and Heal records read in, and the flat record-kept reward each give 1 (rules version 42); a Friend Safari visit still gives none, as it pays a caught Pokémon (5A). Undoing a Heal dose gives supply back only if logging it took one off (a new optional mark on the sealed dose entry; entries from before keep the old rule), and logging a taken dose at a supply of 0 no longer counts (7A). Damaged database copies (`*.corrupt-<ms>`) older than 30 days are deleted when the store opens; the newest set always stays (8A). "Modules I use": onboarding asks after the starter and Settings changes it; a module left out disappears from Home (card and Today rows), the Modules menu and its search, while its data, reminders and widgets stay; Plan cannot be left out (9A).

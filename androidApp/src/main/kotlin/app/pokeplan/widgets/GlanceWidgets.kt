@@ -145,13 +145,19 @@ suspend fun updateWidgets(context: Context) {
 
 private val RefreshKey = longPreferencesKey("refresh")
 
+/**
+ * Every load opens the save (and a module) and waits for the store lock, so it runs off the main thread: a diagnostics
+ * report (12 December 2026, 0.376.0) showed the Focus widget's load holding the main thread 7 s at app start, before
+ * the first frame.
+ */
 private suspend fun <T> GlanceAppWidget.provideFresh(context: Context, id: GlanceId, load: suspend () -> T, content: @Composable (T) -> Unit): Nothing {
-    val first = load()
+    val offMain: suspend () -> T = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load() } }
+    val first = offMain()
     val firstStamp = getAppWidgetState<Preferences>(context, id)[RefreshKey]
     provideContent {
         val stamp = currentState(RefreshKey)
         var value by remember { mutableStateOf(first) }
-        LaunchedEffect(stamp) { if (stamp != firstStamp) value = load() }
+        LaunchedEffect(stamp) { if (stamp != firstStamp) value = offMain() }
         content(value)
     }
 }
