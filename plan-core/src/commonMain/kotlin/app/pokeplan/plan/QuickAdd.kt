@@ -97,10 +97,9 @@ object QuickAdd {
         return null
     }
 
-    private fun resolveMonthDay(month: Int, day: Int, today: LocalDate): LocalDate? {
-        val thisYear = safeDate(today.year, month, day) ?: return null
-        return if (thisYear >= today) thisYear else safeDate(today.year + 1, month, day)
-    }
+    /** The next time [month] [day] comes, today included; Feb 29 waits for a leap year. */
+    private fun resolveMonthDay(month: Int, day: Int, today: LocalDate): LocalDate? =
+        (today.year..today.year + 4).firstNotNullOfOrNull { y -> safeDate(y, month, day)?.takeIf { it >= today } }
 
     private val dayWords = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     private val monthWords = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

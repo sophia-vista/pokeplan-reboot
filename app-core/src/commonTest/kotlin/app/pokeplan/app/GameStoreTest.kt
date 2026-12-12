@@ -35,6 +35,7 @@ import app.pokeplan.app.storage.Storage
 import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldStart
+import app.pokeplan.app.world.worldSwap
 
 class GameStoreTest {
 
@@ -352,6 +353,49 @@ class GameStoreTest {
         assertTrue(s.data.player.coins > coins)
         assertTrue(s.data.player.inventory[Items.RARE_CANDY] > 0)
         assertTrue(hatched.speciesId in s.data.player.caught)
+    }
+
+    @Test
+    fun aSwapForABerryWhoseStackIsFullIsRefusedAndTakesNothing() {
+        val (s, _) = started()
+        val (from, to) = app.pokeplan.world.SwapShop.flavors.toList().let { it[0] to it[1] }
+        s.grant(Items.berry(from), app.pokeplan.world.SwapShop.GIVE)
+        s.grant(Items.berry(to), app.pokeplan.core.pokemon.Inventory.MAX_STACK)
+        val coins = s.data.player.coins
+        assertFalse(s.worldSwap(from, to))
+        assertEquals(app.pokeplan.world.SwapShop.GIVE, s.data.player.inventory[Items.berry(from)])
+        assertEquals(coins, s.data.player.coins)
+    }
+
+    @Test
+    fun aTransferPastFullStacksPaysTheRestAsPoke() {
+        val (s, clock) = started()
+        hatchOne(s, clock); hatchOne(s, clock)
+        val hatched = s.data.player.pokemon.last()
+        s.grant("lucky-egg", 1)
+        assertTrue(s.holdItem(hatched.id, "lucky-egg"))
+        s.grant("lucky-egg", app.pokeplan.core.pokemon.Inventory.MAX_STACK)
+        s.grant(Items.RARE_CANDY, app.pokeplan.core.pokemon.Inventory.MAX_CANDIES)
+        val quote = app.pokeplan.core.pokemon.Transfer.quote(s.data.player.pokemon.last())
+        val coins = s.data.player.coins
+        assertTrue(s.transfer(hatched.id))
+        assertEquals(app.pokeplan.core.pokemon.Inventory.MAX_CANDIES, s.data.player.inventory[Items.RARE_CANDY])
+        assertEquals(app.pokeplan.core.pokemon.Inventory.MAX_STACK, s.data.player.inventory["lucky-egg"])
+        assertEquals(coins + quote.coins + quote.rareCandies + 1, s.data.player.coins)
+    }
+
+    @Test
+    fun aHeldItemIsNotTakenBackIntoAFullStack() {
+        val (s, _) = started()
+        val buddy = s.data.player.buddyId!!
+        s.grant("lucky-egg", 1)
+        assertTrue(s.holdItem(buddy, "lucky-egg"))
+        s.grant("lucky-egg", app.pokeplan.core.pokemon.Inventory.MAX_STACK)
+        s.takeItem(buddy)
+        assertEquals("lucky-egg", s.data.player.pokemon.first { it.id == buddy }.heldItem, "kept held rather than turned into Poké")
+        s.grant("leftovers", 1)
+        assertFalse(s.holdItem(buddy, "leftovers"), "a swap would push the egg past its stack")
+        assertEquals(app.pokeplan.core.pokemon.Inventory.MAX_STACK, s.data.player.inventory["lucky-egg"])
     }
 
     @Test

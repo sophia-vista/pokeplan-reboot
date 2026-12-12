@@ -34,12 +34,24 @@ object StoreWrites {
      * update or reload instead of writing its older copy over it.
      */
     fun <T> replacing(keys: Collection<Any>, timeoutMillis: Long = 60_000, replace: () -> T): T {
-        var out: Result<T>? = null
+        val run = Replacing<T>()
         val lock = newStoreLock()
         queue.submit {
-            out = runCatching { lock.withLock { try { replace() } finally { keys.forEach(SharedDocuments::replaced) } } }
+            lock.withLock {
+                if (run.gaveUp) return@withLock
+                run.started = true
+                run.out = runCatching { try { replace() } finally { keys.forEach(SharedDocuments::replaced) } }
+            }
         }
-        check(queue.flush(timeoutMillis)) { "the restore did not finish in time" }
-        return checkNotNull(out) { "the restore did not run" }.getOrThrow()
+        // Timed out: if it has not started it never will, so the caller can truly say nothing changed; if it was running,
+        // taking the lock waits for it to finish.
+        if (!queue.flush(timeoutMillis) && !lock.withLock { run.started.also { if (!it) run.gaveUp = true } }) error("the restore did not start in time")
+        return checkNotNull(run.out) { "the restore did not run" }.getOrThrow()
     }
+}
+
+private class Replacing<T> {
+    @Volatile var started = false
+    @Volatile var gaveUp = false
+    @Volatile var out: Result<T>? = null
 }
