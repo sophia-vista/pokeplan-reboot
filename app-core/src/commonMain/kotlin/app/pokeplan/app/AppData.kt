@@ -256,6 +256,11 @@ data class Settings(
     val focusEnd: Boolean = true,
     val worldJobAlerts: Boolean = true,
     val lockedModules: Set<String> = emptySet(),
+    /**
+     * Modules the player does not use (owner, 12 December 2026, review question 9A): Home, the Modules menu and its search
+     * leave them out; what they saved, their reminders and their widgets stay. Plan cannot be hidden. Module names.
+     */
+    val hiddenModules: Set<String> = emptySet(),
     val streakReminder: Boolean = false,
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,

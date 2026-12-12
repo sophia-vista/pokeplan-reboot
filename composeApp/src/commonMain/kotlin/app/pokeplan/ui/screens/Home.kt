@@ -274,7 +274,7 @@ private fun ModuleCards(model: AppModel, go: (Place) -> Unit) {
         healConcern(model, from(Module.HEAL)),
         linkConcern(model, from(Module.LINK)),
         worldConcern(model, from(Module.WORLD)),
-    ).map { concern ->
+    ).filter { model.uses(it.module) }.map { concern ->
         val lines = live[concern.module].orEmpty()
         if (lines.isEmpty()) concern else concern.copy(severity = maxOf(concern.severity, HomeOpportunities.severityOf(lines.first())), live = lines)
     }.sortedByDescending { it.severity }
@@ -296,7 +296,8 @@ private fun ModuleCards(model: AppModel, go: (Place) -> Unit) {
 private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     val data = model.data
-    val locked = data.settings.lockedModules
+    // A module the player does not use (9A) adds no Today row, as a locked one does not.
+    val locked = data.settings.lockedModules + data.settings.hiddenModules
     val day = store.today
     val mintOn = Module.MINT.name !in locked && !model.mintData.settings.gate
     val money = if (mintOn) MintRules.upcoming(model.mintData, day, 0).filter { it.state == OccurrenceState.DUE || it.state == OccurrenceState.OVERDUE } else emptyList()
@@ -319,7 +320,7 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
         waterMl = if (healOn) HealRules.hydrationOn(model.healData, day) ?: 0 else null, waterTargetMl = if (healOn) model.healData.settings.hydrationTargetMl else null,
         followUps = if (linkOn) model.link.dueNow().size else null, dates = if (linkOn) model.link.upcoming(LINK_DATES_DAYS).size else null,
         safariVisits = if (linkOn && model.link.safariOn) model.linkData.people.count { p -> model.link.safariPool(p.id).isNotEmpty() && model.link.safariReady(p.id) && !model.link.safariToday(p.id).visited } else null,
-        teamsOut = world.teams.count { it.expedition != null }, jobsReady = world.missions.count { it.done },
+        teamsOut = if (Module.WORLD.name in locked) 0 else world.teams.count { it.expedition != null }, jobsReady = if (Module.WORLD.name in locked) 0 else world.missions.count { it.done },
     )
     val rows = HomeToday.rows(facts)
     // One section (owner, 7 December 2026): the Today rows, then under a thin divider the day or week agenda.

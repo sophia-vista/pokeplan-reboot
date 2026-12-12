@@ -66,13 +66,13 @@ The app never mentions ADHD; it just removes friction and shame.
 
 | Rank | Typical day | Appears |
 |---|---|---|
-| Rookie (start) | 1 | tasks, habits, planner, focus and eggs, buddy, party and PC, Pokédex, Rare Candy |
-| Apprentice | 2 | Super Candy and evolution, the Bag, goals |
-| Trainer | 5 | held items, party perks (Plan's and Care's alike), the Growth screen, Poké |
+| Rookie (start) | 1 | tasks, habits, planner, focus and eggs, buddy, party and PC, Pokédex, Rare Candy, the Bag, goals, Poké (since 0.376.0) |
+| Apprentice | 2 | Super Candy and evolution, daily mini-quests |
+| Trainer | 5 | held items, party perks (Plan's and Care's alike), the Growth screen |
 | Ace | 11 | Nature Mints, Bottle Caps, Ability Capsules and Tera Shards; stats and the IV judge |
 | Veteran | 22 | Guardians and legendary quests |
 
-  Items still drop from the first day; the Bag shows them from Apprentice. Shop, Lures, contests, perfect dex and Hall of Fame join this table when they are built.
+  Items drop from the first day and the Bag shows them from the start. Shop, Lures, contests, perfect dex and Hall of Fame join this table when they are built.
 
 - **No shame:** warm, neutral copy; overdue is shown calmly (no red alarm styling); streaks forgive (see Retention); failing a focus session is recoverable in one tap.
 - **Few choices:** every form has sensible defaults (rank C, 25 minute session) so the first screen asks for as little as possible.

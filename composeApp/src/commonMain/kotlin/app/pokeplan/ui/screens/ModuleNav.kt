@@ -89,7 +89,13 @@ fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit
 internal class JumpTarget(val title: String, val area: String, val icon: String, val tint: Color, val go: () -> Unit)
 
 /** Every place the Modules search can open, carrying the colour of the module it belongs to. */
-internal fun jumpTargets(model: AppModel, focus: Boolean): List<JumpTarget> = buildList {
+internal fun jumpTargets(model: AppModel, focus: Boolean): List<JumpTarget> = allJumpTargets(model, focus).let { all ->
+    // A module the player does not use (9A) is left out of the search, its sections too.
+    val hidden = hideableModules.filterNot { model.uses(it) }.map { it.label }.toSet()
+    all.filterNot { t -> t.area in hidden || (t.area == "Module" && t.title in hidden) }
+}
+
+private fun allJumpTargets(model: AppModel, focus: Boolean): List<JumpTarget> = buildList {
     add(JumpTarget("Gear", "Tools", "explorer-kit", ModuleAccent.GEAR.accent) { model.gearOpen = true })
     Module.entries.forEach { m ->
         add(JumpTarget(m.label, "Module", m.icon, m.look.accent) { model.open(Place.valueOf(m.name), focus) })

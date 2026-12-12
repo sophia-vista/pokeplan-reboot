@@ -70,6 +70,12 @@ enum class Module(val label: String, val icon: String, val look: RegionLook) {
     PLAN("Plan", "journal", RegionLook.PLAN), CARE("Care", "soothe-bell", RegionLook.CARE), HEAL("Heal", "potion", RegionLook.HEAL), MINT("Mint", "amulet-coin", RegionLook.MINT), BASE("Base", "chipped-pot", RegionLook.BASE), LINK("Link", "link-cord", RegionLook.LINK), WORLD("World", "town-map", RegionLook.WORLD),
 }
 
+/** Every module but Plan can be left out of Home and the Modules menu ("Modules I use", 9A). */
+val hideableModules: List<Module> = Module.entries - Module.PLAN
+
+/** Whether the player uses [m]: Home, the Modules menu and its search show only these (9A). */
+fun AppModel.uses(m: Module): Boolean = m == Module.PLAN || m.name !in data.settings.hiddenModules
+
 enum class PlanSection(val label: String, val icon: String) {
     TASKS("Tasks", "journal"), CALENDAR("Calendar", "town-map"), FOCUS("Focus", "mystery-egg"), GOALS("Goals", "star-piece"), SETTINGS("Settings", "oaks-letter"),
 }
@@ -128,7 +134,7 @@ private fun ModulesMenu(model: AppModel) {
                     MenuEntry(Module.HEAL.name, Module.HEAL.icon, Module.HEAL.label, healSubtitle(model), tint = ModuleAccent.HEAL.accent, sound = Sfx.DOOR_ENTER),
                     MenuEntry(Module.LINK.name, Module.LINK.icon, Module.LINK.label, if (model.linkReady) linkSubtitle(model) else "people, memories, reminders", tint = ModuleAccent.LINK.accent, sound = Sfx.DOOR_ENTER),
                     MenuEntry(Module.WORLD.name, Module.WORLD.icon, Module.WORLD.label, "dungeons and expeditions", badge = model.data.world.finds.size, tint = ModuleAccent.WORLD.accent, sound = Sfx.DOOR_ENTER),
-                ),
+                ).filter { model.uses(Module.valueOf(it.key)) },
                 rowTint = true,
             ) { key -> model.module = Module.valueOf(key) }
         }

@@ -54,7 +54,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 
-private enum class Step { GREETING, NAME, CONFIRM_NAME, STARTER, CONFIRM_STARTER, FAREWELL }
+private enum class Step { GREETING, NAME, CONFIRM_NAME, STARTER, CONFIRM_STARTER, MODULES, FAREWELL }
 
 private val greeting = listOf(
     "Hello there! Welcome to the world of PokéLife!",
@@ -68,6 +68,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
     var line by remember { mutableStateOf(0) }
     var name by remember { mutableStateOf(if (startStep > 1) "Sophia" else "") }
     var starter by remember { mutableStateOf(GameStore.starters.first()) }
+    var hidden by remember { mutableStateOf(emptySet<String>()) }
     // Back goes to the step before (the greeting line by line, then the step); on the very first line it leaves the app.
     BackHandler(enabled = step != Step.GREETING || line > 0) {
         when (step) {
@@ -76,7 +77,8 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
             Step.CONFIRM_NAME -> step = Step.NAME
             Step.STARTER -> step = Step.NAME
             Step.CONFIRM_STARTER -> step = Step.STARTER
-            Step.FAREWELL -> step = Step.CONFIRM_STARTER
+            Step.MODULES -> step = Step.CONFIRM_STARTER
+            Step.FAREWELL -> step = Step.MODULES
         }
     }
 
@@ -117,10 +119,23 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
             }
             Step.CONFIRM_STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("So, you want ${Dex.species(starter).name}? It will be yours.") {}
-                YesNo(onYes = { step = Step.FAREWELL }, onNo = { step = Step.STARTER })
+                YesNo(onYes = { step = Step.MODULES }, onNo = { step = Step.STARTER })
+            }
+            // "Modules I use" (owner, 12 December 2026, review question 9A): Plan always, the rest as the player picks; Settings changes it later.
+            Step.MODULES -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                Dialogue("Which parts of your life shall we look after? Plan is always here. You can change this later in Settings.") {}
+                TextBox {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        hideableModules.forEach { m ->
+                            TabButton(m.label, m.name !in hidden, { hidden = if (m.name in hidden) hidden - m.name else hidden + m.name })
+                        }
+                    }
+                }
+                PixelButton("Done", { step = Step.FAREWELL }, Modifier.fillMaxWidth(), Pixel.Green)
             }
             Step.FAREWELL -> Dialogue("Wonderful! Your first task is waiting. Finish it, and your adventure begins!") {
                 store.start(name, starter)
+                if (hidden.isNotEmpty()) store.changeSettings { s -> s.copy(hiddenModules = hidden) }
                 store.markVersionSeen(AppVersion.NAME)
             }
         }

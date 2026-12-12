@@ -246,9 +246,10 @@ class HealStore(
     fun logDose(medicationId: String, day: LocalDate, time: LocalTime, status: DoseStatus, atMillis: Long = nowMillis): Logged<MedicationDose> {
         val m = data.medications.firstOrNull { it.id == medicationId } ?: return Logged(null, "That medication is gone.")
         if (data.doses.any { it.medicationId == medicationId && it.day == day && it.time == time }) return Logged(null, "That dose is already logged.")
-        val dose = MedicationDose(newId(), medicationId, day, time, status, atMillis)
         val left = m.supplyLeft
-        val supply = if (status == DoseStatus.TAKEN && left != null) maxOf(0, left - 1) else left
+        val counted = status == DoseStatus.TAKEN && left != null && left > 0
+        val supply = if (counted) left!! - 1 else left
+        val dose = MedicationDose(newId(), medicationId, day, time, status, atMillis, countedSupply = counted)
         update { d ->
             d.copy(
                 doses = d.doses + dose,
@@ -258,11 +259,12 @@ class HealStore(
         return Logged(dose, rewards = kept("dose", dose.id))
     }
 
-    /** Removes one adherence entry (Undo): taking its supply back if it had been counted. */
+    /** Removes one adherence entry (Undo): giving its supply back only if logging it took one off (7A). */
     fun deleteDose(id: String) {
         val dose = data.doses.firstOrNull { it.id == id } ?: return
+        val giveBack = dose.countedSupply ?: (dose.status == DoseStatus.TAKEN)
         update { d ->
-            val medications = if (dose.status == DoseStatus.TAKEN) d.medications.map { m ->
+            val medications = if (giveBack) d.medications.map { m ->
                 val left = m.supplyLeft
                 if (m.id == dose.medicationId && left != null) m.copy(supplyLeft = left + 1) else m
             } else d.medications
