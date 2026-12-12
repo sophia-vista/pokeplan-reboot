@@ -48,8 +48,16 @@ internal class SavedDocument<T>(
         notifyListeners()
     }
 
+    /**
+     * Catches up with what another store in this process wrote. Called by the screen's tick on the main thread twice a
+     * second, so it never waits: with nothing new it takes no lock at all, and while another thread holds the store lock
+     * (a module opening, a widget loading the save, a restore) it skips this tick and the next one tries again. A
+     * diagnostics report (12 December 2026, 0.376.0) showed 1 to 4 s freezes from this tick waiting on the lock.
+     */
     fun sync(): Boolean {
-        val changed = lock.withLock { catchUpLocked() }
+        val key = shareKey ?: return false
+        if (SharedDocuments.revision(key) == seen) return false
+        val changed = lock.tryWithLock { catchUpLocked() } ?: false
         if (changed) notifyListeners()
         return changed
     }

@@ -2,6 +2,8 @@ package app.pokeplan.app.storage
 
 internal interface StoreLock {
     fun <T> withLock(block: () -> T): T
+    /** Runs [block] only if the lock is free right now; null when another thread holds it. */
+    fun <T> tryWithLock(block: () -> T): T?
 }
 
 internal expect fun newStoreLock(): StoreLock
