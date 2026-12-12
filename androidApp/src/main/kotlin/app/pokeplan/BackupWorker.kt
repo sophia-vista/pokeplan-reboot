@@ -25,8 +25,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val store = LiveStore.get(applicationContext) ?: return transientFailure()
         val backups = LiveStore.backups(applicationContext) ?: return transientFailure()
         return try {
-            withContext(Dispatchers.IO) { StoreWrites.flush(); backups.takeIfDue(store.live, System.currentTimeMillis()) }
-            Result.success()
+            // A backup taken while earlier edits are still queued would miss them.
+            val saved = withContext(Dispatchers.IO) { StoreWrites.flush().also { if (it) backups.takeIfDue(store.live, System.currentTimeMillis()) } }
+            if (saved) Result.success() else transientFailure()
         } catch (e: Exception) {
             Log.w("BackupWorker", "backup failed: ${e.javaClass.simpleName}")
             transientFailure()

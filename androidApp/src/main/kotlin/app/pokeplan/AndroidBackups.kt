@@ -58,10 +58,8 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         runCatching {
             activity.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }.onFailure { done("That folder cannot be kept for later. Choose another one."); return@registerForActivityResult }
-        val previous = OffPhone.treeOf(activity)
         Thread {
-            val note = if (!OffPhone.configure(activity, uri, pass)) "This phone could not keep the passphrase safely, so the copies were not set up." else OffPhone.run(activity, force = true)
-            if (previous != null && previous != uri) runCatching { activity.contentResolver.releasePersistableUriPermission(previous, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            val note = OffPhone.choose(activity, uri, pass)
             activity.runOnUiThread { done(note) }
         }.start()
     }
@@ -108,7 +106,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     override fun backupNow(): String {
         val s = store ?: return "The data could not be opened, so nothing was backed up."
         val b = backups ?: return "No backup folder."
-        StoreWrites.flush()
+        if (!StoreWrites.flush()) return STILL_SAVING
         return runCatching {
             if (b.take(s.live, System.currentTimeMillis()) != null) "Backed up." else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
         }.getOrElse { Log.w(tag, "backup failed: ${it.javaClass.simpleName}"); "The backup could not be written." }
@@ -126,7 +124,8 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }).toMap()
         val sealer = Pbkdf2Sealer()
         Thread {
-            StoreWrites.flush()
+            // A stored backup does not depend on the queue; a copy of the data now does.
+            if (!StoreWrites.flush() && millis == null) { activity.runOnUiThread { onDone(STILL_SAVING) }; return@Thread }
             val note = runCatching {
                 val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot()) ?: return@runCatching "That backup is gone." to null
                 val made = if (passphrase == null) docs else {
@@ -169,6 +168,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     private companion object {
         const val MAX_BYTES = 64 * 1024 * 1024
+        const val STILL_SAVING = "The latest changes are still being saved. Try again in a moment."
         /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
         val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK)
     }

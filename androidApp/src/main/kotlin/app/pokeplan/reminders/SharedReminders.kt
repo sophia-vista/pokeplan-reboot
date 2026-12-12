@@ -80,8 +80,9 @@ object SharedReminders {
                 MintReminderAdapter({ mint.data }, { game.data }, { mint.today }),
                 BaseReminderAdapter({ home.data }, { game.data }, { home.today }) { id -> home.complete(id).record != null },
                 LinkReminderAdapter({ link.data }, { game.data }, { link.today }) { id -> link.complete(id).record != null },
+                // Quiet hours can hold a late routine's reminder to the next morning; Done then ticks the day it was for (yesterday is still tickable).
                 CareReminderAdapter({ care.data }, { game.data }) { id, day ->
-                    if (day == care.today && care.data.routines.any { it.id == id && !it.doneOn(day) }) { care.completeRoutine(id); true } else false
+                    if (care.data.routines.any { it.id == id && !it.doneOn(day) }) { care.completeRoutine(id, day); care.data.routines.any { it.id == id && it.doneOn(day) } } else false
                 },
             ),
         )
@@ -262,7 +263,7 @@ object SharedReminders {
 
     private fun cancelNotification(context: Context, request: ReminderRequest) {
         val id = when (request.module) {
-            ReminderModule.PLAN -> TaskReminders.notificationId(request.sourceRef)
+            ReminderModule.PLAN -> if (request.kind == PlanReminderAdapter.KIND_EVENT) TaskReminders.eventNotificationId(request.sourceRef, request.occurrence) else TaskReminders.notificationId(request.sourceRef)
             ReminderModule.CARE -> RoutineReminders.notificationId(request.sourceRef)
             ReminderModule.HEAL -> HydrationReminders.notificationId(request.sourceRef)
             ReminderModule.MINT -> BillReminders.notificationId(request.sourceRef)

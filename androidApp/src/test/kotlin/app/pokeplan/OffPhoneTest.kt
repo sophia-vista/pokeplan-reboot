@@ -1,6 +1,7 @@
 package app.pokeplan
 
 import android.net.Uri
+import app.pokeplan.app.storage.StoreWrites
 import app.pokeplan.data.BackupBundle
 import app.pokeplan.data.BackupFolder
 import app.pokeplan.data.DataStore
@@ -82,5 +83,41 @@ class OffPhoneTest : AndroidTestBase() {
     @Test fun runDoesNothingWhenNotSetUp() {
         assertEquals("Backup off the phone is not set up.", OffPhone.run(context, force = true, folder = folder()))
         assertTrue(folder().names().isEmpty())
+    }
+
+    @Test fun aCopyIsNotMadeWhileEarlierEditsAreStillBeingSaved() {
+        val game = widgetStore(context)
+        game.addTask("x")
+        assertTrue(OffPhone.configure(context, tree, phrase))
+        val f = folder()
+        val started = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val writer = Thread { StoreWrites.replacing(emptyList<Any>()) { started.countDown(); release.await() } }.apply { start() }
+        try {
+            assertTrue(started.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            val note = OffPhone.run(context, force = true, folder = f)
+            assertTrue("tried again" in note, note)
+            assertTrue(f.names().isEmpty(), "no copy that could miss the latest edit")
+        } finally {
+            release.countDown()
+            writer.join()
+        }
+    }
+
+    @Test fun aFolderThatCannotBeSetUpKeepsThePreviousOneAndLetsTheNewOneGo() {
+        assertTrue(OffPhone.configure(context, tree, phrase))
+        val other = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3AOther")
+        val released = mutableListOf<Uri>()
+        FakeAndroidKeyStore.available = false
+        val note = OffPhone.choose(context, other, phrase) { released += it }
+        assertTrue("could not keep" in note, note)
+        assertEquals(listOf(other), released, "the previous folder keeps its permission")
+        assertEquals(tree, OffPhone.treeOf(context))
+
+        FakeAndroidKeyStore.available = true
+        released.clear()
+        OffPhone.choose(context, other, phrase) { released += it }
+        assertEquals(listOf(tree), released, "once the new folder is kept, the previous one is let go")
+        assertEquals(other, OffPhone.treeOf(context))
     }
 }
