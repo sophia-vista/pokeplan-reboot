@@ -227,4 +227,21 @@ class LiveStoreTest : AndroidTestBase() {
         assertNull(LiveStore.backups(context)!!.take(LiveStore.get(context)!!.live, System.currentTimeMillis() + 1), "no backup is written in clear")
         assertEquals(count, File(files, "backups").listFiles()!!.size)
     }
+    @Test fun oldDamagedCopiesArePrunedButTheNewestSetStays() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        val now = 100L * 24 * 60 * 60 * 1000
+        val old = now - LiveStore.CORRUPT_KEEP_MILLIS - 1
+        val older = old - 1000
+        val recent = now - 1000
+        val name = AndroidDatabase.FILE_NAME
+        val files = listOf("$name.corrupt-$older", "$name-wal.corrupt-$older", "$name.corrupt-$old", "$name.corrupt-$recent", "$name-wal.corrupt-$recent", "other.corrupt-$older")
+        files.forEach { File(dir, it).writeText("x") }
+        assertEquals(3, LiveStore.pruneCorruptCopies(dir, now))
+        assertEquals(setOf("$name.corrupt-$recent", "$name-wal.corrupt-$recent", "other.corrupt-$older"), dir.list()!!.toSet())
+
+        val lone = kotlin.io.path.createTempDirectory().toFile()
+        File(lone, "$name.corrupt-$older").writeText("x")
+        assertEquals(0, LiveStore.pruneCorruptCopies(lone, now), "the newest set stays however old it is")
+        dir.deleteRecursively(); lone.deleteRecursively()
+    }
 }

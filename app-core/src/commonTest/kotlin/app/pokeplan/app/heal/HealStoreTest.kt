@@ -381,6 +381,22 @@ class HealStoreTest {
     }
 
     @Test
+    fun undoGivesSupplyBackOnlyWhenTheDoseTookOneOff() {
+        val s = setup()
+        val empty = assertNotNull(s.heal.addMedication("A", times = listOf(LocalTime(8, 0)), startDay = LocalDate(2026, 11, 1), supplyLeft = 0).record)
+        val untracked = assertNotNull(s.heal.addMedication("B", times = listOf(LocalTime(8, 0)), startDay = LocalDate(2026, 11, 1)).record)
+        val d1 = assertNotNull(s.heal.logDose(empty.id, LocalDate(2026, 11, 7), LocalTime(8, 0), DoseStatus.TAKEN).record)
+        val d2 = assertNotNull(s.heal.logDose(untracked.id, LocalDate(2026, 11, 7), LocalTime(8, 0), DoseStatus.TAKEN).record)
+        assertEquals(false, d1.countedSupply)
+        assertEquals(false, d2.countedSupply)
+        s.heal.refillMedication(empty.id, 5)
+        s.heal.refillMedication(untracked.id, 5)
+        s.heal.deleteDose(d1.id)
+        s.heal.deleteDose(d2.id)
+        assertEquals(listOf(5, 5), s.heal.data.medications.map { it.supplyLeft }, "a dose that took nothing off gives nothing back (7A)")
+    }
+
+    @Test
     fun aSkippedDoseIsHistoryButChangesNoSupplyAndAnAsNeededDoseCanBeLogged() {
         val s = setup()
         val m = assertNotNull(s.heal.addMedication("Vitamin D", startDay = LocalDate(2026, 11, 1), supplyLeft = 5).record)

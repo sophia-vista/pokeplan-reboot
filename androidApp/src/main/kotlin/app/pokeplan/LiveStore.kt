@@ -174,7 +174,27 @@ object LiveStore {
         File(app.filesDir, RECOVERY_FLAG).writeText((if (useOlder) Recovery.OLDER else Recovery.FRESH).word)
     }
 
+    /** Damaged copies older than this are deleted when the store opens; the newest set always stays (owner, 12 December 2026, review question 8A). */
+    const val CORRUPT_KEEP_MILLIS = 30L * 24 * 60 * 60 * 1000
+
+    /**
+     * Deletes the `.corrupt-<ms>` sets (the database and its `-wal`, `-shm`, `-journal` files moved aside together) older than
+     * [CORRUPT_KEEP_MILLIS], keeping the newest set whatever its age. Returns how many files went.
+     */
+    internal fun pruneCorruptCopies(dir: File, now: Long): Int {
+        val marker = ".corrupt-"
+        val copies = dir.listFiles().orEmpty().mapNotNull { f ->
+            val at = f.name.substringAfterLast(marker, "").toLongOrNull()
+            if (f.name.startsWith(AndroidDatabase.FILE_NAME) && marker in f.name && at != null) f to at else null
+        }
+        val newest = copies.maxOfOrNull { it.second } ?: return 0
+        return copies.count { (f, at) -> at != newest && now - at > CORRUPT_KEEP_MILLIS && f.delete() }
+    }
+
     private fun openOrRecover(context: Context, backups: LiveBackup, now: Long, choice: Recovery?): DataStore {
+        context.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile?.let { dir ->
+            runCatching { pruneCorruptCopies(dir, now) }.onFailure { Log.w(TAG, "old damaged copies not pruned: ${it.javaClass.simpleName}") }
+        }
         val first = runCatching { AndroidDatabase.open(context).also { check(it.integrityIssues(full = false).isEmpty()) { "integrity" } } }
         first.getOrNull()?.let { return it }
         val error = first.exceptionOrNull()!!
