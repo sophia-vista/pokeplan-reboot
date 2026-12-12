@@ -103,6 +103,9 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     // Installs the release build's baseline profile (and the libraries' own) on a sideloaded install (REP-141).
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    // A dependency brings an old Fragment (before 1.3), whose activity-result handling the release build's lint refuses for
+    // every registerForActivityResult call; PokéLife has no fragments, so pinning a current one only satisfies that check.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
