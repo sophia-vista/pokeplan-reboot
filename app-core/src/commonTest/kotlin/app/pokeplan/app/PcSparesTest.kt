@@ -48,4 +48,32 @@ class PcSparesTest {
         assertEquals(0, s.transferMany(gone), "already transferred")
         assertTrue(spares(s).isEmpty())
     }
+
+    @Test
+    fun aCopyHoldingAnItemOrInAPartyIsNeverASpare() {
+        val s = started()
+        val copies = List(4) { s.grantPokemon(7, "Quest: Squirtle") }
+        val spare = spares(s)
+        assertEquals(3, spare.size)
+        val holder = spare.first()
+        s.grant("lucky-egg", 1)
+        assertTrue(s.holdItem(holder, "lucky-egg"))
+        val member = (spare - holder).first()
+        assertTrue(s.setInParty(member, true))
+        assertEquals(spare - holder - member, spares(s), "the holder and the party member still count as copies but are kept")
+        assertEquals(4, copies.size)
+    }
+
+    @Test
+    fun aBatchTransferLeavesOneLineInTheLog() {
+        val s = started()
+        repeat(3) { s.grantPokemon(1, "Quest: Bulbasaur") }
+        val before = s.data.rewardLog.size
+        assertEquals(2, s.transferMany(spares(s)))
+        val line = s.data.rewardLog.last()
+        assertEquals(GameStore.TRANSFER_SOURCE, line.source)
+        assertEquals(1, s.data.rewardLog.count { it.source == GameStore.TRANSFER_SOURCE })
+        assertEquals(before + 1, s.data.rewardLog.size)
+        assertTrue(line.rewards.isNotEmpty())
+    }
 }

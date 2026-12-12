@@ -1531,7 +1531,19 @@ class GameStore(
     fun canTransfer(id: String): Boolean = data.player.pokemon.any { it.id == id } && transferBlock(id) == null && id !in data.favorites && Places.movable(data, id)
 
     /** Transfers each in turn (each one checked against what the ones before it changed); how many went. */
-    fun transferMany(ids: Collection<String>): Int = ids.distinct().count { canTransfer(it) && transfer(it) }
+    fun transferMany(ids: Collection<String>): Int {
+        val before = data.player
+        val sent = ids.distinct().count { canTransfer(it) && transfer(it) }
+        if (sent > 1) update { d ->
+            // One line in Recently for the batch, so thirty transfers leave a trace (each transfer pays as it goes).
+            val candies = d.player.inventory[Items.RARE_CANDY] - before.inventory[Items.RARE_CANDY]
+            val poke = d.player.coins - before.coins
+            log(TRANSFER_SOURCE, listOfNotNull(Reward.ItemDrop(Items.RARE_CANDY, candies).takeIf { candies > 0 }, Reward.Poke(poke).takeIf { poke > 0 }), d, seen = true)
+        }
+        return sent
+    }
+
+    fun setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
 
     fun transfer(id: String): Boolean {
         if (transferBlock(id) != null || id in data.favorites || !Places.movable(data, id)) return false
@@ -1711,6 +1723,7 @@ class GameStore(
         const val MAX_TEMPLATE_ITEMS = 60
 
         const val WORLD_SOURCE = "World"
+        const val TRANSFER_SOURCE = "Transferred from the PC"
         const val MEW_GIFT = "gift-mew"
 
         const val MAX_PICKER_OPTIONS = 30

@@ -39,8 +39,6 @@ data class PcView(
     val box: Int = 0,
     val everyone: Boolean = false,
     val where: PcPlace? = null,
-    /** A way of marking tiles, not a filter: it shows on every box and survives Clear. */
-    val highlight: PcHighlight = PcHighlight.OFF,
 ) {
     val filtering: Boolean get() = type != null || shinyOnly || starredOnly || duplicatesOnly || search.isNotBlank() || (everyone && where != null)
 
