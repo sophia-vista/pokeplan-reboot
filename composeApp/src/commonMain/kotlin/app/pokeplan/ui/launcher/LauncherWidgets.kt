@@ -408,12 +408,16 @@ private fun AgendaWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
 
     @Composable
     fun TaskRow(t: app.pokeplan.plan.Task, alpha: Float) {
+        // The row opens Plan; only the box finishes, so a stray tap while scrolling never finishes a task (owner, 12 December 2026: 2A).
         Row(
-            Modifier.fillMaxWidth().height(Spacing.Target).clickable(role = Role.Checkbox, onClickLabel = "Finish ${t.title}") { model.completeTask(t.id) }
-                .padding(horizontal = pad).semantics { contentDescription = "Task ${t.title}, not done" },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+            Modifier.fillMaxWidth().height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Open Plan") { env.host.openApp(app.pokeplan.ui.Place.PLANNER) }
+                .padding(end = pad).semantics(mergeDescendants = true) { contentDescription = "Task ${t.title}, not done" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
-            Box(Modifier.size((7 * pixel / density).dp).border((pixel / density).dp, Color.White.copy(alpha = alpha)))
+            Box(
+                Modifier.size(Spacing.Target).clickable(role = Role.Checkbox, onClickLabel = "Finish ${t.title}") { model.completeTask(t.id) },
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.size((7 * pixel / density).dp).border((pixel / density).dp, Color.White.copy(alpha = alpha))) }
             PmdText(t.title, pixel, Modifier.weight(1f), alpha = alpha)
         }
     }

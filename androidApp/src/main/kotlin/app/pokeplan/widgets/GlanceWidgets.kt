@@ -252,7 +252,8 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
                             }
                             Spacer(GlanceModifier.width(10.dp))
                             Text(
-                                t.title, GlanceModifier.defaultWeight().clickable(actionRunCallback<CompleteTaskAction>(actionParametersOf(TaskIdKey to t.id))),
+                                // The title opens Plan; only the tick finishes, so a stray tap never finishes a task (owner, 12 December 2026: 2A).
+                                t.title, GlanceModifier.defaultWeight().clickable(openApp(context, Place.PLANNER.name)),
                                 style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2,
                             )
                             Spacer(GlanceModifier.width(8.dp))
