@@ -89,9 +89,6 @@ data class AppData(
     val linkPaid: List<String> = emptyList(),
     /** Ids of records that earned the flat "record kept" reward (4A), so each pays once. */
     val keptPaid: List<String> = emptyList(),
-    /** How many flat record-kept rewards paid on [keptDay], so adding and deleting records cannot farm them (13.2A). */
-    val keptDay: LocalDate? = null,
-    val keptToday: Int = 0,
     val ledgerNotes: List<LedgerNote> = emptyList(),
     val decorations: List<String> = emptyList(),
     val decorationStarters: Boolean = false,

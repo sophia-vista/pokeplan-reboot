@@ -16,14 +16,9 @@ class TaskRulesTest {
         change(Task(id = "t", title = "Task", rank = rank, createdAtMillis = created))
 
     @Test
-    fun minimumAgeScalesWithRank() {
-        assertEquals(listOf(2, 5, 10, 15, 20), Rank.entries.map { it.minAgeMinutes })
-        for (rank in Rank.entries) {
-            val t = task(rank)
-            val limit = rank.minAgeMinutes * minute
-            assertFalse(TaskRules.paysOnCompletion(t, limit - 1), "$rank just under")
-            assertTrue(TaskRules.paysOnCompletion(t, limit), "$rank at the limit")
-        }
+    fun aTaskPaysAsSoonAsItIsAddedWhateverItsRank() {
+        for (rank in Rank.entries) assertTrue(TaskRules.paysOnCompletion(task(rank), 0), "$rank ticked the moment it was added")
+        assertFalse(TaskRules.paysOnCompletion(task { it.copy(paid = true) }, 0), "but only once")
     }
 
     @Test
@@ -32,7 +27,6 @@ class TaskRulesTest {
         assertTrue(TaskRules.paysOnCompletion(task { it.copy(seriesId = "daily", planned = kotlinx.datetime.LocalDate(1970, 1, 1)) }, 0))
         assertFalse(TaskRules.paysOnCompletion(task { it.copy(seriesId = "daily", planned = kotlinx.datetime.LocalDate(1970, 1, 2)) }, 0), "not ahead of its day")
         assertTrue(TaskRules.paysOnCompletion(task { it.copy(tutorial = true) }, 0))
-        assertFalse(TaskRules.paysOnCompletion(task(), 0))
     }
 
     @Test
@@ -78,11 +72,11 @@ class TaskRulesTest {
     }
 
     @Test
-    fun aTooYoungTaskCompletesWithoutPayingAndStaysUnpaid() {
+    fun aTaskReopenedAfterItPaidDoesNotPayAgain() {
         val c = TaskRules.complete(task(Rank.A), 5 * minute, zone)
-        assertFalse(c.pays)
-        assertFalse(c.task.paid)
-        assertTrue(TaskRules.complete(TaskRules.reopen(c.task), 25 * minute, zone).pays, "paid later once it is old enough")
+        assertTrue(c.pays)
+        assertTrue(c.task.paid)
+        assertFalse(TaskRules.complete(TaskRules.reopen(c.task), 25 * minute, zone).pays)
     }
 
     @Test
@@ -97,7 +91,7 @@ class TaskRulesTest {
     }
 
     @Test
-    fun subtasksPayOneEachWithNoCountCapAndNeedTheMinimumAge() {
+    fun subtasksPayOneEachWithNoCountCapAndNoMinimumAge() {
         val subs = (1..7).map { Subtask("s$it", "step $it", createdAtMillis = 0) }
         var t = task(Rank.C) { it.copy(subtasks = subs) }
         val now = 15 * minute
@@ -107,10 +101,10 @@ class TaskRulesTest {
             t = next
             if (pays) paid++
         }
-        assertEquals(7, paid, "no cap: every old enough subtask pays once")
+        assertEquals(7, paid, "no cap: every subtask pays once")
         assertTrue(t.subtasks.all { it.done })
         val (_, tooYoung) = TaskRules.completeSubtask(task(Rank.C) { it.copy(subtasks = listOf(Subtask("a", "a", createdAtMillis = 10 * minute))) }, "a", 15 * minute)
-        assertFalse(tooYoung, "5 minutes old is under the 10 minute minimum for rank C")
+        assertTrue(tooYoung, "a subtask added a moment ago pays too")
     }
 
     @Test
