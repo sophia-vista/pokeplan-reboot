@@ -51,7 +51,7 @@ Focus time brings new Pokémon. Finished tasks make Pokémon stronger. Plan's le
 - **Minimum task age** scales with the difficulty rank *(tune)*: **E 2 minutes, D 5, C 10, B 15, A 20**, counted from creation. A one-off task only pays after that, so tiny tasks done right away still pay, but big ones cannot be created and instantly ticked. Younger tasks complete without a reward. There is no daily cap, so many real tasks always pay.
 - **Recurring tasks are exempt:** their instances are created ahead of time by the schedule, so they pay when their day comes.
 - On-time bonus: finishing before the due date adds a bonus *(tune)*. **Overdue tasks pay the normal reward**, just without the bonus, so old tasks get finished rather than abandoned.
-- **Subtasks** pay a flat 1 Rare Candy each *(tune)*, for every subtask (no per-task cap since 0.301.0). The parent pays in full when it is finished. The minimum age applies to subtasks too.
+- **Subtasks** pay a flat 1 Rare Candy each *(tune)*, for every subtask (no per-task cap since 0.301.0). The parent pays in full when it is finished. There is no minimum age for a task or a subtask (owner, 12 December 2026).
 - **Undo:** completing a task shows its reward and grants it after a 10 second undo window; undo cancels it. After that completion is final.
 - **No categories:** tasks, habits, goals and lists have no category. A list is the only way to group: the Insights wheel and the Review recap split by list, the weekly recap names the top list, quick-add `#word` is always a list, and the calendar and widgets take colour and default icon from the task's list. Nothing here changes rewards.
 

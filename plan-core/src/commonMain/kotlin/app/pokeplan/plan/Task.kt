@@ -5,12 +5,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 
-enum class Rank(val letter: Char, val tier: Int, val minAgeMinutes: Int) {
-    E('E', 1, 2),
-    D('D', 2, 5),
-    C('C', 3, 10),
-    B('B', 4, 15),
-    A('A', 5, 20);
+enum class Rank(val letter: Char, val tier: Int) {
+    E('E', 1),
+    D('D', 2),
+    C('C', 3),
+    B('B', 4),
+    A('A', 5);
 
     companion object {
         fun fromLetter(c: Char): Rank? = entries.firstOrNull { it.letter == c.uppercaseChar() }

@@ -230,7 +230,8 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
     } else {
         null
     }
-    QuickAddBox(model, AddTo.NO_DATE, titled = true, footer = nextFooter)
+    // Filed for today, so the task shows on the "today" card right above it (owner, 12 December 2026: 6A).
+    QuickAddBox(model, AddTo.TODAY, titled = true, footer = nextFooter)
 }
 
 @Composable

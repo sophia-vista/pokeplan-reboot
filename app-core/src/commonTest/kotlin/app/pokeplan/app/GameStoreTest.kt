@@ -80,13 +80,9 @@ class GameStoreTest {
     }
 
     @Test
-    fun keptRewardsStopAtTheDailyCapAndStartAgainTomorrow() {
+    fun keptRewardsHaveNoDailyCap() {
         val (s, clock) = started()
-        fun kept(n: Int) = s.kept(app.pokeplan.core.reward.KeptEvent("base:chore:c$n", app.pokeplan.core.reward.KeptModule.BASE, clock.nowMillis()))
-        repeat(GameStore.KEPT_DAILY_CAP) { assertNotNull(kept(it), "record $it is within the cap") }
-        assertNull(kept(1000), "adding and deleting records cannot farm the flat reward")
-        clock.advanceMinutes(24 * 60)
-        assertNotNull(kept(1001), "a new day pays again")
+        repeat(40) { n -> assertNotNull(s.kept(app.pokeplan.core.reward.KeptEvent("base:chore:c$n", app.pokeplan.core.reward.KeptModule.BASE, clock.nowMillis())), "record $n pays (owner, 12 December 2026: no cap)") }
     }
 
     @Test
@@ -185,19 +181,13 @@ class GameStoreTest {
     }
 
     @Test
-    fun aTaskFinishedTooSoonPaysNothingButPaysOnceLater() {
+    fun aTaskFinishedTheMomentItIsAddedPaysOnceOnly() {
         val (s, clock) = started()
         val task = s.addTask("Write report", Rank.C)
         s.completeTask(task.id)
         clock.advance(10_001)
         s.tick()
-        assertTrue(s.data.rewardLog.isEmpty())
-        s.reopen(task.id)
-        clock.advance(11 * 60_000L)
-        s.completeTask(task.id)
-        clock.advance(10_001)
-        s.tick()
-        assertEquals(1, s.data.rewardLog.size)
+        assertEquals(1, s.data.rewardLog.size, "no minimum age (owner, 12 December 2026: 3B)")
         s.reopen(task.id)
         s.completeTask(task.id)
         clock.advance(10_001)
@@ -427,12 +417,12 @@ class GameStoreTest {
     }
 
     @Test
-    fun aTaskThatRepeatsStillWaitsForItsMinimumAge() {
+    fun aTaskThatRepeatsPaysWhenFinishedAtOnce() {
         val (s, _) = started()
         val task = s.addTask("Water plants", Rank.C)
         s.makeRepeating(task.id, Repeat.Daily())
         val pending = s.completeTask(task.id)
-        assertFalse(pending.pays)
+        assertTrue(pending.pays)
     }
 
     @Test

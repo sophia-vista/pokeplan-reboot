@@ -24,7 +24,7 @@ Where the rules live: `RewardEngine`, `TrainerRank`, `CandyRewards` and `Egg`; `
 | **Egg meter full** (5 points) | A Task Egg, rolled as a 15 minute session (no lure, no spotlight); the rest carries over | `EGG_METER_SIZE`, `TASK_EGG_MINUTES` |
 | **Task reward focus** | **Exp** (default): the row above, unchanged. **Egg**: half the Rare and Super Candies of each roll (rounded down, at least 1) and `ceil(tier × 1.5)` points on the Egg meter instead of `tier`. **Items**: half the candies and double the item-drop chance (capped at 100%). Poké and trainer points never change. Chosen per task (default in Settings), read when the task is ticked. Not simulated: `simulateEconomy` plays the default focus only *(tune)* | `RewardFocus`, `EGG_FOCUS_POINT_FACTOR`, `FOCUS_CANDY_SHARE`, `ITEMS_FOCUS_DROP_FACTOR` |
 | **Event with a companion ends** | The companion (a PLAN party Pokémon able to take exp) gains `candies × XP_PER_CANDY` exp, `candies` = 1 for each 30 minutes of a timed event (a quarter hour counts as 1; 4 at most for one event), with no daily cap (owner, 2 December 2026); and a 10% chance of one item from the ordinary drop table when it paid. Once per occurrence, only if the occurrence ends after the companion was set (and after the last edit to the event's day, time, length or repeat), within two days of ending; an all-day event, a skipped occurrence and a device calendar's event never pay. No Poké, no trainer points, no Egg points, no friendship *(tune)* | `EventRewards`, `EVENT_MINUTES_PER_CANDY`, `EVENT_MAX_CANDIES`, `EVENT_ITEM_PERCENT` |
-| **Subtask done** | 1 Rare Candy, once per subtask, every subtask pays (no per-task cap), after the task rank's minimum age | `SUBTASK_RARE_CANDIES` |
+| **Subtask done** | 1 Rare Candy, once per subtask, every subtask pays (no per-task cap), as soon as it is ticked (no minimum age since 0.375.0; owner, 12 December 2026) | `SUBTASK_RARE_CANDIES` |
 | **Goal milestone done** (24 hours old or more) | 1 Super Candy, no daily cap; an active day | `SUPER_CANDIES_PER_MILESTONE`, `MILESTONE_MIN_AGE_MILLIS` |
 | **Every milestone of a goal done** | 1 Nature Mint, once per goal | `Goal.bonusGiven` |
 | **Mini-quest** ticked (honour system, 3 a day from 4am, one reroll before any is done that gives three others; petting the buddy ticks "Pet your buddy") | 1 random berry and 2 Rare Candies each, 1 more berry and 5 more candies for the third; no active day | `MiniQuests.ALL_THREE_BONUS_BERRIES`, `RARE_CANDIES`, `ALL_THREE_BONUS_CANDIES`, `GameStore.completeMiniQuest` |
@@ -71,7 +71,7 @@ Where the rules live: `RewardEngine`, `TrainerRank`, `CandyRewards` and `Egg`; `
 | **Gear: a tool used** (rules version 41) | The flat record-kept reward: 1 Rare Candy · 5 Poké, once per tool per day | `KeptEvent`, id `gear:<tool>:<date>` |
 | **A bag stack is full** | 1 Poké per candy or item that did not fit | `Inventory.addCapped` |
 
-> The flat record-kept reward is capped at 20 a day across every module (`GameStore.KEPT_DAILY_CAP`, tune).
+> The flat record-kept reward has no daily cap (owner, 12 December 2026); each record pays once.
 
 Task perks: candies × 1.10 when finished on time (by its due date), × 1.10 when it had focus minutes and × 1.10 when it was the task "Pick for me" chose (`PICKED_BONUS`, once per pick), then Plan's lead's
 perks. A perk bonus rounds to the nearest whole number and never pays less than the base (`RewardEngine.scaled`), so small
@@ -203,7 +203,7 @@ signature perk (10, +5 for a second type). The global buddy's type perk only (no
 
 ## 3. Caps
 
-**Anti-farming policy (owner, 2 December 2026).** Counts are uncapped by owner decision ("incentivize actually using the app; no issues with farming, productivity app"). Only three kinds of limit remain: one-record-pays-once guards (an event id, an occurrence, a due date, a skill a day, one catch per person a day), quality minimums (task minimum age 2/5/10/15/20 minutes, goal milestone 24 hours, focus 5 minutes and event focus 15 minutes, calm break 60 seconds, workout 10 minutes, 2,000 steps a payment, import and data-freshness rules) and safety rules (World's 3 active missions and 12 hours of away time, Deep Focus's 2 emergency pauses a day). The trainer-point daily limits below are not count caps on candies and stay.
+**Anti-farming policy (owner, 2 December 2026).** Counts are uncapped by owner decision ("incentivize actually using the app; no issues with farming, productivity app"). Only three kinds of limit remain: one-record-pays-once guards (an event id, an occurrence, a due date, a skill a day, one catch per person a day), quality minimums (goal milestone 24 hours, focus 5 minutes and event focus 15 minutes, calm break 60 seconds, workout 10 minutes, 2,000 steps a payment, import and data-freshness rules) and safety rules (World's 3 active missions and 12 hours of away time, Deep Focus's 2 emergency pauses a day). The trainer-point daily limits below are not count caps on candies and stay.
 
 | Cap | Value | Constant |
 |---|---|---|
@@ -230,7 +230,7 @@ signature perk (10, +5 for a second type). The global buddy's type perk only (no
 | Active quests | 3 | `Quests.MAX_ACTIVE` |
 | Egg meter | 5 | `EGG_METER_SIZE` |
 | Habit | pays once a day, even after an undo | `Habit.paysOn`, `paidOn` |
-| Task | pays once, after its rank's minimum age (2, 5, 10, 15, 20 minutes for E to A); a repeating task's instance pays from its own day, never ahead | `Rank.minAgeMinutes`, `TaskRules.paysOnCompletion`, `plan.finish_task` |
+| Task | pays once, as soon as it is ticked (no minimum age; owner, 12 December 2026: 3B); a repeating task's instance pays from its own day, never ahead | `TaskRules.paysOnCompletion`, `plan.finish_task` |
 | Focus session | 5 minutes at least; 180 at most (the shiny bonus stops at 240 minutes, past the longest session) | `Egg.MIN_MINUTES`, `FocusRules.MAX_MINUTES` |
 | Trainer points, Poké | no cap; points never go down | `TrainerRank` |
 
