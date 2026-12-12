@@ -362,9 +362,12 @@ class GameStore(
         val key = keptKey(event.id)
         update { d ->
             if (key in d.keptPaid) return@update d.also { paid = null }
+            val used = if (d.keptDay == today) d.keptToday else 0
+            if (used >= KEPT_DAILY_CAP) return@update d.also { paid = null }
             val outcome = RewardEngine.kept(d.player)
             paid = outcome.rewards
-            noted(d, log(KEPT_SOURCES.getValue(event.module), outcome.rewards, d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT))), key, event.module.name.lowercase(), key, "kept", event.nowMillis)
+            val counted = d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT), keptDay = today, keptToday = used + 1)
+            noted(d, log(KEPT_SOURCES.getValue(event.module), outcome.rewards, counted), key, event.module.name.lowercase(), key, "kept", event.nowMillis)
         }
         return paid
     }
@@ -1725,6 +1728,8 @@ class GameStore(
 
         /** Record ids are random and paid only when the record is made, so this list only stops a repeat call; kept long anyway. */
         const val KEPT_PAID_KEPT = 5000
+        /** Flat record-kept rewards a day across every module (13.2A, tune): enough for a full day of logging, too few to farm. */
+        const val KEPT_DAILY_CAP = 20
 
         private val KEPT_SOURCES = mapOf(
             KeptModule.CARE to "Care: a record kept", KeptModule.HEAL to "Heal: a record kept", KeptModule.MINT to "Mint: a record kept",

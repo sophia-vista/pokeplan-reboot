@@ -564,6 +564,7 @@ Principle 11 ("reward every action") now reaches the records that earned nothing
 - Creating pays; editing, a quantity change, an import (statement, AI screenshot, SMS, Health Connect, Huawei, contacts) and undo do not. A record that already pays its own event (a logged expense, an activity, a first drink, a chore done, a new memory) does not also pay this.
 - GEAR has no records, so a GEAR action is a tool used: once per tool per day (id `gear:<tool>:<date>`).
 - Off when the module's own reward setting is off where it has one.
+- At most 20 a day across every module (`GameStore.KEPT_DAILY_CAP`, *(tune)*), so adding and deleting records cannot farm Rare Candy; past the cap a new record pays nothing and is not paid later.
 
 ### 13.3 Presentation privacy
 

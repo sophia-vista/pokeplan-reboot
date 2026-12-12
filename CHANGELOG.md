@@ -5,6 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.373.0
+
+- **The installed app is now a release build (REP-141; owner, 12 December 2026, answer 2A; NOT run on a device).** R8 code shrinking with `-dontobfuscate`, shrunk resources, `arm64-v8a` only, and a baseline startup profile (`androidApp/src/main/baseline-prof.txt` + `profileinstaller` 1.4.1). It is signed with the same committed key, so it installs over the current app with no data move. Fragment 1.8.5 is pinned so release lint accepts `registerForActivityResult`. `release-apk.yml` now runs `assembleRelease`. The APK is 136 MB against 182 MB for the debug build.
+- **WORLD Battle ladders face Pokémon teams, not human gym leaders (REP-142; owner, 12 December 2026, answer 3A; spec `MODULES/WORLD.md` 3.9.2).** Each opponent is "Team <its strongest species>" (for example Team Onix, Pewter's rock team); ladders are "<Region> battle teams"; ladder ids are unchanged so saves keep their progress. Trainer flavour lines in missions and dungeons were rewritten.
+- **A "record kept" reward (REP-143; owner, 12 December 2026, answer 4A; spec `FEATURES/POKEMON_ECOSYSTEM.md` 13.2A).** A flat 1 Rare Candy and 5 Poké once per new record in Care, Heal, Mint, Base and Link for actions that paid nothing, and once per Gear tool per day. It is paid once per record (hashed ids in `keptPaid`; nothing private reaches the shared save); edits do not pay, and at most 20 pay a day across every module so adding and deleting records cannot farm them. Heal, Mint and Link pay only with their game setting on. `RewardRules.VERSION` 41; `docs/economy.md` updated.
+- **Comprehensive review report** committed as `docs/review-2026-12-11.md` (owner, answer 5A). The findings not fixed here are tracked as REP-144.
+- **Fixes from the second code review.** Mint daily interest on balances over PHP 36,500 was a fraction of the rate (a double division). A dragged occurrence of a repeating event lost its reminder, notes, place and companion, and an event an edit creates now restarts its companion so no past occurrence pays. A clock set back and forward again paid Gather and Battle hours twice (the Explore rewind mark now covers every job).
+
 ## 0.372.2
 
 - **The Composition camera's Gear menu icon is the Zoom Lens (REP-139; owner, 12 December 2026: "yes").** It matches the Camera's launcher icon; `zoom-lens.png` was copied from `assets/items-all` into `assets/items` so it is bundled (`GearTool.COMPOSITION` icon `zoom-lens`, `docs/assets.md`). The quick-settings tile keeps its flat glyph. Not run on a device.

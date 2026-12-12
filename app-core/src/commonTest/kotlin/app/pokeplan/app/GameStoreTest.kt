@@ -79,6 +79,16 @@ class GameStoreTest {
     }
 
     @Test
+    fun keptRewardsStopAtTheDailyCapAndStartAgainTomorrow() {
+        val (s, clock) = started()
+        fun kept(n: Int) = s.kept(app.pokeplan.core.reward.KeptEvent("base:chore:c$n", app.pokeplan.core.reward.KeptModule.BASE, clock.nowMillis()))
+        repeat(GameStore.KEPT_DAILY_CAP) { assertNotNull(kept(it), "record $it is within the cap") }
+        assertNull(kept(1000), "adding and deleting records cannot farm the flat reward")
+        clock.advanceMinutes(24 * 60)
+        assertNotNull(kept(1001), "a new day pays again")
+    }
+
+    @Test
     fun startCreatesTheTrainerBuddyAndAFirstTask() {
         val (s, _) = started()
         assertEquals("Sophia", s.data.trainerName)

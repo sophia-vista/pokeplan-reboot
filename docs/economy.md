@@ -71,6 +71,8 @@ Where the rules live: `RewardEngine`, `TrainerRank`, `CandyRewards` and `Egg`; `
 | **Gear: a tool used** (rules version 41) | The flat record-kept reward: 1 Rare Candy · 5 Poké, once per tool per day | `KeptEvent`, id `gear:<tool>:<date>` |
 | **A bag stack is full** | 1 Poké per candy or item that did not fit | `Inventory.addCapped` |
 
+> The flat record-kept reward is capped at 20 a day across every module (`GameStore.KEPT_DAILY_CAP`, tune).
+
 Task perks: candies × 1.10 when finished on time (by its due date), × 1.10 when it had focus minutes and × 1.10 when it was the task "Pick for me" chose (`PICKED_BONUS`, once per pick), then Plan's lead's
 perks. A perk bonus rounds to the nearest whole number and never pays less than the base (`RewardEngine.scaled`), so small
 bonuses on small rewards round away.
