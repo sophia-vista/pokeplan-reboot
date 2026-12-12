@@ -2,4 +2,4 @@
 # visit to each screen do not run interpreted. A broad rule, chosen because a measured profile needs a device run
 # (Macrobenchmark); replace it with a generated one when a device run exists. The libraries ship their own profiles.
 HSPLapp/pokeplan/**->**(**)**
-HSPLapp/pokeplan/**;
+Lapp/pokeplan/**;
