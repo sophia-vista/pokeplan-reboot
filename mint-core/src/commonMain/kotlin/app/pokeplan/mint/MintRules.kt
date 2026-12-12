@@ -443,9 +443,13 @@ object MintRules {
         }
         val payments = data.billPayments.filter { it.billId == bill.id }.associateBy { it.dueDay }
         var index = start
+        var last: LocalDate? = null
         while (index <= MAX_OCCURRENCES) {
             val due = dueDay(bill, index)
             if (due > to.plus(7, DateTimeUnit.DAY)) break
+            // Two days of the month that clamp to the same last day (30 and 31 in April) are one occurrence: payments are keyed by the day.
+            if (due == last) { index++; continue }
+            last = due
             val pay = payDay(data, bill, due)
             if ((due >= from && due <= to) || (pay >= from && pay <= to)) out += occurrence(data, bill, due, today, payments[due])
             if (bill.frequency == Frequency.ONCE) break
