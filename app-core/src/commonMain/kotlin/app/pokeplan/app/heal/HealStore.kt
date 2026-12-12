@@ -10,6 +10,8 @@ import app.pokeplan.kit.Periods
 import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind
+import app.pokeplan.core.reward.KeptEvent
+import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.heal.ActivityRecord
 import app.pokeplan.heal.ActivityType
@@ -89,6 +91,10 @@ class HealStore(
     private fun pay(kind: HealKind, recordId: String, eventKey: String = recordId): List<Reward>? =
         if (!data.settings.fieldResearch) null else world.heal(HealEvent("heal:${kind.name.lowercase()}:$eventKey", kind, nowMillis, recordId))
 
+    /** The small flat "record kept" reward for a record the player typed in (never an import, never one that already paid a HealEvent). */
+    private fun kept(kind: String, recordId: String): List<Reward> =
+        if (!data.settings.fieldResearch) emptyList() else world.kept(KeptEvent("heal:$kind:$recordId", KeptModule.HEAL, nowMillis)).orEmpty()
+
     fun logActivity(type: ActivityType, minutes: Int, endedAtMillis: Long = nowMillis, distanceMeters: Int? = null, note: String = ""): Logged<ActivityRecord> {
         (HealRules.checkActivity(minutes, distanceMeters) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val start = endedAtMillis - minutes * 60_000L
@@ -133,7 +139,7 @@ class HealStore(
         if (endMillis > nowMillis + HealRules.FUTURE_SLACK_MILLIS) return Logged(null, "That night is not over yet.")
         val record = SleepRecord(newId(), startMillis, endMillis, dayOf(endMillis), Names.tidy(note, HealRules.NOTE_MAX))
         update { it.copy(sleep = it.sleep + record) }
-        return Logged(record)
+        return Logged(record, rewards = kept("sleep", record.id))
     }
 
     fun updateSleep(r: SleepRecord): Logged<SleepRecord> {
@@ -151,7 +157,7 @@ class HealStore(
         (HealRules.checkMeasurement(type, value, unit) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val record = Measurement(newId(), type, value, unit, atMillis, dayOf(atMillis), Names.tidy(label, 40))
         update { it.copy(measurements = it.measurements + record) }
-        return Logged(record)
+        return Logged(record, rewards = kept("measurement", record.id))
     }
 
     fun updateMeasurement(m: Measurement): Logged<Measurement> {
@@ -174,12 +180,13 @@ class HealStore(
         else d.copy(vitals = d.vitals.filterNot { it.type in group.types && it.day == day })
     }
 
-    // --- goals (optional; never pay, never punish) -----------------------------------------------------------------------
+    // --- goals (optional; a new goal pays only the flat record-kept reward, 4A; never punish) -----------------------------------------------------------------------
 
     fun addGoal(kind: GoalKind, target: Int): HealGoal? {
         if (!HealRules.goalTargetOk(kind, target)) return null
         val goal = HealGoal(newId(), kind, target, today, createdMillis = nowMillis)
         update { it.copy(goals = it.goals + goal) }
+        kept("goal", goal.id)
         return goal
     }
 
@@ -235,7 +242,7 @@ class HealStore(
 
     fun deleteMedication(id: String) = update { d -> d.copy(medications = d.medications.filterNot { it.id == id }, doses = d.doses.filterNot { it.medicationId == id }) }
 
-    /** Records one adherence entry for a scheduled (or as-needed) dose. Taking one never pays and changes no other record. */
+    /** Records one adherence entry for a scheduled (or as-needed) dose. A new entry pays only the flat record-kept reward (4A) and changes no other record. */
     fun logDose(medicationId: String, day: LocalDate, time: LocalTime, status: DoseStatus, atMillis: Long = nowMillis): Logged<MedicationDose> {
         val m = data.medications.firstOrNull { it.id == medicationId } ?: return Logged(null, "That medication is gone.")
         if (data.doses.any { it.medicationId == medicationId && it.day == day && it.time == time }) return Logged(null, "That dose is already logged.")
@@ -248,7 +255,7 @@ class HealStore(
                 medications = d.medications.map { if (it.id == medicationId) it.copy(supplyLeft = supply) else it },
             )
         }
-        return Logged(dose)
+        return Logged(dose, rewards = kept("dose", dose.id))
     }
 
     /** Removes one adherence entry (Undo): taking its supply back if it had been counted. */

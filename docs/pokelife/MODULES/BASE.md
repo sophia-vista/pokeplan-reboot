@@ -455,6 +455,8 @@ BASE Research progress is BASE-owned progression state, not a separate currency.
 
 ### 9.2 Qualifying activities
 
+**Changed 12 December 2026 (owner, review question 4A):** a record created here that earns nothing else now pays the flat record-kept reward once (`FEATURES/POKEMON_ECOSYSTEM.md` 13.2A). Editing, quantities, the restocking list, schedule changes and reminders still pay nothing.
+
 | Activity | Eligible | Notes |
 |---|---|---|
 | Complete a chore occurrence | Yes | One event per valid completion; undo/re-completion follows idempotent reversal policy |

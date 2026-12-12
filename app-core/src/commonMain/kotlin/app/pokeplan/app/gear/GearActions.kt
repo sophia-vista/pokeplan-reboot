@@ -184,4 +184,8 @@ fun GameStore.stopwatchReset() = changeGear { GearTimers.stopwatchReset(it) }
 
 fun GameStore.gearUsed(tool: GearTool) = changeGear { g -> g.copy(recents = (listOf(tool.name) + g.recents.filter { it != tool.name }).take(GearData.MAX_RECENTS)) }
 
+/** GEAR has no records: opening a tool is "a tool used", paid once per tool per local day. The id holds only the tool and the day. */
+fun GameStore.gearKept(tool: GearTool): List<app.pokeplan.core.reward.Reward>? =
+    kept(app.pokeplan.core.reward.KeptEvent("gear:${tool.name}:$today", app.pokeplan.core.reward.KeptModule.GEAR, nowMillis))
+
 fun GameStore.gearFavorite(tool: GearTool, on: Boolean) = changeGear { g -> g.copy(favorites = if (on) (g.favorites.filter { it != tool.name } + tool.name) else g.favorites - tool.name) }

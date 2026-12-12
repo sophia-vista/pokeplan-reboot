@@ -443,6 +443,8 @@ Nutrition and hydration logging may contribute only a small, capped participatio
 
 ### 12.3 Explicitly ineligible information
 
+**Changed 12 December 2026 (owner, review question 4A):** a record typed here (sleep, a measurement, a dose, a goal) that earns nothing else now pays the flat record-kept reward once (`FEATURES/POKEMON_ECOSYSTEM.md` 13.2A). The value itself is still never read: the list below stays true for what a reward may depend on.
+
 Never generate progression from:
 - Weight, body-fat percentage, body measurements or changes in them.
 - Calories burned, heart rate, resting heart rate, HRV, stress, SpO2, skin temperature or other biomarker values. (Steps are the one count that pays, by the amount of steps, because they are movement and not a reading of the body: section 22B. A step count is never a target, and a low day is never shown as a miss.)

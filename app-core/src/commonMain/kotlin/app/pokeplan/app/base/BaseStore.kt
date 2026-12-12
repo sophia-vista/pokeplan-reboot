@@ -83,6 +83,11 @@ class BaseStore(
     private fun pay(kind: BaseKind, id: String, ref: String): List<Reward>? =
         if (!data.settings.progression) null else world.base(BaseEvent("home:${kind.name.lowercase()}:$id", kind, nowMillis, ref))?.also { water() }
 
+    /** The flat "record kept" reward for a record the player created; once per record id, nothing when progression is off. */
+    private fun keep(kind: String, recordId: String): List<Reward> =
+        if (!data.settings.progression) emptyList()
+        else world.kept(app.pokeplan.core.reward.KeptEvent("home:$kind:$recordId", app.pokeplan.core.reward.KeptModule.BASE, nowMillis)).orEmpty()
+
     private fun water() {
         val plots = Plots.ensure(data.plots, nowMillis, rng)
         val watered = Plots.water(plots, nowMillis) ?: plots
@@ -125,6 +130,7 @@ class BaseStore(
         if (n.isEmpty() || Names.isTaken(n, data.areas.filterNot { it.archived }.map { it.name })) return null
         val a = BaseArea(newId(), n)
         update { it.copy(areas = it.areas + a) }
+        keep("area", a.id)
         return a
     }
 
@@ -160,7 +166,7 @@ class BaseStore(
         val c = Chore(newId(), title.trim(), instructions.trim(), areaId, Names.tidy(category, BaseRules.TITLE_MAX), recurrence, due, minutes, createdMillis = nowMillis, updatedMillis = nowMillis)
         (BaseRules.checkChore(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(chores = it.chores + c) }
-        return Logged(c)
+        return Logged(c, rewards = keep("chore", c.id))
     }
 
     fun updateChore(c: Chore): Logged<Chore> {
@@ -219,7 +225,7 @@ class BaseStore(
         val s = Supply(newId(), name.trim(), Names.tidy(category, BaseRules.TITLE_MAX), quantityMilli, unit.trim(), lowMilli, areaId, notes.trim(), createdMillis = nowMillis, updatedMillis = nowMillis)
         (BaseRules.checkSupply(s) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(supplies = it.supplies + s) }
-        return Logged(s)
+        return Logged(s, rewards = keep("supply", s.id))
     }
 
     fun updateSupply(s: Supply): Logged<Supply> {
@@ -318,7 +324,7 @@ class BaseStore(
         (BaseRules.checkTitle(name, "item") as? Check.Refused)?.let { return Logged(null, it.reason) }
         val a = Asset(newId(), name.trim(), Names.tidy(category, BaseRules.TITLE_MAX), Names.tidy(brand, BaseRules.TITLE_MAX), Names.tidy(model, BaseRules.TITLE_MAX), Names.tidy(serial, BaseRules.TITLE_MAX), purchaseDay, areaId, Names.tidy(notes, BaseRules.NOTE_MAX), createdMillis = nowMillis, updatedMillis = nowMillis)
         update { it.copy(assets = it.assets + a) }
-        return Logged(a)
+        return Logged(a, rewards = keep("belonging", a.id))
     }
 
     fun updateAsset(a: Asset): Logged<Asset> {
@@ -350,7 +356,7 @@ class BaseStore(
         if (startDay != null && expiryDay != null && expiryDay < startDay) return Logged(null, "The end date is before the start.")
         val w = Warranty(newId(), assetId, Names.tidy(provider, BaseRules.TITLE_MAX), Names.tidy(coverage, BaseRules.NOTE_MAX), startDay, expiryDay, Names.tidy(reference, BaseRules.TITLE_MAX), Names.tidy(notes, BaseRules.NOTE_MAX), nowMillis)
         update { it.copy(warranties = it.warranties + w) }
-        return Logged(w)
+        return Logged(w, rewards = keep("warranty", w.id))
     }
 
     fun updateWarranty(w: Warranty): Logged<Warranty> {
@@ -370,7 +376,7 @@ class BaseStore(
         (BaseRules.checkRecurrence(recurrence, first) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val s = MaintenanceSchedule(newId(), title.trim(), assetId, Names.tidy(instructions, BaseRules.TEXT_MAX), recurrence, policy, first, first, createdMillis = nowMillis)
         update { it.copy(schedules = it.schedules + s) }
-        return Logged(s)
+        return Logged(s, rewards = keep("schedule", s.id))
     }
 
     private fun defaultFirstDue(r: Recurrence): LocalDate {
@@ -417,7 +423,7 @@ class BaseStore(
         update { it.copy(maintenance = it.maintenance + r) }
         val rewards = if (BaseRules.maintenancePays(before, day)) pay(BaseKind.MAINTENANCE, r.id, r.id) else null
         if (rewards != null) update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) it.copy(paid = true) else it }) }
-        return Logged(data.maintenance.first { it.id == r.id }, rewards = rewards.orEmpty())
+        return Logged(data.maintenance.first { it.id == r.id }, rewards = rewards ?: keep("maintenance", r.id))
     }
 
     fun updateMaintenanceRecord(r: MaintenanceRecord): Logged<MaintenanceRecord> {
@@ -436,7 +442,7 @@ class BaseStore(
         if (text.length > BaseRules.TEXT_MAX) return Logged(null, "That note is too long.")
         val r = Reference(newId(), title.trim(), text.trim(), Names.tidy(category, BaseRules.TITLE_MAX), areaId, assetId, nowMillis, nowMillis)
         update { it.copy(references = it.references + r) }
-        return Logged(r)
+        return Logged(r, rewards = keep("note", r.id))
     }
 
     fun updateReference(r: Reference): Logged<Reference> {
@@ -455,7 +461,7 @@ class BaseStore(
         (BaseRules.checkTitle(name, "project") as? Check.Refused)?.let { return Logged(null, it.reason) }
         val p = Project(newId(), name.trim(), Names.tidy(budget, BaseRules.BUDGET_MAX), createdMillis = nowMillis, updatedMillis = nowMillis)
         update { it.copy(projects = it.projects + p) }
-        return Logged(p)
+        return Logged(p, rewards = keep("project", p.id))
     }
 
     /** Saves a project's own fields; whether the asset offer was answered and the item it made are kept as they are. */
@@ -497,14 +503,14 @@ class BaseStore(
 
     /**
      * Saves a new recipe (`MODULES/BASE.md` 4.4B) from a form or an import: [draft]'s own id and times are ignored, its text is kept within the limits.
-     * It pays nothing and tells World nothing.
+     * It pays only the flat record-kept reward.
      */
     fun addRecipe(draft: Recipe): Logged<Recipe> {
         val r = RecipeRules.tidy(draft.copy(id = newId(), createdMillis = nowMillis, updatedMillis = nowMillis))
         (RecipeRules.check(r) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (data.recipes.size >= RecipeRules.RECIPES_MAX) return Logged(null, "The recipe book is full (${RecipeRules.RECIPES_MAX}).")
         update { it.copy(recipes = it.recipes + r) }
-        return Logged(r)
+        return Logged(r, rewards = keep("recipe", r.id))
     }
 
     fun updateRecipe(r: Recipe): Logged<Recipe> {

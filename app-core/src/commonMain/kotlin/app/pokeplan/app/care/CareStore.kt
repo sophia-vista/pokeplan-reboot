@@ -44,6 +44,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.random.Random
 import app.pokeplan.app.CareWorld
+import app.pokeplan.core.reward.KeptEvent
+import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
@@ -78,6 +80,9 @@ class CareStore(
     private fun newId(): String = newId(nowMillis, rng)
 
     private fun pay(kind: CareKind): List<Reward>? = world.care(CareEvent(kind, nowMillis))
+
+    /** The small flat "record kept" reward for a record the player just created; the id never carries text or a mood. */
+    private fun kept(id: String): List<Reward>? = world.kept(KeptEvent(id, KeptModule.CARE, nowMillis))
 
     private fun rhythm(): List<Reward> {
         if (!CareRules.rhythmDue(data, thisWeek)) return emptyList()
@@ -308,6 +313,7 @@ class CareStore(
             mood = existing?.mood,
         )
         update { d -> d.copy(diary = d.diary.filterNot { it.day == day } + card) }
+        if (existing == null) kept("care:diary:${card.id}")
         return card
     }
 
@@ -317,6 +323,7 @@ class CareStore(
         val card = (existing ?: DiaryCard(newId(), today, nowMillis)).copy(mood = mood)
         val empty = card.mood == null && card.feelings.isEmpty() && card.urges.isEmpty() && card.skills.isEmpty() && card.note == null
         update { d -> d.copy(diary = d.diary.filterNot { it.day == today } + listOfNotNull(card.takeUnless { empty })) }
+        if (existing == null && !empty) kept("care:diary:${card.id}")
     }
 
     fun moodDays(days: Int = 7): List<Pair<kotlinx.datetime.LocalDate, Int?>> =
@@ -334,6 +341,7 @@ class CareStore(
         val at = (atMillis ?: nowMillis).coerceAtMost(nowMillis)
         val entry = JournalEntry(newId(), at, at.toLocalDateTime(zone).date, text.trim(), promptId, tags.map { it.trim() }.filter { it.isNotEmpty() }.toSet())
         update { it.copy(journal = it.journal + entry, journalDraft = "") }
+        kept("care:journal:${entry.id}")
         return entry
     }
 

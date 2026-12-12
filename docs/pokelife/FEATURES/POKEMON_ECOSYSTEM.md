@@ -557,6 +557,14 @@ A module may publish only the minimum event data needed for approved eligibility
 
 Do not infer eligibility from sensitive records merely because the data is available locally. If an event's safe eligibility cannot be evaluated without sensitive details, it is not a valid reward source.
 
+### 13.2A The flat "record kept" reward (owner, 12 December 2026, review question 4A)
+
+Principle 11 ("reward every action") now reaches the records that earned nothing: a CARE diary card or journal entry, a HEAL value (heart rate, SpO2, sleep, a measurement, a reading, a goal, a note, a dose, a period record), a MINT income, refund, fee, adjustment, back-dated record, budget, savings target, bill, account or balance, a BASE record created, a LINK person, note, date, follow-up or reminder created, and a GEAR tool used. Each pays one small flat reward, the same everywhere: 1 Rare Candy and 5 Poké (`RewardEngine.KEPT_CANDIES`, `KEPT_POKE`; no friendship, egg point, trainer point or item drop), once per record (`KeptEvent`, id `<module>:<kind>:<record id>`, `AppData.keptPaid`).
+- It is compatible with 13.1 and 13.2 because eligibility reads nothing private: creating the record is the whole condition. The event carries the module and an opaque id only; never a figure, a name or a word.
+- Creating pays; editing, a quantity change, an import (statement, AI screenshot, SMS, Health Connect, Huawei, contacts) and undo do not. A record that already pays its own event (a logged expense, an activity, a first drink, a chore done, a new memory) does not also pay this.
+- GEAR has no records, so a GEAR action is a tool used: once per tool per day (id `gear:<tool>:<date>`).
+- Off when the module's own reward setting is off where it has one.
+
 ### 13.3 Presentation privacy
 
 Notifications, launcher surfaces, buddy dialogue and WORLD logs must not reveal module content. Reward feedback may say an abstract activity was recognized but must not disclose private records, amounts, measurements, contacts, or notes.

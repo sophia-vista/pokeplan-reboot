@@ -52,6 +52,24 @@ class CareStoreTest {
         return Setup(game, CareStore(storage, clock, game, utc, rng = Random(3)), clock, storage, gameStorage)
     }
 
+    private class KeptSpy(game: GameStore) : app.pokeplan.app.CareWorld by game {
+        val keptEvents = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
+        override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { keptEvents += event; return null }
+    }
+
+    @Test
+    fun aNewJournalEntryPaysRecordKeptOnceAndEditingItDoesNot() {
+        val s = setup()
+        val spy = KeptSpy(s.game)
+        val care = CareStore(MemoryStorage(), s.clock, spy, utc, rng = Random(3))
+        val entry = assertNotNull(care.write("a private thought"))
+        assertEquals(1, spy.keptEvents.size)
+        assertEquals(app.pokeplan.core.reward.KeptModule.CARE, spy.keptEvents.single().module)
+        assertEquals("care:journal:${entry.id}", spy.keptEvents.single().id)
+        care.editEntry(entry.id, "changed my mind")
+        assertEquals(1, spy.keptEvents.size)
+    }
+
     private val Setup.points get() = game.data.player.trainerPoints
 
     @Test
@@ -141,14 +159,17 @@ class CareStoreTest {
     }
 
     @Test
-    fun theDiaryCardAndJournalNeverPay() {
+    fun theDiaryCardAndJournalPayOnlyTheKeptRewardAndNothingPrivateReachesTheWorld() {
         val s = setup()
         val before = s.game.data
         s.care.saveDiary(mapOf(Emotion.SADNESS to 4, Emotion.JOY to 9), urges = mapOf("Skip lunch" to 2, " " to 3), skills = setOf("stop", "nope"), note = "  rough day ")
         s.care.write("  Tea with a friend ", tags = setOf("people", " "))
         val prompt = s.care.prompt()!!
         s.care.write("The walk home", promptId = prompt.id)
-        assertEquals(before, s.game.data, "nothing reached the world")
+        assertEquals(before.player.pokemon, s.game.data.player.pokemon, "no friendship or egg from a diary card or journal entry")
+        assertEquals(3, s.game.data.keptPaid.size - before.keptPaid.size, "the card and two entries each pay the flat record-kept reward once (4A)")
+        val shared = GameStore.json.encodeToString(AppData.serializer(), s.game.data)
+        for (secret in listOf("rough day", "Tea with a friend", "Skip lunch", "The walk home")) assertTrue(secret !in shared, "the shared save holds $secret")
         val card = s.care.diaryToday()!!
         assertEquals(mapOf(Emotion.SADNESS to 4, Emotion.JOY to 5), card.feelings, "ratings are kept from 0 to 5")
         assertEquals(mapOf("Skip lunch" to 2), card.urges)
@@ -159,7 +180,7 @@ class CareStoreTest {
     }
 
     @Test
-    fun oneTapMoodLivesOnTodaysCardAndPaysNothing() {
+    fun oneTapMoodLivesOnTodaysCardAndANewCardPaysOnlyTheKeptReward() {
         val s = setup()
         val before = s.game.data.player.inventory
         s.care.setMood(4)
@@ -174,7 +195,7 @@ class CareStoreTest {
         assertEquals(5, s.care.diaryToday()?.mood)
         s.care.setMood(null)
         assertTrue(s.care.data.diary.isEmpty())
-        assertEquals(before, s.game.data.player.inventory)
+        assertEquals(before[app.pokeplan.core.pokemon.Items.RARE_CANDY] + 2 * app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.game.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY], "two new cards, two flat rewards (4A); a mood on an existing card pays nothing")
         assertEquals(7, s.care.moodDays(7).size)
     }
 

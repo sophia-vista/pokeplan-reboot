@@ -66,6 +66,19 @@ class GameStoreTest {
     }
 
     @Test
+    fun aKeptRecordPaysItsFlatRewardOnce() {
+        val (s, clock) = started()
+        val coins = s.data.player.coins
+        val candy = s.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY]
+        val event = app.pokeplan.core.reward.KeptEvent("care:journal:j1", app.pokeplan.core.reward.KeptModule.CARE, clock.nowMillis())
+        assertNotNull(s.kept(event), "a record kept pays (4A)")
+        assertEquals(coins + app.pokeplan.core.reward.RewardEngine.KEPT_POKE, s.data.player.coins)
+        assertEquals(candy + app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY])
+        assertNull(s.kept(event), "one record pays once")
+        assertEquals(coins + app.pokeplan.core.reward.RewardEngine.KEPT_POKE, s.data.player.coins)
+    }
+
+    @Test
     fun startCreatesTheTrainerBuddyAndAFirstTask() {
         val (s, _) = started()
         assertEquals("Sophia", s.data.trainerName)

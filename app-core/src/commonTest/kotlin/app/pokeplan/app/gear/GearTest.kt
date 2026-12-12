@@ -23,6 +23,14 @@ class GearTest {
     private fun store() = GameStore(MemoryStorage(), FixedClock(), TimeZone.UTC, Random(3)).also { it.start("Sophia", 25) }
 
     @Test
+    fun aToolUsedPaysOncePerToolPerDay() {
+        val store = store()
+        assertTrue(store.gearKept(GearTool.FLASHLIGHT) != null)
+        assertEquals(null, store.gearKept(GearTool.FLASHLIGHT))
+        assertTrue(store.gearKept(GearTool.CALCULATOR) != null)
+    }
+
+    @Test
     fun aToolHasNoHelperUntilThePlayerChoosesAnOwnedOne() {
         val store = store()
         assertIs<GearHelper.None>(store.gearHelper(GearTool.FLASHLIGHT))

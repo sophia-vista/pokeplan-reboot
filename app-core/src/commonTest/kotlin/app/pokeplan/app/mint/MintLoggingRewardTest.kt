@@ -57,8 +57,9 @@ class MintLoggingRewardTest {
 
         val fresh = setup()
         val acct = assertNotNull(fresh.mint.addAccount("BPI", AccountType.BANK, "PHP", 1_000_000).record)
-        assertTrue(fresh.mint.record(TxType.INCOME, 100, acct.id).rewards.isEmpty(), "income does not pay")
-        assertTrue(fresh.mint.record(TxType.EXPENSE, 100, acct.id, atMillis = start - 3 * 86_400_000L).rewards.isEmpty(), "a backdated entry does not pay")
+        val kept = listOf(app.pokeplan.core.reward.Reward.Candies(app.pokeplan.core.reward.CandyType.RARE, app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES), app.pokeplan.core.reward.Reward.Coins(app.pokeplan.core.reward.RewardEngine.KEPT_POKE))
+        assertEquals(kept, fresh.mint.record(TxType.INCOME, 100, acct.id).rewards, "income pays only the flat record-kept reward (4A)")
+        assertEquals(kept, fresh.mint.record(TxType.EXPENSE, 100, acct.id, atMillis = start - 3 * 86_400_000L).rewards, "so does a backdated entry")
         fresh.mint.setProgression(false)
         assertTrue(fresh.mint.record(TxType.EXPENSE, 100, acct.id).rewards.isEmpty(), "Ledger Research off pays nothing")
     }

@@ -48,6 +48,8 @@ class LinkStoreTest {
         val events = mutableListOf<LinkEvent>()
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun link(event: LinkEvent): List<Reward>? { events += event; return inner.link(event) }
+        val kept = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
+        override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { kept += event; return null }
         override fun followUpTask(followUpId: String) = inner.followUpTask(followUpId)
         override fun planFollowUp(followUpId: String, title: String, planned: LocalDate?) = inner.planFollowUp(followUpId, title, planned)
     }
@@ -73,6 +75,17 @@ class LinkStoreTest {
 
     private fun card(id: String, name: String, phone: String = "", email: String = "", org: String = "", b: app.pokeplan.link.ContactBirthday? = null) =
         app.pokeplan.link.ContactCard(id, name, listOfNotNull(phone.ifBlank { null }), listOfNotNull(email.ifBlank { null }), org, b)
+
+    @Test
+    fun addingAPersonKeepsARecordOnceAndEditingDoesNot() {
+        val s = setup()
+        val p = assertNotNull(s.link.addPerson("Ana").record)
+        assertEquals(1, s.spy.kept.size)
+        assertEquals("link:person:${p.id}", s.spy.kept.single().id)
+        assertEquals(app.pokeplan.core.reward.KeptModule.LINK, s.spy.kept.single().module)
+        s.link.updatePerson(p.copy(role = "Friend"))
+        assertEquals(1, s.spy.kept.size)
+    }
 
     @Test
     fun importingMakesPeopleAndBirthdaysWithTheReminderChosenAndPaysNothing() {

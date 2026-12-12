@@ -87,6 +87,8 @@ data class AppData(
     val outbreaks: List<app.pokeplan.core.reward.Outbreak> = emptyList(),
     @SerialName("homePaid") val basePaid: List<String> = emptyList(),
     val linkPaid: List<String> = emptyList(),
+    /** Ids of records that earned the flat "record kept" reward (4A), so each pays once. */
+    val keptPaid: List<String> = emptyList(),
     val ledgerNotes: List<LedgerNote> = emptyList(),
     val decorations: List<String> = emptyList(),
     val decorationStarters: Boolean = false,

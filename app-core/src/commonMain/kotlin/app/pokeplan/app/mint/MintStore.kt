@@ -108,6 +108,11 @@ class MintStore(
         return rewards
     }
 
+    /** The flat "record kept" reward for a manual record that earns nothing else today; once per record id. */
+    private fun keep(kind: String, recordId: String): List<app.pokeplan.core.reward.Reward> =
+        if (!data.settings.progression) emptyList()
+        else world.kept(app.pokeplan.core.reward.KeptEvent("mint:$kind:$recordId", app.pokeplan.core.reward.KeptModule.MINT, nowMillis)).orEmpty()
+
     fun show(minor: Long, currency: String): String = app.pokeplan.mint.Money.format(minor, currency, data.settings.hideValues)
 
     fun addAccount(
@@ -133,7 +138,7 @@ class MintStore(
             earnFrom = if (earnSchedule != EarnSchedule.OFF) today else null,
         )
         update { it.copy(accounts = it.accounts + account) }
-        return Logged(account)
+        return Logged(account, rewards = keep("account", account.id))
     }
 
     fun setReceiveQr(accountId: String, base64Png: String): Logged<FinancialAccount> {
@@ -312,7 +317,8 @@ class MintStore(
             iou = iou)
         (MintRules.checkTransaction(data, tx) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(transactions = it.transactions + tx) }
-        return Logged(tx, rewards = payForLog(tx))
+        val paid = payForLog(tx)
+        return Logged(tx, rewards = paid.ifEmpty { keep(tx.type.name.lowercase(), tx.id) })
     }
 
     /** Why a refund of [refundOf] cannot be saved, or null; [exceptId] is the refund being edited, not counted twice. */
@@ -676,7 +682,7 @@ class MintStore(
             return Logged(null, "There is already a budget for that.")
         val b = Budget(newId(), plannedMinor, currency, period, categoryId, createdMillis = nowMillis, createdDay = today)
         update { it.copy(budgets = it.budgets + b) }
-        return Logged(b)
+        return Logged(b, rewards = keep("budget", b.id))
     }
 
     fun updateBudget(id: String, plannedMinor: Long, period: BudgetPeriod): Logged<Budget> {
@@ -701,7 +707,7 @@ class MintStore(
         checkSavingsAccounts(currency, accountIds)?.let { return Logged(null, it) }
         val target = SavingsTarget(newId(), cleanName, targetMinor, currency, accountIds.distinct(), targetDay, createdMillis = nowMillis)
         update { it.copy(savingsTargets = it.savingsTargets + target) }
-        return Logged(target)
+        return Logged(target, rewards = keep("savings", target.id))
     }
 
     fun updateSavingsTarget(target: SavingsTarget): Logged<SavingsTarget> {
@@ -748,7 +754,7 @@ class MintStore(
         if (expectedMinor != null) (MintRules.checkAmount(expectedMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val bill = Bill(newId(), Names.tidy(name, MintRules.NAME_MAX), currency, frequency, firstDue, expectedMinor, categoryId, accountId, createdMillis = nowMillis, income = income, days = cleanDays(frequency, days), workday = workday, estimate = estimate)
         update { it.copy(bills = it.bills + bill) }
-        return Logged(bill)
+        return Logged(bill, rewards = keep(if (income) "recurring" else "bill", bill.id))
     }
 
     fun updateBill(b: Bill): Logged<Bill> {
@@ -1188,7 +1194,7 @@ class MintStore(
         val pays = MintRules.reconcilePays(data.copy(reconciliations = data.reconciliations.filterNot { it.id == record.id }), account.id, today)
         val rewards = if (pays) pay(MintKind.RECONCILED, record.id) else null
         if (rewards != null) update { d -> d.copy(reconciliations = d.reconciliations.map { if (it.id == record.id) it.copy(paid = true) else it }) }
-        return Logged(data.reconciliations.first { it.id == record.id }, rewards = rewards.orEmpty())
+        return Logged(data.reconciliations.first { it.id == record.id }, rewards = rewards ?: keep("balance", record.id))
     }
 
     // --- the review, worked through one thing at a time (MINT.md 9.1) ----------------------------------------------
