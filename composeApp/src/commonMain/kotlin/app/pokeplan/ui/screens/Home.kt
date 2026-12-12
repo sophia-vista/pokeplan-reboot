@@ -542,7 +542,7 @@ private fun worldConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     }
 }
 
-/** "Exploring Tiny Woods", "Gathering at Tiny Woods", "Battling Kanto Gym Leaders, 3 of 8 beaten". */
+/** "Exploring Tiny Woods", "Gathering at Tiny Woods", "Battling the Kanto battle teams, 3 of 8 beaten". */
 private fun tripLine(world: app.pokeplan.world.WorldData, trip: app.pokeplan.world.Expedition): String {
     val job = trip.job
     val place = app.pokeplan.world.Pursuits.place(world, trip.dungeonId)?.name

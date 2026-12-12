@@ -66,7 +66,7 @@ object GalarDungeons {
 
 object GalarStory {
     val chapters: List<Chapter> = listOf(
-        Chapter(1, "The Wild Area", "A new trainer leaves Postwick for the Wild Area. The grass is wide and the mines are close, but the weather feels odd.", "The Wild Area and Galar Mine", ExplorerRank.NORMAL, 0),
+        Chapter(1, "The Wild Area", "A new exploration team leaves Postwick for the Wild Area. The grass is wide and the mines are close, but the weather feels odd.", "The Wild Area and Galar Mine", ExplorerRank.NORMAL, 0),
         Chapter(2, "Team Yell", "A crowd in loud scarves cheers for one rival and blocks every path. The Glimwood Tangle hides a way round them.", "Glimwood Tangle", ExplorerRank.BRONZE, 2),
         Chapter(3, "Dynamax", "Pokémon swell to the size of buildings. The Dusty Bowl and the deep mine hold the roots of the red energy.", "Dusty Bowl and Galar Mine No. 2", ExplorerRank.SILVER, 3),
         Chapter(4, "The Sword and the Shield", "Past the snowy pass, two old heroes wait at Giant's Seat to see whether you are worthy.", "Route 10, Giant's Seat, Zacian and Zamazenta", ExplorerRank.GOLD, 5),

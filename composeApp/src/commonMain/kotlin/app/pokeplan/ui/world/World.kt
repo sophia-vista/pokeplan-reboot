@@ -779,7 +779,7 @@ private fun WorldTeamsView(model: AppModel) {
                     when (job) {
                         app.pokeplan.world.Pursuit.EXPLORE -> "Exploring ${dungeon.name}: floor ${floor + 1} of $total"
                         app.pokeplan.world.Pursuit.GATHER -> "Gathering at ${dungeon.name}: floor ${floor + 1} of $total"
-                        app.pokeplan.world.Pursuit.BATTLE -> "Battling the ${dungeon.name}: ${if (floor >= total) "every trainer beaten" else "fight ${floor + 1} of $total"}"
+                        app.pokeplan.world.Pursuit.BATTLE -> "Battling the ${dungeon.name}: ${if (floor >= total) "every team beaten" else "fight ${floor + 1} of $total"}"
                     },
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -861,7 +861,7 @@ private fun WorldTeamsView(model: AppModel) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                                 Text(d.name, style = MaterialTheme.typography.bodyLarge)
                                 Text(pl.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                if (job == app.pokeplan.world.Pursuit.BATTLE) Text("${pl.done} of ${pl.total} trainers beaten", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                if (job == app.pokeplan.world.Pursuit.BATTLE) Text("${pl.done} of ${pl.total} teams beaten", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                 if (job == app.pokeplan.world.Pursuit.GATHER) GatherFindings(d, app.pokeplan.world.PursuitRank.level(world.gatherXp))
                                 pl.lock?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
                             }
@@ -921,7 +921,7 @@ private fun WorldTeamsView(model: AppModel) {
                         Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium)
                     } else {
                         val d = chosen ?: fallback
-                        Text("Sending to ${d.name}, ${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "trainers" else "floors"}", style = MaterialTheme.typography.bodyLarge)
+                        Text("Sending to ${d.name}, ${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "teams" else "floors"}", style = MaterialTheme.typography.bodyLarge)
                         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { d.favored.forEach { TypePlate(it, width = 56.dp) } }
                         FieldLabel("Team")
                         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -945,7 +945,7 @@ private fun WorldTeamsView(model: AppModel) {
                     else {
                         val members = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
                         Text(if (explore) "${d.name}, ${d.region.label}" else d.name, style = MaterialTheme.typography.titleSmall)
-                        Text(if (explore) "${d.floors} floors, ${d.needs.label} rank, ${world.deepest[d.id]?.let { "deepest $it" } ?: "not entered yet"}" else "${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "trainers" else "floors"}", style = MaterialTheme.typography.bodyMedium)
+                        Text(if (explore) "${d.floors} floors, ${d.needs.label} rank, ${world.deepest[d.id]?.let { "deepest $it" } ?: "not entered yet"}" else "${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "teams" else "floors"}", style = MaterialTheme.typography.bodyMedium)
                         if (explore) app.pokeplan.world.DungeonModifiers.at(d.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
                             Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
                         }

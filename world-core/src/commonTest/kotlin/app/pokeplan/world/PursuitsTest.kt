@@ -89,7 +89,7 @@ class PursuitsTest {
         assertEquals(0, end.ladderWins[Ladders.kanto.id] ?: 0)
         assertNull(end.team(201)!!.expedition, "a loss sends the team home")
         assertEquals(listOf("w"), end.team(201)!!.members, "the team and its Pokémon are untouched")
-        assertTrue(end.journal.any { "lost to Brock" in it.text })
+        assertTrue(end.journal.any { "lost to Team Onix" in it.text })
     }
 
     @Test
@@ -129,12 +129,12 @@ class PursuitsTest {
         assertNull(d.startPursuit(101, "nowhere", start))
         val ladder = Ladders.kanto
         val place = Pursuits.place(d, ladder.id)!!
-        assertEquals(ladder.trainers.size, place.floors)
+        assertEquals(ladder.teams.size, place.floors)
         assertEquals(ladder.name, place.name)
         assertEquals(setOf(site.id), Pursuits.places(d, Pursuit.GATHER).map { it.def.id }.toSet())
         assertEquals(Ladders.all.map { it.id }, Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
         assertNull(Pursuits.places(d, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
-        val fought = WorldData(xp = 300, gatherXp = 30, ladderWins = mapOf(ladder.id to ladder.trainers.size))
+        val fought = WorldData(xp = 300, gatherXp = 30, ladderWins = mapOf(ladder.id to ladder.teams.size))
         assertNotNull(Pursuits.places(fought, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
     }
 
@@ -177,11 +177,11 @@ class PursuitsTest {
         val b = WorldData(xp = 300, gatherXp = 30).assign(201, strong.map { it.id })!!.startBattle(201, Ladders.kanto.id, start)!!
         val fought = WorldSim.settle(b, strong, start + 12 * 3_600_000L)
         val fights = ReportSummary.of(fought, 0).fights
-        assertTrue(fights.isNotEmpty() && fights.first().won && fights.first().trainer == "Brock")
+        assertTrue(fights.isNotEmpty() && fights.first().won && fights.first().opponent == "Team Onix")
         assertTrue(ReportSummary.of(fought, 0).bonusItems.isNotEmpty(), "a first win names its bonus item")
 
         val lost = WorldSim.settle(WorldData(xp = 300, gatherXp = 30).assign(201, weak.map { it.id })!!.startBattle(201, Ladders.kanto.id, start)!!, weak, start + 3_600_000L)
-        assertEquals(listOf(FightLine("Brock", false)), ReportSummary.of(lost, 0).fights, "a loss is reported and ends the trip")
+        assertEquals(listOf(FightLine("Team Onix", false)), ReportSummary.of(lost, 0).fights, "a loss is reported and ends the trip")
     }
 
     @Test
@@ -215,20 +215,22 @@ class PursuitsTest {
     }
 
     @Test
-    fun everyRegionWithTrainersHasALadderOfRealSpeciesInRisingOrder() {
+    fun everyRegionWithTeamsHasALadderOfRealSpeciesInRisingOrder() {
         assertEquals(listOf("Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"), Ladders.layers.map { it.label })
         assertEquals(Ladders.all.size, Ladders.all.map { it.id }.toSet().size, "ids are unique")
         Ladders.all.forEach { l ->
-            assertTrue(l.trainers.size >= 5, "${l.name} has a ladder")
-            l.trainers.forEach { t ->
+            assertTrue(l.teams.size >= 5, "${l.name} has a ladder")
+            l.teams.forEach { t ->
                 assertTrue(t.species.isNotEmpty() && t.species.size <= 6, "${t.name} has a team")
                 t.species.forEach { (id, level) ->
                     assertNotNull(Dex.speciesOrNull(id), "${t.name}: species $id is in the Dex")
                     assertTrue(level in 1..100)
                 }
                 assertTrue(t.favoured.isNotEmpty())
+                // No humans in WORLD (Bible 6, WORLD.md 3.9.2): a team is named after one of its own Pokémon.
+                assertTrue(t.species.any { (id, _) -> t.name == "Team " + Dex.speciesOrNull(id)?.name }, "${t.name} is named after one of its Pokémon")
             }
-            assertEquals(l.trainers.map { it.strength }, l.trainers.map { it.strength }.sorted(), "${l.name} rises in strength")
+            assertEquals(l.teams.map { it.strength }, l.teams.map { it.strength }.sorted(), "${l.name} rises in strength")
             assertEquals(l.layer, Ladders.of(l.layer).first { it.id == l.id }.layer)
         }
         assertEquals(1, Ladders.all.minOf { it.needsRank })

@@ -38,7 +38,7 @@ object Pursuits {
     }
 
     /**
-     * How long one floor takes a trip: a haul (Gathering floors are the site's floors) or a fight (Battling floors are the ladder's trainers).
+     * How long one floor takes a trip: a haul (Gathering floors are the site's floors) or a fight (Battling floors are the ladder's teams).
      * Gathering uses the dungeon's own floor time with the same mastery and legend speed-ups Exploring gets (3.2), so an hour of it is paced
      * like an hour of Exploring; Battling keeps its own base. [roster] is every owned Pokémon, for the legends' levels.
      */
@@ -56,7 +56,7 @@ object Pursuits {
     /** Where a trip is on its place: the floor it is on (Gathering loops its floors; a ladder runs once) and the number of floors. */
     fun position(data: WorldData, trip: Expedition): Pair<Int, Int>? = when (trip.job) {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
-        Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { (data.ladderWins[it.id] ?: 0) to it.trainers.size }
+        Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { (data.ladderWins[it.id] ?: 0) to it.teams.size }
         Pursuit.EXPLORE -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
     }
 
@@ -70,14 +70,14 @@ object Pursuits {
             val wins = data.ladderWins[l.id] ?: 0
             val next = Battling.next(data, l)
             PursuitPlace(
-                Ladders.def(data, l), if (next == null) "Every trainer beaten" else "Next: ${next.name}, ${next.title}", wins, l.trainers.size,
-                Battling.lockReason(data, l) ?: if (next == null) "Every trainer here is beaten" else null,
+                Ladders.def(data, l), if (next == null) "Every team beaten" else "Next: ${next.name}, ${next.title}", wins, l.teams.size,
+                Battling.lockReason(data, l) ?: if (next == null) "Every team here is beaten" else null,
             )
         }
         Pursuit.EXPLORE -> emptyList()
     }
 
-    /** A dungeon with only its favoured types changed: how the identity power (3.2) is read for a site or a trainer. */
+    /** A dungeon with only its favoured types changed: how the identity power (3.2) is read for a site or an opposing team. */
     fun favouring(types: Set<PokemonType>): DungeonDef = Dungeons.all.first().copy(favored = types)
 
     fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double = WorldSim.power(members, favouring(favoured))
@@ -176,16 +176,16 @@ object Gathering {
     }
 }
 
-/** A trainer on a ladder: a fixed team from the games (3.9.2). Strength is the sum of its levels (tune). */
-data class Trainer(val name: String, val title: String, val species: List<Pair<Int, Int>>, val favoured: Set<PokemonType>) {
+/** An opposing team on a ladder: Pokémon only, a fixed team from the games, named after its strongest member (3.9.2). Strength is the sum of its levels (tune). */
+data class Opponent(val name: String, val title: String, val species: List<Pair<Int, Int>>, val favoured: Set<PokemonType>) {
     val strength: Double get() = species.sumOf { it.second }.toDouble()
 }
 
 /** A region's ladder: [layer] is the WORLD region it belongs to and [needsRank] the Battle Rank that opens it (3.9.2, tune). */
-data class Ladder(val id: String, val name: String, val trainers: List<Trainer>, val layer: WorldLayer = WorldLayer.KANTO, val needsRank: Int = 1)
+data class Ladder(val id: String, val name: String, val teams: List<Opponent>, val layer: WorldLayer = WorldLayer.KANTO, val needsRank: Int = 1)
 
 object Ladders {
-    private fun t(name: String, title: String, favoured: Set<PokemonType>, vararg team: Pair<Int, Int>) = Trainer(name, title, team.toList(), favoured)
+    private fun t(name: String, title: String, favoured: Set<PokemonType>, vararg team: Pair<Int, Int>) = Opponent(name, title, team.toList(), favoured)
 
     private val rock = setOf(PokemonType.WATER, PokemonType.GRASS, PokemonType.FIGHTING, PokemonType.GROUND)
     private val water = setOf(PokemonType.GRASS, PokemonType.ELECTRIC)
@@ -206,157 +206,157 @@ object Ladders {
     private val ground = setOf(PokemonType.WATER, PokemonType.GRASS, PokemonType.ICE)
     private val poison = setOf(PokemonType.GROUND, PokemonType.PSYCHIC)
 
-    /** Kanto keeps its order (saved progress counts trainers from the first); every other ladder is put in order of strength (3.9.2: rising). */
-    private fun rising(trainers: List<Trainer>) = trainers.sortedBy { it.strength }
+    /** Kanto keeps its order (saved progress counts teams from the first); every other ladder is put in order of strength (3.9.2: rising). */
+    private fun rising(teams: List<Opponent>) = teams.sortedBy { it.strength }
 
     val kanto = Ladder(
-        "kanto-gyms", "Kanto Gym Leaders",
+        "kanto-gyms", "Kanto battle teams",
         listOf(
-            t("Brock", "Pewter City Gym Leader", rock, 74 to 12, 95 to 14),
-            t("Misty", "Cerulean City Gym Leader", water, 120 to 18, 121 to 21),
-            t("Lt. Surge", "Vermilion City Gym Leader", electric, 100 to 21, 25 to 18, 26 to 24),
-            t("Erika", "Celadon City Gym Leader", grass, 71 to 29, 114 to 24, 45 to 29),
-            t("Koga", "Fuchsia City Gym Leader", poison, 109 to 37, 89 to 39, 109 to 37, 110 to 43),
-            t("Sabrina", "Saffron City Gym Leader", psychic, 64 to 38, 122 to 37, 49 to 38, 65 to 43),
-            t("Blaine", "Cinnabar Island Gym Leader", fire, 58 to 42, 77 to 40, 78 to 42, 59 to 47),
-            t("Giovanni", "Viridian City Gym Leader", ground, 111 to 45, 51 to 42, 31 to 44, 34 to 45, 112 to 50),
+            t("Team Onix", "the rock team of Pewter City", rock, 74 to 12, 95 to 14),
+            t("Team Starmie", "the water team of Cerulean City", water, 120 to 18, 121 to 21),
+            t("Team Raichu", "the electric team of Vermilion City", electric, 100 to 21, 25 to 18, 26 to 24),
+            t("Team Vileplume", "the grass team of Celadon City", grass, 71 to 29, 114 to 24, 45 to 29),
+            t("Team Weezing", "the poison team of Fuchsia City", poison, 109 to 37, 89 to 39, 109 to 37, 110 to 43),
+            t("Team Alakazam", "the psychic team of Saffron City", psychic, 64 to 38, 122 to 37, 49 to 38, 65 to 43),
+            t("Team Arcanine", "the fire team of Cinnabar Island", fire, 58 to 42, 77 to 40, 78 to 42, 59 to 47),
+            t("Team Rhydon", "the ground team of Viridian City", ground, 111 to 45, 51 to 42, 31 to 44, 34 to 45, 112 to 50),
         ),
         WorldLayer.KANTO, 1,
     )
 
     val johto = Ladder(
-        "johto-gyms", "Johto Gym Leaders",
+        "johto-gyms", "Johto battle teams",
         rising(listOf(
-            t("Falkner", "Violet City Gym Leader", flying, 16 to 9, 17 to 13),
-            t("Bugsy", "Azalea Town Gym Leader", bug, 11 to 14, 14 to 14, 123 to 16),
-            t("Whitney", "Goldenrod City Gym Leader", normal, 35 to 17, 241 to 19),
-            t("Morty", "Ecruteak City Gym Leader", ghost, 92 to 21, 93 to 21, 93 to 23, 94 to 25),
-            t("Chuck", "Cianwood City Gym Leader", fighting, 57 to 27, 62 to 30),
-            t("Jasmine", "Olivine City Gym Leader", steel, 81 to 30, 81 to 30, 208 to 35),
-            t("Pryce", "Mahogany Town Gym Leader", ice, 86 to 27, 87 to 29, 221 to 31),
-            t("Clair", "Blackthorn City Gym Leader", dragon, 148 to 37, 148 to 37, 148 to 37, 230 to 40),
+            t("Team Pidgeotto", "the flying team of Violet City", flying, 16 to 9, 17 to 13),
+            t("Team Scyther", "the bug team of Azalea Town", bug, 11 to 14, 14 to 14, 123 to 16),
+            t("Team Miltank", "the normal team of Goldenrod City", normal, 35 to 17, 241 to 19),
+            t("Team Gengar", "the ghost team of Ecruteak City", ghost, 92 to 21, 93 to 21, 93 to 23, 94 to 25),
+            t("Team Poliwrath", "the fighting team of Cianwood City", fighting, 57 to 27, 62 to 30),
+            t("Team Steelix", "the steel team of Olivine City", steel, 81 to 30, 81 to 30, 208 to 35),
+            t("Team Piloswine", "the ice team of Mahogany Town", ice, 86 to 27, 87 to 29, 221 to 31),
+            t("Team Kingdra", "the dragon team of Blackthorn City", dragon, 148 to 37, 148 to 37, 148 to 37, 230 to 40),
         )),
         WorldLayer.JOHTO, 1,
     )
 
     val hoenn = Ladder(
-        "hoenn-gyms", "Hoenn Gym Leaders",
+        "hoenn-gyms", "Hoenn battle teams",
         rising(listOf(
-            t("Roxanne", "Rustboro City Gym Leader", rock, 74 to 14, 299 to 15),
-            t("Brawly", "Dewford Town Gym Leader", fighting, 66 to 16, 296 to 16, 307 to 19),
-            t("Wattson", "Mauville City Gym Leader", electric, 100 to 20, 309 to 20, 82 to 22, 310 to 24),
-            t("Flannery", "Lavaridge Town Gym Leader", fire, 218 to 26, 218 to 26, 324 to 28),
-            t("Norman", "Petalburg City Gym Leader", normal, 327 to 27, 288 to 27, 264 to 29, 289 to 31),
-            t("Winona", "Fortree City Gym Leader", flying, 277 to 31, 279 to 30, 227 to 32, 334 to 33),
-            t("Tate and Liza", "Mossdeep City Gym Leaders", psychic, 344 to 41, 178 to 41),
-            t("Juan", "Sootopolis City Gym Leader", water, 370 to 41, 340 to 41, 364 to 43, 342 to 43, 230 to 46),
+            t("Team Nosepass", "the rock team of Rustboro City", rock, 74 to 14, 299 to 15),
+            t("Team Meditite", "the fighting team of Dewford Town", fighting, 66 to 16, 296 to 16, 307 to 19),
+            t("Team Manectric", "the electric team of Mauville City", electric, 100 to 20, 309 to 20, 82 to 22, 310 to 24),
+            t("Team Torkoal", "the fire team of Lavaridge Town", fire, 218 to 26, 218 to 26, 324 to 28),
+            t("Team Slaking", "the normal team of Petalburg City", normal, 327 to 27, 288 to 27, 264 to 29, 289 to 31),
+            t("Team Altaria", "the flying team of Fortree City", flying, 277 to 31, 279 to 30, 227 to 32, 334 to 33),
+            t("Team Xatu", "the psychic team of Mossdeep City", psychic, 344 to 41, 178 to 41),
+            t("Team Crawdaunt", "the water team of Sootopolis City", water, 370 to 41, 340 to 41, 364 to 43, 342 to 43, 230 to 46),
         )),
         WorldLayer.HOENN, 2,
     )
 
     val sinnoh = Ladder(
-        "sinnoh-gyms", "Sinnoh Gym Leaders",
+        "sinnoh-gyms", "Sinnoh battle teams",
         rising(listOf(
-            t("Roark", "Oreburgh City Gym Leader", rock, 74 to 12, 95 to 12, 408 to 14),
-            t("Gardenia", "Eterna City Gym Leader", grass, 420 to 19, 387 to 19, 407 to 22),
-            t("Maylene", "Veilstone City Gym Leader", fighting, 307 to 27, 67 to 28, 448 to 30),
-            t("Crasher Wake", "Pastoria City Gym Leader", water, 130 to 33, 195 to 34, 419 to 37),
-            t("Fantina", "Hearthome City Gym Leader", ghost, 355 to 24, 93 to 24, 429 to 26),
-            t("Byron", "Canalave City Gym Leader", steel, 436 to 37, 208 to 38, 411 to 41),
-            t("Candice", "Snowpoint City Gym Leader", ice, 215 to 38, 221 to 38, 460 to 40, 478 to 42),
-            t("Volkner", "Sunyshore City Gym Leader", electric, 26 to 46, 424 to 47, 224 to 46, 405 to 49),
+            t("Team Cranidos", "the rock team of Oreburgh City", rock, 74 to 12, 95 to 12, 408 to 14),
+            t("Team Roserade", "the grass team of Eterna City", grass, 420 to 19, 387 to 19, 407 to 22),
+            t("Team Lucario", "the fighting team of Veilstone City", fighting, 307 to 27, 67 to 28, 448 to 30),
+            t("Team Floatzel", "the water team of Pastoria City", water, 130 to 33, 195 to 34, 419 to 37),
+            t("Team Mismagius", "the ghost team of Hearthome City", ghost, 355 to 24, 93 to 24, 429 to 26),
+            t("Team Bastiodon", "the steel team of Canalave City", steel, 436 to 37, 208 to 38, 411 to 41),
+            t("Team Froslass", "the ice team of Snowpoint City", ice, 215 to 38, 221 to 38, 460 to 40, 478 to 42),
+            t("Team Luxray", "the electric team of Sunyshore City", electric, 26 to 46, 424 to 47, 224 to 46, 405 to 49),
         )),
         WorldLayer.SINNOH, 2,
     )
 
     val unova = Ladder(
-        "unova-gyms", "Unova Gym Leaders",
+        "unova-gyms", "Unova battle teams",
         rising(listOf(
-            t("Cilan", "Striaton City Gym Leader", grass, 506 to 12, 511 to 14),
-            t("Lenora", "Nacrene City Gym Leader", normal, 507 to 18, 505 to 20),
-            t("Burgh", "Castelia City Gym Leader", bug, 544 to 21, 557 to 21, 542 to 23),
-            t("Elesa", "Nimbasa City Gym Leader", electric, 587 to 25, 587 to 25, 523 to 27),
-            t("Clay", "Driftveil City Gym Leader", ground, 552 to 29, 535 to 29, 530 to 31),
-            t("Skyla", "Mistralton City Gym Leader", flying, 528 to 33, 561 to 33, 581 to 35),
-            t("Brycen", "Icirrus City Gym Leader", ice, 583 to 37, 615 to 37, 614 to 39),
-            t("Drayden", "Opelucid City Gym Leader", dragon, 611 to 41, 621 to 41, 612 to 43),
+            t("Team Pansage", "the grass team of Striaton City", grass, 506 to 12, 511 to 14),
+            t("Team Watchog", "the normal team of Nacrene City", normal, 507 to 18, 505 to 20),
+            t("Team Leavanny", "the bug team of Castelia City", bug, 544 to 21, 557 to 21, 542 to 23),
+            t("Team Zebstrika", "the electric team of Nimbasa City", electric, 587 to 25, 587 to 25, 523 to 27),
+            t("Team Excadrill", "the ground team of Driftveil City", ground, 552 to 29, 535 to 29, 530 to 31),
+            t("Team Swanna", "the flying team of Mistralton City", flying, 528 to 33, 561 to 33, 581 to 35),
+            t("Team Beartic", "the ice team of Icirrus City", ice, 583 to 37, 615 to 37, 614 to 39),
+            t("Team Haxorus", "the dragon team of Opelucid City", dragon, 611 to 41, 621 to 41, 612 to 43),
         )),
         WorldLayer.UNOVA, 3,
     )
 
     val kalos = Ladder(
-        "kalos-gyms", "Kalos Gym Leaders",
+        "kalos-gyms", "Kalos battle teams",
         rising(listOf(
-            t("Viola", "Santalune City Gym Leader", bug, 283 to 10, 666 to 12),
-            t("Grant", "Cyllage City Gym Leader", rock, 698 to 25, 696 to 25),
-            t("Korrina", "Shalour City Gym Leader", fighting, 619 to 29, 67 to 28, 701 to 32),
-            t("Ramos", "Coumarine City Gym Leader", grass, 189 to 30, 70 to 31, 673 to 34),
-            t("Clemont", "Lumiose City Gym Leader", electric, 587 to 35, 82 to 35, 695 to 37),
-            t("Valerie", "Laverre City Gym Leader", fairy, 303 to 38, 122 to 39, 700 to 42),
-            t("Olympia", "Anistar City Gym Leader", psychic, 561 to 44, 199 to 45, 678 to 48),
-            t("Wulfric", "Snowbelle City Gym Leader", ice, 460 to 56, 615 to 55, 713 to 59),
+            t("Team Vivillon", "the bug team of Santalune City", bug, 283 to 10, 666 to 12),
+            t("Team Tyrunt", "the rock team of Cyllage City", rock, 698 to 25, 696 to 25),
+            t("Team Hawlucha", "the fighting team of Shalour City", fighting, 619 to 29, 67 to 28, 701 to 32),
+            t("Team Gogoat", "the grass team of Coumarine City", grass, 189 to 30, 70 to 31, 673 to 34),
+            t("Team Heliolisk", "the electric team of Lumiose City", electric, 587 to 35, 82 to 35, 695 to 37),
+            t("Team Sylveon", "the fairy team of Laverre City", fairy, 303 to 38, 122 to 39, 700 to 42),
+            t("Team Meowstic", "the psychic team of Anistar City", psychic, 561 to 44, 199 to 45, 678 to 48),
+            t("Team Avalugg", "the ice team of Snowbelle City", ice, 460 to 56, 615 to 55, 713 to 59),
         )),
         WorldLayer.KALOS, 3,
     )
 
     val alola = Ladder(
-        "alola-kahunas", "Alola Island Kahunas",
+        "alola-kahunas", "Alola battle teams",
         rising(listOf(
-            t("Hala", "Melemele Island Kahuna", fighting, 296 to 16, 739 to 16),
-            t("Olivia", "Akala Island Kahuna", rock, 299 to 26, 525 to 26, 745 to 27),
-            t("Nanu", "Ula'ula Island Kahuna", dark, 53 to 38, 552 to 38, 302 to 38),
-            t("Hapu", "Poni Island Kahuna", ground, 51 to 47, 423 to 47, 330 to 47, 750 to 48),
-            t("Professor Kukui", "Champion of Alola", fire, 727 to 57, 745 to 56, 628 to 56, 462 to 56, 143 to 56, 38 to 56),
+            t("Team Crabrawler", "the fighting team of Melemele Island", fighting, 296 to 16, 739 to 16),
+            t("Team Lycanroc", "the rock team of Akala Island", rock, 299 to 26, 525 to 26, 745 to 27),
+            t("Team Sableye", "the dark team of Ula'ula Island", dark, 53 to 38, 552 to 38, 302 to 38),
+            t("Team Mudsdale", "the ground team of Poni Island", ground, 51 to 47, 423 to 47, 330 to 47, 750 to 48),
+            t("Team Incineroar", "the strongest team in Alola", fire, 727 to 57, 745 to 56, 628 to 56, 462 to 56, 143 to 56, 38 to 56),
         )),
         WorldLayer.ALOLA, 4,
     )
 
     val galar = Ladder(
-        "galar-gyms", "Galar Gym Leaders",
+        "galar-gyms", "Galar battle teams",
         rising(listOf(
-            t("Milo", "Turffield Gym Leader", grass, 829 to 19, 830 to 20),
-            t("Nessa", "Hulbury Gym Leader", water, 118 to 22, 846 to 23, 834 to 24),
-            t("Kabu", "Motostoke Gym Leader", fire, 38 to 25, 59 to 25, 851 to 27),
-            t("Bea", "Stow-on-Side Gym Leader", fighting, 237 to 34, 675 to 34, 865 to 35, 68 to 36),
-            t("Opal", "Ballonlea Gym Leader", fairy, 110 to 36, 303 to 36, 468 to 37, 869 to 38),
-            t("Gordie", "Circhester Gym Leader", rock, 689 to 40, 213 to 40, 874 to 41, 839 to 42),
-            t("Melony", "Circhester Gym Leader", ice, 873 to 42, 555 to 42, 875 to 43, 131 to 44),
-            t("Raihan", "Hammerlocke Gym Leader", dragon, 526 to 46, 330 to 47, 844 to 46, 884 to 48),
+            t("Team Eldegoss", "the grass team of Turffield", grass, 829 to 19, 830 to 20),
+            t("Team Drednaw", "the water team of Hulbury", water, 118 to 22, 846 to 23, 834 to 24),
+            t("Team Centiskorch", "the fire team of Motostoke", fire, 38 to 25, 59 to 25, 851 to 27),
+            t("Team Machamp", "the fighting team of Stow-on-Side", fighting, 237 to 34, 675 to 34, 865 to 35, 68 to 36),
+            t("Team Alcremie", "the fairy team of Ballonlea", fairy, 110 to 36, 303 to 36, 468 to 37, 869 to 38),
+            t("Team Coalossal", "the rock team of Circhester", rock, 689 to 40, 213 to 40, 874 to 41, 839 to 42),
+            t("Team Lapras", "the ice team of Circhester", ice, 873 to 42, 555 to 42, 875 to 43, 131 to 44),
+            t("Team Duraludon", "the dragon team of Hammerlocke", dragon, 526 to 46, 330 to 47, 844 to 46, 884 to 48),
         )),
         WorldLayer.GALAR, 4,
     )
 
     val paldea = Ladder(
-        "paldea-gyms", "Paldea Gym Leaders",
+        "paldea-gyms", "Paldea battle teams",
         rising(listOf(
-            t("Katy", "Cortondo Gym Leader", bug, 919 to 14, 917 to 14, 216 to 15),
-            t("Brassius", "Artazon Gym Leader", grass, 548 to 16, 928 to 16, 185 to 17),
-            t("Iono", "Levincia Gym Leader", electric, 940 to 23, 939 to 23, 404 to 23, 429 to 24),
-            t("Kofu", "Cascarrafa Gym Leader", water, 976 to 29, 961 to 29, 740 to 30),
-            t("Larry", "Medali Gym Leader", normal, 775 to 35, 982 to 35, 398 to 36),
-            t("Ryme", "Montenevera Gym Leader", ghost, 972 to 41, 849 to 41, 778 to 42),
-            t("Tulip", "Alfornada Gym Leader", psychic, 981 to 44, 282 to 44, 956 to 44, 671 to 45),
-            t("Grusha", "Glaseado Gym Leader", ice, 873 to 47, 614 to 47, 974 to 47, 334 to 47),
+            t("Team Teddiursa", "the bug team of Cortondo", bug, 919 to 14, 917 to 14, 216 to 15),
+            t("Team Sudowoodo", "the grass team of Artazon", grass, 548 to 16, 928 to 16, 185 to 17),
+            t("Team Luxio", "the electric team of Levincia", electric, 940 to 23, 939 to 23, 404 to 23, 429 to 24),
+            t("Team Crabominable", "the water team of Cascarrafa", water, 976 to 29, 961 to 29, 740 to 30),
+            t("Team Staraptor", "the normal team of Medali", normal, 775 to 35, 982 to 35, 398 to 36),
+            t("Team Mimikyu", "the ghost team of Montenevera", ghost, 972 to 41, 849 to 41, 778 to 42),
+            t("Team Florges", "the psychic team of Alfornada", psychic, 981 to 44, 282 to 44, 956 to 44, 671 to 45),
+            t("Team Cetoddle", "the ice team of Glaseado", ice, 873 to 47, 614 to 47, 974 to 47, 334 to 47),
         )),
         WorldLayer.PALDEA, 5,
     )
 
     val all: List<Ladder> = listOf(kanto, johto, hoenn, sinnoh, unova, kalos, alola, galar, paldea)
 
-    /** The regions that have a ladder, in the order of [all]. Rescue Team, Explorers and Hisui have no trainers to fight. */
+    /** The regions that have a ladder, in the order of [all]. Rescue Team, Explorers and Hisui have no teams to fight. */
     val layers: List<WorldLayer> = all.map { it.layer }
 
     fun of(layer: WorldLayer): List<Ladder> = all.filter { it.layer == layer }
 
-    /** A ladder drawn as a place: its trainers are its floors, and the next trainer's types are what the team should suit. */
+    /** A ladder drawn as a place: its teams are its floors, and the next team's types are what the team should suit. */
     fun def(data: WorldData, ladder: Ladder): DungeonDef =
-        Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = ladder.trainers.size, favored = (Battling.next(data, ladder) ?: ladder.trainers.last()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
+        Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = ladder.teams.size, favored = (Battling.next(data, ladder) ?: ladder.teams.last()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
 
     fun byId(id: String): Ladder? = all.firstOrNull { it.id == id }
 }
 
 object Battling {
-    fun next(data: WorldData, ladder: Ladder): Trainer? = ladder.trainers.getOrNull(data.ladderWins[ladder.id] ?: 0)
+    fun next(data: WorldData, ladder: Ladder): Opponent? = ladder.teams.getOrNull(data.ladderWins[ladder.id] ?: 0)
 
     fun done(data: WorldData, ladder: Ladder): Boolean = next(data, ladder) == null
 
@@ -367,7 +367,7 @@ object Battling {
         else "${ladder.layer.label} opens at Battle Rank ${ladder.needsRank}. Battling is at Rank $rank, ${data.battleXp} of ${PursuitRank.thresholds[rank]} XP; win fights in the other regions first."
     }
 
-    fun win(power: Double, trainer: Trainer): Boolean = power >= trainer.strength
+    fun win(power: Double, foe: Opponent): Boolean = power >= foe.strength
 
     fun settle(data: WorldData, teamId: Int, members: List<OwnedPokemon>, now: Long): PursuitResult? {
         val team = data.team(teamId) ?: return null
@@ -385,24 +385,24 @@ object Battling {
         val lines = mutableListOf<JournalLine>()
         val events = mutableListOf<WorldEvent>()
         for (n in 0 until fights) {
-            val trainer = next(out, ladder)
-            if (trainer == null) { home = true; break }
+            val foe = next(out, ladder)
+            if (foe == null) { home = true; break }
             val index = out.ladderWins[ladder.id] ?: 0
             fought++
-            if (win(Pursuits.power(members, trainer.favoured), trainer)) {
+            if (win(Pursuits.power(members, foe.favoured), foe)) {
                 wins++
                 val first = index >= (data.ladderBest[ladder.id] ?: 0)
                 val items = if (first) out.items + (bonus(index) to ((out.items[bonus(index)] ?: 0) + 1)) else out.items
-                events += WorldEvent.Fought(ladder.id, trainer.name, trainer.title, true, trainer.strength.toInt(), if (first) bonus(index) else null)
+                events += WorldEvent.Fought(ladder.id, foe.name, foe.title, true, foe.strength.toInt(), if (first) bonus(index) else null)
                 out = out.copy(
                     ladderWins = out.ladderWins + (ladder.id to index + 1), ladderBest = out.ladderBest + (ladder.id to maxOf(index + 1, out.ladderBest[ladder.id] ?: 0)),
                     battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + Pursuits.BATTLE_XP_STEP * index,
-                    pokeEarned = out.pokeEarned + trainer.strength.toInt(), items = items,
+                    pokeEarned = out.pokeEarned + foe.strength.toInt(), items = items,
                 )
-                lines += JournalLine(now, "${team.title} beat ${trainer.name}, ${trainer.title}.", JournalLine.KIND_NOTE, ladder.name)
+                lines += JournalLine(now, "${team.title} beat ${foe.name}, ${foe.title}.", JournalLine.KIND_NOTE, ladder.name)
             } else {
-                events += WorldEvent.Fought(ladder.id, trainer.name, trainer.title, false, 0, null)
-                lines += JournalLine(now, "${team.title} lost to ${trainer.name} and went home safely.", JournalLine.KIND_NOTE, ladder.name)
+                events += WorldEvent.Fought(ladder.id, foe.name, foe.title, false, 0, null)
+                lines += JournalLine(now, "${team.title} lost to ${foe.name} and went home safely.", JournalLine.KIND_NOTE, ladder.name)
                 home = true
                 break
             }
@@ -414,6 +414,6 @@ object Battling {
         return PursuitResult(out, fought, wins, events)
     }
 
-    /** The first win over a trainer also brings one existing evolution stone, by its place on the ladder. */
+    /** The first win over a team also brings one existing evolution stone, by its place on the ladder. */
     fun bonus(index: Int): String = Items.evolutionItems.let { it[index % it.size] }
 }

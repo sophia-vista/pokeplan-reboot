@@ -186,7 +186,7 @@ data class WorldData(
         return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))
     }
 
-    /** Sends a team up a trainer ladder from the next trainer it has not beaten (3.9.2). */
+    /** Sends a team up a ladder from the next team it has not beaten (3.9.2). */
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null

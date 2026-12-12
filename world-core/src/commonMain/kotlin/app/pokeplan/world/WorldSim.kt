@@ -23,8 +23,8 @@ sealed interface WorldEvent {
     data class FloorEvent(val kind: FloorEventKind, val dungeonId: String, val floor: Int, val userName: String?, val gave: String) : WorldEvent
     /** One Gathering haul at a site (3.9.1): the items it brought back. */
     data class Hauled(val siteId: String, val items: List<String>) : WorldEvent
-    /** One Battling fight (3.9.2): the trainer, the result, the Poké a win paid and the one-time bonus item of a first win. */
-    data class Fought(val ladderId: String, val trainer: String, val title: String, val won: Boolean, val poke: Int, val bonusItem: String?) : WorldEvent
+    /** One Battling fight (3.9.2): the opposing team, the result, the Poké a win paid and the one-time bonus item of a first win. */
+    data class Fought(val ladderId: String, val opponent: String, val title: String, val won: Boolean, val poke: Int, val bonusItem: String?) : WorldEvent
     data object GuardianFaced : WorldEvent
     data class LayerGuardianFaced(val layer: WorldLayer) : WorldEvent
 }

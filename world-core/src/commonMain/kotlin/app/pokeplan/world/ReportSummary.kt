@@ -1,7 +1,7 @@
 package app.pokeplan.world
 
-/** One Battling fight as the report shows it: the trainer and whether the team won. */
-data class FightLine(val trainer: String, val won: Boolean)
+/** One Battling fight as the report shows it: the opposing team and whether yours won. */
+data class FightLine(val opponent: String, val won: Boolean)
 
 data class ReportSummary(
     val floors: Int = 0,
@@ -57,7 +57,7 @@ data class ReportSummary(
                 is WorldEvent.FloorEvent -> if (e.userName != null) s.copy(eventsOpened = s.eventsOpened + 1) else s.copy(eventsPassed = s.eventsPassed + 1)
                 is WorldEvent.Hauled -> s.copy(hauls = s.hauls + 1, hauled = e.items.fold(s.hauled) { m, id -> m + (id to (m[id] ?: 0) + 1) })
                 is WorldEvent.Fought -> s.copy(
-                    fights = s.fights + FightLine(e.trainer, e.won), poke = s.poke + e.poke, bonusItems = s.bonusItems + listOfNotNull(e.bonusItem),
+                    fights = s.fights + FightLine(e.opponent, e.won), poke = s.poke + e.poke, bonusItems = s.bonusItems + listOfNotNull(e.bonusItem),
                 )
                 WorldEvent.GuardianFaced, is WorldEvent.LayerGuardianFaced -> s.copy(guardianFaced = true)
                 is WorldEvent.TrialDone -> s.copy(trialsDone = s.trialsDone + "${e.pokemonName}:${e.into}")

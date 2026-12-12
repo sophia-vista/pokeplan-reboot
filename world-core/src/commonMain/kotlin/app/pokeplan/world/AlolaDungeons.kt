@@ -69,7 +69,7 @@ object AlolaStory {
         Chapter(1, "Iki Town", "A new explorer sets out from Iki Town to take the island challenge. A cavern and a stream on Melemele Island are the first trials.", "Verdant Cavern and Brooklet Hill", ExplorerRank.NORMAL, 0),
         Chapter(2, "The Lush Jungle", "The trials of Akala Island lead into a green jungle where something strange hums in the leaves.", "Lush Jungle", ExplorerRank.BRONZE, 2),
         Chapter(3, "Team Skull", "A team in black hoods plays loud music and takes things that are not theirs. Wela Volcano Park and Vast Poni Canyon are on their route.", "Wela Volcano Park and Vast Poni Canyon", ExplorerRank.SILVER, 3),
-        Chapter(4, "The Mountain of the Sun", "On the highest peak of Alola the sun and the moon wait for a trainer who can hear them.", "Mount Lanakila, Ancient Poni Path and Solgaleo", ExplorerRank.GOLD, 5),
+        Chapter(4, "The Mountain of the Sun", "On the highest peak of Alola the sun and the moon wait for an explorer who can hear them.", "Mount Lanakila, Ancient Poni Path and Solgaleo", ExplorerRank.GOLD, 5),
         Chapter(5, "The Aether Paradise", "The foundation that protects Pokémon hides something in the sky, and beyond it a city of ultra light waits.", "Aether Paradise, Ultra Megalopolis, Lunala and Necrozma", ExplorerRank.PLATINUM, 7),
     )
 
