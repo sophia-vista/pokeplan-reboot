@@ -563,12 +563,15 @@ class MintStore(
         if (amountMinor <= 0) return Logged(null, "Check the amount.")
         if (amountMinor > MintRules.balance(data, to).postedMinor) return Logged(null, "That is more than is owed on this card.")
         if (feeMinor < 0) return Logged(null, "Check the fee.")
+        // A repayment to a card with unpaid plans is allocated to them first, as from Activity (MINT.md 5.6A, 5.6C).
+        val allocations = Installments.allocatePayment(data, to.id, amountMinor, today)
         val tx = Transaction(
             newId(), TxType.TRANSFER, amountMinor, from.currency, atMillis(day), day, from.id, toAccountId = to.id,
-            createdMillis = nowMillis, feeMinor = feeMinor, creditStatementId = statementId,
+            createdMillis = nowMillis, feeMinor = feeMinor, creditStatementId = statementId, planAllocations = allocations,
         )
         (checkPlanTransfer(data, tx, to.id) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        update { it.copy(transactions = it.transactions + tx) }
+        val fees = planFees(tx, day)
+        update { it.copy(transactions = it.transactions + tx + fees) }
         return Logged(tx, rewards = payForLog(tx))
     }
 
@@ -897,15 +900,20 @@ class MintStore(
             accountId = from.id, toAccountId = to.id, createdMillis = nowMillis, planAllocations = allocations, feeMinor = feeMinor,
         )
         (checkPlanTransfer(data, tx, to.id) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        val fees = planFees(tx, day)
+        update { it.copy(transactions = it.transactions + tx + fees) }
+        return Logged(tx, rewards = payForLog(tx))
+    }
+
+    /** The installment fees a plan payment [tx] makes due, billed with it. */
+    private fun planFees(tx: Transaction, day: LocalDate): List<Transaction> {
         val withPayment = data.copy(transactions = data.transactions + tx)
-        val fees = allocations.map { it.planId }.distinct().flatMap { planId ->
+        return tx.planAllocations.map { it.planId }.distinct().flatMap { planId ->
             val plan = data.plans.first { it.id == planId }
             Installments.view(withPayment, plan, today).installments
                 .filter { it.paidMinor > 0 && it.feeMinor > 0 && !it.feeRecorded }
                 .map { feeRecord(plan, it.no, it.feeMinor, day, plan.feeKind) }
         }
-        update { it.copy(transactions = it.transactions + tx + fees) }
-        return Logged(tx, rewards = payForLog(tx))
     }
 
     private fun feeRecord(plan: InstallmentPlan, no: Int, amount: Long, day: LocalDate, kind: FeeKind): Transaction =

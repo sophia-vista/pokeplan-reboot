@@ -501,7 +501,9 @@ object RewardEngine {
         coins += newOverflow
         rewards += newRewards
         val berry = Items.randomBerry(rng)
-        inventory = inventory.add(berry)
+        val (withBerry, berryOverflow) = inventory.addCapped(berry, 1)
+        inventory = withBerry
+        coins += berryOverflow
         rewards += Reward.ItemDrop(berry, 1)
 
         val pokemon = (state.pokemon + hatched).map {

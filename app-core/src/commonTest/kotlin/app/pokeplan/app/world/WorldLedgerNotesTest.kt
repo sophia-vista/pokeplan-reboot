@@ -1,5 +1,6 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.core.pokemon.Inventory
 import app.pokeplan.world.WorldSim
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
@@ -39,6 +40,30 @@ class WorldLedgerNotesTest {
         assertEquals((store.data.player.coins - coins).toLong(), note.poke, "the note is the real change of the balance")
         assertEquals((store.data.player.inventory.counts.values.sum() - bag).toLong(), note.items.values.sum(), "and of the Bag")
         assertTrue(store.data.world.items.isEmpty() && store.data.world.pokeEarned == 0, "nothing is left staged in World")
+    }
+
+    @Test
+    fun aHaulPastAFullStackIsPaidAsPoke() {
+        val sixHours = 6L * 60 * 60 * 1000
+        val plainClock = Clock()
+        val plain = out(plainClock)
+        val bag = plain.data.player.inventory
+        val coins = plain.data.player.coins
+        plainClock.millis += sixHours
+        assertNotNull(plain.worldSettle())
+        val hauled = plain.data.player.inventory.counts.filter { (id, n) -> n > bag[id] }.mapValues { (id, n) -> n - bag[id] }
+        assertTrue(hauled.isNotEmpty(), "six hours bring items")
+
+        val clock = Clock()
+        val full = out(clock)
+        hauled.keys.forEach { full.grant(it, Inventory.MAX_CANDIES) }
+        val stacks = full.data.player.inventory
+        val before = full.data.player.coins
+        clock.millis += sixHours
+        assertNotNull(full.worldSettle())
+        hauled.keys.forEach { assertEquals(stacks[it], full.data.player.inventory[it], it) }
+        assertEquals(plain.data.player.coins - coins + hauled.values.sum(), full.data.player.coins - before, "each item that did not fit is 1 Poké")
+        assertEquals((full.data.player.coins - before).toLong(), full.data.ledgerNotes.single { it.module == "WORLD" }.poke, "the overflow is counted once in the ledger")
     }
 
     @Test

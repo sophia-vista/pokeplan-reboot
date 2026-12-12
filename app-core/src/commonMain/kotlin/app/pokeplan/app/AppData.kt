@@ -234,6 +234,8 @@ data class GearRates(val date: String, val perUsd: Map<String, Double>, val fetc
 
 @Serializable
 data class Settings(
+    /** How the PC marks spare duplicates (`POKEMON_ECOSYSTEM.md` 6.5.1); kept so it is still on next visit. */
+    val pcHighlight: PcHighlight = PcHighlight.OFF,
     val region: Region = Region.PLAN,
     val defaultFocusMinutes: Int = 25,
     val deepFocus: Boolean = false,

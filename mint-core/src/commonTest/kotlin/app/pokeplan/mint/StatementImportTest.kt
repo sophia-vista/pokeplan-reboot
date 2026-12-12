@@ -124,4 +124,48 @@ class StatementImportTest {
         assertNull(StatementImport.csvFromReply("I cannot read these."))
         assertNull(StatementImport.csvFromReply("date,description,amount,category"), "a header with no rows is nothing")
     }
+
+    @Test fun aCapitalTInAMonthOrWeekdayIsNotReadAsTheStartOfATime() {
+        val o = StatementImport.DateOrder.DAY_FIRST
+        assertEquals(LocalDate(2026, 10, 5), StatementImport.parseDate("05-OCT-2026", o))
+        assertEquals(LocalDate(2026, 8, 5), StatementImport.parseDate("AUGUST 5, 2026", o))
+        assertEquals(LocalDate(2026, 9, 5), StatementImport.parseDate("SEPT 5 2026", o))
+        assertEquals(LocalDate(2026, 11, 5), StatementImport.parseDate("TUE 05 Nov 2026", o))
+        assertEquals(LocalDate(2026, 11, 5), StatementImport.parseDate("2026-11-05T14:30:00", o))
+    }
+
+    @Test fun aTwoDigitYearAfterAMonthNameIsThisCentury() {
+        assertEquals(LocalDate(2026, 11, 5), StatementImport.parseDate("05-Nov-26", StatementImport.DateOrder.DAY_FIRST))
+        assertEquals(LocalDate(2026, 11, 5), StatementImport.parseDate("Nov 5, 26", StatementImport.DateOrder.MONTH_FIRST))
+    }
+
+    @Test fun aQuoteAfterALeadingSpaceStillOpensAQuotedField() {
+        val t = table("Date,Description,Amount\n2026-11-01, \"Coffee, Inc\", -120\n")
+        assertEquals(listOf("2026-11-01", "Coffee, Inc", "-120"), t[1])
+    }
+
+    @Test fun columnsAreGuessedByWholeWordsAndNeverTwiceForOneColumn() {
+        val a = StatementImport.guess(listOf("Transaction Date", "Description", "Amount"))
+        assertEquals(0, a.date); assertEquals(1, a.description); assertEquals(2, a.amount)
+        val b = StatementImport.guess(listOf("Date", "Details", "Paid out", "Paid in", "Balance"))
+        assertEquals(2, b.debit); assertEquals(3, b.credit); assertNull(b.reference)
+        val c = StatementImport.guess(listOf("Value Date", "Narrative", "Amount"))
+        assertEquals(0, c.date); assertEquals(2, c.amount); assertEquals(1, c.description)
+        val d = StatementImport.guess(listOf("Date", "Transaction ID", "Description", "Amount"))
+        assertEquals(2, d.description); assertEquals(1, d.reference)
+        assertEquals(1, StatementImport.guess(listOf("Date", "Debit/Credit Amount", "Details")).amount)
+    }
+
+    @Test fun aTransferYouWroteIsAPossibleMatchOnBothSides() {
+        val card = account.copy(id = "c1", name = "Visa", type = AccountType.CREDIT_CARD)
+        val bank = account.copy(id = "b1", name = "Bank", type = AccountType.BANK)
+        val paid = Transaction("t1", TxType.TRANSFER, 500_000, "PHP", 0, LocalDate(2026, 11, 1), "b1", toAccountId = "c1")
+        val data = MintData(accounts = listOf(card, bank), transactions = listOf(paid))
+        val rows = table("Date,Description,Amount\n2026-11-01,PAYMENT,5000.00\n")
+        assertEquals(StatementImport.RowState.POSSIBLE, StatementImport.preview(rows, card, StatementImport.guess(rows.first()), StatementImport.DateOrder.YEAR_FIRST, data).rows.single().state)
+        val out = table("Date,Description,Amount\n2026-11-01,To card,-5000.00\n")
+        assertEquals(StatementImport.RowState.POSSIBLE, StatementImport.preview(out, bank, StatementImport.guess(out.first()), StatementImport.DateOrder.YEAR_FIRST, data).rows.single().state)
+        val wrongWay = table("Date,Description,Amount\n2026-11-01,Refund,5000.00\n")
+        assertEquals(StatementImport.RowState.NEW, StatementImport.preview(wrongWay, bank, StatementImport.guess(wrongWay.first()), StatementImport.DateOrder.YEAR_FIRST, data).rows.single().state)
+    }
 }

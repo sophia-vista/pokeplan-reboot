@@ -1050,7 +1050,7 @@ class GameStore(
     }
 
     fun refresh() {
-        val created = data.series.flatMap { s -> s.recurrence?.let { RecurringTasks.instancesToCreate(s.template, it, data.tasks, today, nowMillis) }.orEmpty() }
+        val created = data.series.flatMap { s -> s.recurrence?.let { RecurringTasks.instancesToCreate(s.template, it, data.tasks, today, nowMillis, data.settings.weekStart) }.orEmpty() }
         if (created.isNotEmpty()) update { it.copy(tasks = it.tasks + created) }
         resetChecklists()
         syncLinks()
@@ -1527,16 +1527,34 @@ class GameStore(
 
     fun toggleFavorite(id: String) = update { d -> d.copy(favorites = if (id in d.favorites) d.favorites - id else d.favorites + id) }
 
+    /** Whether [transfer] would send this Pokémon away now (not blocked, not starred, not out on an expedition). */
+    fun canTransfer(id: String): Boolean = data.player.pokemon.any { it.id == id } && transferBlock(id) == null && id !in data.favorites && Places.movable(data, id)
+
+    /** Transfers each in turn (each one checked against what the ones before it changed); how many went. */
+    fun transferMany(ids: Collection<String>): Int {
+        val before = data.player
+        val sent = ids.distinct().count { canTransfer(it) && transfer(it) }
+        if (sent > 1) update { d ->
+            // One line in Recently for the batch, so thirty transfers leave a trace (each transfer pays as it goes).
+            val candies = d.player.inventory[Items.RARE_CANDY] - before.inventory[Items.RARE_CANDY]
+            val poke = d.player.coins - before.coins
+            log(TRANSFER_SOURCE, listOfNotNull(Reward.ItemDrop(Items.RARE_CANDY, candies).takeIf { candies > 0 }, Reward.Poke(poke).takeIf { poke > 0 }), d, seen = true)
+        }
+        return sent
+    }
+
+    fun setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
+
     fun transfer(id: String): Boolean {
         if (transferBlock(id) != null || id in data.favorites || !Places.movable(data, id)) return false
         val p = pokemon(id)
         val quote = Transfer.quote(p)
         update { before ->
             val d = Places.vacate(before, id)
-            var bag = d.player.inventory.add(Items.RARE_CANDY, quote.rareCandies)
-            quote.returnedItem?.let { bag = bag.add(it) }
+            var (bag, overflow) = d.player.inventory.addCapped(Items.RARE_CANDY, quote.rareCandies)
+            quote.returnedItem?.let { item -> bag.addCapped(item, 1).let { (b, over) -> bag = b; overflow += over } }
             d.copy(player = d.player.copy(
-                pokemon = d.player.pokemon.filter { it.id != id }, inventory = bag, coins = d.player.coins + quote.coins,
+                pokemon = d.player.pokemon.filter { it.id != id }, inventory = bag, coins = d.player.coins + quote.coins + overflow,
             ), origins = d.origins - id)
         }
         return true
@@ -1584,12 +1602,14 @@ class GameStore(
     /** Whether [itemId] could be given to [pokemonId] to hold (the Bag having one is checked by [holdItem]). */
     fun canHold(pokemonId: String, itemId: String): Boolean {
         val p = data.player.pokemon.firstOrNull { it.id == pokemonId } ?: return false
-        return Items.holdable(itemId) && !Guardians.canBe(p) && p.heldItem != itemId
+        // The item it holds now goes back to the Bag, so a full stack of that item means no swap.
+        return Items.holdable(itemId) && !Guardians.canBe(p) && p.heldItem != itemId && p.heldItem?.let { roomFor(it) } != false
     }
 
     fun holdItem(pokemonId: String, itemId: String): Boolean {
         val p = pokemon(pokemonId)
         if (!data.player.inventory.has(itemId) || !canHold(pokemonId, itemId)) return false
+        if (p.heldItem?.let { roomFor(it) } == false) return false
         update { d ->
             var bag = d.player.inventory.remove(itemId)
             p.heldItem?.let { bag = bag.add(it) }
@@ -1606,36 +1626,61 @@ class GameStore(
         return true
     }
 
-    fun takeItem(pokemonId: String) {
+    /** False when it holds nothing or the Bag has no room for its item. */
+    fun takeItem(pokemonId: String): Boolean {
         val p = pokemon(pokemonId)
-        val item = p.heldItem ?: return
+        val item = p.heldItem ?: return false
+        if (!roomFor(item)) return false
         update { d ->
             d.copy(player = d.player.copy(
                 inventory = d.player.inventory.add(item), pokemon = d.player.pokemon.map { if (it.id == pokemonId) p.withHeldItem(null) else it },
             ))
         }
+        return true
     }
+
+    /** Whether one more [itemId] fits its Bag stack: an item coming back from a Pokémon is never turned into Poké. */
+    private fun roomFor(itemId: String): Boolean = data.player.inventory.addCapped(itemId, 1).second == 0
 
     fun canUse(itemId: String, p: OwnedPokemon): Boolean = ItemEffects.canUse(itemId, p)
 
     fun useItem(use: ItemUse, pokemonId: String): Boolean {
         if (!data.player.inventory.has(use.itemId)) return false
-        val changed = data.player.pokemon.firstOrNull { it.id == pokemonId }?.let { ItemEffects.apply(it, use) } ?: return false
+        val before = data.player.pokemon.firstOrNull { it.id == pokemonId } ?: return false
+        val changed = ItemEffects.apply(before, use) ?: return false
         update { d ->
             d.copy(player = d.player.copy(
                 inventory = d.player.inventory.remove(use.itemId), pokemon = d.player.pokemon.map { if (it.id == pokemonId) changed else it },
             ))
         }
+        lastItemUse = Triple(use.itemId, before, changed)
         return true
     }
 
     fun useItem(itemId: String, pokemonId: String): Boolean = useItem(ItemUse.Plain(itemId), pokemonId)
 
-    /** Takes back one [useItem]: the item returns to the bag and the Pokémon is put back as it was before. Touches nothing else, so it is exact. */
-    fun undoItemUse(itemId: String, before: OwnedPokemon) = update { d ->
-        d.copy(player = d.player.copy(
-            inventory = d.player.inventory.add(itemId), pokemon = d.player.pokemon.map { if (it.id == before.id) before else it },
-        ))
+    /** The latest [useItem] as (item, Pokémon before, Pokémon after), so [undoItemUse] can tell whether anything changed since. */
+    private var lastItemUse: Triple<String, OwnedPokemon, OwnedPokemon>? = null
+
+    /**
+     * Takes back the latest [useItem]: the item returns to the bag and the Pokémon is put back as it was before.
+     * Refused (false) when that Pokémon changed in any other way since, or the use was already taken back, so nothing is lost or doubled.
+     */
+    fun undoItemUse(itemId: String, before: OwnedPokemon): Boolean {
+        val (item, was, after) = lastItemUse ?: return false
+        if (item != itemId || was != before) return false
+        var undone = false
+        update { d ->
+            if (d.player.pokemon.firstOrNull { it.id == before.id } != after || d.player.inventory.addCapped(itemId, 1).second > 0) d
+            else {
+                undone = true
+                d.copy(player = d.player.copy(
+                    inventory = d.player.inventory.add(itemId), pokemon = d.player.pokemon.map { if (it.id == before.id) before else it },
+                ))
+            }
+        }
+        if (undone) lastItemUse = null
+        return undone
     }
 
     fun townFinds(): List<TownFinds.Find?> {
@@ -1678,6 +1723,7 @@ class GameStore(
         const val MAX_TEMPLATE_ITEMS = 60
 
         const val WORLD_SOURCE = "World"
+        const val TRANSFER_SOURCE = "Transferred from the PC"
         const val MEW_GIFT = "gift-mew"
 
         const val MAX_PICKER_OPTIONS = 30

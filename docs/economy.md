@@ -209,6 +209,7 @@ signature perk (10, +5 for a second type). The global buddy's type perk only (no
 |---|---|---|
 | Candy stack (Rare, Super) | 9,999; the rest becomes Poké | `Inventory.MAX_CANDIES` |
 | Other item stack | 999; the rest becomes Poké | `Inventory.MAX_STACK` |
+| Past a full stack | Items past a full stack from World hauls, transfers and the focus berry are paid as Poké (the rule above, now applied on those paths); a Swap Shop trade into a full berry stack is refused | `Inventory.addCapped` |
 | Level | 100; legendaries and mythicals level like any Pokémon (owner, 26 November 2026), from level 1 | `CandyRules.MAX_LEVEL` |
 | Friendship | 255; friendship evolutions at 220 | `FriendshipRules.MAX`, `EVOLVE_AT` |
 | Pet friendship | no daily cap | none |
@@ -252,7 +253,6 @@ Care was the first module with a per-module daily cap on the world's side (`CARE
 ## 5. Gaps between the code and docs/design.md
 
 - Lures bought or crafted from berries (design.md): not built. Lures are earned but Focus never passes one.
-- Stack caps are uneven: transfers and the focus berry add without the cap; the app caps non-candies at 999.
 
 ## World
 

@@ -93,9 +93,48 @@ class PerksStoreTest {
         val before = buddy
         assertTrue(s.useItem(ItemUse.BottleCap(Stat.SPEED), buddy.id))
         assertEquals(0, s.data.player.inventory[Items.BOTTLE_CAP])
-        s.undoItemUse(Items.BOTTLE_CAP, before)
+        assertTrue(s.undoItemUse(Items.BOTTLE_CAP, before))
         assertEquals(1, s.data.player.inventory[Items.BOTTLE_CAP])
         assertEquals(3, buddy.ivs[Stat.SPEED])
+    }
+
+    @Test
+    fun undoingAnItemKeepsCandiesFedAfterIt() {
+        give("protein"); give(Items.RARE_CANDY, 3)
+        val before = buddy
+        assertTrue(s.useItem("protein", buddy.id))
+        assertTrue(s.feedRareCandy(buddy.id) > 0)
+        val fed = buddy
+        assertFalse(s.undoItemUse("protein", before), "the Pokémon changed since, so the undo is refused")
+        assertEquals(fed, buddy)
+        assertEquals(0, s.data.player.inventory["protein"])
+    }
+
+    @Test
+    fun undoingAnItemDoesNotDuplicateAHeldItemSwappedAfterIt() {
+        give("leftovers"); give("lucky-egg"); give("protein")
+        assertTrue(s.holdItem(buddy.id, "leftovers"))
+        val before = buddy
+        assertTrue(s.useItem("protein", buddy.id))
+        assertTrue(s.holdItem(buddy.id, "lucky-egg"))
+        assertFalse(s.undoItemUse("protein", before))
+        assertEquals("lucky-egg", buddy.heldItem)
+        assertEquals(1, s.data.player.inventory["leftovers"])
+        assertEquals(0, s.data.player.inventory["lucky-egg"])
+    }
+
+    @Test
+    fun anItemUseIsTakenBackOnlyOnce() {
+        give("protein", 2)
+        val first = buddy
+        assertTrue(s.useItem("protein", buddy.id))
+        val second = buddy
+        assertTrue(s.useItem("protein", buddy.id))
+        assertFalse(s.undoItemUse("protein", first), "only the latest use can be taken back")
+        assertTrue(s.undoItemUse("protein", second))
+        assertFalse(s.undoItemUse("protein", second), "a second tap does nothing")
+        assertEquals(1, s.data.player.inventory["protein"])
+        assertEquals(second, buddy)
     }
 
     @Test
