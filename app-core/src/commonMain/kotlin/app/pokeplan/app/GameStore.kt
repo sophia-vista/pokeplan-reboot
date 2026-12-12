@@ -1527,6 +1527,12 @@ class GameStore(
 
     fun toggleFavorite(id: String) = update { d -> d.copy(favorites = if (id in d.favorites) d.favorites - id else d.favorites + id) }
 
+    /** Whether [transfer] would send this Pokémon away now (not blocked, not starred, not out on an expedition). */
+    fun canTransfer(id: String): Boolean = data.player.pokemon.any { it.id == id } && transferBlock(id) == null && id !in data.favorites && Places.movable(data, id)
+
+    /** Transfers each in turn (each one checked against what the ones before it changed); how many went. */
+    fun transferMany(ids: Collection<String>): Int = ids.distinct().count { canTransfer(it) && transfer(it) }
+
     fun transfer(id: String): Boolean {
         if (transferBlock(id) != null || id in data.favorites || !Places.movable(data, id)) return false
         val p = pokemon(id)

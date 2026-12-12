@@ -6,6 +6,10 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.TextBox
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
@@ -47,6 +51,11 @@ import app.pokeplan.app.PcPlace
 import app.pokeplan.app.PcSort
 import app.pokeplan.app.Places
 import app.pokeplan.app.PcView
+import app.pokeplan.app.PcHighlight
+import app.pokeplan.app.PcSpares
+import app.pokeplan.core.pokemon.Transfer
+import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.theme.HoldToConfirm
 import app.pokeplan.app.quest.Quests
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.PartyIds
@@ -108,6 +117,9 @@ fun CollectionScreen(
     var section by rememberSaveable { mutableStateOf(if (startParty) Section.PARTY else Section.entries.getOrNull(startSection)) }
     var selected by rememberSaveable { mutableStateOf(startOpen) }
     var pcView by remember { mutableStateOf(PcView(everyone = startPcEveryone)) }
+    // The Pokémon chosen to transfer together (a long press starts choosing); null while not choosing.
+    var picking by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(section, selected) { if (section != Section.PC || selected != null) picking = null }
     var dexView by remember { mutableStateOf(DexView()) }
     var dexEntry by rememberSaveable { mutableStateOf<Int?>(null) }
     // A jump from outside (Home's buddy chip, a widget, the Party shortcut) wins over the place the tab was left in. It is read
@@ -187,7 +199,12 @@ fun CollectionScreen(
                         val shown = remember(player.pokemon, places, favorites, pcView.copy(box = 0)) { pcView.apply(player.pokemon, placeOf) { it in favorites } }
                         val boxes = pcView.boxCount(shown.size)
                         val at = pcView.box.coerceIn(0, boxes - 1)
-                        PcControls(pcView, { pcView = it }, shown.size, total, pcReveal, model.data.settings.reduceMotion)
+                        val spares = remember(model.data, pcView.highlight) {
+                            if (pcView.highlight == PcHighlight.OFF) emptySet() else PcSpares.of(store.data, pcView.highlight == PcHighlight.FULL_LINES, store::canTransfer)
+                        }
+                        val pick = picking
+                        if (pick != null) PcPickBar(model, pick, shown.filter { it.id in spares }.map { it.id }) { picking = it }
+                        else PcControls(pcView, { pcView = it }, shown.size, total, pcReveal, model.data.settings.reduceMotion)
                         if (!pcView.everyone && inBox == 0) EmptyState("The PC is empty", icon = "storage-key", action = "Show all Pokémon" to { pcView = pcView.copy(everyone = true, box = 0) })
                         else if (shown.isEmpty()) EmptyState("Nothing matches", action = "Clear filters" to { pcView = pcView.cleared() })
                         else {
@@ -195,7 +212,13 @@ fun CollectionScreen(
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 pcView.page(shown).forEach { p ->
                                     val where = if (pcView.everyone) Places.short(store.data, p.id, placeOf(p.id) == PcPlace.LEAD) else null
-                                    PcTile(p, store.isFavorite(p.id), where, tall = pcView.everyone) { selected = p.id }
+                                    val choosable = pick != null && store.canTransfer(p.id)
+                                    val toggle = { if (choosable && pick != null) picking = if (p.id in pick) pick - p.id else pick + p.id }
+                                    PcTile(
+                                        p, store.isFavorite(p.id), where, tall = pcView.everyone, spare = p.id in spares,
+                                        picked = pick?.let { p.id in it }, choosable = pick == null || choosable,
+                                        onLongClick = { model.haptic(); if (pick == null) picking = if (store.canTransfer(p.id)) setOf(p.id) else emptySet() else toggle() },
+                                    ) { if (pick != null) toggle() else selected = p.id }
                                 }
                             }
                             if (boxes > 1) PcBoxBar(at, boxes) { pcView = pcView.copy(box = it) }
@@ -263,6 +286,11 @@ private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, tot
                 TabButton("Starred", view.starredOnly, { change(view.copy(starredOnly = !view.starredOnly)) })
                 TabButton("Duplicates", view.duplicatesOnly, { change(view.copy(duplicatesOnly = !view.duplicatesOnly)) })
             }
+            FormLabel("Highlight duplicates")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PcHighlight.entries.forEach { h -> TabButton(h.label, view.highlight == h, { onChange(view.copy(highlight = h)) }) }
+            }
+            Text("A spare is every copy but your best one; starred, shiny and busy Pokémon never are. Long press a Pokémon to choose several to transfer.", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 PokemonType.entries.forEach { t ->
                     val on = view.type == t
@@ -295,13 +323,53 @@ private fun PcBoxBar(at: Int, boxes: Int, go: (Int) -> Unit) {
 }
 
 @Composable
-private fun PcTile(p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boolean, onClick: () -> Unit) {
+private fun PcPickBar(model: AppModel, picked: Set<String>, highlighted: List<String>, onChange: (Set<String>?) -> Unit) {
+    val chosen = model.data.player.pokemon.filter { it.id in picked }
+    val quotes = chosen.map { Transfer.quote(it) }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text(
+                if (chosen.isEmpty()) "Tap the Pokémon to transfer." else "${chosen.size} chosen: ${quotes.sumOf { it.rareCandies }} Exp. Candies and ${quotes.sumOf { it.coins }} Poké.",
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge,
+            )
+            quotes.flatMap { it.warnings }.take(3).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Red) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                val more = highlighted.filter { it !in picked }
+                if (more.isNotEmpty()) PixelButton("Select highlighted (${more.size})", { onChange(picked + more) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Cancel", { onChange(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
+            if (chosen.isNotEmpty()) HoldToConfirm("Hold to transfer ${chosen.size}", {
+                if (model.store.transferMany(chosen.map { it.id }) > 0) model.effect(Sfx.ESCAPE)
+                onChange(null)
+            }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PcTile(
+    p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boolean, spare: Boolean = false,
+    /** Null while not choosing; otherwise whether this one is chosen. */
+    picked: Boolean? = null, choosable: Boolean = true, onLongClick: () -> Unit = {}, onClick: () -> Unit,
+) {
+    val edge = when { picked == true -> Pixel.Blue; spare -> Pixel.Warning; else -> null }
     Column(
-        Modifier.width(92.dp).heightIn(min = if (tall) 152.dp else 112.dp).clip(PixelShape).background(Pixel.Panel)
-            .quietClickable(onClickLabel = "Open ${p.nickname}", onClick = onClick)
+        Modifier.width(92.dp).heightIn(min = if (tall) 152.dp else 112.dp).clip(PixelShape)
+            .background(if (spare && picked != true) Pixel.Warning.copy(alpha = 0.14f) else Pixel.Panel)
+            .then(if (edge != null) Modifier.border(if (picked == true) 3.dp else 2.dp, edge, PixelShape) else Modifier)
+            .alpha(if (choosable) 1f else 0.4f)
+            .combinedClickable(
+                interactionSource = null, indication = null, role = Role.Button,
+                onClickLabel = when (picked) { null -> "Open ${p.nickname}"; true -> "Unchoose ${p.nickname}"; false -> "Choose ${p.nickname}" },
+                onLongClickLabel = if (picked == null) "Choose several to transfer" else null,
+                onLongClick = onLongClick, onClick = onClick,
+            )
             .semantics(mergeDescendants = true) {
                 contentDescription = "${p.nickname}, level ${p.level}" + (if (p.isShiny) ", shiny" else "") + (if (favorite) ", starred" else "") +
-                    (where?.let { ", $it" } ?: "")
+                    (if (spare) ", spare" else "") + (where?.let { ", $it" } ?: "") +
+                    when { picked == true -> ", chosen"; picked == false && !choosable -> ", cannot be transferred"; else -> "" }
+                if (picked != null) selected = picked
             }
             .padding(horizontal = Spacing.XS, vertical = Spacing.S),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -312,6 +380,10 @@ private fun PcTile(p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boo
             "Lv. ${p.level}" + (if (p.isShiny) " · Shiny" else "") + (if (favorite) " · Starred" else ""),
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1,
         )
+        when {
+            picked == true -> Text("Chosen", style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1)
+            spare -> Text("Spare", style = MaterialTheme.typography.labelMedium, color = Pixel.Ink, maxLines = 1)
+        }
         if (where != null) Text(where, style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
