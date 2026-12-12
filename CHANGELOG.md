@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.0
+
+- **Owner answers, 12 December 2026 (second product review; REP-146), continued:** Goals, the Bag and Poké show from the start; trainer rank still opens evolution, mini quests, held items, perks and the rest (rank 1 is now evolution and mini quests, rank 2 held items and perks) (4A). Every paid action in any module gives at least 1 trainer point: a Mint logged record, Heal steps and Heal records read in, and the flat record-kept reward each give 1 (rules version 42); a Friend Safari visit still gives none, as it pays a caught Pokémon (5A). Undoing a Heal dose gives supply back only if logging it took one off (a new optional mark on the sealed dose entry; entries from before keep the old rule), and logging a taken dose at a supply of 0 no longer counts (7A). Damaged database copies (`*.corrupt-<ms>`) older than 30 days are deleted when the store opens; the newest set always stays (8A). "Modules I use": onboarding asks after the starter and Settings changes it; a module left out disappears from Home (card and Today rows), the Modules menu and its search, while its data, reminders and widgets stay; Plan cannot be left out (9A).
+
 ## 0.375.0
 
 - **Fix: 0.373.0 and 0.374.0 did not open (owner report, 12 December 2026: "v0.373 not opening").** They were the first R8-shrunk release builds (REP-141). The published APK is the debug build again, signed with the same committed key, so it installs over them with no data move. The release build stays on hold until it can be checked on a device.

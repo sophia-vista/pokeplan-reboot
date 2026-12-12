@@ -883,7 +883,7 @@ object RewardEngine {
         )
     }
 
-    /** A record kept (4A): a small flat reward, the same everywhere: [KEPT_CANDIES] Rare Candy and [KEPT_POKE] Poké, nothing else. */
+    /** A record kept (4A): a small flat reward, the same everywhere: [KEPT_CANDIES] Rare Candy, [KEPT_POKE] Poké and [KEPT_POINTS] trainer point (5A), nothing else. */
     fun kept(state: PlayerState): Outcome {
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, KEPT_CANDIES)
         return Outcome(state.copy(inventory = bag, coins = state.coins + overflow + KEPT_POKE, trainerPoints = state.trainerPoints + KEPT_POINTS), listOf(Reward.Candies(CandyType.RARE, KEPT_CANDIES), Reward.Coins(KEPT_POKE)))
