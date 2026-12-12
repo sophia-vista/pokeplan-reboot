@@ -95,7 +95,7 @@ internal fun GeneralSettings(model: AppModel) {
         ToggleRow("Vibration", settings.haptics) { store.changeSettings { s -> s.copy(haptics = it) } }
     }
     SettingsGroup("Modules I use", "grid-2x2-2") {
-        Text("Home and the Modules menu show only these. Turning one off keeps what it saved.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text("Off hides it. Records stay.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         hideableModules.forEach { m ->
             ToggleRow(m.label, m.name !in settings.hiddenModules) { use ->
                 store.changeSettings { s -> s.copy(hiddenModules = if (use) s.hiddenModules - m.name else s.hiddenModules + m.name) }
