@@ -810,7 +810,9 @@ class GameStore(
         val was = before.associateBy { it.id }
         return after.map { e ->
             val old = was[e.id]
-            val moved = old != null && (old.day != e.day || old.start != e.start || old.minutes != e.minutes || old.allDay != e.allDay || old.repeat != e.repeat)
+            // An event the edit made (a dragged occurrence, the future half of a split) starts its companion now, so no
+            // occurrence that had already passed pays on its account.
+            val moved = old == null || (old.day != e.day || old.start != e.start || old.minutes != e.minutes || old.allDay != e.allDay || old.repeat != e.repeat)
             if (e.companionId != null && moved) e.copy(companionSince = nowMillis) else e
         }
     }

@@ -180,6 +180,22 @@ class EventCompanionTest {
     }
 
     @Test
+    fun oneDraggedOccurrenceKeepsItsDetailsAndPaysNothingForTimeAlreadyPassed() {
+        val (s, clock) = started()
+        clock.advanceMinutes(12 * 60)
+        val e = s.addEvent("Run", s.today, at(18), 60, repeat = EventRepeat.DAILY)
+        s.setEventCompanion(e.id, lead(s).id)
+        s.setEventDetails(e.id, "Long loop", "Park", 15)
+        val tomorrow = PlanEvent.occurrenceId(e.id, s.today.plus(DatePeriod(days = 1)))
+        val movedId = s.moveEvent(tomorrow, s.today, at(7))
+        val moved = s.data.events.first { it.id == movedId }
+        assertEquals(Triple("Long loop", "Park", 15), Triple(moved.description, moved.location, moved.reminderMinutes))
+        assertEquals(lead(s).id, moved.companionId)
+        s.tick()
+        assertEquals(0, expCount(s), "07:00 had passed when it was dragged there")
+    }
+
+    @Test
     fun aRepeatingTasksCopiesKeepItsRewardFocus() {
         val (s, clock) = started()
         val task = s.addTask("Stretch", Rank.C, planned = s.today, reward = RewardFocus.EGG)
