@@ -35,6 +35,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 - Health, finance, relationship, journal, and household content remain within their owning domains. Shared progression receives only explicitly approved minimal, non-sensitive event metadata.
 - No game mechanic may make real-life utility conditional on game participation or currency.
 - **Trainer rank gates only game extras (owner, 12 December 2026, review question 4A).** Goals (a utility), the Bag and Poké (what rewards already hand out from day 1) are shown from the start; rank still opens evolution, held items, perks, training items, Guardians and quests.
+- **Modules I use (owner, 12 December 2026, review question 9A).** Onboarding asks, after the starter, which modules the player will use (all on by default), and Settings ("Modules I use") changes it at any time. A module left out is not shown on Home (its card and its Today rows), in the Modules menu or in the Modules search; what it saved, its reminders and its widgets stay, and turning it back on shows it as it was. Plan cannot be left out (`Settings.hiddenModules`).
 
 ### Owner decisions of 13 November 2026 (answering the product review)
 
