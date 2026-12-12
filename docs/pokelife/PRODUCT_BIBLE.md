@@ -34,6 +34,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 - No financial transfers, messages, or other consequential external actions occur without explicit user confirmation.
 - Health, finance, relationship, journal, and household content remain within their owning domains. Shared progression receives only explicitly approved minimal, non-sensitive event metadata.
 - No game mechanic may make real-life utility conditional on game participation or currency.
+- **Trainer rank gates only game extras (owner, 12 December 2026, review question 4A).** Goals (a utility), the Bag and Poké (what rewards already hand out from day 1) are shown from the start; rank still opens evolution, held items, perks, training items, Guardians and quests.
 
 ### Owner decisions of 13 November 2026 (answering the product review)
 

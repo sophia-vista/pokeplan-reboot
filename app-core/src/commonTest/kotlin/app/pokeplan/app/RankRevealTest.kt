@@ -22,7 +22,8 @@ class RankRevealTest {
     @Test
     fun dayOneShowsOnlyTheBasics() {
         assertTrue(s.sees(Feature.TASKS))
-        assertFalse(s.sees(Feature.BAG))
+        assertTrue(s.sees(Feature.BAG), "the Bag, Goals and Poké from day one (4A)")
+        assertFalse(s.sees(Feature.EVOLUTION))
         assertTrue(s.newlyOpened().isEmpty())
     }
 

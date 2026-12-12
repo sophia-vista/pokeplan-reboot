@@ -426,7 +426,8 @@ object RewardEngine {
     const val HEAL_EGG_METER_SIZE = 4
     const val HEAL_POINTS = 1
 
-    val HEAL_TRAINER_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to HEAL_POINTS, HealKind.PARTICIPATION to HEAL_POINTS, HealKind.STEPS to 0, HealKind.IMPORT to 0)
+    // Every paid module action gives at least 1 trainer point (owner, 12 December 2026: 5A).
+    val HEAL_TRAINER_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to HEAL_POINTS, HealKind.PARTICIPATION to HEAL_POINTS, HealKind.STEPS to HEAL_POINTS, HealKind.IMPORT to HEAL_POINTS)
 
     val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1)
 
@@ -434,7 +435,7 @@ object RewardEngine {
     const val MINT_EGG_METER_SIZE = 4
     const val MINT_POINTS = 1
 
-    val MINT_TRAINER_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to MINT_POINTS, MintKind.REVIEW to MINT_POINTS, MintKind.LOGGED to 0)
+    val MINT_TRAINER_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to MINT_POINTS, MintKind.REVIEW to MINT_POINTS, MintKind.LOGGED to MINT_POINTS)
 
     val HOME_CANDIES: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 2, BaseKind.MAINTENANCE to 4)
 
@@ -885,11 +886,12 @@ object RewardEngine {
     /** A record kept (4A): a small flat reward, the same everywhere: [KEPT_CANDIES] Rare Candy and [KEPT_POKE] Poké, nothing else. */
     fun kept(state: PlayerState): Outcome {
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, KEPT_CANDIES)
-        return Outcome(state.copy(inventory = bag, coins = state.coins + overflow + KEPT_POKE), listOf(Reward.Candies(CandyType.RARE, KEPT_CANDIES), Reward.Coins(KEPT_POKE)))
+        return Outcome(state.copy(inventory = bag, coins = state.coins + overflow + KEPT_POKE, trainerPoints = state.trainerPoints + KEPT_POINTS), listOf(Reward.Candies(CandyType.RARE, KEPT_CANDIES), Reward.Coins(KEPT_POKE)))
     }
 
     const val KEPT_CANDIES = 1
     const val KEPT_POKE = 5
+    const val KEPT_POINTS = 1
 
     fun link(state: PlayerState, e: LinkEvent, rng: Random): Outcome {
         val rewards = mutableListOf<Reward>()
