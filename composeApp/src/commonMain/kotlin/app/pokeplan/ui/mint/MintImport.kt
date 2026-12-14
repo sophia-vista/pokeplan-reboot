@@ -138,6 +138,7 @@ internal fun MintImportView(model: AppModel) {
                     PixelTitle("Check the columns")
                     FormGroup {
                     Picker("Date", header, cols.date) { draft.columns = cols.copy(date = it) }
+                    Picker("Time (optional)", header, cols.time) { draft.columns = cols.copy(time = it) }
                     Picker("What it was", header, cols.description) { draft.columns = cols.copy(description = it) }
                     if (cols.debit == null && cols.credit == null) {
                         Picker("Amount", header, cols.amount) { draft.columns = cols.copy(amount = it) }
@@ -182,7 +183,7 @@ internal fun MintImportView(model: AppModel) {
                                 if (r.state == StatementImport.RowState.PROBLEM) Text(r.problem, style = MaterialTheme.typography.bodyLarge)
                                 else {
                                     Text(r.description.ifBlank { "No description" }, style = MaterialTheme.typography.bodyLarge)
-                                    Text("${r.day}  ·  ${model.mint.show(r.signedMinor, chosen.currency)}  ·  $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { "  ·  ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                    Text("${r.day}${r.secondOfDay?.let { " " + app.pokeplan.ui.AppFormats.time(it / 3600, it % 3600 / 60) }.orEmpty()}  ·  ${model.mint.show(r.signedMinor, chosen.currency)}  ·  $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { "  ·  ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                 }
                             }
                         }

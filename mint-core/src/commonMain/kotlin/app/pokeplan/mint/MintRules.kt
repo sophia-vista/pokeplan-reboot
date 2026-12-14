@@ -97,6 +97,12 @@ object MintRules {
         else -> Check.Ok
     }
 
+    /**
+     * Whether a record's time of day is a real one (MINT.md 5.8 Import). Typed records always are. An imported record saved without a time sits at
+     * noon on a whole second; one with a time never does (the import adds a few milliseconds), so no extra field is stored.
+     */
+    fun hasClockTime(t: Transaction): Boolean = t.importBatch == null || t.atMillis % 1000L != 0L
+
     fun checkTransaction(data: MintData, tx: Transaction): Check {
         (checkAmount(tx.amountMinor) as? Check.Refused)?.let { return it }
         if (tx.note.length > NOTE_MAX || tx.payee.length > NAME_MAX * 2) return Check.Refused("That text is too long.")

@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.5
+
+- **Imports keep the time of day (owner, 14 December 2026: "no time in imports?"; spec `MINT.md` 5.8 Import).** A time after the date ("2026-11-05 14:32", "...T14:32:10", "05/11/2026 2:32 PM") or in an optional **Time** column ("Time (optional)" in Check the columns) is read to the second and the record is saved at that time; before, every imported record sat at noon. The preview and Activity show the time (as the clock setting writes it); an imported record with no time shows none. No new field: an imported moment with a time never falls on a whole second, a noon placeholder always does (`MintRules.hasClockTime`). The chat prompt and AI reader ask for `YYYY-MM-DD HH:MM` when a screenshot shows a time. Earlier imports stay at noon and show no time. Tests in `StatementImportTest` and `MintImportTest`.
+
 ## 0.376.4
 
 - **Mint Activity is paged (owner, 14 December 2026: "maybe make transaction list as pagination"; spec `MINT.md` 5.7).** 25 records to a page with Previous, "Page 2 of 6" and Next above and below, instead of one ever-growing list and "Show 50 more". Search, filter and a duplicate tap reset or jump the page; changing page closes the open record and scrolls to the list top. `MintActivityTapTest` taps manual and imported rows and the page keys in a real scene: both kinds of row opened there, so the dead taps could not be reproduced with imported or old data.

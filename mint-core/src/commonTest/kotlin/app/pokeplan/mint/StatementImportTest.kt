@@ -168,4 +168,18 @@ class StatementImportTest {
         val wrongWay = table("Date,Description,Amount\n2026-11-01,Refund,5000.00\n")
         assertEquals(StatementImport.RowState.NEW, StatementImport.preview(wrongWay, bank, StatementImport.guess(wrongWay.first()), StatementImport.DateOrder.YEAR_FIRST, data).rows.single().state)
     }
+
+    @Test fun readsATimeOfDayFromADateCellOrATimeColumn() {
+        assertEquals(14 * 3600 + 32 * 60, StatementImport.parseTime("2026-11-05 14:32"))
+        assertEquals(14 * 3600 + 32 * 60 + 10, StatementImport.parseTime("2026-11-05T14:32:10"))
+        assertEquals(14 * 3600 + 32 * 60 + 10, StatementImport.parseTime("2026-11-05T14:32:10.250+08:00"))
+        assertEquals(14 * 3600 + 32 * 60, StatementImport.parseTime("05/11/2026 2:32 PM"))
+        assertEquals(30 * 60, StatementImport.parseTime("12:30 am"))
+        assertEquals(12 * 3600, StatementImport.parseTime("12:00 PM"))
+        assertNull(StatementImport.parseTime("2026-11-05"))
+        assertNull(StatementImport.parseTime("25:00"))
+        assertNull(StatementImport.parseTime("13:61"))
+        assertEquals(1, StatementImport.guess(listOf("Date", "Time", "Description", "Amount")).time, "a Time column beside the Date is found")
+        assertNull(StatementImport.guess(listOf("Time", "Description", "Amount")).time, "a lone Time column is the date")
+    }
 }
