@@ -42,4 +42,25 @@ class FeedbackTest {
         m.dropFeedback("One")
         assertNull(m.feedback)
     }
+
+    @Test
+    fun aSavedLineThatArrivesBehindAClosingWarningShowsWhenItGoes() {
+        val m = model()
+        m.showFeedback("Check the split.", FeedbackKind.ERROR, sticky = true)
+        m.say("Saved.")
+        assertEquals("Check the split.", m.feedback!!.text, "the warning is still the line while its form is open")
+        m.dropFeedback("Check the split.")
+        assertEquals("Saved.", m.feedback!!.text, "the form closed with the save, so its line is not lost")
+        assertEquals(FeedbackKind.SAVED, m.feedback!!.kind)
+    }
+
+    @Test
+    fun aHeldLineIsForgottenWhenSomethingNewShowsFirst() {
+        val m = model()
+        m.showFeedback("Check the split.", FeedbackKind.ERROR, sticky = true)
+        m.say("Saved.")
+        m.showFeedback("Another problem.", FeedbackKind.ERROR, sticky = true)
+        m.dropFeedback("Another problem.")
+        assertNull(m.feedback)
+    }
 }

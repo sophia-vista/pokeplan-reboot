@@ -613,7 +613,7 @@ class MintStore(
             )
             tx.takeIf { MintRules.checkTransaction(data, it) is Check.Ok }
         }
-        if (added.isEmpty()) return ImportResult(null, 0, preview.rows.size, "Nothing new to add.")
+        if (added.isEmpty()) return ImportResult(null, 0, preview.rows.size, if (chosen.isEmpty()) "Nothing new to add." else "None of the ${chosen.size} records could be saved.")
         update { it.copy(transactions = it.transactions + added) }
         added.forEach { logChange(it.id, "imported", "batch " + batch) }
         // MINT.md 16.2 (REP-118): every saved row pays the flat record-logged reward once, in one save for the whole file.
@@ -621,7 +621,7 @@ class MintStore(
             val events = added.map { MintEvent("mint:${MintKind.LOGGED.name.lowercase()}:${it.id}", MintKind.LOGGED, nowMillis, it.id) }
             world.mintAll(events)?.also { update { d -> d.copy(transactions = d.transactions.map { t -> if (t.importBatch == batch) t.copy(paid = true) else t }) } }.orEmpty()
         }
-        return ImportResult(batch, added.size, preview.rows.size - added.size, "Added ${added.size} ${if (added.size == 1) "record" else "records"}.", rewards)
+        return ImportResult(batch, added.size, preview.rows.size - added.size, "Added ${added.size} ${if (added.size == 1) "record" else "records"}." + (if (chosen.size > added.size) " ${chosen.size - added.size} could not be saved." else ""), rewards)
     }
 
     fun importBatches(): List<ImportBatchInfo> =

@@ -916,7 +916,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val lastExpense = remember(newest) { newest.firstOrNull { it.type == TxType.EXPENSE && it.categoryId != null } }
     var accountId by remember { mutableStateOf< String? >(startAccount ?: newest.firstOrNull { t -> open.any { it.id == t.accountId } }?.accountId) }
     var toId by remember { mutableStateOf(model.mintStartTo) }
-    LaunchedEffect(Unit) { model.mintStartTo = null; model.mintStartAmount = null; model.mintStartAccount = null; model.mintStartPayee = null; model.mintStartCategory = null }
+    LaunchedEffect(Unit) { model.mintStartType = null; model.mintStartTo = null; model.mintStartAmount = null; model.mintStartAccount = null; model.mintStartPayee = null; model.mintStartCategory = null }
     var categoryId by remember { mutableStateOf< String? >(startCategory ?: lastExpense?.categoryId) }
     var splitEnabled by remember { mutableStateOf(false) }
     var splitParts by remember { mutableStateOf(listOf(SplitDraft(), SplitDraft())) }
@@ -1169,6 +1169,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     { id -> categorisable.firstOrNull { it.id == id }?.name ?: "Choose a category" }, { bulkCategory = it },
                     Modifier.fillMaxWidth(), key = accent, label = "Category for the selected",
                 )
+                if (selected.isEmpty()) Text("Select the records to change first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                 PixelButton("Categorise ${selected.size}", {
                     val before = model.mintData
                     val changed = mint.categorise(selected, bulkCategory)
@@ -1321,7 +1322,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         mint.updateTransaction(t.copy(
                             amountMinor = checked, feeMinor = checkedFee, payee = payee, note = note, atMillis = at, accountId = accountId,
                             categoryId = categoryId.takeIf { splits.isEmpty() }, splits = splits,
-                        )).let { if (it.record != null) { editing = false; onDone() } else refused = it.refused }
+                        )).let { if (it.record != null) { editing = false; model.say("Saved."); model.haptic(); onDone() } else refused = it.refused ?: "Could not save. Try again." }
                     }
                 }, ModuleAccent.MINT.accent, enabled = planPurchase || amount.isNotBlank())
                 PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
@@ -1338,7 +1339,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
         } else {
             ReceiptAttachment(model, t) { image ->
                 val result = mint.updateTransaction(t.copy(receiptImage = image))
-                if (result.record != null) onDone() else refused = result.refused ?: "Could not save the receipt. Try again."
+                if (result.record != null) { model.say(if (image.isEmpty()) "Receipt removed." else "Receipt saved."); onDone() } else refused = result.refused ?: "Could not save the receipt. Try again."
             }
             if (planPurchase) {
                 PixelButton("Edit", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -1348,7 +1349,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     // Stored VOIDED reads as Excluded (D7); Include moves it back to POSTED.
                     val excluded = t.status == TxStatus.EXCLUDED || t.status == TxStatus.VOIDED
                     PixelButton(if (excluded) "Include" else "Exclude", {
-                        if (mint.setTransactionStatus(t.id, if (excluded) TxStatus.POSTED else TxStatus.EXCLUDED)) onDone()
+                        if (mint.setTransactionStatus(t.id, if (excluded) TxStatus.POSTED else TxStatus.EXCLUDED)) { model.say(if (excluded) "Included." else "Excluded."); onDone() }
                         else refused = "That record can no longer change status."
                     }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -1356,10 +1357,10 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     when (t.status) {
                         TxStatus.PENDING -> PixelButton(if (t.iou) "Mark received" else "Mark posted", {
-                            if (mint.setTransactionStatus(t.id, TxStatus.POSTED)) onDone() else refused = "That record can no longer change status."
+                            if (mint.setTransactionStatus(t.id, TxStatus.POSTED)) { model.say(if (t.iou) "Marked received." else "Marked posted."); onDone() } else refused = "That record can no longer change status."
                         }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
                         TxStatus.POSTED -> PixelButton("Mark pending", {
-                            if (mint.setTransactionStatus(t.id, TxStatus.PENDING)) onDone() else refused = "That record can no longer change status."
+                            if (mint.setTransactionStatus(t.id, TxStatus.PENDING)) { model.say("Marked pending."); onDone() } else refused = "That record can no longer change status."
                         }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         else -> {}
                     }
@@ -1380,7 +1381,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                                         refundOf = t.id,
                                     )
                                     if (out.record == null) refused = out.refused ?: "Could not save the refund. Try again."
-                                    else { refunding = false; onDone() }
+                                    else { refunding = false; model.say("Refund saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); model.haptic(); onDone() }
                                 }
                             }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
                             PixelButton("Cancel", { refunding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

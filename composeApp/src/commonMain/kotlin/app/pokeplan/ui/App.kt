@@ -343,6 +343,8 @@ class AppModel(
     /** Which half of Mint's Plans place is shown: the budgets (0) or the bills and income (1). */
     var mintPlansTab: Int by mutableStateOf(0)
     var mintStartType: app.pokeplan.mint.TxType? by mutableStateOf(null)
+    /** The CSV being checked on Mint's Import page; in memory only, so it survives a lock or a picker round trip but not a restart. */
+    internal val mintImportDraft = app.pokeplan.ui.mint.MintImportDraft()
     var mintStartTo: String? by mutableStateOf(null)
     /** An amount to start an Activity entry with, such as a card statement's minimum (MINT.md 5.6D). */
     var mintStartAmount: String? by mutableStateOf(null)
@@ -418,14 +420,29 @@ class AppModel(
 
     fun say(text: String, kind: FeedbackKind = FeedbackKind.SAVED) = showFeedback(text, kind, sticky = false)
 
+    /** A saved line that arrived while a form's warning was still up: the warning's form is usually closing in that same click, so the line waits and shows when it goes. */
+    private var heldLine: Pair<Feedback, Long>? = null
+
     internal fun showFeedback(text: String, kind: FeedbackKind, sticky: Boolean) {
         val current = feedback
-        if (current != null && current.kind == FeedbackKind.ERROR && kind == FeedbackKind.SAVED && current.text != text) return
+        if (current != null && current.kind == FeedbackKind.ERROR && kind == FeedbackKind.SAVED && current.text != text) {
+            // The error stays over a saved line, but a sticky one belongs to a form that may close in this very click: keep the line for then.
+            if (current.sticky) heldLine = Feedback(text, kind, sticky, ++feedbackSerial) to store.nowMillis
+            return
+        }
+        heldLine = null
         feedback = Feedback(text, kind, sticky, ++feedbackSerial)
     }
 
-    internal fun dropFeedback(text: String) { if (feedback?.text == text) feedback = null }
-    internal fun dropFeedback(serial: Long) { if (feedback?.serial == serial) feedback = null }
+    private fun feedbackGone() {
+        feedback = null
+        val held = heldLine ?: return
+        heldLine = null
+        if (store.nowMillis - held.second <= HELD_LINE_MILLIS) feedback = held.first
+    }
+
+    internal fun dropFeedback(text: String) { if (feedback?.text == text) feedbackGone() }
+    internal fun dropFeedback(serial: Long) { if (feedback?.serial == serial) feedbackGone() }
 
     var deletedTask: Task? by mutableStateOf(null)
 
@@ -557,7 +574,7 @@ class AppModel(
             Place.CARE -> { module = Module.CARE; careSection = null }
             Place.HEAL -> { module = Module.HEAL; healSection = null }
             // The entry's kind is a one-shot from a quick action; arriving from outside Mint starts a plain expense.
-            Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null }
+            Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null; mintImportDraft.clear(forgetAccount = true) }
             Place.BASE -> { module = Module.BASE; baseSection = null }
             Place.LINK -> { module = Module.LINK; linkSection = null; linkPersonId = null }
             Place.PARTY -> openParty = true

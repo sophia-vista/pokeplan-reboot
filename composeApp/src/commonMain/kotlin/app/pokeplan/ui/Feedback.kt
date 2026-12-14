@@ -29,6 +29,9 @@ import kotlinx.coroutines.delay
 
 enum class FeedbackKind(val shownMillis: Long) { SAVED(2_500L), REWARD(4_000L), ERROR(6_000L) }
 
+/** How long a saved line waits behind a sticky warning that is going away before it is too old to show. */
+internal const val HELD_LINE_MILLIS = 10_000L
+
 data class Feedback(val text: String, val kind: FeedbackKind, val sticky: Boolean, val serial: Long)
 
 @Composable
