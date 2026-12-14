@@ -61,7 +61,7 @@ object StatementImport {
 
     data class Columns(
         val date: Int? = null, val description: Int? = null, val amount: Int? = null, val debit: Int? = null, val credit: Int? = null, val reference: Int? = null,
-        val flip: Boolean = false, val category: Int? = null,
+        val flip: Boolean = false, val category: Int? = null, val time: Int? = null,
     ) {
         val usable: Boolean get() = date != null && (amount != null || debit != null || credit != null)
     }
@@ -91,6 +91,7 @@ object StatementImport {
             return at?.also { taken += it }
         }
         val date = find("date", "posted", "time")
+        val time = find("time")
         val debit = find("debit", "withdraw", "money out", "paid out", "outflow")
         val credit = find("credit", "deposit", "money in", "paid in", "inflow", not = listOf("card"))
         val pair = debit != null && credit != null
@@ -104,7 +105,26 @@ object StatementImport {
             credit = if (pair) credit else null,
             reference = find("reference", "ref", "id", "trace", "confirmation"),
             category = find("category"),
+            time = time,
         )
+    }
+
+    private val clockTime = Regex("(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(?:\\s*([AaPp])\\.?[Mm]\\.?)?")
+
+    /**
+     * The time of day written in a cell, in seconds from midnight: "14:32", "14:32:10", "2026-11-05T14:32:10", "2:32 PM". A time zone
+     * suffix is ignored (the time is read as the phone's own). Null when the cell holds no clock time.
+     */
+    fun parseTime(text: String): Int? {
+        val m = clockTime.find(text.trim()) ?: return null
+        var hour = m.groupValues[1].toIntOrNull() ?: return null
+        val minute = m.groupValues[2].toIntOrNull() ?: return null
+        val second = m.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
+        val meridiem = m.groupValues[4].lowercase()
+        if (minute > 59 || second > 59) return null
+        if (meridiem.isNotEmpty()) { if (hour !in 1..12) return null; hour = hour % 12 + if (meridiem == "p") 12 else 0 }
+        else if (hour > 23) return null
+        return hour * 3600 + minute * 60 + second
     }
 
     fun detectOrder(samples: List<String>): DateOrder? {
@@ -172,6 +192,8 @@ object StatementImport {
     data class Row(
         val line: Int, val state: RowState, val day: LocalDate? = null, val signedMinor: Long = 0, val description: String = "", val reference: String = "",
         val fingerprint: String = "", val problem: String = "", val categoryId: String? = null, val categoryName: String = "",
+        /** The time of day the file gave, in seconds from midnight; null when it gave none (the record is saved at noon). */
+        val secondOfDay: Int? = null,
     ) {
         val type: TxType get() = if (signedMinor < 0) TxType.EXPENSE else TxType.INCOME
         val amountMinor: Long get() = kotlin.math.abs(signedMinor)
@@ -236,7 +258,8 @@ object StatementImport {
             val named = cell(columns.category).take(MintRules.NAME_MAX)
             val wanted = if (signed < 0) CategoryKind.EXPENSE else CategoryKind.INCOME
             val category = named.takeIf { it.isNotEmpty() }?.let { n -> data.categories.firstOrNull { !it.archived && it.kind == wanted && it.name.trim().equals(n, ignoreCase = true) } }
-            Row(line, state, day, signed, description, ref, fingerprint, categoryId = category?.id, categoryName = named)
+            val clock = (if (columns.time != null) parseTime(cell(columns.time)) else null) ?: parseTime(cell(columns.date))
+            Row(line, state, day, signed, description, ref, fingerprint, categoryId = category?.id, categoryName = named, secondOfDay = clock)
         }
         return Preview(account, columns, order, rows)
     }
@@ -253,7 +276,7 @@ object StatementImport {
             appendLine("Read every transaction in the attached screenshots of my ${account.type.label.lowercase()} \"${account.name}\" (${account.currency}) and reply with ONLY a CSV, no other text.")
             appendLine()
             appendLine("Header exactly: date,description,amount,category")
-            appendLine("- date: YYYY-MM-DD. If the year is not shown, ask me instead of guessing.")
+            appendLine("- date: YYYY-MM-DD, then a space and the time as HH:MM (24-hour) when the screenshot shows a time. If the year is not shown, ask me instead of guessing.")
             appendLine("- description: the merchant or payee as shown, in double quotes if it contains a comma.")
             appendLine("- amount: a plain number with a minus sign or none, 2 decimals, no currency symbol and no thousands separator.")
             if (owed) appendLine("  A purchase, fee, interest or instalment charge is NEGATIVE. A payment to the account, a refund or a reversal is POSITIVE. Ignore how the statement shows the sign.")

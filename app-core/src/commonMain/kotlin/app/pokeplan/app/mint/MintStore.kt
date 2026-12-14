@@ -629,7 +629,9 @@ class MintStore(
         val chosen = preview.rows.filter { it.line in keep && it.state != StatementImport.RowState.PROBLEM && it.state != StatementImport.RowState.DUPLICATE && it.day != null && it.fingerprint !in have }
         val added = chosen.mapIndexedNotNull { i, r ->
             val day = r.day ?: return@mapIndexedNotNull null
-            val noon = day.atStartOfDayIn(zone).toEpochMilliseconds() + 12 * 3_600_000L + i * 1000L
+            val start = day.atStartOfDayIn(zone).toEpochMilliseconds()
+            // A time from the file is kept to the second, with a few milliseconds that keep file order and mark it as a real time (MintRules.hasClockTime); none sits at noon.
+            val noon = r.secondOfDay?.let { start + it * 1000L + (i % 999) + 1 } ?: (start + 12 * 3_600_000L + i * 1000L)
             val tx = Transaction(
                 newId(), r.type, r.amountMinor, account.currency, noon, day, account.id, null, r.categoryId, r.description, "", TxStatus.POSTED, TxSource.IMPORTED,
                 createdMillis = nowMillis, importBatch = batch, importLabel = name, fingerprint = r.fingerprint, unreviewed = true,

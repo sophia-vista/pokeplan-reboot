@@ -6,6 +6,7 @@ import app.pokeplan.core.reward.Reward
 import app.pokeplan.mint.AccountType
 import app.pokeplan.mint.MintRules
 import app.pokeplan.mint.StatementImport
+import kotlinx.datetime.atStartOfDayIn
 import app.pokeplan.mint.TxSource
 import app.pokeplan.mint.TxType
 import kotlinx.datetime.TimeZone
@@ -157,5 +158,21 @@ class MintImportTest {
         assertFalse(mint.kindCanChange(spent.id), "a refund points at it")
         assertFalse(mint.kindCanChange(refund.id), "a refund is not one of the three kinds")
         assertNotNull(mint.updateTransaction(spent.copy(type = TxType.INCOME)).refused)
+    }
+
+    @Test fun aTimeInTheFileIsKeptAndARowWithoutOneSitsAtNoon() {
+        val (mint, _, account) = setup()
+        val timed = "Date,Time,Description,Amount\n2026-11-01,09:15,Coffee,-120.00\n2026-11-01,,Salary,\"25,000.00\"\n2026-11-02 18:40:05,,Dinner,-300.00\n"
+        val preview = assertNotNull(mint.previewStatement(timed, account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
+        assertEquals(listOf(9 * 3600 + 15 * 60, null, 18 * 3600 + 40 * 60 + 5), preview.rows.map { it.secondOfDay })
+        mint.importStatement(preview, preview.rows.map { it.line }.toSet(), "timed.csv")
+        val saved = mint.data.transactions.associateBy { it.payee }
+        val coffee = saved.getValue("Coffee")
+        assertEquals(9 * 3600L + 15 * 60, (coffee.atMillis - coffee.day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()) / 1000)
+        assertTrue(MintRules.hasClockTime(coffee) && MintRules.hasClockTime(saved.getValue("Dinner")))
+        val salary = saved.getValue("Salary")
+        assertTrue((salary.atMillis - salary.day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()) / 1000 in 12 * 3600L..12 * 3600L + 60, "noon")
+        assertFalse(MintRules.hasClockTime(salary), "no time in the file, so none is shown")
+        assertTrue(MintRules.hasClockTime(assertNotNull(mint.record(TxType.EXPENSE, 100, account, payee = "Typed").record)), "a typed record always has its time")
     }
 }
