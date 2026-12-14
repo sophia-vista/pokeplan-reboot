@@ -54,6 +54,11 @@ class MintActivityTapTest {
         // An imported row (Imported 27) does the same.
         tap(200f, 1000f); val importedOpen = bytes(); shot("mintact-imported")
         kotlin.test.assertNotEquals(start, importedOpen, "an imported row opens")
+        // Next shows the second page, whose rows open too.
+        tap(403f, 377f); val second = bytes(); shot("mintact-page2")
+        kotlin.test.assertNotEquals(start, second, "Next shows the next page")
+        tap(200f, 580f)
+        kotlin.test.assertNotEquals(second, bytes(), "a row on the second page opens")
         scene.close()
     }
 }
