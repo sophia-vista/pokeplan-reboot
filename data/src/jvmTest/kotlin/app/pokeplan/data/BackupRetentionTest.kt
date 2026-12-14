@@ -95,4 +95,28 @@ class SealedBackupTest {
         assertEquals("""{"v":1}""", s.live.read("save"))
         assertFalse(b.list().isEmpty())
     }
+    @Test
+    fun aBackupThatNeverFinishedIsRemovedOnceItIsAnHourOldAndAFreshOneIsLeftAlone() {
+        val s = JvmDatabase.open()
+        s.live.activate("""{"v":1}""", """{"c":1}""", 0)
+        val d = dir()
+        val now = 10 * 24 * 60 * 60 * 1000L
+        File(d, (now - 2 * 60 * 60 * 1000L).toString()).also { it.mkdirs(); File(it, "save.json.tmp").writeText("x") }
+        File(d, (now - 10 * 60 * 1000L).toString()).also { it.mkdirs(); File(it, "save.json.tmp").writeText("x") }
+        assertNotNull(LiveBackup(d).take(s.live, now))
+        assertEquals(setOf(now, now - 10 * 60 * 1000L).map { it.toString() }.toSet(), d.list()!!.toSet(), "the old partial folder is gone, a take still under way is kept")
+    }
+
+    @Test
+    fun aTakeThatFailsHalfwayLeavesNoFolderBehind() {
+        val s = JvmDatabase.open()
+        s.live.activate("""{"v":1}""", """{"c":1}""", 0)
+        val d = dir()
+        val broken = object : RowCipher {
+            override fun seal(plain: String): String = error("no key")
+            override fun open(sealed: String): String? = null
+        }
+        kotlin.test.assertFails { LiveBackup(d, sealWith = broken).take(s.live, 1000) }
+        assertTrue(d.list().orEmpty().isEmpty())
+    }
 }

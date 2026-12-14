@@ -55,7 +55,7 @@ internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = 
     val ok = model.store.useItem(use, p.id)
     if (ok) {
         model.effect(Sfx.HEAL)
-        if (before != null) model.offerUndo("${Items.name(id)} used on ${p.nickname}") { model.store.undoItemUse(use.itemId, before) }
+        if (before != null) model.offerUndo("${Items.name(id)} used on ${p.nickname}") { if (!model.store.undoItemUse(use.itemId, before)) model.say("${p.nickname} has changed since, so that cannot be undone.") }
         else model.say("${Items.name(id)} used on ${p.nickname}")
     }
     return ok

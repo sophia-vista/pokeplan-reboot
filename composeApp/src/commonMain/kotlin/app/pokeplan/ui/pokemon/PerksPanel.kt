@@ -299,7 +299,7 @@ fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (held != null) ItemIcon(held, size = Sizes.Icon) else ItemIcon("seal-bag", size = Sizes.Icon, description = null)
                 Text(if (held != null) "Holding ${Items.name(held)}" else "Holds nothing", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                if (held != null) PixelButton("Take", { store.takeItem(p.id) }, color = Pixel.InkSoft, compact = true)
+                if (held != null) PixelButton("Take", { if (!store.takeItem(p.id)) model.say("The Bag has no room for another ${Items.name(held)}.") }, color = Pixel.InkSoft, compact = true)
                 else PixelButton(if (choosing) "Close" else "Give", { choosing = !choosing }, color = Pixel.Tone, compact = true)
             }
             if (held != null) PixelButton(if (choosing) "Close" else "Swap", { choosing = !choosing }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

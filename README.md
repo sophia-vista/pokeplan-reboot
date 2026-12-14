@@ -48,7 +48,7 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 ./gradlew jvmTest compileKotlinWasmJs        # tests and the web compile check
 ./gradlew :composeApp:run                    # desktop
 ./gradlew :composeApp:wasmJsBrowserDevelopmentRun   # web
-./gradlew :androidApp:assembleRelease        # the installed build: APK in androidApp/build/outputs/apk/release/
+./gradlew :androidApp:assembleDebug          # the installed build: APK in androidApp/build/outputs/apk/debug/ (the R8 release build is on hold: 0.373.0 did not open)
 ./gradlew :androidApp:assembleDebug          # a debuggable build for development
 ```
 

@@ -74,6 +74,15 @@ class QuickAddTest {
     }
 
     @Test
+    fun feb29OutsideALeapYearGoesToTheNextOne() {
+        assertEquals(LocalDate(2028, 2, 29), parse("Birthday feb 29").planned)
+        assertEquals("Birthday", parse("Birthday feb 29").title)
+        assertEquals(LocalDate(2028, 2, 29), parse("Birthday 29 feb").planned)
+        assertNull(parse("x feb 30").planned)
+        assertEquals("x apr 31", parse("x apr 31").title)
+    }
+
+    @Test
     fun tonightIsAnEveningTask() {
         val r = parse("Laundry tonight")
         assertEquals(monday, r.planned)

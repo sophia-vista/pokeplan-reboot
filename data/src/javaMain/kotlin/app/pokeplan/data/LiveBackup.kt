@@ -38,20 +38,27 @@ class LiveBackup(
         if (lowStorage) return null
         val folder = File(dir, nowMillis.toString())
         folder.mkdirs()
-        for ((name, json) in docs) {
-            val temp = File(folder, "$name.json.tmp")
-            temp.writeText(sealWith?.let { SEALED + it.seal(json) } ?: json)
-            check(temp.renameTo(File(folder, "$name.json"))) { "could not finish the backup of '$name'" }
+        try {
+            for ((name, json) in docs) {
+                val temp = File(folder, "$name.json.tmp")
+                temp.writeText(sealWith?.let { SEALED + it.seal(json) } ?: json)
+                check(temp.renameTo(File(folder, "$name.json"))) { "could not finish the backup of '$name'" }
+            }
+            File(folder, DONE).writeText(docs.keys.sorted().joinToString(","))
+        } catch (e: Exception) {
+            folder.deleteRecursively()
+            throw e
         }
-        File(folder, DONE).writeText(docs.keys.sorted().joinToString(","))
-        prune()
+        prune(nowMillis)
         return folder
     }
 
-    fun prune() {
+    fun prune(nowMillis: Long) {
         val all = complete().associateBy { it.name.toLong() }
         val stay = if (keep != null) all.keys.sortedDescending().take(keep).toSet() else BackupRetention.keep(all.keys, offsetMillis())
         all.filterKeys { it !in stay }.values.forEach { it.deleteRecursively() }
+        // A folder with no DONE is a take that never finished (a crash); an hour leaves room for one still under way.
+        dir.listFiles { f -> f.isDirectory && !File(f, DONE).exists() && (f.name.toLongOrNull() ?: Long.MAX_VALUE) < nowMillis - HOUR }?.forEach { it.deleteRecursively() }
     }
 
     private fun read(file: File): String? {
@@ -103,6 +110,7 @@ class LiveBackup(
 
     companion object {
         const val DAY = 24 * 60 * 60 * 1000L
+        private const val HOUR = 60 * 60 * 1000L
         private const val DONE = "DONE"
 
         const val SEALED = "BK1:"

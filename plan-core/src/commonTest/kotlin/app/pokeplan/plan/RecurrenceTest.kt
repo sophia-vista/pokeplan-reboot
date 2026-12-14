@@ -37,6 +37,19 @@ class RecurrenceTest {
     }
 
     @Test
+    fun everyOtherWeekGroupsDaysByTheChosenWeekStart() {
+        val r = Recurrence(Repeat.Weekly(2, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY)), d(2026, 1, 4))
+        assertEquals(listOf(d(2026, 1, 4), d(2026, 1, 5), d(2026, 1, 18), d(2026, 1, 19)), r.occurrences(d(2026, 1, 1), d(2026, 1, 25), DayOfWeek.SUNDAY))
+        assertEquals(listOf(d(2026, 1, 4), d(2026, 1, 12), d(2026, 1, 18)), dates(r, d(2026, 1, 1), d(2026, 1, 25)), "Monday weeks stay the default")
+    }
+
+    @Test
+    fun aRepeatCountedOutFollowsTheWeekStartToo() {
+        val r = Recurrence(Repeat.Weekly(2, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY)), d(2026, 1, 4), end = RepeatEnd.After(3))
+        assertEquals(listOf(d(2026, 1, 4), d(2026, 1, 5), d(2026, 1, 18)), r.occurrences(d(2026, 1, 1), d(2026, 2, 28), DayOfWeek.SUNDAY))
+    }
+
+    @Test
     fun monthlyByDateClampsToShortMonths() {
         val r = Recurrence(Repeat.Monthly(1, MonthlyRule.DayOfMonth(31)), d(2026, 1, 31))
         assertEquals(listOf(d(2026, 1, 31), d(2026, 2, 28), d(2026, 3, 31), d(2026, 4, 30)), dates(r, d(2026, 1, 1), d(2026, 4, 30)))

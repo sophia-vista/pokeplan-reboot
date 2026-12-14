@@ -209,8 +209,11 @@ private fun GameStore.worldPay(source: String, eventId: String, ref: String, kin
         val paid = mutableListOf<Reward>()
         earned.takeIf { it > 0 }?.let { paid += Reward.Poke(it) }
         staged.forEach { (id, n) -> (n - (d.world.items[id] ?: 0)).takeIf { it > 0 }?.let { paid += Reward.ItemDrop(id, it) } }
+        var bag = changed.player.inventory
+        var overflow = 0
+        staged.forEach { (id, n) -> bag.addCapped(id, n).let { (b, over) -> bag = b; overflow += over } }
         val moved = changed.copy(
-            player = changed.player.copy(inventory = staged.entries.fold(changed.player.inventory) { bag, (id, n) -> bag.add(id, n) }),
+            player = changed.player.copy(inventory = bag, coins = changed.player.coins + overflow),
             world = changed.world.copy(items = emptyMap()),
         )
         val logged = if (paid.isEmpty()) moved else {
@@ -419,6 +422,8 @@ fun GameStore.worldSwap(from: String, to: String): Boolean {
     if (from == to || from !in app.pokeplan.world.SwapShop.flavors || to !in app.pokeplan.world.SwapShop.flavors) return false
     val give = Items.berry(from)
     if (!data.player.inventory.has(give, app.pokeplan.world.SwapShop.GIVE)) return false
+    // A full stack of the berry asked for refuses the swap rather than take three berries for one Poké.
+    if (data.player.inventory.addCapped(Items.berry(to), 1).second > 0) return false
     update { d -> d.copy(player = d.player.copy(inventory = d.player.inventory.remove(give, app.pokeplan.world.SwapShop.GIVE).add(Items.berry(to), 1))) }
     return true
 }

@@ -49,9 +49,15 @@ private object BuildConfigVersion {
 }
 
 class PokeLifeApp : Application() {
+    // Installed here, before the app's content providers start (they run before onCreate): a 0.376.0 report showed
+    // crashes at update time in the background that left no crash log (12 December 2026).
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        CrashGuard.install(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
-        CrashGuard.install(this)
         app.pokeplan.diag.AndroidPerfRecorder.install(this)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             // Catch a disk, SQLite or Keystore call that slips back onto the UI thread during development; a debug

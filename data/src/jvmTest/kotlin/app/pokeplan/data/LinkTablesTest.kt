@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -318,5 +319,14 @@ class LinkTablesTest {
         s.linkTables.write(photoDoc("ph1" to b64(1)))
         s.linkTables.clear()
         assertTrue(files.bytes.isEmpty())
+    }
+    @Test
+    fun aRestoreKeepsTheLinkItReplacesAsideWithItsPhotosBytes() {
+        val s = live()
+        FakeFiles().also { s.photoFiles = it }
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
+        s.live.replaceAll(mapOf(LiveDocuments.LINK to photoDoc()), 5_000L)
+        val aside = assertNotNull(s.db.dataQueries.liveRead("${LiveDocuments.ASIDE}${LiveDocuments.LINK}:5000").executeAsOneOrNull())
+        assertEquals(listOf(b64(1, 2, 3)), photos(aside).map { it.dataOf() }, "the kept copy stands alone, so a later sweep of the file loses nothing")
     }
 }

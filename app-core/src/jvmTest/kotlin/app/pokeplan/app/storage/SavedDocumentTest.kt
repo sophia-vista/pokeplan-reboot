@@ -22,6 +22,27 @@ class SavedDocumentTest {
     private fun folder(): File = Files.createTempDirectory("saved-document").toFile()
 
     @Test
+    fun aRestoreIsWhatTheNextEditBuildsOnNotTheOlderCopyAStoreHeld() {
+        val key = "restore-test-${System.nanoTime()}"
+        val disk = object : Storage {
+            var text: String? = null
+            override val shareKey: Any get() = key
+            override val deferred: Boolean get() = true
+            override fun load() = text
+            override fun save(text: String) { this.text = text }
+            override fun keepAside(text: String) {}
+        }
+        val doc = document(disk)
+        doc.write(Doc(1))
+        doc.write(Doc(2)) // queued behind the restore or still unsaved: older than it either way
+        StoreWrites.replacing(listOf(key)) { disk.text = "{\"n\":40}" }
+        doc.update { it.copy(n = it.n + 1) }
+        assertTrue(StoreWrites.flush())
+        assertEquals(Doc(41), doc.value, "the edit lands on the restored document")
+        assertEquals("{\"n\":41}", disk.text)
+    }
+
+    @Test
     fun aSaveThatThrowsLeavesTheDocumentAndItsListenersAsTheyWere() {
         val failing = object : Storage {
             var fail = false
@@ -153,6 +174,31 @@ class SavedDocumentTest {
         assertTrue(StoreWrites.flush())
         assertEquals(listOf("{\"n\":1}", "{\"n\":4}"), disk.saves.toList(), "the one in flight, then only the newest")
         assertEquals("{\"n\":4}", disk.text)
+    }
+
+    @Test
+    fun theTickSyncNeverWaitsForTheStoreLockAndCatchesUpOnALaterTick() {
+        val key = Any()
+        val disk = SlowDisk(key)
+        val first = document(disk)
+        val other = document(disk)
+        first.write(Doc(5))
+        val holding = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val busy = Executors.newSingleThreadExecutor()
+        // Another store's edit holds the shared store lock (as a module opening or a widget loading the save does).
+        val busyDisk = SlowDisk().also { it.gate.countDown() }
+        busy.submit { document(busyDisk).update { holding.countDown(); release.await(10, TimeUnit.SECONDS); it } }
+        assertTrue(holding.await(5, TimeUnit.SECONDS))
+        val started = System.nanoTime()
+        assertEquals(false, other.sync(), "a busy lock skips this tick")
+        assertTrue(System.nanoTime() - started < 1_000_000_000L, "without waiting for the lock")
+        release.countDown()
+        busy.shutdown(); assertTrue(busy.awaitTermination(5, TimeUnit.SECONDS))
+        assertEquals(true, other.sync(), "the next tick catches up")
+        assertEquals(Doc(5), other.value)
+        disk.gate.countDown()
+        assertTrue(StoreWrites.flush())
     }
 
     @Test

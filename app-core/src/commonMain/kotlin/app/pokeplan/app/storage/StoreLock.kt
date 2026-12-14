@@ -2,6 +2,8 @@ package app.pokeplan.app.storage
 
 internal interface StoreLock {
     fun <T> withLock(block: () -> T): T
+    /** Runs [block] only if the lock is free right now; null when another thread holds it. */
+    fun <T> tryWithLock(block: () -> T): T?
 }
 
 internal expect fun newStoreLock(): StoreLock
@@ -27,4 +29,7 @@ internal object SharedDocuments {
     /** Takes the pending job; when there is none the writer for this slot is done. */
     fun next(slot: Any): Job? = queued.remove(slot).also { if (it == null) draining.remove(slot) }
     fun hasQueued(slot: Any): Boolean = slot in queued
+
+    /** A restore put new text on disk behind the open stores: their queued and unsaved text is older, and the next read must see the disk. */
+    fun replaced(key: Any) { queued.remove(key); unsaved.remove(key); written(key) }
 }

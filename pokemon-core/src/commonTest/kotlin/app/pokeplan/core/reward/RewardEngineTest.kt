@@ -41,6 +41,14 @@ class RewardEngineTest {
     }
 
     @Test
+    fun anEffortBerryPastAFullStackIsPaidAsPoke() {
+        val full = Items.flavors.values.fold(Inventory()) { bag, f -> bag.add(Items.berry(f), Inventory.MAX_STACK) }
+        val out = RewardEngine.effort(PlayerState(inventory = full), effort(25), Random(1))
+        assertTrue(out.state.inventory.counts.filterKeys { it.startsWith("berry-") }.values.all { it == Inventory.MAX_STACK })
+        assertEquals(26, out.state.coins, "25 for the minutes and 1 for the berry that did not fit")
+    }
+
+    @Test
     fun theSameSeedGivesTheSameOutcome() {
         assertEquals(RewardEngine.effort(PlayerState(), effort(), Random(7)), RewardEngine.effort(PlayerState(), effort(), Random(7)))
     }

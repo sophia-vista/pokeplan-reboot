@@ -89,9 +89,6 @@ data class AppData(
     val linkPaid: List<String> = emptyList(),
     /** Ids of records that earned the flat "record kept" reward (4A), so each pays once. */
     val keptPaid: List<String> = emptyList(),
-    /** How many flat record-kept rewards paid on [keptDay], so adding and deleting records cannot farm them (13.2A). */
-    val keptDay: LocalDate? = null,
-    val keptToday: Int = 0,
     val ledgerNotes: List<LedgerNote> = emptyList(),
     val decorations: List<String> = emptyList(),
     val decorationStarters: Boolean = false,
@@ -234,6 +231,8 @@ data class GearRates(val date: String, val perUsd: Map<String, Double>, val fetc
 
 @Serializable
 data class Settings(
+    /** How the PC marks spare duplicates (`POKEMON_ECOSYSTEM.md` 6.5.1); kept so it is still on next visit. */
+    val pcHighlight: PcHighlight = PcHighlight.OFF,
     val region: Region = Region.PLAN,
     val defaultFocusMinutes: Int = 25,
     val deepFocus: Boolean = false,
@@ -257,6 +256,11 @@ data class Settings(
     val focusEnd: Boolean = true,
     val worldJobAlerts: Boolean = true,
     val lockedModules: Set<String> = emptySet(),
+    /**
+     * Modules the player does not use (owner, 12 December 2026, review question 9A): Home, the Modules menu and its search
+     * leave them out; what they saved, their reminders and their widgets stay. Plan cannot be hidden. Module names.
+     */
+    val hiddenModules: Set<String> = emptySet(),
     val streakReminder: Boolean = false,
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,

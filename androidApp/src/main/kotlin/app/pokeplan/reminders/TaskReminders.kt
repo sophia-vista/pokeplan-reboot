@@ -23,6 +23,9 @@ object TaskReminders {
 
     fun notificationId(taskId: String) = taskId.hashCode()
 
+    /** An event's reminder is one per occurrence. */
+    fun eventNotificationId(eventId: String, occurrence: String) = (eventId + "@" + occurrence).hashCode()
+
     fun show(context: Context, task: Task, nowMillis: Long, request: ReminderRequest) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(Channels.TASK_REMINDERS, "Task reminders", NotificationManager.IMPORTANCE_HIGH).withGameSound(context))
@@ -50,7 +53,7 @@ object TaskReminders {
     fun showEvent(context: Context, request: ReminderRequest, title: String, body: String) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(Channels.TASK_REMINDERS, "Task reminders", NotificationManager.IMPORTANCE_HIGH).withGameSound(context))
-        val id = (request.sourceRef + "@" + request.occurrence).hashCode()
+        val id = eventNotificationId(request.sourceRef, request.occurrence)
         fun action(key: String) = SharedReminders.actionIntent(context, request, key)
         val open = PendingIntent.getActivity(
             context, id, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.PLANNER.name),

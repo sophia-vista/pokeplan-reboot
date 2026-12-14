@@ -34,7 +34,7 @@ object StatementImport {
                 quoted -> if (c == '"') {
                     if (i + 1 < body.length && body[i + 1] == '"') { field.append('"'); i++ } else quoted = false
                 } else field.append(c)
-                c == '"' && field.isEmpty() -> quoted = true
+                c == '"' && field.isBlank() -> { field.clear(); quoted = true }
                 c == delimiter -> endField()
                 c == '\r' -> { if (i + 1 < body.length && body[i + 1] == '\n') i++; endRow() }
                 c == '\n' -> endRow()
@@ -71,19 +71,37 @@ object StatementImport {
     }
 
     private val months = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+    private val weekdays = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    private val isoTime = Regex("^(\\d{4}-\\d{2}-\\d{2})T")
 
     fun guess(header: List<String>): Columns {
-        fun find(vararg words: String, not: List<String> = emptyList()): Int? =
-            header.indexOfFirst { h -> val l = h.lowercase(); words.any { it in l } && not.none { it in l } }.takeIf { it >= 0 }
+        val words = header.map { h -> h.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() } }
+        // A keyword is whole words ("id" is not in "paid"); a long one may be the start of a word ("withdraw" in "withdrawal").
+        fun has(col: List<String>, key: String): Boolean {
+            val k = key.split(' ')
+            fun same(w: String, p: String) = if (p.length <= 3) w == p else w.startsWith(p)
+            return (0..col.size - k.size).any { i -> k.indices.all { j -> same(col[i + j], k[j]) } }
+        }
+        val taken = HashSet<Int>()
+        // Stronger keywords first, an exact header before one that only contains it, and never a column twice.
+        fun find(vararg keys: String, not: List<String> = emptyList()): Int? {
+            val free = header.indices.filter { it !in taken && not.none { n -> has(words[it], n) } }
+            val at = keys.firstNotNullOfOrNull { k -> free.firstOrNull { words[it] == k.split(' ') } }
+                ?: keys.firstNotNullOfOrNull { k -> free.firstOrNull { has(words[it], k) } }
+            return at?.also { taken += it }
+        }
+        val date = find("date", "posted", "time")
         val debit = find("debit", "withdraw", "money out", "paid out", "outflow")
         val credit = find("credit", "deposit", "money in", "paid in", "inflow", not = listOf("card"))
-        val amount = find("amount", "value", not = listOf("balance"))
+        val pair = debit != null && credit != null
+        if (!pair) { debit?.let(taken::remove); credit?.let(taken::remove) }
+        val amount = if (pair) null else find("amount", "value", not = listOf("balance"))
         return Columns(
-            date = find("date", "posted", "time"),
+            date = date,
             description = find("description", "details", "payee", "merchant", "narrative", "particulars", "memo", "transaction"),
-            amount = if (debit != null && credit != null) null else amount,
-            debit = if (debit != null && credit != null) debit else null,
-            credit = if (debit != null && credit != null) credit else null,
+            amount = amount,
+            debit = if (pair) debit else null,
+            credit = if (pair) credit else null,
             reference = find("reference", "ref", "id", "trace", "confirmation"),
             category = find("category"),
         )
@@ -104,15 +122,17 @@ object StatementImport {
     }
 
     fun parseDate(text: String, order: DateOrder): LocalDate? {
-        val t = text.trim().substringBefore('T').let { if (it.length > 10 && it.contains(' ') && it.first().isDigit() && it.indexOf(' ') in 8..10) it.substringBefore(' ') else it }
+        val t = text.trim().let { s -> isoTime.find(s)?.groupValues?.get(1) ?: s }.let { if (it.length > 10 && it.contains(' ') && it.first().isDigit() && it.indexOf(' ') in 8..10) it.substringBefore(' ') else it }
         val named = t.split('/', '-', '.', ' ', ',').filter { it.isNotEmpty() }
+            .let { w -> if (w.size == 4 && w[0].all { it.isLetter() } && w[0].lowercase().take(3) in weekdays) w.drop(1) else w }
         if (named.size == 3 && named.any { w -> w.length >= 3 && w.all { it.isLetter() } }) {
             val monthIndex = named.indexOfFirst { w -> w.length >= 3 && w.all { it.isLetter() } }
             val month = months.indexOf(named[monthIndex].lowercase().take(3)) + 1
             if (month == 0) return null
-            val numbers = named.filterIndexed { i, _ -> i != monthIndex }.map { it.toIntOrNull() ?: return null }
-            val (day, year) = if (numbers[0] > 31) numbers[1] to numbers[0] else numbers[0] to numbers[1]
-            return date(year, month, day)
+            val others = named.filterIndexed { i, _ -> i != monthIndex }
+            val numbers = others.map { it.toIntOrNull() ?: return null }
+            val y = if (others[0].length == 4 || numbers[0] > 31) 0 else 1
+            return date(year(numbers[y], others[y].length), month, numbers[1 - y])
         }
         val p = t.split('/', '-', '.').map { it.trim() }
         if (p.size != 3 || p.any { it.isEmpty() || !it.all(Char::isDigit) }) return null
@@ -174,7 +194,18 @@ object StatementImport {
     fun preview(table: List<List<String>>, account: FinancialAccount, columns: Columns, order: DateOrder, data: MintData): Preview {
         val body = table.drop(1)
         val known = data.transactions.mapNotNull { it.fingerprint }.toHashSet()
-        val own = data.transactions.filter { it.accountId == account.id && it.status != TxStatus.VOIDED }.groupBy { it.day }
+        val own = data.transactions.filter { (it.accountId == account.id || it.toAccountId == account.id) && it.status != TxStatus.VOIDED }.groupBy { it.day }
+        // Same account, day, amount and direction; a transfer is money in on its destination and out on its source.
+        fun looksLike(t: Transaction, signed: Long): Boolean {
+            val amount = kotlin.math.abs(signed)
+            return when {
+                t.type == TxType.ADJUSTMENT -> false
+                t.type == TxType.TRANSFER && t.toAccountId == account.id -> signed > 0 && t.amountMinor == amount
+                t.accountId != account.id -> false
+                t.type == TxType.TRANSFER -> signed < 0 && (t.amountMinor == amount || t.amountMinor + t.feeMinor == amount)
+                else -> t.amountMinor == amount && (t.type == TxType.EXPENSE || t.type == TxType.FEE) == (signed < 0)
+            }
+        }
         val seen = HashMap<String, Int>()
         val rows = body.take(MAX_ROWS).mapIndexed { index, cells ->
             val line = index + 2
@@ -199,7 +230,7 @@ object StatementImport {
             val fingerprint = "$base|#$count"
             val state = when {
                 fingerprint in known -> RowState.DUPLICATE
-                own[day].orEmpty().any { it.amountMinor == kotlin.math.abs(signed) && (it.type == TxType.EXPENSE || it.type == TxType.FEE) == (signed < 0) && it.type != TxType.TRANSFER && it.type != TxType.ADJUSTMENT } -> RowState.POSSIBLE
+                own[day].orEmpty().any { looksLike(it, signed) } -> RowState.POSSIBLE
                 else -> RowState.NEW
             }
             val named = cell(columns.category).take(MintRules.NAME_MAX)

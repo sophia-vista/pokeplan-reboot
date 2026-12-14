@@ -11,9 +11,12 @@ class BillOccurrencesWindowTest {
     private fun walk(data: MintData, bill: Bill, from: LocalDate, to: LocalDate, today: LocalDate): List<LocalDate> {
         val out = mutableListOf<LocalDate>()
         var i = 0
+        var last: LocalDate? = null
         while (i <= 5_000) {
             val due = MintRules.dueDay(bill, i)
             if (due > to.plus(7, DateTimeUnit.DAY)) break
+            if (due == last) { i++; continue }
+            last = due
             val pay = MintRules.payDay(data, bill, due)
             if ((due >= from && due <= to) || (pay >= from && pay <= to)) out += due
             if (bill.frequency == Frequency.ONCE) break

@@ -139,6 +139,8 @@ object HealReminders {
 
     fun stillWanted(heal: HealData, time: LocalTime, day: LocalDate, today: LocalDate): Boolean {
         if (time !in heal.settings.hydrationReminders) return false
+        // A reminder for a day already over (held to the morning by quiet hours) is not wanted any more.
+        if (day < today) return false
         val target = heal.settings.hydrationTargetMl ?: return true
         return day != today || (HealRules.hydrationOn(heal, day) ?: 0) < target
     }

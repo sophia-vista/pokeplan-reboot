@@ -197,6 +197,15 @@ class MintRulesTest {
     }
 
     @Test
+    fun twiceAMonthDaysThatFallOnTheSameLastDayAreOneOccurrence() {
+        val s = data(account("a"))
+        val b = bill(Frequency.SEMI_MONTHLY, LocalDate(2027, 1, 30)).copy(days = listOf(30, 31))
+        assertEquals(listOf(LocalDate(2027, 2, 28)), MintRules.occurrences(s, b, LocalDate(2027, 2, 1), LocalDate(2027, 2, 28), d).map { it.dueDay })
+        assertEquals(listOf(LocalDate(2027, 3, 30), LocalDate(2027, 3, 31)), MintRules.occurrences(s, b, LocalDate(2027, 3, 1), LocalDate(2027, 3, 31), d).map { it.dueDay })
+        assertEquals(listOf(LocalDate(2027, 4, 30)), MintRules.occurrences(s, b, LocalDate(2027, 4, 1), LocalDate(2027, 4, 30), d).map { it.dueDay })
+    }
+
+    @Test
     fun anOccurrenceIsUpcomingDueOrOverdueUntilTheUserSettlesIt() {
         val b = bill(Frequency.MONTHLY, LocalDate(2026, 10, 7))
         val s = data(account("a"), bills = listOf(b))

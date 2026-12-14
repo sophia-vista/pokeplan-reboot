@@ -50,8 +50,9 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           # The release build (REP-141): not debuggable, R8-minified, with a baseline profile, signed with the committed key.
-          ./gradlew :androidApp:assembleRelease --no-daemon
-          cp androidApp/build/outputs/apk/release/androidApp-release.apk pokeplan.apk
+          # Back on the debug build: the first R8 release build (0.373.0) did not open on the owner's phone (12 December 2026).
+          ./gradlew :androidApp:assembleDebug --no-daemon
+          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk pokeplan.apk
           cp pokeplan.apk "pokeplan-v${{ steps.version.outputs.name }}.apk"
       - name: Write the update manifest
         env:

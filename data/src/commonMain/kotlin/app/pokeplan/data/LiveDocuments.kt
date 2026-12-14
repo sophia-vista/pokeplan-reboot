@@ -214,7 +214,7 @@ class LiveDocuments(private val store: DataStore) {
         val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK).filter { it !in docs && read(it) != null }.toMutableList()
         store.transaction {
             for ((name, json0) in docs) {
-                read(name)?.let { q.liveWrite("$ASIDE$name:$nowMillis", asideText(name, it), nowMillis) }
+                read(name)?.let { keepAside(name, it, nowMillis) }
                 val json = if ((name == MINT || name == HEAL || name == CARE) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0

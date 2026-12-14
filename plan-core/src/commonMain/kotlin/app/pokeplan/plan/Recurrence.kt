@@ -93,13 +93,13 @@ data class Recurrence(
         }
     }
 
-    private fun scheduled(d: LocalDate): Boolean {
+    private fun scheduled(d: LocalDate, weekStart: DayOfWeek): Boolean {
         if (d < start) return false
         return when (val r = repeat) {
             is Repeat.Daily -> start.daysUntil(d) % r.every == 0
             is Repeat.Weekly -> {
                 val days = r.days.ifEmpty { setOf(start.dayOfWeek) }
-                Periods.weekStartOf(start, DayOfWeek.MONDAY).daysUntil(Periods.weekStartOf(d, DayOfWeek.MONDAY)) / 7 % r.every == 0 && d.dayOfWeek in days
+                Periods.weekStartOf(start, weekStart).daysUntil(Periods.weekStartOf(d, weekStart)) / 7 % r.every == 0 && d.dayOfWeek in days
             }
             is Repeat.Monthly -> monthsBetween(start, d) % r.every == 0 && d == monthlyDate(r.rule, d.year, d.monthNumber)
             is Repeat.Yearly -> {
@@ -109,7 +109,7 @@ data class Recurrence(
         }
     }
 
-    private fun lastDate(): LocalDate? = when (val e = end) {
+    private fun lastDate(weekStart: DayOfWeek): LocalDate? = when (val e = end) {
         RepeatEnd.Never -> null
         is RepeatEnd.On -> e.date
         is RepeatEnd.After -> {
@@ -117,20 +117,21 @@ data class Recurrence(
             var d = start
             var guard = 0
             while (guard++ < 40_000) {
-                if (scheduled(d)) { count++; if (count == e.count) break }
+                if (scheduled(d, weekStart)) { count++; if (count == e.count) break }
                 d = d.plusDays(1)
             }
             d
         }
     }
 
-    fun occurrences(from: LocalDate, to: LocalDate): List<LocalDate> {
+    /** The dates in [from]..[to]. [weekStart] decides which days share a week for "every N weeks" on several days. */
+    fun occurrences(from: LocalDate, to: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): List<LocalDate> {
         if (mode == RepeatMode.AFTER_COMPLETION) return if (from <= start && start <= to && start !in skipped) listOf(start) else emptyList()
-        val limit = lastDate()?.let { minOf(it, to) } ?: to
+        val limit = lastDate(weekStart)?.let { minOf(it, to) } ?: to
         val result = mutableListOf<LocalDate>()
         var d = maxOf(from, start)
         while (d <= limit) {
-            if (scheduled(d) && d !in skipped) result += d
+            if (scheduled(d, weekStart) && d !in skipped) result += d
             d = d.plusDays(1)
         }
         return result
@@ -157,12 +158,12 @@ object RecurringTasks {
 
     fun instanceId(seriesId: String, date: LocalDate) = "$seriesId-$date"
 
-    fun instancesToCreate(template: Task, recurrence: Recurrence, existing: List<Task>, today: LocalDate, createdAtMillis: Long): List<Task> {
+    fun instancesToCreate(template: Task, recurrence: Recurrence, existing: List<Task>, today: LocalDate, createdAtMillis: Long, weekStart: DayOfWeek = DayOfWeek.MONDAY): List<Task> {
         val seriesId = requireNotNull(template.seriesId) { "a recurring template needs a series id" }
         val ours = existing.filter { it.seriesId == seriesId }
         val have = ours.mapNotNull { it.planned }.toSet()
         val ids = ours.mapTo(HashSet()) { it.id }
-        return recurrence.occurrences(today, today.plusDays(HORIZON_DAYS)).filter { it !in have && instanceId(seriesId, it) !in ids }.map { date ->
+        return recurrence.occurrences(today, today.plusDays(HORIZON_DAYS), weekStart).filter { it !in have && instanceId(seriesId, it) !in ids }.map { date ->
             template.copy(
                 id = instanceId(seriesId, date),
                 planned = date,

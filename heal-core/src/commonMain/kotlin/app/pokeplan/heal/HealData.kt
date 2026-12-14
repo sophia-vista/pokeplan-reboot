@@ -141,6 +141,11 @@ data class MedicationDose(
     val time: LocalTime,
     val status: DoseStatus,
     val atMillis: Long,
+    /**
+     * Whether logging this dose took one off the medication's supply (owner, 12 December 2026, review question 7A), so Undo
+     * gives one back only then. Null on doses logged before 0.376.0: Undo keeps the old rule (a taken dose gives one back).
+     */
+    val countedSupply: Boolean? = null,
 )
 
 /** A line the player can choose to show on Heal's Today card (HEAL.md 2.2A). */

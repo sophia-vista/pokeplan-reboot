@@ -9,6 +9,8 @@ import android.os.Looper
 import app.pokeplan.AndroidTestBase
 import app.pokeplan.LiveStore
 import app.pokeplan.app.reminders.PlanReminderAdapter
+import app.pokeplan.app.reminders.ReminderActions
+import app.pokeplan.app.reminders.ReminderModule
 import app.pokeplan.app.reminders.ReminderRequest
 import app.pokeplan.plan.QuietHours
 import app.pokeplan.plan.ReminderOffset
@@ -17,6 +19,7 @@ import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskState
 import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
+import app.pokeplan.careStore
 import app.pokeplan.saveStorage
 import app.pokeplan.widgetStore
 import kotlinx.coroutines.runBlocking
@@ -25,6 +28,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Before
@@ -191,6 +195,32 @@ class SharedRemindersTest : AndroidTestBase() {
         saveStorage(context).save(app.pokeplan.app.GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(series = listOf(series), tasks = emptyList())))
         SharedReminders.reschedule(context)
         assertEquals(1, alarmsFor("$seriesId-$day").size, "the next occurrence has its alarm")
+    }
+
+    @Test fun tenMinutesOnAnEventReminderTakesItOutOfTheShade() {
+        val store = widgetStore(context)
+        val at = minutesFromNow(40)
+        val event = store.addEvent("Team meeting", at.date, LocalTime(at.hour, at.minute))
+        store.setEventDetails(event.id, "", "", 10)
+        SharedReminders.reschedule(context)
+        SharedReminders.fire(context, request(alarmsFor(event.id).single().intent))
+        fun shown() = shade.activeNotifications.firstOrNull { it.notification.extras.getString("android.title") == "Team meeting" }
+
+        val action = assertNotNull(shown(), "the event reminder is on show").notification.actions.single { it.title == "10 min" }
+        val sent = shadowOf(action.actionIntent).savedIntent
+        runBlocking { SharedReminders.act(context, request(sent), assertNotNull(SharedReminders.keyOf(sent))) }
+        assertEquals(null, shown(), "the snoozed event reminder leaves the shade")
+    }
+
+    @Test fun doneOnARoutineReminderHeldPastMidnightByQuietHoursTicksTheDayItWasFor() {
+        val care = careStore(context)
+        val routine = care.addRoutine("Brush teeth", LocalTime(22, 30))
+        care.updateRoutine(routine.copy(createdOn = care.today.minus(3, DateTimeUnit.DAY)))
+        val yesterday = care.today.minus(1, DateTimeUnit.DAY)
+        val request = ReminderRequest(ReminderModule.CARE, routine.id, "routine", System.currentTimeMillis(), occurrence = yesterday.toString())
+
+        runBlocking { SharedReminders.act(context, request, ReminderActions.DONE) }
+        assertTrue(careStore(context).data.routines.single { it.id == routine.id }.doneOn(yesterday), "last night's routine is ticked")
     }
 
     private fun broadcast(action: String) {

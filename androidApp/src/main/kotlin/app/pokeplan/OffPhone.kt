@@ -54,10 +54,25 @@ object OffPhone {
         return true
     }
 
+    /** Sets the copies up in [tree], chosen just now. The previous folder is let go only once the new one is kept; if it is not, the new one is let go instead. */
+    fun choose(context: Context, tree: Uri, passphrase: String, release: (Uri) -> Unit = { releaseTree(context, it) }): String {
+        val previous = treeOf(context)
+        if (!configure(context, tree, passphrase)) {
+            if (tree != previous) release(tree)
+            return "This phone could not keep the passphrase safely, so the copies were not set up."
+        }
+        if (previous != null && previous != tree) release(previous)
+        return run(context, force = true)
+    }
+
+    private fun releaseTree(context: Context, tree: Uri) {
+        runCatching { context.contentResolver.releasePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+    }
+
     fun forget(context: Context) {
         val tree = treeOf(context)
         prefs(context).edit().clear().apply()
-        if (tree != null) runCatching { context.contentResolver.releasePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        if (tree != null) releaseTree(context, tree)
     }
 
     private fun passphrase(context: Context): String? =
@@ -79,11 +94,12 @@ object OffPhone {
         val target = folder ?: if (hasPermission(context, tree)) SafBackupFolder(context, tree) else return problem(p, "The folder is not available any more. Choose it again.")
         val pass = passphrase(context) ?: return problem(p, "The passphrase could not be read on this phone. Set the backup up again.")
         val store = LiveStore.get(context) ?: return problem(p, "The data could not be opened, so no copy was made.")
-        StoreWrites.flush()
         val devices = listOfNotNull(store.mintCipher?.let { LiveDocuments.MINT to it }, store.healCipher?.let { LiveDocuments.HEAL to it }, store.careCipher?.let { LiveDocuments.CARE to it }).toMap()
         return try {
             val backup = OffPhoneBackup(target)
             if (!force && !backup.due(now)) return "A recent copy is already there."
+            // A copy taken while earlier edits are still queued would miss them.
+            if (!StoreWrites.flush()) return problem(p, "The copy could not be made. It will be tried again.")
             when (val r = backup.run(store.live, devices, pass, DataStore.SCHEMA_VERSION, now)) {
                 is OffPhoneBackup.Result.Done -> { p.edit().putLong(LAST_OK, r.millis).remove(PROBLEM).apply(); "Copied to the folder." }
                 is OffPhoneBackup.Result.Failed -> problem(p, r.why)

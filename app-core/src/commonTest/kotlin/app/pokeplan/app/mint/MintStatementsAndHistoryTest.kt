@@ -104,6 +104,21 @@ class MintStatementsAndHistoryTest {
     }
 
     @Test
+    fun aStatementPaymentOnACardWithPlansSettlesTheEarliestInstallmentsFirst() {
+        val (m, _) = store()
+        val c = card(m)
+        val b = bank(m)
+        val plan = assertNotNull(m.addPlanPurchase(c, "Laptop", 300_000, null, 3, app.pokeplan.mint.PlanEvery.MONTH, null, day = LocalDate(2026, 11, 10)).record)
+        assertNotNull(m.record(TxType.EXPENSE, 50_000, c, payee = "Lunch").record)
+        val out = assertNotNull(m.payStatement(c, 150_000, b).record)
+        assertEquals(150_000L, out.planAllocations.sumOf { it.amountMinor }, "allocated installment by installment (MINT.md 5.6A)")
+        val view = assertNotNull(m.planView(plan.id))
+        assertEquals(150_000L, view.remainingMinor)
+        assertEquals(app.pokeplan.mint.InstallmentState.PAID, view.installments.first().state)
+        assertEquals(200_000L, MintRules.balance(m.data, m.data.accounts.first { it.id == c }).postedMinor, "the whole payment still reduces what is owed")
+    }
+
+    @Test
     fun aStatementPaymentCannotBeMoreThanIsOwedOrComeFromACreditLine() {
         val (m, clock) = store()
         val c = card(m)

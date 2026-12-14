@@ -18,14 +18,13 @@ object TaskRules {
 
     const val RESTORE_WINDOW_MILLIS = 30L * 24 * 60 * 60 * 1000
 
-    fun minAgeMillis(rank: Rank): Long = rank.minAgeMinutes * 60_000L
-
     fun paysOnCompletion(task: Task, nowMillis: Long, zone: TimeZone = TimeZone.UTC): Boolean {
         if (task.paid) return false
         if (task.ownedElsewhere) return false
         if (task.tutorial) return true
+        // No minimum age: a task added and ticked at once ("log what I just did") pays (owner, 12 December 2026: 3B).
         if (task.seriesId != null) return task.planned == null || task.planned <= nowMillis.toLocalDateTime(zone).date
-        return nowMillis - task.createdAtMillis >= minAgeMillis(task.rank)
+        return true
     }
 
     fun complete(task: Task, nowMillis: Long, zone: TimeZone): Completion {
@@ -80,7 +79,7 @@ object TaskRules {
     fun completeSubtask(task: Task, subtaskId: String, nowMillis: Long): Pair<Task, Boolean> {
         val sub = task.subtasks.first { it.id == subtaskId }
         check(!sub.done) { "already done" }
-        val pays = !task.ownedElsewhere && !sub.paid && nowMillis - sub.createdAtMillis >= minAgeMillis(task.rank)
+        val pays = !task.ownedElsewhere && !sub.paid
         val updated = task.subtasks.map { if (it.id == subtaskId) it.copy(done = true, paid = it.paid || pays) else it }
         return task.copy(subtasks = updated) to pays
     }

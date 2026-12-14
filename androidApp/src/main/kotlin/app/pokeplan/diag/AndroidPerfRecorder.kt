@@ -258,14 +258,26 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
                     16 -> "app was updated"
                     else -> "reason ${e.reason}"
                 }
-                // The system's own note is kept only for a freeze, where it names the cause of the wait (no player text is in it).
-                val note = if (e.reason == ApplicationExitInfo.REASON_ANR) e.description?.let { " | " + PerfText.clean(it, 160) }.orEmpty() else ""
+                // The system's own note is kept for a freeze, where it names the cause of the wait (no player text is in it). For a
+                // crash only the exception class names in it are kept, never its message (a 0.376.0 report had crashes and no log).
+                val note = when (e.reason) {
+                    ApplicationExitInfo.REASON_ANR -> e.description?.let { " | " + PerfText.clean(it, 160) }.orEmpty()
+                    ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_INITIALIZATION_FAILURE ->
+                        exceptionNames(e.description).takeIf { it.isNotEmpty() }?.let { " | " + it.joinToString(" < ") }.orEmpty()
+                    else -> ""
+                }
                 "  ${PerfText.time(e.timestamp)} $why, resident ${e.rss / 1024} MB, was ${if (e.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "on screen" else "in the background"}$note"
             }
         }.getOrElse { listOf("earlier exits: not available") }
     }
 
     companion object {
+        private val EXCEPTION_NAME = Regex("""\b(?:[a-z][a-z0-9_]*\.)+[A-Z][A-Za-z0-9_$]*(?:Exception|Error)\b""")
+
+        /** The exception class names in a system note, at most three, and nothing else from it. */
+        internal fun exceptionNames(description: String?): List<String> =
+            description?.let { EXCEPTION_NAME.findAll(it).map { m -> m.value }.distinct().take(3).toList() }.orEmpty()
+
         private const val PREFS = "diagnostics"
         private const val ENABLED = "enabled"
         private const val CURRENT = "this-run.txt"
