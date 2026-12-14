@@ -65,7 +65,9 @@ class MintImportTest {
         val preview = assertNotNull(mint.previewStatement(csv, account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
         val keep = preview.rows.filter { it.keptByDefault }.map { it.line }.toSet()
         mint.importStatement(preview, keep, "a.csv")
-        assertEquals(0, mint.importStatement(preview, keep, "a.csv").added)
+        val retry = mint.importStatement(preview, keep, "a.csv")
+        assertEquals(0, retry.added)
+        assertEquals("Nothing new to add.", retry.note, "a retry says why nothing was added")
         assertEquals(3, mint.data.transactions.size)
     }
 

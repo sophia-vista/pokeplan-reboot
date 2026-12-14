@@ -5,6 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.2
+
+- **Mint Import and Activity: every tap now answers (owner report: buttons not working sometimes, no feedback; no backlog id).**
+  - A saved line that arrives behind a sticky warning that is closing in the same tap (a form's own warning) is held and shown when the warning goes (`AppModel.showFeedback`/`feedbackGone`, `HELD_LINE_MILLIS`); an error still stays over a saved line while its form is open; tests in FeedbackTest.
+  - Import: defaults to the first open account so Paste/Import file are never disabled with no reason; notes go through `say` so a repeat tap answers again; a cancelled file picker is silent; a loaded file says "Read <name>" and scrolls the preview into view; "Nothing to add" says why; "Mark reviewed" answers.
+  - The Import draft (`MintImportDraft` on `AppModel`, memory only, never saved) survives a screen lock or a long picker round trip, and is cleared on entering Mint from outside.
+  - `MintStore.importStatement` says how many chosen rows could not be saved, and "None of the N records could be saved." instead of the misleading "Nothing new to add."
+  - Activity: edit save, Include/Exclude, Mark posted/pending/received, refund save and receipt attach now say what happened (refund also plays ITEM_GET when it pays); "Categorise many" says to select records first; the Activity form no longer keeps a stale start type (`mintStartType`).
+  - Not fixed: a file picked while Android kills the app is lost.
+
 ## 0.376.1
 
 - **Fix: freezes of 1 to 4 seconds and a 7 second start (owner diagnostics report, 12 December 2026).** The screen's twice-a-second refresh waited on the save lock on the main thread whenever a module was opening or a widget was loading the save. It now takes no lock when nothing changed and skips a busy moment instead of waiting. The home-screen widgets load the save off the main thread, so they no longer hold up the app's first frame.
