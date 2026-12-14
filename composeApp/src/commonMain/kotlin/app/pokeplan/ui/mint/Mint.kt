@@ -191,9 +191,15 @@ internal fun MintScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
 internal class ActivityFind {
     var query by mutableStateOf("")
     var filter by mutableStateOf<TxType?>(null)
+    var account by mutableStateOf<String?>(null)
+    var category by mutableStateOf<String?>(null)
+    var status by mutableStateOf<TxStatus?>(null)
     var showFilter by mutableStateOf(false)
-    val active: Boolean get() = query.isNotBlank() || filter != null
-    fun clear() { query = ""; filter = null; showFilter = false }
+    /** How many of the filters (not the search words) are on. */
+    val filters: Int get() = listOf(filter, account, category, status).count { it != null }
+    val active: Boolean get() = query.isNotBlank() || filters > 0
+    fun clearFilters() { filter = null; account = null; category = null; status = null }
+    fun clear() { query = ""; clearFilters(); showFilter = false }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -206,8 +212,10 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
         return
     }
     val scroll = rememberScrollState()
-    val find = remember { ActivityFind() }
+    // "Records" on an account opens Activity already filtered to it; the hand-off is used once.
+    val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true } } }
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
+    LaunchedEffect(Unit) { model.mintFilterAccount = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
     SectionScaffold(
         section.label, null, onBack = { model.mintSection = null }, icon = section.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
@@ -658,6 +666,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                PixelButton("Records", { model.mintFilterAccount = a.id; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
                 PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -1005,9 +1014,15 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelField(find.query, { find.query = it.take(40); page = 0 }, Modifier.weight(1f), placeholder = "Search", singleLine = true)
-                    PixelButton(find.filter?.label ?: "Filter", { find.showFilter = !find.showFilter }, color = Pixel.InkSoft, compact = true)
+                    PixelButton(if (find.filters > 0) "Filter (${find.filters})" else "Filter", { find.showFilter = !find.showFilter }, color = if (find.filters > 0) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
                 }
-                if (find.showFilter) PixelDropdown(listOf<TxType?>(null) + quickTypes, find.filter, { it?.label ?: "All" }, { find.filter = it; page = 0 }, Modifier.fillMaxWidth(), key = accent)
+                if (find.showFilter) FormGroup {
+                    PixelDropdown(listOf<String?>(null) + data.accounts.map { it.id }, find.account, { id -> data.accounts.firstOrNull { it.id == id }?.name ?: "All accounts" }, { find.account = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Account")
+                    PixelDropdown(listOf<TxType?>(null) + quickTypes, find.filter, { it?.label ?: "All kinds" }, { find.filter = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Kind")
+                    PixelDropdown(listOf<String?>(null) + data.categories.map { it.id }, find.category, { id -> data.categories.firstOrNull { it.id == id }?.name ?: "All categories" }, { find.category = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Category")
+                    PixelDropdown(listOf<TxStatus?>(null, TxStatus.POSTED, TxStatus.PENDING, TxStatus.EXCLUDED), find.status, { s -> s?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Any status" }, { find.status = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Status")
+                    if (find.filters > 0) PixelButton("Clear filters", { find.clearFilters(); page = 0 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                }
             }
         }
     }
@@ -1037,7 +1052,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
         }
     }
-    val found = remember(data, find.query, find.filter) { MintRules.search(data, find.query, find.filter) }
+    val found = remember(data, find.query, find.filter, find.account, find.category, find.status) {
+        MintRules.search(data, find.query, find.filter, find.account, find.category, status = find.status)
+    }
     // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
     // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
     val addingOn = if (adding) from else null

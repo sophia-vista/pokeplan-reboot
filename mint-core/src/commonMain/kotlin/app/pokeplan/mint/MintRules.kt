@@ -525,11 +525,14 @@ object MintRules {
         categoryId: String? = null,
         from: LocalDate? = null,
         to: LocalDate? = null,
+        status: TxStatus? = null,
     ): List<Transaction> {
         val q = app.pokeplan.kit.SearchQuery.of(text)
         return data.transactions.filter { t ->
             (type == null || t.type == type) && (accountId == null || t.accountId == accountId || t.toAccountId == accountId) &&
-                (categoryId == null || t.categoryId == categoryId) && (from == null || t.day >= from) && (to == null || t.day <= to) &&
+                (categoryId == null || t.categoryId == categoryId || t.splits.any { it.categoryId == categoryId }) &&
+                // A stored VOIDED reads as Excluded (MINT.md 5.7).
+                (status == null || t.status == status || (status == TxStatus.EXCLUDED && t.status == TxStatus.VOIDED)) && (from == null || t.day >= from) && (to == null || t.day <= to) &&
                 (q.isEmpty || matches(data, t, q))
         }.sortedWith(compareByDescending<Transaction> { it.atMillis }.thenByDescending { it.createdMillis })
     }
