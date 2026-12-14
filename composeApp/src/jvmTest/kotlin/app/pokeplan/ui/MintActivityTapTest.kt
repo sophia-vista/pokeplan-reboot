@@ -46,7 +46,7 @@ class MintActivityTapTest {
         fun tap(x: Float, y: Float) { scene.sendPointerEvent(PointerEventType.Press, Offset(x, y)); settle(2); scene.sendPointerEvent(PointerEventType.Release, Offset(x, y)); settle() }
         settle()
         shot("mintact-0")
-        val ys = listOf(520f, 745f, 1220f, 280f)
+        val ys = listOf(1130f, 1130f, 1310f)
         ys.forEachIndexed { i, y -> tap(200f, y); shot("mintact-${i + 1}") }
         scene.close()
     }
