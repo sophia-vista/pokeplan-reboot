@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.4
+
+- **Mint Activity is paged (owner, 14 December 2026: "maybe make transaction list as pagination"; spec `MINT.md` 5.7).** 25 records to a page with Previous, "Page 2 of 6" and Next above and below, instead of one ever-growing list and "Show 50 more". Search, filter and a duplicate tap reset or jump the page; changing page closes the open record and scrolls to the list top. `MintActivityTapTest` taps manual and imported rows and the page keys in a real scene: both kinds of row opened there, so the dead taps could not be reproduced with imported or old data.
+
 ## 0.376.3
 
 - **Fix: bottom keys and rows that did nothing (owner report: "some Mint activities don't open", "Show 50 more not working"; no backlog id).**

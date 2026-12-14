@@ -871,7 +871,7 @@ private fun ReceiveMoneyEdit(model: AppModel, a: FinancialAccount, removing: Boo
 private fun qrFilter(b: androidx.compose.ui.graphics.ImageBitmap) =
     if (b.width.toFloat() / b.height in 0.9f..1.1f) FilterQuality.None else FilterQuality.Medium
 
-private const val PAGE = 50
+private const val PAGE = 25
 
 private val mainTypes = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER)
 private val quickTypes = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER, TxType.REFUND, TxType.FEE, TxType.ADJUSTMENT)
@@ -940,7 +940,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val currency = from?.currency ?: data.settings.currency
     val targets = open.filter { it.id != from?.id && it.currency == from?.currency }
     val to = targets.firstOrNull { it.id == toId } ?: targets.firstOrNull()
-    var limit by remember { mutableStateOf(PAGE) }
+    var page by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val listTop = remember { BringIntoViewRequester() }
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var bulkCategory by remember { mutableStateOf<String?>(null) }
@@ -1002,10 +1004,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelField(find.query, { find.query = it.take(40); limit = PAGE }, Modifier.weight(1f), placeholder = "Search", singleLine = true)
+                    PixelField(find.query, { find.query = it.take(40); page = 0 }, Modifier.weight(1f), placeholder = "Search", singleLine = true)
                     PixelButton(find.filter?.label ?: "Filter", { find.showFilter = !find.showFilter }, color = Pixel.InkSoft, compact = true)
                 }
-                if (find.showFilter) PixelDropdown(listOf<TxType?>(null) + quickTypes, find.filter, { it?.label ?: "All" }, { find.filter = it }, Modifier.fillMaxWidth(), key = accent)
+                if (find.showFilter) PixelDropdown(listOf<TxType?>(null) + quickTypes, find.filter, { it?.label ?: "All" }, { find.filter = it; page = 0 }, Modifier.fillMaxWidth(), key = accent)
             }
         }
     }
@@ -1023,7 +1025,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         // Open the first record of the group: the list must show every account and reach it, so the filters and the form step aside.
                         find.clear(); adding = false; selecting = false
                         val at = MintRules.search(data, "", null).indexOfFirst { it.id == g.ids.first() }
-                        if (at >= limit) limit = at + 1
+                        page = maxOf(at, 0) / PAGE
                         openId = g.ids.first()
                     }, onClickLabel = "Open the first of these records") {
                         Text(
@@ -1163,9 +1165,12 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         }
     }
     if (data.transactions.isNotEmpty()) {
+    val pages = maxOf(1, (shown.size + PAGE - 1) / PAGE)
+    val current = page.coerceIn(0, pages - 1)
+    val goTo = { p: Int -> page = p.coerceIn(0, pages - 1); openId = null; scope.launch { runCatching { listTop.bringIntoView() } }; Unit }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().bringIntoViewRequester(listTop), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton(if (selecting) "Done selecting" else "Categorise many", {
                     selecting = !selecting
                     selected = emptySet()
@@ -1191,8 +1196,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
             if (addingOn != null && adding) Text("Showing only " + addingOn.name + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (shown.isEmpty()) Text(if (addingOn != null) "Nothing in " + addingOn.name + " yet." else "Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            PageBar(current, pages, goTo)
             Column {
-                shown.take(limit).forEachIndexed { i, t ->
+                shown.drop(current * PAGE).take(PAGE).forEachIndexed { i, t ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (t.id in selected) "Selected" else "Select", {
@@ -1205,10 +1211,21 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     }
                 }
             }
-            if (shown.size > limit) PixelButton("Show ${minOf(PAGE, shown.size - limit)} more", { limit += PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            PageBar(current, pages, goTo)
         }
     }
     }
+    }
+}
+
+/** Previous, "Page 2 of 6" and Next above and below the Activity list (MINT.md 5.7); nothing when it fits one page. */
+@Composable
+private fun PageBar(page: Int, pages: Int, onPage: (Int) -> Unit) {
+    if (pages <= 1) return
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        PixelButton("Previous", { onPage(page - 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = page > 0, compact = true)
+        Text("Page ${page + 1} of $pages", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        PixelButton("Next", { onPage(page + 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = page < pages - 1, compact = true)
     }
 }
 
