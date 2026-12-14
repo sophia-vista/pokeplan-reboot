@@ -396,6 +396,7 @@ Provide:
 - Duplicate detection for imports using provider IDs where available and conservative composite matching otherwise.
 - Transaction templates for repeated manual entries.
 - Edit, exclude and delete (Include undoes an exclusion; a stored `VOIDED` reads as Excluded) with clear effects on balances, budgets, bills and reports.
+- **Changing a record's kind (owner, 14 December 2026: "activity should have editable type, listed as expense, should be transfer").** Edit offers **Kind** (Expense, Income, Transfer) on a plain record: not an installment plan's purchase or payment, not an IOU, not a record a refund, a bill payment or a statement points at, and not a fee, refund or adjustment (`MintStore.kindCanChange`). Turning it into a transfer asks for the second account and the optional fee and drops its category; turning a transfer into spending or income drops the second account and the fee, and a category that does not fit the new kind. The change is in the record's history ("kind expense to transfer"); balances follow at once; nothing is paid again (`paid` stays).
 
 Do not silently merge records based only on similar amount/date. Ambiguous duplicates require review.
 

@@ -330,18 +330,37 @@ class MintStore(
         return if (amountMinor + already > original.amountMinor) "That is more than the expense is worth." else null
     }
 
+    /** Whether a record's kind (expense, income or transfer) can be changed: only a plain one, that no plan, refund, bill or statement counts on (MINT.md 5.7). */
+    fun kindCanChange(id: String): Boolean {
+        val tx = data.transactions.firstOrNull { it.id == id } ?: return false
+        return tx.type in RETYPABLE && tx.planId == null && tx.planAllocations.isEmpty() && !tx.iou && tx.creditStatementId == null && tx.feeKind == null &&
+            tx.interestThrough == null && tx.refundOf == null && planOfPurchase(id) == null &&
+            data.transactions.none { it.refundOf == id } && data.billPayments.none { it.txId == id }
+    }
+
     fun updateTransaction(t: Transaction): Logged<Transaction> {
         val old = data.transactions.firstOrNull { it.id == t.id } ?: return Logged(null, "That record is gone.")
         // A plan's purchase keeps a name even when the player clears the field: the plan is named too (5.6A).
         val planName = data.plans.firstOrNull { it.purchaseTxId == old.id }?.name
         val keptPayee = if (t.payee.isBlank()) (planName ?: old.payee) else t.payee
-        val next = t.copy(
+        val base = t.copy(
             planId = old.planId, planNo = old.planNo, feeKind = old.feeKind, planAllocations = old.planAllocations,
             creditStatementId = old.creditStatementId, interestThrough = old.interestThrough, paid = old.paid, source = old.source, createdMillis = old.createdMillis, iou = old.iou,
             capturedFrom = old.capturedFrom, captureRef = old.captureRef,
             importBatch = old.importBatch, importLabel = old.importLabel, fingerprint = old.fingerprint,
             day = dayOf(t.atMillis), payee = Names.tidy(keptPayee, MintRules.NAME_MAX * 2), note = Names.tidy(t.note, MintRules.NOTE_MAX),
         )
+        val retyped = t.type != old.type
+        if (retyped && (t.type !in RETYPABLE || !kindCanChange(old.id))) return Logged(null, "This record's kind cannot change. Add a new record instead.")
+        // A changed kind leaves behind what only the old kind had: a transfer's second account and fee, a category that no longer fits (5.7).
+        val next = if (!retyped) base else {
+            val transfer = base.type == TxType.TRANSFER
+            val wanted = if (base.type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
+            base.copy(
+                toAccountId = base.toAccountId.takeIf { transfer }, feeMinor = if (transfer) base.feeMinor else 0L, splits = emptyList(),
+                categoryId = base.categoryId.takeIf { !transfer && data.categories.firstOrNull { c -> c.id == base.categoryId }?.kind == wanted },
+            )
+        }
         // A record an installment plan counts on keeps its type, amount and accounts; the plan is what changes (MINT.md 5.6A).
         if ((old.planId != null || old.planAllocations.isNotEmpty()) && (next.type != old.type || next.amountMinor != old.amountMinor || next.accountId != old.accountId || next.toAccountId != old.toAccountId))
             return Logged(null, "This record belongs to an installment plan. Change the plan instead.")
@@ -364,6 +383,7 @@ class MintStore(
             if (old.note != next.note) add("note")
             if (old.categoryId != next.categoryId || old.splits != next.splits) add("category")
             if (old.accountId != next.accountId) add("account")
+            if (old.type != next.type) add("kind " + old.type.label.lowercase() + " to " + next.type.label.lowercase())
             if (old.day != next.day) add("date")
         }.joinToString(", ")
         if (detail.isNotEmpty()) logChange(next.id, "edited", detail)
@@ -1284,6 +1304,9 @@ class MintStore(
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
         const val MAX_REMIND_DAYS = 7
+
+        /** The kinds a record can be changed between after it is saved (MINT.md 5.7). */
+        val RETYPABLE = setOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER)
 
         internal fun tidy(d: MintData): MintData = if (d.categories.isEmpty()) d.copy(categories = MintRules.seedCategories()) else d
     }

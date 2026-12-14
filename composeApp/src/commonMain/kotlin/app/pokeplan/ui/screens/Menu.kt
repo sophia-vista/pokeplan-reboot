@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.draw.alpha
@@ -261,7 +262,12 @@ fun SectionScaffold(
             if (scroll) Column(
                 Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).pageFrame(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.L),
-            ) { content() }
+            ) {
+                content()
+                // The saved and undo bars sit over the bottom of the page: room under the last row lets it scroll clear of them.
+                val inset = app.pokeplan.ui.LocalOverlayInset.current
+                if (inset > 0.dp) Spacer(Modifier.height(inset))
+            }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }
     }

@@ -21,11 +21,15 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
+
+/** How tall the saved, error and undo bars at the bottom of the page are right now: a scrolling page leaves this much room under its last row so the bars never sit on a key that cannot be reached. */
+val LocalOverlayInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
 enum class FeedbackKind(val shownMillis: Long) { SAVED(2_500L), REWARD(4_000L), ERROR(6_000L) }
 

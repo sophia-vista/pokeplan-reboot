@@ -5,6 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.3
+
+- **Fix: bottom keys and rows that did nothing (owner report: "some Mint activities don't open", "Show 50 more not working"; no backlog id).**
+  - The saved, error and undo bars sit over the bottom of every page and swallow taps on whatever is under them (a tap on the bar only dismisses it), and an error bar from a form's warning stays until its form closes. Module pages (`SectionScaffold`) now leave room under the last row equal to the bars' measured height (`LocalOverlayInset`, measured in `App.kt`), so the last row, "Show 50 more" and a record's options can scroll clear of them. Pages with their own scroll (Home, Modules, Me, Collection) are not covered yet.
+  - Mint Activity: a record's options now scroll into view when opened (they opened under the fold on rows near the bottom and looked dead); a row in "Possible duplicates" is now tappable and opens the first record of the group (the text said "Open one of them" but nothing opened), clearing the search, the filter and the add form so the record is in the list. Not reproduced on a device; found by reading the code.
+- **Edit can change a record's kind (owner, 14 December 2026: "activity should have editable type, listed as expense, should be transfer").** A plain record's Edit now offers **Kind** (Expense, Income, Transfer); a transfer asks for its second account and fee and drops the category; going back drops the second account and fee. Records an installment plan, refund, bill payment or statement counts on, IOUs, fees, refunds and adjustments keep their kind (`MintStore.kindCanChange`, `RETYPABLE`; spec `MINT.md` 5.7). The history line reads "kind expense to transfer"; balances follow; nothing pays again. Tests in `MintImportTest`.
+
+
 ## 0.376.2
 
 - **Mint Import and Activity: every tap now answers (owner report: buttons not working sometimes, no feedback; no backlog id).**
