@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -906,12 +907,14 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().pixelDissolve({ reveal.value }, PixelMotion.CIRCLE)) {
         val rail = maxWidth >= EXPANDED_WIDTH
         val chrome = remember { androidx.compose.runtime.mutableStateOf(Pixel.Chrome) }
+        val overlayPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        val overlayInset = with(LocalDensity.current) { overlayPx.intValue.toDp() }
         val page: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier) {
                 Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(chrome.value))
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
-                        androidx.compose.runtime.CompositionLocalProvider(LocalRecordBack provides { d -> model.backOr(d) }) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalRecordBack provides { d -> model.backOr(d) }, LocalOverlayInset provides overlayInset) {
                         ScreenSwitch(tab) { page ->
                             when (page) {
                                 Tab.HOME -> HomeScreen(model, { id -> model.openPokemonId = id; model.pokemonReturnTab = Tab.HOME; go(Place.COLLECTION) }, go)
@@ -921,7 +924,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                             }
                         }
                         }
-                        androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter)) {
+                        androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { overlayPx.intValue = it.height }) {
                             FeedbackHost(model)
                             UndoBar(model)
                         }

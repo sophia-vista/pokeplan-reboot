@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clip
@@ -1012,15 +1014,23 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         Accordion("Possible duplicates (${duplicates.size})") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(
-                    "Same account, day, kind and amount. Open one of them to check before deleting anything.",
+                    "Same account, day, kind and amount. Tap one to open its record and check before deleting anything.",
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                 )
                 duplicates.take(6).forEach { g ->
                     val accountName = data.accounts.firstOrNull { it.id == g.accountId }?.name.orEmpty()
-                    Text(
-                        g.day.short() + " \u00b7 " + accountName + " \u00b7 " + g.type.label + " " + mint.show(g.amountMinor, g.currency) + " \u00b7 " + g.ids.size + " records",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    MintLine(onClick = {
+                        // Open the first record of the group: the list must show every account and reach it, so the filters and the form step aside.
+                        find.clear(); adding = false; selecting = false
+                        val at = MintRules.search(data, "", null).indexOfFirst { it.id == g.ids.first() }
+                        if (at >= limit) limit = at + 1
+                        openId = g.ids.first()
+                    }, onClickLabel = "Open the first of these records") {
+                        Text(
+                            g.day.short() + " \u00b7 " + accountName + " \u00b7 " + g.type.label + " " + mint.show(g.amountMinor, g.currency) + " \u00b7 " + g.ids.size + " records",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                 }
             }
         }
@@ -1256,7 +1266,10 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     var refunding by remember(t.id) { mutableStateOf(false) }
     var refundAmount by remember(t.id) { mutableStateOf("") }
     val history = remember(model.mintData, t.id) { mint.historyOf(t.id) }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
+    // Opened under a row near the bottom of the screen, the options would sit off it and the tap would look dead: bring them up.
+    val shown = remember(t.id) { BringIntoViewRequester() }
+    LaunchedEffect(t.id) { runCatching { shown.bringIntoView() } }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S).bringIntoViewRequester(shown)) {
         if (editing) {
             val accounts = model.mintData.accounts.filter { (it.status == AccountStatus.ACTIVE && it.currency == t.currency) || it.id == t.accountId }
             FormStack {
