@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.376.6
+
+- **Activity filters: per account, category and status (owner, 14 December 2026: "better MINT filters? per account ideally"; spec `MINT.md` 5.7).** Filter now opens **Account**, **Kind**, **Category** and **Status** (Posted, Pending, Excluded) together with the search box; the key reads "Filter (2)" when two are on and **Clear filters** puts them away. A transfer counts on both its accounts, a split for each of its categories, a stored VOIDED as Excluded. Each account's options have a new **Records** key that opens Activity filtered to that account. Filters are not saved; the list goes back to page 1 when one changes. `MintRules.search` takes `status`; test in `MintRulesTest`.
+
 ## 0.376.5
 
 - **Imports keep the time of day (owner, 14 December 2026: "no time in imports?"; spec `MINT.md` 5.8 Import).** A time after the date ("2026-11-05 14:32", "...T14:32:10", "05/11/2026 2:32 PM") or in an optional **Time** column ("Time (optional)" in Check the columns) is read to the second and the record is saved at that time; before, every imported record sat at noon. The preview and Activity show the time (as the clock setting writes it); an imported record with no time shows none. No new field: an imported moment with a time never falls on a whole second, a noon placeholder always does (`MintRules.hasClockTime`). The chat prompt and AI reader ask for `YYYY-MM-DD HH:MM` when a screenshot shows a time. Earlier imports stay at noon and show no time. Tests in `StatementImportTest` and `MintImportTest`.

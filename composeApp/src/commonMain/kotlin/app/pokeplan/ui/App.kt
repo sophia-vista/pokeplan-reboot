@@ -344,6 +344,8 @@ class AppModel(
     /** Which half of Mint's Plans place is shown: the budgets (0) or the bills and income (1). */
     var mintPlansTab: Int by mutableStateOf(0)
     var mintStartType: app.pokeplan.mint.TxType? by mutableStateOf(null)
+    /** An account whose records Activity should open filtered to (the Records key on an account); read once. */
+    var mintFilterAccount: String? by mutableStateOf(null)
     /** The CSV being checked on Mint's Import page; in memory only, so it survives a lock or a picker round trip but not a restart. */
     internal val mintImportDraft = app.pokeplan.ui.mint.MintImportDraft()
     var mintStartTo: String? by mutableStateOf(null)
@@ -575,7 +577,7 @@ class AppModel(
             Place.CARE -> { module = Module.CARE; careSection = null }
             Place.HEAL -> { module = Module.HEAL; healSection = null }
             // The entry's kind is a one-shot from a quick action; arriving from outside Mint starts a plain expense.
-            Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null; mintImportDraft.clear(forgetAccount = true) }
+            Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null; mintFilterAccount = null; mintImportDraft.clear(forgetAccount = true) }
             Place.BASE -> { module = Module.BASE; baseSection = null }
             Place.LINK -> { module = Module.LINK; linkSection = null; linkPersonId = null }
             Place.PARTY -> openParty = true

@@ -279,4 +279,19 @@ class MintRulesTest {
         assertEquals(listOf("1"), MintRules.search(s, categoryId = "cat-food").map { it.id })
         assertEquals(2, MintRules.search(s).size)
     }
+
+    @Test
+    fun searchFiltersByAccountSplitCategoryAndStatus() {
+        val a = account("a"); val b = account("b")
+        val split = tx("1", TxType.EXPENSE, 1_000, "a").copy(splits = listOf(TransactionSplit("cat-food", 400), TransactionSplit("cat-fun", 600)))
+        val moved = tx("2", TxType.TRANSFER, 500, "a").copy(toAccountId = "b")
+        val pending = tx("3", TxType.EXPENSE, 700, "b").copy(status = TxStatus.PENDING)
+        val voided = tx("4", TxType.EXPENSE, 800, "b").copy(status = TxStatus.VOIDED)
+        val s = data(a, b, txs = listOf(split, moved, pending, voided))
+        assertEquals(setOf("2", "3", "4"), MintRules.search(s, accountId = "b").map { it.id }.toSet(), "a transfer counts on both of its accounts")
+        assertEquals(setOf("1"), MintRules.search(s, categoryId = "cat-fun").map { it.id }.toSet(), "a split counts for each of its categories")
+        assertEquals(setOf("3"), MintRules.search(s, status = TxStatus.PENDING).map { it.id }.toSet())
+        assertEquals(setOf("4"), MintRules.search(s, status = TxStatus.EXCLUDED).map { it.id }.toSet(), "a stored VOIDED reads as Excluded")
+        assertEquals(setOf("3"), MintRules.search(s, accountId = "b", status = TxStatus.PENDING).map { it.id }.toSet(), "filters combine")
+    }
 }
