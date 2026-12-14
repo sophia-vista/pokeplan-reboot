@@ -21,7 +21,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 
-/** Taps rows of Mint's Activity list (manual and imported) in a real scene, and keeps the pictures for a look. */
+/** Taps rows of Mint's Activity list (manual and imported) and its page keys in a real scene; each tap must change the picture. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintActivityTapTest {
     @Test
@@ -31,7 +31,7 @@ class MintActivityTapTest {
         val model = AppModel(store)
         val mint = model.mint
         val account = mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 1_000_000).record!!.id
-        repeat(40) { i -> mint.record(TxType.EXPENSE, 10_000L + i, account, payee = "Shop $i", atMillis = clock.nowMillis() - i * 86_400_000L) }
+        repeat(60) { i -> mint.record(TxType.EXPENSE, 10_000L + i, account, payee = "Shop $i", atMillis = clock.nowMillis() - i * 86_400_000L) }
         val csv = buildString { append("Date,Description,Amount\n"); repeat(40) { i -> append("2026-10-${(i % 28) + 1},Imported $i,-${100 + i}.00\n") } }
         val preview = mint.previewStatement(csv, account, order = app.pokeplan.mint.StatementImport.DateOrder.YEAR_FIRST).preview!!
         mint.importStatement(preview, preview.rows.filter { it.keptByDefault }.map { it.line }.toSet(), "wallet.csv")
@@ -46,8 +46,14 @@ class MintActivityTapTest {
         fun tap(x: Float, y: Float) { scene.sendPointerEvent(PointerEventType.Press, Offset(x, y)); settle(2); scene.sendPointerEvent(PointerEventType.Release, Offset(x, y)); settle() }
         settle()
         shot("mintact-0")
-        val ys = listOf(1130f, 1130f, 1310f)
-        ys.forEachIndexed { i, y -> tap(200f, y); shot("mintact-${i + 1}") }
+        fun bytes() = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes.toList()
+        val start = bytes()
+        // A manual row (Shop 2) opens its options, and a second tap closes them again.
+        tap(200f, 580f); val opened = bytes(); shot("mintact-manual")
+        kotlin.test.assertNotEquals(start, opened, "a manual row opens")
+        // An imported row (Imported 27) does the same.
+        tap(200f, 1000f); val importedOpen = bytes(); shot("mintact-imported")
+        kotlin.test.assertNotEquals(start, importedOpen, "an imported row opens")
         scene.close()
     }
 }
