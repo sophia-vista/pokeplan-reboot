@@ -130,4 +130,32 @@ class MintImportTest {
         assertEquals(1, mint.importStatement(second, keep, "tea.csv").added)
         assertEquals(1, spy.events.size, "only the saved row pays, not the rows left out or unreadable")
     }
+
+    @Test fun anExpenseCanBecomeATransferAndBack() {
+        val (mint, _, account) = setup()
+        val other = assertNotNull(mint.addAccount("Bank", AccountType.BANK, "PHP").record).id
+        val spent = assertNotNull(mint.record(TxType.EXPENSE, 50_000, account, categoryId = "cat-food", payee = "To my bank").record)
+        assertTrue(mint.kindCanChange(spent.id))
+        val moved = mint.updateTransaction(spent.copy(type = TxType.TRANSFER, toAccountId = other))
+        val tx = assertNotNull(moved.record, moved.refused)
+        assertEquals(TxType.TRANSFER, tx.type)
+        assertNull(tx.categoryId, "a transfer has no category")
+        assertEquals(other, tx.toAccountId)
+        assertEquals(50_000L, MintRules.balance(mint.data, mint.data.accounts.first { it.id == other }).postedMinor)
+        assertTrue(mint.historyOf(spent.id).any { it.detail.contains("kind expense to transfer") })
+        val back = assertNotNull(mint.updateTransaction(tx.copy(type = TxType.EXPENSE)).record)
+        assertNull(back.toAccountId, "the second account goes with the transfer")
+        assertEquals(0L, MintRules.balance(mint.data, mint.data.accounts.first { it.id == other }).postedMinor)
+    }
+
+    @Test fun aTransferNeedsItsSecondAccountAndARecordSomethingCountsOnKeepsItsKind() {
+        val (mint, _, account) = setup()
+        val spent = assertNotNull(mint.record(TxType.EXPENSE, 1_000, account, payee = "Lunch").record)
+        assertNotNull(mint.updateTransaction(spent.copy(type = TxType.TRANSFER)).refused, "no second account chosen")
+        assertEquals(TxType.EXPENSE, mint.data.transactions.single().type)
+        val refund = assertNotNull(mint.record(TxType.REFUND, 500, account, refundOf = spent.id).record)
+        assertFalse(mint.kindCanChange(spent.id), "a refund points at it")
+        assertFalse(mint.kindCanChange(refund.id), "a refund is not one of the three kinds")
+        assertNotNull(mint.updateTransaction(spent.copy(type = TxType.INCOME)).refused)
+    }
 }

@@ -1265,6 +1265,10 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     var feeError by remember(t.id) { mutableStateOf<String?>(null) }
     var refunding by remember(t.id) { mutableStateOf(false) }
     var refundAmount by remember(t.id) { mutableStateOf("") }
+    // The kind can change on a plain record only (MINT.md 5.7): a transfer then also needs its second account.
+    val canRetype = !planPurchase && remember(t.id, model.mintData) { mint.kindCanChange(t.id) }
+    var kind by remember(t.id) { mutableStateOf(t.type) }
+    var toId by remember(t.id) { mutableStateOf(t.toAccountId) }
     val history = remember(model.mintData, t.id) { mint.historyOf(t.id) }
     // Opened under a row near the bottom of the screen, the options would sit off it and the tap would look dead: bring them up.
     val shown = remember(t.id) { BringIntoViewRequester() }
@@ -1283,20 +1287,31 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 }
                 FormDivider()
                 FormGroup {
-                    if (t.type == TxType.TRANSFER) {
+                    if (canRetype) PixelChoice(mainTypes, kind, { it?.label ?: "" }, { k ->
+                        if (k != null && k != kind) {
+                            kind = k; categoryId = null; splitEnabled = false
+                            if (k == TxType.TRANSFER && toId == null) toId = accounts.firstOrNull { it.id != accountId && it.status == AccountStatus.ACTIVE }?.id
+                        }
+                    }, label = "Kind", key = accent)
+                    if (kind == TxType.TRANSFER) {
+                        val targets = accounts.filter { it.id != accountId && it.status == AccountStatus.ACTIVE }
+                        if (canRetype && t.type != TxType.TRANSFER) {
+                            if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+                            else PixelDropdown(targets.map { it.id }, toId?.takeIf { id -> targets.any { it.id == id } } ?: targets.first().id, { id -> targets.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) toId = id }, Modifier.fillMaxWidth(), key = accent, label = "To")
+                        }
                         DecimalField(
                             fee, { fee = it; feeError = null }, 16, Modifier.fillMaxWidth(), label = "Fee (optional)",
                             prefix = t.currency, placeholder = "0.00",
                         )
                         feeError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                     }
-                    if (!planPurchase && accounts.size > 1 && t.type != TxType.TRANSFER) {
+                    if (!planPurchase && accounts.size > 1 && kind != TxType.TRANSFER) {
                         PixelDropdown(accounts.map { it.id }, accountId, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id }, Modifier.fillMaxWidth(), key = accent, label = "Account")
                     }
-                    if (t.type != TxType.TRANSFER && t.type != TxType.ADJUSTMENT) {
-                        val kind = if (t.type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
-                        val pickable = model.mintData.categories.filter { it.kind == kind && (!it.archived || it.id == t.categoryId || t.splits.any { part -> part.categoryId == it.id }) }
-                        val canSplit = t.type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
+                    if (kind != TxType.TRANSFER && kind != TxType.ADJUSTMENT) {
+                        val categoryKind = if (kind == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
+                        val pickable = model.mintData.categories.filter { it.kind == categoryKind && (!it.archived || it.id == t.categoryId || t.splits.any { part -> part.categoryId == it.id }) }
+                        val canSplit = kind in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
                         if (canSplit) ToggleRow("Split across categories", splitEnabled) {
                             splitEnabled = it
                             if (it) categoryId = null
@@ -1315,7 +1330,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 }
                 FormSave("Save", {
                     val minor = if (planPurchase) t.amountMinor else Money.parse(amount, t.currency)
-                    val feeMinor = if (t.type == TxType.TRANSFER && fee.isNotBlank()) Money.parse(fee, t.currency) else 0L
+                    val feeMinor = if (kind == TxType.TRANSFER && fee.isNotBlank()) Money.parse(fee, t.currency) else 0L
                     amountError = if (minor == null) "Type an amount above zero." else null
                     feeError = if (feeMinor == null) "Check the fee." else null
                     refused = when {
@@ -1333,7 +1348,10 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             parsed.map { (part, amount) -> TransactionSplit(part.categoryId, amount!!) }
                         } else emptyList()
                         mint.updateTransaction(t.copy(
-                            amountMinor = checked, feeMinor = checkedFee, payee = payee, note = note, atMillis = at, accountId = accountId,
+                            type = kind, amountMinor = checked, feeMinor = checkedFee, payee = payee, note = note, atMillis = at, accountId = accountId,
+                            toAccountId = if (kind != TxType.TRANSFER) null else if (t.type == TxType.TRANSFER) t.toAccountId else {
+                                accounts.firstOrNull { it.id == toId && it.id != accountId && it.status == AccountStatus.ACTIVE }?.id ?: accounts.firstOrNull { it.id != accountId && it.status == AccountStatus.ACTIVE }?.id
+                            },
                             categoryId = categoryId.takeIf { splits.isEmpty() }, splits = splits,
                         )).let { if (it.record != null) { editing = false; model.say("Saved."); model.haptic(); onDone() } else refused = it.refused ?: "Could not save. Try again." }
                     }
