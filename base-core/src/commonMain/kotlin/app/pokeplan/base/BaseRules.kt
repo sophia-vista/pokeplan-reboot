@@ -260,6 +260,18 @@ object BaseRules {
         }
     }
 
+    /**
+     * The restocking list as plain text for a message or a note app (REP-041): one heading per area when there is more than one, then a dash and
+     * the name of each thing to buy. Names only: no quantity, no "low" tag, nothing about the household beyond the words the player typed.
+     */
+    fun restockText(data: BaseData): String {
+        val groups = restockGroups(data)
+        if (groups.isEmpty()) return ""
+        return groups.joinToString("\n\n") { g ->
+            (if (groups.size > 1) listOf(g.title) else emptyList()).plus(g.lines.map { "- ${it.name}" }).joinToString("\n")
+        }
+    }
+
     fun scheduleView(s: MaintenanceSchedule, today: LocalDate): ScheduleView {
         val days = today.daysUntil(s.nextDue)
         val state = when {
@@ -310,6 +322,10 @@ object BaseRules {
 
     @Suppress("UNUSED_PARAMETER")
     fun maintenancePays(data: BaseData, day: LocalDate): Boolean = data.settings.progression
+
+    /** The day this chore was last marked done, if it ever was: a fact, never a streak or a count of days (REP-041). Skips and put-offs are not "done". */
+    fun lastDone(data: BaseData, choreId: String): LocalDate? =
+        data.entries.filter { it.choreId == choreId && it.status == EntryStatus.DONE }.maxOfOrNull { it.day }
 
     const val ENTRY_KEEP_DAYS = 400
 

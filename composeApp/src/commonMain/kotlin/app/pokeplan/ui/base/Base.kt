@@ -415,7 +415,9 @@ private fun choreLine(data: app.pokeplan.base.BaseData, v: ChoreView, today: Loc
     }
     val following = v.dueDay
     val next = if ((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind != RepeatKind.ONCE && following != null && following != v.entry?.dueDay) "next ${following.short()}" else null
-    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(" · ")
+    // A chore that is not finished says when it was last done (a plain date; never a count of days since).
+    val last = if (v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) null else app.pokeplan.base.BaseRules.lastDone(data, v.chore.id)?.let { "last done ${it.short()}" }
+    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, last, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(" · ")
 }
 
 private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.ScheduleView): String {
@@ -818,7 +820,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
         if (problem != null) refused = problem
         else { model.haptic(); model.offerUndo("Bought: ${line.name}") { home.restore(before) } }
     }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     if (groups.isEmpty()) PixelTitle("Nothing to restock")
+    else PixelButton("Copy the list as text", { clipboard.setText(androidx.compose.ui.text.AnnotatedString(BaseRules.restockText(data))); model.say("Copied the shopping list.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     groups.forEach { group ->
         if (groups.size > 1) SectionLabel(group.title)
         group.lines.forEachIndexed { i, line ->

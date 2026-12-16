@@ -176,7 +176,7 @@ Use a canonical `Chore` definition and distinct `ChoreOccurrence` instances or a
 
 **History**
 
-Show a lightweight chronological history of completed, skipped and deferred occurrences. Completion notes are optional. Do not make streaks or performance analytics a primary feature. The purpose is to remember what was done, not judge household performance.
+A chore row that is not finished adds "last done 8 Dec" to its line when it was ever marked done (`BaseRules.lastDone`, built 0.377.0, REP-041): a plain date, never a count of days or a streak; skips and put-offs do not count. Areas show none. Show a lightweight chronological history of completed, skipped and deferred occurrences. Completion notes are optional. Do not make streaks or performance analytics a primary feature. The purpose is to remember what was done, not judge household performance.
 
 ### 4.3 Consumable inventory and supplies
 
@@ -211,7 +211,7 @@ An item is low stock when its known quantity is less than or equal to its config
 
 **Restocking list**
 
-Provide a lightweight list derived from low-stock items plus manually added entries. Users can mark an item purchased/restocked, adjust its quantity, remove it from the list or add a manual item. A restocking list is not a MINT transaction or a PLAN task. If the user explicitly wants a PLAN shopping task, create a linked PLAN task by user action; BASE remains the source of the supply record.
+Provide a lightweight list derived from low-stock items plus manually added entries. Users can mark an item purchased/restocked, adjust its quantity, remove it from the list or add a manual item. **Copy as text (REP-041, built 0.377.0).** The Shopping tab has a "Copy the list as text" key: one heading per area when there is more than one, then "- name" for each thing to buy, names only (no quantity, no low tag); it copies to the clipboard and sends nothing anywhere. A restocking list is not a MINT transaction or a PLAN task. If the user explicitly wants a PLAN shopping task, create a linked PLAN task by user action; BASE remains the source of the supply record.
 
 ### 4.4 Durable household inventory and assets
 
