@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
@@ -153,7 +154,7 @@ fun CollectionScreen(
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Pokémon", icon = "poke-ball")
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame()) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
                     val ready = store.activeQuests.count { store.questReady(it) }
                     MenuList(
                         listOfNotNull(

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.kit.plural
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -68,7 +69,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me", icon = "member-card")
                 Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
                     TrainerCard(model)

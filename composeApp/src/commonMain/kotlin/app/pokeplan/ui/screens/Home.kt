@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.ModuleAccent
@@ -143,7 +144,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
         }
 
         Column(
-            Modifier.weight(1f).verticalScroll(model.homeScroll).pageFrame(),
+            Modifier.weight(1f).verticalScroll(model.homeScroll).pageFrame().overlayRoom(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             when (dueNotice(model)) {

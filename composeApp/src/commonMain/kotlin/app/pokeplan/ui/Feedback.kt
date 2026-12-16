@@ -31,6 +31,10 @@ import kotlinx.coroutines.delay
 /** How tall the saved, error and undo bars at the bottom of the page are right now: a scrolling page leaves this much room under its last row so the bars never sit on a key that cannot be reached. */
 val LocalOverlayInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
+/** Room at the end of a page that scrolls on its own (Home, Modules, Me, Collection): put after `verticalScroll` so the last row can be scrolled clear of the bars. */
+@Composable
+fun Modifier.overlayRoom(): Modifier = padding(bottom = LocalOverlayInset.current)
+
 enum class FeedbackKind(val shownMillis: Long) { SAVED(2_500L), REWARD(4_000L), ERROR(6_000L) }
 
 /** How long a saved line waits behind a sticky warning that is going away before it is too old to show. */

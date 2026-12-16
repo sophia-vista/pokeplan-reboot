@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -119,7 +120,7 @@ private fun ModulesMenu(model: AppModel) {
             app.pokeplan.ui.theme.PixelKey({ model.gearOpen = true }, key = Pixel.InkSoft, compact = true, sound = Sfx.DOOR_ENTER) { look -> app.pokeplan.ui.theme.KeyLabel("Gear", look) }
         })
         Column(
-            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
+            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame().overlayRoom(),
         ) {
             val routinesLeft = if (model.careReady) model.care.todayRoutines().count { !it.doneOn(model.care.today) } else 0
             PullRevealSlot(reveal, reduce) { JumpSearch(model, query, { query = it }, onDone = closeSearch) }
