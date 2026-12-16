@@ -240,7 +240,8 @@ class SharedRemindersTest : AndroidTestBase() {
         val home = baseStore(context)
         home.setReminders(true)
         val chore = home.addChore("Take out the bins", firstDue = tomorrow()).record!!
-        home.updateChore(chore.copy(remind = true))
+        home.setChoreRemind(chore.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
         SharedReminders.reschedule(context)
 
         val alarm = alarmsFor(chore.id).single()
@@ -257,16 +258,19 @@ class SharedRemindersTest : AndroidTestBase() {
     @Test fun aBaseReminderSwitchedOffSetsNoAlarm() {
         val home = baseStore(context)
         val chore = home.addChore("Water the plants", firstDue = tomorrow()).record!!
-        home.updateChore(chore.copy(remind = true))
+        home.setChoreRemind(chore.id, true)
+        home.setReminders(false)
+        app.pokeplan.app.storage.StoreWrites.flush()
         SharedReminders.reschedule(context)
-        assertTrue(alarmsFor(chore.id).isEmpty(), "BASE's reminders switch is off until the player turns it on")
+        assertTrue(alarmsFor(chore.id).isEmpty(), "with BASE's reminders master switch off, a chore that asked for one sets no alarm")
     }
 
     @Test fun aLinkFollowUpReminderGetsAnAlarmAndDoneCompletesIt() {
         val link = linkStore(context)
         link.setReminders(true)
         val f = link.addFollowUp("Send the photos", due = tomorrow()).record!!
-        link.updateFollowUp(f.copy(remind = true))
+        link.setFollowUpRemind(f.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
         SharedReminders.reschedule(context)
 
         val alarm = alarmsFor(f.id).single()
