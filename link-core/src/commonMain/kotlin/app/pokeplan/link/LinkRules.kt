@@ -19,6 +19,9 @@ object LinkRules {
 
     const val DATES_SOON_DAYS = 30
 
+    /** How far ahead the Reminders dashboard looks (*tune*). */
+    const val UPCOMING_DAYS = 60
+
     /**
      * The main categories (Colleagues added, owner's Sprint list, 28 November 2026). The player no longer makes new ones; a category a person
      * already carries from before, as a word of their own, stays on them and is still offered ([categories]).
@@ -366,6 +369,21 @@ object LinkRules {
 
     fun upcoming(data: LinkData, today: LocalDate, withinDays: Int = DATES_SOON_DAYS): List<Upcoming> =
         data.dates.mapNotNull { next(it, today) }.filter { it.daysAway <= withinDays }.sortedWith(compareBy<Upcoming> { it.daysAway }.thenBy { it.date.title.lowercase() })
+
+    /**
+     * The dashboard: the next dates and the open follow-ups that have a day, together, soonest first (a late follow-up first of all).
+     * A follow-up made a Plan task is PLAN's to show and is left out. [remind] names the reminder setting in words, or is null when there is none.
+     */
+    fun upcomingAll(data: LinkData, today: LocalDate, withinDays: Int = UPCOMING_DAYS): List<UpcomingItem> {
+        val dates = upcoming(data, today, withinDays).map { u ->
+            UpcomingItem(true, u.date.id, u.date.title, dateWho(data, u.date), u.day, u.daysAway, u.date.remindDays?.let { if (it == 0) "reminds that day" else "reminds $it ${if (it == 1) "day" else "days"} before" })
+        }
+        val follow = data.followUps.filter { it.status == FollowUpStatus.OPEN && !it.converted && it.due != null && today.daysUntil(it.due) <= withinDays }.map { f ->
+            val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
+            UpcomingItem(false, f.id, f.title, who, f.due!!, today.daysUntil(f.due), if (f.remind) "reminds that day" else null)
+        }
+        return (dates + follow).sortedWith(compareBy<UpcomingItem> { it.daysAway }.thenBy { it.title.lowercase() })
+    }
 
     fun allDates(data: LinkData, today: LocalDate): List<Pair<ImportantDate, Upcoming?>> {
         val withNext = data.dates.map { it to next(it, today) }

@@ -229,6 +229,9 @@ data class SearchFilter(
 
 data class Upcoming(val date: ImportantDate, val day: LocalDate, val daysAway: Int, val years: Int?)
 
+/** One row of the Reminders "Upcoming" list (`MODULES/LINK.md` 2.4): a date or an open follow-up, with its day, who it is about and its reminder setting. */
+data class UpcomingItem(val isDate: Boolean, val id: String, val title: String, val who: String?, val day: LocalDate, val daysAway: Int, val remind: String?)
+
 /**
  * Narrows the Memories timeline (owner's Sprint list, 28 November 2026; search added 29 November 2026): words to find (in a memory's
  * title, note, place, the names of the people it names and its photo captions), a person who was there, a chapter, and a range of years.

@@ -956,8 +956,28 @@ internal const val REMINDERS_DATES = 2
 private fun RemindersView(model: AppModel) {
     val jump = remember { takeJump(LinkSection.REMINDERS) }
     var tab by remember { mutableStateOf(if (jump?.tab == REMINDERS_DATES) 1 else 0) }
-    ModuleTabs(listOf("Follow-ups", "Dates"), tab, accent) { tab = it }
-    if (tab == 0) FollowUpsView(model, jump?.takeIf { it.tab != REMINDERS_DATES }) else DatesView(model, jump?.takeIf { it.tab == REMINDERS_DATES })
+    ModuleTabs(listOf("Follow-ups", "Dates", "Upcoming"), tab, accent) { tab = it }
+    when (tab) {
+        0 -> FollowUpsView(model, jump?.takeIf { it.tab != REMINDERS_DATES })
+        1 -> DatesView(model, jump?.takeIf { it.tab == REMINDERS_DATES })
+        else -> UpcomingView(model)
+    }
+}
+
+/** One list of what is coming, dates and follow-ups together, soonest first (`MODULES/LINK.md` 2.4). A row opens its own tab. */
+@Composable
+private fun UpcomingView(model: AppModel) {
+    val items = LinkRules.upcomingAll(model.linkData, model.store.today)
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (items.isEmpty()) PixelTitle("Nothing in the next ${LinkRules.UPCOMING_DAYS} days")
+            items.forEachIndexed { i, it ->
+                if (i > 0) Rule()
+                val line = listOfNotNull(it.who, it.day.short(), LinkRules.inDays(it.daysAway).takeIf { _ -> it.daysAway >= 0 } ?: "Due since ${it.day.short()}", it.remind).distinct().joinToString(" · ")
+                RecordRow(it.title, line, onClick = { go(model, LinkSection.REMINDERS, it.id, if (it.isDate) REMINDERS_DATES else 0) }, onClickLabel = if (it.isDate) "Open dates" else "Open follow-ups")
+            }
+        }
+    }
 }
 
 @Composable
