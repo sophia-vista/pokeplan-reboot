@@ -877,6 +877,8 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
         } else if (t == Tab.COLLECTION) model.pokemonReturnTab = null
         selected = t.name
     }
+    // System Back from a tab's first screen goes Home before it leaves the app; anything open inside the tab has its own handler and closes first (DESIGN_SYSTEM 6.7).
+    BackHandler(enabled = tab != Tab.HOME) { onTab(Tab.HOME) }
     val go = { to: Place ->
         model.open(to, focusTab)
         selected = to.tab.name

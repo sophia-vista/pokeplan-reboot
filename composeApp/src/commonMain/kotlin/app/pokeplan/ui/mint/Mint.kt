@@ -1958,6 +1958,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     if (out.record != null) { name = ""; amount = ""; firstDue = null; incomeCategory = null; workday = false; estimate = false; adding = false; model.haptic() }
                 }
             }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())
+            PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }
