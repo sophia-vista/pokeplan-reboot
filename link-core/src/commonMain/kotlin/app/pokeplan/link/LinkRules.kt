@@ -286,6 +286,10 @@ object LinkRules {
         .firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
         ?.let { LocalDate(it.date.year!!, it.date.month!!, it.date.day!!) }
 
+    /** "Last met 14 Mar 2024": the fact on a Reminders row for a person (REP-087). A date, never a count of days, never a nudge. */
+    fun lastMetLine(data: LinkData, personId: String?): String? =
+        personId?.let { metUpOf(data, it) }?.let { "Last met ${dateLabel(PartialDate(it.year, it.monthNumber, it.dayOfMonth))}" }
+
     const val PHOTO_CAPTION_MAX = 200
     const val PHOTOS_PER_MEMORY_MAX = 9
 

@@ -300,6 +300,20 @@ class LinkRulesTest {
     }
 
     @Test
+    fun theLastMetLineIsADateTakenFromTheLatestFullyDatedMemoryAndNothingElse() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana Cruz"), person("2", "Ben Ong")),
+            memories = listOf(
+                Memory("m1", "Ramen", date = PartialDate(2024, 3, 14), personIds = listOf("1")),
+                Memory("m2", "Trip", date = PartialDate(2025), personIds = listOf("1")),
+            ),
+        )
+        assertEquals("Last met 14 Mar 2024", LinkRules.lastMetLine(data, "1"), "a memory with only a year is not a meetup")
+        assertNull(LinkRules.lastMetLine(data, "2"))
+        assertNull(LinkRules.lastMetLine(data, null))
+    }
+
+    @Test
     fun searchFindsAConnectionByItsWordOrEitherNameAndOpensTheFirstPerson() {
         val data = LinkData(
             people = listOf(person("1", "Ana Cruz"), person("2", "Ben Ong")),

@@ -269,7 +269,7 @@ private fun closedLine(f: FollowUp, today: LocalDate): String =
 
 private fun followUpLine(data: app.pokeplan.link.LinkData, f: FollowUp, today: LocalDate): String {
     val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
-    return listOfNotNull(who, dueText(f, today)).joinToString(" · ")
+    return listOfNotNull(who, dueText(f, today), LinkRules.lastMetLine(data, f.personId)).joinToString(" · ")
 }
 
 /** Side of the square that leads a memory or person on LINK's main page. */
