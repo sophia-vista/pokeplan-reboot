@@ -5,6 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.377.0
+
+Owner, 16 December 2026: "big pr, dont stop. do all pending items". No reward or economy change (`RewardRules.VERSION` unchanged), no migration.
+
+- **A background write that keeps failing is said once (REP-135, REP-120; spec `DATA_AND_MIGRATIONS.md` 8.1).** `StoreWrites.acknowledge()` (new) is read by `AppModel.tick` and shows the error line "A change could not be saved to the phone. Try again, and keep the app open." (`SAVE_FAILED_LINE`; generic, no record named), once and not on every tick. Test `FeedbackTest.aFailedBackgroundWriteIsSaidOnceAndNotOnEveryTick`.
+- **Alarms become exact once the player allows it (REP-144 c; spec `INTEGRATIONS_AND_PRIVACY.md`, boot receiver row).** `ReminderBootReceiver` also listens for `AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` (Android 12 and 12L), so alarms set inexact are set again as exact. Test in `SharedRemindersTest`. REP-144 (a) and (b) were already shipped in 0.376.0 (answers 7A and 8A), so all three items are done.
+- **LINK search finds person connections (REP-084, REP-089).** `HitKind.CONNECTION`, `LinkRules.search`; a hit opens the first person's profile. Test in `LinkRulesTest`. Reminders (dates and follow-ups) have been in LINK search since REP-087; only the search index and performance remain open on REP-089.
+- **LINK follow-ups show when you last met (REP-087).** An open follow-up row on Reminders shows "Last met <date>" (`LinkRules.lastMetLine`). Test in `LinkRulesTest`. The upcoming dashboard and the widgets stay open.
+- **BASE search finds household projects (REP-061).** `HitKind.PROJECT`, `BaseRules.search`; a hit opens the Projects section. Test `BaseRulesTest.searchFindsAHouseholdProjectByNameNoteBudgetOrArea`.
+- **The Evolution box draws the Pokémon's own cosmetic form (REP-136 follow-up).** `LineageNode` takes `cosmetic`. The Hall of fame party, the Dex header and Care visitors still draw the plain form (a stored party entry needs a new field).
+- **Reminder tests for BASE and LINK (REP-033).** Robolectric tests in `SharedRemindersTest`: the alarm is set without the title, Done completes the chore or follow-up, and switching a reminder off sets no alarm (Care already had them). Heal, Mint, the widgets and a kill during a write stay open.
+- **Checked, nothing to change (REP-056, REP-029).** BASE's tab row reads Due, Later, History and nothing is clipped in code (only a 320 dp screenshot would confirm); "Put off" on a daily chore exists (`ChoreOptions`); per-kind export and erase already sit in accordions in BASE Settings. Left open: REP-058 checklist reset history (needs a new stored field and a place to show it), REP-023 reward-line routing (the premise is unclear: the `describe` lines show in the reward box, not through `say`), REP-136 Hall of fame and Care variants.
+
 ## 0.376.6
 
 - **Activity filters: per account, category and status (owner, 14 December 2026: "better MINT filters? per account ideally"; spec `MINT.md` 5.7).** Filter now opens **Account**, **Kind**, **Category** and **Status** (Posted, Pending, Excluded) together with the search box; the key reads "Filter (2)" when two are on and **Clear filters** puts them away. A transfer counts on both its accounts, a split for each of its categories, a stored VOIDED as Excluded. Each account's options have a new **Records** key that opens Activity filtered to that account. Filters are not saved; the list goes back to page 1 when one changes. `MintRules.search` takes `status`; test in `MintRulesTest`.
