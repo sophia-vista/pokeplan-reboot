@@ -68,6 +68,21 @@ class HealInsightsTest {
     }
 
     @Test
+    fun anActiveGoalIsASoFarSentenceThatTakesTheLineWhenTheViewHasTooLittleData() {
+        val goal = HealGoal("g1", GoalKind.WEEKLY_ACTIVE_MINUTES, 150, ago(30))
+        val none = HealData(goals = listOf(goal))
+        assertNull(HealInsights.goal(InsightView.ACTIVITY, none, today), "nothing logged this week: silence, not a zero")
+        val some = HealData(goals = listOf(goal), activities = listOf(walk(0, 60), walk(1, 35)))
+        val line = HealInsights.forView(InsightView.ACTIVITY, some, today)
+        assertEquals("Active minutes a week: 95 of 150 so far this week", line.also { assertPlain(it) })
+        assertNull(HealInsights.goal(InsightView.SLEEP, some, today), "a goal belongs to its own view")
+        val paused = HealData(goals = listOf(goal.copy(status = GoalStatus.PAUSED)), activities = listOf(walk(0, 60)))
+        assertNull(HealInsights.goal(InsightView.ACTIVITY, paused, today))
+        val water = HealData(goals = listOf(HealGoal("g2", GoalKind.DAILY_HYDRATION, 2000, ago(30))), hydration = listOf(drink(0, 1200)))
+        assertEquals("Drinks a day (ml): 1,200 of 2,000 so far today", HealInsights.forView(InsightView.HYDRATION, water, today))
+    }
+
+    @Test
     fun aQuietPlaceSaysOnlyThatNothingWasLoggedAndOnlyAfterSomethingWas() {
         val on = HealSettings(showMeasurementsOnToday = true)
         assertNull(HealInsights.forView(InsightView.HYDRATION, HealData(), today), "nothing ever logged: silence")
