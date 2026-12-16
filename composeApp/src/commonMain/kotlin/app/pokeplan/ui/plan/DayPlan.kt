@@ -942,7 +942,7 @@ private fun BlockTitle(title: String, color: Color, lines: Int, decoration: Text
     Text(
         title,
         style = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.SemiBold, textDecoration = decoration, lineHeight = if (small) 15.sp else 18.sp,
+            fontWeight = FontWeight.SemiBold, textDecoration = decoration, lineHeight = 18.sp,
         ),
         color = color,
         maxLines = lines.coerceAtLeast(1),

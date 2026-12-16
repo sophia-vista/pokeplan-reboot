@@ -125,7 +125,7 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -
                                 scope.launch {
                                     val ok = withContext(Dispatchers.Default) { save(sync!!, event, live, v, which, repeating, originalStart, zone) }
                                     if (ok) { model.calendarChanged(); model.say("Saved to your calendar"); close() }
-                                    else model.say("Couldn't save to your calendar", FeedbackKind.ERROR)
+                                    else model.say("Couldn't save to your calendar. Check the calendar is switched on in Settings and try again.", FeedbackKind.ERROR)
                                 }
                             }, Pixel.Tone, enabled = v.title.isNotBlank())
                             PixelIconButton("trash", "Delete", { confirming = true }, Pixel.Red)
@@ -138,7 +138,7 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -
                                         else sync!!.deleteEvent(event.calendarId, providerId!!)
                                     }
                                     if (ok) { model.calendarChanged(); model.say("Deleted from your calendar"); close() }
-                                    else { confirming = false; model.say("Couldn't delete it from your calendar", FeedbackKind.ERROR) }
+                                    else { confirming = false; model.say("Couldn't delete it from your calendar. Try again in a moment.", FeedbackKind.ERROR) }
                                 }
                             }, color = Pixel.Red, compact = true)
                             PixelButton("Keep", { confirming = false }, color = Pixel.InkSoft, compact = true)
