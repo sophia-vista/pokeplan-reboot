@@ -12,6 +12,8 @@ import app.pokeplan.app.reminders.PlanReminderAdapter
 import app.pokeplan.app.reminders.ReminderActions
 import app.pokeplan.app.reminders.ReminderModule
 import app.pokeplan.app.reminders.ReminderRequest
+import app.pokeplan.base.ChoreState
+import app.pokeplan.link.FollowUpStatus
 import app.pokeplan.plan.QuietHours
 import app.pokeplan.plan.ReminderOffset
 import app.pokeplan.plan.Reminders
@@ -19,7 +21,9 @@ import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskState
 import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
+import app.pokeplan.baseStore
 import app.pokeplan.careStore
+import app.pokeplan.linkStore
 import app.pokeplan.saveStorage
 import app.pokeplan.widgetStore
 import kotlinx.coroutines.runBlocking
@@ -228,6 +232,51 @@ class SharedRemindersTest : AndroidTestBase() {
 
         runBlocking { SharedReminders.act(context, request, ReminderActions.DONE) }
         assertTrue(careStore(context).data.routines.single { it.id == routine.id }.doneOn(yesterday), "last night's routine is ticked")
+    }
+
+    private fun tomorrow(): LocalDate = minutesFromNow(0).date.plus(1, DateTimeUnit.DAY)
+
+    @Test fun aBaseChoreReminderGetsAnAlarmWithoutItsTitleAndDoneCompletesTheChore() {
+        val home = baseStore(context)
+        home.setReminders(true)
+        val chore = home.addChore("Take out the bins", firstDue = tomorrow()).record!!
+        home.updateChore(chore.copy(remind = true))
+        SharedReminders.reschedule(context)
+
+        val alarm = alarmsFor(chore.id).single()
+        assertEquals(LocalDateTime(tomorrow(), LocalTime(9, 0)).toEpochMillis(zone), alarm.atMillis)
+        val everything = alarm.intent.toUri(Intent.URI_INTENT_SCHEME) + alarm.intent.extras?.keySet()?.joinToString { "$it=${alarm.intent.extras?.get(it)}" }
+        assertFalse("bins" in everything, "an alarm holds only the opaque request: $everything")
+
+        runBlocking { SharedReminders.act(context, request(alarm.intent), ReminderActions.DONE) }
+        assertEquals(ChoreState.DONE, baseStore(context).choreView(chore.id)?.state, "Done on the reminder completes the chore")
+        SharedReminders.reschedule(context)
+        assertTrue(alarmsFor(chore.id).isEmpty(), "a finished one-off chore has no alarm left")
+    }
+
+    @Test fun aBaseReminderSwitchedOffSetsNoAlarm() {
+        val home = baseStore(context)
+        val chore = home.addChore("Water the plants", firstDue = tomorrow()).record!!
+        home.updateChore(chore.copy(remind = true))
+        SharedReminders.reschedule(context)
+        assertTrue(alarmsFor(chore.id).isEmpty(), "BASE's reminders switch is off until the player turns it on")
+    }
+
+    @Test fun aLinkFollowUpReminderGetsAnAlarmAndDoneCompletesIt() {
+        val link = linkStore(context)
+        link.setReminders(true)
+        val f = link.addFollowUp("Send the photos", due = tomorrow()).record!!
+        link.updateFollowUp(f.copy(remind = true))
+        SharedReminders.reschedule(context)
+
+        val alarm = alarmsFor(f.id).single()
+        assertEquals(LocalDateTime(tomorrow(), LocalTime(9, 0)).toEpochMillis(zone), alarm.atMillis)
+        assertFalse("photos" in alarm.intent.toUri(Intent.URI_INTENT_SCHEME), "an alarm never carries the title")
+
+        runBlocking { SharedReminders.act(context, request(alarm.intent), ReminderActions.DONE) }
+        assertEquals(FollowUpStatus.COMPLETED, linkStore(context).data.followUps.single { it.id == f.id }.status)
+        SharedReminders.reschedule(context)
+        assertTrue(alarmsFor(f.id).isEmpty(), "a done follow-up has no alarm left")
     }
 
     private fun broadcast(action: String) {
