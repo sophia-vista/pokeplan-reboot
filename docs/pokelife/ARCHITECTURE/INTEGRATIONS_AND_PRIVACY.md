@@ -133,7 +133,7 @@ Never repeatedly prompt after denial. Do not use a permission rationale to press
 | Bluetooth | Version-appropriate Bluetooth permissions | Only for a verified direct device integration; not needed merely because a watch exists |
 | Sensors | `SensorManager` where applicable | Usually no runtime permission for basic motion/environment sensors; only while relevant GEAR tool is active |
 | Package visibility | Launcher intents / `<queries>`; `QUERY_ALL_PACKAGES` only if justified | Only for optional launcher/app-drawer functionality and subject to Play policy; avoid broad visibility if launcher queries suffice |
-| Boot receiver | `RECEIVE_BOOT_COMPLETED` | Only to restore user-configured reminders/widgets that require reboot recovery |
+| Boot receiver | `RECEIVE_BOOT_COMPLETED` | Only to restore user-configured reminders/widgets that require reboot recovery. The same receiver also runs on a time or time-zone change and on `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` (Android 12 and 12L), so alarms set inexact before the player allowed exact alarms are set again exact (REP-144 c) |
 | Status bar | `EXPAND_STATUS_BAR` (normal permission, no prompt) | Only for the launcher gesture "Pull down notifications" (`LauncherHost.expandNotifications`, reflection on `StatusBarManager`); nothing else uses it |
 
 The matrix is a policy map, not a declaration that every permission should be present in the manifest. Each manifest entry must have an implemented owner and documented purpose.

@@ -167,6 +167,13 @@ class SharedRemindersTest : AndroidTestBase() {
         awaitAlarm(task.id)
     }
 
+    @Test fun whenTheExactAlarmPermissionChangesTheAlarmsAreSetAgainSoTheyAreExactNow() {
+        val task = taskAt(minutesFromNow(45))
+        assertTrue(alarmsFor(task.id).isEmpty())
+        broadcast(android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
+        awaitAlarm(task.id)
+    }
+
     @Test fun aTimeZoneChangeMovesTheAlarmToTheSameWallClockTime() {
         val tomorrow = minutesFromNow(0).date.plus(1, DateTimeUnit.DAY)
         val task = taskAt(LocalDateTime(tomorrow, LocalTime(9, 0)))
