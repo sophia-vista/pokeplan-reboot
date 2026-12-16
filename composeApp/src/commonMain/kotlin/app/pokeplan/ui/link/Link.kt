@@ -719,7 +719,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
     }
     message?.let { Report(model, it, NoticeTone.WARNING) }
     val notes = remember(model.linkData, p.id) { link.notesOf(p.id) }
-    if (notes.isEmpty()) Text("No notes yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (notes.isEmpty()) Text("No notes yet. Write one above, like what you talked about.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     notes.forEachIndexed { i, n ->
         if (i > 0) Rule()
         RecordRow(
@@ -753,7 +753,7 @@ private fun PersonFollowUps(model: AppModel, p: Person) {
     }
     val open = link.openFollowUps(p.id)
     val history = link.followUpHistory(p.id).take(10)
-    if (open.isEmpty() && history.isEmpty()) Text("Nothing to follow up.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (open.isEmpty() && history.isEmpty()) Text("Nothing to follow up. Add one above if you owe this person a call or a reply.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     open.forEach { f ->
         val task = planTask(model, f)
         RecordRow(

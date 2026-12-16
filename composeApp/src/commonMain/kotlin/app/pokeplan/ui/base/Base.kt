@@ -696,7 +696,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
     val low = BaseRules.lowSupplies(data, includeQuieted = true)
     val archived = data.supplies.filter { it.archived }
     if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    if (active.isEmpty()) PixelTitle("No supplies yet")
+    if (active.isEmpty()) PixelTitle("No supplies yet. Add the first below and BASE tells you when it runs low.")
     active.forEachIndexed { i, s ->
         if (i > 0) Rule()
         RecordRow(
@@ -905,7 +905,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ItemsTab(model: AppMo
     var showArchived by remember { mutableStateOf(false) }
     val assets = data.assets.filter { !it.archived }
     val archivedAssets = data.assets.filter { it.archived }
-    if (assets.isEmpty()) PixelTitle("No items yet")
+    if (assets.isEmpty()) PixelTitle("No belongings yet. Add the first below to keep its notes and dates here.")
     assets.forEachIndexed { i, a ->
         if (i > 0) Rule()
         val warranties = data.warranties.filter { it.assetId == a.id }
@@ -990,7 +990,7 @@ private fun MaintenanceView(model: AppModel) {
             ModuleTabs(listOf("Later", "History"), tab, accent) { tab = it; openId = null }
             when (tab) {
                 0 -> {
-                    if (views.isEmpty()) PixelTitle("No maintenance yet")
+                    if (views.isEmpty()) PixelTitle("No maintenance yet. Add a job below, like changing a filter, and BASE reminds you when it is due.")
                     views.forEachIndexed { i, v ->
                         if (i > 0) Rule()
                         RecordRow(

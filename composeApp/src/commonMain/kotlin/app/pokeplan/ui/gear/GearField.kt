@@ -102,7 +102,7 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
             here?.let { Text("You: ${Geo.coordinates(it.latitude, it.longitude)}", style = MaterialTheme.typography.bodyLarge) }
         }
     }
-    if (gear.waypoints.isEmpty()) Text("No places saved yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (gear.waypoints.isEmpty()) Text("No places saved yet. Stand where you want it and tap Mark this place.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     gear.waypoints.forEach { w ->
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
