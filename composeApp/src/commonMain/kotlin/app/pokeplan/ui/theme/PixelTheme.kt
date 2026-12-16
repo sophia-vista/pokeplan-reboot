@@ -231,12 +231,12 @@ fun PixelIconButton(
 
 fun darker(c: Color): Color = Color(c.red * 0.72f, c.green * 0.72f, c.blue * 0.72f, c.alpha)
 
-/** A bar's fill follows its value over about 300 ms instead of jumping; under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
+/** A bar's fill follows its value in five steps over 200 ms (`Ease.Pixel`, DESIGN_SYSTEM 12A item 3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
 @Composable
 private fun barFill(target: Float): androidx.compose.runtime.State<Float> {
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
     return androidx.compose.animation.core.animateFloatAsState(
-        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "bar",
+        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(200, easing = app.pokeplan.ui.Ease.Pixel), label = "bar",
     )
 }
 
