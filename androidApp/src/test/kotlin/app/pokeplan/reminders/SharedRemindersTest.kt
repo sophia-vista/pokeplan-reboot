@@ -25,6 +25,7 @@ import app.pokeplan.baseStore
 import app.pokeplan.careStore
 import app.pokeplan.healStore
 import app.pokeplan.linkStore
+import app.pokeplan.mintStore
 import app.pokeplan.saveStorage
 import app.pokeplan.widgetStore
 import kotlinx.coroutines.runBlocking
@@ -301,6 +302,22 @@ class SharedRemindersTest : AndroidTestBase() {
         assertTrue("A medication is due" in shown, "the reminder says only that: $shown")
         assertFalse("Zebramed" in shown, "no name on the shade or the lock screen")
         assertFalse("Zebramed" in databaseBytes(), "the Heal row is sealed on the disk")
+    }
+
+    @Test fun aBillReminderShowsNoNameByDefaultAndTheBillIsSealedOnTheDisk() {
+        val mint = mintStore(context)
+        val bill = mint.addBill("Zebrautility", "PHP", app.pokeplan.mint.Frequency.MONTHLY, tomorrow().plus(1, DateTimeUnit.DAY), 80_000).record!!
+        mint.setBillReminders(true)
+        mint.setBillRemind(bill.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+
+        val alarm = alarms.scheduledAlarms.map { shadowOf(it.operation).savedIntent }.firstOrNull { it.getStringExtra("module") == ReminderModule.MINT.name } ?: fail("no MINT alarm")
+        assertFalse("Zebrautility" in alarm.toUri(Intent.URI_INTENT_SCHEME) + alarm.extras?.keySet()?.joinToString { "$it=${alarm.extras?.get(it)}" }, "the alarm holds an opaque id")
+        SharedReminders.fire(context, request(alarm))
+        val shown = shade.activeNotifications.joinToString { "${it.notification.extras.getString("android.title")} ${it.notification.extras.getString("android.text")}" }
+        assertTrue(shown.isNotBlank() && "Zebrautility" !in shown, "the lock screen reads generic words: $shown")
+        assertFalse("Zebrautility" in databaseBytes(), "the Mint row is sealed on the disk")
     }
 
     private fun broadcast(action: String) {
