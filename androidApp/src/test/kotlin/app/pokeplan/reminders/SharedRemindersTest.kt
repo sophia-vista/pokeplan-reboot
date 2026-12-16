@@ -23,6 +23,7 @@ import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.baseStore
 import app.pokeplan.careStore
+import app.pokeplan.healStore
 import app.pokeplan.linkStore
 import app.pokeplan.saveStorage
 import app.pokeplan.widgetStore
@@ -281,6 +282,25 @@ class SharedRemindersTest : AndroidTestBase() {
         assertEquals(FollowUpStatus.COMPLETED, linkStore(context).data.followUps.single { it.id == f.id }.status)
         SharedReminders.reschedule(context)
         assertTrue(alarmsFor(f.id).isEmpty(), "a done follow-up has no alarm left")
+    }
+
+    @Test fun aMedicationReminderNeverCarriesOrShowsTheMedicationsNameAndHealsRowsStaySealed() {
+        val heal = healStore(context)
+        val med = heal.addMedication("Zebramed", times = listOf(LocalTime(8, 30)), startDay = tomorrow().minus(2, DateTimeUnit.DAY)).record!!
+        heal.setMedicationRemind(med.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+
+        val ours = alarms.scheduledAlarms.map { shadowOf(it.operation).savedIntent }.filter { it.getStringExtra("module") == ReminderModule.HEAL.name }
+        val dose = ours.firstOrNull { it.getStringExtra("kind") == "medication" } ?: fail("no medication alarm: ${alarms.scheduledAlarms.size} alarms")
+        val everything = dose.toUri(Intent.URI_INTENT_SCHEME) + dose.extras?.keySet()?.joinToString { "$it=${dose.extras?.get(it)}" }
+        assertFalse("Zebramed" in everything, "the alarm holds an opaque id, never the name: $everything")
+
+        SharedReminders.fire(context, request(dose))
+        val shown = shade.activeNotifications.map { it.notification.extras }.joinToString { "${it.getString("android.title")} ${it.getString("android.text")}" }
+        assertTrue("A medication is due" in shown, "the reminder says only that: $shown")
+        assertFalse("Zebramed" in shown, "no name on the shade or the lock screen")
+        assertFalse("Zebramed" in databaseBytes(), "the Heal row is sealed on the disk")
     }
 
     private fun broadcast(action: String) {
