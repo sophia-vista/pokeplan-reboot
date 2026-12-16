@@ -552,7 +552,7 @@ internal fun TaskCard(
                             if (task.state == TaskState.ARCHIVED) PixelButton("Restore", { store.unarchiveTasks(setOf(task.id)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             else PixelButton("Reopen", { store.reopen(task.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             DuplicateButton(model, task)
-                            PixelIconButton("trash", "Delete", { store.deleteTask(task.id); onDeleted() }, Pixel.InkSoft)
+                            PixelIconButton("trash", "Delete", { store.deleteTask(task.id); onDeleted(); model.offerUndo("Deleted: ${task.title}") { store.restoreTask(task.id) } }, Pixel.InkSoft)
                         }
                     }
                     else {
@@ -719,7 +719,7 @@ private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: (
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Won't do", { store.wontDo(task.id); model.offerUndo("Won't do: ${task.title}") { store.reopen(task.id) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 DuplicateButton(model, task)
-                PixelIconButton("trash", "Delete", { store.deleteTask(task.id); onDeleted() }, Pixel.InkSoft)
+                PixelIconButton("trash", "Delete", { store.deleteTask(task.id); onDeleted(); model.offerUndo("Deleted: ${task.title}") { store.restoreTask(task.id) } }, Pixel.InkSoft)
             }
             val canArchive = TaskRules.canArchive(task)
             val canUp = reorder && store.canMoveTask(task.id, -1)

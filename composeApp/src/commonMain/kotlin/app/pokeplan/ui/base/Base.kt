@@ -600,7 +600,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         }
         val linked = model.data.tasks.any { it.link?.kind == LinkKind.HOME_CHORE && it.link?.ref == id && it.state != TaskState.DELETED }
         if (linked || (waiting && v.chore.status == RecordStatus.ACTIVE)) Actions {
-            if (linked) PixelButton("Remove from Plan", { model.store.data.tasks.firstOrNull { it.link?.ref == id && it.state != TaskState.DELETED }?.let { t -> model.store.unlinkTask(t.id) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (linked) PixelButton("Remove from Plan", { model.store.data.tasks.firstOrNull { it.link?.ref == id && it.state != TaskState.DELETED }?.let { t -> model.store.unlinkTask(t.id); model.offerUndo("Removed from Plan: ${v.chore.title}") { model.store.linkChore(id) } } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             else PixelButton("Show in Plan", { model.store.linkChore(id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (v.chore.status == RecordStatus.ACTIVE) Actions {
@@ -850,7 +850,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
                         val lowSupply = line.supply
                         val entry = line.entry
                         if (line.low && lowSupply != null && !lowSupply.lowDismissed) PixelButton("Not now", { home.dismissLow(lowSupply.id) }, color = Pixel.InkSoft, compact = true)
-                        if (entry != null) PixelIconButton("close", "Clear ${line.name} from the list", { home.removeRestock(entry.id) }, Pixel.InkSoft)
+                        if (entry != null) PixelIconButton("close", "Clear ${line.name} from the list", { home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}") { home.addRestock(entry.name, entry.supplyId) } }, Pixel.InkSoft)
                     }
                 },
             )
