@@ -36,6 +36,10 @@ enum class FeedbackKind(val shownMillis: Long) { SAVED(2_500L), REWARD(4_000L), 
 /** How long a saved line waits behind a sticky warning that is going away before it is too old to show. */
 internal const val HELD_LINE_MILLIS = 10_000L
 
+/** The line for a background write that kept failing (REP-135): generic, it names no record. */
+internal const val SAVE_FAILED_LINE = "A change could not be saved to the phone. Try again, and keep the app open."
+
+
 data class Feedback(val text: String, val kind: FeedbackKind, val sticky: Boolean, val serial: Long)
 
 @Composable

@@ -22,6 +22,12 @@ object StoreWrites {
     @Volatile var failed: Boolean = false
         internal set
 
+    /** Takes the signal: true once per failure, so the screen can say so once instead of on every tick. */
+    fun acknowledge(): Boolean { val was = failed; if (was) failed = false; return was }
+
+    /** For tests of the screen's notice: raises the signal as a failed write would. */
+    fun raiseForTest() { failed = true }
+
     internal fun submit(task: () -> Unit) = queue.submit(task)
 
     /** Waits until every write handed over before this call is on disk. Call before reading what was saved (a backup, an export, a restore). */

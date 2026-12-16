@@ -560,6 +560,8 @@ class AppModel(
         if (baseHandle.ready) base.sync()
         if (linkHandle.ready) link.sync()
         now = store.nowMillis
+        // A background write that kept failing (REP-135): say so once, in words that name no record.
+        if (app.pokeplan.app.storage.StoreWrites.acknowledge()) say(SAVE_FAILED_LINE, FeedbackKind.ERROR)
     }
 
     fun tickClock() {
