@@ -133,6 +133,9 @@ object BaseRules {
     val ADJUSTMENT_REASONS = listOf(REASON_COUNTED, REASON_USED, REASON_BOUGHT, REASON_CORRECTION)
 
     /** The restocking group for lines with no household area. */
+    /** Common chores offered as one-tap chips while the player has none (REP-041, `MODULES/BASE.md` 4.2): a title only, no repeat, no area. */
+    val STARTER_CHORES = listOf("Take out the bins", "Do the dishes", "Wipe the counters", "Vacuum the floor", "Do the laundry", "Water the plants", "Clean the bathroom", "Change the bedsheets")
+
     const val RESTOCK_OTHER = "Other"
 
     const val WARRANTY_SOON_DAYS = 30

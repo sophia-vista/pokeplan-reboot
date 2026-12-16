@@ -176,7 +176,7 @@ Use a canonical `Chore` definition and distinct `ChoreOccurrence` instances or a
 
 **History**
 
-A chore row that is not finished adds "last done 8 Dec" to its line when it was ever marked done (`BaseRules.lastDone`, built 0.377.0, REP-041): a plain date, never a count of days or a streak; skips and put-offs do not count. Areas show none. Show a lightweight chronological history of completed, skipped and deferred occurrences. Completion notes are optional. Do not make streaks or performance analytics a primary feature. The purpose is to remember what was done, not judge household performance.
+**Starter chores (REP-041, built 0.377.0).** While the player has no chore, the Chores tab's empty state offers eight common ones as one-tap chips (`BaseRules.STARTER_CHORES`: bins, dishes, counters, vacuum, laundry, plants, bathroom, bedsheets); a tap adds that chore as a title only, with no repeat, area or reminder, and pays what any new chore pays (the flat record-kept reward once, `FEATURES/POKEMON_ECOSYSTEM.md` 13.2A; nothing is paid for choosing a chip beyond that). The chips go once there is a chore. A chore row that is not finished adds "last done 8 Dec" to its line when it was ever marked done (`BaseRules.lastDone`, built 0.377.0, REP-041): a plain date, never a count of days or a streak; skips and put-offs do not count. Areas show none. Show a lightweight chronological history of completed, skipped and deferred occurrences. Completion notes are optional. Do not make streaks or performance analytics a primary feature. The purpose is to remember what was done, not judge household performance.
 
 ### 4.3 Consumable inventory and supplies
 
