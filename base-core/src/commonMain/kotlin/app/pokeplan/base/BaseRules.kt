@@ -92,7 +92,7 @@ enum class DueState(val label: String) { OVERDUE("Overdue"), DUE("Due today"), S
 
 data class ScheduleView(val schedule: MaintenanceSchedule, val state: DueState, val daysUntil: Int)
 
-enum class HitKind(val label: String) { CHORE("Chore"), SUPPLY("Supply"), ASSET("Belonging"), MAINTENANCE("Maintenance"), WARRANTY("Warranty"), REFERENCE("Note"), RECIPE("Recipe") }
+enum class HitKind(val label: String) { CHORE("Chore"), SUPPLY("Supply"), ASSET("Belonging"), MAINTENANCE("Maintenance"), WARRANTY("Warranty"), REFERENCE("Note"), RECIPE("Recipe"), PROJECT("Project") }
 
 data class Hit(val kind: HitKind, val id: String, val title: String, val detail: String = "")
 
@@ -332,6 +332,7 @@ object BaseRules {
         data.warranties.filter { w -> data.assets.none { it.id == w.assetId && it.archived } }.filter { has(it.provider, it.coverage, it.reference, it.notes, asset(it.assetId)) }.forEach { hits += Hit(HitKind.WARRANTY, it.id, asset(it.assetId) ?: "Warranty", it.provider) }
         data.references.filter { has(it.title, it.text, it.category, area(it.areaId), asset(it.assetId)) }.forEach { hits += Hit(HitKind.REFERENCE, it.id, it.title, it.category) }
         data.recipes.filter { RecipeRules.matches(it, query) }.forEach { hits += Hit(HitKind.RECIPE, it.id, it.name, it.category) }
+        data.projects.filter { has(it.name, it.note, it.budget, area(it.areaId), asset(it.assetId)) }.forEach { hits += Hit(HitKind.PROJECT, it.id, it.name, it.status.label) }
         return hits.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 }

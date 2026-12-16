@@ -314,7 +314,7 @@ Each reference has a title, optional category, text content, optional area/asset
 
 ### 4.8 Search, filters and settings
 
-One BASE search covers chores, inventory, assets, maintenance, warranties and reference records. Results identify their record type and open the canonical record. Search is local and available offline.
+One BASE search covers chores, inventory, assets, maintenance, warranties, reference records, recipes and household projects (4.4A: a "Project" hit shows its status and opens its row; found by name, note, budget text, area or asset; REP-061). Results identify their record type and open the canonical record. Search is local and available offline.
 
 Useful filters: area, category, active/paused/archived, low stock, due/overdue maintenance and record type. Keep filter controls compact.
 

@@ -385,6 +385,7 @@ private fun openHit(model: AppModel, kind: HitKind, id: String) {
         HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId, 2)
         HitKind.REFERENCE -> go(model, BaseSection.NOTES, id)
         HitKind.RECIPE -> go(model, BaseSection.BELONGINGS, id, RECIPES_TAB)
+        HitKind.PROJECT -> go(model, BaseSection.PROJECTS, id)
     }
 }
 

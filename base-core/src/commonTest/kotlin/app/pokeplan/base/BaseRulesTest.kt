@@ -692,6 +692,20 @@ class BaseRulesTest {
     }
 
     @Test
+    fun searchFindsAHouseholdProjectByNameNoteBudgetOrArea() {
+        val data = BaseData(
+            areas = listOf(BaseArea("a1", "Garage")),
+            projects = listOf(Project("p1", "New shelves", budget = "about 4000", status = ProjectStatus.PLANNED, areaId = "a1", note = "Oak boards")),
+        )
+        listOf("shelves", "oak", "4000", "garage").forEach { q ->
+            val hit = BaseRules.search(data, q).single { it.kind == HitKind.PROJECT }
+            assertEquals("p1", hit.id, q)
+            assertEquals("Planned", hit.detail)
+        }
+        assertTrue(BaseRules.search(data, "kitchen").isEmpty())
+    }
+
+    @Test
     fun searchLooksAtAreasCategoriesAndSerials() {
         assertEquals(listOf(HitKind.CHORE, HitKind.SUPPLY, HitKind.ASSET, HitKind.REFERENCE), BaseRules.search(searchData, "kitchen").map { it.kind })
         assertEquals(listOf("c4"), BaseRules.search(searchData, "FLOORS").map { it.id })
