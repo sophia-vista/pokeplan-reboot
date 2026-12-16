@@ -143,7 +143,7 @@ Every alternate form and every Gigantamax form has exactly one route (`FormRoute
 
 A cosmetic form is a look the games do not treat as a form of its own: Unown's letters, Shellos's and Gastrodon's seas, Deerling's and Sawsbuck's seasons, Vivillon's patterns, Alcremie's creams, Furfrou's trims. A hatch of the species rolls among its plain form and its variants (3.3.1, route 3), and an evolved Pokémon keeps its variant where the new species has one of that name (Shellos East to Gastrodon East).
 
-1. **Shown.** A Pokémon shows its variant's real sprite (PokeAPI/sprites, a still) everywhere it is drawn, shiny too. A variant with no sprite shows the species' own, and still counts.
+1. **Shown.** A Pokémon shows its variant's real sprite (PokeAPI/sprites, a still) everywhere it is drawn, shiny too. A variant with no sprite shows the species' own, and still counts. The Evolution box's line of sprites shows this Pokémon's own variant on its node (REP-136 follow-up); the Hall of fame party, the Dex page header and Care visitors still draw the plain form (a stored party entry would need a new field).
 2. **Side collection.** Each species with variants has a Variants box on its Pokédex page: the plain form and every variant, each caught or not, with a "x of y" count. The Pokédex list shows one bar for the whole collection (every such species' plain form and variants). The collection never counts toward 100% Pokédex or the form dex.
 3. **Owned only.** What counts as caught is what the player owns now. Past catches are not recorded (a record needs its own table: not built).
 4. **Gender looks are not variants.** A difference the games tie to gender (Frillish, Jellicent, Pyroar's female) is not rolled, shown or counted here.
