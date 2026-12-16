@@ -300,6 +300,21 @@ class LinkRulesTest {
     }
 
     @Test
+    fun searchFindsAConnectionByItsWordOrEitherNameAndOpensTheFirstPerson() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana Cruz"), person("2", "Ben Ong")),
+            connections = listOf(PersonConnection("c1", "1", "2", "Cousin"), PersonConnection("c2", "1", "gone", "Cousin")),
+        )
+        val byWord = LinkRules.search(data, "cousin")
+        assertEquals(listOf(HitKind.CONNECTION), byWord.map { it.kind }, "a connection to a person who is gone is not offered")
+        assertEquals("1", byWord.single().id)
+        assertEquals("Ana Cruz · Cousin · Ben Ong", byWord.single().title)
+        assertEquals(listOf("c"), LinkRules.search(data, "ben", SearchFilter(kinds = setOf(HitKind.CONNECTION))).map { "c" })
+        assertEquals(listOf("1", "2"), byWord.single().personIds)
+        assertTrue(LinkRules.search(data, "cousin", SearchFilter(personId = "2")).isNotEmpty(), "the person filter keeps both ends")
+    }
+
+    @Test
     fun searchFindsPeopleNotesDatesAndFollowUpsAndAnEmptyQueryNothing() {
         val data = LinkData(
             people = listOf(person("1", "Ana Cruz", "org" to "Acme")),

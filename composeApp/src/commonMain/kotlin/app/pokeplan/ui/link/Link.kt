@@ -376,6 +376,7 @@ private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit
 private fun openHit(model: AppModel, kind: HitKind, id: String) {
     when (kind) {
         HitKind.PERSON -> go(model, LinkSection.PEOPLE, id)
+        HitKind.CONNECTION -> go(model, LinkSection.PEOPLE, id)
         HitKind.NOTE -> go(model, LinkSection.PEOPLE, id, 2)
         HitKind.MEMORY, HitKind.PHOTO -> openMemory(model, id)
         HitKind.ERA -> openChapter(model, id)

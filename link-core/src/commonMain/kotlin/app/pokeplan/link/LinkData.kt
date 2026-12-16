@@ -197,6 +197,7 @@ enum class LinkKinds(val label: String) {
 enum class HitKind(val label: String, val plural: String) {
     PERSON("Person", "People"), NOTE("Note", "Notes"), MEMORY("Memory", "Memories"), ERA("Chapter", "Chapters"),
     PHOTO("Photo caption", "Photo captions"), DATE("Date", "Dates"), FOLLOW_UP("Follow-up", "Follow-ups"),
+    CONNECTION("Connection", "Connections"),
 }
 
 /**

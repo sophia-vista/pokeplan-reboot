@@ -540,6 +540,10 @@ object LinkRules {
             val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
             hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size), personIds = memory.personIds, eraIds = memory.eraIds, year = memory.date.year)
         }
+        // A connection is found by its word or either name; it opens the first person's profile, where the Connections section is (REP-084).
+        if (wanted(HitKind.CONNECTION)) data.connections.filter { has(it.label, person(it.aId), person(it.bId)) && person(it.aId) != null && person(it.bId) != null }.forEach { c ->
+            hits += Hit(HitKind.CONNECTION, c.aId, "${person(c.aId)} · ${c.label} · ${person(c.bId)}", "", personIds = listOf(c.aId, c.bId))
+        }
         val kept = hits.filter { h ->
             (filter.category == null || h.personIds.any { id -> data.people.firstOrNull { it.id == id }?.category.equals(filter.category, ignoreCase = true) }) &&
                 (filter.personId == null || filter.personId in h.personIds) &&
