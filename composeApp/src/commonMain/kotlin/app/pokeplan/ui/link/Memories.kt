@@ -785,7 +785,7 @@ internal fun MemoryForm(
         if (data.people.isNotEmpty()) {
             FieldLabel("People")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                data.people.forEach { p -> ChoiceChip(LinkRules.displayName(p), p.id in personIds, { personIds = if (p.id in personIds) personIds - p.id else personIds + p.id }, key = accent) }
+                data.people.filter { !it.archived || it.id in personIds }.forEach { p -> ChoiceChip(LinkRules.displayName(p), p.id in personIds, { personIds = if (p.id in personIds) personIds - p.id else personIds + p.id }, key = accent) }
             }
         }
         if (data.eras.isNotEmpty()) {

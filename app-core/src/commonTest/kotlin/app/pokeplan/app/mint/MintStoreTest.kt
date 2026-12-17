@@ -333,6 +333,24 @@ class MintStoreTest {
     }
 
     @Test
+    fun deletingSeveralRecordsIsOneWriteAndOneSnapshotRestoresThemAll() {
+        val s = setup()
+        val m = s.mint
+        val wallet = assertNotNull(m.addAccount("Wallet", AccountType.EWALLET, "PHP", 10_000).record).id
+        val a = assertNotNull(m.record(TxType.EXPENSE, 1_000, wallet).record).id
+        val b = assertNotNull(m.record(TxType.EXPENSE, 2_000, wallet).record).id
+        val keep = assertNotNull(m.record(TxType.EXPENSE, 3_000, wallet).record).id
+        val before = m.data
+
+        assertEquals(2 to 0, m.deleteTransactions(setOf(a, b, "missing")))
+        assertEquals(listOf(keep), m.data.transactions.map { it.id })
+        assertEquals(0 to 0, m.deleteTransactions(setOf(a)))
+
+        m.restore(before)
+        assertEquals(3, m.data.transactions.size)
+    }
+
+    @Test
     fun aBudgetsAmountAndPeriodCanChangeButNotIntoADuplicate() {
         val s = setup()
         val monthly = assertNotNull(s.mint.addBudget(10_000, "PHP", BudgetPeriod.MONTHLY, "cat-food").record)

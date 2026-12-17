@@ -45,7 +45,7 @@ internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (Sea
         if (open) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val categories = LinkRules.categories(data)
             if (categories.isNotEmpty()) PixelDropdown(listOf<String?>(null) + categories, filter.category, { it ?: "Any category" }, { onChange(filter.copy(category = it)) }, Modifier.fillMaxWidth(), key = accent, label = "Category")
-            if (data.people.isNotEmpty()) PersonPicker(data.people, filter.personId) { onChange(filter.copy(personId = it)) }
+            if (data.people.isNotEmpty()) PersonPicker(data.people.filter { !it.archived || it.id == filter.personId }, filter.personId) { onChange(filter.copy(personId = it)) }
             val eras = data.eras
             if (eras.isNotEmpty()) PixelDropdown(listOf<String?>(null) + eras.map { it.id }, filter.eraId, { id -> eras.firstOrNull { it.id == id }?.title ?: "Any chapter" }, { onChange(filter.copy(eraId = it)) }, Modifier.fillMaxWidth(), key = accent, label = "Chapter")
             val years = LinkRules.memoryYears(data)

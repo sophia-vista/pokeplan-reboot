@@ -46,12 +46,15 @@ object LinkReminders {
         fun at(day: LocalDate) = LocalDateTime(day, LocalTime(hour, 0)).toEpochMillis(zone)
 
         val found = buildList {
+            val gone = LinkRules.archivedIds(link)
             for (d in link.dates) {
+                if (LinkRules.dateQuiet(d, gone)) continue
                 val lead = d.remindDays ?: continue
                 val next = LinkRules.next(d, today) ?: continue
                 add(LinkReminder(LinkReminderKind.DATE, d.id, next.day.toString(), at(next.day.minus(lead, DateTimeUnit.DAY))))
             }
             for (f in link.followUps) {
+                if (f.personId in gone) continue
                 val due = f.due ?: continue
                 if (wantsFollowUp(f.remind, f.status, f.converted, due, today)) add(LinkReminder(LinkReminderKind.FOLLOW_UP, f.id, due.toString(), at(due)))
             }

@@ -4,6 +4,7 @@ import app.pokeplan.kit.Periods
 import app.pokeplan.care.BefriendResult
 import app.pokeplan.care.CalmBreak
 import app.pokeplan.care.CareAction
+import app.pokeplan.care.SafetyPlan
 import app.pokeplan.care.CareData
 import app.pokeplan.care.CarePlay
 import app.pokeplan.care.Friend
@@ -383,6 +384,11 @@ class CareStore(
     fun changeSettings(change: (CareSettings) -> CareSettings) = update { it.copy(settings = change(it.settings)) }
 
     fun exportJson(): String = Json(json) { prettyPrint = true }.encodeToString(CareData.serializer(), data)
+
+    /** Saves the safety plan (cleaned); an empty one clears it. Pays nothing and is never reported to any other module. */
+    fun saveSafetyPlan(plan: SafetyPlan) = update { it.copy(safetyPlan = plan.cleaned().takeUnless { p -> p.isEmpty }) }
+
+    fun eraseSafetyPlan() = update { it.copy(safetyPlan = null) }
 
     fun erase() = update { CareData() }
 

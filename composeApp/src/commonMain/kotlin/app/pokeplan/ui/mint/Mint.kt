@@ -120,6 +120,7 @@ import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.pokemon.MintPartyPanel
@@ -195,10 +196,12 @@ internal class ActivityFind {
     var category by mutableStateOf<String?>(null)
     var status by mutableStateOf<TxStatus?>(null)
     var showFilter by mutableStateOf(false)
+    /** A date range (label, first day, last day inclusive): This month, Last month, This week, or a budget's own period. */
+    var range by mutableStateOf<Triple<String, LocalDate, LocalDate>?>(null)
     /** How many of the filters (not the search words) are on. */
-    val filters: Int get() = listOf(filter, account, category, status).count { it != null }
+    val filters: Int get() = listOf(filter, account, category, status, range).count { it != null }
     val active: Boolean get() = query.isNotBlank() || filters > 0
-    fun clearFilters() { filter = null; account = null; category = null; status = null }
+    fun clearFilters() { filter = null; account = null; category = null; status = null; range = null }
     fun clear() { query = ""; clearFilters(); showFilter = false }
 }
 
@@ -213,9 +216,9 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     }
     val scroll = rememberScrollState()
     // "Records" on an account opens Activity already filtered to it; the hand-off is used once.
-    val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true }; model.mintFilterQuery?.let { f.query = it } } }
+    val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true }; model.mintFilterQuery?.let { f.query = it }; model.mintFilterCategory?.let { f.category = it; f.showFilter = true }; model.mintFilterRange?.let { f.range = it } } }
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
-    LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
+    LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
     SectionScaffold(
         section.label, null, onBack = { model.mintSection = null }, icon = section.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
@@ -969,6 +972,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val scope = rememberCoroutineScope()
     val listTop = remember { BringIntoViewRequester() }
     var selecting by remember { mutableStateOf(false) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var bulkCategory by remember { mutableStateOf<String?>(null) }
     if (open.isEmpty()) {
@@ -1038,12 +1042,27 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     find.filter?.let { k -> ChoiceChip(k.label + " ×", true, { find.filter = null; page = 0 }, key = accent) }
                     find.category?.let { id -> ChoiceChip((data.categories.firstOrNull { it.id == id }?.name ?: "Category") + " ×", true, { find.category = null; page = 0 }, key = accent) }
                     find.status?.let { st -> ChoiceChip(st.name.lowercase().replaceFirstChar { it.uppercase() } + " ×", true, { find.status = null; page = 0 }, key = accent) }
+                    find.range?.let { r -> ChoiceChip(r.first + " ×", true, { find.range = null; page = 0 }, key = accent) }
                 }
                 if (find.showFilter) FormGroup {
                     PixelDropdown(listOf<String?>(null) + data.accounts.map { it.id }, find.account, { id -> data.accounts.firstOrNull { it.id == id }?.name ?: "All accounts" }, { find.account = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Account")
                     PixelDropdown(listOf<TxType?>(null) + quickTypes, find.filter, { it?.label ?: "All kinds" }, { find.filter = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Kind")
                     PixelDropdown(listOf<String?>(null) + data.categories.map { it.id }, find.category, { id -> data.categories.firstOrNull { it.id == id }?.name ?: "All categories" }, { find.category = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Category")
                     PixelDropdown(listOf<TxStatus?>(null, TxStatus.POSTED, TxStatus.PENDING, TxStatus.EXCLUDED), find.status, { s -> s?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Any status" }, { find.status = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Status")
+                    run {
+                        val today = model.store.today
+                        val week = app.pokeplan.kit.Periods.weekRange(today, model.data.settings.weekStart)
+                        val thisMonth = app.pokeplan.kit.Periods.monthRange(today)
+                        val lastStart = app.pokeplan.kit.Periods.monthStart(today).minus(DatePeriod(months = 1))
+                        val options = listOf<Triple<String, LocalDate, LocalDate>?>(
+                            null,
+                            Triple("This month", thisMonth.first, thisMonth.second.minus(DatePeriod(days = 1))),
+                            Triple("Last month", lastStart, thisMonth.first.minus(DatePeriod(days = 1))),
+                            Triple("This week", week.first, week.second.minus(DatePeriod(days = 1))),
+                        )
+                        val all = if (find.range != null && options.none { it?.first == find.range?.first }) options + find.range else options
+                        PixelDropdown(all, find.range, { it?.first ?: "Any time" }, { find.range = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Period")
+                    }
                     if (find.filters > 0) PixelButton("Clear filters", { find.clearFilters(); page = 0 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
@@ -1075,8 +1094,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
         }
     }
-    val found = remember(data, find.query, find.filter, find.account, find.category, find.status) {
-        MintRules.search(data, find.query, find.filter, find.account, find.category, status = find.status)
+    val found = remember(data, find.query, find.filter, find.account, find.category, find.status, find.range) {
+        MintRules.search(data, find.query, find.filter, find.account, find.category, from = find.range?.second, to = find.range?.third, status = find.status)
     }
     // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
     // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
@@ -1212,9 +1231,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth().bringIntoViewRequester(listTop), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton(if (selecting) "Done selecting" else "Categorise many", {
+                PixelButton(if (selecting) "Done selecting" else "Select several", {
                     selecting = !selecting
-                    selected = emptySet()
+                    selected = emptySet(); confirmBulkDelete = false
                     bulkCategory = null
                 }, Modifier.weight(1f), if (selecting) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
             }
@@ -1234,6 +1253,14 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     selected = emptySet()
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty())
                 Text("Transfers and adjustments are never categorised.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                if (confirmBulkDelete) Confirm("Delete ${selected.size} records? Your balances change with them.", "Delete", onConfirm = {
+                    val before = model.mintData
+                    val (gone, kept) = mint.deleteTransactions(selected)
+                    if (gone > 0) model.offerUndo("Deleted: $gone records") { mint.restore(before) }
+                    model.say(if (kept > 0) "Deleted $gone. $kept kept: a purchase with a plan cannot be deleted." else "Deleted $gone records.")
+                    selected = emptySet(); confirmBulkDelete = false
+                }, onKeep = { confirmBulkDelete = false })
+                else PixelButton("Delete ${selected.size}", { confirmBulkDelete = true }, Modifier.fillMaxWidth(), Pixel.Danger, enabled = selected.isNotEmpty(), compact = true)
             }
             if (addingOn != null && adding) Text("Showing only " + addingOn.name + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (shown.isEmpty()) Text(if (addingOn != null) "Nothing in " + addingOn.name + " yet." else "Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -1630,6 +1657,13 @@ private fun BudgetsView(model: AppModel) {
                     }
                     if (openId == b.id) {
                         FormStack {
+                        val recordsName = data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "everything"
+                        PixelButton("Records in $recordsName, ${if (b.period == BudgetPeriod.WEEKLY) "this week" else "this month"}", {
+                            val (start, end) = MintRules.periodOf(b.period, model.store.today, model.data.settings.weekStart)
+                            model.mintFilterCategory = b.categoryId
+                            model.mintFilterRange = Triple(if (b.period == BudgetPeriod.WEEKLY) "This week" else "This month", start, end.minus(DatePeriod(days = 1)))
+                            model.mintSection = MintSection.ACTIVITY
+                        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         DecimalField(
                             newAmount, { newAmount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount",
                             large = true, prefix = b.currency, placeholder = "0.00",

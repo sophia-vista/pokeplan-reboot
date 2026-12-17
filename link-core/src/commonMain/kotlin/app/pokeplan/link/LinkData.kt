@@ -24,6 +24,8 @@ data class Person(
     val avatar: Int = 0,
     /** The groups this person belongs to ([LinkSettings.groups] ids); any number, optional. */
     val groupIds: List<String> = emptyList(),
+    /** Put away (LINK.md 2.1): out of the People list and the pickers, its reminders stopped; its memories, dates and photos stay. Never the Me card. */
+    val archived: Boolean = false,
 )
 
 /** A named group of people the player makes (Family, Climbing club). Never a score or a ranking. */
