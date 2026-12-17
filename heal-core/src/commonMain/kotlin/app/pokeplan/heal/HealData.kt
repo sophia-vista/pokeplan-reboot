@@ -28,9 +28,36 @@ data class ActivityRecord(
     val createdMillis: Long = startMillis,
     val paid: Boolean = false,
     val provenance: Provenance? = null,
+    /** The exercises of a finished workout, in order, typed by the player (HEAL.md 4.3, built as a log after the fact); empty for an ordinary activity. */
+    val exercises: List<ExerciseLine> = emptyList(),
+    /** The template this was filled from, if any; a hint only, never a link that changes the record. */
+    val templateId: String? = null,
 ) {
     val endMillis: Long get() = startMillis + minutes * 60_000L
 }
+
+/** One exercise of a workout: a name the player typed and whichever measurements fit it. No built-in library and no description (HEAL.md 4.2). */
+@Serializable
+data class ExerciseLine(
+    val name: String,
+    val sets: Int? = null,
+    val reps: Int? = null,
+    val load: Double? = null,
+    val unit: String = "kg",
+    val minutes: Int? = null,
+    val distanceMeters: Int? = null,
+)
+
+/** A reusable workout the player saved from one they did (HEAL.md 4.4). It schedules nothing, pays nothing and is never a "record kept". */
+@Serializable
+data class WorkoutTemplate(
+    val id: String,
+    val name: String,
+    val type: ActivityType,
+    val minutes: Int,
+    val exercises: List<ExerciseLine> = emptyList(),
+    val createdMillis: Long = 0,
+)
 
 @Serializable
 data class HydrationEntry(
@@ -189,6 +216,8 @@ data class HealData(
     val medications: List<Medication> = emptyList(),
     val doses: List<MedicationDose> = emptyList(),
     val periods: List<PeriodRecord> = emptyList(),
+    /** Saved workouts. Not a record table: it is kept with the sealed state fields, so no migration. */
+    val workoutTemplates: List<WorkoutTemplate> = emptyList(),
 )
 
 @Serializable
@@ -248,7 +277,7 @@ data class PeriodRecord(
 )
 
 enum class HealKinds(val fields: List<String>, val label: String) {
-    ACTIVITY(listOf("activities"), "Activity"),
+    ACTIVITY(listOf("activities", "workoutTemplates"), "Activity"),
     HYDRATION(listOf("hydration"), "Hydration"),
     SLEEP(listOf("sleep"), "Sleep"),
     MEASUREMENTS(listOf("measurements"), "Body measurements"),

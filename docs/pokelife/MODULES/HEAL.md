@@ -230,6 +230,10 @@ A session may include:
 
 Users can start a free-form session without first creating a program or template. Support pause/resume, interruption recovery, completion, editing and deletion. An interrupted session must not disappear after process death; recovery must make its state clear and avoid silently recording an incomplete session as completed.
 
+### 4.3A As built: a finished workout, with exercises and templates (17 December 2026; decided by the review the owner asked for)
+
+The smallest useful slice of 4.3 and 4.4, on the current data and with no migration. **A workout is an activity with exercises** (`ActivityRecord.exercises`, up to 20 `ExerciseLine`s: a name the player typed, sets, reps, load in kg or lb, minutes, distance; every part optional), logged after it is done; there is no live session, so 4.3's interruption recovery does not apply. There is **no built-in exercise library** (4.2): a name suggests names the player used before, and nothing describes how to exercise. The activity form's "Additional details" has the exercises; an opened activity shows them and can be edited. **Save as template** (`WorkoutTemplate`, up to 30, a unique name) keeps the type, length and exercises in `HealData.workoutTemplates` (sealed state, in export and erase under Activity); the form's **From a template** fills type, length and exercises. Repeat-last copies the exercises. **Rewards:** a workout is one activity and pays exactly what an activity pays (`activity_logged`, only when created now); adding exercises later pays nothing; a template pays nothing and never calls the "record kept" reward. No personal records or progress views yet (4.4 allows them only where comparable). Hydration reminders were already built (22).
+
 ### 4.4 Templates and history
 
 Workout templates are reusable HEAL records with editable exercise order and default set/rep/load guidance. Templates do not schedule themselves. PLAN may hold a linked commitment to perform one. Workout history supports filtering and simple progress views, including personal records only where the comparison is meaningful and based on comparable exercise/unit data.

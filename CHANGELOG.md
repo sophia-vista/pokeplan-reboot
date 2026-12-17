@@ -15,6 +15,13 @@ Owner, 17 December 2026: audit every module for what is hidden, fragmented, inco
 - **Fix: Home's CARE "Journal" row opened the Diary card, not the Journal (UX_AUDIT F4).**
 - **HEAL: a drink logged from Home offers Undo (UX_AUDIT F5).**
 - **Second pass (UX_AUDIT):** a visible Search key for the pull-downs in Plan Tasks, LINK Timeline, Gear and the Care Journal (P1, C3, G1, L3); a "Rules" word on Deep Focus (P5); a line saying why Up/Down wait while a filter is on (P3); Undo for a mood (C1), the Home Routine key (which also names the routine, C4), Archive on a chore, supply or item (B3), and deleting an account, category, purchase or installment schedule (M5, M6, M10); a hint under a rating that tapping again clears it (C2); HEAL Today keys for sleep and medications (H3); a clearer Readings empty state with a Connections key (H2) and Insights switch label (H4); MINT Overview: a Breakdown key, tappable breakdown lines that open Activity for the account, an Insights and review key, and a bill's Payments key (M1, M2, M4, M11); BASE: Log maintenance done on an item (B5); LINK: "Chapters (your archive)", tappable tags that search (L1, L4); Help: a "How the game works" topic (R3). No rule, economy or migration change.
+- **Third pass, the large audit items (decided by the review the owner asked for; specs first; no reward number or `RewardRules.VERSION` change, no migration):**
+  - **CARE: My safety plan** (CARE.md 3.2A, C5): the player writes every part; no helpline number is built in; behind the Care lock; pays nothing; Erase offers Undo.
+  - **HEAL: a finished workout with exercises, and templates** (HEAL.md 4.3A, H5): exercises on an activity (`ActivityRecord.exercises`), Save as template, From a template, repeat-last copies them; templates are in sealed state, in export and erase, and pay nothing.
+  - **MINT: Select several and Delete N with one Undo** (`MintStore.deleteTransactions`, M7), a **Period** filter and a budget's **Records in ...** key (M3).
+  - **LINK: archive a person** (L5): out of People, pickers and reminders; memories, dates and photos stay; Restore and Undo.
+  - **Reward headings say why** (R1, R2): "For finishing X", and a module's entry says only the module, never the record behind it (`rewardWhy`; saved sources unchanged).
+  - **Exp. Candy feeding offers Undo** (R4, `GameStore.undoFeed`); **BASE: a supply shows "On the shopping list"** with Open or Add to the shopping list (B2), Undo on deleting a project or supply (B6); **PLAN: Focus searches inline** (P4), an event panel says how to move it (P2); **WORLD: the Dojo says what a lesson costs and gives** (W1); Help has "Where is my safety plan?".
 
 ## 0.377.0
 

@@ -65,6 +65,37 @@ class HealStoreTest {
     private val Setup.candies get() = game.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY]
 
     @Test
+    fun aWorkoutKeepsItsExercisesAndTemplatesPayNothing() {
+        val s = setup()
+        val lines = listOf(
+            app.pokeplan.heal.ExerciseLine("  Squat  ", sets = 3, reps = 8, load = 60.0, unit = "lb"),
+            app.pokeplan.heal.ExerciseLine("   "),
+            app.pokeplan.heal.ExerciseLine("Plank", minutes = 2, sets = 500),
+        )
+        val a = assertNotNull(s.heal.logActivity(ActivityType.STRENGTH, 40, exercises = lines).record)
+        assertEquals(listOf("Squat", "Plank"), a.exercises.map { it.name })
+        assertEquals("lb", a.exercises[0].unit)
+        assertNull(a.exercises[1].sets)
+
+        val candies = s.candies
+        val kept = s.spy.keptEvents.size
+        val events = s.spy.events.size
+        val t = assertNotNull(s.heal.saveTemplate("Leg day", a.type, a.minutes, a.exercises).record)
+        assertEquals(candies, s.candies)
+        assertEquals(kept, s.spy.keptEvents.size)
+        assertEquals(events, s.spy.events.size)
+        assertNull(s.heal.saveTemplate("leg day", a.type, a.minutes, a.exercises).record)
+        assertNull(s.heal.saveTemplate("  ", a.type, a.minutes, a.exercises).record)
+
+        val again = assertNotNull(s.heal.logActivity(t.type, t.minutes, exercises = t.exercises, templateId = t.id).record)
+        assertEquals(t.id, again.templateId)
+        assertEquals(a.exercises, s.heal.repeatActivity().record?.exercises)
+        s.heal.deleteTemplate(t.id)
+        assertTrue(s.heal.data.workoutTemplates.isEmpty())
+        assertTrue(HealExport.without(s.heal.data, app.pokeplan.heal.HealKinds.ACTIVITY).activities.isEmpty())
+    }
+
+    @Test
     fun aLoggedActivityKeepsOnlyWhatWasEnteredAndPaysOnceWhenFieldResearchIsOn() {
         val s = setup()
         val out = s.heal.logActivity(ActivityType.WALK, 30, note = "  park  ")

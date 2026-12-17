@@ -19,6 +19,18 @@ object HealRules {
     const val HYDRATION_MAX_ML = 5_000
     const val SLEEP_MAX_MINUTES = 24 * 60
     const val NOTE_MAX = 500
+    const val EXERCISES_MAX = 20
+    const val EXERCISE_NAME_MAX = 60
+    const val TEMPLATES_MAX = 30
+
+    /** The exercises as saved: names trimmed, blanks dropped, at most [EXERCISES_MAX], each number held to a sensible range (out of range reads as not entered). */
+    fun cleanExercises(list: List<ExerciseLine>): List<ExerciseLine> = list.mapNotNull { e ->
+        val name = e.name.trim().take(EXERCISE_NAME_MAX)
+        if (name.isEmpty()) null else ExerciseLine(
+            name, e.sets?.takeIf { it in 1..99 }, e.reps?.takeIf { it in 1..999 }, e.load?.takeIf { it in 0.0..9_999.0 },
+            if (e.unit == "lb") "lb" else "kg", e.minutes?.takeIf { it in 1..ACTIVITY_MAX_MINUTES }, e.distanceMeters?.takeIf { it in 0..MAX_DISTANCE_METERS },
+        )
+    }.take(EXERCISES_MAX)
 
     fun checkActivity(minutes: Int, distanceMeters: Int?): Check = when {
         minutes < ACTIVITY_MIN_MINUTES -> Check.Refused("Enter how long it lasted, at least a minute.")

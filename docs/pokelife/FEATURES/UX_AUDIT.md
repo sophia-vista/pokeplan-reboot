@@ -16,10 +16,13 @@ Owner request, 17 December 2026: audit every module on existence, entry point, d
 | F4 | Incomplete | `screens/Home.kt` Care "Journal" row | Opened the Diary card, not the Journal | Opens the Journal with the add form ready | logic |
 | F5 | Incomplete | `screens/Home.kt` "+250 ml" | A drink from Home could not be undone | Offers Undo | UI |
 
-## Status after the second pass (17 December 2026)
-**Fixed:** P1, P3, P5, C1, C2, C3, C4, H2, H3, H4, M1, M2, M4, M5, M6, M10, M11, B3, B5, L1, L3 (visible Search key), L4, G1, R3.
-**Already fine (the first pass was wrong):** B1 (Belongings already shows counts), B4 ("Archived (n)" exists), W2 (a "Go to Explore" key exists), M8 and M9 (the To confirm box is on the Mint home, under the Overview).
-**Not built, and why:** P2 (a Move action needs a new placement flow, a spec decision); P4 (Focus's task search needs the setup layout reworked); H1, H5, H6 (a Log chooser, workouts, reminders and nutrition are new features with their own specs); C5 (a safety plan is a clinical-content decision for the owner); M3 and M7 (month filter for budget records, bulk delete: new behaviour on sealed data, needs a design); B2 and B6 (a supply's shopping-list link; walking Projects and Recipes); L2 and L5 (moving the archive check, a people archive state); W1, W3, R1, R2, R4, R5 (first-use line per Town page, a team-send summary, "why" on reward lines, Bag candy undo and a Pokédex/PC/Mart/Quests walk: each touches reward text or game state and needs a spec line first); X1 to X3 and the usability checks (need a device).
+## Status after the third pass (17 December 2026)
+The owner asked for the large features too and for the review to decide ("do large new features, just let opus decide recommendations"); the decisions are in the changelog and the owning specs.
+**Fixed:** P1, P2 (a hint, no new key), P3, P4, P5, C1, C2, C3, C4, C5 (My safety plan, CARE.md 3.2A), H1 (closed: Today's Quick actions is the Log chooser; Readings stays a tab, owner answer 3A), H2, H3, H4, H5 (a finished workout with exercises and templates, HEAL.md 4.3A; hydration reminders already existed), M1, M2, M3 (Period filter and a budget's Records key), M4, M5, M6, M7 (Select several, Delete N with one Undo), M10, M11, B2, B3, B5, B6 (Undo on project and supply delete; Recipes fine), L1, L3, L4, L5 (archive a person), G1, W1 (a Dojo line; Facilities and Café already said what they do), R1 and R2 (reward headings say why; one heading function for every module), R3, R4 (Exp. Candy Undo).
+**Already fine (the first pass was wrong):** B1, B4, W2, M8, M9; W3 (the team's step 3 already is the summary).
+**Dropped, with a reason:** L2 (the archive check covers all of LINK, so it stays in Settings).
+**Deferred:** H6 nutrition (REP-147: a new sealed table and migration, and owner decision D12 is open).
+**Open:** X1 to X3, the usability checks and R5 (REP-148: need a device).
 
 ## PLAN
 | # | Class | Where | Existing | Why unintuitive | Change | Workflow after | Pri / Cx | Type |

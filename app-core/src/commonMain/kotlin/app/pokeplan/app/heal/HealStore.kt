@@ -15,6 +15,8 @@ import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.heal.ActivityRecord
 import app.pokeplan.heal.ActivityType
+import app.pokeplan.heal.ExerciseLine
+import app.pokeplan.heal.WorkoutTemplate
 import app.pokeplan.kit.Check
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
@@ -95,10 +97,13 @@ class HealStore(
     private fun kept(kind: String, recordId: String): List<Reward> =
         if (!data.settings.fieldResearch) emptyList() else world.kept(KeptEvent("heal:$kind:$recordId", KeptModule.HEAL, nowMillis)).orEmpty()
 
-    fun logActivity(type: ActivityType, minutes: Int, endedAtMillis: Long = nowMillis, distanceMeters: Int? = null, note: String = ""): Logged<ActivityRecord> {
+    fun logActivity(type: ActivityType, minutes: Int, endedAtMillis: Long = nowMillis, distanceMeters: Int? = null, note: String = "", exercises: List<ExerciseLine> = emptyList(), templateId: String? = null): Logged<ActivityRecord> {
         (HealRules.checkActivity(minutes, distanceMeters) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val start = endedAtMillis - minutes * 60_000L
-        val draft = ActivityRecord(newId(), type, start, minutes, dayOf(start), distanceMeters, Names.tidy(note, HealRules.NOTE_MAX), createdMillis = nowMillis)
+        val draft = ActivityRecord(
+            newId(), type, start, minutes, dayOf(start), distanceMeters, Names.tidy(note, HealRules.NOTE_MAX), createdMillis = nowMillis,
+            exercises = HealRules.cleanExercises(exercises), templateId = templateId?.takeIf { id -> data.workoutTemplates.any { it.id == id } },
+        )
         val rewards = if (HealRules.activityPays(draft, nowMillis)) pay(HealKind.ACTIVITY, draft.id) else null
         val record = draft.copy(paid = rewards != null)
         update { it.copy(activities = it.activities + record) }
@@ -108,12 +113,25 @@ class HealStore(
     fun updateActivity(a: ActivityRecord): Logged<ActivityRecord> {
         (HealRules.checkActivity(a.minutes, a.distanceMeters) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val old = data.activities.firstOrNull { it.id == a.id } ?: return Logged(null, "That activity is gone.")
-        val next = a.copy(paid = old.paid, source = old.source, provenance = old.provenance, day = dayOf(a.startMillis), note = Names.tidy(a.note, HealRules.NOTE_MAX))
+        val next = a.copy(paid = old.paid, source = old.source, provenance = old.provenance, day = dayOf(a.startMillis), note = Names.tidy(a.note, HealRules.NOTE_MAX), exercises = HealRules.cleanExercises(a.exercises))
         update { d -> d.copy(activities = d.activities.map { if (it.id == a.id) next else it }) }
         return Logged(next)
     }
 
     fun deleteActivity(id: String) = update { d -> d.copy(activities = d.activities.filterNot { it.id == id }) }
+
+    /** Saves a workout as a template. Pays nothing and is not a "record kept" (it never calls [pay]); a name is needed and there is a cap. */
+    fun saveTemplate(name: String, type: ActivityType, minutes: Int, exercises: List<ExerciseLine>): Logged<WorkoutTemplate> {
+        val label = Names.tidy(name, HealRules.EXERCISE_NAME_MAX)
+        if (label.isEmpty()) return Logged(null, "Give the template a name.")
+        if (data.workoutTemplates.size >= HealRules.TEMPLATES_MAX) return Logged(null, "You have ${HealRules.TEMPLATES_MAX} templates. Delete one first.")
+        if (data.workoutTemplates.any { it.name.equals(label, ignoreCase = true) }) return Logged(null, "A template with that name exists.")
+        val t = WorkoutTemplate(newId(), label, type, minutes.coerceIn(HealRules.ACTIVITY_MIN_MINUTES, HealRules.ACTIVITY_MAX_MINUTES), HealRules.cleanExercises(exercises), nowMillis)
+        update { it.copy(workoutTemplates = it.workoutTemplates + t) }
+        return Logged(t)
+    }
+
+    fun deleteTemplate(id: String) = update { d -> d.copy(workoutTemplates = d.workoutTemplates.filterNot { it.id == id }) }
 
     fun logDrink(ml: Int, drink: String = "", atMillis: Long = nowMillis): Logged<HydrationEntry> {
         (HealRules.checkHydration(ml) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -300,7 +318,7 @@ class HealStore(
 
     /** Repeat-last (HEAL.md 2.2A): a new record like the newest one, now, through the ordinary log call so the same checks and caps apply. */
     fun repeatActivity(): Logged<ActivityRecord> =
-        HealRules.lastActivity(data)?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters) } ?: Logged(null, "Nothing to repeat.")
+        HealRules.lastActivity(data)?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters, exercises = it.exercises, templateId = it.templateId) } ?: Logged(null, "Nothing to repeat.")
 
     fun repeatDrink(): Logged<HydrationEntry> =
         HealRules.lastDrink(data)?.let { logDrink(it.ml, it.drink) } ?: Logged(null, "Nothing to repeat.")
@@ -447,7 +465,7 @@ object HealExport {
     }
 
     fun without(d: HealData, kind: HealKinds): HealData = when (kind) {
-        HealKinds.ACTIVITY -> d.copy(activities = emptyList())
+        HealKinds.ACTIVITY -> d.copy(activities = emptyList(), workoutTemplates = emptyList())
         HealKinds.HYDRATION -> d.copy(hydration = emptyList())
         HealKinds.SLEEP -> d.copy(sleep = emptyList())
         HealKinds.MEASUREMENTS -> d.copy(measurements = emptyList())

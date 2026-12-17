@@ -353,14 +353,18 @@ private fun ActivityView(model: AppModel) {
     var adding by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
+    val weightUnit = model.healData.settings.weightUnit
+    val drafts = remember { androidx.compose.runtime.mutableStateListOf<ExerciseDraft>() }
+    var templateId by remember { mutableStateOf<String?>(null) }
+    val usedNames = remember(model.healData.activities) { model.healData.activities.sortedByDescending { it.startMillis }.flatMap { a -> a.exercises.map { it.name } }.distinct() }
     // A link opened an exact activity (REP-122): take the request once and open that row.
     val wanted = model.openRequest?.takeIf { it.module == RecordRef.ACTIVITY }
     LaunchedEffect(wanted) { if (wanted != null) { open = wanted.id; model.openRequest = null } }
     fun save() {
         val km = distance.replace(',', '.').toDoubleOrNull()
-        val out = heal.logActivity(type, minutes ?: 0, endedAtMillis = endedAt ?: model.store.nowMillis, distanceMeters = km?.let { (it * 1000).roundToInt() }, note = note)
+        val out = heal.logActivity(type, minutes ?: 0, endedAtMillis = endedAt ?: model.store.nowMillis, distanceMeters = km?.let { (it * 1000).roundToInt() }, note = note, exercises = drafts.toLines(weightUnit), templateId = templateId)
         if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
-        else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; model.haptic(); model.effect(Sfx.HEAL) }
+        else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; drafts.clear(); templateId = null; model.haptic(); model.effect(Sfx.HEAL) }
     }
     InsightLine(model, InsightView.ACTIVITY)
     MetricChart(model, TrendView.ACTIVITY)
@@ -384,10 +388,30 @@ private fun ActivityView(model: AppModel) {
           }
         }
     }
+    val savedTemplates = model.healData.workoutTemplates
+    if (savedTemplates.isNotEmpty()) Accordion("Templates", summary = entries(savedTemplates.size)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            savedTemplates.forEach { t ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    }
+                    app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template") { model.heal.restore(before) } }, Pixel.InkSoft)
+                }
+            }
+        }
+    }
     if (adding || all.isEmpty()) {
         FormBox {
             FormStack {
                 FormGroup {
+                    val templates = model.healData.workoutTemplates
+                    if (templates.isNotEmpty()) PixelDropdown(
+                        listOf<app.pokeplan.heal.WorkoutTemplate?>(null) + templates, templates.firstOrNull { it.id == templateId }, { it?.name ?: "None" },
+                        { t -> templateId = t?.id; if (t != null) { type = t.type; minutes = t.minutes; drafts.clear(); drafts.addAll(t.exercises.toDrafts()); more = true } },
+                        Modifier.fillMaxWidth(), label = "From a template",
+                    )
                     PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "What did you do?")
                     PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
                 }
@@ -397,6 +421,7 @@ private fun ActivityView(model: AppModel) {
                         DecimalField(
                             distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)",
                         )
+                        ExercisesEditor(drafts, weightUnit, usedNames)
                         PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                     }
                 }
@@ -413,7 +438,7 @@ private fun ActivityView(model: AppModel) {
 private fun ActivityRow(a: ActivityRecord, onClick: () -> Unit) {
     HistoryRow(onClick = onClick, onClickLabel = "Show options") {
         Text("${a.type.label} · ${HealRules.duration(a.minutes)}", style = MaterialTheme.typography.bodyLarge)
-        val extra = listOfNotNull(a.distanceMeters?.let { HealRules.format(it / 1000.0) + " km" }, a.note.takeIf { it.isNotBlank() }, a.provenance?.let { "imported" })
+        val extra = listOfNotNull(a.distanceMeters?.let { HealRules.format(it / 1000.0) + " km" }, a.exercises.size.takeIf { it > 0 }?.let { if (it == 1) "1 exercise" else "$it exercises" }, a.note.takeIf { it.isNotBlank() }, a.provenance?.let { "imported" })
         Text((listOf(a.day.short() + " " + clockText(a.startMillis.localTime())) + extra).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
@@ -427,21 +452,45 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
     var started by remember(a.id) { mutableStateOf(a.startMillis) }
     var note by remember(a.id) { mutableStateOf(a.note) }
     var error by remember(a.id) { mutableStateOf<String?>(null) }
+    val weightUnit = model.healData.settings.weightUnit
+    val drafts = remember(a.id) { androidx.compose.runtime.mutableStateListOf<ExerciseDraft>().also { it.addAll(a.exercises.toDrafts()) } }
+    var naming by remember(a.id) { mutableStateOf(false) }
+    var templateName by remember(a.id) { mutableStateOf("") }
+    val usedNames = remember(model.healData.activities) { model.healData.activities.sortedByDescending { it.startMillis }.flatMap { x -> x.exercises.map { it.name } }.distinct() }
     Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (editing) {
             PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "Activity")
             PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
             PixelMomentField(started, { started = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It started")
+            ExercisesEditor(drafts, weightUnit, usedNames)
             error?.let { Report(model, it, NoticeTone.WARNING) }
             PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Save", {
-                    val out = model.heal.updateActivity(a.copy(type = type, minutes = minutes ?: 0, startMillis = started, note = note))
+                    val out = model.heal.updateActivity(a.copy(type = type, minutes = minutes ?: 0, startMillis = started, note = note, exercises = drafts.toLines(weightUnit)))
                     if (out.record == null) error = out.refused else onDone()
                 }, Modifier.weight(1f), Pixel.Tone, compact = true)
                 PixelButton("Cancel", { editing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         } else {
+            a.exercises.forEach { e ->
+                val parts = listOfNotNull(
+                    if (e.sets != null && e.reps != null) "${e.sets} x ${e.reps}" else e.sets?.let { "$it sets" } ?: e.reps?.let { "$it reps" },
+                    e.load?.let { HealRules.format(it) + " " + e.unit }, e.minutes?.let { HealRules.duration(it) },
+                )
+                Text(listOf(e.name).plus(parts.joinToString(" · ").takeIf { it.isNotEmpty() }).filterNotNull().joinToString(": "), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (naming) {
+                PixelField(templateName, { templateName = it.take(HealRules.EXERCISE_NAME_MAX) }, Modifier.fillMaxWidth(), singleLine = true, label = "Template name")
+                error?.let { Report(model, it, NoticeTone.WARNING) }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Save template", {
+                        val out = model.heal.saveTemplate(templateName, a.type, a.minutes, a.exercises)
+                        if (out.record == null) error = out.refused else { model.say("Template saved."); naming = false; error = null }
+                    }, Modifier.weight(1f), Pixel.Tone, compact = true)
+                    PixelButton("Cancel", { naming = false; error = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                }
+            } else PixelButton("Save as template", { templateName = a.type.label; naming = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             LinkedRecordsSection(model, RecordRef(RecordRef.ACTIVITY, a.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.Tone, compact = true)
