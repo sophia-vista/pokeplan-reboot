@@ -71,6 +71,11 @@ internal fun TaskFilterBox(model: AppModel, filter: TaskFilter, onChange: (TaskF
                     Rank.entries.forEach { r -> RankBadge(r, selected = filter.rank == r, onClick = { onChange(filter.copy(rank = if (filter.rank == r) null else r)) }) }
                 }
             }
+            // With the panel shut, the list and difficulty filters stay on screen as keys that remove them.
+            if (!filtering && (filter.listId != null || filter.rank != null)) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                filter.listId?.let { id -> TabButton((model.store.activeLists.firstOrNull { it.id == id }?.name ?: "No list") + " ×", true, { onChange(filter.copy(listId = null)) }) }
+                filter.rank?.let { r -> TabButton("Rank ${r.name} ×", true, { onChange(filter.copy(rank = null)) }) }
+            }
             if (filter.isNarrowed) PixelButton("Clear all", { onChange(TaskFilter()) }, color = Pixel.InkSoft, compact = true)
         }
     }
