@@ -330,11 +330,11 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 // "Level up" feeds exactly what the next level needs; it is the main key when that is more than one candy.
-                if (remaining > 1) PixelButton("Level up ($remaining)", { store.feedRareCandy(p.id, remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true)
+                if (remaining > 1) PixelButton("Level up ($remaining)", { feedCandy(model, p, remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
-                    PixelButton("Feed 1", { store.feedRareCandy(p.id, 1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
-                    PixelButton("Feed 10", { store.feedRareCandy(p.id, 10) }, Modifier.weight(1f), Pixel.InkSoft, enabled = have >= 10, compact = true)
+                    PixelButton("Feed 1", { feedCandy(model, p, 1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
+                    PixelButton("Feed 10", { feedCandy(model, p, 10) }, Modifier.weight(1f), Pixel.InkSoft, enabled = have >= 10, compact = true)
                 }
             }
         }

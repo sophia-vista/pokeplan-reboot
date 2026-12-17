@@ -124,7 +124,7 @@ internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit,
                 onClick = {
                     when (kind) {
                         ItemUseKind.USE -> if (needsChoice(id)) picked = p else if (useOn(model, id, p) && !store.data.player.inventory.has(id)) close()
-                        ItemUseKind.FEED -> if (store.feedRareCandy(p.id, 1) > 0) { model.effect(Sfx.HEAL); model.say("${p.nickname} ate an Exp. Candy") }
+                        ItemUseKind.FEED -> feedCandy(model, p, 1)
                         ItemUseKind.HOLD -> if (store.holdItem(p.id, id)) { model.effect(Sfx.HEAL); model.say("${p.nickname} holds ${Items.name(id)}"); if (!store.data.player.inventory.has(id)) close() }
                         ItemUseKind.EVOLVE -> openPokemon(p.id)
                         ItemUseKind.FOCUS -> Unit

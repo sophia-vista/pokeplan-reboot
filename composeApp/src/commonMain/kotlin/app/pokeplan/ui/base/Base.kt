@@ -697,15 +697,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
     val archived = data.supplies.filter { it.archived }
     if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (active.isEmpty()) PixelTitle("No supplies yet. Add the first below and BASE tells you when it runs low.")
+    val onList = remember(data.restock, data.supplies) { BaseRules.restockList(data).mapNotNull { it.supply?.id }.toSet() }
     active.forEachIndexed { i, s ->
         if (i > 0) Rule()
         RecordRow(
-            s.name, listOfNotNull("Low".takeIf { BaseRules.isLow(s) }, s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId)).joinToString(" · "),
+            s.name, listOfNotNull("Low".takeIf { BaseRules.isLow(s) }, "On the shopping list".takeIf { s.id in onList }, s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId)).joinToString(" · "),
             warn = BaseRules.isLow(s),
             trail = { Text(quantityText(s), style = MaterialTheme.typography.titleSmall) },
             onClick = { onOpen(if (openId == s.id) null else s.id) }, onClickLabel = if (openId == s.id) "Hide options" else "Show options",
         )
-        if (openId == s.id) SupplyOptions(model, s) { onOpen(null) }
+        if (openId == s.id) SupplyOptions(model, s, onShopping = onLowStock) { onOpen(null) }
     }
     ArchivedRecords(archived, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setSupplyArchived(it.id, false) }) { s -> val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) } }
 }
@@ -714,7 +715,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
 private enum class StockChange(val label: String) { SET("Set"), ADD("Add"), REMOVE("Remove") }
 
 @Composable
-private fun SupplyOptions(model: AppModel, s: Supply, onDone: () -> Unit) {
+private fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
     var editing by remember(s.id) { mutableStateOf(false) }
@@ -726,7 +727,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onDone: () -> Unit) {
     val detail = listOfNotNull(s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId), s.lowMilli?.let { "Low at ${Quantity.format(it)}" }).joinToString(" · ")
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
         if (asking) {
-            Confirm("Delete this supply, its stock history and its restocking entries?", "Delete", onConfirm = { home.deleteSupply(s.id); onDone() }, onKeep = { asking = false })
+            Confirm("Delete this supply, its stock history and its restocking entries?", "Delete", onConfirm = { val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) }; onDone() }, onKeep = { asking = false })
             return@Column
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -737,6 +738,8 @@ private fun SupplyOptions(model: AppModel, s: Supply, onDone: () -> Unit) {
             }
             PixelButton("Adjust stock", { adjusting = true }, color = accent, compact = true)
         }
+        if (s.id in BaseRules.restockList(data).mapNotNull { it.supply?.id }) PixelButton("Open the shopping list", onShopping, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        else PixelButton("Add to shopping list", { val before = model.baseData; if (home.addRestock(s.name, s.id) != null) model.offerUndo("On the shopping list: ${s.name}") { home.restore(before) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (history.isNotEmpty()) Accordion("History", summary = "${history.size} changes") {
             history.forEachIndexed { i, a ->
                 if (i > 0) Rule()

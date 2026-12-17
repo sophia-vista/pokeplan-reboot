@@ -179,7 +179,7 @@ One set of day keys wherever a task or a Plan event gets a day (Move to, Deadlin
 
 ### 4.8 Manual order, bulk actions and the Archived state (REP-030, REP-035; backlog item 18)
 
-*Search key (17 December 2026).* The Tasks views All and Done have a visible **Search** key beside the view keys that opens and closes the same pull-down as the gesture; while a search or difficulty filter is on, a line says Up and Down wait until it is cleared. Deep Focus's rules key is the word "Rules".
+*Search key (17 December 2026).* The Tasks views All and Done have a visible **Search** key beside the view keys that opens and closes the same pull-down as the gesture; while a search or difficulty filter is on, a line says Up and Down wait until it is cleared. Deep Focus's rules key is the word "Rules". Focus setup shows the "Search open tasks" field whenever there are more open tasks than the four shown. A timed event's panel says how to move it (tap another hour, drag, or change the day and start); there is no separate Move key.
 
 Built as a first slice; the rest of PLAN depth (projects, statistics) is closed (REP-035, owner, 3 December 2026).
 

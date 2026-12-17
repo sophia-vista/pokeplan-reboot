@@ -149,7 +149,7 @@ private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
     var more by rememberSaveable(p.id) { mutableStateOf(p.areaId != null || p.targetDay != null || p.note.isNotBlank() || p.mintRef != null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         if (asking) {
-            Confirm("Delete this project?", "Delete", onConfirm = { home.deleteProject(p.id); onDone() }, onKeep = { asking = false })
+            Confirm("Delete this project?", "Delete", onConfirm = { val before = model.baseData; home.deleteProject(p.id); model.offerUndo("Deleted: project") { home.restore(before) }; onDone() }, onKeep = { asking = false })
             return@FormStack
         }
         FormGroup {

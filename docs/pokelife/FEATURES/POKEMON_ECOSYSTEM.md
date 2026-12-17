@@ -305,6 +305,7 @@ Retain and reconcile existing Rare Candy and Super Candy semantics; do not intro
 - Candy use is an atomic inventory-and-Pokémon transaction: consume exactly once and apply exactly once.
 - Failed or interrupted use must not consume the item without applying its effect, or apply the effect without consuming it.
 - Candy cannot be granted twice by retrying a reward event.
+- **Feeding Exp. Candies offers Undo** (17 December 2026), from the Bag and the Pokémon page, all or nothing: the candies return to the Bag and the Pokémon is put back, and it refuses if that Pokémon changed in any other way since (`GameStore.undoFeed`).
 
 ### 8.3 Stats and battle identity
 

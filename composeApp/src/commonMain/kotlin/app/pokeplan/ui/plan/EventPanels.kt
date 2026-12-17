@@ -183,6 +183,7 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
                 EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location))
                 return@Column
             }
+            Text("To move it, tap another hour, drag it, or change the day and start below.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelDateField(event.day, store.today, Pixel.Tone, { it?.let { d -> follow(store.updateEvent(event.id, day = d)) } }, presets = PlanDays.presets(store.today), pickLabel = "Pick a day")
             PixelTimeField(
                 event.start, { t -> t?.let { store.updateEvent(event.id, start = it) } }, Pixel.Tone, label = "Starts",

@@ -220,6 +220,7 @@ Facilities are useful, limited systems inside Town, not a regional city-manageme
 - **Research Lab:** Exploration XP or research-related bonuses.
 - **Spinda's Café:** temporary expedition bonus purchased with shared Bag berries.
 - **Kecleon Shop:** purchases useful approved items using shared Poké.
+- **First-use lines (17 December 2026).** Each Town page says what it does in one static line (Facilities: each says what its next level adds; Café: the brew and its cost; Dojo: "A lesson costs 200 Poké and gives 60 skill XP in the skill you pick"). They keep no "seen" state and are not tutorial ids (tutorials give eggs).
 - **Croagunk Swap Shop:** exchanges berry varieties using shared Bag quantities.
 - **Dojo:** improves WORLD exploration skills and team capability.
 

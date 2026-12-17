@@ -246,6 +246,8 @@ A household project is one record: a name (the only required field), an optional
 
 ### 4.4B Recipe book (backlog REP-112)
 
+*Supplies and the shopping list (17 December 2026).* A supply on the restocking list (low, or with a linked entry) reads "On the shopping list" in the Stock list; its options offer **Open the shopping list**, or **Add to shopping list** (with Undo) when it is not on it. Deleting a supply or a project offers Undo.
+
 *Item page (17 December 2026).* An item's page has **Log maintenance done**, which opens the maintenance form with that item chosen. Archiving a chore, supply or item offers Undo.
 
 A household's recipes, kept on the phone and usable in the kitchen. This is the one cooking feature in BASE: it is a recipe collection with a shopping shortcut, not meal planning, a pantry matcher or nutrition (a recipe's nutrition belongs to HEAL, 5.2A; the two are not linked in this slice).
