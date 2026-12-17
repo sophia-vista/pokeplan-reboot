@@ -63,7 +63,8 @@ fun keyLook(key: Color, state: KeyState, selected: Boolean = false): KeyLook {
 
 fun Modifier.pixelFrame(face: Color, edge: Color, visible: Dp? = null): Modifier = drawBehind {
     val p = 2.dp.toPx()
-    val h = if (visible == null) size.height else minOf(size.height, visible.toPx())
+    // A key whose label grew past the 48 dp target (large text, a long label) draws its plate over all of it; only a key at its minimum floats inside the target.
+    val h = if (visible == null || size.height > Spacing.Target.toPx()) size.height else minOf(size.height, visible.toPx())
     val top = (size.height - h) / 2
     drawPath(stairRect(p, 0f, top, size.width, top + h, intArrayOf(1, 0)), edge)
     drawPath(stairRect(p, p, top + p, size.width - p, top + h - p, intArrayOf(0)), face)

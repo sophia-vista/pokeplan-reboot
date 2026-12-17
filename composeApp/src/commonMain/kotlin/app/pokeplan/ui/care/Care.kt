@@ -265,10 +265,6 @@ private fun CalmView(model: AppModel) {
     var skillId by remember { mutableStateOf<String?>(null) }
     val skill = skillId?.let { Skills.byId(it) }
     if (skill != null) { UpTo { skillId = null }; SkillGuide(model, skill) { skillId = null }; return }
-    var safety by remember { mutableStateOf(false) }
-    if (safety) { UpTo { safety = false }; SafetyPlanView(model) { safety = false }; return }
-    // A fixed row, never moved or suggested by any mood, urge or diary value (CARE.md 3.2A).
-    if (model.calmBreakStartedAt == null) PixelButton("My safety plan", { safety = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     CalmBreakView(model)
     if (model.calmBreakStartedAt == null) SkillsList(model) { skillId = it }
 }

@@ -634,21 +634,4 @@ class CareStoreTest {
         s.care.completeRoutine(water.id, s.care.today.minus(kotlinx.datetime.DatePeriod(days = 2)))
         assertFalse(s.care.data.routines.single().doneOn(s.care.today.minus(kotlinx.datetime.DatePeriod(days = 2))), "only today and yesterday can be ticked")
     }
-
-    @Test
-    fun theSafetyPlanIsCleanedSavedAndPaysNothing() {
-        val s = setup()
-        val player = s.game.data.player
-        val log = s.game.data.rewardLog.size
-        s.care.saveSafetyPlan(app.pokeplan.care.SafetyPlan(
-            warningSigns = "  sleeping badly  ", peopleToAsk = listOf(app.pokeplan.care.SafetyContact(" Sam ", " 555 "), app.pokeplan.care.SafetyContact("", "")),
-        ))
-        val plan = assertNotNull(s.care.data.safetyPlan)
-        assertEquals("sleeping badly", plan.warningSigns)
-        assertEquals(listOf(app.pokeplan.care.SafetyContact("Sam", "555")), plan.peopleToAsk)
-        assertEquals(player, s.game.data.player)
-        assertEquals(log, s.game.data.rewardLog.size)
-        s.care.saveSafetyPlan(app.pokeplan.care.SafetyPlan())
-        assertEquals(null, s.care.data.safetyPlan)
-    }
 }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
+import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
@@ -215,10 +216,7 @@ private fun TodayCard(model: AppModel) {
 /** One Today line (HEAL.md 2.2A): a value reads as ink, "Not logged" and a stale age read softer, and nothing is ever shown as a zero it is not. */
 @Composable
 private fun TodayRow(line: TodayLine) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(line.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(line.text, style = MaterialTheme.typography.bodyLarge, color = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
-    }
+    LabelValueRow(line.label, line.text, plainValue = true, valueColor = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
 }
 
 /**

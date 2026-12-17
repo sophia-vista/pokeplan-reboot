@@ -112,48 +112,7 @@ data class CareData(
     val reunionDay: LocalDate? = null,
     val reunionSeen: Map<String, LocalDate> = emptyMap(),
     val play: Map<String, PlayRecord> = emptyMap(),
-    /** The player's own safety plan (CARE.md 3.2A). Stored with the other state fields, sealed with CARE; it never pays and no rule reads it. */
-    val safetyPlan: SafetyPlan? = null,
 )
-
-/** A person or service in a safety plan, typed by the player: a name and the number to call. */
-@Serializable
-data class SafetyContact(val name: String = "", val phone: String = "")
-
-/**
- * The player's written safety plan (Stanley and Brown's Safety Planning Intervention, 2012: warning signs, coping on your own, people and places
- * that take your mind off things, people to ask for help, professionals, making surroundings safer, reasons to keep going).
- * The app writes none of the content and no number is built in.
- */
-@Serializable
-data class SafetyPlan(
-    val warningSigns: String = "",
-    val onMyOwn: String = "",
-    val distractions: String = "",
-    val peopleToAsk: List<SafetyContact> = emptyList(),
-    val professionals: List<SafetyContact> = emptyList(),
-    val saferSurroundings: String = "",
-    val reasons: String = "",
-) {
-    val isEmpty: Boolean get() = this == SafetyPlan()
-
-    /** Trimmed and capped: each text part [TEXT_MAX] characters, at most [CONTACTS_MAX] contacts per list, a contact needs a name or a number. */
-    fun cleaned(): SafetyPlan {
-        fun text(s: String) = s.trim().take(TEXT_MAX)
-        fun contacts(l: List<SafetyContact>) = l.map { SafetyContact(it.name.trim().take(NAME_MAX), it.phone.trim().take(PHONE_MAX)) }
-            .filter { it.name.isNotEmpty() || it.phone.isNotEmpty() }.take(CONTACTS_MAX)
-        return SafetyPlan(
-            text(warningSigns), text(onMyOwn), text(distractions), contacts(peopleToAsk), contacts(professionals), text(saferSurroundings), text(reasons),
-        )
-    }
-
-    companion object {
-        const val TEXT_MAX = 600
-        const val NAME_MAX = 60
-        const val PHONE_MAX = 30
-        const val CONTACTS_MAX = 5
-    }
-}
 
 @Serializable
 data class CareSettings(

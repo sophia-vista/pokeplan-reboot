@@ -167,14 +167,27 @@ internal fun percentText(basisPoints: Int): String {
 
 @Composable
 internal fun MintLine(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
+    // The figure sits beside the text; when it would take over half the row (large text), it drops under the text instead, so a payee keeps its name.
+    androidx.compose.ui.layout.Layout(
+        content = { Column { content() }; trail() },
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
             .let { if (onClick != null) it.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else it }
             .padding(vertical = Spacing.S),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-    ) {
-        Column(Modifier.weight(1f)) { content() }
-        trail()
+    ) { measurables, constraints ->
+        val maxW = constraints.maxWidth
+        val gap = Spacing.M.roundToPx()
+        val t = measurables.getOrNull(1)?.measure(androidx.compose.ui.unit.Constraints(maxWidth = maxW))
+        val tw = t?.width ?: 0
+        val th = t?.height ?: 0
+        if (tw * 2 <= maxW) {
+            val c = measurables[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = if (t == null) maxW else maxW - gap - tw))
+            val h = maxOf(c.height, th, constraints.minHeight)
+            layout(maxW, h) { c.placeRelative(0, (h - c.height) / 2); t?.placeRelative(maxW - tw, (h - th) / 2) }
+        } else {
+            val c = measurables[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = maxW))
+            val between = Spacing.XS.roundToPx()
+            layout(maxW, c.height + between + th) { c.placeRelative(0, 0); t?.placeRelative(maxW - tw, c.height + between) }
+        }
     }
 }
 

@@ -18,11 +18,12 @@ Owner request, 17 December 2026: audit every module on existence, entry point, d
 
 ## Status after the third pass (17 December 2026)
 The owner asked for the large features too and for the review to decide ("do large new features, just let opus decide recommendations"); the decisions are in the changelog and the owning specs.
-**Fixed:** P1, P2 (a hint, no new key), P3, P4, P5, C1, C2, C3, C4, C5 (My safety plan, CARE.md 3.2A), H1 (closed: Today's Quick actions is the Log chooser; Readings stays a tab, owner answer 3A), H2, H3, H4, H5 (a finished workout with exercises and templates, HEAL.md 4.3A; hydration reminders already existed), M1, M2, M3 (Period filter and a budget's Records key), M4, M5, M6, M7 (Select several, Delete N with one Undo), M10, M11, B2, B3, B5, B6 (Undo on project and supply delete; Recipes fine), L1, L3, L4, L5 (archive a person), G1, W1 (a Dojo line; Facilities and Café already said what they do), R1 and R2 (reward headings say why; one heading function for every module), R3, R4 (Exp. Candy Undo).
+**Fixed:** P1, P2 (a hint, no new key), P3, P4, P5, C1, C2, C3, C4, H1 (closed: Today's Quick actions is the Log chooser; Readings stays a tab, owner answer 3A), H2, H3, H4, H5 (a finished workout with exercises and templates, HEAL.md 4.3A; hydration reminders already existed), M1, M2, M3 (Period filter and a budget's Records key), M4, M5, M6, M7 (Select several, Delete N with one Undo), M10, M11, B2, B3, B5, B6 (Undo on project and supply delete; Recipes fine), L1, L3, L4, L5 (archive a person), G1, W1 (a Dojo line; Facilities and Café already said what they do), R1 and R2 (reward headings say why; one heading function for every module), R3, R4 (Exp. Candy Undo).
 **Already fine (the first pass was wrong):** B1, B4, W2, M8, M9; W3 (the team's step 3 already is the summary).
-**Dropped, with a reason:** L2 (the archive check covers all of LINK, so it stays in Settings).
-**Deferred:** H6 nutrition (REP-147: a new sealed table and migration, and owner decision D12 is open).
-**Open:** X1 to X3, the usability checks and R5 (REP-148: need a device).
+**Dropped, with a reason:** C5 (owner, 17 December 2026: remove the safety plan; it was built and then taken out before release), L2 (the archive check covers all of LINK, so it stays in Settings).
+**Deferred:** H6 nutrition (REP-147: a new sealed table and migration needing owner sign-off; D12 researched, `HEAL.md` 5.2A).
+**Largest text checked (17 December 2026, rendered here at 2x font scale, `ScreenshotTest.auditLargestText`):** Mint Overview, Activity and Plans, Heal Today and Activity, LINK People, BASE Belongings. Fixed: label/value rows split words ("Medica/tions"), payees truncated, a wrapped compact button spilled out of its plate, a supply name squeezed beside its quantity. Left: the four-tab Belongings row shortens "Shopping" and "Recipes" with an ellipsis.
+**Open:** X1 to X3, TalkBack, a real device and R5 (REP-148).
 
 ## PLAN
 | # | Class | Where | Existing | Why unintuitive | Change | Workflow after | Pri / Cx | Type |

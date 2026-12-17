@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -54,18 +56,31 @@ internal fun RecordRow(
     title: String, detail: String = "", warn: Boolean = false, lead: @Composable () -> Unit = {}, trail: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null, onClickLabel: String? = null,
 ) {
-    Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
+    // Lead, text column and trail on one line; a trail that would take over 40% of the row (large text) drops under the text, so the name keeps its width.
+    Layout(
+        content = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            lead()
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (warn) Pixel.Warning else Pixel.InkSoft)
+            }
+        }; Box { trail() } },
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
             .let { if (onClick != null) it.clip(PixelShape).focusRing(PixelShape).clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else it }
             .padding(vertical = Spacing.XS),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-    ) {
-        lead()
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (warn) Pixel.Warning else Pixel.InkSoft)
+    ) { measurables, constraints ->
+        val maxW = constraints.maxWidth
+        val gap = Spacing.M.roundToPx()
+        val t = measurables[1].measure(Constraints(maxWidth = maxW))
+        if (t.width * 5 <= maxW * 2) {
+            val c = measurables[0].measure(Constraints(maxWidth = if (t.width == 0) maxW else maxW - gap - t.width))
+            val h = maxOf(c.height, t.height, constraints.minHeight)
+            layout(maxW, h) { c.placeRelative(0, (h - c.height) / 2); t.placeRelative(maxW - t.width, (h - t.height) / 2) }
+        } else {
+            val c = measurables[0].measure(Constraints(maxWidth = maxW))
+            val between = Spacing.XS.roundToPx()
+            layout(maxW, c.height + between + t.height) { c.placeRelative(0, 0); t.placeRelative(maxW - t.width, c.height + between) }
         }
-        trail()
     }
 }
 
@@ -106,24 +121,37 @@ internal fun DateField(label: String, value: LocalDate?, onChange: (LocalDate?) 
     }
 }
 
+/**
+ * A label and its figure. On one line when both fit; when they do not (a long figure, a long label or a large text size) the figure drops under the label,
+ * right-aligned, so neither is squeezed into a few letters per line ("Medica/tions", "Electricit/y" at the largest text size, 17 December 2026).
+ */
 @Composable
-internal fun LabelValueRow(label: String, value: String, soft: Boolean = false) {
-    // Both sides get a share of the row: an unweighted value used to take its full width first and leave the label a
-    // single character wide, which stacked "Cash flow" one letter per line on a long value (27 November 2026).
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f).alignByBaseline(), style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = if (soft) Pixel.InkSoft else Pixel.Ink)
-        Text(
-            value, Modifier.weight(1.2f).alignByBaseline(), textAlign = TextAlign.End,
-            style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
-        )
+internal fun LabelValueRow(label: String, value: String, soft: Boolean = false, plainValue: Boolean = false, valueColor: Color = Pixel.Ink) {
+    Layout(
+        content = {
+            Text(label, style = if (soft) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = if (soft) Pixel.InkSoft else Pixel.Ink)
+            Text(
+                value, textAlign = TextAlign.End, color = valueColor,
+                style = if (soft) MaterialTheme.typography.bodyMedium else if (plainValue) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall,
+            )
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val maxW = constraints.maxWidth
+        val gap = Spacing.M.roundToPx()
+        val free = Constraints(maxWidth = maxW)
+        val l = measurables[0].measure(free)
+        val v = measurables[1].measure(free)
+        if (l.width + gap + v.width <= maxW) {
+            val h = maxOf(l.height, v.height)
+            layout(maxW, h) { l.placeRelative(0, (h - l.height) / 2); v.placeRelative(maxW - v.width, (h - v.height) / 2) }
+        } else {
+            val between = Spacing.XS.roundToPx()
+            layout(maxW, l.height + between + v.height) { l.placeRelative(0, 0); v.placeRelative(maxW - v.width, l.height + between) }
+        }
     }
 }
 
 /** A label on the left and its figure on the right, one line. */
 @Composable
-internal fun StatRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
-}
+internal fun StatRow(label: String, value: String) = LabelValueRow(label, value, plainValue = true)
