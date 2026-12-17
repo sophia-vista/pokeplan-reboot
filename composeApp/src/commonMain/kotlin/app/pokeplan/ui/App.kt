@@ -347,6 +347,8 @@ class AppModel(
     /** An account whose records Activity should open filtered to (the Records key on an account); read once. */
     var mintFilterAccount: String? by mutableStateOf(null)
     /** A tag tapped on a person: LINK's home search opens on it (used once). */
+    /** A bill's "Payments" key: Activity opens searching that name (used once). */
+    var mintFilterQuery: String? by mutableStateOf(null)
     var linkSearchRequest: String? by mutableStateOf(null)
     /** The CSV being checked on Mint's Import page; in memory only, so it survives a lock or a picker round trip but not a restart. */
     internal val mintImportDraft = app.pokeplan.ui.mint.MintImportDraft()
@@ -584,7 +586,7 @@ class AppModel(
             Place.CARE -> { module = Module.CARE; careSection = null }
             Place.HEAL -> { module = Module.HEAL; healSection = null }
             // The entry's kind is a one-shot from a quick action; arriving from outside Mint starts a plain expense.
-            Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null; mintFilterAccount = null; mintImportDraft.clear(forgetAccount = true) }
+            Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null; mintFilterAccount = null; mintFilterQuery = null; mintImportDraft.clear(forgetAccount = true) }
             Place.BASE -> { module = Module.BASE; baseSection = null }
             Place.LINK -> { module = Module.LINK; linkSection = null; linkPersonId = null }
             Place.PARTY -> openParty = true

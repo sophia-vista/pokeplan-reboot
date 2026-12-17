@@ -416,6 +416,8 @@ Do not add permissions for call logs, SMS, notification access, accessibility sc
 
 ### 6.2 Microsoft OneDrive (optional read-only photo source; owner, 25 November 2026; built 0.247.0)
 
+*Search keys and tags (17 December 2026).* The Memories Timeline has a visible **Search and filter** key for its pull-down, the Chapters tab reads "Chapters (your archive)", and a person's tags are keys that open LINK's search on that tag.
+
 An optional photo source for the archive. The connection and the first photo flow are built on Android (0.247.0); desktop and web have no source and hide the place.
 
 - **Optional and off until connected.** LINK is fully usable with no Microsoft account. OneDrive is not in LINK's Sections menu (owner decision, 2 December 2026); its row sits in LINK Settings and exists only where the platform has a source; nothing is read before the player connects. A build with no app registration says "OneDrive isn't set up on this build." and opens no sign-in page.

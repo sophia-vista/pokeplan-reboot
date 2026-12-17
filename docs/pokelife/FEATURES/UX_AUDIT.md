@@ -16,6 +16,11 @@ Owner request, 17 December 2026: audit every module on existence, entry point, d
 | F4 | Incomplete | `screens/Home.kt` Care "Journal" row | Opened the Diary card, not the Journal | Opens the Journal with the add form ready | logic |
 | F5 | Incomplete | `screens/Home.kt` "+250 ml" | A drink from Home could not be undone | Offers Undo | UI |
 
+## Status after the second pass (17 December 2026)
+**Fixed:** P1, P3, P5, C1, C2, C3, C4, H2, H3, H4, M1, M2, M4, M5, M6, M10, M11, B3, B5, L1, L3 (visible Search key), L4, G1, R3.
+**Already fine (the first pass was wrong):** B1 (Belongings already shows counts), B4 ("Archived (n)" exists), W2 (a "Go to Explore" key exists), M8 and M9 (the To confirm box is on the Mint home, under the Overview).
+**Not built, and why:** P2 (a Move action needs a new placement flow, a spec decision); P4 (Focus's task search needs the setup layout reworked); H1, H5, H6 (a Log chooser, workouts, reminders and nutrition are new features with their own specs); C5 (a safety plan is a clinical-content decision for the owner); M3 and M7 (month filter for budget records, bulk delete: new behaviour on sealed data, needs a design); B2 and B6 (a supply's shopping-list link; walking Projects and Recipes); L2 and L5 (moving the archive check, a people archive state); W1, W3, R1, R2, R4, R5 (first-use line per Town page, a team-send summary, "why" on reward lines, Bag candy undo and a Pokédex/PC/Mart/Quests walk: each touches reward text or game state and needs a spec line first); X1 to X3 and the usability checks (need a device).
+
 ## PLAN
 | # | Class | Where | Existing | Why unintuitive | Change | Workflow after | Pri / Cx | Type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

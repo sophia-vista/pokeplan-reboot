@@ -40,6 +40,15 @@ internal val helpTopics = listOf(
         ),
     ),
     HelpTopic(
+        "How the game works",
+        listOf(
+            HelpItem("What does each module do?", "Plan: tasks, a calendar and the focus timer. Care: routines, a diary card, a journal and calm breaks. Heal: drinks, activity, sleep, weight and medication. Mint: accounts, bills, budgets and records of your money. Base: chores, supplies, items and home projects. Link: people, dates, follow-ups and memories. Each module has its own region and its own Pokémon team."),
+            HelpItem("Where do new Pokémon come from?", "From eggs you hatch with focus sessions, from Field Research when you log in Heal or reach its goals (Heal, Settings can turn that off), and from exploring in the World. Legendary and mythical Pokémon come from quests."),
+            HelpItem("Does logging real life pay?", "Doing real things in a module earns rewards in the game, such as candies and trainer points. The line that appears after you save says what it earned. Your records stay on this phone."),
+            HelpItem("What is the World for?", "Explore dungeons with a team. A dungeon you clear becomes a gathering site where the team can collect items, Pick the team on the Explore pill, then Next."),
+        ),
+    ),
+    HelpTopic(
         "Focus and eggs",
         listOf(
             HelpItem("How do I hatch an egg?", "Start a focus session in Modules, Plan, Focus, and stay in the app until it ends. A longer session gives better odds of a rarer egg."),

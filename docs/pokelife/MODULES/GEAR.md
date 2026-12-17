@@ -62,7 +62,7 @@ The landing screen prioritizes:
 5. Categories and the complete searchable catalog.
 
 Requirements:
-- Search is local, fast, typo-tolerant where practical and available offline.
+- Search is local, fast, typo-tolerant where practical and available offline. A visible **Search tools** key opens it (the pull-down stays), with an example in the field (17 December 2026).
 - Favorites and recents are distinct. Recents are chronological and can be cleared; favorites persist until changed.
 - The complete catalog remains one clear action away.
 - Avoid large promotional cards, redundant descriptions and a permanent helper carousel.

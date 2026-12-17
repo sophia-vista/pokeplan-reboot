@@ -14,6 +14,7 @@ Owner, 17 December 2026: audit every module for what is hidden, fragmented, inco
 - **HEAL: Home's "Add health entry" is now "Log health" and opens HEAL Today (UX_AUDIT F3).** It used to open Readings, which has no add control. Spec: `HEAL.md` Home shortcut.
 - **Fix: Home's CARE "Journal" row opened the Diary card, not the Journal (UX_AUDIT F4).**
 - **HEAL: a drink logged from Home offers Undo (UX_AUDIT F5).**
+- **Second pass (UX_AUDIT):** a visible Search key for the pull-downs in Plan Tasks, LINK Timeline, Gear and the Care Journal (P1, C3, G1, L3); a "Rules" word on Deep Focus (P5); a line saying why Up/Down wait while a filter is on (P3); Undo for a mood (C1), the Home Routine key (which also names the routine, C4), Archive on a chore, supply or item (B3), and deleting an account, category, purchase or installment schedule (M5, M6, M10); a hint under a rating that tapping again clears it (C2); HEAL Today keys for sleep and medications (H3); a clearer Readings empty state with a Connections key (H2) and Insights switch label (H4); MINT Overview: a Breakdown key, tappable breakdown lines that open Activity for the account, an Insights and review key, and a bill's Payments key (M1, M2, M4, M11); BASE: Log maintenance done on an item (B5); LINK: "Chapters (your archive)", tappable tags that search (L1, L4); Help: a "How the game works" topic (R3). No rule, economy or migration change.
 
 ## 0.377.0
 

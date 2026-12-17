@@ -213,9 +213,9 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     }
     val scroll = rememberScrollState()
     // "Records" on an account opens Activity already filtered to it; the hand-off is used once.
-    val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true } } }
+    val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true }; model.mintFilterQuery?.let { f.query = it } } }
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
-    LaunchedEffect(Unit) { model.mintFilterAccount = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
+    LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
     SectionScaffold(
         section.label, null, onBack = { model.mintSection = null }, icon = section.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
@@ -384,6 +384,7 @@ internal fun OverviewCard(model: AppModel) {
                     model.mintSection = MintSection.ACTIVITY
                 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
+            PixelButton("Insights and review", { model.mintSection = MintSection.REVIEW }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -2036,6 +2037,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         if (data.settings.billReminders) PixelButton(if (b.remind) "Reminders on" else "Reminders off", { mint.setBillRemind(b.id, !b.remind) }, Modifier.weight(1f), if (b.remind) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
+                        PixelButton("Payments", { model.mintFilterQuery = b.name; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }

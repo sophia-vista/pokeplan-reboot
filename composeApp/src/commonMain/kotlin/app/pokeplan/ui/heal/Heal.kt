@@ -269,6 +269,9 @@ private fun QuickActions(model: AppModel) {
                     val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
                 }
             }
+            // Sleep and medication had a line on Today but no add key; the keys open the form's own page (HEAL.md 2.2).
+            if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }

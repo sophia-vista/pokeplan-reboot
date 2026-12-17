@@ -1146,13 +1146,13 @@ private fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone:
 }
 
 @Composable
-private fun LogWorkForm(model: AppModel, onDone: () -> Unit) {
+private fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
     val today = model.store.today
     var title by rememberSaveable { mutableStateOf("") }
     var day by remember { mutableStateOf<LocalDate?>(today) }
-    var assetId by remember { mutableStateOf<String?>(null) }
+    var assetId by remember { mutableStateOf(presetAssetId) }
     var notes by rememberSaveable { mutableStateOf("") }
     var cost by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
@@ -1193,6 +1193,7 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
     var editingRecord by remember(a.id) { mutableStateOf<String?>(null) }
     var openWarranty by remember(a.id) { mutableStateOf<String?>(null) }
     var openRecord by remember(a.id) { mutableStateOf<String?>(null) }
+    var logging by remember(a.id) { mutableStateOf(false) }
     if (editing) { AssetForm(model, a, onDone = { editing = false }, onCancel = { editing = false }); return }
     val warranties = data.warranties.filter { it.assetId == a.id }
     val schedules = BaseRules.schedules(data, today).filter { it.schedule.assetId == a.id }
@@ -1219,6 +1220,8 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
         }
         if (warranty == "") WarrantyForm(model, a.id, null) { warranty = null }
         else PixelButton("Add warranty", { warranty = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (logging) LogWorkForm(model, a.id) { logging = false }
+        else PixelButton("Log maintenance done", { logging = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (schedules.isNotEmpty()) SectionLabel("Maintenance")
         schedules.forEach { v -> RecordRow(v.schedule.title, scheduleLine(data, v).substringBefore(" · ${data.assets.firstOrNull { it.id == a.id }?.name}"), warn = v.state == DueState.OVERDUE) }
         if (history.isNotEmpty()) SectionLabel("History")

@@ -246,6 +246,8 @@ A household project is one record: a name (the only required field), an optional
 
 ### 4.4B Recipe book (backlog REP-112)
 
+*Item page (17 December 2026).* An item's page has **Log maintenance done**, which opens the maintenance form with that item chosen. Archiving a chore, supply or item offers Undo.
+
 A household's recipes, kept on the phone and usable in the kitchen. This is the one cooking feature in BASE: it is a recipe collection with a shopping shortcut, not meal planning, a pantry matcher or nutrition (a recipe's nutrition belongs to HEAL, 5.2A; the two are not linked in this slice).
 
 **The record.** A recipe is one record: a name (the only required field), an optional category, an optional source link, an optional number of servings, optional prep and cook minutes, ingredients (one line each), steps (one line each) and a private note. Lines are free text, as the player or the page wrote them. Limits: a name of 80 letters, 100 ingredient lines of 200 letters, 100 steps of 2000 letters, a note of 2000, a category of 80, a link of 2000, servings 1 to 999, minutes 1 to 1440, 1000 recipes. A recipe also keeps the link of its picture when an import found one; nothing is downloaded or shown (photos are not in this slice).
