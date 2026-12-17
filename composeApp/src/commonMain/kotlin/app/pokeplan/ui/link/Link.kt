@@ -148,6 +148,12 @@ internal fun openMemory(model: AppModel, id: String) = go(model, LinkSection.MEM
 /** Opens the Chapters view of Memories with one chapter open. */
 internal fun openChapter(model: AppModel, eraId: String) = go(model, LinkSection.MEMORIES, eraId, MEMORIES_CHAPTERS)
 
+/** Opens People with the add form already open (Home's and LINK's Quick actions). */
+internal fun addPersonNow(model: AppModel) {
+    model.addPersonRequested = true
+    go(model, LinkSection.PEOPLE)
+}
+
 /** Opens Memories with the add form already open (Home's and LINK's Quick actions). */
 internal fun addMemoryNow(model: AppModel) {
     model.addMemoryRequested = true
@@ -343,7 +349,7 @@ private fun LinkOverview(model: AppModel) {
             PixelTitle("Quick actions")
             // Two by two, so no label is cut off on a narrow phone.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Person", { go(model, LinkSection.PEOPLE) }, Modifier.weight(1f), compact = true)
+                PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), compact = true)
                 PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -394,7 +400,8 @@ private fun PeopleScreen(model: AppModel) {
     val link = model.link
     val data = model.linkData
     var name by rememberSaveable { mutableStateOf("") }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(model.addPersonRequested) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { model.addPersonRequested = false }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var group by remember { mutableStateOf<String?>(null) }
@@ -730,7 +737,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
             PixelField(draft, { draft = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 4, keyboardOptions = sentenceKeys)
             Actions {
                 PixelButton("Save", { if (link.updateNote(n.id, draft).record != null) editing = null }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true)
-                PixelButton("Close", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Cancel", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note") { link.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
@@ -925,7 +932,7 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
             }
         }, accent, enabled = title.isNotBlank() && month.isNotBlank() && day.isNotBlank())
         if (initial != null) Actions {
-            PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         } else if (presetPerson != null) PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }

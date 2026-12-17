@@ -177,7 +177,7 @@ private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
             "Remember this", { startMemory(model, null, choreMemoryPreset(p.name, model.store.today)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         Actions {
-            PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }

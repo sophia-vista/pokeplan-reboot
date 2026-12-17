@@ -635,7 +635,7 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                         PixelButton("Add health entry", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3; model.healSection = HealSection.WELLNESS }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.BASE.name !in locked) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
-                    if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }, color = Pixel.InkSoft, compact = true)
+                    if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); app.pokeplan.ui.link.addPersonNow(model) }, color = Pixel.InkSoft, compact = true)
                     if (Module.LINK.name !in locked) PixelButton("Add memory", { go(Place.LINK); app.pokeplan.ui.link.addMemoryNow(model) }, color = Pixel.InkSoft, compact = true)
                 }
                 if (mood != -1) MoodKeys(mood) { model.care.setMood(it); model.haptic() }

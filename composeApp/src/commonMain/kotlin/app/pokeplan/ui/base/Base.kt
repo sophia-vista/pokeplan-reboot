@@ -1402,7 +1402,7 @@ private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
             if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, accent, enabled = title.isNotBlank())
         Actions {
-            PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
