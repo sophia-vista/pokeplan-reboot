@@ -5,6 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.378.0
+
+Owner, 17 December 2026: audit every module for what is hidden, fragmented, incomplete or missing, and fix the clear gaps. No reward or economy change (`RewardRules.VERSION` unchanged), no migration. The audit and what is left: `docs/pokelife/FEATURES/UX_AUDIT.md`.
+
+- **PLAN: Focus from a task is two taps (UX_AUDIT F1).** An open task's collapsed row has a clock key that opens Focus setup with the task chosen. Spec: `PLAN.md` task cards.
+- **CARE: Home has Check in, and Feelings starts open (UX_AUDIT F2).** Spec: `CARE.md` Diary Card.
+- **HEAL: Home's "Add health entry" is now "Log health" and opens HEAL Today (UX_AUDIT F3).** It used to open Readings, which has no add control. Spec: `HEAL.md` Home shortcut.
+- **Fix: Home's CARE "Journal" row opened the Diary card, not the Journal (UX_AUDIT F4).**
+- **HEAL: a drink logged from Home offers Undo (UX_AUDIT F5).**
+
 ## 0.377.0
 
 Owner, 16 December 2026: "big pr, dont stop. do all pending items". No reward or economy change (`RewardRules.VERSION` unchanged), no migration.

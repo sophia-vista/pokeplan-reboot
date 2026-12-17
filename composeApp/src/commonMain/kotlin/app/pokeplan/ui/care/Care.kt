@@ -572,7 +572,7 @@ private fun DiaryView(model: AppModel) {
                 FormLabel("Which day?")
                 PixelDateField(cardDay, care.today, ModuleAccent.CARE.accent, { it?.let { d -> cardDay = d; done = false } }, presets = listOf("Today" to 0, "Yesterday" to -1), max = care.today)
             }
-            Accordion("Feelings", summary = if (feelings.isEmpty()) "None" else "${feelings.size} rated") {
+            Accordion("Feelings", summary = if (feelings.isEmpty()) "None" else "${feelings.size} rated", startOpen = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Emotion.entries.forEach { e ->
                         Rating(e.label, feelings[e]) { v -> feelings = if (v == null) feelings - e else feelings + (e to v); done = false }
