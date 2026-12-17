@@ -300,6 +300,58 @@ class LinkRulesTest {
     }
 
     @Test
+    fun theUpcomingListMergesDatesAndOpenFollowUpsSoonestFirstAndLeavesOutPlanTasks() {
+        val today = LocalDate(2026, 12, 10)
+        val data = LinkData(
+            people = listOf(person("1", "Ana Cruz")),
+            dates = listOf(ImportantDate("d1", DateKind.BIRTHDAY, "Ana's birthday", 12, 20, 1990, true, "1", remindDays = 3)),
+            followUps = listOf(
+                FollowUp("f1", "Send the photos", personId = "1", due = LocalDate(2026, 12, 12), remind = true),
+                FollowUp("f2", "Late one", due = LocalDate(2026, 12, 8)),
+                FollowUp("f3", "In Plan", due = LocalDate(2026, 12, 11), converted = true),
+                FollowUp("f4", "Done already", due = LocalDate(2026, 12, 11), status = FollowUpStatus.COMPLETED),
+                FollowUp("f5", "No day"),
+                FollowUp("f6", "Far away", due = LocalDate(2027, 6, 1)),
+            ),
+        )
+        val items = LinkRules.upcomingAll(data, today)
+        assertEquals(listOf("f2", "f1", "d1"), items.map { it.id })
+        assertEquals(listOf(false, false, true), items.map { it.isDate })
+        assertEquals("reminds 3 days before", items.last().remind)
+        assertEquals("reminds that day", items[1].remind)
+        assertEquals("Ana Cruz", items[1].who)
+    }
+
+    @Test
+    fun theLastMetLineIsADateTakenFromTheLatestFullyDatedMemoryAndNothingElse() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana Cruz"), person("2", "Ben Ong")),
+            memories = listOf(
+                Memory("m1", "Ramen", date = PartialDate(2024, 3, 14), personIds = listOf("1")),
+                Memory("m2", "Trip", date = PartialDate(2025), personIds = listOf("1")),
+            ),
+        )
+        assertEquals("Last met 14 Mar 2024", LinkRules.lastMetLine(data, "1"), "a memory with only a year is not a meetup")
+        assertNull(LinkRules.lastMetLine(data, "2"))
+        assertNull(LinkRules.lastMetLine(data, null))
+    }
+
+    @Test
+    fun searchFindsAConnectionByItsWordOrEitherNameAndOpensTheFirstPerson() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana Cruz"), person("2", "Ben Ong")),
+            connections = listOf(PersonConnection("c1", "1", "2", "Cousin"), PersonConnection("c2", "1", "gone", "Cousin")),
+        )
+        val byWord = LinkRules.search(data, "cousin")
+        assertEquals(listOf(HitKind.CONNECTION), byWord.map { it.kind }, "a connection to a person who is gone is not offered")
+        assertEquals("1", byWord.single().id)
+        assertEquals("Ana Cruz · Cousin · Ben Ong", byWord.single().title)
+        assertEquals(listOf("c"), LinkRules.search(data, "ben", SearchFilter(kinds = setOf(HitKind.CONNECTION))).map { "c" })
+        assertEquals(listOf("1", "2"), byWord.single().personIds)
+        assertTrue(LinkRules.search(data, "cousin", SearchFilter(personId = "2")).isNotEmpty(), "the person filter keeps both ends")
+    }
+
+    @Test
     fun searchFindsPeopleNotesDatesAndFollowUpsAndAnEmptyQueryNothing() {
         val data = LinkData(
             people = listOf(person("1", "Ana Cruz", "org" to "Acme")),

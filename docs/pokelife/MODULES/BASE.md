@@ -176,7 +176,7 @@ Use a canonical `Chore` definition and distinct `ChoreOccurrence` instances or a
 
 **History**
 
-Show a lightweight chronological history of completed, skipped and deferred occurrences. Completion notes are optional. Do not make streaks or performance analytics a primary feature. The purpose is to remember what was done, not judge household performance.
+**Starter chores (REP-041, built 0.377.0).** While the player has no chore, the Chores tab's empty state offers eight common ones as one-tap chips (`BaseRules.STARTER_CHORES`: bins, dishes, counters, vacuum, laundry, plants, bathroom, bedsheets); a tap adds that chore as a title only, with no repeat, area or reminder, and pays what any new chore pays (the flat record-kept reward once, `FEATURES/POKEMON_ECOSYSTEM.md` 13.2A; nothing is paid for choosing a chip beyond that). The chips go once there is a chore. A chore row that is not finished adds "last done 8 Dec" to its line when it was ever marked done (`BaseRules.lastDone`, built 0.377.0, REP-041): a plain date, never a count of days or a streak; skips and put-offs do not count. Areas show none. Show a lightweight chronological history of completed, skipped and deferred occurrences. Completion notes are optional. Do not make streaks or performance analytics a primary feature. The purpose is to remember what was done, not judge household performance.
 
 ### 4.3 Consumable inventory and supplies
 
@@ -211,7 +211,7 @@ An item is low stock when its known quantity is less than or equal to its config
 
 **Restocking list**
 
-Provide a lightweight list derived from low-stock items plus manually added entries. Users can mark an item purchased/restocked, adjust its quantity, remove it from the list or add a manual item. A restocking list is not a MINT transaction or a PLAN task. If the user explicitly wants a PLAN shopping task, create a linked PLAN task by user action; BASE remains the source of the supply record.
+Provide a lightweight list derived from low-stock items plus manually added entries. Users can mark an item purchased/restocked, adjust its quantity, remove it from the list or add a manual item. **Copy as text (REP-041, built 0.377.0).** The Shopping tab has a "Copy the list as text" key: one heading per area when there is more than one, then "- name" for each thing to buy, names only (no quantity, no low tag); it copies to the clipboard and sends nothing anywhere. A restocking list is not a MINT transaction or a PLAN task. If the user explicitly wants a PLAN shopping task, create a linked PLAN task by user action; BASE remains the source of the supply record.
 
 ### 4.4 Durable household inventory and assets
 
@@ -314,7 +314,7 @@ Each reference has a title, optional category, text content, optional area/asset
 
 ### 4.8 Search, filters and settings
 
-One BASE search covers chores, inventory, assets, maintenance, warranties and reference records. Results identify their record type and open the canonical record. Search is local and available offline.
+One BASE search covers chores, inventory, assets, maintenance, warranties, reference records, recipes and household projects (4.4A: a "Project" hit shows its status and opens its row; found by name, note, budget text, area or asset; REP-061). Results identify their record type and open the canonical record. Search is local and available offline.
 
 Useful filters: area, category, active/paused/archived, low stock, due/overdue maintenance and record type. Keep filter controls compact.
 

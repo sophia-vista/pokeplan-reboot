@@ -92,7 +92,7 @@ enum class DueState(val label: String) { OVERDUE("Overdue"), DUE("Due today"), S
 
 data class ScheduleView(val schedule: MaintenanceSchedule, val state: DueState, val daysUntil: Int)
 
-enum class HitKind(val label: String) { CHORE("Chore"), SUPPLY("Supply"), ASSET("Belonging"), MAINTENANCE("Maintenance"), WARRANTY("Warranty"), REFERENCE("Note"), RECIPE("Recipe") }
+enum class HitKind(val label: String) { CHORE("Chore"), SUPPLY("Supply"), ASSET("Belonging"), MAINTENANCE("Maintenance"), WARRANTY("Warranty"), REFERENCE("Note"), RECIPE("Recipe"), PROJECT("Project") }
 
 data class Hit(val kind: HitKind, val id: String, val title: String, val detail: String = "")
 
@@ -133,6 +133,9 @@ object BaseRules {
     val ADJUSTMENT_REASONS = listOf(REASON_COUNTED, REASON_USED, REASON_BOUGHT, REASON_CORRECTION)
 
     /** The restocking group for lines with no household area. */
+    /** Common chores offered as one-tap chips while the player has none (REP-041, `MODULES/BASE.md` 4.2): a title only, no repeat, no area. */
+    val STARTER_CHORES = listOf("Take out the bins", "Do the dishes", "Wipe the counters", "Vacuum the floor", "Do the laundry", "Water the plants", "Clean the bathroom", "Change the bedsheets")
+
     const val RESTOCK_OTHER = "Other"
 
     const val WARRANTY_SOON_DAYS = 30
@@ -260,6 +263,18 @@ object BaseRules {
         }
     }
 
+    /**
+     * The restocking list as plain text for a message or a note app (REP-041): one heading per area when there is more than one, then a dash and
+     * the name of each thing to buy. Names only: no quantity, no "low" tag, nothing about the household beyond the words the player typed.
+     */
+    fun restockText(data: BaseData): String {
+        val groups = restockGroups(data)
+        if (groups.isEmpty()) return ""
+        return groups.joinToString("\n\n") { g ->
+            (if (groups.size > 1) listOf(g.title) else emptyList()).plus(g.lines.map { "- ${it.name}" }).joinToString("\n")
+        }
+    }
+
     fun scheduleView(s: MaintenanceSchedule, today: LocalDate): ScheduleView {
         val days = today.daysUntil(s.nextDue)
         val state = when {
@@ -311,6 +326,10 @@ object BaseRules {
     @Suppress("UNUSED_PARAMETER")
     fun maintenancePays(data: BaseData, day: LocalDate): Boolean = data.settings.progression
 
+    /** The day this chore was last marked done, if it ever was: a fact, never a streak or a count of days (REP-041). Skips and put-offs are not "done". */
+    fun lastDone(data: BaseData, choreId: String): LocalDate? =
+        data.entries.filter { it.choreId == choreId && it.status == EntryStatus.DONE }.maxOfOrNull { it.day }
+
     const val ENTRY_KEEP_DAYS = 400
 
     fun trimEntries(entries: List<ChoreEntry>, today: LocalDate): List<ChoreEntry> {
@@ -332,6 +351,7 @@ object BaseRules {
         data.warranties.filter { w -> data.assets.none { it.id == w.assetId && it.archived } }.filter { has(it.provider, it.coverage, it.reference, it.notes, asset(it.assetId)) }.forEach { hits += Hit(HitKind.WARRANTY, it.id, asset(it.assetId) ?: "Warranty", it.provider) }
         data.references.filter { has(it.title, it.text, it.category, area(it.areaId), asset(it.assetId)) }.forEach { hits += Hit(HitKind.REFERENCE, it.id, it.title, it.category) }
         data.recipes.filter { RecipeRules.matches(it, query) }.forEach { hits += Hit(HitKind.RECIPE, it.id, it.name, it.category) }
+        data.projects.filter { has(it.name, it.note, it.budget, area(it.areaId), asset(it.assetId)) }.forEach { hits += Hit(HitKind.PROJECT, it.id, it.name, it.status.label) }
         return hits.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 }

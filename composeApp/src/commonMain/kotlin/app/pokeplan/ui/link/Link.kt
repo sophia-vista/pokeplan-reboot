@@ -148,6 +148,12 @@ internal fun openMemory(model: AppModel, id: String) = go(model, LinkSection.MEM
 /** Opens the Chapters view of Memories with one chapter open. */
 internal fun openChapter(model: AppModel, eraId: String) = go(model, LinkSection.MEMORIES, eraId, MEMORIES_CHAPTERS)
 
+/** Opens People with the add form already open (Home's and LINK's Quick actions). */
+internal fun addPersonNow(model: AppModel) {
+    model.addPersonRequested = true
+    go(model, LinkSection.PEOPLE)
+}
+
 /** Opens Memories with the add form already open (Home's and LINK's Quick actions). */
 internal fun addMemoryNow(model: AppModel) {
     model.addMemoryRequested = true
@@ -269,7 +275,7 @@ private fun closedLine(f: FollowUp, today: LocalDate): String =
 
 private fun followUpLine(data: app.pokeplan.link.LinkData, f: FollowUp, today: LocalDate): String {
     val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
-    return listOfNotNull(who, dueText(f, today)).joinToString(" · ")
+    return listOfNotNull(who, dueText(f, today), LinkRules.lastMetLine(data, f.personId)).joinToString(" · ")
 }
 
 /** Side of the square that leads a memory or person on LINK's main page. */
@@ -343,7 +349,7 @@ private fun LinkOverview(model: AppModel) {
             PixelTitle("Quick actions")
             // Two by two, so no label is cut off on a narrow phone.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Person", { go(model, LinkSection.PEOPLE) }, Modifier.weight(1f), compact = true)
+                PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), compact = true)
                 PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -376,6 +382,7 @@ private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit
 private fun openHit(model: AppModel, kind: HitKind, id: String) {
     when (kind) {
         HitKind.PERSON -> go(model, LinkSection.PEOPLE, id)
+        HitKind.CONNECTION -> go(model, LinkSection.PEOPLE, id)
         HitKind.NOTE -> go(model, LinkSection.PEOPLE, id, 2)
         HitKind.MEMORY, HitKind.PHOTO -> openMemory(model, id)
         HitKind.ERA -> openChapter(model, id)
@@ -393,7 +400,8 @@ private fun PeopleScreen(model: AppModel) {
     val link = model.link
     val data = model.linkData
     var name by rememberSaveable { mutableStateOf("") }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(model.addPersonRequested) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { model.addPersonRequested = false }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var group by remember { mutableStateOf<String?>(null) }
@@ -718,7 +726,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
     }
     message?.let { Report(model, it, NoticeTone.WARNING) }
     val notes = remember(model.linkData, p.id) { link.notesOf(p.id) }
-    if (notes.isEmpty()) Text("No notes yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (notes.isEmpty()) Text("No notes yet. Write one above, like what you talked about.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     notes.forEachIndexed { i, n ->
         if (i > 0) Rule()
         RecordRow(
@@ -729,7 +737,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
             PixelField(draft, { draft = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 4, keyboardOptions = sentenceKeys)
             Actions {
                 PixelButton("Save", { if (link.updateNote(n.id, draft).record != null) editing = null }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true)
-                PixelButton("Close", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Cancel", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note") { link.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
@@ -752,7 +760,7 @@ private fun PersonFollowUps(model: AppModel, p: Person) {
     }
     val open = link.openFollowUps(p.id)
     val history = link.followUpHistory(p.id).take(10)
-    if (open.isEmpty() && history.isEmpty()) Text("Nothing to follow up.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (open.isEmpty() && history.isEmpty()) Text("Nothing to follow up. Add one above if you owe this person a call or a reply.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     open.forEach { f ->
         val task = planTask(model, f)
         RecordRow(
@@ -924,7 +932,7 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
             }
         }, accent, enabled = title.isNotBlank() && month.isNotBlank() && day.isNotBlank())
         if (initial != null) Actions {
-            PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         } else if (presetPerson != null) PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -955,8 +963,28 @@ internal const val REMINDERS_DATES = 2
 private fun RemindersView(model: AppModel) {
     val jump = remember { takeJump(LinkSection.REMINDERS) }
     var tab by remember { mutableStateOf(if (jump?.tab == REMINDERS_DATES) 1 else 0) }
-    ModuleTabs(listOf("Follow-ups", "Dates"), tab, accent) { tab = it }
-    if (tab == 0) FollowUpsView(model, jump?.takeIf { it.tab != REMINDERS_DATES }) else DatesView(model, jump?.takeIf { it.tab == REMINDERS_DATES })
+    ModuleTabs(listOf("Follow-ups", "Dates", "Upcoming"), tab, accent) { tab = it }
+    when (tab) {
+        0 -> FollowUpsView(model, jump?.takeIf { it.tab != REMINDERS_DATES })
+        1 -> DatesView(model, jump?.takeIf { it.tab == REMINDERS_DATES })
+        else -> UpcomingView(model)
+    }
+}
+
+/** One list of what is coming, dates and follow-ups together, soonest first (`MODULES/LINK.md` 2.4). A row opens its own tab. */
+@Composable
+private fun UpcomingView(model: AppModel) {
+    val items = LinkRules.upcomingAll(model.linkData, model.store.today)
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (items.isEmpty()) PixelTitle("Nothing in the next ${LinkRules.UPCOMING_DAYS} days")
+            items.forEachIndexed { i, it ->
+                if (i > 0) Rule()
+                val line = listOfNotNull(it.who, it.day.short(), LinkRules.inDays(it.daysAway).takeIf { _ -> it.daysAway >= 0 } ?: "Due since ${it.day.short()}", it.remind).distinct().joinToString(" · ")
+                RecordRow(it.title, line, onClick = { go(model, LinkSection.REMINDERS, it.id, if (it.isDate) REMINDERS_DATES else 0) }, onClickLabel = if (it.isDate) "Open dates" else "Open follow-ups")
+            }
+        }
+    }
 }
 
 @Composable

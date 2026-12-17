@@ -465,6 +465,9 @@ class AppModel(
     /** Set by a quick action to open LINK's Memories with the add form open; the screen clears it once it has looked. */
     var addMemoryRequested: Boolean by mutableStateOf(false)
 
+    /** Set by a quick action to open LINK's People with the add form open; the screen clears it once it has looked. */
+    var addPersonRequested: Boolean by mutableStateOf(false)
+
     /** A record being started from another (REP-121): read once by the target screen, which then clears it. */
     internal var startRequest: app.pokeplan.ui.integrations.StartRequest? by mutableStateOf(null)
 
@@ -560,6 +563,8 @@ class AppModel(
         if (baseHandle.ready) base.sync()
         if (linkHandle.ready) link.sync()
         now = store.nowMillis
+        // A background write that kept failing (REP-135): say so once, in words that name no record.
+        if (app.pokeplan.app.storage.StoreWrites.acknowledge()) say(SAVE_FAILED_LINE, FeedbackKind.ERROR)
     }
 
     fun tickClock() {
@@ -875,6 +880,8 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
         } else if (t == Tab.COLLECTION) model.pokemonReturnTab = null
         selected = t.name
     }
+    // System Back from a tab's first screen goes Home before it leaves the app; anything open inside the tab has its own handler and closes first (DESIGN_SYSTEM 6.7).
+    BackHandler(enabled = tab != Tab.HOME) { onTab(Tab.HOME) }
     val go = { to: Place ->
         model.open(to, focusTab)
         selected = to.tab.name

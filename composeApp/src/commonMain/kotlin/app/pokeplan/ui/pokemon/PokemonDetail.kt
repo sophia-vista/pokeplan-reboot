@@ -415,9 +415,9 @@ private fun UseItems(model: AppModel, p: OwnedPokemon) {
 
 /** One species in the line: its sprite and name; the current one is bold. */
 @Composable
-private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Boolean, modifier: Modifier = Modifier) {
+private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Boolean, modifier: Modifier = Modifier, cosmetic: String? = null) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Sprite(formId, shiny, name, size = Sizes.SpriteS)
+        Sprite(formId, shiny, name, size = Sizes.SpriteS, cosmetic = cosmetic)
         Text(
             name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal),
             color = if (current) Pixel.Ink else Pixel.InkSoft, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
@@ -459,7 +459,7 @@ private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
                     ids.forEach { id ->
                         val species = Dex.species(id)
                         val here = id == p.speciesId
-                        LineageNode(if (here) p.form.id else id, here && p.isShiny, species.name, here, Modifier.fillMaxWidth())
+                        LineageNode(if (here) p.form.id else id, here && p.isShiny, species.name, here, Modifier.fillMaxWidth(), cosmetic = if (here) CosmeticForms.artKey(p) else null)
                     }
                 }
             }

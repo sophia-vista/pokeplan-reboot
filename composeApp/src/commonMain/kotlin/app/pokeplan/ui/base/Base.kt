@@ -385,6 +385,7 @@ private fun openHit(model: AppModel, kind: HitKind, id: String) {
         HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId, 2)
         HitKind.REFERENCE -> go(model, BaseSection.NOTES, id)
         HitKind.RECIPE -> go(model, BaseSection.BELONGINGS, id, RECIPES_TAB)
+        HitKind.PROJECT -> go(model, BaseSection.PROJECTS, id)
     }
 }
 
@@ -414,7 +415,9 @@ private fun choreLine(data: app.pokeplan.base.BaseData, v: ChoreView, today: Loc
     }
     val following = v.dueDay
     val next = if ((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind != RepeatKind.ONCE && following != null && following != v.entry?.dueDay) "next ${following.short()}" else null
-    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(" · ")
+    // A chore that is not finished says when it was last done (a plain date; never a count of days since).
+    val last = if (v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) null else app.pokeplan.base.BaseRules.lastDone(data, v.chore.id)?.let { "last done ${it.short()}" }
+    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, last, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(" · ")
 }
 
 private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.ScheduleView): String {
@@ -507,6 +510,12 @@ private fun ChoresView(model: AppModel) {
                 0, 1 -> {
                     val rows = if (tab == 0) due else upcoming
                     if (rows.isEmpty()) PixelTitle(if (data.chores.isEmpty()) "No chores yet" else if (tab == 0) "Nothing due" else "Nothing coming up")
+                    if (data.chores.isEmpty() && tab == 0) {
+                        Text("Start with a common one:", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            BaseRules.STARTER_CHORES.forEach { t -> ChoiceChip(t, false, { if (model.base.addChore(t).record != null) model.haptic() }, key = accent) }
+                        }
+                    }
                     rows.forEachIndexed { i, v ->
                         if (i > 0) Rule()
                         ChoreRow(model, v, today, openId == v.chore.id) { openId = if (openId == v.chore.id) null else v.chore.id }
@@ -591,7 +600,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
         }
         val linked = model.data.tasks.any { it.link?.kind == LinkKind.HOME_CHORE && it.link?.ref == id && it.state != TaskState.DELETED }
         if (linked || (waiting && v.chore.status == RecordStatus.ACTIVE)) Actions {
-            if (linked) PixelButton("Remove from Plan", { model.store.data.tasks.firstOrNull { it.link?.ref == id && it.state != TaskState.DELETED }?.let { t -> model.store.unlinkTask(t.id) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (linked) PixelButton("Remove from Plan", { model.store.data.tasks.firstOrNull { it.link?.ref == id && it.state != TaskState.DELETED }?.let { t -> model.store.unlinkTask(t.id); model.offerUndo("Removed from Plan: ${v.chore.title}") { model.store.linkChore(id) } } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             else PixelButton("Show in Plan", { model.store.linkChore(id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (v.chore.status == RecordStatus.ACTIVE) Actions {
@@ -687,7 +696,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
     val low = BaseRules.lowSupplies(data, includeQuieted = true)
     val archived = data.supplies.filter { it.archived }
     if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    if (active.isEmpty()) PixelTitle("No supplies yet")
+    if (active.isEmpty()) PixelTitle("No supplies yet. Add the first below and BASE tells you when it runs low.")
     active.forEachIndexed { i, s ->
         if (i > 0) Rule()
         RecordRow(
@@ -817,7 +826,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
         if (problem != null) refused = problem
         else { model.haptic(); model.offerUndo("Bought: ${line.name}") { home.restore(before) } }
     }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     if (groups.isEmpty()) PixelTitle("Nothing to restock")
+    else PixelButton("Copy the list as text", { clipboard.setText(androidx.compose.ui.text.AnnotatedString(BaseRules.restockText(data))); model.say("Copied the shopping list.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     groups.forEach { group ->
         if (groups.size > 1) SectionLabel(group.title)
         group.lines.forEachIndexed { i, line ->
@@ -839,7 +850,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
                         val lowSupply = line.supply
                         val entry = line.entry
                         if (line.low && lowSupply != null && !lowSupply.lowDismissed) PixelButton("Not now", { home.dismissLow(lowSupply.id) }, color = Pixel.InkSoft, compact = true)
-                        if (entry != null) PixelIconButton("close", "Clear ${line.name} from the list", { home.removeRestock(entry.id) }, Pixel.InkSoft)
+                        if (entry != null) PixelIconButton("close", "Clear ${line.name} from the list", { home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}") { home.addRestock(entry.name, entry.supplyId) } }, Pixel.InkSoft)
                     }
                 },
             )
@@ -894,7 +905,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ItemsTab(model: AppMo
     var showArchived by remember { mutableStateOf(false) }
     val assets = data.assets.filter { !it.archived }
     val archivedAssets = data.assets.filter { it.archived }
-    if (assets.isEmpty()) PixelTitle("No items yet")
+    if (assets.isEmpty()) PixelTitle("No belongings yet. Add the first below to keep its notes and dates here.")
     assets.forEachIndexed { i, a ->
         if (i > 0) Rule()
         val warranties = data.warranties.filter { it.assetId == a.id }
@@ -979,7 +990,7 @@ private fun MaintenanceView(model: AppModel) {
             ModuleTabs(listOf("Later", "History"), tab, accent) { tab = it; openId = null }
             when (tab) {
                 0 -> {
-                    if (views.isEmpty()) PixelTitle("No maintenance yet")
+                    if (views.isEmpty()) PixelTitle("No maintenance yet. Add a job below, like changing a filter, and BASE reminds you when it is due.")
                     views.forEachIndexed { i, v ->
                         if (i > 0) Rule()
                         RecordRow(
@@ -1391,7 +1402,7 @@ private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
             if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
         }, accent, enabled = title.isNotBlank())
         Actions {
-            PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }

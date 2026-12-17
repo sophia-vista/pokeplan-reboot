@@ -231,9 +231,19 @@ fun PixelIconButton(
 
 fun darker(c: Color): Color = Color(c.red * 0.72f, c.green * 0.72f, c.blue * 0.72f, c.alpha)
 
+/** A bar's fill follows its value in five steps over 200 ms (`Ease.Pixel`, DESIGN_SYSTEM 12A item 3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
+@Composable
+private fun barFill(target: Float): androidx.compose.runtime.State<Float> {
+    val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
+    return androidx.compose.animation.core.animateFloatAsState(
+        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(200, easing = app.pokeplan.ui.Ease.Pixel), label = "bar",
+    )
+}
+
 @Composable
 fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixel.Green, label: String? = null) {
     val f = fraction.coerceIn(0f, 1f)
+    val shown = barFill(f)
     Box(
         modifier
             .fillMaxWidth()
@@ -242,7 +252,8 @@ fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixe
                 val p = 2.dp.toPx()
                 drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
                 drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
-                if (f > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * f, p), size.height - p, intArrayOf(0)), color)
+                val fill = shown.value
+                if (fill > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * fill, p), size.height - p, intArrayOf(0)), color)
             }
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f)
@@ -254,6 +265,7 @@ fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixe
 @Composable
 fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: String = "EXP", color: Color = Pixel.Blue, tagColor: Color = Color.White, barHeight: Dp = 14.dp) {
     val f = fraction.coerceIn(0f, 1f)
+    val shown = barFill(f)
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth().semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f) },
         verticalAlignment = Alignment.CenterVertically,
@@ -265,7 +277,8 @@ fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: S
                 val p = 2.dp.toPx()
                 drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
                 drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
-                if (f > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * f, p), size.height - p, intArrayOf(0)), color)
+                val fill = shown.value
+                if (fill > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * fill, p), size.height - p, intArrayOf(0)), color)
             },
         )
     }

@@ -83,7 +83,7 @@ class GearToolsTest {
         broken.close()
         val garbage = RatesClient(io.ktor.client.HttpClient(io.ktor.client.engine.mock.MockEngine { respond("<html>not rates</html>") }))
         assertNull(garbage.latest(1))
-        assertEquals("The rates service sent something that is not rates.", garbage.lastError)
+        assertEquals("The rates service sent something that is not rates. Try again later.", garbage.lastError)
         garbage.close()
         val good = RatesClient(io.ktor.client.HttpClient(io.ktor.client.engine.mock.MockEngine { respond("""{"base":"USD","date":"2026-10-30","rates":{"PHP":58.0}}""") }))
         assertEquals(58.0, good.latest(5)?.perUsd?.get("PHP"))

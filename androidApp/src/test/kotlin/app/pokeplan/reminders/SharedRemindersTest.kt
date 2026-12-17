@@ -12,6 +12,8 @@ import app.pokeplan.app.reminders.PlanReminderAdapter
 import app.pokeplan.app.reminders.ReminderActions
 import app.pokeplan.app.reminders.ReminderModule
 import app.pokeplan.app.reminders.ReminderRequest
+import app.pokeplan.base.ChoreState
+import app.pokeplan.link.FollowUpStatus
 import app.pokeplan.plan.QuietHours
 import app.pokeplan.plan.ReminderOffset
 import app.pokeplan.plan.Reminders
@@ -19,7 +21,11 @@ import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskState
 import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
+import app.pokeplan.baseStore
 import app.pokeplan.careStore
+import app.pokeplan.healStore
+import app.pokeplan.linkStore
+import app.pokeplan.mintStore
 import app.pokeplan.saveStorage
 import app.pokeplan.widgetStore
 import kotlinx.coroutines.runBlocking
@@ -167,6 +173,13 @@ class SharedRemindersTest : AndroidTestBase() {
         awaitAlarm(task.id)
     }
 
+    @Test fun whenTheExactAlarmPermissionChangesTheAlarmsAreSetAgainSoTheyAreExactNow() {
+        val task = taskAt(minutesFromNow(45))
+        assertTrue(alarmsFor(task.id).isEmpty())
+        broadcast(android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
+        awaitAlarm(task.id)
+    }
+
     @Test fun aTimeZoneChangeMovesTheAlarmToTheSameWallClockTime() {
         val tomorrow = minutesFromNow(0).date.plus(1, DateTimeUnit.DAY)
         val task = taskAt(LocalDateTime(tomorrow, LocalTime(9, 0)))
@@ -221,6 +234,90 @@ class SharedRemindersTest : AndroidTestBase() {
 
         runBlocking { SharedReminders.act(context, request, ReminderActions.DONE) }
         assertTrue(careStore(context).data.routines.single { it.id == routine.id }.doneOn(yesterday), "last night's routine is ticked")
+    }
+
+    private fun tomorrow(): LocalDate = minutesFromNow(0).date.plus(1, DateTimeUnit.DAY)
+
+    @Test fun aBaseChoreReminderGetsAnAlarmWithoutItsTitleAndDoneCompletesTheChore() {
+        val home = baseStore(context)
+        home.setReminders(true)
+        val chore = home.addChore("Take out the bins", firstDue = tomorrow()).record!!
+        home.setChoreRemind(chore.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+
+        val alarm = alarmsFor(chore.id).single()
+        assertEquals(LocalDateTime(tomorrow(), LocalTime(9, 0)).toEpochMillis(zone), alarm.atMillis)
+        val everything = alarm.intent.toUri(Intent.URI_INTENT_SCHEME) + alarm.intent.extras?.keySet()?.joinToString { "$it=${alarm.intent.extras?.get(it)}" }
+        assertFalse("bins" in everything, "an alarm holds only the opaque request: $everything")
+
+        runBlocking { SharedReminders.act(context, request(alarm.intent), ReminderActions.DONE) }
+        assertEquals(ChoreState.DONE, baseStore(context).choreView(chore.id)?.state, "Done on the reminder completes the chore")
+        SharedReminders.reschedule(context)
+        assertTrue(alarmsFor(chore.id).isEmpty(), "a finished one-off chore has no alarm left")
+    }
+
+    @Test fun aBaseReminderSwitchedOffSetsNoAlarm() {
+        val home = baseStore(context)
+        val chore = home.addChore("Water the plants", firstDue = tomorrow()).record!!
+        home.setChoreRemind(chore.id, true)
+        home.setReminders(false)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+        assertTrue(alarmsFor(chore.id).isEmpty(), "with BASE's reminders master switch off, a chore that asked for one sets no alarm")
+    }
+
+    @Test fun aLinkFollowUpReminderGetsAnAlarmAndDoneCompletesIt() {
+        val link = linkStore(context)
+        link.setReminders(true)
+        val f = link.addFollowUp("Send the photos", due = tomorrow()).record!!
+        link.setFollowUpRemind(f.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+
+        val alarm = alarmsFor(f.id).single()
+        assertEquals(LocalDateTime(tomorrow(), LocalTime(9, 0)).toEpochMillis(zone), alarm.atMillis)
+        assertFalse("photos" in alarm.intent.toUri(Intent.URI_INTENT_SCHEME), "an alarm never carries the title")
+
+        runBlocking { SharedReminders.act(context, request(alarm.intent), ReminderActions.DONE) }
+        assertEquals(FollowUpStatus.COMPLETED, linkStore(context).data.followUps.single { it.id == f.id }.status)
+        SharedReminders.reschedule(context)
+        assertTrue(alarmsFor(f.id).isEmpty(), "a done follow-up has no alarm left")
+    }
+
+    @Test fun aMedicationReminderNeverCarriesOrShowsTheMedicationsNameAndHealsRowsStaySealed() {
+        val heal = healStore(context)
+        val med = heal.addMedication("Zebramed", times = listOf(LocalTime(8, 30)), startDay = tomorrow().minus(2, DateTimeUnit.DAY)).record!!
+        heal.setMedicationRemind(med.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+
+        val ours = alarms.scheduledAlarms.map { shadowOf(it.operation).savedIntent }.filter { it.getStringExtra("module") == ReminderModule.HEAL.name }
+        val dose = ours.firstOrNull { it.getStringExtra("kind") == "medication" } ?: fail("no medication alarm: ${alarms.scheduledAlarms.size} alarms")
+        val everything = dose.toUri(Intent.URI_INTENT_SCHEME) + dose.extras?.keySet()?.joinToString { "$it=${dose.extras?.get(it)}" }
+        assertFalse("Zebramed" in everything, "the alarm holds an opaque id, never the name: $everything")
+
+        SharedReminders.fire(context, request(dose))
+        val shown = shade.activeNotifications.map { it.notification.extras }.joinToString { "${it.getString("android.title")} ${it.getString("android.text")}" }
+        assertTrue("A medication is due" in shown, "the reminder says only that: $shown")
+        assertFalse("Zebramed" in shown, "no name on the shade or the lock screen")
+        assertFalse("Zebramed" in databaseBytes(), "the Heal row is sealed on the disk")
+    }
+
+    @Test fun aBillReminderShowsNoNameByDefaultAndTheBillIsSealedOnTheDisk() {
+        val mint = mintStore(context)
+        val bill = mint.addBill("Zebrautility", "PHP", app.pokeplan.mint.Frequency.MONTHLY, tomorrow().plus(1, DateTimeUnit.DAY), 80_000).record!!
+        mint.setBillReminders(true)
+        mint.setBillRemind(bill.id, true)
+        app.pokeplan.app.storage.StoreWrites.flush()
+        SharedReminders.reschedule(context)
+
+        val alarm = alarms.scheduledAlarms.map { shadowOf(it.operation).savedIntent }.firstOrNull { it.getStringExtra("module") == ReminderModule.MINT.name } ?: fail("no MINT alarm")
+        assertFalse("Zebrautility" in alarm.toUri(Intent.URI_INTENT_SCHEME) + alarm.extras?.keySet()?.joinToString { "$it=${alarm.extras?.get(it)}" }, "the alarm holds an opaque id")
+        SharedReminders.fire(context, request(alarm))
+        val shown = shade.activeNotifications.joinToString { "${it.notification.extras.getString("android.title")} ${it.notification.extras.getString("android.text")}" }
+        assertTrue(shown.isNotBlank() && "Zebrautility" !in shown, "the lock screen reads generic words: $shown")
+        assertFalse("Zebrautility" in databaseBytes(), "the Mint row is sealed on the disk")
     }
 
     private fun broadcast(action: String) {

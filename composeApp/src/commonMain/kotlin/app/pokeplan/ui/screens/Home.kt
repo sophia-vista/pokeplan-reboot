@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.ModuleAccent
@@ -143,7 +144,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
         }
 
         Column(
-            Modifier.weight(1f).verticalScroll(model.homeScroll).pageFrame(),
+            Modifier.weight(1f).verticalScroll(model.homeScroll).pageFrame().overlayRoom(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             when (dueNotice(model)) {
@@ -634,7 +635,7 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                         PixelButton("Add health entry", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3; model.healSection = HealSection.WELLNESS }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.BASE.name !in locked) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
-                    if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }, color = Pixel.InkSoft, compact = true)
+                    if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); app.pokeplan.ui.link.addPersonNow(model) }, color = Pixel.InkSoft, compact = true)
                     if (Module.LINK.name !in locked) PixelButton("Add memory", { go(Place.LINK); app.pokeplan.ui.link.addMemoryNow(model) }, color = Pixel.InkSoft, compact = true)
                 }
                 if (mood != -1) MoodKeys(mood) { model.care.setMood(it); model.haptic() }

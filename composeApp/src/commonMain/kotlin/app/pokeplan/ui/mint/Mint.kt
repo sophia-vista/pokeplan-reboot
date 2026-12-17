@@ -929,6 +929,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var toId by remember { mutableStateOf(model.mintStartTo) }
     LaunchedEffect(Unit) { model.mintStartType = null; model.mintStartTo = null; model.mintStartAmount = null; model.mintStartAccount = null; model.mintStartPayee = null; model.mintStartCategory = null }
     var categoryId by remember { mutableStateOf< String? >(startCategory ?: lastExpense?.categoryId) }
+    // A payee seen before fills the account and category it was last booked to, unless the player has already chosen one here.
+    var categoryTouched by remember { mutableStateOf(startCategory != null) }
+    var accountTouched by remember { mutableStateOf(startAccount != null) }
+    var filledFrom by remember { mutableStateOf<String?>(null) }
     var splitEnabled by remember { mutableStateOf(false) }
     var splitParts by remember { mutableStateOf(listOf(SplitDraft(), SplitDraft())) }
     var up by remember { mutableStateOf(true) }
@@ -936,6 +940,16 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var more by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(data.transactions.isEmpty() || startInstallments || startAmount.isNotBlank() || startPayee.isNotBlank() || model.mintStartType != null || model.mintStartTo != null) }
     var payee by remember { mutableStateOf(startPayee) }
+    fun setPayee(value: String) {
+        payee = value.take(MintRules.NAME_MAX * 2)
+        val prior = if (type != TxType.EXPENSE || value.isBlank()) null else newest.firstOrNull { it.type == TxType.EXPENSE && it.payee.equals(value.trim(), ignoreCase = true) }
+        filledFrom = null
+        if (prior == null) return
+        var used = false
+        if (!categoryTouched && !splitEnabled && prior.categoryId != null) { categoryId = prior.categoryId; used = true }
+        if (!accountTouched && open.any { it.id == prior.accountId }) { accountId = prior.accountId; used = true }
+        if (used) filledFrom = prior.payee
+    }
     var note by remember { mutableStateOf("") }
     var fee by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
@@ -1016,6 +1030,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     PixelField(find.query, { find.query = it.take(40); page = 0 }, Modifier.weight(1f), placeholder = "Search", singleLine = true)
                     PixelButton(if (find.filters > 0) "Filter (${find.filters})" else "Filter", { find.showFilter = !find.showFilter }, color = if (find.filters > 0) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
                 }
+                // With the panel shut, each active filter stays on screen as a key that removes it.
+                if (find.filters > 0 && !find.showFilter) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    find.account?.let { id -> ChoiceChip((data.accounts.firstOrNull { it.id == id }?.name ?: "Account") + " ×", true, { find.account = null; page = 0 }, key = accent) }
+                    find.filter?.let { k -> ChoiceChip(k.label + " ×", true, { find.filter = null; page = 0 }, key = accent) }
+                    find.category?.let { id -> ChoiceChip((data.categories.firstOrNull { it.id == id }?.name ?: "Category") + " ×", true, { find.category = null; page = 0 }, key = accent) }
+                    find.status?.let { st -> ChoiceChip(st.name.lowercase().replaceFirstChar { it.uppercase() } + " ×", true, { find.status = null; page = 0 }, key = accent) }
+                }
                 if (find.showFilter) FormGroup {
                     PixelDropdown(listOf<String?>(null) + data.accounts.map { it.id }, find.account, { id -> data.accounts.firstOrNull { it.id == id }?.name ?: "All accounts" }, { find.account = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Account")
                     PixelDropdown(listOf<TxType?>(null) + quickTypes, find.filter, { it?.label ?: "All kinds" }, { find.filter = it; page = 0 }, Modifier.fillMaxWidth(), key = accent, label = "Kind")
@@ -1072,7 +1093,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             FormGroup {
                 PixelDropdown(
                     open.map { it.id }, from?.id, { id -> open.firstOrNull { it.id == id }?.name ?: "" },
-                    { id -> if (id != null) { accountId = id; if (toId == id) toId = null } }, Modifier.fillMaxWidth(), key = accent, label = if (type == TxType.TRANSFER) "From" else "Account",
+                    { id -> if (id != null) { accountId = id; accountTouched = true; if (toId == id) toId = null } }, Modifier.fillMaxWidth(), key = accent, label = if (type == TxType.TRANSFER) "From" else "Account",
                 )
                 if (type == TxType.TRANSFER) {
                     if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
@@ -1119,7 +1140,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     }
                     if (!splitEnabled || !canSplit) PixelDropdown(
                         listOf<String?>(null) + ordered.map { it.id }, categoryId,
-                        { id -> ordered.firstOrNull { it.id == id }?.name ?: "None" }, { id -> categoryId = id },
+                        { id -> ordered.firstOrNull { it.id == id }?.name ?: "None" }, { id -> categoryId = id; categoryTouched = true },
                         Modifier.fillMaxWidth(), key = accent, label = "Category",
                     ) else SplitFields(splitParts, currency, ordered.map { it.id to it.name }) { splitParts = it }
                 }
@@ -1162,16 +1183,17 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         },
                         Modifier.fillMaxWidth(), key = accent, label = "Other kind of entry",
                     )
-                    if (!installmentMode && !iou) PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = "Payee or source", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                    if (!installmentMode && !iou) PixelField(payee, { setPayee(it) }, Modifier.fillMaxWidth(), label = "Payee or source", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                     if (!installmentMode && !iou) {
                         val recentPayees = remember(newest) { newest.mapNotNull { t -> t.payee.takeIf { p -> p.isNotBlank() } }.distinct().take(5) }
                         if (recentPayees.isNotEmpty()) {
                             Text("Used before", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                recentPayees.forEach { p -> ChoiceChip(p.take(MintRules.NAME_MAX), payee == p, { payee = p.take(MintRules.NAME_MAX * 2) }, key = accent) }
+                                recentPayees.forEach { p -> ChoiceChip(p.take(MintRules.NAME_MAX), payee == p, { setPayee(p) }, key = accent) }
                             }
                         }
                     }
+                    filledFrom?.let { Text("Account and category filled from your last $it entry. Change them above if not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                     PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 }
             }
@@ -1213,6 +1235,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
             if (addingOn != null && adding) Text("Showing only " + addingOn.name + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (shown.isEmpty()) Text(if (addingOn != null) "Nothing in " + addingOn.name + " yet." else "Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (find.active && shown.isNotEmpty()) Text(if (shown.size == 1) "1 record" else "${shown.size} records", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PageBar(current, pages, goTo)
             Column {
                 shown.drop(current * PAGE).take(PAGE).forEachIndexed { i, t ->
@@ -1958,6 +1981,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     if (out.record != null) { name = ""; amount = ""; firstDue = null; incomeCategory = null; workday = false; estimate = false; adding = false; model.haptic() }
                 }
             }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())
+            PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }

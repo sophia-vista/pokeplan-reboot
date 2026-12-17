@@ -63,4 +63,19 @@ class FeedbackTest {
         m.dropFeedback("Another problem.")
         assertNull(m.feedback)
     }
+
+    @Test
+    fun aFailedBackgroundWriteIsSaidOnceAndNotOnEveryTick() {
+        val m = model()
+        app.pokeplan.app.storage.StoreWrites.acknowledge()
+        m.tick()
+        assertNull(m.feedback, "nothing failed, nothing said")
+        app.pokeplan.app.storage.StoreWrites.raiseForTest()
+        m.tick()
+        assertEquals(SAVE_FAILED_LINE, m.feedback!!.text)
+        assertEquals(FeedbackKind.ERROR, m.feedback!!.kind)
+        val serial = m.feedback!!.serial
+        m.tick()
+        assertEquals(serial, m.feedback!!.serial, "a failure already shown is not shown again")
+    }
 }

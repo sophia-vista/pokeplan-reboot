@@ -1,6 +1,7 @@
 package app.pokeplan.heal
 
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
@@ -28,11 +29,11 @@ object HealInsights {
     const val QUIET_DAYS = 7
     const val QUIET_WEIGHT_DAYS = 14
 
-    fun forView(view: InsightView, data: HealData, today: LocalDate): String? {
+    fun forView(view: InsightView, data: HealData, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): String? {
         if (hidden(view, data.settings)) return null
         return when (view) {
-            InsightView.HYDRATION -> hydration(data, today) ?: quiet("drink", data.hydration.map { it.day }, today, QUIET_DAYS)
-            InsightView.ACTIVITY -> activity(data, today) ?: quiet("activity", data.activities.map { it.day }, today, QUIET_DAYS)
+            InsightView.HYDRATION -> hydration(data, today) ?: goal(view, data, today, weekStart) ?: quiet("drink", data.hydration.map { it.day }, today, QUIET_DAYS)
+            InsightView.ACTIVITY -> activity(data, today) ?: goal(view, data, today, weekStart) ?: quiet("activity", data.activities.map { it.day }, today, QUIET_DAYS)
             InsightView.SLEEP -> sleep(data, today) ?: quiet("sleep", data.sleep.map { it.day }, today, QUIET_DAYS)
             InsightView.STEPS -> steps(data, today)
             InsightView.WEIGHT -> weight(data, today) ?: quiet("weight", data.measurements.filter { it.type == MeasureType.WEIGHT }.map { it.day }, today, QUIET_WEIGHT_DAYS)
@@ -57,6 +58,23 @@ object HealInsights {
 
     private fun notLogged(count: Int, noun: String = "day"): String =
         if (count <= 0) "" else " ($count ${noun}${if (count == 1) "" else "s"} not logged)"
+
+    /**
+     * The goal row of 2.4B: "Active minutes a week: 95 of 150 so far this week". It follows the view's own sentence in the fixed order, so it
+     * shows when that one has too little data; it reads "so far", never "behind" or "missed", and says nothing until something is logged
+     * (`HealRules.progress` gives no figure for an empty week). The first active goal of the view's kind is the one named.
+     */
+    fun goal(view: InsightView, data: HealData, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): String? {
+        val kinds = when (view) {
+            InsightView.HYDRATION -> listOf(GoalKind.DAILY_HYDRATION)
+            InsightView.ACTIVITY -> listOf(GoalKind.WEEKLY_ACTIVE_MINUTES, GoalKind.WEEKLY_ACTIVE_DAYS)
+            else -> return null
+        }
+        val g = data.goals.firstOrNull { it.status == GoalStatus.ACTIVE && it.kind in kinds && it.startDay <= today } ?: return null
+        val done = HealRules.progress(g, data, today, weekStart).done ?: return null
+        val span = if (g.kind == GoalKind.DAILY_HYDRATION) "today" else "this week"
+        return "${g.kind.label}: ${thousands(done)} of ${thousands(g.target)} so far $span"
+    }
 
     fun hydration(data: HealData, today: LocalDate): String? {
         val days = lastDays(today, WEEK)

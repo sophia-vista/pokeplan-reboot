@@ -25,9 +25,9 @@ class RatesClient(private val http: HttpClient = newHttpClient()) {
         if (!response.status.isSuccess()) {
             lastError = "The rates service answered ${response.status.value}."
             null
-        } else parseRates(response.bodyAsText(), nowMillis).also { lastError = if (it == null) "The rates service sent something that is not rates." else null }
+        } else parseRates(response.bodyAsText(), nowMillis).also { lastError = if (it == null) "The rates service sent something that is not rates. Try again later." else null }
     } catch (e: Exception) {
-        lastError = "Could not reach the rates service."
+        lastError = "Could not reach the rates service. Check your connection and try again."
         null
     }
 

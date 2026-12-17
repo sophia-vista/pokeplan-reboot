@@ -692,6 +692,40 @@ class BaseRulesTest {
     }
 
     @Test
+    fun lastDoneIsTheLatestDoneEntryAndSkipsAndPutOffsDoNotCount() {
+        fun e(id: String, day: LocalDate, status: EntryStatus) = ChoreEntry(id, "c1", day, status, day)
+        val data = BaseData(entries = listOf(e("1", LocalDate(2026, 12, 1), EntryStatus.DONE), e("2", LocalDate(2026, 12, 8), EntryStatus.DONE), e("3", LocalDate(2026, 12, 12), EntryStatus.SKIPPED), e("4", LocalDate(2026, 12, 13), EntryStatus.DEFERRED)))
+        assertEquals(LocalDate(2026, 12, 8), BaseRules.lastDone(data, "c1"))
+        assertNull(BaseRules.lastDone(data, "other"))
+    }
+
+    @Test
+    fun theRestockListAsTextIsNamesUnderAreaHeadingsAndNothingElse() {
+        val data = BaseData(
+            areas = listOf(BaseArea("a1", "Kitchen")),
+            supplies = listOf(Supply("s1", "Dish soap", quantityMilli = 0, lowMilli = 1000, areaId = "a1")),
+            restock = listOf(RestockEntry("r1", "Batteries")),
+        )
+        assertEquals("Kitchen\n- Dish soap\n\nOther\n- Batteries", BaseRules.restockText(data).replace(BaseRules.RESTOCK_OTHER, "Other"))
+        assertEquals("", BaseRules.restockText(BaseData()))
+        assertEquals("- Batteries", BaseRules.restockText(BaseData(restock = listOf(RestockEntry("r1", "Batteries")))), "one group needs no heading")
+    }
+
+    @Test
+    fun searchFindsAHouseholdProjectByNameNoteBudgetOrArea() {
+        val data = BaseData(
+            areas = listOf(BaseArea("a1", "Garage")),
+            projects = listOf(Project("p1", "New shelves", budget = "about 4000", status = ProjectStatus.PLANNED, areaId = "a1", note = "Oak boards")),
+        )
+        listOf("shelves", "oak", "4000", "garage").forEach { q ->
+            val hit = BaseRules.search(data, q).single { it.kind == HitKind.PROJECT }
+            assertEquals("p1", hit.id, q)
+            assertEquals("Planned", hit.detail)
+        }
+        assertTrue(BaseRules.search(data, "kitchen").isEmpty())
+    }
+
+    @Test
     fun searchLooksAtAreasCategoriesAndSerials() {
         assertEquals(listOf(HitKind.CHORE, HitKind.SUPPLY, HitKind.ASSET, HitKind.REFERENCE), BaseRules.search(searchData, "kitchen").map { it.kind })
         assertEquals(listOf("c4"), BaseRules.search(searchData, "FLOORS").map { it.id })

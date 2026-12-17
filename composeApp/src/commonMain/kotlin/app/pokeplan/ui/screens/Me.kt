@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.kit.plural
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -43,7 +44,7 @@ private enum class MeSection(val label: String, val icon: String) {
     GENERAL("General", "gb-sounds"), PRIVACY("Privacy and access", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "info-box"), ABOUT("About", "member-card"),
 }
 
-private val settingsPages = listOf(MeSection.GENERAL, MeSection.PRIVACY, MeSection.NOTIFICATIONS, MeSection.BACKUPS, MeSection.DIAGNOSTICS, MeSection.ABOUT)
+private val settingsPages = listOf(MeSection.GENERAL, MeSection.PRIVACY, MeSection.NOTIFICATIONS, MeSection.DIAGNOSTICS, MeSection.ABOUT)
 
 private fun parentOf(s: MeSection): MeSection? = when (s) {
     MeSection.PROGRESS, MeSection.TRENDS -> MeSection.STATS
@@ -68,7 +69,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me", icon = "member-card")
                 Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
                     TrainerCard(model)
@@ -76,6 +77,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                         listOf(
                             MenuEntry("STATS", MeSection.STATS.icon, MeSection.STATS.label),
                             MenuEntry("SETTINGS", "gb-sounds", "Settings", count = if (model.updateAvailable != null) "Update" else ""),
+                            MenuEntry("BACKUPS", MeSection.BACKUPS.icon, MeSection.BACKUPS.label),
                             MenuEntry("HELP", "town-map", "Help"),
                         ),
                     ) { key -> section = MeSection.valueOf(key) }
