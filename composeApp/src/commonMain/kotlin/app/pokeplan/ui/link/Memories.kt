@@ -578,7 +578,8 @@ internal fun MemoriesScreen(model: AppModel) {
                 }
             }
         }
-        ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
+        ModuleTabs(listOf("Timeline", "Chapters (your archive)", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
+        if (tab == 0 && memories.size > 1) PixelButton(if (reveal.open) "Hide search" else "Search and filter", { if (reveal.open) reveal.close() else reveal.show() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (tab == 0) {
             val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }
             val shown = remember(filtered, timelinePages) { filtered.take(timelinePages * TIMELINE_PAGE) }

@@ -628,7 +628,7 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                         PixelButton("Routine", {
                             if (!model.careReady) return@PixelButton
                             val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
-                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done.") } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
+                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done: ${next.title}."); model.offerUndo("Done: ${next.title}") { model.care.undoRoutine(next.id) } } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
                         }, color = Pixel.InkSoft, compact = true)
                         if (needsCheckIn) PixelButton("Check in", { go(Place.CARE); model.reflectJournal = false; model.careSection = CareSection.REFLECT }, color = Pixel.InkSoft, compact = true)
                     }

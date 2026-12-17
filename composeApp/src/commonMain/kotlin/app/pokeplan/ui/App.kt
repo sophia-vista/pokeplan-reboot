@@ -346,6 +346,8 @@ class AppModel(
     var mintStartType: app.pokeplan.mint.TxType? by mutableStateOf(null)
     /** An account whose records Activity should open filtered to (the Records key on an account); read once. */
     var mintFilterAccount: String? by mutableStateOf(null)
+    /** A tag tapped on a person: LINK's home search opens on it (used once). */
+    var linkSearchRequest: String? by mutableStateOf(null)
     /** The CSV being checked on Mint's Import page; in memory only, so it survives a lock or a picker round trip but not a restart. */
     internal val mintImportDraft = app.pokeplan.ui.mint.MintImportDraft()
     var mintStartTo: String? by mutableStateOf(null)

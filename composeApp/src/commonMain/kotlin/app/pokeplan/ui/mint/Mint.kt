@@ -318,6 +318,7 @@ internal fun OverviewCard(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PixelTitle("Overview") }
+                PixelButton("Breakdown", { breakdown = true }, color = Pixel.InkSoft, compact = true)
                 app.pokeplan.ui.theme.PixelIconButton(if (hidden) "eye-off" else "eye", if (hidden) "Show values" else "Hide values", { mint.setHideValues(!hidden) }, Pixel.InkSoft)
             }
             Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -644,7 +645,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 PixelButton("Cancel", { editing = false; refused = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         } else if (asking) {
-            Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { refused = mint.deleteAccount(a.id); asking = false; if (refused == null) onDone() }, onKeep = { asking = false })
+            Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { val before = model.mintData; refused = mint.deleteAccount(a.id); asking = false; if (refused == null) { model.offerUndo("Deleted: ${a.name}") { mint.restore(before) }; onDone() } }, onKeep = { asking = false })
         } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (Installments.allowedFor(a.type)) {
                 CreditLine(model, a) { refused = it }
@@ -2494,7 +2495,7 @@ private fun CategoriesContent(model: AppModel) {
                         } else if (deleting == c.id) {
                             Text("Delete ${c.name}?", style = MaterialTheme.typography.bodyLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                PixelButton("Delete", { note = mint.deleteCategory(c.id); deleting = null; openId = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                                PixelButton("Delete", { val before = model.mintData; note = mint.deleteCategory(c.id); if (note == null) model.offerUndo("Deleted: ${c.name}") { mint.restore(before) }; deleting = null; openId = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
                                 PixelButton("Keep it", { deleting = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

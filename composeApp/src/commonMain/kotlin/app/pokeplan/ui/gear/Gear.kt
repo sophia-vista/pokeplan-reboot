@@ -84,7 +84,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         SectionScaffold("Gear", null, onClose, icon = "explorer-kit", color = ModuleAccent.GEAR.header, scrollState = scroll, bodyModifier = Modifier.pullReveal(reveal)) {
             PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(query, { query = it.take(30) }, Modifier.weight(1f), singleLine = true, label = "Search")
+                    PixelField(query, { query = it.take(30) }, Modifier.weight(1f), singleLine = true, label = "Search", placeholder = "Try \"timer\" or \"units\"")
                     PixelIconButton("close", "Close search", { reveal.close() }, Pixel.InkSoft)
                 }
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -94,6 +94,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                     }
                 }
             }
+            if (!reveal.open) PixelButton("Search tools", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             fun entry(t: ToolInfo) = MenuEntry(t.tool.name, t.tool.icon, t.tool.label)
             if (query.isBlank()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

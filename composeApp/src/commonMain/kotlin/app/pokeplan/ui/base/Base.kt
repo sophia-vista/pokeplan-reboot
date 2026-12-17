@@ -607,7 +607,7 @@ private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone
             PixelButton(if (v.chore.remind) "Reminder on" else "Remind me", { home.setChoreRemind(id, !v.chore.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
-            PixelButton("Archive", { home.setChoreStatus(id, RecordStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Archive", { val before = model.baseData; home.setChoreStatus(id, RecordStatus.ARCHIVED); model.offerUndo("Archived") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         } }
@@ -748,7 +748,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onDone: () -> Unit) {
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Archive", { home.setSupplyArchived(s.id, true); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Archive", { val before = model.baseData; home.setSupplyArchived(s.id, true); model.offerUndo("Archived: ${s.name}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
@@ -1232,7 +1232,7 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Archive", { home.setAssetArchived(a.id, true); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Archive", { val before = model.baseData; home.setAssetArchived(a.id, true); model.offerUndo("Archived: ${a.name}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -43,7 +44,9 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
     @Composable
     fun lines(rows: List<BreakdownLine>) = rows.forEach { l ->
         val label = listOf(l.name, l.group.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · ") + if (l.counted) "" else " · not in total"
-        LabelValueRow(label, mint.show(l.balanceMinor, cur), soft = !l.counted)
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().clickable(onClickLabel = "Show records of ${l.name}", role = androidx.compose.ui.semantics.Role.Button) { model.mintFilterAccount = l.accountId; model.mintSection = MintSection.ACTIVITY; onClose() }) {
+            LabelValueRow(label, mint.show(l.balanceMinor, cur), soft = !l.counted)
+        }
     }
     TextBox {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

@@ -236,6 +236,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
+    LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = {
@@ -602,6 +603,7 @@ private fun PersonScreen(model: AppModel, personId: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonProfile(model: AppModel, p: Person, tab: Int, editing: Boolean, setEditing: (Boolean) -> Unit, onClose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -672,7 +674,9 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
         }
         if (p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
-    if (p.tags.isNotEmpty()) Text(p.tags.joinToString("  ") { "#$it" }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (p.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        p.tags.forEach { t -> PixelButton("#$t", { model.linkSearchRequest = t; model.linkSection = null; onClose() }, color = Pixel.InkSoft, compact = true) }
+    }
     profileSummary(model, p).takeIf { it.isNotEmpty() }?.let { RecordRow(it, "Sign, animal, type") }
     dates.forEach { d -> LinkRules.next(d, today)?.let { u -> RecordRow(d.title, dateLine(u)) } ?: RecordRow(d.title, "${d.day}/${d.month}${d.year?.let { "/$it" }.orEmpty()}") }
     next?.let { RecordRow(it.title, dueText(it, today) ?: "Next follow-up") }

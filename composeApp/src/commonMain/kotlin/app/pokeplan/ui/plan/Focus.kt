@@ -215,7 +215,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     ToggleRow("Deep Focus", deep, Modifier.weight(1f)) { deep = it }
-                    PixelIconButton(if (deepFocusRules) "close" else "info-box", if (deepFocusRules) "Hide Deep Focus rules" else "Deep Focus rules", { deepFocusRules = !deepFocusRules }, Pixel.InkSoft)
+                    PixelButton(if (deepFocusRules) "Hide rules" else "Rules", { deepFocusRules = !deepFocusRules }, color = Pixel.InkSoft, compact = true)
                 }
                 if (deepFocusRules) Text(
                     "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",

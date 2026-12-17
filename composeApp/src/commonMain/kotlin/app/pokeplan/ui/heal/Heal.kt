@@ -755,7 +755,7 @@ private fun ReadingsView(model: AppModel) {
         return
     }
     if (group != null) { BackHandler(enabled = true, onBack = { model.healReadingGroup = null }); ReadingList(model, group, onBack = { model.healReadingGroup = null }); return }
-    if (groups.isEmpty() && data.periods.isEmpty()) { EmptyState("Nothing here", icon = HealSection.WELLNESS.icon); return }
+    if (groups.isEmpty() && data.periods.isEmpty()) { EmptyState("No readings yet: they come from an import", icon = HealSection.WELLNESS.icon, action = "Open Connections" to { model.healSection = HealSection.CONNECTIONS }); return }
     InsightLine(model, InsightView.STEPS)
     groups.forEach { g ->
         val latest = ReadingGroups.latest(data, g)
@@ -1215,7 +1215,7 @@ private fun HealSettingsView(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Insights")
-            ToggleRow("Show a plain fact on each page", settings.showInsights) { heal.setShowInsights(it) }
+            ToggleRow("Show insights: a plain fact on each page", settings.showInsights) { heal.setShowInsights(it) }
         }
     }
     TextBox {
