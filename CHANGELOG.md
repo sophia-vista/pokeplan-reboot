@@ -5,6 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.379.0
+
+Owner, 18 December 2026: "improve and fix gathering and battling". The economy report now simulates both pursuits (`docs/world-economy-report.md`, `:world-core:simulateWorldEconomy`) and the numbers are set from it. WORLD pays locally, not through the reward engine, so `RewardRules.VERSION` and the golden vector are unchanged; no migration (no new saved field).
+
+- **Battling can be fought again.** Every ladder ended for good once beaten, so after the nine first clears Battling had nothing left to do. A beaten ladder now starts again from its first team: a sixth of the Poké, the base Battle XP only and no bonus item (the first-win bonus still pays once, from `ladderBest`). The place list says so and the send preview says "a rematch".
+- **Fights take as long as a floor.** Base time 15 → 30 minutes: a strong team used to clear a whole ladder in an hour for about 700 to 900 Poké, ten times what Exploring paid. A mid team now takes two hours.
+- **Stones are rare in hauls.** A stone was one of six equal draws and the Kecleon Shop sells one for 400 Poké, so a Gathering hour was worth far more than an Exploring hour. A stone is now one draw in 24; berries stay the staple.
+- **Deeper sites haul more.** The hardest places were the worst to work (Temple of Sinnoh 0.9 items an hour against Tiny Woods 8); a site needing Silver or Gold brings one more item a haul and Platinum or Diamond two more.
+- **Economy report** has a Gathering and a Battling section (items, hauls, Gathering XP, teams beaten, hours, Poké and Battle XP an hour for weak, mid and strong teams). Tests: a rematch pays a sixth with no bonus, stones are rare, depth adds items, a beaten ladder is not locked.
+- Spec first: `WORLD.md` 3.9.1 and 3.9.2.
+
 ## 0.378.0
 
 Owner, 17 December 2026: audit every module for what is hidden, fragmented, incomplete or missing, and fix the clear gaps. No reward or economy change (`RewardRules.VERSION` unchanged), no migration. The audit and what is left: `docs/pokelife/FEATURES/UX_AUDIT.md`.

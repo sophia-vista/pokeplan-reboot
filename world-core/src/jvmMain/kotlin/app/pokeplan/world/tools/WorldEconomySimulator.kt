@@ -6,7 +6,12 @@ import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.world.Cafe
+import app.pokeplan.world.Battling
 import app.pokeplan.world.Dungeons
+import app.pokeplan.world.Gathering
+import app.pokeplan.world.Ladders
+import app.pokeplan.world.PursuitRank
+import app.pokeplan.world.Pursuits
 import app.pokeplan.world.Facility
 import app.pokeplan.world.Dojo
 import app.pokeplan.world.MissionKind
@@ -56,6 +61,33 @@ private fun hourly(dungeonId: String, size: Int, level: Int): Pair<Double, Total
     t.xp = data.xp - 1_000_000
     t.candies = data.items.filterKeys { it.contains("rare") }.values.sum()
     return 168.0 to t
+}
+
+/** Gathering (WORLD 3.9.1): items and Gathering XP per team-hour at a site, a team that stays out for 7 days at Gathering Rank [rank]. */
+private fun gatherHourly(siteId: String, size: Int, level: Int, rank: Int): Triple<Double, Double, Double> {
+    val roster = team(size, level, "g")
+    val xp0 = PursuitRank.thresholds[rank - 1]
+    var data = WorldData().copy(xp = 1_000_000, clears = Dungeons.all.associate { it.id to 1 }, guardianDone = true, gatherXp = xp0).assign(101, roster.map { it.id })!!.startGather(101, siteId, 0L)!!
+    var items = 0
+    var hauls = 0
+    for (h in 1..24 * 7) {
+        val r = WorldSim.settle(data, roster, h * HOUR)
+        data = r.data
+        r.perTeam.values.flatten().forEach { e -> if (e is WorldEvent.Hauled) { hauls++; items += e.items.size } }
+    }
+    return Triple(hauls / 168.0, items / 168.0, (data.gatherXp - xp0) / 168.0)
+}
+
+/** Battling (WORLD 3.9.2): one team climbing a ladder from the first team: wins, how far it got, what it earned, how long it took. */
+private data class LadderRun(val wins: Int, val teams: Int, val poke: Int, val xp: Int, val hours: Double)
+
+private fun ladderRun(ladderId: String, size: Int, level: Int): LadderRun {
+    val roster = team(size, level, "b")
+    var data = WorldData().copy(gatherXp = PursuitRank.thresholds[4], battleXp = PursuitRank.thresholds[4]).assign(201, roster.map { it.id })!!.startBattle(201, ladderId, 0L)!!
+    var h = 0
+    while (data.team(201)?.expedition != null && h < 24 * 30) { h++; data = WorldSim.settle(data, roster, h * HOUR).data }
+    val ladder = Ladders.byId(ladderId)!!
+    return LadderRun(data.ladderWins[ladderId] ?: 0, ladder.teams.size, data.pokeEarned, data.battleXp - PursuitRank.thresholds[4], h.toDouble())
 }
 
 private fun career(opens: Int, size: Int, level: Int, days: Int): List<String> {
@@ -192,6 +224,18 @@ fun main(args: Array<String>) {
         out.append("| ${dg.name} (${dg.floors} fl) | $size × Lv $lv | ${h(t.floors)} | ${"%.1f".format(t.floors / hours * 24 / dg.floors)} | ${"%.1f".format(t.setbacks / hours * 24)} | ${"%.1f".format(t.retreats / hours * 24)} | ${h(t.xp)} | ${h(t.poke)} | ${h(t.berries)} | ${"%.2f".format(t.treasure / hours)} | ${"%.2f".format(t.finds / hours * 24)} |\n")
     }
     out.append("\nThe Kanto layer's dungeons are in the same table, so their Poké, XP and finds per hour can be compared with the home layer's at the same rank gate (Viridian Forest and Mt. Moon with Tiny Woods and Thunderwave Cave; Cerulean Cave with the Temporal Tower). The careers and the year below follow the home layer only.\n")
+    out.append("\n## Gathering per team-hour (7 days out; Gathering pays items and Gathering XP only; compare the Exploring table above)\n\n")
+    out.append("| Site | Team | Rank | Hauls/h | Items/h | Gathering XP/h |\n|---|---|---|---|---|---|\n")
+    for (site in listOf("tiny-woods", "mt-steel", "temple-of-sinnoh")) for ((size, lv) in listOf(2 to 5, 4 to 20, 4 to 50)) for (rank in listOf(1, 3, 5)) {
+        val (hauls, items, xp) = gatherHourly(site, size, lv, rank)
+        out.append("| ${Dungeons.byId(site)?.name} | $size × Lv $lv | $rank | ${"%.1f".format(hauls)} | ${"%.1f".format(items)} | ${"%.1f".format(xp)} |\n")
+    }
+    out.append("\n## Battling: one team climbing each ladder from its first team (at most 30 days; a loss sends the team home)\n\n")
+    out.append("| Ladder | Team | Teams beaten | Hours | Poké | Poké/h | Battle XP | XP/h |\n|---|---|---|---|---|---|---|---|\n")
+    for (l in Ladders.all) for ((size, lv) in listOf(2 to 10, 4 to 30, 4 to 50, 4 to 80)) {
+        val r = ladderRun(l.id, size, lv)
+        out.append("| ${l.name} | $size × Lv $lv | ${r.wins} of ${r.teams} | ${"%.0f".format(r.hours)} | ${r.poke} | ${"%.0f".format(r.poke / r.hours.coerceAtLeast(1.0))} | ${r.xp} | ${"%.0f".format(r.xp / r.hours.coerceAtLeast(1.0))} |\n")
+    }
     out.append("\n## One team over a career (best open dungeon; the 12 h away cap applies per open)\n\n")
     out.append("| Opens | Team | Span | XP | Rank | Poké | Finds waiting | Rare Candies | Boxes |\n|---|---|---|---|---|---|---|---|---|\n")
     for (opens in listOf(1, 2, 4)) for ((size, lv) in listOf(2 to 10, 4 to 30)) for (d in listOf(30, 120)) career(opens, size, lv, d).forEach { out.append(it).append('\n') }
