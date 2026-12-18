@@ -20,6 +20,22 @@ class LinkRulesTest {
         ImportantDate("d$month-$day", kind, title, month, day, year, annual)
 
     @Test
+    fun anArchivedPersonLeavesTheDirectoryAndQuietsTheirDatesButNothingIsDeleted() {
+        val data = LinkData(
+            people = listOf(Person("1", "Ana", archived = true), Person("2", "Ben")),
+            dates = listOf(
+                ImportantDate("a", DateKind.CUSTOM, "Ana day", 11, 9, personId = "1"),
+                ImportantDate("b", DateKind.CUSTOM, "Ben day", 11, 9, personId = "2"),
+                ImportantDate("c", DateKind.CUSTOM, "Loose day", 11, 9),
+            ),
+        )
+        assertEquals(listOf("Ben"), LinkRules.directory(data).map { it.name })
+        assertEquals(listOf("Ana"), LinkRules.directory(data, archivedOnly = true).map { it.name })
+        assertEquals(setOf("b", "c"), LinkRules.upcoming(data, today).map { it.date.id }.toSet())
+        assertEquals(3, data.dates.size)
+    }
+
+    @Test
     fun aPersonNeedsOnlyAName() {
         assertEquals(Check.Ok, LinkRules.checkPerson(Person("1", "Ana")))
         assertIs<Check.Refused>(LinkRules.checkPerson(Person("1", "  ")))

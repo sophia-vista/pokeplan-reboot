@@ -29,6 +29,27 @@ fun acquisitionOfSource(source: String): Acquisition = when {
     else -> Acquisition.EGG
 }
 
+/**
+ * The heading of a reward entry: why it was paid, in words (REWARDS_LONG_TERM_EFFORT, reward presentation). Text only: the saved source string is never changed,
+ * and a module's entry says only the module, never the record behind it.
+ */
+fun rewardWhy(source: String): String {
+    val gameStore = app.pokeplan.app.GameStore
+    return when {
+        source.startsWith("Task: ") -> "For finishing " + source.removePrefix("Task: ")
+        source.startsWith("Step: ") -> "For a step: " + source.removePrefix("Step: ")
+        source.startsWith("Event: ") -> "For the event: " + source.removePrefix("Event: ")
+        source.startsWith("Goal: ") -> "For reaching the goal: " + source.removePrefix("Goal: ")
+        source.startsWith("Focus: ") -> "For focusing, " + source.removePrefix("Focus: ")
+        source.startsWith(gameStore.HEAL_LOG_PREFIX) -> "For keeping up with Heal"
+        source.startsWith(gameStore.MINT_LOG_PREFIX) -> "For keeping up with Mint"
+        source.startsWith(gameStore.BASE_LOG_PREFIX) || source.startsWith(gameStore.OLD_BASE_LOG_PREFIX) -> "For looking after your home"
+        source.startsWith(gameStore.LINK_LOG_PREFIX) -> "For keeping in touch"
+        source.startsWith(gameStore.CARE_LOG_PREFIX) -> "For taking care of yourself"
+        else -> source
+    }
+}
+
 fun Reward.describe(source: String = ""): String = when (this) {
     is Reward.Hatched -> {
         val name = Dex.species(pokemon.speciesId).name

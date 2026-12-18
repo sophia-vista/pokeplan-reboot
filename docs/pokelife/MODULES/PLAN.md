@@ -179,6 +179,8 @@ One set of day keys wherever a task or a Plan event gets a day (Move to, Deadlin
 
 ### 4.8 Manual order, bulk actions and the Archived state (REP-030, REP-035; backlog item 18)
 
+*Search key (17 December 2026).* The Tasks views All and Done have a visible **Search** key beside the view keys that opens and closes the same pull-down as the gesture; while a search or difficulty filter is on, a line says Up and Down wait until it is cleared. Deep Focus's rules key is the word "Rules". Focus setup shows the "Search open tasks" field whenever there are more open tasks than the four shown. A timed event's panel says how to move it (tap another hour, drag, or change the day and start); there is no separate Move key.
+
 Built as a first slice; the rest of PLAN depth (projects, statistics) is closed (REP-035, owner, 3 December 2026).
 
 **Archived.** `TaskState` gains `ARCHIVED` (4.2 named it; no schema step, the state is stored in the task's JSON, and a save made before reads as before).
@@ -418,7 +420,7 @@ PLAN follows the shared PMD dialogue-box visual system and reusable component ru
 
 ### 10.1 Task and planning surfaces
 
-Task cards prioritize the completion control, title, relevant date/recurrence, then optional list context. Do not display every available field on every card. The check key is first on every row (a finished task's reopens it), the rank as a small tag after the title, the Schedule tab (Move to, the planned time, the deadline, the repeat row and reminders, unfolded; a quiet **Saved** confirms the editor's autosave), a goal on the More tab (one goal per task, no reward), Focus on this on the More tab, Reopen and Delete on a finished task. The title remains primary; metadata is concise and secondary: the **planned** day/time and the **deadline** are said apart when both exist ("planned 9:00, due 17:00"), and a chevron at the row's end shows the card opens (owner, 27 November 2026). Today, Upcoming Tasks, and Calendar should use shared dialogue-box surfaces without nesting containers or turning every row into a large card.
+Task cards prioritize the completion control, title, relevant date/recurrence, then optional list context. Do not display every available field on every card. The check key is first on every row (a finished task's reopens it), the rank as a small tag after the title, the Schedule tab (Move to, the planned time, the deadline, the repeat row and reminders, unfolded; a quiet **Saved** confirms the editor's autosave), a goal on the More tab (one goal per task, no reward), Focus on this on the More tab, Reopen and Delete on a finished task. The title remains primary; metadata is concise and secondary: the **planned** day/time and the **deadline** are said apart when both exist ("planned 9:00, due 17:00"), and a chevron at the row's end shows the card opens (owner, 27 November 2026). **An open task's collapsed row also has a Focus key (clock) before the chevron** (owner, 17 December 2026: starting a session took four taps): it opens Focus setup with that task chosen, so Start is the second tap. "Focus on this" stays on the More tab. Today, Upcoming Tasks, and Calendar should use shared dialogue-box surfaces without nesting containers or turning every row into a large card.
 
 ### 10.2 Focus presentation
 

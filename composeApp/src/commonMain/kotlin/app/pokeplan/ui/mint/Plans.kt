@@ -465,9 +465,10 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     if (preview.canDelete) PixelButton("Delete both", {
+                        val before = model.mintData
                         val out = mint.deletePlanPurchase(planId)
                         refused = if (out.record == true) null else (out.refused ?: "Could not delete. Try again.")
-                        if (refused == null) { deleting = false; problem(null) }
+                        if (refused == null) { model.offerUndo("Deleted: purchase and schedule") { mint.restore(before) }; deleting = false; problem(null) }
                     }, Modifier.weight(1f), Pixel.Danger, compact = true)
                     PixelButton("Keep them", { deleting = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
@@ -475,7 +476,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         } else if (asking) Confirm(
             if (v.plan.purchaseTxId != null) "Remove the installment schedule? The purchase record stays in Activity as one expense, and anything already recorded on the schedule stays too." else "Remove the installment schedule? The opening balance stays as it is.",
             "Remove schedule", "Keep it",
-            onConfirm = { mint.deletePlan(planId); asking = false; problem(null) }, onKeep = { asking = false },
+            onConfirm = { val before = model.mintData; mint.deletePlan(planId); model.offerUndo("Removed: installment schedule") { mint.restore(before) }; asking = false; problem(null) }, onKeep = { asking = false },
         ) else {
             DecimalField(refund, { refund = it }, 16, Modifier.fillMaxWidth(), label = "Refund")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

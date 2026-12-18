@@ -2696,6 +2696,18 @@ class ScreenshotTest {
         }
     }
 
+    /** The screens the UX audit changed, at the largest Android text size (2x), to see that nothing clips or overlaps. */
+    @Test
+    fun auditLargestText() {
+        mint("audit-mint-overview", null, height = 3600, fontScale = 2f)
+        mint("audit-mint-activity", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 3600, fontScale = 2f)
+        mint("audit-mint-plans", app.pokeplan.ui.mint.MintSection.PLANS, height = 3600, fontScale = 2f)
+        heal("audit-heal-today", null, height = 3600, fontScale = 2f)
+        heal("audit-heal-activity", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = 3600, fontScale = 2f)
+        link("audit-link-people", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 3600, fontScale = 2f)
+        household("audit-base-belongings", app.pokeplan.ui.base.BaseSection.BELONGINGS, height = 3600, fontScale = 2f)
+    }
+
     @Test
     fun largeTextMint() {
         mint("mint-xl-menu", null, height = 4200, mintParty = 3, fontScale = 1.3f)

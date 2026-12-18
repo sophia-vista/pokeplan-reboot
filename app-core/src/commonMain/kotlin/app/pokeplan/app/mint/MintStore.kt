@@ -690,6 +690,26 @@ class MintStore(
         return true
     }
 
+    /**
+     * Deletes the records in [ids] in one write (so one Undo restores them all). A purchase that has an installment plan is kept.
+     * Returns how many were deleted and how many were kept; it takes no reward back, as with one delete.
+     */
+    fun deleteTransactions(ids: Set<String>): Pair<Int, Int> {
+        val present = data.transactions.filter { it.id in ids }.map { it.id }.toSet()
+        val kept = present.filter { planOfPurchase(it) != null }.toSet()
+        val gone = present - kept
+        if (gone.isEmpty()) return 0 to kept.size
+        update { d ->
+            d.copy(
+                transactions = d.transactions.filterNot { it.id in gone },
+                reconciliations = d.reconciliations.map { if (it.adjustmentTxId in gone) it.copy(adjustmentTxId = null) else it },
+                billPayments = d.billPayments.map { if (it.txId in gone) it.copy(txId = null) else it },
+                creditStatements = d.creditStatements.map { if (it.estimatedInterestTxId in gone) it.copy(estimatedInterestTxId = null) else it },
+            )
+        }
+        return gone.size to kept.size
+    }
+
     private fun deleteTransactionRecord(id: String) = update { d ->
         d.copy(
             transactions = d.transactions.filterNot { it.id == id },

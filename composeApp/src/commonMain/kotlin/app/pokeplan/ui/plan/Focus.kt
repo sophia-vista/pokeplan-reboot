@@ -215,7 +215,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     ToggleRow("Deep Focus", deep, Modifier.weight(1f)) { deep = it }
-                    PixelIconButton(if (deepFocusRules) "close" else "info-box", if (deepFocusRules) "Hide Deep Focus rules" else "Deep Focus rules", { deepFocusRules = !deepFocusRules }, Pixel.InkSoft)
+                    PixelButton(if (deepFocusRules) "Hide rules" else "Rules", { deepFocusRules = !deepFocusRules }, color = Pixel.InkSoft, compact = true)
                 }
                 if (deepFocusRules) Text(
                     "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
@@ -228,7 +228,6 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
 
         val everyOpen = planTasks(model).filter { it.isOpen }
         if (everyOpen.isNotEmpty()) {
-            var searching by remember { mutableStateOf(false) }
             var query by remember { mutableStateOf("") }
             var listFilter by remember { mutableStateOf<String?>(null) }
             val activeLists = model.data.lists.filter { !it.archived }
@@ -237,19 +236,18 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             val chosen = taskId?.let { id -> pool.firstOrNull { it.id == id } }
             val todayPool = tasks.filter { listFilter == null || it.listId == listFilter }
             val shown = todayPool.take(4).let { first -> if (chosen != null && first.none { it.id == chosen.id }) listOf(chosen) + first.take(3) else first }
-            val found = if (!searching) emptyList() else pool.filter { t -> query.lowercase().split(' ').filter { it.isNotEmpty() }.all { it in t.title.lowercase() } && shown.none { it.id == t.id } }.take(6)
+            val found = if (query.isBlank()) emptyList() else pool.filter { t -> query.lowercase().split(' ').filter { it.isNotEmpty() }.all { it in t.title.lowercase() } && shown.none { it.id == t.id } }.take(6)
             TextBox {
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelTitle("Working on")
                     TaskChoice("Nothing in particular", null, null, taskId == null) { taskId = null }
                     shown.forEach { t -> TaskChoice(t.title, t.rank, listName(t), taskId == t.id) { taskId = t.id } }
-                    if (pool.size > shown.size) PixelButton(if (searching) "Hide search" else "Another task", { searching = !searching }, color = Pixel.InkSoft, compact = true)
-                    if (searching) {
-                        if (activeLists.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (pool.size > shown.size || listFilter != null) {
+                        app.pokeplan.ui.theme.PixelField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search open tasks")
+                        if (activeLists.isNotEmpty() && (query.isNotBlank() || listFilter != null)) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             TabButton("Any list", listFilter == null, { listFilter = null })
                             activeLists.forEach { l -> TabButton(l.name, listFilter == l.id, { listFilter = l.id }) }
                         }
-                        app.pokeplan.ui.theme.PixelField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search open tasks")
                         found.forEach { t -> TaskChoice(t.title, t.rank, listName(t), taskId == t.id) { taskId = t.id } }
                     }
                 }

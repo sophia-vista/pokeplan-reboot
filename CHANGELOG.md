@@ -5,6 +5,24 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.378.0
+
+Owner, 17 December 2026: audit every module for what is hidden, fragmented, incomplete or missing, and fix the clear gaps. No reward or economy change (`RewardRules.VERSION` unchanged), no migration. The audit and what is left: `docs/pokelife/FEATURES/UX_AUDIT.md`.
+
+- **Largest text reviewed on screenshots.** Rendering Mint, Heal, LINK and BASE screens at 2x text found and fixed: label/value rows that split words (`LabelValueRow`, also used by `StatRow` and Heal Today), Mint rows that truncated payees (`MintLine`), list rows whose quantity squeezed the name (`RecordRow`: the figure drops under the text past 40% of the row), and a wrapped compact button spilling out of its plate (`pixelFrame`). Nutrition data sources researched (no code): `HEAL.md` 5.2A.
+- **PLAN: Focus from a task is two taps (UX_AUDIT F1).** An open task's collapsed row has a clock key that opens Focus setup with the task chosen. Spec: `PLAN.md` task cards.
+- **CARE: Home has Check in, and Feelings starts open (UX_AUDIT F2).** Spec: `CARE.md` Diary Card.
+- **HEAL: Home's "Add health entry" is now "Log health" and opens HEAL Today (UX_AUDIT F3).** It used to open Readings, which has no add control. Spec: `HEAL.md` Home shortcut.
+- **Fix: Home's CARE "Journal" row opened the Diary card, not the Journal (UX_AUDIT F4).**
+- **HEAL: a drink logged from Home offers Undo (UX_AUDIT F5).**
+- **Second pass (UX_AUDIT):** a visible Search key for the pull-downs in Plan Tasks, LINK Timeline, Gear and the Care Journal (P1, C3, G1, L3); a "Rules" word on Deep Focus (P5); a line saying why Up/Down wait while a filter is on (P3); Undo for a mood (C1), the Home Routine key (which also names the routine, C4), Archive on a chore, supply or item (B3), and deleting an account, category, purchase or installment schedule (M5, M6, M10); a hint under a rating that tapping again clears it (C2); HEAL Today keys for sleep and medications (H3); a clearer Readings empty state with a Connections key (H2) and Insights switch label (H4); MINT Overview: a Breakdown key, tappable breakdown lines that open Activity for the account, an Insights and review key, and a bill's Payments key (M1, M2, M4, M11); BASE: Log maintenance done on an item (B5); LINK: "Chapters (your archive)", tappable tags that search (L1, L4); Help: a "How the game works" topic (R3). No rule, economy or migration change.
+- **Third pass, the large audit items (decided by the review the owner asked for; specs first; no reward number or `RewardRules.VERSION` change, no migration):**
+  - **HEAL: a finished workout with exercises, and templates** (HEAL.md 4.3A, H5): exercises on an activity (`ActivityRecord.exercises`), Save as template, From a template, repeat-last copies them; templates are in sealed state, in export and erase, and pay nothing.
+  - **MINT: Select several and Delete N with one Undo** (`MintStore.deleteTransactions`, M7), a **Period** filter and a budget's **Records in ...** key (M3).
+  - **LINK: archive a person** (L5): out of People, pickers and reminders; memories, dates and photos stay; Restore and Undo.
+  - **Reward headings say why** (R1, R2): "For finishing X", and a module's entry says only the module, never the record behind it (`rewardWhy`; saved sources unchanged).
+  - **Exp. Candy feeding offers Undo** (R4, `GameStore.undoFeed`); **BASE: a supply shows "On the shopping list"** with Open or Add to the shopping list (B2), Undo on deleting a project or supply (B6); **PLAN: Focus searches inline** (P4), an event panel says how to move it (P2); **WORLD: the Dojo says what a lesson costs and gives** (W1).
+
 ## 0.377.0
 
 Owner, 16 December 2026: "big pr, dont stop. do all pending items". No reward or economy change (`RewardRules.VERSION` unchanged), no migration.

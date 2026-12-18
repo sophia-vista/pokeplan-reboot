@@ -367,8 +367,17 @@ object LinkRules {
         return Upcoming(d, day, today.daysUntil(day), year?.let { y - it }?.takeIf { it > 0 })
     }
 
+    /** The ids of the people put away; a date or follow-up that belongs only to them stops showing and reminding. */
+    fun archivedIds(data: LinkData): Set<String> = data.people.filter { it.archived }.map { it.id }.toSet()
+
+    /** A date is quiet when every person it names is put away (a date with no person is never quiet). */
+    fun dateQuiet(date: ImportantDate, archived: Set<String>): Boolean {
+        val named = listOfNotNull(date.personId, date.partnerId)
+        return named.isNotEmpty() && named.all { it in archived }
+    }
+
     fun upcoming(data: LinkData, today: LocalDate, withinDays: Int = DATES_SOON_DAYS): List<Upcoming> =
-        data.dates.mapNotNull { next(it, today) }.filter { it.daysAway <= withinDays }.sortedWith(compareBy<Upcoming> { it.daysAway }.thenBy { it.date.title.lowercase() })
+        archivedIds(data).let { gone -> data.dates.filterNot { dateQuiet(it, gone) } }.mapNotNull { next(it, today) }.filter { it.daysAway <= withinDays }.sortedWith(compareBy<Upcoming> { it.daysAway }.thenBy { it.date.title.lowercase() })
 
     /**
      * The dashboard: the next dates and the open follow-ups that have a day, together, soonest first (a late follow-up first of all).
@@ -378,7 +387,8 @@ object LinkRules {
         val dates = upcoming(data, today, withinDays).map { u ->
             UpcomingItem(true, u.date.id, u.date.title, dateWho(data, u.date), u.day, u.daysAway, u.date.remindDays?.let { if (it == 0) "reminds that day" else "reminds $it ${if (it == 1) "day" else "days"} before" })
         }
-        val follow = data.followUps.filter { it.status == FollowUpStatus.OPEN && !it.converted && it.due != null && today.daysUntil(it.due) <= withinDays }.map { f ->
+        val gone = archivedIds(data)
+        val follow = data.followUps.filter { it.status == FollowUpStatus.OPEN && !it.converted && it.due != null && it.personId !in gone && today.daysUntil(it.due) <= withinDays }.map { f ->
             val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
             UpcomingItem(false, f.id, f.title, who, f.due!!, today.daysUntil(f.due), if (f.remind) "reminds that day" else null)
         }
@@ -424,11 +434,11 @@ object LinkRules {
 
     fun directory(
         data: LinkData, query: String = "", category: String? = null, tag: String? = null, favoritesOnly: Boolean = false, sort: Sort = Sort.NAME,
-        group: String? = null,
+        group: String? = null, archivedOnly: Boolean = false,
     ): List<Person> {
         val q = query.trim().lowercase()
         val found = data.people.filter { p ->
-            (group == null || group in p.groupIds) &&
+            p.archived == archivedOnly && (group == null || group in p.groupIds) &&
                 (category == null || p.category.equals(category, ignoreCase = true)) &&
                 (tag == null || p.tags.any { it.equals(tag, ignoreCase = true) }) &&
                 (!favoritesOnly || p.favorite) &&

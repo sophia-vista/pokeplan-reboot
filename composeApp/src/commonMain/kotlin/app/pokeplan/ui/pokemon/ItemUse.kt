@@ -49,6 +49,17 @@ internal fun fitsPokemon(store: GameStore, id: String, p: OwnedPokemon): Boolean
 
 internal fun needsChoice(id: String): Boolean = id == Items.BOTTLE_CAP || id == Items.NATURE_MINT
 
+/** Feeds [count] Exp. Candies to [p] and offers Undo; returns how many were used (Exp. Candy undo is all-or-nothing, POKEMON_ECOSYSTEM 8.2). */
+internal fun feedCandy(model: AppModel, p: OwnedPokemon, count: Int, say: Boolean = false): Int {
+    val used = model.store.feedRareCandy(p.id, count)
+    if (used > 0) {
+        model.effect(Sfx.HEAL)
+        val text = if (used == 1) "${p.nickname} ate an Exp. Candy" else "${p.nickname} ate $used Exp. Candies"
+        model.offerUndo(text) { if (!model.store.undoFeed(p.id)) model.say("${p.nickname} has changed since, so that cannot be undone.") }
+    }
+    return used
+}
+
 /** Uses [id] on [p] and says so. */
 internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = ItemUse.Plain(id)): Boolean {
     val before = model.store.data.player.pokemon.firstOrNull { it.id == p.id }

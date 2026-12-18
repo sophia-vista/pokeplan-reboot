@@ -67,7 +67,7 @@ private fun ConnectionAdder(model: AppModel, p: Person, onDone: () -> Unit) {
     var problem by remember { mutableStateOf<String?>(null) }
     FormBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PersonPicker(model.linkData.people.filter { it.id != p.id }, other) { other = it; problem = null }
+            PersonPicker(model.linkData.people.filter { it.id != p.id && !it.archived }, other) { other = it; problem = null }
             LabelField(label, { label = it; problem = null })
             problem?.let { Report(model, it, NoticeTone.WARNING) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

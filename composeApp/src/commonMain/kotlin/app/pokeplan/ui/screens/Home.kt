@@ -363,7 +363,7 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
         "Bills" -> { go(Place.MINT); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         "Chores" -> { go(Place.BASE); model.baseSection = BaseSection.CHORES }
         "Routines" -> { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
-        "Journal" -> { go(Place.CARE); model.careSection = CareSection.REFLECT }
+        "Journal" -> { go(Place.CARE); model.reflectJournal = true; model.careSection = CareSection.REFLECT }
         "Dream World" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
         "Follow-ups" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
         "Friend Safari" -> openLive(model, go, HomeLiveAction.LINK_SAFARI)
@@ -612,8 +612,9 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
     model.careData; model.healData
     val locked = model.data.settings.lockedModules
     val mood = if (Module.CARE.name in locked || !model.careReady) -1 else model.care.diaryToday()?.mood
+    val needsCheckIn = Module.CARE.name !in locked && model.careReady && model.care.diaryToday() == null
     val routine = if (Module.CARE.name !in locked && model.careReady) model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) } else null
-    val shortcuts = 1 + (if (Module.MINT.name !in locked && !model.mintData.settings.gate) 1 else 0) + (if (Module.CARE.name !in locked) 1 else 0) +
+    val shortcuts = 1 + (if (Module.MINT.name !in locked && !model.mintData.settings.gate) 1 else 0) + (if (Module.CARE.name !in locked) (if (needsCheckIn) 2 else 1) else 0) +
         (if (Module.HEAL.name !in locked) 2 else 0) + (if (Module.BASE.name !in locked) 1 else 0) + (if (Module.LINK.name !in locked) 2 else 0)
     TextBox {
         app.pokeplan.ui.theme.Accordion("Quick actions", count = shortcuts, memory = model.homeOpen) {
@@ -627,12 +628,13 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                         PixelButton("Routine", {
                             if (!model.careReady) return@PixelButton
                             val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
-                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done.") } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
+                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done: ${next.title}."); model.offerUndo("Done: ${next.title}") { model.care.undoRoutine(next.id) } } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
                         }, color = Pixel.InkSoft, compact = true)
+                        if (needsCheckIn) PixelButton("Check in", { go(Place.CARE); model.reflectJournal = false; model.careSection = CareSection.REFLECT }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.HEAL.name !in locked) {
-                        PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged.") }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("Add health entry", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3; model.healSection = HealSection.WELLNESS }, color = Pixel.InkSoft, compact = true)
+                        PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; val before = model.healData; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged."); model.offerUndo("Water logged") { model.heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
+                        PixelButton("Log health", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healSection = null }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.BASE.name !in locked) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
                     if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); app.pokeplan.ui.link.addPersonNow(model) }, color = Pixel.InkSoft, compact = true)

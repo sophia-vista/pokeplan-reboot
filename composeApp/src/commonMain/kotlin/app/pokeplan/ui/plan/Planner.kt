@@ -539,6 +539,7 @@ internal fun TaskCard(
                     if (line.isNotEmpty()) Text(if (shownList != null) "· $line" else line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
+            if (task.state == TaskState.OPEN && onFocus != null) PixelIconButton("clock", "Focus on ${task.title}", { onFocus(task) }, Pixel.InkSoft)
             // The card opens on a tap; the chevron is the visible affordance for it.
             Glyph(if (expanded) "chevron-up" else "chevron-down", Pixel.InkSoft, size = 20.dp)
         }

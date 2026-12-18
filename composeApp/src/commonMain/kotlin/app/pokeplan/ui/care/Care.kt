@@ -175,6 +175,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                         PixelIconButton("close", "Close search", reveal::close)
                     }
                 }
+                if (pulling && !reveal.open) PixelButton("Search the journal", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     when (page) {
                         null -> TodayView(model, openPokemon)
@@ -541,6 +542,7 @@ private fun Rating(label: String, value: Int?, onChange: (Int?) -> Unit) {
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             (0..5).forEach { n -> TabButton("$n", value == n, { onChange(if (value == n) null else n) }, Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }) }
         }
+        if (value != null) Text("Tap the chosen number again to clear it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -572,7 +574,7 @@ private fun DiaryView(model: AppModel) {
                 FormLabel("Which day?")
                 PixelDateField(cardDay, care.today, ModuleAccent.CARE.accent, { it?.let { d -> cardDay = d; done = false } }, presets = listOf("Today" to 0, "Yesterday" to -1), max = care.today)
             }
-            Accordion("Feelings", summary = if (feelings.isEmpty()) "None" else "${feelings.size} rated") {
+            Accordion("Feelings", summary = if (feelings.isEmpty()) "None" else "${feelings.size} rated", startOpen = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Emotion.entries.forEach { e ->
                         Rating(e.label, feelings[e]) { v -> feelings = if (v == null) feelings - e else feelings + (e to v); done = false }
@@ -941,6 +943,6 @@ private fun MoodRow(model: AppModel) {
     model.careData
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FormLabel("How is today?")
-        MoodKeys(model.care.diaryToday()?.mood, Pixel.InkSoft) { model.care.setMood(it); model.confirmFeel(Sfx.SELECT) }
+        MoodKeys(model.care.diaryToday()?.mood, Pixel.InkSoft) { val before = model.careData; model.care.setMood(it); model.confirmFeel(Sfx.SELECT); model.offerUndo("Mood set") { model.care.restore(before) } }
     }
 }

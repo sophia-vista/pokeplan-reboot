@@ -737,6 +737,7 @@ private fun WorldTownView(model: AppModel) {
                 Text("Training", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 FxBurst("hit", hit, 64.dp, play = play)
             }
+            Text("A lesson costs ${app.pokeplan.world.Dojo.COST} Poké and gives ${app.pokeplan.world.Dojo.SKILL_XP} skill XP in the skill you pick.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             WorldSkill.entries.forEach { skill ->
                 PixelButton("Train ${skill.label}", { if (store.worldTrain(skill)) { hit++; model.effect(Sfx.LEARN) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = store.data.player.coins >= app.pokeplan.world.Dojo.COST && world.skillLevel(skill) < WorldSkill.MAX_LEVEL, compact = true)
             }

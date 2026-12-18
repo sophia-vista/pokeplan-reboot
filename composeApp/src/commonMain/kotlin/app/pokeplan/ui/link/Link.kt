@@ -236,6 +236,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
+    LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = {
@@ -425,6 +426,7 @@ private fun PeopleScreen(model: AppModel) {
             TextBox { ContactImportView(model, contacts) { importing = false } }
             return@SectionScaffold
         }
+        var showArchivedPeople by remember { mutableStateOf(false) }
         val people = remember(data, query, category, favorites, sort, group) { link.directory(query, category, null, favorites, sort, group) }
         if (data.people.isNotEmpty()) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -503,6 +505,12 @@ private fun PeopleScreen(model: AppModel) {
                         }
                     }
                     if (people.size > upTo) PixelButton("Show ${minOf(DIRECTORY_PAGE, people.size - upTo)} more of ${people.size - upTo}", { shown = upTo + DIRECTORY_PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                }
+                val archivedPeople = remember(data) { link.directory(archivedOnly = true) }
+                if (archivedPeople.isNotEmpty()) app.pokeplan.ui.screens.ArchivedRecords(archivedPeople, showArchivedPeople, { showArchivedPeople = !showArchivedPeople }, { LinkRules.displayName(it) }, accent, { link.setArchived(it.id, false) }) { p ->
+                    val before = model.linkData
+                    link.deletePerson(p.id, true, true)
+                    model.offerUndo("Deleted: ${LinkRules.displayName(p)}") { link.restore(before) }
                 }
                 val noMe = data.people.none { it.isMe }
                 Accordion("Groups") { GroupsManager(model) }
@@ -602,6 +610,7 @@ private fun PersonScreen(model: AppModel, personId: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonProfile(model: AppModel, p: Person, tab: Int, editing: Boolean, setEditing: (Boolean) -> Unit, onClose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -625,6 +634,7 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
     val data = model.linkData
     val today = model.store.today
     var asking by remember(p.id) { mutableStateOf(false) }
+    var archiving by remember(p.id) { mutableStateOf(false) }
     var moreOpen by remember(p.id) { mutableStateOf(false) }
     var addingDate by rememberSaveable(p.id) { mutableStateOf(false) }
     var addingMemory by rememberSaveable(p.id) { mutableStateOf(false) }
@@ -672,7 +682,9 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
         }
         if (p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
-    if (p.tags.isNotEmpty()) Text(p.tags.joinToString("  ") { "#$it" }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (p.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        p.tags.forEach { t -> PixelButton("#$t", { model.linkSearchRequest = t; model.linkSection = null; onClose() }, color = Pixel.InkSoft, compact = true) }
+    }
     profileSummary(model, p).takeIf { it.isNotEmpty() }?.let { RecordRow(it, "Sign, animal, type") }
     dates.forEach { d -> LinkRules.next(d, today)?.let { u -> RecordRow(d.title, dateLine(u)) } ?: RecordRow(d.title, "${d.day}/${d.month}${d.year?.let { "/$it" }.orEmpty()}") }
     next?.let { RecordRow(it.title, dueText(it, today) ?: "Next follow-up") }
@@ -698,6 +710,16 @@ private fun PersonOverview(model: AppModel, p: Person, onEdit: () -> Unit, onClo
         PixelButton(if (p.favorite) "Unpin" else "Pin", { link.setFavorite(p.id, !p.favorite) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
     FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
+        if (!p.isMe) {
+            if (p.archived) PixelButton("Restore to People", { link.setArchived(p.id, false) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            else if (archiving) Confirm("Keep ${LinkRules.displayName(p)} in your archive, out of the People list? Their memories, dates and photos stay; their reminders stop.", "Archive", keep = "Not now", onConfirm = {
+                val before = model.linkData
+                link.setArchived(p.id, true)
+                model.offerUndo("Archived: ${LinkRules.displayName(p)}") { link.restore(before) }
+                archiving = false; onClose()
+            }, onKeep = { archiving = false })
+            else PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
         PixelButton("Delete", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     Actions {
@@ -904,7 +926,7 @@ private fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Uni
         FormDisclosure("Additional details", more, { more = !more }) {
             FormGroup {
                 ToggleRow("Every year", annual) { annual = it }
-                PersonPicker(data.people, personId) { personId = it; partnerId = null }
+                PersonPicker(data.people.filter { !it.archived || it.id == personId }, personId) { personId = it; partnerId = null }
                 // A couple has one anniversary: with one partner it is theirs together without asking; with several the player picks.
                 val partners = personId?.let { id -> LinkRules.partnersOf(data, id) }.orEmpty()
                 if (kind == DateKind.ANNIVERSARY && partners.size > 1) {
@@ -1051,7 +1073,7 @@ private fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
         }
         FormDisclosure("Additional details", more, { more = !more }) {
             FormGroup {
-                PersonPicker(data.people, personId) { personId = it }
+                PersonPicker(data.people.filter { !it.archived || it.id == personId }, personId) { personId = it }
                 PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys)
             }
         }

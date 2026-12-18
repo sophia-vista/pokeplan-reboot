@@ -76,6 +76,8 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
                 if ((v == TasksView.TODAY || v == TasksView.UPCOMING) && filter.listId != null) onFilter(filter.copy(listId = null))
             })
         }
+        // The pull-down is still there; this key makes the search and filters findable without knowing the gesture.
+        if (view == TasksView.ALL || view == TasksView.DONE) TabButton("Search", reveal.open, { if (reveal.open) reveal.close() else reveal.show() })
     }
     // Every list with its outstanding count, one tap away (REP-092) instead of behind the pull-down Filter.
     if (lists.isNotEmpty()) {
@@ -108,6 +110,7 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
         TasksView.TODAY -> TodayList(model, onFocus, listId = null)
         TasksView.ALL -> {
             PullRevealSlot(reveal, reduce) { TaskFilterBox(model, filter, onFilter, withStatus = false) }
+            if (filter.query.isNotBlank() || filter.rank != null) Text("Clear the search or difficulty filter to move tasks up and down.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             val narrowed = filter
             if (list != null && list.kind != ListKind.TASKS) {
                 val items = live.filter { it.listId == list.id && narrowed.copy(status = TaskFilter.Status.ANY).matches(it) }

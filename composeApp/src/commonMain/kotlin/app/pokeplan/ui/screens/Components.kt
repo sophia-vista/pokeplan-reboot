@@ -58,7 +58,7 @@ fun RewardBox(model: AppModel) {
     GameBox(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             fresh.forEach { entry ->
-                Text(entry.source.removePrefix("Task: "), style = MaterialTheme.typography.titleMedium)
+                Text(app.pokeplan.ui.rewardWhy(entry.source), style = MaterialTheme.typography.titleMedium)
                 entry.rewards.filterIsInstance<Reward.Hatched>().forEach { r ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         AnimatedSprite(r.pokemon.form.id, r.pokemon.isShiny, r.pokemon.nickname, size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, ground = 4.dp, cosmetic = CosmeticForms.artKey(r.pokemon))

@@ -176,12 +176,15 @@ class LinkStore(
 
     fun setAvatar(id: String, speciesId: Int) = update { d -> d.copy(people = d.people.map { if (it.id == id) it.copy(avatar = speciesId.coerceAtLeast(0)) else it }) }
 
+    /** Puts a person away or brings them back; the Me card cannot be archived. Their records stay, their reminders stop. */
+    fun setArchived(id: String, archived: Boolean) = update { d -> d.copy(people = d.people.map { if (it.id == id && !it.isMe) it.copy(archived = archived) else it }) }
+
     fun setFavorite(id: String, favorite: Boolean) = update { d -> d.copy(people = d.people.map { if (it.id == id) it.copy(favorite = favorite) else it }) }
 
     fun possibleDuplicates(name: String, phone: String = "", email: String = "", exceptId: String? = null) = LinkRules.possibleDuplicates(data, name, phone, email, exceptId)
 
-    fun directory(query: String = "", category: String? = null, tag: String? = null, favoritesOnly: Boolean = false, sort: Sort = Sort.NAME, group: String? = null) =
-        LinkRules.directory(data, query, category, tag, favoritesOnly, sort, group)
+    fun directory(query: String = "", category: String? = null, tag: String? = null, favoritesOnly: Boolean = false, sort: Sort = Sort.NAME, group: String? = null, archivedOnly: Boolean = false) =
+        LinkRules.directory(data, query, category, tag, favoritesOnly, sort, group, archivedOnly)
 
     /** Makes a group (a suggested one or the player's own); a name already used is refused. */
     fun addGroup(name: String): Logged<LinkGroup> {

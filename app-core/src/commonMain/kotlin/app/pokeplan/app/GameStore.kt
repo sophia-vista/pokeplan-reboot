@@ -1450,8 +1450,31 @@ class GameStore(
         return after to p
     }
 
+    /** The latest [feedRareCandy] as (Pokémon before, Pokémon after, candies used), so [undoFeed] can tell whether anything changed since. */
+    private var lastFeed: Triple<OwnedPokemon, OwnedPokemon, Int>? = null
+
+    /**
+     * Takes back the latest [feedRareCandy] on [id]: the candies return to the bag and the Pokémon is put back as it was.
+     * Refused (false) when that Pokémon changed in any other way since, the bag has no room, or it was already taken back.
+     */
+    fun undoFeed(id: String): Boolean {
+        val (was, after, used) = lastFeed ?: return false
+        if (was.id != id) return false
+        var undone = false
+        update { d ->
+            if (d.player.pokemon.firstOrNull { it.id == id } != after || d.player.inventory.addCapped(Items.RARE_CANDY, used).second > 0) d
+            else {
+                undone = true
+                d.copy(player = d.player.copy(inventory = d.player.inventory.add(Items.RARE_CANDY, used), pokemon = d.player.pokemon.map { if (it.id == id) was else it }))
+            }
+        }
+        if (undone) lastFeed = null
+        return undone
+    }
+
     fun feedRareCandy(id: String, count: Int = 1): Int {
-        var p = pokemon(id)
+        val first = pokemon(id)
+        var p = first
         val partnerLevel = data.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level } ?: p.level
         var used = 0
         while (used < count && p.canFeed && data.player.inventory.has(Items.RARE_CANDY, used + 1)) {
@@ -1462,6 +1485,7 @@ class GameStore(
             val bag = d.player.inventory.remove(Items.RARE_CANDY, used)
             d.copy(player = d.player.copy(inventory = bag, pokemon = d.player.pokemon.map { if (it.id == id) p else it }))
         }
+        if (used > 0) lastFeed = Triple(first, p, used)
         return used
     }
 
