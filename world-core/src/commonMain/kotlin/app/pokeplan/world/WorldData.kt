@@ -186,12 +186,14 @@ data class WorldData(
         return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))
     }
 
-    /** Sends a team up a ladder from the next team it has not beaten (3.9.2). */
+    /** Sends a team up a ladder from the next team it has not beaten, or from the first when every team is beaten (3.9.2). */
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
-        if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.done(this, ladder) || Battling.lockReason(this, ladder) != null) return null
-        return replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
+        if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
+        // A ladder already beaten is fought again from its first team: the Poké is a sixth and there is no bonus, as `ladderBest` already says (3.9.2).
+        val fresh = if (Battling.done(this, ladder)) copy(ladderWins = ladderWins + (ladderId to 0)) else this
+        return fresh.replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
     }
 
     /** Sends a team on its own pursuit's trip to [placeId]: a dungeon, a gathering site or a ladder. */

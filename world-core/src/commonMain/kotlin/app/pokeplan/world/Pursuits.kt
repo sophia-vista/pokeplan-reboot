@@ -26,7 +26,10 @@ data class PursuitResult(val data: WorldData, val units: Int, val wins: Int = 0,
 
 object Pursuits {
     const val GATHER_BASE_SECONDS = 1800
-    const val BATTLE_BASE_SECONDS = 900
+    /** A fight takes as long as a floor of an average dungeon (the economy report, 18 December 2026: at 900 a strong team cleared a whole ladder in an hour). */
+    const val BATTLE_BASE_SECONDS = 1800
+    /** A team beaten again pays a sixth of its Poké and only the base Battle XP, with no bonus item (3.9.2 rematches). */
+    const val REMATCH_DIVISOR = 6
     const val GATHER_XP = 3
     const val BATTLE_XP_BASE = 10
     const val BATTLE_XP_STEP = 5
@@ -70,8 +73,8 @@ object Pursuits {
             val wins = data.ladderWins[l.id] ?: 0
             val next = Battling.next(data, l)
             PursuitPlace(
-                Ladders.def(data, l), if (next == null) "Every team beaten" else "Next: ${next.name}, ${next.title}", wins, l.teams.size,
-                Battling.lockReason(data, l) ?: if (next == null) "Every team here is beaten" else null,
+                Ladders.def(data, l), if (next == null) "Every team beaten. Fight them again for Poké" else "Next: ${next.name}, ${next.title}", wins, l.teams.size,
+                Battling.lockReason(data, l),
             )
         }
         Pursuit.EXPLORE -> emptyList()
@@ -113,13 +116,20 @@ object Gathering {
     /** Sites are places the team has cleared at least once (3.9.1). */
     fun sites(data: WorldData): List<DungeonDef> = Dungeons.all.filter { (data.clears[it.id] ?: 0) > 0 }
 
-    /** Berries always; from Gathering Rank 2 also the evolution stones that suit the site's types. */
-    fun table(site: DungeonDef, level: Int): List<String> {
-        val berries = listOf("sweet", "dry", "sour", "spicy", "bitter").map { Items.berry(it) }
-        if (level < WIDEN_RANK) return berries
+    private val berries: List<String> by lazy { listOf("sweet", "dry", "sour", "spicy", "bitter").map { Items.berry(it) } }
+
+    /** The evolution stones that suit the site's types; they join the table from Gathering Rank 2 and are rare (one draw in [STONE_ONE_IN]). */
+    private fun stonesOf(site: DungeonDef, level: Int): List<String> {
+        if (level < WIDEN_RANK) return emptyList()
         val have = Items.evolutionItems.toSet()
-        return berries + site.favored.mapNotNull { stones[it] }.filter { it in have }
+        return site.favored.mapNotNull { stones[it] }.filter { it in have }
     }
+
+    /** Berries always; from Gathering Rank 2 also the evolution stones that suit the site's types. */
+    fun table(site: DungeonDef, level: Int): List<String> = berries + stonesOf(site, level)
+
+    /** A stone is a rare draw, not one of six equals: the Kecleon Shop sells one for 400 Poké, so common ones would out-earn Exploring (economy report, 18 December 2026, tune). */
+    const val STONE_ONE_IN = 24
 
     /** The rank at which [Gathering.table] first widens (the stones join the berries). */
     const val WIDEN_RANK = 2
@@ -135,13 +145,18 @@ object Gathering {
 
     fun haulSize(level: Int): Int = 1 + (level - 1) / 2
 
+    /** A deeper site (needing Silver or Gold, then Platinum or Diamond) brings one or two more items a haul, so the hardest places are not the worst to work (tune). */
+    fun depthBonus(site: DungeonDef): Int = site.needs.ordinal / 2
+
     /** The items of haul number [index]: the same team, trip and index always give the same haul. */
     fun haul(teamId: Int, trip: Expedition, index: Int, site: DungeonDef, level: Int): List<String> {
-        val table = table(site, level)
+        val stones = stonesOf(site, level)
         val rng = Random(teamId * 1_000_003L + trip.startedAt * 31 + index)
         // The top floor of a pass is the milestone: one more item, as Exploring pays a milestone there (14.1).
         val top = if (index % site.floors == site.floors - 1) 1 else 0
-        return List(haulSize(level) + top) { table[rng.nextInt(table.size)] }
+        return List(haulSize(level) + depthBonus(site) + top) {
+            if (stones.isNotEmpty() && rng.nextInt(STONE_ONE_IN) == 0) stones[rng.nextInt(stones.size)] else berries[rng.nextInt(berries.size)]
+        }
     }
 
     /** Every item the trip has hauled so far, counted by id: hauls are deterministic, so they are recomputed rather than stored. */
@@ -350,7 +365,7 @@ object Ladders {
 
     /** A ladder drawn as a place: its teams are its floors, and the next team's types are what the team should suit. */
     fun def(data: WorldData, ladder: Ladder): DungeonDef =
-        Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = ladder.teams.size, favored = (Battling.next(data, ladder) ?: ladder.teams.last()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
+        Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = ladder.teams.size, favored = (Battling.next(data, ladder) ?: ladder.teams.first()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
 
     fun byId(id: String): Ladder? = all.firstOrNull { it.id == id }
 }
@@ -392,12 +407,13 @@ object Battling {
             if (win(Pursuits.power(members, foe.favoured), foe)) {
                 wins++
                 val first = index >= (data.ladderBest[ladder.id] ?: 0)
+                val poke = if (first) foe.strength.toInt() else maxOf(1, foe.strength.toInt() / Pursuits.REMATCH_DIVISOR)
                 val items = if (first) out.items + (bonus(index) to ((out.items[bonus(index)] ?: 0) + 1)) else out.items
-                events += WorldEvent.Fought(ladder.id, foe.name, foe.title, true, foe.strength.toInt(), if (first) bonus(index) else null)
+                events += WorldEvent.Fought(ladder.id, foe.name, foe.title, true, poke, if (first) bonus(index) else null)
                 out = out.copy(
                     ladderWins = out.ladderWins + (ladder.id to index + 1), ladderBest = out.ladderBest + (ladder.id to maxOf(index + 1, out.ladderBest[ladder.id] ?: 0)),
-                    battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + Pursuits.BATTLE_XP_STEP * index,
-                    pokeEarned = out.pokeEarned + foe.strength.toInt(), items = items,
+                    battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + if (first) Pursuits.BATTLE_XP_STEP * index else 0,
+                    pokeEarned = out.pokeEarned + poke, items = items,
                 )
                 lines += JournalLine(now, "${team.title} beat ${foe.name}, ${foe.title}.", JournalLine.KIND_NOTE, ladder.name)
             } else {
