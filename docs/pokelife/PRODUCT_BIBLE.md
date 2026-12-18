@@ -29,7 +29,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 
 ## 3. Product boundaries
 
-- Android is the primary and only supported product platform (owner decision, 6 November 2026). The repository's desktop (JVM) target is a development convenience (unit and screenshot tests, fast iteration): it is not a release target and no Android design, storage or UX choice may bend to keep it working. The web (wasmJs) target was removed (owner, 18 December 2026: it served nothing and cost every gate a compile).
+- Android is the primary and only supported product platform (owner decision, 6 November 2026). The repository's desktop (JVM) target is a development convenience (unit and screenshot tests, fast iteration): it is not a release target and no Android design, storage or UX choice may bend to keep it working. The web (wasmJs) target was removed on 18 December 2026 (the recommended default for review question 1, applied under the owner's "go ahead and fix everything").
 - PokéLife is local-first and offline-capable. Optional provider access does not become a core dependency. Local-only has priority (owner decision, 6 November 2026): there are no Supabase backend, accounts, cloud sync, friends board or server-side reward function, and none is to be built.
 - No financial transfers, messages, or other consequential external actions occur without explicit user confirmation.
 - Health, finance, relationship, journal, and household content remain within their owning domains. Shared progression receives only explicitly approved minimal, non-sensitive event metadata.
