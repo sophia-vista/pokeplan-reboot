@@ -16,25 +16,7 @@ The calendar sync, the event enrichment, the LINK-in-PLAN entries, the provider 
 
 `PlanCalendarSync` and `PlanPeople` read and write through `GameStore` and `SavedDocument`, which live in app-core, so they cannot move without a reverse dependency. They stay there and call the pure rules in this module.
 
-## `integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/Integrations.kt`
-
-### IntegrationClass
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 2`.
-
-### IntegrationStatus
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 2`.
-
-### IntegrationInfo
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 14`.
-
 ## `integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/huawei/HuaweiProbe.kt`
-
-### Huawei provider sessions pay like manual ones
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
 
 ### HuaweiHealth.hideNumbers
 
@@ -48,27 +30,11 @@ The shareable text of a capture hides every digit of what Huawei Health showed (
 
 Huawei Health's own Health page gives no times: sleep is a length and a get-up time, weight has no date, exercise is the day's distance. Each `HuaweiHome` field is null when absent (missing is never zero), and nothing in it becomes a Heal record by itself; the detail pages carry the times.
 
-### Resting heart rate card not in capture
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
-
 ### HuaweiHome.stress
 
 Only Huawei's own stress number from the summary is kept. The word beside it (such as "Normal") is Huawei's judgement and is deliberately not stored.
 
 ## `integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/huawei/HuaweiRecords.kt`
-
-### HuaweiRecords layout and rules
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-### Steps: largest count wins
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
-
-### Vitals one per day
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
 
 ### Huawei sleep score timestamp
 
@@ -77,9 +43,3 @@ A sleep score read from the Sleep page is stamped with the capture time, or with
 ### Huawei exercise history year
 
 On the exercise history page the sticky header (listed last in the capture) names the month and year of the sessions shown above the first group header, so it supplies the year for those sessions.
-
-## `integrations-core/src/commonTest/kotlin/app/pokeplan/integrations/huawei/HuaweiProbeTest.kt`
-
-### Huawei Health page layout
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2 Reading Huawei Health on the phone`.

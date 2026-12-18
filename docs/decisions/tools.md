@@ -6,10 +6,6 @@ already holds the rule and the entry only points to it.
 
 ## `tools/fonts/cut_pmd_font.py`
 
-### cut_pmd_font.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### pmd-dialogue sheet rows
 
 In tools/fonts/cut_pmd_font.py the ROWS table lists the glyphs of pmd-dialogue.png from top to bottom, 13 per row. The underscore is not a letter there: the last cell of row 5 holds the underline.
@@ -48,10 +44,6 @@ tools/icon/monochrome.py builds the Android monochrome (themed) icon layer from 
 
 ## `tools/link/generate_bazi.py`
 
-### generate_bazi.py
-
-Documented in `docs/code-map.md link-core`.
-
 ### BaZi jie names
 
 In tools/link/generate_bazi.py each of the twelve jie is listed with both names the lunar_python library uses for it: a pinyin-style key for some and the Chinese name itself for others.
@@ -65,10 +57,6 @@ In tools/link/generate_bazi.py the jie tables of neighbouring lunar years repeat
 A Gregorian year spans two lunar years' jie tables, so tools/link/generate_bazi.py reads the tables of the year before, the year and the year after.
 
 ## `tools/rip/rip_sky.py`
-
-### rip_sky.py
-
-Documented in `docs/assets.md Explorers of Sky maps`.
 
 ### rip_sky dialogue dedupe
 
@@ -122,10 +110,6 @@ A forms row is: id, identifier, species id, kind, name, types, six base stats, a
 
 ## `tools/sprites/build_sfx_catalog.py`
 
-### build_sfx_catalog.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### STOP_SOUND_EFFECT id
 
 In pret/pmd-red the constant STOP_SOUND_EFFECT (997, in include/constants/bg_music.h) means silence; tools/sprites/build_sfx_catalog.py maps it to 997 so a move with no sound is recognised.
@@ -135,10 +119,6 @@ In pret/pmd-red the constant STOP_SOUND_EFFECT (997, in include/constants/bg_mus
 Sound ids that the decompilation picks with a ternary or a small array cannot be scraped by pattern, so tools/sprites/build_sfx_catalog.py lists them by hand, read from the code, as call-site rows.
 
 ## `tools/sprites/compose_secret_base.py`
-
-### compose_secret_base.py
-
-Documented in `docs/assets.md Hoenn module art (REP-053)`.
 
 ### Secret Base looks table
 
@@ -224,10 +204,6 @@ The 'calm-end' sound is Red Rescue Team 202, the game's mellow success sound.
 
 ## `tools/sprites/convert_story_sfx.py`
 
-### convert_story_sfx.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### Story sfx MAXLEN
 
 MAXLEN in convert_story_sfx.py is in seconds: a longer story clip is cut to it with a short fade-out.
@@ -237,10 +213,6 @@ MAXLEN in convert_story_sfx.py is in seconds: a longer story clip is cut to it w
 Keys of SOUNDS in convert_story_sfx.py are the names of the Sfx enum in composeApp (Cries.kt); values are the clip names in assets/sky-sfx.
 
 ## `tools/sprites/cut_status.py`
-
-### cut_status.py
-
-Documented in `docs/assets.md Art and font sources`.
 
 ### Status sheet LEFT offset
 
@@ -260,19 +232,11 @@ EXTRA in cut_status.py reads the second status sheet, which has icons of other s
 
 ## `tools/sprites/cut_weather.py`
 
-### cut_weather.py
-
-Documented in `docs/assets.md Weather`.
-
 ### Rain sheet grid
 
 The rain sheet is 13 rows of 5 frames starting at (8, 8), 248 px apart horizontally and 168 px vertically; the last row holds one frame (61 used).
 
 ## `tools/sprites/derive_shiny.py`
-
-### derive_shiny.py
-
-Documented in `docs/assets.md Mystery Dungeon sprites (preferred)`.
 
 ### Derived shiny folders
 
@@ -392,10 +356,6 @@ A sound-effect file (.sed) holds many sounds and a song file (.smd) holds one, s
 
 ## `tools/sprites/extract_sky_effects.py`
 
-### extract_sky_effects.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### Town trap effects
 
 TRAPS names the traps of the town (FloorTrap in launcher/DungeonFloor.kt) by their game number. The others have no effect of their own (Warp, Trip, Wonder Tile) or one SkyTemple cannot draw (Slumber's is of the other kind).
@@ -418,10 +378,6 @@ ANCHOR (256, 512) is where SkyTemple's frame coordinates put an effect's anchor;
 
 ## `tools/sprites/extract_sky_maps.py`
 
-### extract_sky_maps.py
-
-Documented in `docs/assets.md Explorers of Sky maps`.
-
 ### MAP_BG name case
 
 In the Explorers of Sky ROM the names in bg_list.dat are upper case while the MAP_BG files are lower case, so the script lower-cases names to open them.
@@ -435,10 +391,6 @@ Entries starting with S99 in the Explorers of Sky map list are the seizure warni
 Maps with at most 256 colours are stored as palette PNGs, which is lossless and a third of the size.
 
 ## `tools/sprites/fetch.py`
-
-### fetch.py
-
-Documented in `docs/assets.md Art and font sources`.
 
 ### PokeAPI sprites pin
 
@@ -454,10 +406,6 @@ Forms PokeAPI lacks (tools/species/custom_forms.txt) have no PokeAPI sprite, so 
 
 ## `tools/sprites/fetch_animated.py`
 
-### fetch_animated.py
-
-Documented in `docs/assets.md Animated sprites`.
-
 ### Animated sprites pin
 
 SPRITES_COMMIT in fetch_animated.py must equal the one in tools/sprites/fetch.py so stills and animations come from the same PokeAPI/sprites snapshot.
@@ -470,16 +418,6 @@ GIF frame times come in 10 ms steps, and browsers treat anything under 20 ms as 
 
 A sprite sheet is stored as an indexed PNG when that loses nothing, because sprites use few colours (about a third of the size).
 
-## `tools/sprites/fetch_cries.py`
-
-### fetch_cries.py
-
-Documented in `docs/assets.md Cries`.
-
-### Cries pin
-
-Documented in `docs/assets.md Cries`.
-
 ## `tools/sprites/fetch_hoenn_map.py`
 
 ### Hoenn region map
@@ -491,10 +429,6 @@ tools/sprites/fetch_hoenn_map.py builds assets/world/map-hoenn.png (256 x 152) f
 fetch_hoenn_map.py reads pret/pokeemerald at pinned commit 731ad5b for reproducibility; to update take the new SHA from git ls-remote of pret/pokeemerald master.
 
 ## `tools/sprites/fetch_items.py`
-
-### fetch_items.py
-
-Documented in `docs/assets.md Badges`.
 
 ### Item icons pin
 
@@ -552,10 +486,6 @@ fetch_johto_map.py reads pret/pokecrystal at pinned commit 3c813b0 for reproduci
 
 ## `tools/sprites/fetch_kanto_map.py`
 
-### fetch_kanto_map.py
-
-Documented in `docs/assets.md Kanto map`.
-
 ### Kanto map pin
 
 fetch_kanto_map.py reads pret/pokefirered at pinned commit ce6406d for reproducibility; to update take the new SHA from git ls-remote of pret/pokefirered master.
@@ -578,23 +508,11 @@ The transparent corners of the town squares take the colour of what is around th
 
 ## `tools/sprites/fetch_pixelarticons.py`
 
-### fetch_pixelarticons.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### Pixelarticon fill rule
 
 Pixelarticons cut their holes by even-odd fill, so the rasteriser XORs every sub-polygon.
 
 ## `tools/sprites/fetch_pmd.py`
-
-### fetch_pmd.py
-
-Documented in `docs/assets.md Mystery Dungeon sprites (preferred)`.
-
-### SpriteCollab pin
-
-Documented in `docs/assets.md Mystery Dungeon sprites (preferred)`.
 
 ### AnimData frame duration
 
@@ -642,33 +560,11 @@ The shiny portrait strip keeps its own faces: the app picks a face by its place 
 
 ## `tools/sprites/fetch_pmd_new.py`
 
-### fetch_pmd_new.py
-
-Documented in `docs/ASSETS/PMD_SPRITE_ACQUISITION.md Pinned SpriteCollab commit`.
-
-### fetch_pmd_new COMMIT
-
-Documented in `docs/ASSETS/PMD_SPRITE_ACQUISITION.md Pinned SpriteCollab commit`.
-
 ### fetch_pmd_new FORMS
 
 FORMS maps our form id to (species folder, the form's own folder under sprite/<dex>/ or '' for the species' regular form, name). Shiny coats live in <folder>/0000/0001 for the regular form and <folder>/0001 for a numbered form.
 
-## `tools/sprites/fetch_pret.py`
-
-### fetch_pret.py
-
-Documented in `docs/assets.md Hoenn module art (REP-053)`.
-
-### Hoenn art pin
-
-Documented in `docs/assets.md Hoenn module art (REP-053)`.
-
 ## `tools/sprites/fetch_rescue_maps.py`
-
-### fetch_rescue_maps.py
-
-Documented in `docs/assets.md Art and font sources`.
 
 ### pmd-red BPL format
 
@@ -692,23 +588,11 @@ The game loads frame 0 of a palette cycle first, so the render uses it as the ba
 
 ## `tools/sprites/fetch_scenes.py`
 
-### fetch_scenes.py
-
-Documented in `docs/assets.md Scenes`.
-
 ### Scenes pin
 
 fetch_scenes.py reads smogon/pokemon-showdown-client at a pinned commit for reproducibility; to update take the new SHA from git ls-remote of its master.
 
 ## `tools/sprites/fetch_sfx.py`
-
-### fetch_sfx.py
-
-Documented in `docs/assets.md Sound effects`.
-
-### Sfx pin
-
-Documented in `docs/assets.md Sound effects`.
 
 ### Sfx names
 
@@ -722,31 +606,11 @@ The 'evolution' sound is the opening of the games' evolution music: the track is
 
 TRIM in fetch_sfx.py lists the only sounds that are cut short, as (start, length) in seconds.
 
-## `tools/sprites/fetch_sinnoh_map.py`
-
-### fetch_sinnoh_map.py
-
-Documented in `docs/assets.md Sinnoh Town Map`.
-
-## `tools/sprites/pick_pmd_sfx.py`
-
-### pick_pmd_sfx.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ## `tools/sprites/pmd_audit.py`
-
-### pmd_audit.py
-
-Documented in `docs/ASSETS/PMD_SPRITE_ACQUISITION.md Pinned SpriteCollab commit`.
 
 ### pmd_audit OUR_FORMS
 
 OUR_FORMS maps our form id to (species, SpriteCollab folder under sprite/<dex>/, label) for the forms assets/pmd holds or could hold (see fetch_pmd_new.py).
-
-### pmd_audit LEADS
-
-Documented in `docs/ASSETS/PMD_SPRITE_ACQUISITION.md Pinned SpriteCollab commit`.
 
 ### pmd_audit upstream forms
 
@@ -754,19 +618,11 @@ Forms that have sprites upstream but no form in the app are kept out of the app 
 
 ## `tools/tiles/cut_tiles.py`
 
-### cut_tiles.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### Tileset sheet columns
 
 In a Spriters Resource tileset sheet the columns are: legend 0-2, walls 3-5, wall alternates 6-11, ground 12-14, ground alternates 15-20, then the unused ground (one or two blocks) and the water, found as the first block of nine whole tiles that is not sparkle magenta.
 
 ## `tools/tiles/extract_rescue_tiles.py`
-
-### extract_rescue_tiles.py
-
-Documented in `docs/assets.md Art and font sources`.
 
 ### TILESET_FILE
 
@@ -802,19 +658,11 @@ FloorProperties.tileset is byte 2 of each 28-byte row of a dungeon's floor data 
 
 ## `tools/tiles/extract_sky_floor.py`
 
-### extract_sky_floor.py
-
-Documented in `docs/assets.md Art and font sources`.
-
 ### FLOOR_ITEMS
 
 FLOOR_ITEMS maps our Bag items to the Explorers of Sky item drawn for them. Berries go by flavour (Cheri spicy, Sitrus sour, Pecha sweet, Chesto dry, Rawst bitter); the game has one bottle for its vitamins, so all six of ours use it; Poké is Poké.
 
 ## `tools/tiles/extract_sky_tiles.py`
-
-### extract_sky_tiles.py
-
-Documented in `docs/assets.md Explorers of Sky maps`.
 
 ### Autotile neighbourhoods
 
