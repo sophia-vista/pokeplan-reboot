@@ -393,6 +393,8 @@ Finds do not expire, disappear because the user was absent, consume a party slot
 
 Regional pools are configured per dungeon/region/floor. Regional forms retain canonical form identity. Mythical and legendary Pokémon are primarily story, investigation or Guardian acquisitions, not ordinary random floor finds. Cross-regional species require a permanent, justified special encounter.
 
+Each dungeon's card shows **Pokémon found here**: every species in its wild table (all floors), most common first, each marked caught (a Poké Ball, the Dex's caught state: owned now or caught before) or not caught yet, with a count such as "3 of 7 caught". The list is read from the wild table, never from the save, so it is the same before and after a run. (Owner request, 18 December 2026.)
+
 A Find in a region's layer takes that region's form (`RegionalForms`): Alolan forms in Alola, Galarian in Galar, Hisuian in Hisui (White-Striped Basculin included) and Paldean in Paldea. The wild table plus evolution covers every regional form in its home layer, so every regional form can be obtained there, and recruiting the Find grants the form (`Find.formIdentifier`). Legendary and mythical Pokémon still never appear as ordinary floor finds.
 
 ### 5.2 Individual Pokémon XP — approved distribution rule

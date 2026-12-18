@@ -121,4 +121,8 @@ object Dungeons {
     private val byId: Map<String, DungeonDef> by lazy { all.associateBy { it.id } }
 
     fun byId(id: String): DungeonDef? = byId[id]
+
+    /** Every species that can be found in [dungeon] on any floor, most common first (docs/pokelife/MODULES/WORLD.md 5.1). */
+    fun finds(dungeon: DungeonDef): List<Int> =
+        dungeon.wild.groupBy { it.speciesId }.entries.sortedByDescending { (_, e) -> e.sumOf { it.weight } }.map { it.key }
 }
