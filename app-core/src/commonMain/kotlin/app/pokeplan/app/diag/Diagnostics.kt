@@ -4,7 +4,7 @@ import kotlin.time.TimeSource
 
 /**
  * Where the app reports how long things take (performance diagnostics, `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` "Performance diagnostics").
- * The platform installs a [recorder]; with none installed (tests, the web build) every call does nothing.
+ * The platform installs a [recorder]; with none installed (tests) every call does nothing.
  * Only names and numbers go in: never a title, note, amount, health value or person.
  */
 object Diagnostics {

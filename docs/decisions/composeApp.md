@@ -18,10 +18,6 @@ The Berry and Mail icons under `assets/items` are fetched for REP-053 (Berry plo
 
 The Black/White animation sheets are read only for a form SpriteCollab has no sprite for, because the Mystery Dungeon sheet wins. So `prepareComposeAssets` bundles only the animations of forms missing from `assets/pmd/pmd.tsv`.
 
-### AppVersion generated from VERSION
-
-Documented in `docs/code-map.md composeApp`.
-
 ### zxing is a test-only dependency
 
 `com.google.zxing:core` is a dependency only so tests can read the QR generator's codes back with an independent decoder.
@@ -82,33 +78,13 @@ Every `SpriteAction` draws at the idle sprite's scale, so the Pokémon never cha
 
 The `Place` names ("PLANNER", "FOCUS", "CARE") are named by widgets, shortcuts and notifications, so they must keep their spelling when screens move.
 
-### HealStore pays a minimal event
-
-Documented in `docs/design.md A module (minimal events)`.
-
-### MintStore pays a minimal event
-
-Documented in `docs/design.md A module (minimal events)`.
-
-### LinkStore pays a minimal event
-
-Documented in `docs/design.md A module (minimal events)`.
-
 ### Module screen-lock timestamps
 
 `moduleUnlockedAt` and `moduleLeftAt` hold, by module name, when each module behind the screen lock was last opened with it and last left (epoch millis). They are used by `ScreenLockGate` in `screens/ModuleGate.kt`.
 
-### Individual cry detune
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime (CryVoice)`.
-
 ### Cry gain is shown against the loudest
 
 `AppModel.cry` shows a voice's gain against `CryVoice.LOUD`, because the player has no headroom above full volume. A default cry in a story therefore plays a sixth under the Sound level and a loud one at it.
-
-### UI tap gain
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md UI tap sounds`.
 
 ### mintStartTo is read once
 
@@ -174,10 +150,6 @@ Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md UI tap sounds`.
 
 `AppModel.tickClock` only moves the clock. It is for the launcher, which shows the time and settles nothing because the app owns the save.
 
-### A linked task is a projection
-
-Documented in `docs/pokelife/PRODUCT_BIBLE.md 4 Canonical module map and ownership`.
-
 ### focusTab is false on desktop and web
 
 `App`'s `focusTab` is false on desktop and web, because strict focus makes no sense there: people work in other windows.
@@ -197,10 +169,6 @@ Documented in `docs/pokelife/PRODUCT_BIBLE.md 4 Canonical module map and ownersh
 ### Initial data is reported too
 
 `App` calls `onDataChanged(store.data)` once at start as well as after each change, because the state the app starts in counts too: a focus session already running keeps the screen on.
-
-### Layout breakpoints
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md Layout breakpoints`.
 
 ### System bars match the header
 
@@ -250,21 +218,9 @@ The box wallpapers carry a 2 pixel frame. `PixelBackground` drops it so the tile
 
 The app takes one automatic backup a day and keeps the newest three (`BackupAccess.automatic`).
 
-### Restore is staged
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.5 Restore`.
-
-### Portable passphrase backup
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 Automatic backup off the phone`.
-
 ### eraseLeftovers scope
 
 A full-device erase must also remove what the stores do not write blank: the daily backups, the copies a migration or restore kept aside, held reminders, and the old `save.json` and `care.json` rollback files. `BackupAccess.eraseLeftovers` does this and is a no-op where the platform has none.
-
-### Off-phone backup passphrase
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 Automatic backup off the phone`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/BitmapCache.kt`
 
@@ -285,16 +241,6 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 Automatic 
 ### Calendar events filtering
 
 `CalendarSource.events` returns events of the given calendars that touch the days from to to, with recurring ones expanded. Declined and cancelled ones are left out.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/ContactSource.kt`
-
-### ContactSource scope
-
-Documented in `docs/pokelife/MODULES/LINK.md 3.5 Import device contacts`.
-
-### Contacts permission only on import
-
-Documented in `docs/pokelife/MODULES/LINK.md 3.5 Import device contacts`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Cries.kt`
 
@@ -320,33 +266,9 @@ The notification sound is not played through `CryPlayer`: the notification chann
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/CryVoice.kt`
 
-### CryVoice pitch, speed and gain
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime and presentation`.
-
 ### Gain is shown against LOUD
 
 A `CryVoice.Voice` gain is relative to a cry at its default level (1; `Condition.LOUD` is 1.2). The player has no headroom above full volume, so `AppModel.cry` shows a gain against `CryVoice.LOUD`.
-
-### Cry loudness levels
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime and presentation`.
-
-### Cry distance
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime and presentation`.
-
-### Voice stays within 15 percent
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime and presentation`.
-
-### Individual detune
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime and presentation`.
-
-### Mood voices
-
-Documented in `docs/pokelife/MODULES/WORLD.md 4.4 Story runtime and presentation`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/DayBackground.kt`
 
@@ -364,21 +286,9 @@ The dithered bitmap is cached under a key built from the rounded top and bottom 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/DeviceGate.kt`
 
-### DeviceGate is only a door
-
-Documented in `docs/pokelife/MODULES/MINT.md 13.2 Access protection`.
-
-### DeviceGate.available
-
-Documented in `docs/pokelife/MODULES/MINT.md 13.2 Access protection`.
-
 ### DeviceGate.leftAt
 
 DeviceGate.leftAt returns when the app last went out of sight in epoch milliseconds, and 0 when it has not since the app started; callers compare it with the clock and the grace period, so 0 means no departure to measure.
-
-### DeviceGate.GRACE_MILLIS
-
-Documented in `docs/pokelife/MODULES/MINT.md 13.2 Access protection`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Ease.kt`
 
@@ -422,10 +332,6 @@ rememberRunningSeconds advances one frame callback at a time and none while not 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Integrations.kt`
 
-### HealthSource
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.1 Health Connect`.
-
 ### HealthSource.granted
 
 HealthSource.granted reports the record types Android currently allows the app to read; it is rechecked on every call and never remembered by the app, because the player can revoke access in Android settings at any time.
@@ -442,43 +348,11 @@ HealthSource.read is read-only and fetches at most the last 30 days of the chose
 
 HealthSource.revoke takes back every permission the app holds in Health Connect, but records already imported into HEAL stay.
 
-### ImageChooser
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2 Account fields`.
-
-### ImageViewer
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2 Account fields`.
-
-### AppLauncher
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.3C Open the wallet's own app`.
-
-### HuaweiReaderState
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2 Reading Huawei Health on the phone`.
-
 ### HuaweiReaderState.canSwitchItself
 
 HuaweiReaderState.canSwitchItself is true only when screen reading can be turned on for a single read without opening Android's settings, which needs WRITE_SECURE_SETTINGS granted over adb; otherwise the player turns it on by hand in Accessibility settings.
 
-### HuaweiReader
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2 Reading Huawei Health on the phone`.
-
-### HuaweiReader.walk
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2 Reading Huawei Health on the phone`.
-
-### HuaweiReader.openAppInfo
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2 Reading Huawei Health on the phone`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Motion.kt`
-
-### PhoneState
-
-Documented in `docs/design.md Focus (strict mode: locking the screen does not count as leaving)`.
 
 ### PhoneState.exactAlarms
 
@@ -532,23 +406,11 @@ isGroundMap is true for a background that is a ground map of the Mystery Dungeon
 
 orNull returns null when a load fails (missing or broken file) but passes a CancellationException on. If it were caught, a page left before its sprite was read (Next in the Pokédex) would cache that sprite as missing for good.
 
-### Glyph
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md 4.4 Icons and non-Pokémon UI`.
-
-### Sprite art source
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md 4.0 Which art goes where`.
-
 ### Sprite produceState seed
 
 Sprite seeds its produceState from the animation and sprite caches so that a list being scrolled does not flash the still sprite before the Mystery Dungeon sprite arrives.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Torch.kt`
-
-### Torch
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.8 Flashlight / Screen Light`.
 
 ### Torch.set
 
@@ -563,10 +425,6 @@ Torch.observe calls its listener on the main thread whenever the light goes on o
 Torch.release turns the light off only if this app turned it on; a light another app switched on is left alone. It is called when the tool or the app is left.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/UiSound.kt`
-
-### UI tap sound
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md 6.1 Audio categories`.
 
 ### TAP_GAIN
 
@@ -610,10 +468,6 @@ fallback) is still installed, over HTTPS.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/Base.kt`
 
-### Base screens
-
-Documented in `docs/pokelife/MODULES/BASE.md 11 Visual presentation`.
-
 ### tickChore undo
 
 tickChore marks a chore done from any list and offers to take it back, because a tick on the overview or on an overdue chore leaves no row in the list from which to undo it.
@@ -626,14 +480,6 @@ tickMaintenance records a schedule's work as done and offers to take it back: th
 
 The line under the household card in Modules shows how much waits today, or what the module is for, and never a private word of the household, such as a chore or item name.
 
-### BaseOverview
-
-Documented in `docs/pokelife/MODULES/BASE.md 3.1 Overview`.
-
-### Quick actions placement
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
-
 ### Supply quantity unit
 
 A quantity of exactly one drops the trailing s of a plural unit ("1 bottles" reads wrong) only when the unit is longer than three characters, so short units such as kg or L, which have no s to drop, are left alone.
@@ -642,69 +488,25 @@ A quantity of exactly one drops the trailing s of a plural unit ("1 bottles" rea
 
 The Due tab lists what waits plus chores done or skipped today, so a tick can be taken back on the screen where it was made.
 
-### Chore link to Plan
-
-Documented in `docs/pokelife/MODULES/BASE.md 2.1 BASE versus PLAN`.
-
 ### warranty edit state
 
 In the asset detail screen the `warranty` state holds the id of the warranty being edited, the empty string for a new one, and null when none is being edited.
 
-### Habitat Discovery help
-
-Documented in `docs/pokelife/MODULES/BASE.md 9.2 Qualifying activities`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/BaseRoom.kt`
-
-### Secret Base room view
-
-Documented in `docs/pokelife/MODULES/BASE.md 9.5.1 What the room is`.
 
 ### SPRITE_BOX_PX
 
 SPRITE_BOX_PX is the box a Pokémon is drawn in inside the Secret Base room: a frame of up to 48 art pixels, and the Pokémon stands on the bottom edge of the box.
 
-### roomLook
-
-Documented in `docs/pokelife/MODULES/BASE.md 9.5.3 The room: grid and looks`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/Care.kt`
-
-### Care sections
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.1 Today and routines`.
 
 ### Care navigation back
 
 In Care the header stays put and only the page under it changes; Back from a place goes to Today, and Back from Today goes to the module list.
 
-### Care Today screen order
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
-
-### Quick actions then party
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
-
-### Care quick actions
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
-
-### ReflectView
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.3 Reflect`.
-
-### CareBuddy
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.1 Today and routines`.
-
 ### RoutineLine day
 
 RoutineLine takes the day it is ticked for, which is today or yesterday; ticking yesterday only records the routine and never pays.
-
-### Routine payment help
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.1 Today and routines`.
 
 ### Routines Yesterday tab
 
@@ -713,10 +515,6 @@ The Routines list can tick yesterday for a day that slipped by; it only records 
 ### Calm break left open
 
 A calm break whose elapsed time exceeds its length by more than 600 seconds (the screen was closed and reopened much later) is dropped and not paid, instead of paying a break that was not actually done.
-
-### Calm break payment help
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.2 Calm`.
 
 ### Diary card day
 
@@ -729,14 +527,6 @@ Taking an urge off the diary card is rare and asks first; cards already saved ke
 ### Care screens redraw on careData
 
 A bare read of `model.careData` in a composable subscribes it to Care's observable state, so the screen redraws when Care changes; the `model.care` store queries used beside it read plain fields and would not trigger a redraw on their own.
-
-### Skills help text
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.2 Calm`.
-
-### SkillGuide
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.2 Calm`.
 
 ### Care screens redraw on careData
 
@@ -754,10 +544,6 @@ The journal draft is also saved to Care's own save about 1.2 seconds after the p
 
 In the journal screen `writtenAt` is null when the entry was written just now; otherwise it holds the chosen moment of the entry.
 
-### Care trends in Me
-
-Documented in `docs/pokelife/MODULES/CARE.md 3.3 Reflect`.
-
 ### Care screens redraw on careData
 
 A bare read of `model.careData` in a composable subscribes it to Care's observable state, so the screen redraws when Care changes; the `model.care` store queries used beside it read plain fields and would not trigger a redraw on their own.
@@ -772,10 +558,6 @@ The mood row uses the same dialogue box as the Quick actions box under it (a Tex
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/CareDream.kt`
 
-### Dream view
-
-Documented in `docs/pokelife/MODULES/CARE.md 5 Dream`.
-
 ### Dream visit versus Care Play
 
 In Dream a dreamer (a visitor) is visited or played with right on the scene (the visit scene), while Care Play, below it, is for Pokémon the player owns.
@@ -787,22 +569,6 @@ In the Care Dream screen, `timeWith` is null while Care Play is closed. Otherwis
 ### Dream spot coordinates
 
 The four Dream spots for dreamers are fixed positions given as shares of the scene (x, y of the sprite's bottom centre), not pixels. The buddy always takes the centre.
-
-### Spend time opens Care Play in place
-
-Documented in `docs/pokelife/MODULES/CARE.md 5 Dream`.
-
-### DreamersCard rules
-
-Documented in `docs/pokelife/MODULES/CARE.md 6 Visitors`.
-
-### Sending a dreamer away
-
-Documented in `docs/pokelife/MODULES/CARE.md 6.4 Retention, departure and dismissal`.
-
-### PlayView and Care Play
-
-Documented in `docs/pokelife/MODULES/CARE.md 4 Care Play`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/CalcEngine.kt`
 
@@ -836,23 +602,11 @@ A number like `2e3` is read as an exponent only when digits follow the `e`, so `
 
 What a Pokégear tool needs from the device is found out at run time on Android and never inferred from the phone model's name. Every other platform reports none, so a tool that needs one says it is not available there instead of faking a reading.
 
-### PermissionNeed asked only on use
-
-Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
-
 ### CapabilityStatus.granted
 
 `CapabilityStatus.granted` is null when the capability needs no permission, true or false otherwise.
 
-### needsAsking at tool open
-
-Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Currencies.kt`
-
-### Currency names bundled
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.3 Currency Converter`.
 
 ### Currencies.rate manual rates
 
@@ -870,17 +624,9 @@ A rate the player typed by hand wins only when one of the two currencies is the 
 
 ### Everyday.money formatting
 
-`Everyday.money` always shows two decimals without a locale, because the web target has no number formatting to rely on.
+`Everyday.money` always shows two decimals without a locale, because common Kotlin has no locale number formatting to rely on.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Gear.kt`
-
-### Gear helpers are visual only
-
-Documented in `docs/pokelife/MODULES/GEAR.md 6 Helper Pokémon`.
-
-### Choosing a helper moves it
-
-Documented in `docs/pokelife/MODULES/GEAR.md 6 Helper Pokémon`.
 
 ### Gear reactionFor
 
@@ -892,10 +638,6 @@ Documented in `docs/pokelife/MODULES/GEAR.md 6 Helper Pokémon`.
 
 The Pokégear calculator shows the result as the player types, but an error only after `=`, and says what is wrong. The calculator history is off until the player turns it on and stays on the device. Nothing in it pays or records anything else.
 
-### Typing does not move the helper
-
-Documented in `docs/pokelife/MODULES/GEAR.md 6 Helper Pokémon`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearClock.kt`
 
 ### World clock conversion date
@@ -904,21 +646,9 @@ The World clock converts a typed time using today's date, so the answer follows 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearCurrency.kt`
 
-### Currency tool rates and home currency
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.3 Currency Converter`.
-
-### Failed fetch keeps cached rates
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.3 Currency Converter`.
-
 ### Currency tool refetch window
 
 The reference rates change once a working day, so a copy fetched within `RATES_REFETCH_MS` (6 hours) is not fetched again on every opening of the tool; Refresh always asks.
-
-### One active currency input
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.3 Currency Converter`.
 
 ### Currency fee input
 
@@ -931,10 +661,6 @@ A fee field whose text is not a valid non-negative number is reported as such an
 Text in an Everyday sums field that is not a number is reported under the field and gives no answer; it is never read as 0 or as the field's default.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearField.kt`
-
-### Waypoints read one fix
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.15 Waypoints`.
 
 ### Sound meter level floor
 
@@ -950,10 +676,6 @@ The spectrum is drawn as 24 bands whose bin ranges follow a squared curve, so th
 
 The SOS signal only starts on request after a warning, only on the torch, never with Reduce motion on, never faster than one change in 250 ms and for at most five minutes (`Sos.MAX_MS`). Leaving the flashlight tool turns the torch off, and the torch state shown is the hardware's, so another app switching it shows here.
 
-### Torch state follows hardware
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.8 Flashlight / Screen Light`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearRandom.kt`
 
 ### Picker skip last pick
@@ -966,19 +688,9 @@ The coin turns four whole turns from the last whole turn, plus a half turn for t
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearTime.kt`
 
-### Gear timers versus Plan timers
-
-Documented in `docs/pokelife/MODULES/GEAR.md 8 Data ownership and relationships`.
-
 ### Timer tool tick loop
 
 The timer face ticks twice a second only while the app is in the foreground, because a stopped Activity keeps its composition; the timers' alarms ring on their own, and a timer that ran out is marked finished once.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearTools.kt`
-
-### Pixel dropdown, not Material
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 4 Shape, border and surface language`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Geo.kt`
 
@@ -998,29 +710,7 @@ The SOS signal stops by itself after five minutes, so a forgotten SOS cannot dra
 
 The QR generator follows ISO/IEC 18004 in byte mode, versions 1 to 10 and error correction L, M, Q or H, written from the standard so the QR tool needs no library and works on every platform. It holds up to 271 bytes at level L (version 10) and the screen draws it with a quiet border.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/QrPayload.kt`
-
-### QrPayload safety
-
-Documented in `docs/pokelife/MODULES/GEAR.md 15 As built`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Randomizer.kt`
-
-### Randomizer is casual randomness
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.10 Coin & Dice`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Rates.kt`
-
-### Frankfurter rates client
-
-Documented in `docs/pokelife/MODULES/GEAR.md 15 As built`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Sensors.kt`
-
-### SensorFeed listening
-
-Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
 
 ### SensorMath.Tilt signs
 
@@ -1029,22 +719,6 @@ Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
 ### Barometer removed
 
 The Barometer tool was removed on 29 November 2026 (`docs/pokelife/MODULES/GEAR.md 5.13`).
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Services.kt`
-
-### LocationFeed never tracks
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.15 Waypoints`.
-
-### SoundFeed lifetime
-
-Documented in `docs/pokelife/MODULES/GEAR.md 4.1 Shared platform behavior`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/SoundMath.kt`
-
-### Sound level is an estimate
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.16 Sound Meter`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/TimeFormat.kt`
 
@@ -1062,35 +736,11 @@ The stopwatch cuts to hundredths instead of rounding, so the shown time never ru
 
 `UnitInfo.id` is `category:symbol`. It is what favourites save, so it must stay stable and never be a translated label. `toBase` and `fromBase` are functions, not factors, because temperature and fuel economy are not a simple multiple of a base unit. `note` flags units that are easy to mistake (US gallon vs imperial gallon, decimal vs binary kilobyte).
 
-### UnitCatalog volume and weight
-
-Documented in `docs/pokelife/MODULES/GEAR.md 5.4`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/Heal.kt`
-
-### Heal subtitle shows a count, never a score
-
-Documented in `docs/pokelife/MODULES/HEAL.md 2.2`.
-
-### Today card: dash not zero, no score
-
-Documented in `docs/pokelife/MODULES/HEAL.md 2.2`.
-
-### Quick actions sit between overview and party
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md module main screen order checklist`.
-
-### Field Research minimum session length
-
-Documented in `docs/economy.md Heal: activity logged`.
 
 ### Hydration entry time default
 
 In the hydration form a null time means the drink is stamped now when logging for today and at noon when logging for an earlier day, since no real time of day is known for a backfilled glass.
-
-### Readings are history only, never judged
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
 
 ### GoalKind title without bracketed unit
 
@@ -1100,29 +750,11 @@ Documented in `docs/pokelife/MODULES/HEAL.md 22B`.
 
 Field Research can only come from a session of `HealRules.RESEARCH_MIN_MINUTES` or more just logged and from the day's first drink; weight, sleep and other numbers never earn anything. Heal never sets a water target; reminders are off by default, at most `HealSettings.MAX_REMINDERS` a day and silent in quiet hours. Erasing Heal records never touches Pokemon, Poke, the Bag, Plan or Care.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/HealConnections.kt`
-
-### Heal Connections flow
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22A`.
-
-### Health Connect permission rechecked each visit and read
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22A`.
-
-### Health Connect read scope and rewards
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22A`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/HealHuawei.kt`
 
 ### Huawei probe polls every second
 
 The Huawei probe rechecks the readers' state every second while the page is open, because both accessibility readers are switched in Android's settings and pages arrive while Huawei Health is in front, so no callback tells the page when to refresh.
-
-### Huawei pages preview then pay like manual
-
-Documented in `docs/pokelife/MODULES/HEAL.md 22A`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/BuddyWidget.kt`
 
@@ -1142,29 +774,9 @@ The dialogue font has no slash glyph, so the numeric date style is ISO with dash
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/DungeonFloor.kt`
 
-### FloorTrap kinds are cosmetic
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Wonder Tile always shown
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Mover rules: swim, fly, ghosts through walls
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### DungeonFloor is seeded and draws nothing
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### restingCells only reachable squares
 
 `restingCells` returns only squares the mover can both rest on and walk to from the stairs. A pocket it cannot leave (a lake in the rock for a swimmer, a hollow in a wall for a ghost) is never a place to start, be warped to or head for, or the Pokemon there would be stuck.
-
-### Path cost: widgets and known traps are soft
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Path may start off the floor
 
@@ -1173,18 +785,6 @@ Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 ### Gust trap landing square
 
 A Pokemon blown by a Gust Trap flies in a straight line until the next square is a wall or water it cannot cross, holds another Pokemon, or `max` squares have passed, as in the games. It lands on the last square along the way where it can rest (not a trap, the stairs or under a widget), or stays at its origin if there is none.
-
-### Organic autotile shapes vs 3x3 tilesets
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Room layout of the dungeon floor
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Walls at least two squares thick without autotiles
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Ponds kept off room edges
 
@@ -1200,49 +800,7 @@ The autotile column for a wall or water square is picked from the 47 neighbourho
 
 Temperatures are written `28 C` or `82 F` with no degree sign because the dialogue font cannot draw one.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/GbaWeather.kt`
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Weather layer timings from Red Rescue Team
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/GridPage.kt`
-
-### Grid editing gestures
-
-Documented in `docs/launcher-widget-grid.md Rules`.
 
 ### Edit canvas has two spare rows
 
@@ -1258,14 +816,6 @@ The Left+ and Right+ add-page buttons sit on their own second line so their name
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/HostedWidgets.kt`
 
-### Hosted widget spec in dp
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.5`.
-
-### Hosted widget cell limits avoid clipping
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.5`.
-
 ### Launcher search finds places by name only
 
 `LauncherDestination` lets the launcher search open a PokeLife place by its name or keywords only; no search ever reads a record, so private Care, Heal or Mint content cannot surface in results.
@@ -1279,10 +829,6 @@ The launcher's rules describe the apps installed on this device, so the app list
 ### LauncherApp key
 
 `LauncherApp.key` names an app uniquely (its component and, for a work profile, the profile) and is what pins and hidden apps remember. `removable` is false for system apps, which have no uninstall.
-
-### Dungeon floor seed and New layout
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Launcher page order
 
@@ -1335,26 +881,6 @@ LauncherPrefs.encode writes the page order as a plain page count when it is the 
 ### Launcher prefs decode skips bad lines
 
 LauncherPrefs.decode skips any damaged or unknown line of the stored text instead of failing, so a corrupted or newer preferences string can never stop the launcher from starting.
-
-### Red Rescue Team dungeon tiles
-
-Documented in `docs/assets.md`.
-
-### Explorers of Sky dungeon tiles
-
-Documented in `docs/assets.md`.
-
-### Red Rescue Team maps
-
-Documented in `docs/assets.md`.
-
-### Mystery Dungeon 2 items
-
-Documented in `docs/assets.md`.
-
-### 11.4 Default gestures
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md`.
 
 ### Long press on empty space excludes Pokémon
 
@@ -1418,17 +944,9 @@ Values such as atHome, current page and visible sides are read through derivedSt
 
 The launcher town is two screens wide so its Pokémon can wander over to the Today page; only on the main screen can they be touched or meet one another.
 
-### 4.5 The dungeon floor
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md`.
-
 ### Touches pass through widget pages to the town
 
 The launcher's widget pages are drawn over the town and swallow touches meant for the Pokémon below, so a tap that lands on a widget page is handed on to the town by explicit hit handling.
-
-### 11.4 Default gestures
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md`.
 
 ### Two-finger swipe observed without consuming
 
@@ -1458,10 +976,6 @@ AppIcon fills the whole stair-cornered square with the icon's edge colour before
 
 The app list page darkens the wallpaper always but blurs it only on Android 12 and later, where blur is available.
 
-### 4.5 The dungeon floor
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md`.
-
 ### PmdVolume
 
 PmdVolume is a ten-block volume control (0 to 10) that says '7 of 10' because the pixel font has no % sign. onDone fires when the finger lifts so the new level can be heard; its text and bar start and end where a menu line's do, and the bar's row is a full Spacing.Target tall.
@@ -1475,10 +989,6 @@ In PmdVolume tapping a block sets that level, but tapping the first block again 
 ### Cells
 
 Cells gives the widget being drawn its size in grid cells; the stacked layout counts as 4 wide and as tall as it needs. Widgets with a short form use it to choose that form (narrow is under the grid's column count).
-
-### 8.3 Picker and editing
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md`.
 
 ### Buddy widget sits flush
 
@@ -1506,10 +1016,6 @@ Tapping a task in the launcher agenda calls model.completeTask, so it finishes a
 
 PmdBox draws a see-through black panel in a layered frame (pale hairline, blue band, deep line; band thicker at the sides than at top and bottom), every part a whole number of art pixels. Its `inset` is the room in art pixels between frame and content; text lines add 6 more (where the cursor goes), so text sits 9 art pixels in. The frame is drawn in code as UI chrome.
 
-### 5.5 Code tokens and type scale
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md`.
-
 ### PmdBox on the widget grid
 
 On the widget grid a PmdBox is as tall as its cells; content that does not fit is cut off inside it, never squeezed, and is centred vertically so the room above and below is equal.
@@ -1528,10 +1034,6 @@ The PmdBox frame is 1 (pale line) + 1 (band) + 1 (deep line) = 3 art pixels thic
 
 At most TOWN_CAP (24) Pokémon walk the launcher town at once: the buddy first, then the highest levels, so a big collection never slows the home screen.
 
-### 8. Resolution, scaling and animation
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md`.
-
 ### townResidents ordering
 
 The town shows the buddy first, then the Guardian, then favourites, then the other Pokémon (LAUNCHER.md 6.1). Inside the last two groups a Pokémon with a sprite sheet comes before one without, then higher level first, up to TOWN_CAP. At most one Guardian walks the town (shownGuardian among guardianIds); the other Guardians stay in their modules.
@@ -1548,133 +1050,25 @@ The avoid rectangles mark where launcher widgets cover the town: x is in screens
 
 Widget pages are drawn over the town and would swallow touches, so the launcher passes taps through a TownTapper: its hit function takes a point in the town's pixels and says whether a Pokémon was there. Without it a Pokémon under a widget page could not be tapped.
 
-### Guardian rotation in the town
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
-### Town liveliness setting
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### New layout roll
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Sprite sheets load once
 
 Sprite sheets are read once; until they arrive every Pokémon counts as having one, and the town picks its residents again when they load. So the first frame shows a full town and later swaps in the right order.
-
-### Guardian departure and arrival
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
-### Town spans several screens
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.2`.
-
-### Dungeon town layout
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Square under a widget
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Room follows sprite frame size
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Town finds recompose on counters
 
 Town finds are read inside remember keyed on data.counters, so collecting a find changes the counters and the collected find disappears at once. Dropping that key would leave a picked-up find on the floor until tomorrow.
 
-### Town finds pick-up
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Pokémon pick up finds
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Night tint over the whole town
 
 The night tint is one sheet laid over every screen of the town, not one per backdrop, so it reaches the right edge whatever the backdrops' widths.
-
-### Floor versus scene ground band
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Guardian change without a departure
 
 The old Guardian only walks off the edge if it is still owned; with Reduce motion, or while the launcher is off screen, a Guardian change is just a change with no departure or arrival.
 
-### Surprise at a Guardian's arrival
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Disguised species
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Unscripted behaviour per Pokémon
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Disguise reveal
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
 ### Town spot coordinates
 
 A Pokémon's spot is in fractions of the ground: x runs across the screens (pages), y from the back of the ground (0) to the front (1).
-
-### Stairs and starting squares
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Trap effects on a Pokémon
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Trap status conditions
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Trap effect animations
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Trap icon does not stop the walk
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Tap reactions
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.4`.
-
-### Flustered when tapped repeatedly
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.4`.
-
-### Next walking leg avoids widgets and others
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Timid species
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Disguise returns after a minute
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Guardian aura icon
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Waking up
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
 
 ### Walk direction weighs depth
 
@@ -1688,97 +1082,21 @@ A scene stroll takes about 7 seconds for the width of the screen, a little quick
 
 On a dungeon floor a Pokémon walks each straight run at a steady pace with no ease in or out, as the games' Pokémon do; the eased curve is only for the scene ground band.
 
-### Traps are for show
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Trap sounds only on Home
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Spin Trap confuses
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Gust Trap
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Swapping places
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Ghost walking
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Goals prevent shared squares
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Known traps are avoided
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Pokémon are walls to each other
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Floor paths off the main thread
 
 The floor path search runs on Dispatchers.Default: two dozen Pokémon setting off together when the home screen comes back must not hold up its first frames.
-
-### One square at a time
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Ghost fade only on change
 
 The faint shade while a Ghost is inside a wall is animated only when the target shade changes, and beside the step, never before it. An animation to the value it already has still waits out its whole time, which put a pause before every square.
 
-### Guardian leaves the town
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
-### Walking pauses when hidden or reduced
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 12.2`.
-
-### Ghosts never rest in a wall
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Meetings on a floor
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Timid species
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
 ### Gathering the town
 
 Three taps on the screen call the town together: each Pokémon, after a moment of its own, strolls to the main screen (Home) where it can be touched. Rooted species stay put, and one that already answered a gathering is not sent again.
 
-### Rooted species
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Heading for a find
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Ghost shortcuts
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Scene towns wrap round
 
 A scene town has no side walls: a Pokémon may walk off one edge and come back in at the other (the position is wrapped after each leg). Dungeon floors have walls and do not wrap.
-
-### Coarse draw order, cached layers
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 12.1`.
 
 ### Only Home Pokémon are touchable
 
@@ -1788,14 +1106,6 @@ Only on the main screen (Home) can a Pokémon be touched or long-pressed; while 
 
 For screen readers only the buddy, the Guardian and the favourites are exposed, by name and level, with the tap and the long-press menu as actions; the rest of the crowd is scenery so the page does not read out two dozen Pokémon.
 
-### Status icons on one line
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Ghost shortcut rate
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Find-seeking rate
 
 On a dungeon floor, 15 in a hundred long legs (FIND_SEEK_PERCENT) send a non-Guardian Pokémon to the nearest find it has spotted instead of wandering. The value is a starting number to tune.
@@ -1804,21 +1114,9 @@ On a dungeon floor, 15 in a hundred long legs (FIND_SEEK_PERCENT) send a non-Gua
 
 A third of the Pokémon sleep at night, always the same ones: the choice is the id's hash modulo 3, so it does not change between runs.
 
-### Found traps stay shown
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Pokémon are walls, awake ones swap
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Crowding gap between Pokémon
 
 Two Pokémon are too close when the gap is the two half-widths (and the two half-heights, a little less since the one behind is only partly covered) plus a quarter of a square. Sprites meet edge to edge at a square's width, so a Wailord is given more room than a Pidgey.
-
-### Overlap covers squares behind
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### Holds are released in finally
 
@@ -1832,22 +1130,6 @@ TownTapper.hit is the launcher's way to a tap on a Pokémon when widget pages ar
 
 Two Pokémon that walk up to each other stop and react, as in a Mystery Dungeon town: a greeting (one curious, the other startled), a quarrel (one cross, the other startled) or both startled at once, with matching emote sounds. There is at most one sound every few seconds, none in Reduce motion or while the launcher is out of sight, and each pair meets again after a while.
 
-### One meeting at a time
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Guardian takes no part in meetings
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
-### One meeting at a time
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Floor meeting distance
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
 ### Meeting sounds only with the buddy
 
 Each meeting icon has the games' own sound beside it, but only when the buddy is in the meeting, because the buddy is the Pokémon the person is watching. Other meetings are silent.
@@ -1860,39 +1142,15 @@ The composable's key may change (a new scene) under the same instance, so the at
 
 The dungeon's weather grades the colours of its tiles (WeatherGrade.kt); the picture shows as it was until the graded one is made, so the town never flashes blank when the weather changes.
 
-### Cached town backdrop layer
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 12.1`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownBehavior.kt`
-
-### Town behaviour beats
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Tap reactions are brief and free
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.4`.
-
-### Default liveliness is calm
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
 
 ### Restless spell rhythm
 
 Spells of rest and pottering last a while, so the town has a rhythm (a few walk while most rest, and it changes) instead of every Pokémon rolling fresh dice each beat. The time restless is about 15% at the sleepiest, 35% at the default and 70% at the most restless; the Guardian is half as much.
 
-### Guardian stands and looks longer
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
 ### Per-id spread hash
 
 spread maps an id to 0..1 with a multiplicative hash, so ids that differ in one character still land far apart, and a salt gives each use (temper, pace, bedtime) its own spread. A plain hashCode would make similar ids behave alike.
-
-### Anchor place per Pokémon
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
 
 ### Perspective depth factor
 
@@ -1902,18 +1160,6 @@ The ground is drawn in perspective: a whole step from the back to the front (y 0
 
 A Leg's heading is in radians, 0 to the right, in the looks-like space of DEPTH, not in raw screen fractions.
 
-### Correlated random walk
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Leaning along the edges
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### Eased curve for a stroll
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
 ### Bend in looks-like space
 
 The curve's bend is applied across the way the Pokémon goes in the looks-like space of DEPTH, then converted back into the ground's fractions, so it bends the same whichever way it walks.
@@ -1921,10 +1167,6 @@ The curve's bend is applied across the way the Pokémon goes in the looks-like s
 ### Partly linear easing
 
 The stroll easing mixes 45% linear with 55% smoothstep so the pace dips at the ends without the feet sliding to a stop.
-
-### Tap flustered after repeated taps
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
 
 ### Staggered bedtimes
 
@@ -1934,15 +1176,7 @@ Each sleeping Pokémon lies down at its own darkness between 0.4 and 0.65, so th
 
 The Slumber trap's nap is timed in turns (3 to 7, `gSleepTurnRange`; 0.350.0), apart from the roaming coroutine, and counts as standing still like a hold, so cancelling a walk part way cannot leave the nap flag on. Anyone asleep or in a nap is not free (`TownLife.free`): startles, meetings, Guardian glances, chirps and weather reactions skip them. A Pokémon that leaves the town is taken off the floor (`TownLife.forget`), so a stale sleeper does not stay as an obstacle. A Pokémon walking to a bed retries up to 3 times when the walk is blocked or an unseen trap is in the way, rather than lying down in a corridor.
 
-### Guardians take turns one a day
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownChirps.kt`
-
-### Town chirps
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
 
 ### Chirp hold released in finally
 
@@ -1950,21 +1184,9 @@ The chirp hold is taken off in a finally: the effect is cancelled when the town 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownFloor.kt`
 
-### Tileset choice and autotiles
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### New floor each day
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Floor item columns
 
 FLOOR_ITEM_COLUMNS must list the items in the order of assets/tiles/floor-items.png (FLOOR_ITEMS in tools/tiles/extract_sky_floor.py): each item's index is the column of its floor picture.
-
-### Ghost, water and walker movers
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
 
 ### FloorGeometry coordinates
 
@@ -1974,55 +1196,15 @@ FloorGeometry maps a floor's squares onto the town: tilePx screen pixels a squar
 
 restingCell picks a square a mover can stop on and walk away from, avoiding crowded squares if there is room. With roomsOnly it picks inside a room and not a corridor, for a Pokémon that stays put and must not block the way.
 
-### Nobody stands overlapping
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ### Floor image decoded off main thread
 
 The floor atlas is decoded on Dispatchers.Default, so coming back to the home screen does not wait on it.
 
-### Floor drawn as one cached layer
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 12.1`.
-
-### Tile map computed once
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 12.1`.
-
-### Floor things and Wonder Tile
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Trap effect animations
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
-### Condition (trap status)
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.5`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownGuardian.kt`
-
-### shownGuardian
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
-### guardianWeather
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
-
-### TownGuardianAwe
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.1`.
 
 ### TownGuardianAwe holds are released in a finally
 
 The Guardian-awe effect releases the holds it put on the Guardian and the startled Pokemon in a finally block. The effect is cancelled whenever the town stops being calm (page swiped away, launcher out of sight), and a hold left behind would keep both standing for good.
-
-### TownWeatherReactions
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownMap.kt`
 
@@ -2064,31 +1246,11 @@ alternatesFit decides per atlas whether each ground alternate (row 3, columns 1 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownQuirks.kt`
 
-### Quirk
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
 ### TownQuirks.stays
 
 TownQuirks.stays is true for a quirk that keeps a Pokemon in one place (ROOTED, ASLEEP), so such a Pokemon is set down in a room and not in a corridor that others need to walk through.
 
-### TownQuirks.stumble
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
-### TownQuirks.aura
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.2`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/WeatherGrade.kt`
-
-### WeatherRamp
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### WeatherRamp.grade
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
 
 ### gradedFor threading
 
@@ -2103,22 +1265,6 @@ ImageBitmap.graded sends every colour through the ramp by drawing every pixel of
 ### WeatherLayer sheet loading on key change
 
 The weather layer's sheet key can change under the same composable. It must start from what is cached for the new key and never show the previous key's image.
-
-### WeatherLayer
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Snow and blizzard layers
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### Sandstorm textures
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### scrolling
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/WidgetGrid.kt`
 
@@ -2158,27 +1304,11 @@ On the launcher's Widgets page (stacked layout) widgets are listed by area (top 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/ContactImportView.kt`
 
-### ContactImportView
-
-Documented in `docs/pokelife/MODULES/LINK.md 3.5`.
-
-### Contact import duplicates
-
-Documented in `docs/pokelife/MODULES/LINK.md 3.5`.
-
 ### ContactImportView off-main-thread work
 
 The contact import reads the address book and matches it against Link on Dispatchers.Default, so a large address book is not a freeze on the main thread.
 
-### Contact import permission scope
-
-Documented in `docs/pokelife/MODULES/LINK.md 3.5`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/Link.kt`
-
-### LinkSection
-
-Documented in `docs/pokelife/MODULES/LINK.md 10`.
 
 ### pendingLinkJump
 
@@ -2196,45 +1326,17 @@ The line under Link's card in Modules says how many follow-ups are due today, or
 
 linkSubtitle reads model.linkData only so Compose observes the save: the store itself is not Compose state, so without that read the due count would not be recomputed when the save changes.
 
-### syncFromPlan
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.4`.
-
-### planTask
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.4`.
-
 ### planTask reads model.data
 
 planTask reads model.data only to observe the save, because model.store is not Compose state and the task's status would otherwise not refresh.
-
-### LinkOverview
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
-### Quick actions box position
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
 
 ### People filter pinnedKey
 
 The People filter uses "\u0001pinned" as the key of its Pinned choice, a string no relationship category can equal, so it shares the dropdown with the category names.
 
-### People directory paging
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
 ### Person screen tabs in two rows
 
 The person screen's four tabs (Overview, Profile, Notes, Follow-ups) are shown as two rows of two so no label is clipped at a phone's width or a larger system font.
-
-### Annual dates on 29 February
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
-### Date reminder opt-in
-
-Documented in `docs/pokelife/MODULES/LINK.md 5`.
 
 ### Add-a-date form after saving
 
@@ -2244,29 +1346,11 @@ After saving, the Add-a-date form closes when it was opened from a person's prof
 
 A follow-up can be given a reminder only when it is open and has a due day, and a follow-up handed to Plan is reminded about by Plan alone, so Link offers no reminder for it.
 
-### Postcard Trail payment
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/LinkProfile.kt`
-
-### LinkProfile
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/PersonCard.kt`
-
-### PersonCard
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### Avatar species 0
 
 Avatar takes a Pokemon species number for a person's picture; 0 means no picture and shows a Friend Ball in the same plain frame. Passing onClick makes it a button.
-
-### SafariPanel
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.5`.
 
 ### SafariPanel reads model.linkData
 
@@ -2278,57 +1362,15 @@ SafariPanel reads model.linkData only so Compose observes the save and the visit
 
 AccountGroup.name is the empty string for accounts with no group; the list shows that group under the heading "Other".
 
-### AccountList
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.3`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Interest.kt`
-
-### PendingReview
-
-Documented in `docs/pokelife/MODULES/MINT.md` 4.3E and 10.4: it is the one "To confirm" box, and it holds an interest estimate and a captured bank alert alike.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Mint.kt`
-
-### MintSection
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.3`.
 
 ### mintSubtitle never shows an amount
 
 The line under Mint's card in Modules says how many accounts there are, or what the module is for. It never shows an amount, so the Modules list shows no figure.
 
-### OverviewCard
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2`.
-
-### Overview breakdown tap
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2A`.
-
-### Quick actions box position
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
-
-### First account ends on the overview
-
-Documented in `docs/pokelife/IMPLEMENTATION_BACKLOG.md 23a`.
-
-### Account last digits
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2`.
-
-### Account currency lock
-
-Documented in `docs/pokelife/MODULES/MINT.md 22`.
-
 ### Account detail buttons in two rows
 
 The account detail screen's buttons are laid out as two rows of two so the longest label ("Archive") is never clipped at a large font.
-
-### ReceiveMoney
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2`.
 
 ### Receive money edits save at once
 
@@ -2362,93 +1404,11 @@ In BillsView, recordKey is the occurrence whose small account picker for "Paid, 
 
 Settling a bill occurrence takes it off the list, so every settlement offers an Undo.
 
-### Marking a bill paid and its expense
-
-Documented in `docs/pokelife/MODULES/MINT.md 8.2 Lifecycle`.
-
-### Settled occurrences stay reachable
-
-Documented in `docs/pokelife/MODULES/MINT.md 8.2 Lifecycle`.
-
-### Bill schedule locked after a payment
-
-Documented in `docs/pokelife/MODULES/MINT.md 8.3 Recurrence`.
-
-### Mint categories box
-
-Documented in `docs/pokelife/MODULES/MINT.md 6. Categories and merchants`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintImport.kt`
-
-### Statement import page
-
-Documented in `docs/pokelife/MODULES/MINT.md 10. Philippine provider integrations`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/OutbreakPanel.kt`
-
-### Mint outbreak panel
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 10.0 Reward cadence and the loop of each module`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Overview.kt`
-
-### Overview breakdown
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2A Overview breakdown and quick hide`.
-
-### Overview counts
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2B Overview counts and the Mint widgets`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Paydays.kt`
-
-### Paydays and holidays
-
-Documented in `docs/pokelife/MODULES/MINT.md 8.3B Paydays: twice a month, on working days, estimated`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Plans.kt`
 
 ### percentToBasisPoints
 
 percentToBasisPoints (Mint Plans) turns "1.5" or "1,5" into basis points (150) by plain digit parsing with no floating point, because Mint never uses binary floats for money or rates. It returns null unless the text is a percentage with at most two decimals.
-
-### Credit line box
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6A Credit lines, pay later and installment plans`.
-
-### Monthly bill row
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6C One monthly bill per pay-later or card account`.
-
-### Early and part payments go to the earliest installment
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6C One monthly bill per pay-later or card account`.
-
-### First due day of an installment purchase
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6C One monthly bill per pay-later or card account`.
-
-### New installment purchase form
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6A Credit lines, pay later and installment plans`.
-
-### Installments already owed
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6A Credit lines, pay later and installment plans`.
-
-### Credit bills due soonest first
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6C One monthly bill per pay-later or card account`.
-
-### Card flow info
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.6D The card month, step by step`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Shared.kt`
-
-### Shared bills view
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.8A Shared bills`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DayPlan.kt`
 
@@ -2490,10 +1450,6 @@ A repeating Plan event is shown as each of its occurrences on the days in view, 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventPanels.kt`
 
-### Only timed events take a companion
-
-Documented in `docs/pokelife/MODULES/PLAN.md 8.2 PLAN events`.
-
 ### EventPanel edits on a repeating event
 
 On a repeating Plan event, edits made in `EventPanel` (rename, length, colour, repeat) apply to every occurrence, while moving one occurrence on the calendar moves just that one, and Delete asks this one or all. `follow` receives the id the event has after a change that gives it a new one, so the panel stays on it.
@@ -2506,31 +1462,11 @@ On a repeating Plan event, edits made in `EventPanel` (rename, length, colour, r
 
 A repeating event ends never, or on one of its occurrences stepped with the arrows; the end is never before the occurrence being shown, and "Set an end" picks the tenth counted from that one.
 
-### Event companion picker
-
-Documented in `docs/pokelife/MODULES/PLAN.md 8.2 PLAN events`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Focus.kt`
-
-### Session summary
-
-Documented in `docs/pokelife/MODULES/PLAN.md 6.1 Session model`.
 
 ### Failed focus session buddy face
 
 When a focus session fails the buddy shows a mild face: dizzy when the phone was moved, a sigh otherwise, never a sad or crying one. The failure is a gentle notice, not a punishment.
-
-### Deep Focus
-
-Documented in `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Help.kt What is Deep Focus?`.
-
-### Recent focus sessions
-
-Documented in `docs/pokelife/MODULES/PLAN.md 6.4 History and rewards`.
-
-### Focus grace and pauses
-
-Documented in `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Help.kt What happens if I leave the app?`.
 
 ### FocusWatch placement
 
@@ -2542,37 +1478,13 @@ Leaving the app (ON_PAUSE) starts the 10 second grace period and coming back sto
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Growth.kt`
 
-### Balance wheel ranges
-
-Documented in `docs/design.md Growth: goals, habits, insights`.
-
-### Goal progress kept apart from tasks
-
-Documented in `docs/pokelife/MODULES/PLAN.md 9. Goals, projects, and milestones`.
-
 ### Goal target date
 
 A goal's target date is optional and only a date to aim for: nothing happens when it passes (no penalty, no auto-close).
 
-### Goal milestone pays a Super Candy
-
-Documented in `docs/pokelife/MODULES/PLAN.md 9. Goals, projects, and milestones`.
-
-### Hall of Fame
-
-Documented in `docs/pokelife/MODULES/PLAN.md 9.1 Goal badges and the Hall of Fame (owner, 15 November 2026; REP-053 chunk 5)`.
-
-### Goal card
-
-Documented in `docs/pokelife/MODULES/PLAN.md 9.1 Goal badges and the Hall of Fame (owner, 15 November 2026; REP-053 chunk 5)`.
-
 ### Milestone untick keeps paid
 
 Unticking a goal milestone keeps its "paid" mark, so ticking it again pays nothing more; only the first completion pays its Super Candy.
-
-### Badge case
-
-Documented in `docs/pokelife/MODULES/PLAN.md 9.1 Goal badges and the Hall of Fame (owner, 15 November 2026; REP-053 chunk 5)`.
 
 ### ProgressView in Me
 
@@ -2583,10 +1495,6 @@ Plan's progress and trends (the balance wheel and charts, `GrowthView`) are show
 ### ListEditor archive and delete
 
 `ListEditor` makes or edits a task list. An existing list can be archived (hidden from the menu, its tasks kept) or deleted (its tasks go back to no list). `done` gets the list's id, or null when the list was deleted or nothing was made.
-
-### Checklist templates
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3.5A List kinds, the resetting checklist and a reminder without a due date (owner, 15 November 2026; backlog REP-058)`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/MonthView.kt`
 
@@ -2600,25 +1508,9 @@ In the month grid, spans are laid out in a fixed order: all-day events first (th
 
 `PlanView` receives `onFocus` to start Focus on a task; it is null where there is no Focus (desktop and the web, which are dev conveniences), and the Focus buttons are then hidden. `open` moves to another Plan section (the Tasks screen's Calendar key).
 
-### Plan Today list
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3.1 Today`.
-
 ### Today "From before" Move to today
 
 Only tasks planned for an earlier day (no deadline) get the Move to today action; a passed deadline stays as it is, because moving the plan would not change the deadline.
-
-### EmptyState has no explanatory line
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.1`.
-
-### Difficulty ranks
-
-Documented in `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Help.kt What do the ranks E to A mean?`.
-
-### Repeat kinds in the planner
-
-Documented in `docs/pokelife/MODULES/PLAN.md 5.1 Recurrence modes`.
 
 ### DuplicateButton
 
@@ -2636,29 +1528,9 @@ Text shared from another app (`model.sharedText`) is typed into quick add, cut t
 
 In quick add, a time ("tomorrow 5pm") and "tonight" (evening) are kept only when the task has a planned day; they mean nothing on an undated task.
 
-### Check key first on every task row
-
-Documented in `docs/pokelife/MODULES/PLAN.md 10.1`.
-
-### Overdue tasks shown calmly (No shame)
-
-Documented in `docs/design.md ADHD-friendly design (lowkey)`.
-
-### Task editor Schedule tab
-
-Documented in `docs/design.md Screens and flows (proposal, to confirm)`.
-
-### Moving one day of a repeating task
-
-Documented in `docs/pokelife/MODULES/PLAN.md 5.1`.
-
 ### Task deadline time of day
 
 A task's deadline keeps its time of day. A deadline with no time typed is stored as the end of that day, 23:59, so 23:59 is the stored form of "no time" and the editor shows it as none.
-
-### Linking a task to a goal pays nothing
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3.6`.
 
 ### Monthly repeat day 31
 
@@ -2668,43 +1540,13 @@ A monthly repeat takes a day of the month from 1 to 31, or the last day; in a mo
 
 A task carries up to three reminders, counted from its planned time or its deadline; a task with no day has nothing to count from and can carry a nudge instead. The common offsets are keys; Other takes a typed length of up to a week.
 
-### Nudge: a reminder without a due date
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3.5A`.
-
-### Base chore shown in Plan is a projection
-
-Documented in `docs/pokelife/PRODUCT_BIBLE.md 4`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Tasks.kt`
-
-### One task engine for list kinds
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3.5A`.
-
-### Checklist keeps finished items on view
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3.5A`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/Collection.kt`
 
 ### Pokémon tab keeps PC view state
 
 The PC's view (search, sort, filters, box) is held by the Pokémon tab's Collection page, not inside the PC section, so opening a Pokémon and coming back leaves the sort and filters as they were.
 
-### One PC for every region's party
-
-Documented in `docs/design.md Parties per module`.
-
-### PC holds only Pokémon with no other place
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2 Pokémon roles`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/EvolutionTrial.kt`
-
-### Device evolution trial thresholds
-
-Documented in `docs/design.md Evolution`.
 
 ### DeviceTrial sensors and step counting
 
@@ -2734,77 +1576,23 @@ PartyGrid lays the party's six places in two rows of three equal slots, the lead
 
 Six module names do not fit as tabs on a phone (they came out as "Pl...", "Ca...") and a dropdown would hide the choices, so the switcher follows the games' box screens: the module's full name and count in its colour between two wrapping arrows, six squares for where you are (a swipe along the party does the same), and a tap on the name opens all six in a list with their leads and Guardians. Nothing is conveyed by colour alone.
 
-### A Guardian is a normal Pokémon with one module slot
-
-Documented in `docs/design.md Guardians (legendaries and mythicals)`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/PerksPanel.kt`
-
-### Party perks card and the cap
-
-Documented in `docs/design.md Buddy and perks`.
-
-### Perks never read what the user wrote
-
-Documented in `docs/design.md Parties per module`.
-
-### Perks never read what the user wrote
-
-Documented in `docs/design.md Parties per module`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/Pokedex.kt`
 
 ### DexView kept by the Pokémon tab
 
 The Pokédex's chosen list (region or National, generation, filter) is held by the Pokémon tab, not the Pokédex section, so opening an entry and coming back leaves it as it was.
 
-### Dex numbering per region and National
-
-Documented in `docs/design.md Data to add`.
-
 ### Dex height and weight units
 
 Species height is stored in decimetres and weight in hectograms (tenths of a metre and of a kilogram), as the games keep them; tenths() shows them as "0.7 m" and "6.9 kg".
 
-### Form dex
-
-Documented in `docs/design.md Roster`.
-
-### SpriteCollab licence asks for artist credit
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md 10`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/PokemonDetail.kt`
-
-### Detail page reading order
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2 Pokémon roles`.
-
-### Moves count only toward WORLD team power
-
-Documented in `docs/pokelife/MODULES/WORLD.md 3.2`.
-
-### Legendary or mythical is a normal Pokémon
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2 Pokémon roles`.
-
-### Pokémon on an expedition cannot be moved
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2 Pokémon roles`.
-
-### One Move-to place picker
-
-Documented in `docs/pokelife/PRODUCT_BIBLE.md Owner decisions of 11 November 2026`.
 
 ### Place picker PC row
 
 In the place picker the PC row says "Here" only for a Pokémon that really is in the PC (not the buddy, a Guardian, a team member or a helper), and its button sends such a Pokémon back to the PC; the buddy is changed by choosing another buddy.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/BuddyStage.kt`
-
-### Buddy reacts nonverbally, no speech bubble
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 6.4 Interactions`.
 
 ### Buddy stage height
 
@@ -2820,10 +1608,6 @@ RewardBox, the newest unseen rewards with an OK button, is drawn on Home only; a
 
 SpeakerBox puts the buddy's portrait at the start of a text box, as Mystery Dungeon games put a face beside text. The face only listens and cheers: the words are the app's, never the buddy talking. With no buddy it is a plain text box.
 
-### 10 second undo window
-
-Documented in `docs/design.md Tasks`.
-
 ### Deleted task undo window
 
 A deleted task can be brought back for as long as a finished one can be undone (the 10 second undo window), so both share one timing.
@@ -2832,39 +1616,11 @@ A deleted task can be brought back for as long as a finished one can be undone (
 
 Reward.Decoration has no Bag icon (iconItem returns null): it is drawn with its own sprite in BaseRoom.kt.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Credits.kt`
-
-### SpriteCollab CC BY-NC credit list
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md 10`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Cutscenes.kt`
-
-### Evolution scene Stop cancels the evolution
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 8.5`.
 
 ### CutsceneHost World moment must not replace a hatch scene
 
 In CutsceneHost the effect that opens a World moment reads `model.cutscene` when it runs, not the value captured by the composition, because the arrival effect above it may just have started a hatch scene in the same pass and the World moment must not replace it.
-
-### A visitor's egg hatches at once
-
-Documented in `docs/pokelife/MODULES/CARE.md 6.6`.
-
-### Visitor leaves an egg before it hatches
-
-Documented in `docs/pokelife/MODULES/CARE.md 6.6`.
-
-### How a new Pokémon arrives
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 10.2.1`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/DatePicker.kt`
-
-### PixelDatePicker shows keys and a month, no typed ISO date
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.4`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ExactFields.kt`
 
@@ -2877,14 +1633,6 @@ A typed field (date, time, length) rewrites the text to the app's one spelling o
 PixelMomentField picks a moment on the phone's clock: the day is never after today and, unless `future` is true, the time is never later than `nowMillis`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Form.kt`
-
-### The form kit
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.4A`.
-
-### PixelChoice segmented row or dropdown
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.4A`.
 
 ### SEGMENT_LABEL_MAX
 
@@ -2902,10 +1650,6 @@ The help text is written from docs/design.md in plain words and leaves out numbe
 
 Home shows the trainer, every region with its lead and its one most useful next step, then the day's streak, mini-quests and what happened lately. It is not Plan's dashboard: the planner, focus and each lead's scene stay inside their region, and nothing on Home punishes a quiet day.
 
-### Global buddy shows on Home only
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 7`.
-
 ### Bare state read subscribes a screen to a module store
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
@@ -2914,30 +1658,14 @@ A composable reads a module's Compose state (such as `model.careData`, `model.he
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
 
-### Also today shows counts only
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 13.3`.
-
 ### Bare state read subscribes a screen to a module store
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
-
-### Home shows counts, never a bill's name or amount
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 13.3`.
 
 ### Recently lists only seen rewards
 
 The Recently card lists only rewards already looked at; rewards not yet seen are in RewardBox above it.
 
-### Rest day pauses the streak
-
-Documented in `docs/design.md Rest days`.
-
-### Mini-quests are an honour system
-
-Documented in `docs/design.md Daily mini-quests`.
-
 ### Bare state read subscribes a screen to a module store
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
@@ -2945,12 +1673,6 @@ A composable reads a module's Compose state (such as `model.careData`, `model.he
 ### Bare state read subscribes a screen to a module store
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/IntegrationUi.kt`
-
-### Integration card contents
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 14`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Me.kt`
 
@@ -2967,10 +1689,6 @@ Settings is a menu of pages (owner, 20 November 2026) and its page entries are a
 ### MenuEntry.detail is spoken, not drawn
 
 `MenuEntry.detail` is no longer drawn because the owner wants every menu card the same, an icon and a title only; it is kept as what a screen reader says after the title.
-
-### Section menus are compact rows
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.7`.
 
 ### Navigation transition timing
 
@@ -2990,10 +1708,6 @@ The saveable-state key is the page's string form, so the saved state survives on
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleGate.kt`
 
-### Which modules the screen lock can guard
-
-Documented in `docs/pokelife/MODULES/MINT.md 13.2`.
-
 ### Screen lock is a door, not encryption
 
 The screen lock in front of a private module is a door only: the person proves themselves with the phone's own lock, nothing is encrypted with it and no password is made, so it can never make a record unreadable. One door serves every private module, Mint included, whose records stay sealed either way.
@@ -3004,19 +1718,9 @@ Returning inside the grace period keeps a module open, but only while the app is
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt`
 
-### Moving around inside the Modules tab
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.7`.
-
 ### NavSheet needs an opaque page colour behind the box
 
 The sheet's dialogue box sits on an opaque page colour because the dialogue box alone lets the page behind show through the rows.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleParts.kt`
-
-### DateField keys, month and typed day
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.4`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleStage.kt`
 
@@ -3034,17 +1738,9 @@ Switching Care off in Settings hides the module, but what it saved is kept.
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
 
-### Gear key and module order
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.7`.
-
 ### Focus handles Back inside its own screens
 
 Focus has its own header, and the screens it opens handle Back themselves before the module-level handler does.
-
-### Plan page layout
-
-Documented in `docs/pokelife/MODULES/PLAN.md 3`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Quests.kt`
 
@@ -3056,12 +1752,6 @@ Showing a quest displays its Pokémon, so the Pokédex counts the species as see
 
 World's jobs belong to World (a module owns its quests and its story); the shared quest list only says where they stand.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/RecoveryChoice.kt`
-
-### Damaged database with no backup: player chooses
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Settings.kt`
 
 ### Notification permissions re-read on return
@@ -3072,33 +1762,9 @@ The notification settings re-read Android's permissions when the player comes ba
 
 The screen lock in front of a private module is a door only: the person proves themselves with the phone's own lock, nothing is encrypted with it and no password is made, so it can never make a record unreadable. One door serves every private module, Mint included, whose records stay sealed either way.
 
-### Restore keeps what it replaces aside
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12`.
-
-### Off-phone backup setup and status
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7`.
-
 ### Module exports are plain text once saved
 
 Each module export is one readable file from the module's own export (the complete, restorable copy is the backup). Heal's and Mint's files are plain text once saved, so the player chooses where each one goes.
-
-### Plan settings contents
-
-Documented in `docs/pokelife/MODULES/PLAN.md 13`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Tabs.kt`
-
-### When PixelDropdown replaces a row of tabs
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 6.4`.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Tutorials.kt`
-
-### A module's first Pokémon comes with its first record
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 10.2.1`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/VisitorPlay.kt`
 
@@ -3110,10 +1776,6 @@ Free play with a visitor (a pat, a treat, a game of tag) warms nothing and pays 
 
 The visitor scene's kind words are warm and plain and never about how anyone feels.
 
-### Visitor scene gestures and accessibility
-
-Documented in `docs/pokelife/MODULES/CARE.md visitor interaction scene`.
-
 ### Leaving a visit pays a friend and retries
 
 Leaving a visit whenever you like keeps what the visit warmed; a friend is paid at that moment, and the payment is tried again if it did not go through.
@@ -3122,29 +1784,11 @@ Leaving a visit whenever you like keeps what the visit warmed; a friend is paid 
 
 In VisitorPlay the visitor's own pointer handler does nothing while the chosen care is Service (swipe to tidy) or the play is Tag: the meadow behind the visitor takes those gestures, so the visitor must not consume them.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/Controls.kt`
-
-### Control system key states
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.6`.
-
-### Light key colours get darker letters
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.6`.
-
-### PixelKey fill and heights
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.6`.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/DialogueFrame.kt`
 
 ### StairShape insets
 
 StairShape draws a rectangle whose corners are stairs of whole art pixels; `insets` lists, for each row from the corner, how far in the row starts, and must end in 0. `roundTop` and `roundBottom` square off a side (a header is round only at the bottom). It serves for clipping, backgrounds and borders alike.
-
-### dialogueBox frame and padding
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
 
 ### dialogueBox inner line colour
 
@@ -3155,10 +1799,6 @@ On a light card the game's saturated violet inner line is too loud, so the app's
 pixelDiscPath draws a disc as one flat span per row of whole art pixels, so its edge is stairs and never an anti-aliased curve. The centre and each row snap to the pixel grid so a ring and its fill line up.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/Fields.kt`
-
-### PixelField states
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.6`.
 
 ### Field error text
 
@@ -3182,37 +1822,13 @@ PixelToggle only draws the on/off state (stair-cornered track, square knob left 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/PixelTheme.kt`
 
-### Pixel colour tokens
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
-
 ### Pixel.Outline
 
 Pixel.Outline is the dark frame of the EXP and HP style bars and stays dark (#252637) in both palettes, so the bars keep the game's look on a dark theme.
 
-### Pixel.Chrome
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
-
-### Identity colours
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
-
-### Spacing.BoxX and BoxY
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
-
 ### PixelTheme palette ordering
 
 PixelTheme sets `Pixel.dark` (inside `remember(dark)`) before anything below reads a colour token, so the first frame already uses the right palette.
-
-### Pokémon DP font baseline lift
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 12A`.
-
-### Type scale
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
 
 ### Material helper and label styles
 
@@ -3236,27 +1852,15 @@ lettersOnly paints only the white pixels of the dialogue bitmap font in the give
 
 PmdGlyph.dy is how far the glyph's top lies below the baseline, in art pixels; a negative value means above the baseline.
 
-### PmdFont bitmap font
-
-Documented in `docs/assets.md Dialogue font`.
-
 ### PmdFont.LINE
 
 PmdFont.LINE (10 art pixels) is the height of the capitals plus their shadow, so a line of text is centred by its letters; descenders hang below the line.
-
-### PmdFont.BASELINE
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 12A`.
 
 ### PmdText emoji rendering
 
 PmdText draws text in the bitmap dialogue font on one line, cut with "..." if it does not fit; marks the font lacks become look-alikes or `?`. Emoji are the one exception: the system emoji font draws them at the height of the letters beside the bitmap text, so a task called "🏠 Home" still shows its house.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/RegionLook.kt`
-
-### ModuleAccent
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md Chrome and module accents`.
 
 ### RegionLook
 
@@ -3279,10 +1883,6 @@ The rank letter sits in a fixed-size square and is composed with a Density whose
 ### LocalChromeColor
 
 LocalChromeColor holds the colour of the header on the page now shown, which the bottom tab bar takes on: `App` provides the state and each screen header writes to it.
-
-### NoticeTone
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 5.5`.
 
 ### Notice copy
 
@@ -3356,69 +1956,21 @@ A character id that starts with "big_" in a StoryPlayer scene is drawn large (ab
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/World.kt`
 
-### WORLD module scope
-
-Documented in `docs/pokelife/MODULES/WORLD.md 14`.
-
-### WORLD destinations and sections
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.1`.
-
-### WORLD settlement by timestamp
-
-Documented in `docs/pokelife/MODULES/WORLD.md 3.1`.
-
-### WORLD landing order
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.1`.
-
-### Every layer open from day one
-
-Documented in `docs/pokelife/MODULES/WORLD.md 14.1`.
-
-### Town pages
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.1`.
-
 ### townPageToOpen test hook
 
 TownPage selection in World.kt can be preset through the internal townPageToOpen variable so a screenshot test opens straight on a Town page; in the app it stays null and the Town opens on its menu.
-
-### Finds wait in the Town
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.1`.
 
 ### Team editor dungeon choice is UI only
 
 In the World team editor the dungeon chosen to suit the team to is only UI state and is never saved: it just steers Recommend and the favoured-type ordering.
 
-### Floor choices wait for an answer
-
-Documented in `docs/pokelife/MODULES/WORLD.md 14.4`.
-
 ### Story archive replays
 
 Replaying a story moment from the Journal's story archive changes nothing (it is a scene, not a reward). Chapters that are not opened yet are not listed, so the archive gives nothing away.
 
-### Journal pages
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.5`.
-
-### Journal pages
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.5`.
-
-### Journal pages
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.5`.
-
 ### Adventure Log wording
 
 The Records page words the counters World keeps as in the Adventure Log of Pokemon Mystery Dungeon: Explorers of Sky ("Adventure Log Entries"), so the labels follow the game's own text.
-
-### Journal pages
-
-Documented in `docs/pokelife/MODULES/WORLD.md 2.5`.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/WorldArt.kt`
 
@@ -3474,10 +2026,6 @@ World art images (worldArt, tileAtlases, fxSheets) are loaded in produceState ke
 
 CampYard reads the running time where the offset is laid out and where the facing is derived, so each frame moves the Pokemon without recomposing the yard.
 
-### Map markers are not colour only
-
-Documented in `docs/pokelife/MODULES/WORLD.md 8`.
-
 ### Art cache restarts on key change
 
 World art images (worldArt, tileAtlases, fxSheets) are loaded in produceState keyed by name. The key can change under the same composable, so the state restarts from what is cached for the new key and never shows the previous key's image.
@@ -3490,11 +2038,7 @@ World art images (worldArt, tileAtlases, fxSheets) are loaded in produceState ke
 
 ### oneDecimal avoids String.format
 
-oneDecimal formats a number with one decimal by rounding and toString, because String.format is not available in the web (wasmJs) build and this code is shared common code.
-
-### Outcomes of team power
-
-Documented in `docs/pokelife/MODULES/WORLD.md 3.6`.
+oneDecimal formats a number with one decimal by rounding and toString, because String.format is not available in common Kotlin code.
 
 ### WorldReportCard three kinds
 
@@ -3505,16 +2049,6 @@ WorldReportCard splits what teams brought back into three kinds so a chance is n
 ### SOS flash rate cap
 
 The SOS light never changes faster than once per 200 ms (five a second at most with the default unit), well below the rate that can trouble people with photosensitivity; a test pins it.
-
-## `composeApp/src/commonTest/kotlin/app/pokeplan/ui/launcher/GbaWeatherTest.kt`
-
-### GbaWeather numbers
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
-
-### GbaWeather frame ticks
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 4.4`.
 
 ## `composeApp/src/commonTest/kotlin/app/pokeplan/ui/launcher/TownBehaviorTest.kt`
 
@@ -3537,12 +2071,6 @@ Two texts of different sizes on one row (a title and its count, a name and its v
 ### 24 sp titles are centred by letters
 
 24 sp titles are centred by their letters alone (TextCentreTest) and are not set on a row beside a smaller text, so BaselineTest does not cover them.
-
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/CopyBudgetTest.kt`
-
-### CopyBudgetTest sentence-length copy
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 12A rule 11`.
 
 ## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/DayPlanTapTest.kt`
 
@@ -3576,21 +2104,9 @@ Sprites load asynchronously, so a screenshot render draws a few frames with a sh
 
 The opening story ('A New Explorer') covers Home until it is done, so ScreenshotTest marks it done first (`worldEpisodeDone` of the intro) before screenshotting a real screen.
 
-### Growlithe derived shiny
-
-Documented in `docs/assets.md Derived shinies (PMD sprite paragraph)`.
-
 ### Buddy reaction screenshot frame
 
 A buddy reaction lasts about two seconds of animation time, so the screenshot of the Home buddy event stops at frame 30 (50 ms per frame) to catch it on screen.
-
-### Module-specific Pokemon arrival scenes
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md How a new Pokemon arrives`.
-
-### Care visitor egg arrival
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md How a new Pokemon arrives`.
 
 ### Sprite stays after in-place evolution
 
@@ -3619,27 +2135,3 @@ The composeApp build bundles assets/sfx and the three Explorers of Sky jingles f
 ### Explorers of Sky map ids
 
 Explorers of Sky story maps are named `map:sky-<code>` (a letter, two digits, p, two digits, optional letter). Rescue Team's `sky-tower-entry` is not one, because its code SKY_TOWER_ENTRY is longer than a map code, so the test treats it as a Rescue Team map.
-
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/StorySoundTest.kt`
-
-### CryVoice condition levels
-
-Documented in `docs/pokelife/MODULES/WORLD.md CryVoice levels (default 100%, loud 120%, low 80%, injured 95%, seriously injured 85%)`.
-
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/TextCentreTest.kt`
-
-### Text centred by its letters
-
-Documented in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md 12A rule 8`.
-
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/launcher/WeatherRampTest.kt`
-
-### Weather ramps provenance
-
-Documented in `docs/pokelife/FEATURES/ASSETS_AND_AUDIO.md 5.6 Weather sheets`.
-
-## `composeApp/src/wasmJsMain/kotlin/app/pokeplan/ui/WebCries.kt`
-
-### Web cry playback
-
-Browsers may refuse to play audio before the first user tap, and a refused play is deliberately silent (the promise rejection is ignored). A voiced cry sets `preservesPitch` off so the browser shifts pitch and speed together, the way the first games' cries were bent.

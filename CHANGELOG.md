@@ -5,6 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.379.1
+
+Owner, 18 December 2026: "go ahead and fix everything" (after a whole-project simplification review). Nothing in the app changes.
+
+- **Web target removed.** The web (wasmJs) target is gone from all 12 Kotlin Multiplatform modules (Product Bible section 3 updated first). Gone with it: the web entry point and cries player, the wasm store-lock and write-queue stubs, `kotlin-js-store/yarn.lock`, the `ktor-client-js` dependency and pokemon-core's `generateDexWebSources` task that compiled the Dex JSON into Kotlin strings. The gate is now `./gradlew jvmTest` (skills, agents, the release command, README, CI and the docs updated). Measured: 2,560 tests pass; the gate took 3 min 47 s against 6 min 0 s before (partly warm caches, so the saving is at most that). `:androidApp:compileDebugKotlin` passes.
+- **Decision records cut.** In `docs/decisions/` the 1,450 entries whose whole text was "Documented in <file>" are deleted (they only pointed at the owning doc); the 1,205 entries with real reasons stay. 11,802 lines down to 5,682.
+- **Dated reviews archived.** `review-2026-12-11.md`, `review-2026-12-12-product.md`, `ui-audit-2026-11-29.md` and `ui-audit-2026-12-07.md` move to `docs/archive/` with a README; references updated.
+- **Stray folder deleted.** `--help/` (three screenshots committed by accident in PR #581).
+- **Measured, not changed.** A save that splits the document into record rows takes 8 ms (1,000 records), 12 ms (4,000) and 27 ms (10,000), against 1 to 4 ms for the same document as one row (in-memory SQLite on the JVM, no disk; a phone is slower). Saves run on the write-behind thread, so the two-shape store stays as it is: a judgment, not a measured result, since how long a write holds the store lock still matters.
+
 ## 0.379.0
 
 Owner, 18 December 2026: "improve and fix gathering and battling". The economy report now simulates both pursuits (`docs/world-economy-report.md`, `:world-core:simulateWorldEconomy`) and the numbers are set from it. WORLD pays locally, not through the reward engine, so `RewardRules.VERSION` and the golden vector are unchanged; no migration (no new saved field).

@@ -6,10 +6,6 @@ already holds the rule and the entry only points to it.
 
 ## `androidApp/build.gradle.kts`
 
-### VERSION file and POKEPLAN_BUILD
-
-Documented in the `ship-pr` skill and `androidApp/build.gradle.kts`.
-
 ### versionCode comes from VERSION, never from a build number
 
 `versionCode` is `MAJOR * 1,000,000 + MINOR * 1,000 + PATCH`, read from `VERSION` alone; `POKEPLAN_BUILD` is only the "build N" label in About and in the release title. A hand build once used 9,001 as its build number to outrank the phone's installed copy, and every later release, numbered in the hundreds, was then refused with `INSTALL_FAILED_VERSION_DOWNGRADE`. Every build of one version deliberately shares its `versionCode`: Android accepts an equal code as an update, and a build that must outrank one already installed bumps `VERSION`.
@@ -18,65 +14,13 @@ Documented in the `ship-pr` skill and `androidApp/build.gradle.kts`.
 
 The androidApp unit tests point `robolectric.dependency.repo.url` at Google's mirror of Maven Central, because Robolectric downloads its Android jars itself and Maven Central rate-limits the shared cloud proxy while the Google mirror does not.
 
-### Code scanner needs no camera permission
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.2`.
-
-### Health Connect dependency review
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 12.1`.
-
 ## `androidApp/src/main/AndroidManifest.xml`
-
-### Optional hardware features
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3`.
-
-### Huawei WRITE_SECURE_SETTINGS
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-### ACTIVITY_RECOGNITION
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3`.
-
-### SET_ALARM
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3`.
-
-### READ_CONTACTS
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.2`.
-
-### EXPAND_STATUS_BAR
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.2`.
 
 ### QUERY_ALL_PACKAGES and package visibility
 
 The launcher declares `QUERY_ALL_PACKAGES` because, from Android 11, an app sees only the apps it has declared a query for; until PokéLife is chosen as the home app it would otherwise list too few apps.
 
-### Health Connect read permissions
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3`.
-
-### Exact alarms for task reminders
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3`.
-
-### Opt-in launcher
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.1`.
-
-### Huawei screen service
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/AndroidBackups.kt`
-
-### Restore stages a file whole before swapping
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.6`.
 
 ### Restore note names modules left unchanged
 
@@ -87,10 +31,6 @@ A restore from a backup that lacks some modules says which modules still hold wh
 ### Daily backup on WorkManager
 
 `BackupWorker` makes the daily backup on WorkManager's schedule, not only when the app opens, so it runs about once a day, survives a restart and waits while storage is low. It calls `LiveBackup.takeIfDue`, so it and the backup the app makes at start never double up.
-
-### No document text in logs
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 11.2`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/CrashGuard.kt`
 
@@ -120,10 +60,6 @@ If WorkManager cannot start in `PokeLifeApp.onCreate`, the failure is ignored: t
 
 ## `androidApp/src/main/kotlin/app/pokeplan/DeviceReset.kt`
 
-### Erase this device
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 10.3`.
-
 ### Erase releases off-phone folder first
 
 `DeviceReset.clear` forgets the off-phone backup setup first, so the folder permission the player granted is released before the preferences that name it are wiped. What is already in that folder belongs to the player and is left alone.
@@ -132,29 +68,7 @@ Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 10.3`.
 
 `DeviceReset.clear` re-plans reminders and alerts once the save is empty, so that planning from the empty save cancels every alarm that was set for what is gone.
 
-## `androidApp/src/main/kotlin/app/pokeplan/HealthRationaleActivity.kt`
-
-### Health Connect rationale activity
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`
-
-### Stores share one document per process
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.3`.
-
-### Failed write rolls back whole
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 13.1`.
-
-### Database cutover and recovery
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
-### Damaged database waits for the player
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
 
 ### Daily backup interval is 20 hours
 
@@ -164,71 +78,15 @@ Daily backups are sealed with a Keystore key (none is taken without it), and the
 
 Care, Plan and the player's side (Pokémon, places, Bag, Poké and its ledger) move from their document rows into their own tables once. The save is checked the way the app checks any save it loads, written as rows, read back and compared. Any difference or an unrepresentable save changes nothing: the document row stays the live save and the move is tried again at the next start.
 
-### Heal sealing on first start with the key
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### Mint needs the Keystore key
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### Sealed backup replaces clear Heal copies
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### No document text in logs
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 11.2`.
-
-### No dual writes after cutover
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
-### Recovery choice before any store opens
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
-### Recovery keeps damaged database and old files
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
-### Damaged database moved aside, never deleted
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
 ### Keys installed before a backup is restored
 
 Before the newest backup is restored into a fresh database, the Mint and Heal Keystore keys are installed (`useKeys`), because the backup holds those modules sealed and without the keys they would be set aside as locked.
-
-### Restore sets the live marker
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
-### No backup: ask before using old files
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/MainActivity.kt`
 
 ### Platform adapters register launchers in onCreate
 
 The Android adapters for the field tools, sensors, backups, device gate, Health Connect, text files and image picker are built in `MainActivity.onCreate` before the activity starts, because they register their `ActivityResult` launchers (permissions and pickers) there, which Android only allows before the activity is started.
-
-### Heal reminders carry only timing
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.9`.
-
-### Mint reminders carry only id and day
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.9`.
-
-### Base reminders carry only id, kind and day
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.9`.
-
-### Link reminders carry only id, kind and day
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.9`.
 
 ### Notification permission asked when any reminder is set
 
@@ -246,20 +104,6 @@ A launcher shortcut's boolean extra (such as add-task) can arrive as a boolean o
 
 `MainActivity` emits the resume signal only after the first resume, because the first one follows `onCreate`, which has just read the save.
 
-## `androidApp/src/main/kotlin/app/pokeplan/OffPhone.kt`
-
-### Off-phone backup setup
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7`.
-
-### Stopping leaves the folder's copies
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7`.
-
-### Off-phone job retries only a closed store
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/QuickTiles.kt`
 
 ### Quick Settings tiles hold no state
@@ -267,18 +111,6 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7`.
 `OpenAppTile` keeps no state and reads nothing from the save, so pulling the notification shade down costs nothing and shows nothing private; the tile only starts the app on one screen, like a launcher shortcut.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/SaveFile.kt`
-
-### Save is one database document
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
-### Heal save sealed, no widget reads it
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### Sealed Heal never stored in clear without key
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
 
 ### Base save is private and read by no widget
 
@@ -288,31 +120,11 @@ The BASE module's save (private household records, serial numbers among them) is
 
 The LINK module's save (people, notes, dates and follow-ups) is its own set of tables in the database, apart from every other module's, created there from the start; `link.json` exists only as a fallback while the database has never opened. No widget reads it.
 
-### Mint save sealed, read-only widgets
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2B`.
-
-### Mint never written in clear
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### Mint reminder never pays or changes a record
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2B`.
-
-### Linked tasks completed by Base
-
-Documented in `docs/pokelife/PRODUCT_BIBLE.md 4`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/health/AndroidHealthConnect.kt`
 
 ### Health Connect import page cap
 
 When one Health Connect read hits the page or record cap and more data exists, the import keeps what arrived and reports the read as partial (`failed = true`) instead of silently dropping the rest.
-
-### Log only exception class
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 11.2`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/huawei/AndroidHuaweiReader.kt`
 
@@ -320,51 +132,13 @@ Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 11.2`.
 
 Android binds the Huawei screen service a moment after the accessibility setting changes, so the reader polls every 100 ms for up to about 3 seconds before the walk starts; the walk turns the service off again.
 
-## `androidApp/src/main/kotlin/app/pokeplan/huawei/HuaweiCapture.kt`
-
-### Huawei captures in memory only
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-## `androidApp/src/main/kotlin/app/pokeplan/huawei/HuaweiComponents.kt`
-
-### Huawei reader services stay enabled
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-## `androidApp/src/main/kotlin/app/pokeplan/huawei/HuaweiNotificationService.kt`
-
-### Huawei notification listener drops other packages
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-### Listener unbinds after each read
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/huawei/HuaweiScreenService.kt`
-
-### Huawei screen reader scope
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-### Screen service off after every walk
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-### Week view captured on tabbed pages
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
 
 ### Huawei Health card list is virtualized
 
 Huawei Health's Health page is a recycled list that holds only the cards near the screen, so `findCard` scrolls back up and down to bring a card (Sleep, Weight, Exercise records) into view before tapping it.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/launcher/LauncherActivity.kt`
-
-### Launcher is opt-in
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.1`.
 
 ### Strict focus holds Home
 
@@ -386,18 +160,6 @@ Icons are drawn without the phone's mask (round or squircle): the layers fill th
 
 A hosted widget's configuration screen is started by the launcher as the host, because the provider's activity may not be exported to other apps; its answer returns through `onActivityResult`.
 
-### Widget id released after process kill
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.5`.
-
-### Widget id released when nothing waits
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.5`.
-
-### Pending widget id kept on the device
-
-Documented in `docs/pokelife/FEATURES/LAUNCHER.md 11.5`.
-
 ### Widget provider sizes are pixels
 
 A widget provider's sizes are reported in pixels, not dp as they look, so `widgetSpec` converts them once with the screen's density.
@@ -410,10 +172,6 @@ A widget provider's sizes are reported in pixels, not dp as they look, so `widge
 
 On the grid a hosted widget is told the room its cells really give it. In a list it gets the height it asks for, times 1, 1.5 or 2 for the small, medium and large sizes, capped at 640 dp.
 
-### Pull-down notifications gesture
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.2`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/launcher/SafeMode.kt`
 
 ### Safe mode uses plain Android views
@@ -425,12 +183,6 @@ The launcher's safe mode after a crash loop is built from plain Android views on
 ### Launcher weather forecast privacy
 
 The launcher's forecast comes from Open-Meteo, which needs no account or key. It is sent only the coordinates of the place the player chose, never the phone's location. A forecast is kept on the device for 30 minutes; when the network is down the last one is shown however old it is.
-
-## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidAppLauncher.kt`
-
-### AndroidAppLauncher
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.3C`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidCalendars.kt`
 
@@ -484,12 +236,6 @@ Sound files packaged in the compose resources are stored compressed inside the A
 
 A voiced cry (CryVoice) sets pitch and speed through PlaybackParams in the prepared listener. Setting them on a prepared player may already start it, which the following start() then repeats harmlessly.
 
-## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidDeviceGate.kt`
-
-### AndroidDeviceGate
-
-Documented in `docs/pokelife/MODULES/MINT.md 13.2`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidGearServices.kt`
 
 ### AndroidGearServices
@@ -510,22 +256,6 @@ The QR scanner is Google's code scanner: it opens its own screen, needs no camer
 
 Compose's own haptic feedback follows the system touch-feedback setting and is often silent, so ticks go to the phone's vibrator directly. They still respect the phone's vibration and Do Not Disturb settings.
 
-## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidImagePicker.kt`
-
-### AndroidImagePicker
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2`.
-
-### isKeepableImage
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2`.
-
-## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidImageViewer.kt`
-
-### AndroidImageViewer
-
-Documented in `docs/pokelife/MODULES/MINT.md 4.2`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidPhoneState.kt`
 
 ### AndroidPhoneState.inCall
@@ -545,12 +275,6 @@ A wake-up alarm is handed to the clock app, which shows it for the player to sav
 ### AndroidSensorFeed
 
 A sensor listener is registered only when a screen asks (at the normal UI rate) and the returned function unregisters it, so nothing listens while no tool is open. It registers an activity permission launcher and must be created in onCreate.
-
-## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidTextFiles.kt`
-
-### AndroidTextFiles
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 8.2`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidTorch.kt`
 
@@ -645,27 +369,7 @@ One alarm is set for the earliest running Pokégear timer, and the notification 
 
 The Stop and +1 min buttons in a timer's notification each act only on timers that are still ringing, so a repeated tap does nothing more.
 
-## `androidApp/src/main/kotlin/app/pokeplan/reminders/BillReminders.kt`
-
-### BillReminders
-
-Documented in `docs/pokelife/MODULES/MINT.md 12`.
-
-## `androidApp/src/main/kotlin/app/pokeplan/reminders/HydrationReminders.kt`
-
-### HydrationReminders
-
-Documented in `docs/pokelife/MODULES/HEAL.md Reminders (section 13)`.
-
-### Huawei read reminder
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/reminders/LegacyReminders.kt`
-
-### LegacyReminders
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.11.1`.
 
 ### ReminderReceiver legacy shim
 
@@ -674,12 +378,6 @@ An alarm of the old task-reminder feature that the app can no longer name (a sno
 ### RoutineReminderReceiver legacy shim
 
 Like ReminderReceiver, this receiver for the old routine reminders shows nothing for an old alarm and translates a button on a notification posted before the update to the shared action keys.
-
-## `androidApp/src/main/kotlin/app/pokeplan/reminders/LinkNotices.kt`
-
-### LinkNotices
-
-Documented in `docs/pokelife/MODULES/LINK.md 5`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/reminders/SharedReminders.kt`
 
@@ -753,10 +451,6 @@ How a BASE reminder looks as a notification (rules in BaseReminders and BASE.md 
 
 Glance runs provideGlance once per session (about 45 seconds), and an update to a widget whose session is still open only recomposes. Values worked out in provideGlance then never change, which froze the buddy on its still picture after a pet. So updateWidgets stamps each widget's Glance state and a new stamp makes provideFresh load the data again inside the composition.
 
-### Widget task completion is paid on next app open
-
-Documented in `docs/design.md Defaults (proposal, change if you disagree)`.
-
 ### Buddy widget pet callback stays alive
 
 The widget's pet action callback stays alive while the hearts show, through settleLater, so the cry has long enough to play out before the system ends the callback.
@@ -768,10 +462,6 @@ The buddy's idle animation plays by itself in a flipper and keeps playing under 
 ### Focus widget countdown is a Chronometer
 
 The Focus widget's countdown is built as a Chronometer RemoteViews so the system ticks it and it stays right without the widget being updated.
-
-### Mint widget states
-
-Documented in `docs/pokelife/MODULES/MINT.md 3.2B`.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/widgets/WidgetArt.kt`
 
@@ -815,45 +505,11 @@ The refresh alarm is best effort: if it cannot be set, the next widget update br
 
 The launcher's window before its first frame is dark so starting or returning to the home screen never flashes white.
 
-## `androidApp/src/main/res/xml/data_extraction_rules.xml`
-
-### Backup exclusion rules
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 4.3 Manifest audit`.
-
-## `androidApp/src/main/res/xml/huawei_reader.xml`
-
-### Huawei Health accessibility service scope
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
-
-## `androidApp/src/test/kotlin/app/pokeplan/DeviceResetTest.kt`
-
-### Erase this device
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 10.3 Disconnect and deletion`.
-
-### Erase this device goes through every preferences file
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 10.3 Disconnect and deletion`.
-
-## `androidApp/src/test/kotlin/app/pokeplan/SharedBillsSealedTest.kt`
-
-### Shared bills are sealed
-
-Documented in `docs/pokelife/MODULES/MINT.md 5.8A`.
-
 ## `androidApp/src/test/kotlin/app/pokeplan/huawei/HuaweiComponentsTest.kt`
 
 ### Huawei listener components stay enabled (REP-055)
 
 The Huawei notification listener is rebound only while notification access is granted, and its components are never disabled, because Android binds a listener or accessibility service only after the player switches it on.
-
-## `androidApp/src/test/kotlin/app/pokeplan/huawei/HuaweiNotificationServiceTest.kt`
-
-### Huawei Health notifications only
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 5.2.2`.
 
 ## `androidApp/src/test/kotlin/app/pokeplan/reminders/SharedRemindersTest.kt`
 

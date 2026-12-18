@@ -1,6 +1,6 @@
 # PokéLife product review, second pass (12 December 2026)
 
-Read-only review of the product and the UI, after the 11 December report (`docs/review-2026-12-11.md`); nothing here repeats it. The PC findings (discoverability, Back, the quote, spares safety, the batch log) were fixed in 0.374.0 and are left out.
+Read-only review of the product and the UI, after the 11 December report (`docs/archive/review-2026-12-11.md`); nothing here repeats it. The PC findings (discoverability, Back, the quote, spares safety, the batch log) were fixed in 0.374.0 and are left out.
 
 ## Features and flows
 

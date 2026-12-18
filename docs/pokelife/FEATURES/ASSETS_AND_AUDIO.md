@@ -174,7 +174,7 @@ Maintain separate logical channels:
 - **Ambient/environment:** optional town, habitat, dungeon and weather ambience.
 - **Music:** optional scene/background music only where the source and license permit it.
 
-The current common interface is `CryPlayer.play(speciesId, volume)` plus `CryPlayer.effect(sound, volume)` and the shared `Sfx` enum in `composeApp/.../ui/Cries.kt`. Android currently uses `AndroidCries.kt`; web uses `WebCries.kt`; the desktop/JVM build has no OGG player. Missing files must remain silent and never crash. Preserve platform capability differences explicitly; do not promise audio support where no backend exists.
+The current common interface is `CryPlayer.play(speciesId, volume)` plus `CryPlayer.effect(sound, volume)` and the shared `Sfx` enum in `composeApp/.../ui/Cries.kt`. Android currently uses `AndroidCries.kt`; the desktop/JVM build has no OGG player. Missing files must remain silent and never crash. Preserve platform capability differences explicitly; do not promise audio support where no backend exists.
 
 ### 6.2 Selection and fallback
 

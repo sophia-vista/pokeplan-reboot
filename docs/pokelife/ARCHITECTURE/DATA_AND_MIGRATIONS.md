@@ -56,7 +56,7 @@ Use a modular, layered architecture. Top to bottom: the application shell (navig
 
 ### 4.1 Recommendation
 
-**Decided:** SQLite with SQLDelight. Android is the only product platform (`PRODUCT_BIBLE.md` section 3), so only the Android driver is judged; desktop and web builds keep an in-memory or JSON development store. SQLDelight gives typed SQL and generated Kotlin interfaces over a mature engine, the driver sits in the platform layer while domain contracts stay common Kotlin, and schema migrations are versioned and tested independently. Do not implement two competing database stacks; Room is not used.
+**Decided:** SQLite with SQLDelight. Android is the only product platform (`PRODUCT_BIBLE.md` section 3), so only the Android driver is judged; the desktop build keeps an in-memory or JSON development store. SQLDelight gives typed SQL and generated Kotlin interfaces over a mature engine, the driver sits in the platform layer while domain contracts stay common Kotlin, and schema migrations are versioned and tested independently. Do not implement two competing database stacks; Room is not used.
 
 ### 4.2 Database file and connection policy
 

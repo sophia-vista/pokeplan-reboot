@@ -43,8 +43,8 @@ jobs:
         env:
           GRADLE_BUILD_ACTION_CACHE_KEY_PREFIX: pokeplan
           GRADLE_BUILD_ACTION_CACHE_KEY_JOB: gradle
-      - name: Unit tests (JVM) and the web build
-        run: ./gradlew jvmTest compileKotlinWasmJs :composeApp:compileKotlinJvm -Pscreenshots --no-daemon
+      - name: Unit tests (JVM)
+        run: ./gradlew jvmTest :composeApp:compileKotlinJvm -Pscreenshots --no-daemon
       - name: Does this PR touch the Android app?
         id: android
         run: |

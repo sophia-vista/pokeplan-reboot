@@ -407,7 +407,7 @@ Owner request, 5 December 2026 (REP-119; answers 1a 2a 3 "all modules if any app
 7. **Pay (5b):** a MINT card pays the flat record-logged event once per record (`mint:logged:fill:<record>`, the same Poké, candy and no cap as logging a record), and undoing and filling again never pays twice. LINK, BASE and PLAN cards pay nothing yet: those modules have no flat "record logged" event, and adding one is a rule change the owner decides (REP-119 open question).
 8. **Limits:** at most 30 cards a module (20 for PLAN) per opening; what was put off is not remembered between openings (no new stored data, so no migration), so a record the player never wants to fill keeps coming back until it is filled or archived.
 
-## 12E. UI audit rules (owner, 7 December 2026; `docs/ui-audit-2026-12-07.md`)
+## 12E. UI audit rules (owner, 7 December 2026; `docs/archive/ui-audit-2026-12-07.md`)
 
 Owner request: raise information architecture, navigation, hierarchy, layout, density, interaction, consistency, platform fit and content; accept every recommendation of the audit's owner decisions. Accessibility and font-scale work stays parked (owner: "this app is for me only").
 

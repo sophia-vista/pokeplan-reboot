@@ -1,6 +1,6 @@
 ---
 name: gate
-description: Runs a Gradle build or test command and reports only the result. Use for the full gate (`./gradlew jvmTest compileKotlinWasmJs`), `:androidApp:testDebugUnitTest`, `assembleDebug` or any long build, so the log never enters the main context. Give it the exact command. It does not fix failures.
+description: Runs a Gradle build or test command and reports only the result. Use for the full gate (`./gradlew jvmTest`), `:androidApp:testDebugUnitTest`, `assembleDebug` or any long build, so the log never enters the main context. Give it the exact command. It does not fix failures.
 tools: Bash, Read, Grep
 model: haiku
 maxTurns: 10

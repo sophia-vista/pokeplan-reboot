@@ -4,65 +4,11 @@ Moved here from code comments in the comment audit (21 November 2026). Each entr
 the code alone does not show. Entries are grouped by source file; a line saying "Documented in" means the owning doc
 already holds the rule and the entry only points to it.
 
-## `data/build.gradle.kts`
-
-### data module overview
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5 Database rules`.
-
-### Committed schema versions for verifyMigrations
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5 Database rules`.
-
-### jvmTest depends on migration verification
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5 Database rules`.
-
-## `data/src/androidMain/kotlin/app/pokeplan/data/AndroidDatabase.kt`
-
-### AndroidDatabase foreign keys
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5 Database rules`.
-
-### AndroidDatabase.onCorruption throws
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6 Cutover and retirement`.
-
-## `data/src/androidMain/kotlin/app/pokeplan/data/KeystoreMintKey.kt`
-
-### KeystoreMintKey
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### KeystoreHealKey
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### KeystoreBackupKey
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### KeystoreOffPhoneKey
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 Automatic backup off the phone (REP-034)`.
-
 ## `data/src/commonMain/kotlin/app/pokeplan/data/BackupBundle.kt`
-
-### BackupBundle staged restore
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.5.1 What exists`.
-
-### BackupBundle.KNOWN documents
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.5.1 What exists`.
 
 ### BackupBundle.portable
 
 `BackupBundle.portable` re-seals Mint and Heal under a passphrase for a portable backup. Each document arrives sealed with this phone's key (looked up by document name in `devices`) and is opened first; if one cannot be opened here (another phone's key, or no key on this run) the whole result is null, because the phone cannot honestly re-seal what it cannot read. A document that is not sealed (an older backup's, or Heal on a phone whose key was unavailable) is sealed under the passphrase as it is; a backup with neither is returned unchanged. The passphrase is validated by `PassphraseSealer.refusal` before the call.
-
-### BackupBundle.unlock
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/BackupRetention.kt`
 
@@ -76,19 +22,11 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing 
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/BaseTables.kt`
 
-### BaseTables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1 Record tables`.
-
 ### BaseTables.activate
 
 `BaseTables.activate` starts BASE in its tables: the document (null on a fresh install) is split into rows, every row is read back and the assembled document is compared with the given one; the active marker is set only when they are equal, all in one transaction, so a difference leaves the database exactly as it was. Already active does nothing.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/CareTables.kt`
-
-### CareTables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1 Record tables`.
 
 ### CareTables.activate
 
@@ -98,79 +36,15 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1 Record ta
 
 `CareTables.canonical` leaves out what a read back cannot tell apart, so the post-write comparison is not fooled: an empty list of records is not stored (nothing to put in a table), a routine never done has an empty `completions` array or none and comes back as the same thing either way, and the days of a routine are a set so their order does not matter.
 
-## `data/src/commonMain/kotlin/app/pokeplan/data/DataStore.kt`
-
-### NewerSchemaException
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 11.2 Migration rules`.
-
-### DataStore.open checks foreign keys and schema
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5 Database rules`.
-
-### DataStore.mintCipher
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### DataStore.healCipher
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### Use the driver's own transaction
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5 Database rules`.
-
-## `data/src/commonMain/kotlin/app/pokeplan/data/EconomyRepository.kt`
-
-### RewardEventInput.eventId
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.3 Idempotency keys`.
-
-### RewardEventInput.outboxJson
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.5 Transactional outbox`.
-
-### EconomyRepository balances change only with a ledger entry
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.7 Settlement rules`.
-
-### EconomyRepository.settle
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.7 Settlement rules`.
-
-### EconomyRepository.reverse
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.7 Settlement rules`.
-
 ## `data/src/commonMain/kotlin/app/pokeplan/data/HealTables.kt`
-
-### HealTables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
 
 ### HealTables.isSealed marker
 
 The Heal sealed marker (`META_HEAL_SEALED`) is set once by `HealTables.seal` and is never cleared, not even by `HealTables.clear`, so a sealed Heal stays sealed after an erase.
 
-### Heal with no key refuses to write
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
 ### HealTables.locked never throws
 
 `HealTables.locked` reports whether any stored Heal row is sealed and cannot be opened with this phone's key (a database copied from another phone, or no key on this run). It is always false while the rows are in clear. It never throws so it is safe inside a transaction: an exception inside a nested transaction would roll the outer one back.
-
-### HealTables.snapshot
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### HealTables.keepLockedAside
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### HealTables.seal
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
 
 ### HealTables.activate
 
@@ -178,19 +52,11 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing 
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/LinkTables.kt`
 
-### LinkTables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1 Record tables`.
-
 ### LinkTables.activate
 
 `LinkTables.activate` starts LINK in its tables: the document (null on a fresh install) is split into rows, every row is read back and the assembled document is compared with the given one; the active marker is set only when they are equal, all in one transaction, so a difference leaves the database exactly as it was. Already active does nothing.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/LiveDocuments.kt`
-
-### LiveDocuments no dual write
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6 Cutover and retirement`.
 
 ### LiveDocuments.normalizer
 
@@ -224,103 +90,29 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6 Cutover an
 
 `LiveDocuments.moveBaseToTables` starts BASE in its tables once, as `moveHealToTables` does for HEAL: nothing to move on a normal start, a `home` document row left by a restore is imported, read back equal and kept aside under `aside:home:tables:<millis>`. A failure leaves the database as it was.
 
-### LiveDocuments.keepAside
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6 Cutover and retirement`.
-
-### LiveDocuments.asideText sealing
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
 ### LiveDocuments.eraseKeptCopiesAndHolds
 
 A full-device erase, after the stores have written their blank state, also removes every copy kept aside by a migration or a restore (they hold the old documents whole) and every held reminder (`LiveDocuments.eraseKeptCopiesAndHolds`, one transaction). It leaves the live documents alone (the stores own those) and the daily backup files (the platform deletes those).
 
-### LiveDocuments.snapshot seals Heal
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### LiveDocuments.snapshot seals Mint
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### LiveDocuments.replaceAll
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.5.1 What exists`.
-
-### Restore of a document sealed with another key
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### Restore passes the save through the app's check
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1 Record tables`.
-
-### LiveDocuments.activate
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6 Cutover and retirement`.
-
 ## `data/src/commonMain/kotlin/app/pokeplan/data/MintTables.kt`
-
-### MintTables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### MintTables codec
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
 
 ### MintTables.locked never throws
 
 `MintTables.locked` reports whether any stored Mint row cannot be opened with this phone's key (a database copied from another phone, or a lost key). It never throws so it is safe inside a transaction: an exception inside a nested transaction would roll the outer one back.
 
-### Mint with no key fails closed
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### MintTables.sealedSnapshot
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-### MintTables.keepLockedAside
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
 ### MintTables.activate
 
 `MintTables.activate` starts MINT in its tables: the document (null on a fresh install) is split into rows, every row is read back and the assembled document is compared with the given one; the active marker is set only when they are equal, all in one transaction, so a difference leaves the database exactly as it was. Already active does nothing. It first calls `cipher()` so it refuses to start without the key.
 
-### MintTables.activate needs the key
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1 Sealing of Mint and Heal`.
-
-## `data/src/commonMain/kotlin/app/pokeplan/data/PassphraseSealer.kt`
-
-### PassphraseSealer portable backup
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
 ## `data/src/commonMain/kotlin/app/pokeplan/data/PlanTables.kt`
-
-### PlanTables split of the save
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
 
 ### Tables.write transaction contract
 
 `PlanTables.write` (and the other `*Tables.write` methods built on `RecordRows`) must only be called inside one of the store's transactions: it diffs and changes rows one by one and relies on the caller's transaction for atomicity.
 
-### PLAN activation verified by read-back
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 12.6`.
-
 ### plan_series keys and day
 
 A series record has no id of its own: the key is the series id carried by its `template`, and its day column is the start of its recurrence rule, or its creation when it has none.
-
-### plan_state single values
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4`.
 
 ### PlanTables.canonical
 
@@ -328,27 +120,11 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4`.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/PokemonRepository.kt`
 
-### One place per Pokemon in PokemonRepository
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2`.
-
-### Releasing a Pokemon keeps its Dex history
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
 ### PokemonRepository.placeOf null
 
 `PokemonRepository.placeOf` returns null for a Pokémon in the PC, but also for one on a WORLD expedition team or helping a GEAR tool, because those modules keep their own records of that place and the `pokemon_place` table has no row for it.
 
-### setParty takes the Pokemon from its old place
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
 ## `data/src/commonMain/kotlin/app/pokeplan/data/PokemonTables.kt`
-
-### PokemonTables split and ledger authority
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.3.0`.
 
 ### PokemonTables.write contract
 
@@ -357,14 +133,6 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.3.0`.
 ### Legacy global Guardian list in a restored save
 
 A module's Guardian slot is that module's index in `GUARDIAN_MODULES` (since 0.158.0). A save that still has the old global Guardian list, for example a restored backup from an older build, has it read into the free module slots in order, which are the slots the old rows had.
-
-### Ledger notes settled before the net change
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.3.0`.
-
-### Ledger note that cannot be applied
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.3.0`.
 
 ### PokemonTables.begin
 
@@ -386,14 +154,6 @@ A Pokémon field without a column is kept whole in `extra_json`; so is the `part
 
 Positions in `owned_pokemon` are kept as they are so a change touches only its own row; they are renumbered from 1 only when an insert in the middle or a reorder makes the old numbers disagree with the list.
 
-### pokemon_state single values
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
-### Net change ledger event
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.4`.
-
 ### PokemonTables.canonical
 
 `PokemonTables.canonical` drops what a read back cannot tell apart, so a save can be checked for coming back equal: a set is a set (its order is not kept) and a Bag entry of zero is not a stack.
@@ -402,57 +162,11 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.4`.
 
 In the canonical form the Guardians are per module: the old global list counts as the first free modules in order, and an empty list or map is the same as none, so an old save and the same save written per module compare equal.
 
-## `data/src/commonMain/kotlin/app/pokeplan/data/RecordRows.kt`
-
-### RecordRows diff writes
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
-### Sealed rows keep no date column
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
 ## `data/src/commonMain/kotlin/app/pokeplan/data/Records.kt`
-
-### Legacy ids kept as primary keys
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5`.
 
 ### OwnedPokemonRecord.position
 
 An `OwnedPokemonRecord.position` of 0 asks `PokemonRepository.add` to put the Pokémon last in the collection's list; otherwise it is the place in the order the Pokémon were owned.
-
-### Modules that keep a party
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 2.2`.
-
-## `data/src/commonMain/kotlin/app/pokeplan/data/ReminderRepository.kt`
-
-### Held reminders keep opaque references
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.10.1`.
-
-### Reminder persistence
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.10.1`.
-
-### Dropping old holds
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.3`.
-
-## `data/src/commonMain/kotlin/app/pokeplan/data/RowCipher.kt`
-
-### RowCipher sealing
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### MintLockedException
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### HealLockedException
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/Sha256.kt`
 
@@ -462,99 +176,23 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
 
 ## `data/src/commonMain/sqldelight/app/pokeplan/data/Data.sq`
 
-### Legacy ids kept as primary keys
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5`.
-
-### Global favourite flag
-
-Documented in `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 6.4`.
-
 ### owned_pokemon origin columns
 
 `origin_how` and `origin_region` are the lookup columns of a Pokémon's origin, the way it joined the collection; both are null for Pokémon from before the origin was recorded.
-
-### extra_json keeps unknown fields
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
-### owned_pokemon position and origin_json
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
-### pokemon_place one row per Pokemon
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
 
 ### dex_history
 
 The Dex history (species and forms ever seen, caught or owned as a shiny) survives a transfer, so a Pokémon leaving the collection never takes its Dex entry with it (`POKEMON_ECOSYSTEM.md` section 5).
 
-### Reward event idempotency key
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.3`.
-
-### Append-only reward ledger
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.4`.
-
-### reminder_hold only holds what cannot be rebuilt
-
-Documented in `docs/pokelife/ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md 9.8`.
-
-### CARE record tables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4.1`.
-
 ### care_dismissed_visitor
 
 Visitors the player sent away are kept in their own table so that a dismissal can be undone; visitors in the meadow and queue are stored in arrival order.
-
-### PLAN record tables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4`.
-
-### HEAL record tables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4`.
-
-### heal_steps and readings
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4`.
-
-### MINT record tables
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 7.4`.
-
-### Ledger is the only writer of balance and Bag
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 8.4`.
-
-### No upsert on Android 8
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 4.5`.
-
-### home_room placements
-
-Documented in `docs/pokelife/MODULES/BASE.md 9.5.6`.
-
-## `data/src/commonMain/sqldelight/migrations/10.sqm`
-
-### heal_steps sealed with Heal
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
 
 ## `data/src/commonMain/sqldelight/migrations/5.sqm`
 
 ### Migration 5 pokemon_place carry-over
 
 Migration 5 to 6 carries the old party, buddy and Guardian rows into `pokemon_place` by the app's own priority (Guardian, then buddy, then party), so a Pokémon the old tables had in two places keeps the first and is dropped from the others.
-
-## `data/src/javaMain/kotlin/app/pokeplan/data/AesGcmCipher.kt`
-
-### AesGcmCipher
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
 
 ## `data/src/javaMain/kotlin/app/pokeplan/data/LiveBackup.kt`
 
@@ -566,29 +204,9 @@ A `LiveBackup` backup is one folder per backup (`<millis>/save.json`, `care.json
 
 `LiveBackup.hasRoomFor` asks for twice the backup's size plus a margin, because a file is written beside the copy it replaces; a backup is skipped, never half written, when there is not that much room.
 
-### Backup documents stay sealed
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.4.1`.
-
-### Restore keeps replaced documents aside
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.6`.
-
-### LiveBackup.refreshAfterSealing
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md Sealing an install whose Heal is in clear`.
-
-### LiveBackup.restoreNewest
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md Cipher and keys (documents kept aside)`.
-
 ### LiveBackup.restoreNewest key fallback
 
 LiveBackup.restoreNewest restores the newest backup that can be opened: a backup sealed with a Keystore key this phone no longer has is passed over in favour of the one before it, so a lost key does not block a restore.
-
-### LiveBackup.SEALED
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md Cipher and keys (BK1: prefix)`.
 
 ## `data/src/javaMain/kotlin/app/pokeplan/data/OffPhoneBackup.kt`
 
@@ -596,21 +214,9 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md Cipher and keys
 
 BackupFolder.write always creates a whole new file and the name never exists yet; OffPhoneBackup relies on this so a failed copy never overwrites or touches an earlier one.
 
-### OffPhoneBackup
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 Automatic backup off the phone`.
-
 ### OffPhoneBackup.run device ciphers
 
 OffPhoneBackup.run takes the phone's Mint and Heal ciphers (their rows are stored sealed to this phone) and opens them to seal again under the passphrase. If BackupBundle.portable returns null, one of them cannot be opened here, and nothing is written.
-
-### OffPhoneBackup.EVERY
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 When`.
-
-### OffPhoneBackup.STALE
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md 10.7 Status`.
 
 ## `data/src/javaMain/kotlin/app/pokeplan/data/Pbkdf2Sealer.kt`
 
@@ -622,15 +228,7 @@ Pbkdf2Sealer texts are `p1.<salt>.<iterations>.<iv, ciphertext and tag>` with UR
 
 The iteration count is read from the file being opened, so Pbkdf2Sealer refuses a count above MAX_ITERATIONS (and below 1) instead of running it: a crafted backup file must not be able to make the phone work for minutes.
 
-### Pbkdf2Sealer.ITERATIONS
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md Portable (passphrase) backup`.
-
 ## `data/src/jvmMain/kotlin/app/pokeplan/data/JvmDatabase.kt`
-
-### DataStore.backupTo
-
-Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md SQLite on Android 8 is 3.18`.
 
 ### DataStore.backupTo user_version
 

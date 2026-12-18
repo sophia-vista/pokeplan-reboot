@@ -4,25 +4,11 @@ Moved here from code comments in the comment audit (21 November 2026). Each entr
 the code alone does not show. Entries are grouped by source file; a line saying "Documented in" means the owning doc
 already holds the rule and the entry only points to it.
 
-## `link-core/build.gradle.kts`
-
-### Link module boundary
-
-Documented in `docs/pokelife/MODULES/LINK.md 4.1`.
-
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/BaZi.kt`
-
-### BaZi calendar rules
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### BaZi.dayNumber epoch
 
 `BaZi.dayNumber` counts civil days since 1900-01-01 using pure Gregorian arithmetic, so no date library is needed. It is the same epoch the `BaZiTables` solar-term minutes use.
-
-### BaZi year turns at Lichun
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### BaZi.chart time units
 
@@ -40,10 +26,6 @@ The BaZi month is the latest jie at or before the instant. Before Xiaohan (the f
 
 The twelve jie in the tables run Xiaohan to Daxue. Xiaohan starts the Ox month, Lichun the Tiger month and so on to Daxue, which starts the Rat month, so the month branch is the jie index plus one, modulo twelve.
 
-### Late Rat hour takes next day's stem
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
 ### Kua.lucky order
 
 `Kua.lucky` lists the four auspicious directions in a fixed order: Sheng Qi, Tian Yi, Yan Nian, Fu Wei. `LoreChinese` reads their meanings by position, so the order must not change.
@@ -57,10 +39,6 @@ The Kua number is computed from the BaZi year, not the calendar year, so someone
 Life Path reduces the month, the day and the year separately (keeping 11, 22 and 33) and then adds them and reduces again, the usual method. For 1 November 1990 that is 11 + 1 + 1 = 13 = 4.
 
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/BaZiTables.kt`
-
-### BaZiTables is generated
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### BaZiTables.JIE_MINUTES format
 
@@ -78,10 +56,6 @@ Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/ContactImport.kt`
 
-### ContactCard reads only needed fields
-
-Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
-
 ### ImportRow.matches
 
 `ImportRow.matches` holds the existing people a contact may be (empty for a new one). A row of kind KNOWN holds the single person the contact was imported as earlier.
@@ -89,10 +63,6 @@ Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
 ### ContactImportPlan.unnamed
 
 `ContactImportPlan.unnamed` counts contacts with no name. They cannot become people, but the preview says how many there were instead of dropping them silently.
-
-### Import never overwrites without a pick
-
-Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
 
 ### Contact birthday parsing
 
@@ -102,33 +72,7 @@ Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
 
 `ContactImport.plan` marks a contact KNOWN when its source id was imported before, MAYBE when its name, any phone or any email matches someone already in LINK, and NEW otherwise. Nameless contacts are counted, not listed, and duplicate offers of the same contact collapse to one row.
 
-### Import fills only empty fields
-
-Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
-
-## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkInsights.kt`
-
-### LinkInsights are derived, never stored
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkData.kt`
-
-### LINK keeps only user-written records
-
-Documented in `docs/pokelife/MODULES/LINK.md 1.2`.
-
-### Favorite is a convenience, not a rank
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.1`.
-
-### Person.sourceId provenance
-
-Documented in `docs/pokelife/MODULES/LINK.md 6.1`.
-
-### One Me card
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### Person.profile is stored in the person's JSON
 
@@ -137,50 +81,6 @@ Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 ### Person.avatar
 
 `Person.avatar` is a Pokémon species id chosen as the person's picture, 0 meaning none. It is cosmetic and private to LINK: it feeds no reward and never leaves LINK.
-
-### Notes never leave LINK
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.2`.
-
-### 29 February observed on 28 February
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
-### Reminders off until chosen
-
-Documented in `docs/pokelife/MODULES/LINK.md 5`.
-
-### Follow-up pays once
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.2`.
-
-### Converted follow-ups are Plan's
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.4`.
-
-### Follow-up reminder opt-in
-
-Documented in `docs/pokelife/MODULES/LINK.md 5`.
-
-### Follow-up states are neutral
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.4`.
-
-### Postcard Trail switch
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.1`.
-
-### Friend Safari switch
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.5`.
-
-### Master reminder switch
-
-Documented in `docs/pokelife/MODULES/LINK.md 5`.
-
-### Notification previews are generic
-
-Documented in `docs/pokelife/MODULES/LINK.md 5`.
 
 ### LinkData persistence
 
@@ -200,77 +100,15 @@ In a search `Hit`, `id` is the matched record's id, except that a note's hit car
 
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkRules.kt`
 
-### LinkRules never ranks or judges
-
-Documented in `docs/pokelife/MODULES/LINK.md 1.2`.
-
-### Postcard Trail daily paid cap
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
-### 29 February observed on 28 February
-
-Documented in `docs/pokelife/MODULES/LINK.md 15`.
-
-### Due follow-ups never escalate
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.4`.
-
-### History is a record, not a score
-
-Documented in `docs/pokelife/MODULES/LINK.md 1.2`.
-
-### When a follow-up pays
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.2`.
-
 ### SAFARI_PEOPLE_CAP matches SafariRules
 
 `LinkRules.SAFARI_PEOPLE_CAP` (20, a tuning value) duplicates `SafariRules.PEOPLE_CAP` in pokemon-core, because link-core knows nothing of Pokémon. The two must stay equal; `LinkSafariTest` in app-core asserts it.
-
-### Safari spread excludes Me and is capped
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.5`.
-
-### Safari ref is an opaque hash
-
-Documented in `docs/pokelife/MODULES/LINK.md 9.5`.
 
 ### LinkRules.matches expects a lower-case query
 
 `LinkRules.matches` expects its query already lower-cased by the caller and compares it with lower-cased fields; a phone matches by digits only (at least 3), however it is spaced.
 
-### User-entered detail is searchable
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.1`.
-
-### Duplicates are suggested, never merged
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.1`.
-
-## `link-core/src/commonMain/kotlin/app/pokeplan/link/LoreChinese.kt`
-
-### Readings are for fun
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
-## `link-core/src/commonMain/kotlin/app/pokeplan/link/LorePersonality.kt`
-
-### Personality readings only explain labels
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
-## `link-core/src/commonMain/kotlin/app/pokeplan/link/LoreWestern.kt`
-
-### Readings are for fun
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/Profile.kt`
-
-### Slambook profile
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### Profile enneagram sentinel
 
@@ -288,35 +126,15 @@ Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 `Birth.minutes` is the birth clock time as written on the record, in minutes after midnight, and `utcOffsetMinutes` is the UTC offset that clock was on. The birth date itself is not here: it is the person's Birthday date. An empty `kuaFormula` means none was chosen, and the Kua number is not shown.
 
-### Birth date lives on the Birthday record
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/Sky.kt`
 
 ### Sign groupings
 
 `Sign.element` and `modality` are the traditional groupings, and `ruler` is the classical-modern ruling planet (the modern outer planets, not the classical ones, for Scorpio, Aquarius and Pisces).
 
-### Newspaper sun sign without a year
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
-### Mean North Node
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
 ### Place coordinates
 
 `Place` latitude is in degrees north and longitude in degrees east; `name` is only a label shown to the user and plays no part in the maths.
-
-### Chart without a birth time
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
-
-### Sky accuracy and range
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ### Sky.julianDay inputs
 
@@ -333,10 +151,6 @@ Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 ### Sky.angles return order
 
 `Sky.angles` returns a pair of the rising degree (ascendant) first and the midheaven second, both as ecliptic longitudes in degrees.
-
-### Chart without a birth time
-
-Documented in `docs/pokelife/MODULES/LINK.md 2.6`.
 
 ## `link-core/src/commonTest/kotlin/app/pokeplan/link/BirthChartTest.kt`
 
