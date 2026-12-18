@@ -387,13 +387,13 @@ private fun PlaceFinds(model: AppModel, d: app.pokeplan.world.DungeonDef) {
     val finds = Dungeons.finds(d)
     if (finds.isEmpty()) return
     val caught = finds.map { app.pokeplan.app.DexState.of(model.data, it).caught }
-    Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+    Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         finds.forEachIndexed { i, id ->
             val name = Dex.species(id).name
-            Box(Modifier.size(36.dp).semantics(mergeDescendants = true) { contentDescription = if (caught[i]) "$name, caught" else "$name, not caught yet" }) {
-                Sprite(Dex.defaultForm(id).id, false, "", Modifier.alpha(if (caught[i]) 1f else 0.55f), size = 36.dp)
-                if (caught[i]) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd), size = 14.dp, description = null)
+            Box(Modifier.size(Spacing.Target).semantics(mergeDescendants = true) { contentDescription = if (caught[i]) "$name, caught" else "$name, not caught yet" }) {
+                Sprite(Dex.defaultForm(id).id, false, "", Modifier.alpha(if (caught[i]) 1f else 0.6f), size = Spacing.Target)
+                if (caught[i]) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd), size = 18.dp, description = null)
             }
         }
     }
