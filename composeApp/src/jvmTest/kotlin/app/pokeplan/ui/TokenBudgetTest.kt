@@ -23,7 +23,7 @@ class TokenBudgetTest {
     )
     private val colourBudget = mapOf(
         "DayBackground.kt" to 10, "Scene.kt" to 1, "base/BaseRoom.kt" to 1, "gear/GearLight.kt" to 1, "launcher/LauncherScreen.kt" to 1,
-        "launcher/PmdUi.kt" to 2, "media/PhotoViewerScreen.kt" to 1, "mint/CardColor.kt" to 3, "mint/Mint.kt" to 1,
+        "launcher/PmdUi.kt" to 2, "media/PhotoViewerScreen.kt" to 1, "mint/Accounts.kt" to 1, "mint/CardColor.kt" to 3,
         "screens/BuddyStage.kt" to 2, "screens/Cutscenes.kt" to 1, "world/StoryPlayer.kt" to 12, "world/World.kt" to 6,
         "world/WorldArt.kt" to 16, "world/WorldGames2.kt" to 3,
     )
