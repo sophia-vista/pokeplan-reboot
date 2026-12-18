@@ -89,4 +89,4 @@ Open only the file for the kind of screen you are designing; each holds "Take th
 - Reduce motion gives a still, complete version; ceremonies can be skipped; nothing flashes.
 - It reads at a large font scale and in dark mode, targets are at least 48 dp, status isn't colour alone.
 - Empty, loading, error and offline states exist for every new list.
-- `./gradlew jvmTest compileKotlinWasmJs` passes and the changed screen's `ScreenshotTest` PNG looks right.
+- `./gradlew jvmTest` passes and the changed screen's `ScreenshotTest` PNG looks right.

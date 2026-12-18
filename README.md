@@ -45,11 +45,9 @@ The modules stay independent: one reward owner per real-world action, and Care a
 Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Android SDK with `platforms;android-37.0` (`sdk.dir` in `local.properties` or `ANDROID_HOME`).
 
 ```sh
-./gradlew jvmTest compileKotlinWasmJs        # tests and the web compile check
+./gradlew jvmTest                            # tests
 ./gradlew :composeApp:run                    # desktop
-./gradlew :composeApp:wasmJsBrowserDevelopmentRun   # web
 ./gradlew :androidApp:assembleDebug          # the installed build: APK in androidApp/build/outputs/apk/debug/ (the R8 release build is on hold: 0.373.0 did not open)
-./gradlew :androidApp:assembleDebug          # a debuggable build for development
 ```
 
 `./gradlew :composeApp:jvmTest` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy` and `:world-core:simulateWorldEconomy` (the economy reports in `docs/`), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).

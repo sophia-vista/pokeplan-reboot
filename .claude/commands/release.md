@@ -60,7 +60,7 @@ A `## X.Y.Z` section above the newest entry in `CHANGELOG.md`, in the house styl
 
 ## 5. Gate and visual check
 
-1. `.claude/hooks/wait-for-setup.sh`, then `./gradlew jvmTest compileKotlinWasmJs --console=plain` in the background (it
+1. `.claude/hooks/wait-for-setup.sh`, then `./gradlew jvmTest --console=plain` in the background (it
    skips the screenshots).
 2. Visual check, only for the screens the PRs touched: for each changed file under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`
    (`screens/`, `launcher/`, ...), find its `ScreenshotTest` methods (grep the screen's name) and run them by name. A change in
