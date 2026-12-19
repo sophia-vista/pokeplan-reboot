@@ -143,6 +143,20 @@ class DungeonFloorTest {
     }
 
     @Test
+    fun aGustTrapAlwaysBlowsThePokemonSomewhereWhenAnyWayHasRoom() {
+        val m = Mover.WALKER
+        for (seed in 0L until 20L) {
+            val f = floor(seed)
+            for (at in f.traps.keys) {
+                val any = DungeonFloor.EIGHT_WAYS.any { (dx, dy) -> f.blownTo(at, dx, dy, m) != at }
+                val (dx, dy, landing) = f.gust(at, m, emptySet(), kotlin.random.Random(seed))
+                assertEquals(any, landing != at, "trap at $at, seed $seed")
+                if (landing != at) assertEquals(f.blownTo(at, dx, dy, m), landing)
+            }
+        }
+    }
+
+    @Test
     fun aPokemonIsAWallToThePathsOfOthersAndAGustBlowsInALineToTheWall() {
         val f = floor(9)
         val m = Mover.WALKER

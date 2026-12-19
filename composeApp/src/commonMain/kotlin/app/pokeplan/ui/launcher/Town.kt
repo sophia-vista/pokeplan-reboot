@@ -504,20 +504,26 @@ private fun Resident(
         try { stepTo(g, g.spotOf(c), speed) } finally { life.dests.remove(mon.id) }
     }
 
+    /** A trap sound, on Home only; [after] milliseconds later when it follows another on the same sound player. */
+    fun trapSound(s: Sfx, after: Long = 0) {
+        if (!interactive) return
+        if (after <= 0) model.effect(s) else scope.launch { delay(after); model.effect(s) }
+    }
+
     suspend fun spring(g: FloorGeometry, at: Cell, trap: FloorTrap, walked: List<Cell>) {
         if (trap != FloorTrap.WONDER) life.revealed[at] = true
         TrapFx.of(trap)?.let { trapFx = it; trapFxPlay++ }
-        if (interactive) model.effect(Sfx.TRAP_SPRING)
-        if (interactive) model.effect(when (trap) {
-            FloorTrap.WARP -> Sfx.QUICK_ESCAPE
-            FloorTrap.SPIN -> Sfx.TRAP_SPIN
-            FloorTrap.POISON -> Sfx.TRAP_POISON
-            FloorTrap.SLUMBER -> Sfx.TRAP_SLUMBER
-            FloorTrap.SLOW -> Sfx.TRAP_SLOW
+        // Red Rescue Team's order (LAUNCHER.md 4.5): song 348 as it springs, then the trap animation's own sound once 348 is over (a sound on the same player cuts the
+        // one before off); Warp, Trip and the Wonder Tile have no animation sound
+        trapSound(Sfx.TRAP_SPRING)
+        when (trap) {
             FloorTrap.GUST -> Sfx.TRAP_GUST
-            FloorTrap.TRIP -> Sfx.TRAP_TRIP
-            FloorTrap.WONDER -> Sfx.HEAL
-        })
+            FloorTrap.SPIN -> Sfx.TRAP_SPIN
+            FloorTrap.SLUMBER -> Sfx.TRAP_SLUMBER
+            FloorTrap.POISON -> Sfx.TRAP_POISON
+            FloorTrap.SLOW -> Sfx.TRAP_SLOW
+            else -> null
+        }?.let { trapSound(it, after = SPRING_SOUND_MILLIS) }
         // `sub_804225C`: the trap's own animation plays at the feet; the Pokémon waits 40 frames, or until the animation is over if that takes longer, and a Spin Trap turns
         // it one way round every 2 frames the whole time (the walk pose, facing one way less each time).
         val fxFrames = TrapFx.of(trap)?.let { it.ticks.sum() } ?: 0
@@ -539,6 +545,7 @@ private fun Resident(
                 var way = 0
                 val turning = scope.launch { while (true) { ways[way].let { spinning = it.first; facingLeft = it.second }; delay((4 * frame).toLong()); way = (way + 1) and 7 } }
                 try {
+                    trapSound(Sfx.WARP_RISE)
                     val up = Animatable(0f)
                     up.animateTo(160f, tween((20 * frame).toInt(), easing = LinearEasing)) { lift = value }
                     spot.snapTo(g.spotOf(g.restingCell(random, mover, crowded = life.crowded(g, mon.id))))
@@ -549,16 +556,21 @@ private fun Resident(
             }
             FloorTrap.SPIN -> {
                 // `HandleSpinTrap` calls `ConfuseStatusTarget`: the confusion sound, then the ducks for the status's turns
-                if (interactive) model.effect(Sfx.CONFUSION_STATUS)
+                trapSound(Sfx.CONFUSION_STATUS)
                 afflict(Condition.CONFUSED)
             }
-            FloorTrap.POISON -> afflict(Condition.POISONED)
-            FloorTrap.SLUMBER -> { napping = true; napStamp++ }
+            FloorTrap.POISON -> { trapSound(Sfx.POISON_STATUS); afflict(Condition.POISONED) }
+            FloorTrap.SLUMBER -> {
+                // the sleep animation's sound, then the status's once it is over
+                trapSound(Sfx.FELL_ASLEEP); trapSound(Sfx.SLEEP_STATUS, after = FELL_ASLEEP_MILLIS)
+                napping = true; napStamp++
+            }
             FloorTrap.GUST -> {
                 // `BlowAwayTarget`: the sound, the Hurt pose turned away from the way it flies (`hurtHeld`) and a square every 6 frames
-                if (interactive) model.effect(Sfx.BLOWN_AWAY)
-                val (dx, dy) = GUST_DIRECTIONS.random(random)
-                val landing = g.floor.blownTo(at, dx, dy, mover, life.standing(g, mon.id))
+                trapSound(Sfx.BLOWN_AWAY)
+                // a random one of the eight ways that has a square to land on (the game can pick a wall and not move at all, which read as a dud)
+                val standing = life.standing(g, mon.id)
+                val (dx, dy, landing) = g.floor.gust(at, mover, standing, random)
                 if (dx != 0) facingLeft = dx > 0
                 hurtHeld = true
                 hurtNow(sound = false)
@@ -570,7 +582,7 @@ private fun Resident(
                     }
                 } finally { hurtHeld = false; hurt = null }
             }
-            FloorTrap.SLOW -> { slowUntil = TimeSource.Monotonic.markNow() + TownBehavior.slowedMillis(random).milliseconds; feel(StatusKind.SWEAT_DROP, 1_400) }
+            FloorTrap.SLOW -> { trapSound(Sfx.SPEED_DOWN); slowUntil = TimeSource.Monotonic.markNow() + TownBehavior.slowedMillis(random).milliseconds; feel(StatusKind.SWEAT_DROP, 1_400) }
             FloorTrap.TRIP -> {
                 // `HandleTripTrap`: the Hurt pose for 16 frames
                 hurtHeld = true
@@ -610,7 +622,7 @@ private fun Resident(
                 if (ailment == Condition.CONFUSED) {
                     // the game (`dungeon_ai.c`, `dungeon_main.c`): a confused Pokémon turns a random one of the eight ways every turn and goes that way if it can; if not, the turn is lost
                     val here = g.cellOf(spot.value)
-                    val (dx, dy) = GUST_DIRECTIONS.random(random)
+                    val (dx, dy) = DungeonFloor.EIGHT_WAYS.random(random)
                     val to = Cell(here.x + dx, here.y + dy)
                     if (dx != 0) facingLeft = dx < 0
                     val free = g.floor.canRoam(to, going) && to !in g.floor.traps && to !in life.standing(g, mon.id) &&
@@ -806,7 +818,6 @@ private fun Resident(
     }
 }
 
-private val GUST_DIRECTIONS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, 1 to -1, -1 to 1, -1 to -1)
 
 
 private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
@@ -821,6 +832,10 @@ private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
         drawRect(colour, Offset(cx - half * pixel, cy - h * pixel / 2f + row * pixel), Size(half * 2f * pixel, pixel.toFloat()))
     }
 }
+
+/** How long Red Rescue Team's song 348 (a trap springs) and 636 (the sleep animation) last, so the next sound starts once each is over. */
+private const val SPRING_SOUND_MILLIS = 150L
+private const val FELL_ASLEEP_MILLIS = 580L
 
 private const val PHASE_PERCENT = 12
 
@@ -1009,6 +1024,10 @@ private fun TownMeetings(model: AppModel, life: TownLife, residents: List<OwnedP
 }
 
 internal fun snap(value: Float, pixel: Int): Int = (value / pixel).roundToInt() * pixel
+
+/** How long Red Rescue Team's song 348 (a trap springs) and 636 (the sleep animation) last, so the next sound starts when each is over. */
+private const val SPRING_SOUND_MILLIS = 150L
+private const val FELL_ASLEEP_MILLIS = 580L
 
 private val atlases = BitmapCache(CacheBudget.TILES)
 

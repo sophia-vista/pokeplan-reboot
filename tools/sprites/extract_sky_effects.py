@@ -15,7 +15,6 @@ from skytemple_files.graphics.effect_wan.model import WanFile, mergeWithBasePale
 ROM_SHA1 = "5fa96ca8d8dd6405d6cd2bad73ed68bc73a9d152"
 ROOT = Path(__file__).resolve().parents[2]
 RIP = ROOT / "rip" / "sky" / "effects"
-TILES = ROOT / "assets" / "tiles"
 
 TRAPS = {"spin": 8, "gust": 7, "slow": 10, "poison": 12}
 TRAP_ANIMATION_INFO = 0xAFD0
@@ -90,10 +89,10 @@ def main():
         anim = struct.unpack_from("<H", overlay, TRAP_ANIMATION_INFO + 2 * trap)[0]
         kind, file, _, animation, sound, _ = struct.unpack_from("<6i", overlay, EFFECT_ANIMATION_INFO + 28 * anim)
         strip, size, origin, durations = rendered[(file, animation)]
-        strip.save(TILES / f"trap-{name}.png", optimize=True)
+        strip.save(RIP / f"trap-{name}.png", optimize=True)
         ticks = [min(d, LONGEST_FRAME) for d in durations]
         trap_rows.append(f"{name}\t{file}\t{animation}\t{len(ticks)}\t{size[0]}\t{size[1]}\t{origin[0]}\t{origin[1]}\t{','.join(map(str, ticks))}\t{sound}")
-    (TILES / "trap-fx.tsv").write_text("trap\tfile\tanimation\tframes\twidth\theight\torigin_x\torigin_y\tticks\tsound\n" + "\n".join(trap_rows) + "\n", encoding="utf-8")
+    (RIP / "trap-fx.tsv").write_text("trap\tfile\tanimation\tframes\twidth\theight\torigin_x\torigin_y\tticks\tsound\n" + "\n".join(trap_rows) + "\n", encoding="utf-8")
     print(len(rows), "animations;", len(trap_rows), "trap effects")
 
 

@@ -170,6 +170,15 @@ class DungeonFloor(
         return landing
     }
 
+    /** Where a Gust Trap blows a Pokémon standing at [from]: a random one of the eight ways that gets it somewhere, or none (0, 0, [from]) when none does. */
+    fun gust(from: Cell, mover: Mover, blocked: Set<Cell>, random: kotlin.random.Random): Triple<Int, Int, Cell> {
+        for ((dx, dy) in EIGHT_WAYS.shuffled(random)) {
+            val landing = blownTo(from, dx, dy, mover, blocked)
+            if (landing != from) return Triple(dx, dy, landing)
+        }
+        return Triple(0, 0, from)
+    }
+
     fun turns(way: List<Cell>): List<Cell> {
         if (way.size <= 2) return way
         val out = arrayListOf(way.first())
@@ -199,6 +208,7 @@ class DungeonFloor(
         const val SOFT_COST = 8f
 
         const val GUST_RANGE = 10
+        val EIGHT_WAYS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, 1 to -1, -1 to 1, -1 to -1)
 
         const val TRAPS = 4
 
