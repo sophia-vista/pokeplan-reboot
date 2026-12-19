@@ -36,5 +36,14 @@ calm-end	202	owner-named
 reminder	207	owner-named
 timer-done	207	owner-named
 trap-spring	348	game code (TryTriggerTrap, pret/pmd-red)
-trap-trip	400	game code (HandleTripTrap, pret/pmd-red)
 blown-away	419	game code (BlowAwayTarget, pret/pmd-red)
+trap-gust	896	game code (trap animation 389, gUnknown_80B9CC4[135].unk10, pret/pmd-red)
+trap-spin	897	game code (trap animation 390, gUnknown_80B9CC4[128].unk10, pret/pmd-red)
+trap-slumber	898	game code (trap animation 391, sleep effect 36, pret/pmd-red)
+trap-poison	899	game code (trap animation 392, gUnknown_80B9CC4[56].unk10, pret/pmd-red)
+trap-slow	852	game code (trap animation 320, gUnknown_80B9CC4[6].unk10, pret/pmd-red)
+fell-asleep	636	game code (sleep animation 37, pret/pmd-red)
+sleep-status	407	game code (sub_8041AF4, pret/pmd-red)
+poison-status	846	game code (status animation 314, pret/pmd-red)
+speed-down	901	game code (status animation 394, PlaySpeedDownEffect, pret/pmd-red)
+warp-rise	884	game code (status animation 359, sub_80421AC, pret/pmd-red)

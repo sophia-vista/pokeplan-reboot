@@ -82,16 +82,22 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     MAD("mad"),
     EATING("eating"),
 
-    /** The dungeon's own trap sounds, rendered from the Explorers of Sky ROM (`tools/sprites/extract_sky_audio.py --kinds traps`). */
-    /** Red Rescue Team's song 348, played whenever a trap is sprung (`TryTriggerTrap`), and 400, the Trip Trap's (`HandleTripTrap`). */
+    /**
+     * Red Rescue Team's trap sounds (`assets/sfx`, `tools/sprites/rescue_trap_sfx.py`), in the order the game plays them (docs/pokelife/FEATURES/LAUNCHER.md 4.5): song 348
+     * when any trap springs (`TryTriggerTrap`); the trap animation's own (Gust 896, Spin 897, Slumber 898, Poison 899, Slow 852); then the status's (sleep 636 and 407,
+     * poison 846, speed down 901, warp 884 as it rises, blown away 419, confusion 406).
+     */
     TRAP_SPRING("trap-spring"),
-    TRAP_TRIP("trap-trip"),
-    /** Song 419, played when something is blown away (`BlowAwayTarget`). */
-    BLOWN_AWAY("blown-away"),
-    TRAP_SLUMBER("trap-slumber"),
-    TRAP_SPIN("trap-spin"),
     TRAP_GUST("trap-gust"),
+    TRAP_SPIN("trap-spin"),
+    TRAP_SLUMBER("trap-slumber"),
     TRAP_POISON("trap-poison"),
     TRAP_SLOW("trap-slow"),
+    BLOWN_AWAY("blown-away"),
+    FELL_ASLEEP("fell-asleep"),
+    SLEEP_STATUS("sleep-status"),
+    POISON_STATUS("poison-status"),
+    SPEED_DOWN("speed-down"),
+    WARP_RISE("warp-rise"),
 
 }

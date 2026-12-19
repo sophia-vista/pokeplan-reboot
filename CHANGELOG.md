@@ -5,6 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.381.0
+
+Owner report, 19 December 2026 (REP-052, launcher traps): "blow trap didnt blow the pokemon away". No new saved field, no migration; `RewardRules.VERSION` is unchanged.
+
+- **Trap reel.** `TrapReelTest` (jvmTest, excluded unless named; `-PtrapReel.only=GUST`) and `tools/reel/trap_gifs.sh` render every trap springing on a floor to GIFs (`DungeonFloor.withTraps`, Town's test-only `floorEdit`).
+- **Gust Trap always blows the Pokémon somewhere.** It picks a random one of the eight ways that has a square to land on (`DungeonFloor.gust`); before, a random way into a wall moved nothing.
+- **Trap sounds are Red Rescue Team's own, in the game's order** (traced in pret/pmd-red): 348 on spring, then the trap animation's (Gust 896, Spin 897, Slumber 898, Poison 899, Slow 852), then the status's (419 blown away, 406 confused, 636 then 407 asleep, 846 poisoned, 901 speed down, 884 warp rising). New `tools/sprites/rescue_trap_sfx.py` copies them from `assets/pmd-sfx` renders into `assets/sfx` (new files `fell-asleep`, `sleep-status`, `poison-status`, `speed-down`, `warp-rise`, and `trap-gust`, `trap-spin`, `trap-slumber`, `trap-poison`, `trap-slow`). Removed: the Explorers of Sky `assets/sky-sfx/trap-*.ogg`, `assets/sfx/trap-trip.ogg` and `Sfx.TRAP_TRIP` (Trip plays only the spring sound; the game's 400 is only for a knocked-off item); Warp no longer plays QUICK_ESCAPE and Wonder Tile no longer plays HEAL.
+- **Trap effect art is Red Rescue Team's own.** New `tools/sprites/cut_rescue_effects.py <rom> <pret/pmd-red>` assembles efob128/135/056/006 from the decomp's frame layouts and the ROM's palettes into `assets/tiles/trap-*.png` and `trap-fx.tsv`; `TrapFx` sizes updated; `extract_sky_effects.py` now writes its trap strips to `rip/sky/effects/` only.
+
 ## 0.380.0
 
 Owner request, 18 December 2026 (World), plus the follow-ups to the 0.379.1 simplification review. No new saved field, no migration; `RewardRules.VERSION` is unchanged.

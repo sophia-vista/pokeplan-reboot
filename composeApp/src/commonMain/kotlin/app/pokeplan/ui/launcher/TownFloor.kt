@@ -244,11 +244,16 @@ internal class FloorPickups {
     }
 }
 
+/**
+ * A trap's own animation from Red Rescue Team, as `tools/sprites/cut_rescue_effects.py` puts it together from the game's effect files (`efob135` Gust, `efob128`
+ * Spin, `efob056` Poison, `efob006` Slow): frame size, the point drawn at the Pokémon's position (the game's `pixelPos`, the middle of its square) and each
+ * frame's length in game frames.
+ */
 internal enum class TrapFx(val file: String, val width: Int, val height: Int, val originX: Int, val originY: Int, val ticks: List<Int>) {
     SPIN("trap-spin", 16, 16, 8, 12, listOf(1, 1, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1)),
-    GUST("trap-gust", 56, 80, 28, 74, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
-    SLOW("trap-slow", 32, 240, 16, 231, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
-    POISON("trap-poison", 32, 80, 16, 77, listOf(1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
+    GUST("trap-gust", 52, 94, 26, 81, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
+    SLOW("trap-slow", 32, 236, 16, 229, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
+    POISON("trap-poison", 32, 82, 16, 77, listOf(1, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
     ;
 
     companion object {
