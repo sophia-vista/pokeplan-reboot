@@ -1025,9 +1025,6 @@ private fun TownMeetings(model: AppModel, life: TownLife, residents: List<OwnedP
 
 internal fun snap(value: Float, pixel: Int): Int = (value / pixel).roundToInt() * pixel
 
-/** How long Red Rescue Team's song 348 (a trap springs) and 636 (the sleep animation) last, so the next sound starts when each is over. */
-private const val SPRING_SOUND_MILLIS = 150L
-private const val FELL_ASLEEP_MILLIS = 580L
 
 private val atlases = BitmapCache(CacheBudget.TILES)
 
