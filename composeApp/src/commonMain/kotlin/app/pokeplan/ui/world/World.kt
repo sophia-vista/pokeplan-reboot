@@ -354,6 +354,7 @@ private fun WorldMapView(model: AppModel) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     d.favored.forEach { TypePlate(it, width = 56.dp) }
                 }
+                PlaceFinds(model, d)
                 PixelBar(deepest.toFloat() / d.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "deepest floor $deepest of ${d.floors}")
                 (world.clears[d.id] ?: 0).takeIf { it > 0 }?.let { Text("Cleared $it ${if (it == 1) "time" else "times"}", style = MaterialTheme.typography.bodyMedium) }
                 val warn = Color(0xFFFFB4A8)
@@ -377,6 +378,25 @@ private fun WorldMapView(model: AppModel) {
             }
         }
     } }
+}
+
+/** Pokémon found here (docs/pokelife/MODULES/WORLD.md 5.1): every species in the place's wild table, a Poké Ball on each one caught. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlaceFinds(model: AppModel, d: app.pokeplan.world.DungeonDef) {
+    val finds = Dungeons.finds(d)
+    if (finds.isEmpty()) return
+    val caught = finds.map { app.pokeplan.app.DexState.of(model.data, it).caught }
+    Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        finds.forEachIndexed { i, id ->
+            val name = Dex.species(id).name
+            Box(Modifier.size(Spacing.Target).semantics(mergeDescendants = true) { contentDescription = if (caught[i]) "$name, caught" else "$name, not caught yet" }) {
+                Sprite(Dex.defaultForm(id).id, false, "", Modifier.alpha(if (caught[i]) 1f else 0.6f), size = Spacing.Target)
+                if (caught[i]) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd), size = 18.dp, description = null)
+            }
+        }
+    }
 }
 
 private val mapSpots = mapOf(

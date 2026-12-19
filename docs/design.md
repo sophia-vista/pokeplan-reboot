@@ -300,9 +300,6 @@ state are marked *(proposed)*.
   Care's befriending and perks and confirm Care's Pokémon income stays below Plan's and that a Care-only player is not
   stuck.
 
-**Build order** *(1 to 4 shipped; 5 is the open multi-region simulator, docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md)*: (1) per-module party in `pokemon-core`/`app-core` with the migration, Plan only; (2) the Party screen tabs;
-(3) Care's party, buckets and the lead's friendship; (4) Care befriending (docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md); (5) economy report.
-
 ## Retention
 
 - **Forgiving daily streak:** kept alive by one paid task **or** one completed focus session that day. **Everyone gets one free missed day per week** that does not break it, and Home's header shows **active days** (a total that never falls; since 0.341.0 the consecutive streak is computed but not shown, PLAN.md 3.5). The streak is a display of history only: no reward reads it, and a reset takes nothing already earned away. Weekly goals, and a Pokédex with seen/caught, region completion rewards and a trainer card.
@@ -350,7 +347,7 @@ Beyond task reminders: an **evening reminder** if nothing has counted yet that d
 - Interface rules: Back sits at the start of every header; on/off settings are switches whose whole row is the target; a choice is a radio row, never an action button; each screen has one solid primary action and the risky ones (Give up, Transfer, Remove) stay quiet until confirmed; Undo lives in one bar floating above the tabs; Focus keeps Start pinned at the bottom; text fields submit from the keyboard's Done key.
 - Accessibility: content descriptions on all images, text scaling, colour-blind safe type chips, a reduce-motion option, a dyslexia-friendly font option, and every ceremony skippable.
 
-## Screens and flows (proposal, to confirm)
+## Screens and flows
 
 Navigation is four bottom tabs: **Home / Modules / Pokémon / Me**. Home, Pokémon and Me hold what every module shares (the buddy, the collection, the trainer card, friends, settings); each life module is a section of **Modules**, which opens on a compact list of module rows (with a Jump to field on top and a labelled Gear key in its header; tapping the Modules tab again inside a module returns to this list, and a module header is one row: Back, title, small Sections key) and reopens the module last used. **Plan** is the standard module page (below); its Sections key lists Tasks, Calendar, Focus, Goals and Settings *(PLAN.md section 3)*. Desktop and web have no Focus in Plan.
 
@@ -375,9 +372,7 @@ Local-only: the app keeps a local database (SQLite on Android) and the widgets r
 
 ## Platforms
 
-Android is the only product platform (owner, 6 November 2026), with widgets. Desktop and web are development conveniences that gate nothing: they keep compiling from the shared code, have no focus timer (strict focus can't apply to people working in other windows) and no widgets, and there is no sync between devices.
-
-**Priority (owner's, 2026-10-25): Android first; desktop and web are deprioritised.** Features that only serve them (calendars through an iCal link, web push reminders, mouse-specific timeline work) wait, and testing happens on the phone.
+Android is the only product platform (owner, 6 November 2026), with widgets. The desktop (JVM) build is a development convenience for unit and screenshot tests; the web build was removed on 18 December 2026.
 
 ## Platform and modules
 
@@ -393,14 +388,6 @@ PokéLife is one app of life modules (PLAN, CARE, HEAL, MINT, BASE, LINK, GEAR a
 
 The phone decides every reward. Every reward row records the rules version (`RewardRules.VERSION`) in the local ledger, and every reward source, use and cap is listed in `docs/economy.md`. Species, base stats, abilities and perk tables are data shipped with the app.
 
-## Data to add
-
-- Per-species base stats, abilities, types, evolutions and forms for **every species through Gen 9**, generated at build time from a public dataset (needs the build environment to reach it). Species use National Dex numbers; each module region keeps its own local numbering.
-- Regional dex lists for all regions, as lists of National Dex numbers.
-- **Moves:** all 919 standard-type moves (type, category, power, PP, accuracy, priority, generation) and, for each form, what it learns from the newest game it appears in, by level-up (with level), egg, tutor and machine (`Dex.move`, `Dex.learnset`). Mega and Gigantamax forms use their species' set. Nothing in the game uses them yet: they are for move-based skills and GEAR helpers that learn a tool's move.
-- A rarity for every species, assigned by rule (see Roster).
-- Ability → perk table, type → perk table, item table, all as plain data with tests.
-
 ## Risks
 
 - **IP:** names, sprites and cries are Nintendo / Game Freak / The Pokémon Company property. **Distribution is private: the owner and friends** (a sideloaded APK), which keeps exposure low. A public release or store listing would likely be taken down; species stay data so an original-creature skin remains possible.
@@ -410,7 +397,7 @@ The phone decides every reward. Every reward row records the rules version (`Rew
 - **Planner scope:** a full drag-and-drop day / week planner, lists, recurrence with edit-this-or-all, and device calendar import make the planner a product on its own. It is the part users judge the app by, so it needs its own testing (recurrence and time zones especially).
 - **Scope:** stats, items, perks and widgets are a lot. The data pipeline and Pokémon depth should stay behind a clean interface so the UI work can start in parallel.
 
-## Defaults (proposal, change if you disagree)
+## Defaults
 
 - Streak day rolls over at 4am local time (`Streaks.streakDay`).
 - A recurring task pays at most once per day, and recurrence is never more frequent than daily.
@@ -451,8 +438,7 @@ The phone decides every reward. Every reward row records the rules version (`Rew
 
 ## Open questions
 
-Decided: everything above not marked *(tune)* or *(proposal)*.
+Decided: everything above not marked *(tune)*.
 
-- **To confirm:** the Screens and flows proposal; the Defaults above; Mega / G-Max region assignment; S rank staying non-selectable.
 - **To tune by simulation before release:** rarity rule parameters across ~1,025 species, Poké amounts, transfer yields, perk magnitudes and cap, catch-up discount, minimum task age, Mega bonus, rank names and thresholds, region unlock order, legendary quest requirements, E to S rank mapping.
 - **To check:** Showdown sprite terms and build-time availability, whether the build environment can reach the data sources.

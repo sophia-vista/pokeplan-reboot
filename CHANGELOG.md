@@ -5,6 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.380.0
+
+Owner request, 18 December 2026 (World), plus the follow-ups to the 0.379.1 simplification review. No new saved field, no migration; `RewardRules.VERSION` is unchanged.
+
+- **WORLD: "Pokémon found here".** Each dungeon card now lists every species in that place's wild table (all floors, most common first), a Poké Ball on each one already caught, and a count such as "1 of 6 caught". New `Dungeons.finds` (world-core `Dungeons.kt`) and `PlaceFinds` composable (`ui/world/World.kt`); rule in `WORLD.md` 5.1. Test: world-core `PlaceFindsTest` (2 tests). The `world-map-kanto-list` screenshot is checked in.
+- **Mint.kt split.** The 2,562-line `Mint.kt` is now one file per section under `composeApp/.../ui/mint/`: `Mint.kt` (shell and Overview), `Accounts.kt`, `Activity.kt`, `Budgets.kt`, `Bills.kt`, `MintReview.kt`, `MintSettings.kt`. No behaviour change. `GameStore` and `MintStore` are deliberately not split (their private state would have to be widened).
+- **New Android tests.** `MintCaptureScopeBoxTest` (3: the bank list is fixed when there is no file; a written scope is sealed "m1." with no package name in the clear and decides which apps are read; a corrupt file fails closed) and `AndroidPhotoFilesTest` (3: round trip, replace and delete; a failed write leaves the old photo whole; the list skips `.tmp` files and unsafe ids throw).
+- **`docs/design.md` trimmed.** The stale build-order, "Data to add" and "To confirm" notes are removed; Platforms now says Android only, desktop JVM is a dev convenience, and the web target was removed on 18 December 2026.
+- **Device-test audit.** Of the 85 changelog entries marked "not run on a device", 39 have an automated test covering the change, 40 partly, 6 none (0.373 R8 release, 0.372.1 Camera launcher icon, 0.346.0 multi-select photo picker, 0.249.0 batch choosers, 0.372.2 zoom-lens icon, 0.224.0 walk-fade fix). Still on a device only: the Mint AI key box, reminder nudge alarms, the Huawei listener, Health Connect, the Mint widgets, and freezes moving off the main thread.
+- **R8 release build (REP-141)** stays on hold until it is checked on a device.
+
 ## 0.379.1
 
 Owner, 18 December 2026: "go ahead and fix everything" (after a whole-project simplification review). Nothing in the app changes.
