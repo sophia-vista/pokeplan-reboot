@@ -127,6 +127,8 @@ internal fun Town(
     reactions: Boolean = true,
     activity: Int = TownBehavior.ACTIVITY_DEFAULT,
     layoutRoll: Int = 0,
+    /** Test only: changes the dungeon floor once it is built (the trap reel lays out one kind of trap). */
+    floorEdit: ((DungeonFloor) -> DungeonFloor)? = null,
 ) {
     val data = model.data
     val sheets by produceState(loadedAnimations()) { value = animations() }
@@ -169,6 +171,7 @@ internal fun Town(
             val (perScreen, rows) = FloorGeometry.size(screenPx, heightPx, pixel)
             val floor = remember(scene, day, layoutRoll, screens, home, perScreen, rows, avoid.isEmpty()) {
                 DungeonFloor.build(screens, perScreen, rows, TownTiles.seed(scene, day, layoutRoll), home, TownTiles.organic(scene), soft = soft)
+                    .let { floorEdit?.invoke(it) ?: it }
             }
             remember(floor, screenPx, heightPx, pixel) { FloorGeometry.of(floor, pixel, screenPx, heightPx) }
         }

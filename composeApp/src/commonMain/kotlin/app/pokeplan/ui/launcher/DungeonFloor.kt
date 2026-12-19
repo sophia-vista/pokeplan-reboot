@@ -39,6 +39,9 @@ class DungeonFloor(
         val cells: List<Cell> get() = (y until y + h).flatMap { r -> (x until x + w).map { Cell(it, r) } }
     }
 
+    /** The same floor with other traps (the trap reel test lays one kind out on purpose). */
+    fun withTraps(traps: Map<Cell, FloorTrap>) = DungeonFloor(map, rooms, stairs, traps, finds, organic, soft)
+
     val cols: Int get() = map.cols
     val rows: Int get() = map.rows
 
