@@ -90,4 +90,14 @@ class CalcEngineTest {
         assertTrue(text("").startsWith("ERR:Type something"))
         assertTrue(text("2.5!").startsWith("ERR:A factorial"))
     }
+
+    @Test
+    fun theOneBracketKeyOpensOrCloses() {
+        assertEquals("(", CalcEngine.bracket(""))
+        assertEquals("(", CalcEngine.bracket("2×"))
+        assertEquals("(", CalcEngine.bracket("2×("))
+        assertEquals(")", CalcEngine.bracket("2×(3+4"))
+        assertEquals(")", CalcEngine.bracket("((1+2)"))
+        assertEquals("(", CalcEngine.bracket("(1+2)×"))
+    }
 }

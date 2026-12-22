@@ -26,7 +26,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -48,7 +47,7 @@ internal fun WorldClockTool(model: AppModel, onUse: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     fun save(next: List<String>) { store.changeGear { it.copy(clockZones = next) }; onUse() }
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Now")
             readings.forEachIndexed { i, r ->
@@ -62,9 +61,9 @@ internal fun WorldClockTool(model: AppModel, onUse: () -> Unit) {
                     else PixelIconButton("arrow-down", "Move ${r.name} down", { if (ids.size > 1) save(ids.drop(1) + ids.first()) })
                 }
             }
-            PixelButton(if (adding) "Done adding" else "Add a place", { adding = !adding }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            PixelButton(if (adding) "Done adding" else "Add a place", { adding = !adding }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             if (adding) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                WorldClock.places.filter { it.id !in ids }.forEach { p -> PixelButton(p.name, { save(ids + p.id) }, color = Pixel.InkSoft, compact = true) }
+                WorldClock.places.filter { it.id !in ids }.forEach { p -> PixelButton(p.name, { save(ids + p.id) }, color = Pixel.InkSoft) }
             }
         }
     }
@@ -79,7 +78,7 @@ private fun ConvertCard(ids: List<String>, today: LocalDate, onUse: () -> Unit) 
     val from = ids.firstOrNull() ?: return
     val parts = text.trim().split(':', '.')
     val h = parts.getOrNull(0)?.toIntOrNull(); val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Convert a time")
             PixelField(text, { text = it.take(5) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "Time at home", placeholder = "21:30")
@@ -100,7 +99,7 @@ private fun DateCard(today: LocalDate, onUse: () -> Unit) {
     var a by remember { mutableStateOf("") }
     var days by remember { mutableStateOf("") }
     val date = runCatching { LocalDate.parse(a.trim()) }.getOrNull()
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Date sums")
             PixelField(a, { a = it.take(10) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "A date", placeholder = "2027-02-14")

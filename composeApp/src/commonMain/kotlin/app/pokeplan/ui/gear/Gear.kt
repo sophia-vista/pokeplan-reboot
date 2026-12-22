@@ -1,15 +1,26 @@
 package app.pokeplan.ui.gear
 
-import app.pokeplan.ui.screens.MenuList
-import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.theme.ModuleAccent
+import androidx.compose.foundation.clickable
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.screens.NavSheet
+import app.pokeplan.ui.theme.DialogueShape
+import app.pokeplan.ui.theme.KeyLabel
+import app.pokeplan.ui.theme.PixelKey
+import app.pokeplan.ui.theme.focusRing
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -42,20 +53,11 @@ import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.label
-import app.pokeplan.ui.screens.MenuEntry
-import app.pokeplan.ui.screens.MenuGrid
 import app.pokeplan.ui.screens.SectionScaffold
-import app.pokeplan.ui.screens.TabButton
-import app.pokeplan.ui.screens.PixelDropdown
-import app.pokeplan.ui.screens.PullRevealSlot
-import app.pokeplan.ui.screens.pullReveal
-import app.pokeplan.ui.screens.rememberPullReveal
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 import app.pokeplan.app.gear.assignGearHelper
@@ -66,7 +68,6 @@ import app.pokeplan.app.gear.gearHelper
 import app.pokeplan.app.gear.gearKept
 import app.pokeplan.app.gear.gearUsed
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GearScreen(model: AppModel, start: GearTool? = null, onClose: () -> Unit) = app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.GEAR) { GearBody(model, start, onClose) }
 
@@ -77,67 +78,43 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
     val tool = open
     val store = model.store
     val gear = model.data.gear
+    var history by remember(tool) { mutableStateOf(false) }
     if (tool == null) {
         var query by remember { mutableStateOf("") }
-        var category by remember { mutableStateOf<ToolCategory?>(null) }
-        val scroll = androidx.compose.foundation.rememberScrollState()
-        val reveal = rememberPullReveal(scroll, keepOpen = { query.isNotBlank() || category != null }, onClose = { query = ""; category = null })
-        SectionScaffold("Gear", null, onClose, icon = "explorer-kit", color = ModuleAccent.GEAR.header, scrollState = scroll, bodyModifier = Modifier.pullReveal(reveal)) {
-            PullRevealSlot(reveal, model.data.settings.reduceMotion) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(query, { query = it.take(30) }, Modifier.weight(1f), singleLine = true, label = "Search", placeholder = "Try \"timer\" or \"units\"")
-                    PixelIconButton("close", "Close search", { reveal.close() }, Pixel.InkSoft)
-                }
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    TabButton("All", category == null, { category = null }, key = Pixel.Tone)
-                    ToolCategory.entries.forEach { c ->
-                        TabButton(c.label, category == c, { category = c }, key = Pixel.Tone)
-                    }
-                }
-            }
-            if (!reveal.open) PixelButton("Search tools", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            fun entry(t: ToolInfo) = MenuEntry(t.tool.name, t.tool.icon, t.tool.label)
-            if (query.isBlank()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton(GearTool.UNITS.label, { open = GearTool.UNITS }, Modifier.weight(1f), Pixel.Tone)
-                    PixelButton(GearTool.CURRENCY.label, { open = GearTool.CURRENCY }, Modifier.weight(1f), Pixel.InkSoft)
-                }
-            }
+        var menu by remember { mutableStateOf(false) }
+        val recent = ToolCatalog.recents(gear.recents, gear.favorites)
+        SectionScaffold(
+            "Gear", null, onClose, color = ModuleAccent.GEAR.header,
+            trailing = { if (recent.isNotEmpty()) PixelKey({ menu = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("Menu", it) } },
+        ) {
+            PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search tools")
             if (query.isNotBlank()) {
                 val found = ToolCatalog.search(query, gear.favorites, gear.recents)
                 if (found.isEmpty()) {
                     Text("No tool by that name", style = MaterialTheme.typography.titleSmall)
-                    PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
-                found.forEach { t -> PixelButton("${t.tool.label}: ${t.description}", { query = ""; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true) }
+                found.forEach { t -> PixelButton("${t.tool.label}: ${t.description}", { query = ""; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft, maxLines = 3) }
             } else {
-                if (category == null) {
-                    val starred = ToolCatalog.favorites(gear.favorites)
-                    if (starred.isNotEmpty()) {
-                        SectionLabel("Favourites", icon = "star-piece")
-                        MenuGrid(starred.map { entry(it) }) { key -> open = GearTool.valueOf(key) }
-                    }
-                    val recent = ToolCatalog.recents(gear.recents, gear.favorites)
-                    if (recent.isNotEmpty()) {
-                        SectionLabel("Recent", icon = "timer-ball")
-                        MenuGrid(recent.map { entry(it) }) { key -> open = GearTool.valueOf(key) }
-                    }
-                }
-                ToolCatalog.groups(category).forEach { group ->
-                    SectionLabel(group.category.label)
-                    MenuList(group.tools.map { entry(it) }, rowTint = true) { key -> open = GearTool.valueOf(key) }
-                }
-                if (category != null) PixelButton("Show every tool", { category = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                val top = ToolCatalog.top(gear.favorites)
+                ToolGrid("Favourites", top) { open = it }
+                val shown = top.map { it.tool }.toSet()
+                ToolCatalog.groups().forEach { group -> ToolGrid(group.category.label, group.tools.filter { it.tool !in shown }) { open = it } }
             }
+        }
+        if (menu) NavSheet("Recent", { menu = false }) {
+            recent.forEach { t -> PixelButton(t.tool.label, { menu = false; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft) }
         }
     } else {
         LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
-        SectionScaffold(tool.label, null, { open = null }, icon = tool.icon, color = ModuleAccent.GEAR.header) {
-            HelperBar(model, tool, used)
+        SectionScaffold(
+            tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
+            trailing = { if (tool == GearTool.CALCULATOR && !history) PixelKey({ history = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("History", it) } },
+        ) {
             val onUse: () -> Unit = { used++ }
             when (tool) {
                 GearTool.FLASHLIGHT -> FlashlightTool(model, onUse)
-                GearTool.CALCULATOR -> CalculatorTool(model, onUse)
+                GearTool.CALCULATOR -> CalculatorTool(model, onUse, history) { history = false }
                 GearTool.CURRENCY -> CurrencyTool(model, onUse)
                 GearTool.PICKER -> PickerTool(model, onUse)
                 GearTool.UNITS -> UnitsTool(model, onUse)
@@ -158,9 +135,35 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.LOCKET -> LocketTool(model, onUse)
                 GearTool.COMPOSITION -> CompositionCameraTool(model, onUse)
             }
+            HelperBar(model, tool, used)
         }
     }
 }
+
+/** A named group of tools, four to a row, each a portrait over its short name. */
+@Composable
+private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
+    if (tools.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        tools.chunked(TOOLS_PER_ROW).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                row.forEach { t ->
+                    Column(
+                        Modifier.weight(1f).focusRing(DialogueShape).clickable(role = Role.Button) { onOpen(t.tool) }.clearAndSetSemantics { contentDescription = t.tool.label; role = Role.Button; onClick { onOpen(t.tool); true } },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+                    ) {
+                        Portrait(t.face, false, t.tool.label, size = 56.dp)
+                        Text(t.short, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 2)
+                    }
+                }
+                repeat(TOOLS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private const val TOOLS_PER_ROW = 4
 
 @Composable
 private fun HelperBar(model: AppModel, tool: GearTool, used: Int) {
@@ -182,7 +185,7 @@ private fun HelperBar(model: AppModel, tool: GearTool, used: Int) {
         if (candidates.isNotEmpty()) PixelButton(if (choosing) "Done" else "Helper", { choosing = !choosing }, color = Pixel.InkSoft, compact = true)
         PixelIconButton("star", if (starred) "Starred" else "Star", { store.gearFavorite(tool, !starred) }, if (starred) Pixel.Tone else Pixel.InkSoft)
     }
-    if (choosing) TextBox {
+    if (choosing) ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             candidates.forEach { p ->
                 ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); choosing = false }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(p)) }) {

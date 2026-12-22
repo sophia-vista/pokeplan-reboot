@@ -29,7 +29,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.PixelDropdown
@@ -63,14 +62,14 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
         query = ""; onUse()
     }
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = "Search")
             if (query.isNotBlank()) {
                 val hits = UnitCatalog.search(query)
                 if (hits.isEmpty()) Text("Nothing by that name.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 hits.forEach { hit ->
-                    PixelButton(if (hit.unit == null) "${hit.category.label} (kind)" else "${hit.unit.symbol}: ${hit.unit.name}, ${hit.category.label}", { choose(hit.category.id, hit.unit?.symbol) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    PixelButton(if (hit.unit == null) "${hit.category.label} (kind)" else "${hit.unit.symbol}: ${hit.unit.name}, ${hit.category.label}", { choose(hit.category.id, hit.unit?.symbol) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
             }
             FieldLabel("What to measure")
@@ -84,7 +83,7 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 PixelIconButton("repeat", "Swap", { val f = fromIndex; fromIndex = toIndex; toIndex = f; onUse() }, Pixel.InkSoft)
                 val starred = pairId in gear.unitFavorites
-                PixelButton(if (starred) "Starred" else "Star this pair", { store.changeGear { g -> g.copy(unitFavorites = if (starred) g.unitFavorites - pairId else (g.unitFavorites + pairId).takeLast(20)) } }, Modifier.weight(1f), if (starred) Pixel.Green else Pixel.InkSoft, compact = true)
+                PixelButton(if (starred) "Starred" else "Star this pair", { store.changeGear { g -> g.copy(unitFavorites = if (starred) g.unitFavorites - pairId else (g.unitFavorites + pairId).takeLast(20)) } }, Modifier.weight(1f), if (starred) Pixel.Green else Pixel.InkSoft)
             }
             val shown = result?.let { UnitCatalog.show(it, gear.unitDecimals) }
             Text(
@@ -94,14 +93,14 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
             listOf(from, to).distinct().filter { it.note.isNotEmpty() }.forEach { Text("${it.symbol}: ${it.note}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 PixelIconButton("copy", "Copy", { shown?.let { clipboard.setText(AnnotatedString("$it ${to.symbol}")) } }, Pixel.InkSoft, enabled = shown != null)
-                PixelButton(if (all) "Hide the rest" else "Every unit", { all = !all }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton(if (all) "Hide the rest" else "Every unit", { all = !all }, Modifier.weight(1f), Pixel.InkSoft)
             }
             if (all && parsed != null) category.units.filter { it != from }.forEach { u ->
                 Text("${UnitCatalog.show(UnitCatalog.convert(parsed, from, u), gear.unitDecimals)} ${u.symbol}  (${u.name})", style = MaterialTheme.typography.bodyMedium)
             }
             FieldLabel("Decimals")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                listOf(0, 2, 4, 6, 8).forEach { d -> PixelButton(d.toString(), { store.changeGear { it.copy(unitDecimals = d) } }, Modifier.weight(1f), if (gear.unitDecimals == d) Pixel.Tone else Pixel.InkSoft, compact = true) }
+                listOf(0, 2, 4, 6, 8).forEach { d -> PixelButton(d.toString(), { store.changeGear { it.copy(unitDecimals = d) } }, Modifier.weight(1f), if (gear.unitDecimals == d) Pixel.Tone else Pixel.InkSoft) }
             }
             if (gear.unitFavorites.isNotEmpty()) {
                 FieldLabel("Starred pairs")
@@ -110,7 +109,7 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
                     val (f, t) = id.substringAfter(':').split('>').let { it.getOrNull(0).orEmpty() to it.getOrNull(1).orEmpty() }
                     val fi = cat?.units?.indexOfFirst { it.symbol == f } ?: -1
                     val ti = cat?.units?.indexOfFirst { it.symbol == t } ?: -1
-                    if (cat != null && fi >= 0 && ti >= 0) PixelButton("$f to $t (${cat.label})", { categoryId = cat.id; fromIndex = fi; toIndex = ti }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    if (cat != null && fi >= 0 && ti >= 0) PixelButton("$f to $t (${cat.label})", { categoryId = cat.id; fromIndex = fi; toIndex = ti }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
             }
         }
