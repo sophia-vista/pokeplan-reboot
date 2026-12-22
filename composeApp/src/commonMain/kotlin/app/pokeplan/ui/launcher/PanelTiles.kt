@@ -38,6 +38,7 @@ import app.pokeplan.app.gear.timersDismissFinished
 import app.pokeplan.app.gear.timersTick
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Place
@@ -150,7 +151,7 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
 
 /** True while the component has something to show; a "When relevant" component is left out of the panel when this is false. */
 internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c.kind) {
-    PanelKind.NEXT -> nextUp(pe) != null
+    PanelKind.NEXT -> nextUp(pe.model) != null
     PanelKind.AGENDA -> pe.todayCount() > 0
     PanelKind.WEATHER -> pe.w.forecast != null
     PanelKind.CHECKLIST -> checklistOf(c, pe)?.second?.isNotEmpty() == true
@@ -330,14 +331,14 @@ private fun TimerTile(c: PanelComponent, pe: PanelEnv) {
     }
 }
 
-private class NextUp(val time: String, val title: String)
+internal class NextUp(val time: String, val title: String)
 
-private fun nextUp(pe: PanelEnv): NextUp? {
-    val store = pe.model.store
+internal fun nextUp(model: AppModel): NextUp? {
+    val store = model.store
     val today = store.today
     val at = Instant.fromEpochMilliseconds(store.nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
     val minute = at.hour * 60 + at.minute
-    val event = pe.model.data.events.flatMap { it.occurrences(today, today) }.filter { !it.allDay && it.start.hour * 60 + it.start.minute >= minute }.minByOrNull { it.start.hour * 60 + it.start.minute }
+    val event = model.data.events.flatMap { it.occurrences(today, today) }.filter { !it.allDay && it.start.hour * 60 + it.start.minute >= minute }.minByOrNull { it.start.hour * 60 + it.start.minute }
     val tasks = store.todayTasks().filter { it.state == TaskState.OPEN }
     val timed = tasks.filter { t -> t.plannedTime?.let { it.hour * 60 + it.minute >= minute } == true }.minByOrNull { it.plannedTime!!.hour * 60 + it.plannedTime!!.minute }
     val eventAt = event?.let { it.start.hour * 60 + it.start.minute }
@@ -352,7 +353,7 @@ private fun nextUp(pe: PanelEnv): NextUp? {
 
 @Composable
 private fun NextTile(c: PanelComponent, pe: PanelEnv) {
-    val next = nextUp(pe)
+    val next = nextUp(pe.model)
     PanelCard(pe, half = c.size == PanelSize.HALF) {
         PmdText(c.label.ifBlank { "Next up" }, pe.pixel, alpha = 0.7f)
         if (next == null) PmdText("Nothing else today", pe.pixel, maxLines = 2)

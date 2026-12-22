@@ -44,9 +44,13 @@ fun defaultWidgets(clock: Boolean = true, status: Boolean = true): List<WidgetSl
     add(WidgetSlot(WidgetArea.TODAY, WidgetKind.AGENDA))
 }
 
+/** A new launcher's widgets: none on the home page, where the bands are; the Today page as before. */
+fun newWidgets(): List<WidgetSlot> = listOf(WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR), WidgetSlot(WidgetArea.TODAY, WidgetKind.AGENDA))
+
 data class GeoPlace(val name: String, val latitude: Double, val longitude: Double)
 
 const val MIN_LAUNCHES = 3
+const val NEW_TOWN_SIZE = 8
 private const val MAX_LAUNCHES = 60
 
 enum class Weather(val label: String) {
@@ -101,17 +105,37 @@ enum class AppCategory(val label: String, val icon: String) {
     }
 }
 
+/** How dark the bands behind the clock, the apps and the widgets are (`FEATURES/LAUNCHER.md`, "How it looks"). */
+enum class BandShade(val label: String, val alpha: Float) { DARK("Dark", 0.65f), LIGHT("Light", 0.4f), NONE("None", 0f) }
+
+enum class ClockStyle(val label: String) { LARGE("Large"), SMALL("Small"), DATE_ONLY("Date only") }
+
+enum class Movement(val label: String) { STILL("Still"), CALM("Calm"), LIVELY("Lively") }
+
+private const val LIVELY_ACTIVITY = 8
+
+/** The parts of a day that can each have a scene of their own; night runs past midnight. */
+enum class DayPart(val label: String, private val from: Int) {
+    MORNING("Morning", 5), AFTERNOON("Afternoon", 12), NIGHT("Night", 18);
+
+    companion object {
+        fun at(hour: Int): DayPart = entries.lastOrNull { hour >= it.from } ?: NIGHT
+    }
+}
+
+private const val LOOK = "K look\t2"
+
 data class LauncherApp(val key: String, val label: String, val category: AppCategory = AppCategory.OTHER, val removable: Boolean = true)
 
 data class LauncherPrefs(
     val pinned: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
     val moved: Map<String, AppCategory> = emptyMap(),
-    val scene: String = TownScenes.DEFAULT,
+    val scene: String = TownScenes.NEW,
     val icons: Map<String, String> = emptyMap(),
     val walking: Boolean = true,
     val chirps: Boolean = true,
-    val townSize: Int = 24,
+    val townSize: Int = NEW_TOWN_SIZE,
     val activity: Int = TownBehavior.ACTIVITY_DEFAULT,
     val layoutDay: Long = 0,
     val layoutRoll: Int = 0,
@@ -134,7 +158,31 @@ data class LauncherPrefs(
     /** The side panel's layouts (8.5); null until the user first changes them, which reads as the Daily life preset. */
     val panel: PanelState? = null,
     val panelHandle: Boolean = true,
+    val clockBand: Boolean = true,
+    val appBand: Boolean = true,
+    val shade: BandShade = BandShade.DARK,
+    val appNames: Boolean = true,
+    val bigIcons: Boolean = false,
+    val clockStyle: ClockStyle = ClockStyle.LARGE,
+    /** A scene for a part of the day; a part without one shows [scene]. */
+    val dayScenes: Map<DayPart, String> = emptyMap(),
 ) {
+    fun sceneAt(hour: Int): String = dayScenes[DayPart.at(hour)] ?: scene
+
+    fun withDayScene(part: DayPart, name: String?): LauncherPrefs = when {
+        name == null -> copy(dayScenes = dayScenes - part)
+        name in TownScenes.all.map { it.first } || TownMaps.isMap(name) -> copy(dayScenes = dayScenes + (part to name))
+        else -> this
+    }
+
+    val movement: Movement get() = if (!walking) Movement.STILL else if (activity >= LIVELY_ACTIVITY - 1) Movement.LIVELY else Movement.CALM
+
+    fun withMovement(to: Movement): LauncherPrefs = when (to) {
+        Movement.STILL -> copy(walking = false)
+        Movement.CALM -> copy(walking = true, activity = TownBehavior.ACTIVITY_DEFAULT)
+        Movement.LIVELY -> copy(walking = true, activity = LIVELY_ACTIVITY)
+    }
+
     val panelState: PanelState get() = panel ?: PanelState()
     fun withPanel(next: PanelState) = copy(panel = next)
     fun withPanelHandle(on: Boolean) = copy(panelHandle = on)
@@ -142,7 +190,7 @@ data class LauncherPrefs(
     val gridWidgets: List<GridWidget> get() = grid ?: WidgetGrid.fromSlots(widgets)
     fun withGrid(next: List<GridWidget>) = copy(grid = next)
 
-    val widgets: List<WidgetSlot> get() = layout ?: defaultWidgets(showClock, showStatus)
+    val widgets: List<WidgetSlot> get() = layout ?: newWidgets()
     fun widgetsIn(area: WidgetArea): List<WidgetSlot> = widgets.filter { it.area == area }
     private fun withWidgets(next: List<WidgetSlot>) = copy(layout = next)
 
@@ -286,6 +334,7 @@ data class LauncherPrefs(
     fun nextTownSize() = copy(townSize = when (townSize) { 8 -> 16; 16 -> 24; else -> 8 })
     fun withoutPins() = copy(pinned = emptyList(), icons = emptyMap())
 
+    /** The home screen starts with no widget of its own: the bands carry the clock and the apps. */
     fun reset() = LauncherPrefs(pinned = pinned, hidden = hidden, moved = moved, icons = icons, launches = launches, place = place)
 
     fun withIcon(key: String, item: String?) = if (item == null) copy(icons = icons - key) else if (item in LauncherIcons.items) copy(icons = icons + (key to item)) else this
@@ -303,10 +352,18 @@ data class LauncherPrefs(
     fun categoryOf(app: LauncherApp): AppCategory = moved[app.key] ?: app.category
 
     fun encode(): String = buildString {
-        if (scene != TownScenes.DEFAULT) append("S ").append(scene).append('\n')
+        append(LOOK).append('\n')
+        if (scene != TownScenes.NEW) append("S ").append(scene).append('\n')
+        if (!clockBand) append("K clockBand\t0\n")
+        if (!appBand) append("K appBand\t0\n")
+        if (shade != BandShade.DARK) append("K shade\t").append(shade.name).append('\n')
+        if (!appNames) append("K appNames\t0\n")
+        if (bigIcons) append("K bigIcons\t1\n")
+        if (clockStyle != ClockStyle.LARGE) append("K clockStyle\t").append(clockStyle.name).append('\n')
+        dayScenes.entries.sortedBy { it.key.ordinal }.forEach { (part, name) -> append("K scene.").append(part.name).append('\t').append(name).append('\n') }
         if (!walking) append("K walking\t0\n")
         if (!chirps) append("K chirps\t0\n")
-        if (townSize != 24) append("K townSize\t").append(townSize).append('\n')
+        if (townSize != NEW_TOWN_SIZE) append("K townSize\t").append(townSize).append('\n')
         if (activity != TownBehavior.ACTIVITY_DEFAULT) append("K activity\t").append(activity).append('\n')
         if (layoutRoll != 0) append("K layout\t").append(layoutDay).append(',').append(layoutRoll).append('\n')
         if (!showStatus) append("K showStatus\t0\n")
@@ -346,7 +403,7 @@ data class LauncherPrefs(
                     'Q', 'N', 'C', 'T' -> { panelLines += line; prefs }
                     'H' -> prefs.copy(hidden = prefs.hidden + rest)
                     'S' -> prefs.withScene(rest)
-                    'K' -> rest.split('\t').let { f -> if (f.size != 2) prefs else when (f[0]) { "walking" -> prefs.withWalking(f[1] != "0"); "chirps" -> prefs.withChirps(f[1] != "0"); "showStatus" -> prefs.withShowStatus(f[1] != "0"); "edgeDrag" -> prefs.withEdgeDrag(f[1] != "0"); "weather" -> prefs.copy(weather = Weather.entries.firstOrNull { it.name == f[1] } ?: Weather.LIVE); "fahrenheit" -> prefs.withFahrenheit(f[1] != "0"); "pageSwipe" -> prefs.withPageSwipe(f[1] != "0"); "batterySaver" -> prefs.copy(batterySaver = BatterySaver.entries.firstOrNull { it.name == f[1] } ?: BatterySaver.AUTO); "showSeconds" -> prefs.withShowSeconds(f[1] != "0"); "gatherTap" -> prefs.withGatherTap(f[1] != "0"); "panelHandle" -> prefs.withPanelHandle(f[1] != "0"); "gridMode" -> prefs.withGridMode(f[1] != "0"); "pages" -> prefs.withPages(f[1].toIntOrNull() ?: WidgetPage.MIN); "pageOrder" -> f[1].split(',').mapNotNull { n -> WidgetPage.entries.firstOrNull { it.name == n } }.let { o -> if (o.distinct().size == o.size && WidgetPage.HOME in o && WidgetPage.TODAY in o && o.size <= WidgetPage.MAX) prefs.copy(pageOrder = o) else prefs }; "showClock" -> prefs.withShowClock(f[1] != "0"); "townSize" -> prefs.copy(townSize = f[1].toIntOrNull()?.takeIf { it in listOf(8, 16, 24) } ?: 24); "activity" -> prefs.withActivity(f[1].toIntOrNull() ?: TownBehavior.ACTIVITY_DEFAULT); "layout" -> f[1].split(',').let { v -> val d = v.getOrNull(0)?.toLongOrNull(); val r = v.getOrNull(1)?.toIntOrNull(); if (d != null && r != null) prefs.copy(layoutDay = d, layoutRoll = r) else prefs }; else -> if (f[0].startsWith("gesture.")) GestureTrigger.entries.firstOrNull { it.name == f[0].removePrefix("gesture.") }?.let { t -> GestureAction.entries.firstOrNull { it.name == f[1] }?.let { a -> prefs.withGesture(t, a) } } ?: prefs else prefs } }
+                    'K' -> rest.split('\t').let { f -> if (f.size != 2) prefs else when (f[0]) { "walking" -> prefs.withWalking(f[1] != "0"); "chirps" -> prefs.withChirps(f[1] != "0"); "showStatus" -> prefs.withShowStatus(f[1] != "0"); "edgeDrag" -> prefs.withEdgeDrag(f[1] != "0"); "weather" -> prefs.copy(weather = Weather.entries.firstOrNull { it.name == f[1] } ?: Weather.LIVE); "fahrenheit" -> prefs.withFahrenheit(f[1] != "0"); "pageSwipe" -> prefs.withPageSwipe(f[1] != "0"); "batterySaver" -> prefs.copy(batterySaver = BatterySaver.entries.firstOrNull { it.name == f[1] } ?: BatterySaver.AUTO); "showSeconds" -> prefs.withShowSeconds(f[1] != "0"); "gatherTap" -> prefs.withGatherTap(f[1] != "0"); "panelHandle" -> prefs.withPanelHandle(f[1] != "0"); "gridMode" -> prefs.withGridMode(f[1] != "0"); "pages" -> prefs.withPages(f[1].toIntOrNull() ?: WidgetPage.MIN); "pageOrder" -> f[1].split(',').mapNotNull { n -> WidgetPage.entries.firstOrNull { it.name == n } }.let { o -> if (o.distinct().size == o.size && WidgetPage.HOME in o && WidgetPage.TODAY in o && o.size <= WidgetPage.MAX) prefs.copy(pageOrder = o) else prefs }; "showClock" -> prefs.withShowClock(f[1] != "0"); "townSize" -> prefs.copy(townSize = f[1].toIntOrNull()?.takeIf { it in listOf(8, 16, 24) } ?: NEW_TOWN_SIZE); "clockBand" -> prefs.copy(clockBand = f[1] != "0"); "appBand" -> prefs.copy(appBand = f[1] != "0"); "shade" -> prefs.copy(shade = BandShade.entries.firstOrNull { it.name == f[1] } ?: BandShade.DARK); "appNames" -> prefs.copy(appNames = f[1] != "0"); "bigIcons" -> prefs.copy(bigIcons = f[1] != "0"); "clockStyle" -> prefs.copy(clockStyle = ClockStyle.entries.firstOrNull { it.name == f[1] } ?: ClockStyle.LARGE); "activity" -> prefs.withActivity(f[1].toIntOrNull() ?: TownBehavior.ACTIVITY_DEFAULT); "layout" -> f[1].split(',').let { v -> val d = v.getOrNull(0)?.toLongOrNull(); val r = v.getOrNull(1)?.toIntOrNull(); if (d != null && r != null) prefs.copy(layoutDay = d, layoutRoll = r) else prefs }; else -> if (f[0].startsWith("scene.")) DayPart.entries.firstOrNull { it.name == f[0].removePrefix("scene.") }?.let { prefs.withDayScene(it, f[1]) } ?: prefs else if (f[0].startsWith("gesture.")) GestureTrigger.entries.firstOrNull { it.name == f[0].removePrefix("gesture.") }?.let { t -> GestureAction.entries.firstOrNull { it.name == f[1] }?.let { a -> prefs.withGesture(t, a) } } ?: prefs else prefs } }
                     'W' -> rest.split('\t').let { f -> val lat = f.getOrNull(1)?.toDoubleOrNull(); val lon = f.getOrNull(2)?.toDoubleOrNull(); if (f.size == 3 && f[0].isNotBlank() && lat != null && lon != null) prefs.withPlace(GeoPlace(f[0], lat, lon)) else prefs }
                     'L' -> rest.lastIndexOf('\t').let { at -> val count = if (at > 0) rest.substring(at + 1).toIntOrNull() else null; if (count != null && count > 0) prefs.copy(launches = prefs.launches + (rest.substring(0, at) to count)) else prefs }
                     'G' -> if (rest == "-") prefs.copy(layout = prefs.layout ?: emptyList()) else rest.split('\t').let { f ->
@@ -370,7 +427,23 @@ data class LauncherPrefs(
                     else -> prefs
                 }
             }
-            return PanelState.decode(panelLines)?.let { prefs.copy(panel = it) } ?: prefs
+            val read = PanelState.decode(panelLines)?.let { prefs.copy(panel = it) } ?: prefs
+            return if (text == null || text.lineSequence().any { it == LOOK }) read else read.keepingOldLook(text)
+        }
+
+        /**
+         * A launcher saved before the new look (REP-206) wrote only what differed from the old defaults, so what it left out
+         * is filled in as it was: the Meadow, 24 Pokémon, the old widgets and no bands.
+         */
+        private fun LauncherPrefs.keepingOldLook(text: String): LauncherPrefs {
+            val lines = text.lines()
+            return copy(
+                scene = if (scene != TownScenes.NEW || "S ${TownScenes.NEW}" in lines) scene else TownScenes.DEFAULT,
+                townSize = if (lines.any { it.startsWith("K townSize\t") }) townSize else 24,
+                layout = layout ?: if (grid == null) defaultWidgets(showClock, showStatus) else null,
+                clockBand = false,
+                appBand = false,
+            )
         }
     }
 }
@@ -412,6 +485,8 @@ object LauncherList {
 
 object TownScenes {
     const val DEFAULT = "meadow"
+    /** Where a new launcher starts: the town square of the games. */
+    const val NEW = "map:pokemon-square"
     val scenes = listOf(
         "meadow" to "Meadow", "city" to "City", "route" to "Route", "forest" to "Forest", "mountain" to "Mountain", "beach" to "Beach",
         "desert" to "Desert", "thunderplains" to "Thunder plains", "icecave" to "Ice cave", "dampcave" to "Damp cave", "volcanocave" to "Volcano cave",

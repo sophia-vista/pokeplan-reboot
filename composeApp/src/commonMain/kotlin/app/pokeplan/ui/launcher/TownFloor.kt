@@ -184,7 +184,7 @@ internal class Pickup(val cell: Cell, val column: Int, val label: String)
 @Composable
 internal fun FloorThings(
     geo: FloorGeometry, pixel: Int, revealed: Set<Cell>, finds: List<TownFinds.Find?>, onScreen: (Cell) -> Boolean, onCollect: (Int) -> Unit,
-    pickups: FloorPickups, modifier: Modifier = Modifier,
+    pickups: FloorPickups, modifier: Modifier = Modifier, stairs: Boolean = true,
 ) {
     val traps = floorImage("floor-traps")
     val items = floorImage("floor-items")
@@ -195,7 +195,7 @@ internal fun FloorThings(
             val image = traps ?: return
             drawImage(image, IntOffset(index * TILE, 0), IntSize(TILE, TILE), IntOffset((c.x * tile).toInt(), (c.y * tile).toInt()), IntSize(tile.toInt(), tile.toInt()), filterQuality = FilterQuality.None)
         }
-        trap(STAIRS_TILE, floor.stairs)
+        if (stairs) trap(STAIRS_TILE, floor.stairs)
         floor.traps.forEach { (c, t) -> if (t == FloorTrap.WONDER || c in revealed) trap(t.tile, c) }
         val image = items ?: return@Canvas
         finds.forEachIndexed { i, f ->

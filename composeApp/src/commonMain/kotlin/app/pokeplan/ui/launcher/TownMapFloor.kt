@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.IntSize
 import app.pokeplan.ui.rememberFadeIn
 import app.pokeplan.ui.rememberScene
 import app.pokeplan.ui.theme.Pixel
+import kotlin.random.Random
 
 /**
  * A real game town as the launcher home (`FEATURES/LAUNCHER.md` 4.6, REP-140): the game's own ground map, drawn at a whole-number scale,
@@ -86,17 +87,39 @@ class MapView(val scale: Int, val offsetX: Int, val offsetY: Int, val cols: Int,
 internal object TownMapFloor {
     /**
      * The floor of a town map: free squares are ground, every other square is wall, and the whole of it is one open area where a Pokémon may rest anywhere
-     * (no rooms and corridors, no water, no traps, no pick-ups). Guardians come and go by the free square nearest the middle of the top edge, in the
+     * (no rooms and corridors, no water, no traps). The day's [finds] lie on free squares of the biggest stretch, away from [soft]
+     * ones and on the [home] columns when it has room, placed by [seed] as on a dungeon floor. Guardians come and go by the free square nearest the middle of the top edge, in the
      * largest connected stretch of free ground; nothing is drawn there.
      */
-    fun build(mask: MapMask, view: MapView, soft: (Cell) -> Boolean = { false }): DungeonFloor {
+    fun build(mask: MapMask, view: MapView, soft: (Cell) -> Boolean = { false }, finds: Int = 0, seed: Long = 0, home: IntRange = 0 until view.cols): DungeonFloor {
         val cells = Array(view.cols * view.rows) { i ->
             if (mask.chunkFree(view.offsetX + i % view.cols, view.offsetY + i / view.cols)) TownCell.GROUND else TownCell.WALL
         }
         val map = TownMap(view.cols, view.rows, cells)
-        return DungeonFloor(
-            map, listOf(DungeonFloor.Room(0, 0, view.cols, view.rows)), entrance(map), emptyMap(), emptyList(), organic = false, soft = soft,
-        )
+        val door = entrance(map)
+        val spots = if (finds == 0) emptyList() else {
+            val random = Random(seed)
+            val free = stretch(map, door).filter { it != door && !soft(it) }.sortedWith(compareBy({ it.y }, { it.x })).shuffled(random)
+            (free.filter { it.x in home } + free.filterNot { it.x in home }).take(finds)
+        }
+        return DungeonFloor(map, listOf(DungeonFloor.Room(0, 0, view.cols, view.rows)), door, emptyMap(), spots, organic = false, soft = soft)
+    }
+
+    /** Every free square joined to [from] by edge or corner. */
+    private fun stretch(map: TownMap, from: Cell): List<Cell> {
+        if (map.at(from.x, from.y) != TownCell.GROUND) return emptyList()
+        val seen = hashSetOf(from)
+        val queue = ArrayDeque(listOf(from))
+        val out = ArrayList<Cell>()
+        while (queue.isNotEmpty()) {
+            val c = queue.removeFirst()
+            out += c
+            for (dy in -1..1) for (dx in -1..1) {
+                val n = Cell(c.x + dx, c.y + dy)
+                if (n.x in 0 until map.cols && n.y in 0 until map.rows && map.at(n.x, n.y) == TownCell.GROUND && seen.add(n)) queue += n
+            }
+        }
+        return out
     }
 
     /** The free square nearest the middle of the top edge in the biggest stretch of free ground (squares touch by edge or corner). */

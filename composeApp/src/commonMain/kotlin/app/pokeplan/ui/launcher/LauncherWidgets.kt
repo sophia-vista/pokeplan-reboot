@@ -169,7 +169,8 @@ private fun ClockWidget(env: WidgetEnv) {
         val cells = LocalCells.current
         val time = app.pokeplan.ui.AppFormats.time(now.hour, now.minute, if (env.prefs.showSeconds && !env.saver) now.second else null)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PmdText(if (cells.w >= 3) "${app.pokeplan.ui.AppFormats.dateAsChosen(now.date)}   $time" else time, env.pixel, gap)
+            val date = app.pokeplan.ui.AppFormats.dateAsChosen(now.date)
+            PmdText(if (env.prefs.clockStyle == ClockStyle.DATE_ONLY) date else if (cells.w >= 3) "$date   $time" else time, env.pixel, gap)
             Box(Modifier.weight(1f))
             if (cells.w >= 4) battery?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -248,10 +249,10 @@ private fun AppsWidget(title: String, apps: List<LauncherApp>, env: WidgetEnv, s
             else Column(Modifier.fillMaxWidth()) {
                 val cells = LocalCells.current
                 val perRow = if (cells.narrow) 2 else 4
-                val labels = cells.h >= 3
+                val labels = cells.h >= 3 && env.prefs.appNames
                 val rows = apps.chunked(perRow)
                 val asked = when (size) { WidgetSize.SMALL -> 1; WidgetSize.MEDIUM -> 2; WidgetSize.LARGE -> rows.size }
-                val rowHeight = PinnedAppRow.height(env.pixel, density, labels)
+                val rowHeight = PinnedAppRow.height(env.pixel, density, labels, env.prefs.bigIcons)
                 val line = (PmdFont.LINE * env.pixel / density).dp
                 val titleRoom = if (title.isNotEmpty()) Spacing.S * 2 + line else 0.dp
                 val boxRoom = pmdBoxRoomY(env.pixel, density) * 2
@@ -259,7 +260,7 @@ private fun AppsWidget(title: String, apps: List<LauncherApp>, env: WidgetEnv, s
                 val shown = minOf(asked, fit)
                 rows.take(shown).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
-                        row.forEach { app -> PinnedApp(app, icons[app.key], env.host, env.pixel, Modifier.weight(1f), onHold = { env.onHold(app) }, showLabel = labels) }
+                        row.forEach { app -> PinnedApp(app, icons[app.key], env.host, env.pixel, Modifier.weight(1f), onHold = { env.onHold(app) }, showLabel = labels, big = env.prefs.bigIcons) }
                         repeat(perRow - row.size) { Box(Modifier.weight(1f)) }
                     }
                 }

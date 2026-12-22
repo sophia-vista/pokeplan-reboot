@@ -73,9 +73,9 @@ class LauncherModelTest {
     fun theTownSceneIsRememberedAndAnUnknownOneIgnored() {
         val prefs = LauncherPrefs().withScene("beach")
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
-        assertEquals("meadow", LauncherPrefs().withScene("nowhere").scene)
+        assertEquals(TownScenes.NEW, LauncherPrefs().withScene("nowhere").scene)
         assertEquals("meadow", LauncherPrefs.decode("S nowhere\n").scene)
-        assertEquals("", LauncherPrefs().encode())
+        assertEquals(MARK, LauncherPrefs().encode())
     }
 
     @Test
@@ -90,7 +90,7 @@ class LauncherModelTest {
     fun prefsSurviveEncodingAndDamagedTextIsSkipped() {
         val prefs = LauncherPrefs(listOf("a/b|0", "c"), setOf("h"), mapOf("m" to AppCategory.NEWS))
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
-        val damaged = LauncherPrefs.decode("garbage\nP \nM x\tNOPE\nM y\nX z\nH ok\n")
+        val damaged = LauncherPrefs.decode(MARK + "garbage\nP \nM x\tNOPE\nM y\nX z\nH ok\n")
         assertEquals(LauncherPrefs(hidden = setOf("ok")), damaged)
         assertEquals(LauncherPrefs(), LauncherPrefs.decode(null))
     }
@@ -150,17 +150,17 @@ class LauncherModelTest {
 
     @Test
     fun launcherSettingsAreRememberedAndOnlyNonDefaultsAreWritten() {
-        assertEquals("", LauncherPrefs().encode())
+        assertEquals(MARK, LauncherPrefs().encode())
         val prefs = LauncherPrefs().withWalking(false).nextTownSize().withShowStatus(false).withEdgeDrag(false).pin("a").withIcon("a", "poke-ball")
-        assertEquals(8, prefs.townSize)
+        assertEquals(16, prefs.townSize)
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
-        assertEquals(16, prefs.nextTownSize().townSize)
-        assertEquals(24, prefs.nextTownSize().nextTownSize().townSize)
+        assertEquals(24, prefs.nextTownSize().townSize)
+        assertEquals(8, prefs.nextTownSize().nextTownSize().townSize)
         assertEquals(LauncherPrefs().withWalking(false).nextTownSize().withShowStatus(false).withEdgeDrag(false), prefs.withoutPins())
-        assertEquals(24, LauncherPrefs.decode("K townSize\t9\n").townSize)
+        assertEquals(NEW_TOWN_SIZE, LauncherPrefs.decode(MARK + "K townSize\t9\n").townSize)
         assertEquals(7, LauncherPrefs.decode(LauncherPrefs().withActivity(7).encode()).activity)
         assertEquals(10, LauncherPrefs.decode("K activity\t42\n").activity)
-        assertEquals("", LauncherPrefs().withActivity(TownBehavior.ACTIVITY_DEFAULT).encode())
+        assertEquals(MARK, LauncherPrefs().withActivity(TownBehavior.ACTIVITY_DEFAULT).encode())
     }
 }
 
@@ -204,7 +204,7 @@ class LauncherNiagaraTest {
     fun newChoicesSurviveTheRoundTrip() {
         val prefs = LauncherPrefs().recordLaunch("pkg.a").withPlace(GeoPlace("Manila, Philippines", 14.6, 121.0)).withFahrenheit(true).copy(weather = Weather.LIVE)
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
-        assertEquals(LauncherPrefs(), LauncherPrefs.decode("W broken\nW x\t1\nL pkg\tzero\nF \n"))
+        assertEquals(LauncherPrefs(), LauncherPrefs.decode(MARK + "W broken\nW x\t1\nL pkg\tzero\nF \n"))
     }
 
     @Test
@@ -223,16 +223,15 @@ class LauncherNiagaraTest {
 class LauncherWidgetsTest {
     @Test
     fun startsWithTheDefaultsAndFollowsTheOldSwitches() {
-        val prefs = LauncherPrefs()
+        val prefs = old()
         assertEquals(listOf(WidgetKind.CLOCK, WidgetKind.BUDDY), prefs.widgetsIn(WidgetArea.HOME_TOP).map { it.kind })
         assertEquals(listOf(WidgetKind.CALENDAR, WidgetKind.AGENDA), prefs.widgetsIn(WidgetArea.TODAY).map { it.kind })
-        assertEquals(listOf(WidgetKind.BUDDY), prefs.withShowClock(false).widgetsIn(WidgetArea.HOME_TOP).map { it.kind })
-        assertEquals("", prefs.encode())
+        assertEquals(listOf(WidgetKind.BUDDY), LauncherPrefs.decode("K showClock\t0\n").widgetsIn(WidgetArea.HOME_TOP).map { it.kind })
     }
 
     @Test
     fun addsMovesAndRemovesWidgets() {
-        var prefs = LauncherPrefs()
+        var prefs = old()
         val forecast = WidgetSlot(WidgetArea.HOME_BOTTOM, WidgetKind.FORECAST)
         prefs = prefs.addWidget(forecast).addWidget(forecast)
         assertEquals(WidgetKind.FORECAST, prefs.widgetsIn(WidgetArea.HOME_BOTTOM).last().kind)
@@ -250,7 +249,7 @@ class LauncherWidgetsTest {
         assertEquals(custom, LauncherPrefs.decode(custom.encode()))
         val empty = LauncherPrefs().copy(layout = emptyList())
         assertEquals(empty, LauncherPrefs.decode(empty.encode()))
-        assertEquals(LauncherPrefs(), LauncherPrefs.decode("G NOWHERE\tCLOCK\t\nG TODAY\tNOPE\t\n").copy(layout = null))
+        assertEquals(LauncherPrefs(), LauncherPrefs.decode(MARK + "G NOWHERE\tCLOCK\t\nG TODAY\tNOPE\t\n").copy(layout = null))
     }
 }
 
@@ -270,7 +269,7 @@ class LauncherEditWidgetsTest {
     @Test
     fun widgetsResizeAndKeepTheirSizeThroughTheRoundTrip() {
         val pinned = WidgetSlot(WidgetArea.HOME_BOTTOM, WidgetKind.PINNED)
-        val prefs = LauncherPrefs().resizeWidget(pinned, WidgetSize.SMALL)
+        val prefs = old().resizeWidget(pinned, WidgetSize.SMALL)
         assertEquals(WidgetSize.SMALL, prefs.widgets.first { it.kind == WidgetKind.PINNED }.size)
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
         assertEquals(WidgetSize.LARGE, WidgetSize.SMALL.next().next())
@@ -280,7 +279,7 @@ class LauncherEditWidgetsTest {
 
     @Test
     fun dragPastTheEndMovesAWidgetToTheOtherPartOfTheHomePage() {
-        var prefs = LauncherPrefs()
+        var prefs = old()
         val status = WidgetSlot(WidgetArea.HOME_TOP, WidgetKind.BUDDY)
         prefs = prefs.moveWidget(status, 1)
         assertEquals(WidgetArea.HOME_BOTTOM, prefs.widgets.first { it.kind == WidgetKind.BUDDY }.area)
@@ -421,5 +420,45 @@ class LauncherGestureTest {
         assertTrue(LauncherPrefs().chirps)
         assertFalse(LauncherPrefs.decode(LauncherPrefs().withChirps(false).encode()).chirps)
         assertTrue(LauncherPrefs.decode("").chirps)
+    }
+}
+
+private const val MARK = "K look\t2\n"
+
+/** A launcher saved before the new look, with nothing changed. */
+private fun old() = LauncherPrefs.decode("")
+
+class LauncherLookTest {
+    @Test
+    fun aLauncherSavedBeforeTheNewLookKeepsWhatItHad() {
+        val kept = LauncherPrefs.decode("P a\n")
+        assertEquals(TownScenes.DEFAULT, kept.scene)
+        assertEquals(24, kept.townSize)
+        assertEquals(defaultWidgets(), kept.widgets)
+        assertFalse(kept.clockBand)
+        assertFalse(kept.appBand)
+        assertEquals(kept, LauncherPrefs.decode(kept.encode()))
+        val changed = LauncherPrefs.decode("S beach\nK townSize\t8\n")
+        assertEquals("beach" to 8, changed.scene to changed.townSize)
+    }
+
+    @Test
+    fun aNewLauncherStartsOnTheTownSquareWithEightAndTheBands() {
+        val new = LauncherPrefs.decode(null)
+        assertEquals("map:pokemon-square", new.scene)
+        assertEquals(8, new.townSize)
+        assertTrue(new.clockBand && new.appBand)
+        assertTrue(new.widgetsIn(WidgetArea.HOME_TOP).isEmpty() && new.widgetsIn(WidgetArea.HOME_BOTTOM).isEmpty())
+    }
+
+    @Test
+    fun theLookSettingsSurviveTheRoundTrip() {
+        val prefs = LauncherPrefs().copy(clockBand = false, appBand = false, shade = BandShade.NONE, appNames = false, bigIcons = true, clockStyle = ClockStyle.DATE_ONLY)
+            .withDayScene(DayPart.NIGHT, "beach").withMovement(Movement.LIVELY)
+        assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
+        assertEquals("beach", prefs.sceneAt(23))
+        assertEquals("beach", prefs.sceneAt(3))
+        assertEquals(prefs.scene, prefs.sceneAt(9))
+        Movement.entries.forEach { assertEquals(it, LauncherPrefs().withMovement(it).movement) }
     }
 }
