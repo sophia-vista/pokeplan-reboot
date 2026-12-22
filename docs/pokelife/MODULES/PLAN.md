@@ -19,6 +19,7 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 - The order of parts is in `FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - Tasks on it: at most three of today's open tasks, each with a check key, then "All N tasks". One title when nothing is planned.
 - Quick actions: the quick add field, **Focus** and **Pick for me** for the next task, **New note**.
+- From Notes it shows up to two pinned notes, and nothing when none is pinned. Not built (REP-163).
 - A task that is merely unfinished, or has no date, is not shown as due today.
 
 ### Tasks: the views
@@ -27,7 +28,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 
 | View | Shows |
 |---|---|
-| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded |
+| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded. A task is under This evening when its time is 18:00 or later, or when the player chose This evening without a time |
 | **Upcoming Tasks** | A strip of the next seven days to jump to one, then tasks by date, overdue included. No events |
 | **All** | Every open task by list, "No list" included; an **Archived** box, folded, at the foot |
 | **Done** | Finished and won't-do tasks, latest first |
@@ -43,7 +44,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 - States: open, done, won't do, archived, deleted (restorable for 30 days).
 - **Subtasks** go one level deep. Finishing them all shows progress and never finishes the parent.
 - **Quick add** saves on Enter, reads a date and `#list` from the text, plans for today when used on Today, and files into the list it is used in. Typed text survives an accidental close.
-- **Day keys**, the same everywhere: Today, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
+- **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
 - **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
 - **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty, Reward), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
@@ -150,7 +151,8 @@ Notes is to replace the owner's other notes app: quick notes, study reviewers, r
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
 - **Files are first-class.** Import `.md`, `.txt`, a `.json` quiz or a `.zip`, by picker or Android Share. A known note asks Replace or Keep both. Export one note as `.md` or all as a `.zip`. The format is in `FEATURES/NOTES_FORMAT.md`.
 - **No AI call.** Outside agents write files; the app reads, shows, quizzes and gives them back. **Copy format for AI** copies the format for them.
-- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu (not built, REP-184: today a grid of cards). One toolbar row sits above the keyboard. A plain note opens ready to type. One with hidden answers or a quiz opens to read, with a **Study** key.
+- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu (not built, REP-184: today a grid of cards). **Reading and writing are one page** with no Edit key: a tap on the text starts writing, while check boxes and hidden answers still react to their own tap. All formats sit in one row of small signs above the keyboard, with none behind a second tap. A note with hidden answers or a quiz has a **Study** key (not built, REP-184).
+- **Quiz questions are changed, added and deleted in the app,** in every kind: one or more right answers, true or false, typed, matching. Files still import as before. Not built (REP-185).
 - **Quiz:** one question at a time, lettered answers, the right one marked and explained, then the score and the missed ones again. The same questions work as flashcards. **No result is ever kept.**
 - Archive, and a Trash that is emptied only by the player.
 - A check line in a note is not a task. A link shows another record and never copies it. HEAL and MINT data is never copied into a note.
@@ -164,7 +166,7 @@ One Plan settings page, by domain:
 | Lists | Make, edit, archive, delete |
 | Rewards | What new tasks pay most in |
 | Events | Phone calendars shown, calendar sync, which modules' entries appear |
-| Notes | Sort by, open ready to type |
+| Notes | Sort by |
 | Quizzes | Questions in a run (all, 5, 10, 20), shuffle questions, shuffle choices, show each answer, ask AI for multiple choice only |
 | Old goals | Copies saved goals into one note, while an old save still holds any |
 
@@ -215,7 +217,8 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Tasks page with the list first, and one page for a task | REP-181 |
 | Part pay for a cut-short focus session | REP-182 |
 | Events: tabs, a List view, hours first, the To plan bar | REP-183 |
-| Notes: rows with search and folders on top | REP-184 |
+| Notes: rows with search and folders on top, one page to read and write | REP-184 |
+| Quiz questions edited in the app | REP-185 |
 | Side menu with Today, the domains and Settings | REP-161 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
@@ -227,6 +230,4 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 ## Ideas
 
-- **Open question:** what puts a task under This evening: a time from 18:00, a choice, or both?
-- **Open question:** what Notes shows on the today screen, now that every domain has a place there.
 - An extension most often meets these rules: no copies of another module's record, strict Focus, one synced calendar, nothing kept about quiz results, no AI call.
