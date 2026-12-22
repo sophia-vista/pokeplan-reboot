@@ -47,6 +47,15 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 
 **Search** covers people, notes, slambook answers, connections, memories, chapters, photo captions, dates and follow-ups. Results are grouped by kind, show a line of context and open the exact record. Filters: kind, category, person, chapter, year, and open or done. Search works offline and respects the module's lock.
 
+**The other pages** (not built, REP-217)
+
+- **A chapter** opens like an album: a cover picture, its years, the people in it, then its memories by year.
+- **Search** is one field over everything, with results grouped by kind and the match marked. Filters are behind one key.
+- **Slambook answers** are a list that reads as answers, with one key for the next question. No count of what is missing.
+- **Question sets:** General, Family, Friends and Work, plus sets the player makes. No answer is lost when the other sets go.
+- **Stars and personality** share one page, a line for each.
+- **Contacts to import** are in two groups, new ones and possible doubles, each with a tick.
+
 ### People
 
 | Topic | Rule |
@@ -223,6 +232,7 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
+| Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
 | The pages | As described under "Today screen" | REP-201 |
 | OneDrive | Remove it. Photos already added stay | REP-202 |
 | Side menu and today order | The shared **Menu** key and the shared order of the today screen | REP-161, REP-163 |

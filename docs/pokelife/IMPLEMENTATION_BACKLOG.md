@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-217.**
+- One row per item. Ids are never reused. **Next free id: REP-218.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -72,6 +72,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
 | REP-215 | **Faults seen in the review's pictures:** the degree sign prints as "34.0° :C", HEAL's ranges use an en dash, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
+| REP-217 | **LINK's other pages:** a chapter as an album, one search field, slambook as readable answers without a count, stars and personality on one page, contacts with ticks. **Question sets:** four plus the player's own | REP-201, REP-211. The sets touch stored answers: ask first |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

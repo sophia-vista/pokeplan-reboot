@@ -79,7 +79,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 10. WORLD | Done. Changed: all its pages and its menu, 24 hours away, the newer story scripts. Wanted one day: contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves, Terastal |
 | 11. GEAR, launcher | Done. Confirmed: all tools. Changed: GEAR's pages, the launcher's look, its first scene, finds in towns, a Look and feel group in settings |
 | 12. Pokémon tab, Me, Home, first run | Done. Changed: Pokédex page, a Pokémon's own page, Me, first run, equal Quick fill pay, a backup before a database upgrade |
-| 13. Screens skipped so far | In progress. PLAN, CARE, HEAL and MINT done, and one form style for all modules. CARE's routine editor and Dream in full are still to show. Next LINK, BASE and WORLD. Agreed: a second pass checks **every** screen for design improvements, one module at a time, as numbered pictures. The rounds showed each module's main pages. Not yet shown: most forms and editors, record details, module Settings, WORLD's shops, Journal pages, story scenes and games, Quick fill, dark mode and large text |
+| 13. Screens skipped so far | In progress. PLAN, CARE, HEAL, MINT and LINK done, and one form style for all modules. CARE's routine editor and Dream in full are still to show. Next WORLD and BASE. Agreed: a second pass checks **every** screen for design improvements, one module at a time, as numbered pictures. The rounds showed each module's main pages. Not yet shown: most forms and editors, record details, module Settings, WORLD's shops, Journal pages, story scenes and games, Quick fill, dark mode and large text |
 
 ## Open questions
 
