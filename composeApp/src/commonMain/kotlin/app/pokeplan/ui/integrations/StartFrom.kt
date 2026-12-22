@@ -62,9 +62,9 @@ internal fun startJournal(model: AppModel, from: RecordRef?, prompt: String) {
     val kept = model.journalDraft.ifEmpty { model.careData.journalDraft }
     model.journalDraft = if (kept.isBlank()) prompt else kept.trimEnd() + "\n\n" + prompt
     model.startRequest = StartJournal(from, prompt)
-    model.reflectJournal = true
     model.open(Place.CARE, false)
     model.careSection = CareSection.DREAM
+    model.carePage = app.pokeplan.ui.care.CarePage.Write()
 }
 
 /** Opens PLAN's new-event form (all-day, on [day]); the event is linked to [from] when added. */

@@ -195,7 +195,7 @@ class CareStoreTest {
         assertEquals(5, s.care.diaryToday()?.mood)
         s.care.setMood(null)
         assertTrue(s.care.data.diary.isEmpty())
-        assertEquals(before[app.pokeplan.core.pokemon.Items.RARE_CANDY] + 2 * app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.game.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY], "two new cards, two flat rewards (4A); a mood on an existing card pays nothing")
+        assertEquals(before[app.pokeplan.core.pokemon.Items.RARE_CANDY] + app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.game.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY], "one flat reward a day (4A): a card deleted and made again pays nothing more")
         assertEquals(7, s.care.moodDays(7).size)
     }
 
@@ -209,6 +209,17 @@ class CareStoreTest {
         assertEquals(null, s.care.diaryToday())
         s.care.saveDiary(mapOf(Emotion.CALM to 1))
         assertEquals(2, s.care.data.diary.size)
+    }
+
+    @Test
+    fun tagsStayOnTheCardAndAnEmptiedCardIsNotKept() {
+        val s = setup()
+        s.care.saveDiary(emptyMap(), tags = setOf("Work"))
+        assertEquals(setOf("Work"), s.care.diaryToday()?.tags)
+        s.care.saveDiary(mapOf(Emotion.CALM to 2))
+        assertEquals(setOf("Work"), s.care.diaryToday()?.tags, "a save that names no tags keeps them")
+        s.care.saveDiary(emptyMap(), tags = emptySet())
+        assertTrue(s.care.data.diary.isEmpty())
     }
 
     @Test
