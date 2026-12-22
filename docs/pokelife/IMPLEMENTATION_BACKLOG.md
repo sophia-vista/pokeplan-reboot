@@ -173,7 +173,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-045 | Module widgets on the launcher's grid, landmarks that open modules, remembered positions, changing a widget's setup and cleaning up removed ones, launcher settings in the backup, and a first-run guide | REP-160 | T3.30 |
 | REP-022 | **Upcoming birthdays on the launcher:** opt-in, first names only, generic words when locked | - | T3.30 |
-| REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads, and whether pick-ups appear there | Owner decision on pick-ups | T3.30b |
+| REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads, and the three finds a day (REP-206) | - | T3.30b |
 | REP-052 | **Town traps.** Red Rescue Team's own warp, sleep and status animations (Explorers of Sky art stands in), and the Hurt pose facing away. The length of a turn is derived, not read from the game | - | - |
 | REP-126 | **Side panel extras:** weather at the trip's destination, and saved travel places | - | - |
 
@@ -223,11 +223,11 @@ Each question stands alone. Nothing changes until it is answered.
 7. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
 8. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
 9. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
-11. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
-13. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
-14. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-15. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-16. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
+10. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
+11. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
+12. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
+13. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
+14. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
 
 **Defaults you did not choose.** Say if any is wrong.
 

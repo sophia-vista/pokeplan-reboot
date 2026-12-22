@@ -94,4 +94,5 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 4. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 
 **Step 8, the rest**
-5. Should the app take a backup by itself before it upgrades its database?
+5. GEAR: should date sums move from World clock to Everyday sums?
+6. Should the app take a backup by itself before it upgrades its database?
