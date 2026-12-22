@@ -101,14 +101,15 @@ Not built (REP-212).
 
 ### Events: the calendar
 
-- Four views as tabs: **List, Day, Week, Month**. Events open on the last one used. Not built, List included (REP-183).
-- **Suggest times** is in the calendar's menu, not a key on the page. Not built (REP-212).
+- Four views as tabs: **List, Day, Week, Month**. Events open on the last one used.
+- **Suggest times** is in the calendar's menu, not a key on the page.
 - **List** shows everything coming up, day by day, in plain rows. Empty days are skipped.
 - **Day** shows its hours at once. Tasks without a time wait in a **To plan** bar at the foot, pulled up to place them.
 - A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
 - It shows PLAN events, tasks with a day or time, the phone calendars the player picked, and entries from other modules: LINK dates and follow-ups, BASE chores, MINT bills (off by default). Those entries are read-only here, are never sent to the phone's calendar, and never pay, remind or reach the launcher or widgets.
 - **Colour is never the only cue.** Each event names its source in words: PLAN event, Google Calendar or Phone calendar. A private event shows only that it is busy.
-- Tasks and events are placed by dragging or by tapping a task and then an hour.
+- Tasks and events are placed by dragging or by tapping a task and then an hour. In Day, tapping an empty hour with nothing picked opens a new event at that hour; nothing is kept until Save.
+- In Day and Week, events of whole days are coloured bars above the hours.
 - **Suggest times** proposes free starts for today's untimed and undated tasks: on the quarter hour, between 08:00 and 20:00 (evening tasks from 18:00), with 10 minutes between, 30 minutes when there is no estimate. A deadline today goes first, then harder tasks, then the oldest. Nothing is scheduled until the player accepts.
 - Calendar access is optional. Refusing it leaves PLAN working and is not asked about again and again.
 
@@ -239,7 +240,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 |---|---|
 | Quick add, From before, the repeat page, the Focus start page, Suggest times in the menu | REP-212 |
 | Part pay for a cut-short focus session | REP-182 |
-| Events: tabs, a List view, hours first, the To plan bar | REP-183 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |

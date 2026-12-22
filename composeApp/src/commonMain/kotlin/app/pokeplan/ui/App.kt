@@ -582,6 +582,11 @@ class AppModel(
 
     var tasksView: app.pokeplan.ui.plan.TasksView by mutableStateOf(app.pokeplan.ui.plan.TasksView.TODAY)
 
+    /** The Events tab the player used last; kept while the app runs (no stored setting holds it). */
+    var eventsView: app.pokeplan.ui.plan.EventsView
+        get() = data.settings.eventsView.let { name -> app.pokeplan.ui.plan.EventsView.entries.firstOrNull { it.name == name } } ?: app.pokeplan.ui.plan.EventsView.LIST
+        set(value) { if (value != eventsView) store.changeSettings { it.copy(eventsView = value.name) } }
+
     var careSection: CareSection? by mutableStateOf(null)
     var reflectJournal: Boolean by mutableStateOf(false)
 

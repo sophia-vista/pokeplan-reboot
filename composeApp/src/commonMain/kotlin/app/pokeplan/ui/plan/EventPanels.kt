@@ -27,10 +27,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,11 +54,8 @@ import app.pokeplan.ui.integrations.peopleOfEvent
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -65,75 +63,102 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.PixelDateField
-import app.pokeplan.ui.screens.FormBox
-import app.pokeplan.ui.screens.FormDisclosure
-import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.PixelDurationField
 import app.pokeplan.ui.screens.PixelTimeField
 import app.pokeplan.ui.screens.label
+import app.pokeplan.ui.screens.long
+import app.pokeplan.ui.integrations.linkPeopleAvailable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.screens.short
 
-@OptIn(ExperimentalLayoutApi::class)
+/** "09:00 to 10:00", or "All day". */
+private fun timeText(allDay: Boolean, startMinute: Int, minutes: Int): String {
+    if (allDay) return "All day"
+    val end = (startMinute + minutes) % (24 * 60)
+    return "${clock(LocalTime(startMinute / 60, startMinute % 60))} to ${clock(LocalTime(end / 60, end % 60))}"
+}
+
+/** A day, or the first and last of several, in words. */
+internal fun daysText(first: LocalDate, last: LocalDate): String =
+    if (last > first) "${first.short()} to ${last.short()}" else first.long()
+
+private fun reminderText(minutes: Int?): String = if (minutes == null) "None" else app.pokeplan.plan.EventReminders.label(minutes)
+
+private fun peopleText(model: AppModel, ids: List<String>): String =
+    ids.mapNotNull { id -> model.linkData.people.firstOrNull { it.id == id }?.let { app.pokeplan.link.LinkRules.displayName(it) } }.joinToString(", ")
+
+/** The colours as squares on the setting's own line. */
 @Composable
-internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Unit, today: LocalDate = draft.day, party: List<app.pokeplan.core.pokemon.OwnedPokemon> = emptyList(), model: AppModel? = null, cancel: () -> Unit) {
+private fun ColorLine(selected: Long?, pick: (Long) -> Unit) {
+    val labelWidth = 100.dp * LocalDensity.current.fontScale
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Colour", Modifier.width(labelWidth), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Box(Modifier.weight(1f)) { EventColors(selected, pick) }
+        }
+        HorizontalDivider(color = Pixel.Border)
+    }
+}
+
+private fun companionName(party: List<app.pokeplan.core.pokemon.OwnedPokemon>, id: String?): String =
+    party.firstOrNull { it.id == id }?.nickname ?: "None"
+
+/** The form for a new event. Nothing is kept until Save; Back leaves it. */
+@Composable
+internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Unit, today: LocalDate = draft.day, party: List<app.pokeplan.core.pokemon.OwnedPokemon> = emptyList(), model: AppModel? = null, startOpen: String? = null) {
     val at = LocalTime(draft.start / 60, draft.start % 60)
-    var more by rememberSaveable { mutableStateOf(draft.repeat != null || draft.color != null || draft.companion != null || draft.people.isNotEmpty() || draft.description.isNotBlank() || draft.location.isNotBlank() || draft.reminder != null) }
-    FormBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-            PixelTitle("Add event")
-            PixelField(
-                draft.title, { change(draft.copy(title = it)) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, placeholder = "What",
-            )
-            Segmented(listOf("At a time", "All day"), if (draft.allDay) 1 else 0) { change(draft.copy(allDay = it == 1, lastDay = draft.day)) }
-            val details: @Composable () -> Unit = {
-                FormDisclosure("Additional details", more, { more = !more }) {
-                    FormGroup {
-                        PixelField(draft.location, { change(draft.copy(location = it)) }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
-                        PixelField(
-                            draft.description, { change(draft.copy(description = it)) }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
-                        )
-                        ReminderPicker(draft.reminder) { change(draft.copy(reminder = it)) }
-                        FieldLabel("Colour")
-                        EventColors(draft.color) { change(draft.copy(color = it)) }
-                        RepeatPicker(draft.repeat) { change(draft.copy(repeat = it)) }
-                        if (!draft.allDay) CompanionPicker(party, draft.companion) { change(draft.copy(companion = it)) }
-                        if (model != null) app.pokeplan.ui.integrations.EventPeoplePicker(model, draft.people) { change(draft.copy(people = it)) }
-                    }
-                }
-            }
-            if (draft.allDay) {
+    var open by remember { mutableStateOf(startOpen) }
+    val line: (String?) -> Unit = { open = it }
+    if (model != null) app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
+    EventFormPage(add, canSave = draft.title.isNotBlank()) {
+        EventTitleField(draft.title) { change(draft.copy(title = it)) }
+        EventLine("Day", daysText(draft.day, if (draft.allDay) draft.lastDay else draft.day), open, line) {
+            if (draft.allDay) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 DaySpanPicker(draft.day, draft.lastDay, today, { change(draft.movedTo(it)) }) { change(draft.copy(lastDay = it)) }
-                details()
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    PixelIconButton("plus", "Add", add, Pixel.Tone, enabled = draft.title.isNotBlank())
-                    PixelIconButton("close", "Cancel", cancel, Pixel.InkSoft)
+            } else PixelDateField(draft.day, today, Pixel.Tone, { it?.let { d -> change(draft.copy(day = d, lastDay = d)) } }, presets = PlanDays.presets(today), pickLabel = "Pick a day")
+        }
+        EventLine("Time", timeText(draft.allDay, draft.start, draft.minutes), open, line) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Segmented(listOf("At a time", "All day"), if (draft.allDay) 1 else 0) { change(draft.copy(allDay = it == 1, lastDay = draft.day)) }
+                if (!draft.allDay) {
+                    PixelTimeField(
+                        at, { t -> t?.let { change(draft.copy(start = it.hour * 60 + it.minute).let { d -> d.copy(minutes = PlanEvent.fit(d.start, d.minutes)) }) } },
+                        Pixel.Tone, label = "Starts",
+                    )
+                    PixelDurationField(
+                        draft.minutes, { m -> m?.let { change(draft.copy(minutes = PlanEvent.fit(draft.start, it))) } }, Pixel.Tone, label = "Length",
+                        presets = listOf(30, 60, 90, 120), max = 24 * 60 - draft.start, min = 1,
+                    )
                 }
-                return@Column
             }
-            FormGroup {
-                FieldLabel("Day")
-                PixelDateField(draft.day, today, Pixel.Tone, { it?.let { d -> change(draft.copy(day = d, lastDay = d)) } }, presets = PlanDays.presets(today), pickLabel = "Pick a day")
-                PixelTimeField(
-                    at, { t -> t?.let { change(draft.copy(start = it.hour * 60 + it.minute).let { d -> d.copy(minutes = PlanEvent.fit(d.start, d.minutes)) }) } },
-                    Pixel.Tone, label = "Starts",
-                )
-                PixelDurationField(
-                    draft.minutes, { m -> m?.let { change(draft.copy(minutes = PlanEvent.fit(draft.start, it))) } }, Pixel.Tone, label = "Length",
-                    presets = listOf(30, 60, 90, 120),
-                    max = 24 * 60 - draft.start, min = 1,
-                )
-            }
-            details()
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelIconButton("plus", "Add", add, Pixel.Tone, enabled = draft.title.isNotBlank())
-                PixelIconButton("close", "Cancel", cancel, Pixel.InkSoft)
-            }
+        }
+        EventLine("Repeats", draft.repeat?.label ?: "Once", open, line) { RepeatPicker(draft.repeat) { change(draft.copy(repeat = it)) } }
+        EventLine("Place", draft.location, open, line) {
+            PixelField(draft.location, { change(draft.copy(location = it)) }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
+        }
+        if (model != null && (linkPeopleAvailable(model) || draft.people.isNotEmpty())) EventLine("People", peopleText(model, draft.people), open, line) {
+            app.pokeplan.ui.integrations.EventPeoplePicker(model, draft.people) { change(draft.copy(people = it)) }
+        }
+        EventLine("Reminder", reminderText(draft.reminder), open, line) { ReminderPicker(draft.reminder) { change(draft.copy(reminder = it)) } }
+        ColorLine(draft.color) { change(draft.copy(color = it)) }
+        if (!draft.allDay && party.isNotEmpty()) EventLine("Companion", companionName(party, draft.companion), open, line) {
+            CompanionPicker(party, draft.companion) { change(draft.copy(companion = it)) }
+        }
+        EventLine("Note", draft.description, open, line) {
+            PixelField(
+                draft.description, { change(draft.copy(description = it)) }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+            )
         }
     }
 }
 
+/**
+ * The page of one of PLAN's own events. A change is kept as it is made, words as they are typed, so Back never loses any of it;
+ * Save writes what is still on its way and closes.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> Unit, close: () -> Unit) {
@@ -143,62 +168,85 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
     val repeats = event.repeat != null
     var description by remember(series.id) { mutableStateOf(series.description) }
     var location by remember(series.id) { mutableStateOf(series.location) }
-    // The words are saved as they are typed, so Back never loses them.
-    LaunchedEffect(description, location) {
-        kotlinx.coroutines.delay(600)
-        val live = model.data.events.firstOrNull { it.id == series.id }
-        if (live != null && (live.description != description.trim() || live.location != location.trim())) store.setEventDetails(series.id, description, location, live.reminderMinutes)
+    var open by remember { mutableStateOf<String?>(null) }
+    val line: (String?) -> Unit = { open = it }
+    fun keep() {
+        val live = model.data.events.firstOrNull { it.id == series.id } ?: return
+        if (title.isNotBlank() && title.trim() != live.title) store.updateEvent(event.id, title = title)
+        if (live.description != description.trim() || live.location != location.trim()) store.setEventDetails(series.id, description, location, live.reminderMinutes)
     }
+    val latest by rememberUpdatedState(::keep)
+    LaunchedEffect(title, description, location) {
+        kotlinx.coroutines.delay(600)
+        latest()
+    }
+    DisposableEffect(series.id) { onDispose { latest() } }
     val synced = model.integrationData.calendarSync.takeIf { s -> s.enabled && s.links.any { it.eventId == series.id } }
-    FormBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            SourceTag(EntrySource.EVENT, OwnEventColor, synced?.let { "kept in step with ${it.calendarName}" })
-            PixelField(
-                title, { title = it }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, placeholder = "Event",
-            )
-            FieldLabel("Colour")
-            EventColors(event.color) { store.updateEvent(event.id, color = it) }
-            RepeatPicker(event.repeat) { store.updateEvent(event.id, title = title); follow(store.repeatEvent(event.id, it)) }
-            if (repeats) RepeatEnd(series, event) { store.endEventOn(event.id, it) }
-            if (!event.allDay) CompanionPicker(model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), series.companionId) { store.setEventCompanion(event.id, it) }
+    app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
+    val party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN)
+    val people = if (model.linkReady) model.integrationData.eventPeople.firstOrNull { it.eventId == series.id }?.personIds.orEmpty()
+        .filter { id -> model.linkData.people.any { it.id == id } } else emptyList()
+    fun deleteOne() {
+        val before = model.data.events; store.deleteOccurrence(event.id); close()
+        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
+    }
+    fun deleteAll() {
+        val before = model.data.events; store.deleteEvent(event.id); close()
+        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
+    }
+    EventFormPage({ keep(); close() }, canSave = title.isNotBlank()) {
+        SourceTag(EntrySource.EVENT, OwnEventColor, synced?.let { "kept in step with ${it.calendarName}" })
+        EventTitleField(title) { title = it }
+        EventLine("Day", daysText(event.day, event.endDay), open, line) {
+            if (event.allDay) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                DaySpanPicker(event.day, event.endDay, store.today, { follow(store.updateEvent(event.id, day = it)) }) { follow(store.updateEvent(event.id, lastDay = it)) }
+            } else PixelDateField(event.day, store.today, Pixel.Tone, { it?.let { d -> follow(store.updateEvent(event.id, day = d)) } }, presets = PlanDays.presets(store.today), pickLabel = "Pick a day")
+        }
+        EventLine("Time", timeText(event.allDay, event.startMinute, event.minutes), open, line) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Segmented(listOf("At a time", "All day"), if (event.allDay) 1 else 0) { follow(store.updateEvent(event.id, allDay = it == 1)) }
+                if (!event.allDay) {
+                    PixelTimeField(event.start, { t -> t?.let { follow(store.updateEvent(event.id, start = it)) } }, Pixel.Tone, label = "Starts")
+                    PixelDurationField(
+                        event.minutes, { m -> m?.let { follow(store.updateEvent(event.id, minutes = it)) } }, Pixel.Tone, label = "Length",
+                        presets = listOf(30, 60, 90, 120), max = 24 * 60 - event.startMinute, min = 1,
+                    )
+                }
+            }
+        }
+        EventLine("Repeats", (event.repeat?.label ?: "Once") + series.until?.takeIf { repeats }?.let { ", to ${it.short()}" }.orEmpty(), open, line) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                RepeatPicker(event.repeat) { keep(); follow(store.repeatEvent(event.id, it)) }
+                if (repeats) RepeatEnd(series, event) { store.endEventOn(event.id, it) }
+            }
+        }
+        EventLine("Place", location, open, line) {
             PixelField(location, { location = it }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
+        }
+        if (model.linkReady && (linkPeopleAvailable(model) || people.isNotEmpty())) EventLine("People", peopleText(model, people), open, line) {
+            app.pokeplan.ui.integrations.EventPeoplePicker(model, people) { model.integrations.setPeople(series.id, it) }
+        }
+        EventLine("Reminder", reminderText(series.reminderMinutes), open, line) {
+            ReminderPicker(series.reminderMinutes) { store.setEventDetails(series.id, description, location, it) }
+        }
+        ColorLine(event.color) { follow(store.updateEvent(event.id, color = it)) }
+        if (!event.allDay && party.isNotEmpty()) EventLine("Companion", companionName(party, series.companionId), open, line) {
+            CompanionPicker(party, series.companionId) { store.setEventCompanion(event.id, it) }
+        }
+        EventLine("Note", description, open, line) {
             PixelField(
                 description, { description = it }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
             )
-            ReminderPicker(series.reminderMinutes) { store.setEventDetails(series.id, description, location, it) }
-            val deletes: @Composable () -> Unit = {
-                if (repeats) {
-                    PixelButton("Delete this one", { val before = model.data.events; store.deleteOccurrence(event.id); close(); model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) } }, color = Pixel.Red, compact = true)
-                    PixelButton("Delete all", { val before = model.data.events; store.deleteEvent(event.id); close(); model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) } }, color = Pixel.Red, compact = true)
-                } else PixelIconButton("trash", "Delete", { val before = model.data.events; store.deleteEvent(event.id); close(); model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) } }, Pixel.Red)
-            }
-            if (event.allDay) {
-                DaySpanPicker(event.day, event.endDay, store.today, { follow(store.updateEvent(event.id, day = it)) }) { store.updateEvent(event.id, lastDay = it) }
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("At a time", { store.updateEvent(event.id, allDay = false); close() }, color = Pixel.InkSoft, compact = true)
-                    deletes()
-                    PixelIconButton("check", "Done", { store.updateEvent(event.id, title = title); close() }, Pixel.Tone)
-                }
-                EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location))
-                return@Column
-            }
-            Text("To move it, tap another hour, drag it, or change the day and start below.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelDateField(event.day, store.today, Pixel.Tone, { it?.let { d -> follow(store.updateEvent(event.id, day = d)) } }, presets = PlanDays.presets(store.today), pickLabel = "Pick a day")
-            PixelTimeField(
-                event.start, { t -> t?.let { store.updateEvent(event.id, start = it) } }, Pixel.Tone, label = "Starts",
-            )
-            PixelDurationField(
-                event.minutes, { m -> m?.let { store.updateEvent(event.id, minutes = it) } }, Pixel.Tone, label = "Length",
-                presets = listOf(30, 60, 90, 120),
-                max = 24 * 60 - (event.start.hour * 60 + event.start.minute), min = 1,
-            )
+        }
+        Column(Modifier.padding(top = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+            EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location), showPeople = false)
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("All day", { store.updateEvent(event.id, allDay = true) }, color = Pixel.InkSoft, compact = true)
-                deletes()
-                PixelIconButton("check", "Done", { store.updateEvent(event.id, title = title); close() }, Pixel.Tone)
+                if (repeats) {
+                    PixelButton("Delete this one", ::deleteOne, color = Pixel.Red, compact = true)
+                    PixelButton("Delete all", ::deleteAll, color = Pixel.Red, compact = true)
+                } else PixelButton("Delete event", ::deleteAll, color = Pixel.Red, compact = true)
             }
-            EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location))
         }
     }
 }

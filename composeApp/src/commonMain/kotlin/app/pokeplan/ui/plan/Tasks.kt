@@ -301,8 +301,7 @@ private fun WeekStrip(today: LocalDate, chosen: Int, onChoose: (Int) -> Unit) {
                         .padding(vertical = Spacing.S),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(dayNames[day.dayOfWeek.ordinal].take(3), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, softWrap = false)
-                    Text("${day.day}", style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, softWrap = false)
+                    DayCellText(day, ink)
                 }
             }
         }

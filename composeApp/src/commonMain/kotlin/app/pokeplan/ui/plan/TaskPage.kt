@@ -2,6 +2,7 @@ package app.pokeplan.ui.plan
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -118,7 +119,7 @@ private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?
 
 /** A line of writing on the page itself: no box, its hint while empty. */
 @Composable
-private fun PlainField(
+internal fun PlainField(
     value: String, onChange: (String) -> Unit, hint: String, style: TextStyle, modifier: Modifier = Modifier,
     enabled: Boolean = true, singleLine: Boolean = false, onDone: (() -> Unit)? = null,
 ) {
@@ -127,7 +128,8 @@ private fun PlainField(
         enabled = enabled, singleLine = singleLine, textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        decorationBox = { inner -> if (value.isEmpty()) Text(hint, style = style, color = Pixel.InkSoft); inner() },
+        // The field is taller than one line, so its text is centred in it, level with a check square beside it.
+        decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Text(hint, style = style, color = Pixel.InkSoft); inner() } },
     )
 }
 

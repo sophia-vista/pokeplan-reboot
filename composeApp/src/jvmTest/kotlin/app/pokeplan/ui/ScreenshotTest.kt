@@ -763,7 +763,7 @@ class ScreenshotTest {
                 PixelTheme(dark) {
                     Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
                         app.pokeplan.ui.theme.TextBox {
-                            app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today, open = true)
+                            app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today) {}
                         }
                     }
                 }
@@ -895,6 +895,7 @@ class ScreenshotTest {
     @Test
     fun plannerDay() {
         val model = plannerDayModel()
+        model.eventsView = app.pokeplan.ui.plan.EventsView.DAY
         render("planner-day", height = 2400) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}) } }
         }
@@ -935,7 +936,7 @@ class ScreenshotTest {
         render("planner-month", height = 1700) {
             PixelTheme {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.plan.DayView(model, emptySet(), startMode = 2) }
+                    app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = app.pokeplan.ui.plan.EventsView.MONTH)
                 }
             }
         }
@@ -3648,14 +3649,51 @@ class ScreenshotTest {
         render("plan-link-week", height = 2000) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}, startWeek = true) } }
         }
-        render("plan-event-people", height = 2200) {
+        render("plan-event-new", height = 1500) {
             PixelTheme {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-                        app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("Choir weekend", today, 9 * 60, 60, people = listOf(ana.id)), {}, {}, today = today, model = model) {}
-                        app.pokeplan.ui.plan.EventPanel(model, model.data.events.first { it.id == event.id }, {}) {}
-                    }
+                    app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("Choir weekend", today, 9 * 60, 60, people = listOf(ana.id)), {}, {}, today = today, model = model)
                 }
+            }
+        }
+        render("plan-event-people", height = 1800) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.EventPanel(model, model.data.events.first { it.id == event.id }, {}) {} } }
+        }
+    }
+
+    /** The four Events views and the event form, in both palettes and at large text (REP-183). */
+    @Test
+    fun planEventsViews() {
+        val model = plannerDayModel()
+        val store = model.store
+        val today = store.today
+        fun day(n: Int) = today.plus(n, DateTimeUnit.DAY)
+        val colors = app.pokeplan.plan.TaskList.COLORS
+        store.addAllDayEvent("Choir weekend", day(4), day(6), colors[5])
+        store.addEvent("Gym with Robin", day(1), kotlinx.datetime.LocalTime(18, 0), 60, colors[2], app.pokeplan.plan.EventRepeat.WEEKLY)
+        store.addEvent("Dentist check-up", day(12), kotlinx.datetime.LocalTime(10, 30), 45, colors[1])
+        store.addTask("Pay the rent", Rank.B, due = kotlinx.datetime.LocalDateTime(day(3), kotlinx.datetime.LocalTime(17, 0)))
+        store.addTask("Send the choir photos to everyone who came", Rank.C, planned = day(3))
+        val views = app.pokeplan.ui.plan.EventsView.entries
+        val shown = model.data.events.first { it.title == "Gym with Robin" }.occurrences(day(1), day(1)).single()
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f)).forEach { (mode, dark, scale) ->
+            views.forEach { view ->
+                render("events-${view.name.lowercase()}-$mode", height = 1200, fontScale = scale) {
+                    PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = view) } } }
+                }
+            }
+            // The To plan bar, pulled open with a tap.
+            render("events-toplan-$mode", height = 1200, fontScale = scale, interact = { scene -> tapAt(scene, 270f, 1170f) }) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = app.pokeplan.ui.plan.EventsView.DAY) } } }
+            }
+            render("events-form-new-$mode", height = 1200, fontScale = scale) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("Choir weekend", day(3), 9 * 60, 60, description = "Bring the new score."), {}, {}, today = today, model = model) } } }
+            }
+            render("events-form-time-$mode", height = 1600, fontScale = scale) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("", day(3), 9 * 60, 60), {}, {}, today = today, model = model, startOpen = "Time") } } }
+            }
+            render("events-form-edit-$mode", height = 1600, fontScale = scale) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventPanel(model, shown, {}) {} } } }
             }
         }
     }

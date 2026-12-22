@@ -55,13 +55,13 @@ import kotlinx.coroutines.delay
 
 /** Which kind of thing a Calendar entry is, said in words so colour is never the only cue (PLAN 8.5). */
 internal enum class EntrySource(val label: String) {
-    TASK("PLAN task"), EVENT("PLAN event"), GOOGLE("Google Calendar"), PHONE("Phone calendar"), LINK("LINK");
+    TASK("PLAN task"), EVENT("PLAN event"), GOOGLE("Google Calendar"), PHONE("Phone calendar"), LINK("LINK"), BILL("MINT bill"), CHORE("BASE chore");
 }
 
 @Composable
 internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.Color, detail: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        androidx.compose.foundation.layout.Box(Modifier.size(8.dp).background(color, PixelShape))
+        androidx.compose.foundation.layout.Box(Modifier.size(8.dp).background(color))
         Text(
             if (detail.isNullOrBlank()) source.label else "${source.label}, $detail",
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -76,7 +76,7 @@ internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null) {
+internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null, showPeople: Boolean = true) {
     app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
     if (!model.linkReady) {
         Text("Opening…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -93,7 +93,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         // People: the LINK picker, keyed like everything else here.
         val live = model.linkData.people.map { it.id }.toSet()
         val people = model.integrationData.eventPeople.firstOrNull { it.eventId == key }?.personIds.orEmpty().filter { it in live }
-        if (linkPeopleAvailable(model) || people.isNotEmpty()) EventPeoplePicker(model, people) { ids ->
+        if (showPeople && (linkPeopleAvailable(model) || people.isNotEmpty())) EventPeoplePicker(model, people) { ids ->
             store.setPeople(key, ids)
             if (snapshot != null && EventKeys.isDevice(key)) store.track(key, snapshot)
         }

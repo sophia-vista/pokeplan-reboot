@@ -20,10 +20,10 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
 | `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
-| `plan-events-notes` | REP-183 (A, B); C is built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
+| `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
 | `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
-| `plan-more` | REP-212, REP-183 (B) | `plan/Planner.kt`, `Focus.kt`, `OutstandingReviewBox.kt`, `EventPanels.kt` | - |
+| `plan-more` | REP-212; B is built | `plan/Planner.kt`, `Focus.kt`, `OutstandingReviewBox.kt`, `EventPanels.kt` | - |
 | `care` | REP-188, REP-190 | `care/Care.kt`, `CareDream.kt`, `CareSpring.kt` | Dream's scene is Mist Rise Forest |
 | `care-heal-more` | REP-213; E also REP-214 | `care/Care.kt`, `heal/` | - |
 | `heal`, then `heal-fuller` | REP-192, REP-194 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |

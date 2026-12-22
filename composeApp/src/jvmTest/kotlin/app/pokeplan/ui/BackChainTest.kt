@@ -34,7 +34,10 @@ class BackChainTest {
         val scene = ImageComposeScene(width = 540, height = 1080, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } }
         }
-        try { block(Scene(scene)) } finally { scene.close() }
+        // A fault while closing must not hide the check that failed before it.
+        val failed = runCatching { block(Scene(scene)) }.exceptionOrNull()
+        runCatching { scene.close() }.onFailure { if (failed == null) throw it }
+        failed?.let { throw it }
     }
 
     private class Scene(val scene: ImageComposeScene) {

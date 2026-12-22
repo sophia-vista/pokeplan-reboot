@@ -156,11 +156,12 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
         return
     }
     val pendingIds = model.data.pending.map { it.original.id }.toSet()
+    // Events lays out its own page: tabs on top, its own scrolling body and a foot.
+    if (section == PlanSection.CALENDAR) return EventsScreen(model, pendingIds, onBack, startWeek)
     SectionScaffold(
         section.label, null, onBack = onBack, icon = section.icon, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model) },
     ) {
         when (section) {
-            PlanSection.CALENDAR -> DayView(model, pendingIds, startWeek)
             PlanSection.SETTINGS -> app.pokeplan.ui.screens.PlanSettings(model)
             else -> {}
         }
@@ -450,10 +451,7 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
                 picked = task.id == model.data.pickedTaskId,
             )
             val late = task.isOpen && TaskViews.overdue(listOf(task), store.now).isNotEmpty()
-            if (line.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                if (list != null) Box(Modifier.padding(top = Spacing.S).size(8.dp).background(Color(list.color), PixelShape))
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft)
-            }
+            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft)
         }
     }
 }

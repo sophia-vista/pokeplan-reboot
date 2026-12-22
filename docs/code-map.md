@@ -359,7 +359,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 |---|---|
 | PLAN Today and quick add | `plan/Planner.kt` (`PlanOverview`, `PlanView`) |
 | PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/TaskPage.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
-| PLAN Events: day, month, event forms | `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
+| PLAN Events: day, month, event forms | `plan/EventsScreen.kt`, `plan/EventList.kt`, `plan/EventForm.kt`, `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
 | CARE | `care/Care.kt` (Today, routines, calm, trends), `care/CareDream.kt` (Dream, Care Play), `care/CareSpring.kt` (hot spring) |

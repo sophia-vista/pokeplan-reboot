@@ -115,6 +115,30 @@ class TasksPageTest {
     }
 
     @Test
+    fun tappingAnEmptyHourOpensANewEventAtThatHourAndSavesNothingYet() {
+        val m = model().also { it.planSection = PlanSection.CALENDAR; it.eventsView = app.pokeplan.ui.plan.EventsView.DAY }
+        page(m) { p ->
+            p.click("14:00")
+            assertTrue(p.has("Time, 14:00 to 15:00"), p.words().toString())
+            assertTrue(m.data.events.isEmpty())
+        }
+    }
+
+    @Test
+    fun suggestTimesIsInTheCalendarsMenuAndSchedulesOnlyWhatIsAccepted() {
+        val m = model().also { it.planSection = PlanSection.CALENDAR; it.eventsView = app.pokeplan.ui.plan.EventsView.DAY }
+        val task = m.store.addTask("Water the plants", planned = m.store.today)
+        page(m) { p ->
+            assertTrue(!p.has("Suggest times"))
+            p.click("Menu"); p.click("Suggest times")
+            assertTrue(p.has("Dismiss") && p.has("Plan all"), p.words().toString())
+            assertNull(m.data.tasks.first { it.id == task.id }.plannedTime)
+            p.click("Plan all")
+            assertTrue(m.data.tasks.first { it.id == task.id }.plannedTime != null)
+        }
+    }
+
+    @Test
     fun theMenuHoldsSearchFilterSelectAndTheLists() {
         val m = model()
         val list = m.store.addList("Work", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
