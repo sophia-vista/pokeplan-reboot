@@ -5,12 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.410.1
+## 0.411.1
 
 - **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
 - **Older-dated bill and card payments pay the small record reward,** like other older records.
 - **Rest days quiet every module's reminders,** except medicine reminders. A skipped reminder is not sent later.
 - **Quests show from Trainer rank,** where the mythical quests start. Legendary quests stay locked until their rank. Rules version unchanged, no schema migration. Not run on a phone.
+
+## 0.411.0
+
+- **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.
+- **Link's other pages (REP-217, REP-084).** A chapter is an album, search is one field over everything, likes read as answers, stars and personality share a page, and question sets are General, Family, Friends, Work and your own.
+- **Who is coming (REP-079).** Event rows name the people tied to them, in the app only and never while Link is locked.
+- **AI files can change Link to dos (REP-236).** You tick what goes out, people go as codes, and nothing saves until you tap Add. Search was timed on a large archive and needs no index (REP-089).
 
 ## 0.410.0
 

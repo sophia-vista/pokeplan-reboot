@@ -11,6 +11,8 @@ enum class Sort { NAME, RECENT, MANUAL, GROUP }
 object LinkRules {
     const val NAME_MAX = 80
     const val FIELD_MAX = 120
+    /** Numbers, and addresses, a person can hold beside the main one. */
+    const val MORE_MAX = 4
     const val NOTE_MAX = 4000
     const val TAGS_MAX = 10
     const val TAG_MAX = 24
@@ -58,9 +60,19 @@ object LinkRules {
         else -> Check.Ok
     }
 
+    /** "with Ana, Ben and 2 more", by first name; null when nobody is tied (REP-079). */
+    fun withLine(data: LinkData, ids: List<String>, shown: Int = 2): String? {
+        val names = ids.mapNotNull { id -> data.people.firstOrNull { it.id == id } }.map { displayName(it).substringBefore(' ') }
+        if (names.isEmpty()) return null
+        val rest = names.size - shown
+        return "with " + names.take(shown).joinToString(", ") + if (rest > 0) " and $rest more" else ""
+    }
+
     fun checkPerson(p: Person): Check {
         (checkName(p.name) as? Check.Refused)?.let { return it }
         if (listOf(p.preferred, p.phone, p.email, p.organization, p.role, p.address, p.category).any { it.length > FIELD_MAX }) return Check.Refused("One of those lines is too long.")
+        if (p.morePhones.size > MORE_MAX || p.moreEmails.size > MORE_MAX) return Check.Refused("Keep to $MORE_MAX other numbers and emails.")
+        if ((p.morePhones + p.moreEmails).any { it.length > FIELD_MAX }) return Check.Refused("One of those lines is too long.")
         if (p.tags.size > TAGS_MAX || p.tags.any { it.length > TAG_MAX }) return Check.Refused("Keep to $TAGS_MAX short tags.")
         return Check.Ok
     }
@@ -557,11 +569,11 @@ object LinkRules {
     private fun digits(s: String) = s.filter { it.isDigit() }
 
     private fun matches(p: Person, q: String): Boolean {
-        if (listOf(p.name, p.preferred, p.organization, p.role, p.category, p.email, p.address, p.phone, p.tags.joinToString(" ")).any { it.lowercase().contains(q) }) return true
+        if (listOf(p.name, p.preferred, p.organization, p.role, p.category, p.address, *(p.emails + p.phones).toTypedArray(), p.tags.joinToString(" ")).any { it.lowercase().contains(q) }) return true
         val pr = p.profile
         if ((pr.socials.flatMap { listOf(it.platform, it.handle) } + pr.likes + pr.dislikes + pr.answers.map { it.answer } + pr.mbti).any { it.lowercase().contains(q) }) return true
         val d = digits(q)
-        return d.length >= 3 && digits(p.phone).contains(d)
+        return d.length >= 3 && p.phones.any { digits(it).contains(d) }
     }
 
     fun possibleDuplicates(data: LinkData, name: String, phone: String = "", email: String = "", exceptId: String? = null): List<Person> {
@@ -571,8 +583,8 @@ object LinkRules {
         return data.people.filter { p ->
             p.id != exceptId && (
                 (n.isNotEmpty() && (p.name.trim().lowercase() == n || p.preferred.trim().lowercase() == n)) ||
-                    (d.length >= 7 && digits(p.phone) == d) ||
-                    (e.isNotEmpty() && p.email.trim().lowercase() == e)
+                    (d.length >= 7 && p.phones.any { digits(it) == d }) ||
+                    (e.isNotEmpty() && p.emails.any { it.trim().lowercase() == e })
                 )
         }
     }
