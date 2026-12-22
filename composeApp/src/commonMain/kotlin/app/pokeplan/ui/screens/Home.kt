@@ -365,13 +365,8 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
         "Chores" -> { go(Place.BASE); model.baseSection = BaseSection.CHORES }
         "Routines" -> { go(Place.CARE); model.careSection = CareSection.ROUTINES }
         "Journal" -> { go(Place.CARE); model.careSection = CareSection.DREAM; model.carePage = app.pokeplan.ui.care.CarePage.Write() }
-<<<<<<< HEAD
         "Hot spring" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
-        "Follow-ups" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
-=======
-        "Dream World" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
         "To do" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
->>>>>>> origin/main
         "Friend Safari" -> openLive(model, go, HomeLiveAction.LINK_SAFARI)
         "Teams" -> { go(Place.WORLD); model.worldSection = WorldSection.TEAMS }
         else -> go(placeOf(row.module))
