@@ -16,7 +16,6 @@ The scale lives in `composeApp/.../theme/PixelTheme.kt`, object `Spacing` (a 4 d
 | `L` | 16 | inset of a plain card, space above a group |
 | `XL` | 20 | `Page` side padding |
 | `XXL`, `Section` | 24 | between distinct sections |
-| `XXXL` | 32 | above a screen's first section, an empty state's breathing room |
 | `Target` | 48 | the smallest touch target |
 
 - A dialogue box (`TextBox`) is padded `BoxX` (24) by `BoxY` (18): its 8 dp frame plus a gap. Anything that draws a box of its own (the World tile box, the launcher's `PmdBox`) keeps the same gap round its text; the owner has twice said the padding inside such a box was too little.
