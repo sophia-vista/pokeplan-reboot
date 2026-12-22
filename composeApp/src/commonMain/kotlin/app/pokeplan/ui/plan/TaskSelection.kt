@@ -1,9 +1,6 @@
 package app.pokeplan.ui.plan
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,12 +26,9 @@ import app.pokeplan.plan.PlanDays
 import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskRules
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelShape
-import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
@@ -50,10 +43,7 @@ internal fun SelectableTaskRow(model: AppModel, task: Task, on: Boolean, toggle:
             .defaultMinSize(minHeight = 64.dp).padding(Spacing.M),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
-        Box(
-            Modifier.size(Spacing.XL).background(if (on) Pixel.Green else Pixel.Panel, PixelShape).border(Sizes.Hairline, if (on) Pixel.Green else Pixel.InkSoft, PixelShape),
-            contentAlignment = Alignment.Center,
-        ) { if (on) Glyph("check", Color.White, size = 16.dp) }
+        app.pokeplan.ui.theme.PixelCheck(on)
         Column(Modifier.weight(1f)) {
             Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
             if (list != null) Text(list.name, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)

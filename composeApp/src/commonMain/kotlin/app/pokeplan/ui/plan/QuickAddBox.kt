@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import app.pokeplan.kit.Names
 import app.pokeplan.plan.MonthlyRule
 import app.pokeplan.plan.PlanDays
 import app.pokeplan.plan.QuickAdd
@@ -62,8 +61,6 @@ import kotlinx.datetime.plus
 /** The keys under the quick add line; one is open at a time. */
 private enum class QuickPanel(val label: String) { DATE("Date"), REPEAT("Repeat"), LIST("List"), MORE("More") }
 
-private const val QUICK_ADD_SHARED_MAX = 200
-
 @Composable
 internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, titled: Boolean = false, footer: (@Composable () -> Unit)? = null, templatesOpen: Boolean = false, optionsOpen: Boolean = false, boxed: Boolean = true, onAdded: () -> Unit = {}) {
     val draftKey = "$addTo:${listId.orEmpty()}"
@@ -81,13 +78,6 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
         if (model.addTaskRequested) {
             focus.requestFocus()
             model.addTaskRequested = false
-        }
-    }
-    LaunchedEffect(model.sharedText) {
-        model.sharedText?.let { shared ->
-            text = Names.tidy(shared, QUICK_ADD_SHARED_MAX)
-            focus.requestFocus()
-            model.sharedText = null
         }
     }
     var panel by rememberSaveable { mutableStateOf(if (optionsOpen || templatesOpen) QuickPanel.MORE else null) }

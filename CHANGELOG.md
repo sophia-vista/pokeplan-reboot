@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.395.0
+## 0.397.0
 
 - **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
 - **Events, rebuilt (REP-183).** Tabs for List, Day, Week and Month, opening on the last one used. List is new: everything coming up, day by day. Day shows its hours at once, with a To plan bar at the foot. A new event and an existing one use the same form, one line for each setting.
@@ -15,6 +15,15 @@ release always has the newest merge).
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 - **Adding and tidying, rebuilt (REP-212).** A new task is one line: the date, time and list it understood are marked and written out under it. From before shows one task at a time. A repeat has a page of its own with Ends and Counts from, and can count from the day you finish it. The Focus start page shows your lead and the egg on a path. Suggest times is in the calendar's menu.
 
+## 0.396.0
+
+- **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add. Each module shows in its own colour.
+- **AI files reach every module.** They add tasks, routines, water, weight, sleep, activity, expenses, income, bills, shopping, chores, supplies, memories, dates and follow-ups. No schema migration. Not run on a phone.
+
+## 0.395.0
+
+- **The Mint widgets hide their amounts until tapped (REP-197).** Tap the figures to see them for 5 seconds. With Hide amounts on they stay hidden. No schema migration. Not run on a phone.
+- **Searching Mint's Activity by digits no longer finds a hidden amount (REP-229).**
 
 ## 0.393.0
 

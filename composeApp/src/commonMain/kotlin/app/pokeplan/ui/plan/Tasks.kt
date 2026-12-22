@@ -105,7 +105,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
     val list = filter.listId?.let { id -> lists.firstOrNull { it.id == id } }
     LaunchedEffect(list, filter.listId) { if (filter.listId != null && filter.listId != TaskFilter.INBOX && list == null) filter = filter.copy(listId = null) }
     LaunchedEffect(model.checklistToShow) { model.checklistToShow?.let { filter = TaskFilter(listId = it); model.checklistToShow = null } }
-    LaunchedEffect(model.addTaskRequested, model.sharedText) { if (model.addTaskRequested || model.sharedText != null) adding = true }
+    LaunchedEffect(model.addTaskRequested) { if (model.addTaskRequested) adding = true }
     if (view != TasksView.ALL && selecting) { selecting = false; ticked = emptySet() }
 
     val scroll = key(view) { rememberScrollState() }

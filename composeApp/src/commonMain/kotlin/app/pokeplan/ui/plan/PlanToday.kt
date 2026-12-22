@@ -46,8 +46,8 @@ internal fun PlanToday(model: AppModel, focusTab: Boolean) {
     val done = store.doneToday()
     val late = TaskViews.overdue(tasks, store.now).toSet()
     var adding by rememberSaveable { mutableStateOf(false) }
-    // A shortcut, a Home card or shared text asks for the add sheet from outside.
-    LaunchedEffect(model.addTaskRequested, model.sharedText) { if (model.addTaskRequested || model.sharedText != null) adding = true }
+    // A shortcut or a Home card asks for the add sheet from outside.
+    LaunchedEffect(model.addTaskRequested) { if (model.addTaskRequested) adding = true }
     // The task picked for you, else the first one that is not from before, leads the box.
     val next = tasks.firstOrNull { it.id == model.data.pickedTaskId } ?: tasks.firstOrNull { it !in late && !TaskViews.isEvening(it) }
     val rows = listOfNotNull(next) + tasks.filter { it.id != next?.id }

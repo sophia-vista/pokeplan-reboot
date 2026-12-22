@@ -1,5 +1,16 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +33,31 @@ fun PixelToggle(on: Boolean, modifier: Modifier = Modifier) {
     val edge = if (on) Pixel.Green else Pixel.InkSoft
     Box(modifier.size(width = 44.dp, height = 24.dp).pixelFrame(track, edge), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
         Box(Modifier.offset(x = if (on) (-4).dp else 4.dp).size(14.dp).pixelFrame(if (on) Color.White else Pixel.InkSoft, if (on) Color.White else Pixel.InkSoft))
+    }
+}
+
+/** A tick box, for choosing among items. A [PixelToggle] is for a setting that takes effect at once. */
+@Composable
+fun PixelCheck(on: Boolean, modifier: Modifier = Modifier, color: Color = Pixel.Green) {
+    Box(
+        modifier.size(Spacing.XL).background(if (on) color else Pixel.Panel, PixelShape).border(Sizes.Hairline, if (on) color else Pixel.InkSoft, PixelShape),
+        contentAlignment = Alignment.Center,
+    ) { if (on) app.pokeplan.ui.Glyph("check", Color.White, size = 16.dp) }
+}
+
+/** A row that is ticked or not: the box first, the words beside it, the whole row the target. */
+@Composable
+fun CheckRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, color: Color = Pixel.Green, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape).focusRing(PixelShape)
+            .toggleable(value = on, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        PixelCheck(on, color = color)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
     }
 }
 
