@@ -23,7 +23,7 @@ LINK is not:
 - Never show relationship health, contact frequency, response time, "days since" counts, meters, hearts, scores, leaderboards or urgency colours.
 - Never infer a relationship, trait or identity from names, contacts, photos or messages. No face recognition and no automatic tagging or categories.
 - PokéLife never contacts, notifies or messages anyone. It may only open the phone's own app when the player taps a key.
-- LINK works fully with every Pokémon reward off, without contacts permission and without a Microsoft account.
+- LINK works fully with every Pokémon reward off, and without contacts permission.
 
 ### Domains
 
@@ -102,13 +102,13 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 | Topic | Rule |
 |---|---|
 | Limits | Up to 9 a memory. PNG, JPEG or WebP, reduced to fit 1,400,000 base64 characters. Captions up to 200 characters |
-| Sources | The Android photo picker (several at once), the system file picker, one frame from a video, or OneDrive. No storage or media permission |
+| Sources | The Android photo picker (several at once), the system file picker, one frame from a video. No storage or media permission |
 | Video | Only the chosen frame is kept, never the video |
 | Saving | Added and removed photos, captions, tags and the cover wait in the form. Save writes everything at once or nothing; Cancel drops it |
 | Who is in it | Ticked by hand from the memory's own people. Once any photo of a memory is tagged, only the tagged ones show on a person's page; with no tags they all do |
 | Cover | The player may choose one. Otherwise the first photo stands for the memory |
 | Turning | A photo keeps its turn. The stored image is never changed |
-| Deleting | Deleting a memory deletes its photos. A OneDrive original is never touched |
+| Deleting | Deleting a memory deletes its photos. |
 
 **Browsing.** One set of records, three views: **Timeline** (newest first by year, unknown years last, with search and filters), **Chapters** and **Gallery** (2 to 6 columns, titles on or off, by memory date or date added). The gallery remembers its last view.
 
@@ -142,7 +142,7 @@ One place for dates, follow-ups and what is coming.
 - The text is "You have an upcoming reminder" unless the player turns on names. The lock screen always shows the general text.
 - Dismissing a reminder changes no record and costs nothing.
 
-### Contacts and OneDrive
+### Contacts
 
 **Contacts import** is optional and Android only.
 
@@ -151,14 +151,6 @@ One place for dates, follow-ups and what is coming.
 - Import fills empty fields and never overwrites what is there. Imported people remember their source, so importing again adds nobody twice.
 - No background sync, upload or lookup. Taking the permission away deletes nothing.
 - Never ask for call logs, messages, notifications, accessibility, location or social accounts for LINK.
-
-**OneDrive leaves LINK** (not chosen by the owner, REP-202). Photos already added stay. Until then it is the one cloud exception: an optional, read-only source of photos for a memory. `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` owns the sign-in, scope and tokens.
-
-- Nothing is read before the player connects, and only while the OneDrive page is open.
-- LINK never creates, changes, moves or deletes anything there, and sends no LINK record to Microsoft.
-- An added photo is downloaded once and becomes a normal memory photo with the same limits. The player always chooses the memory.
-- When several are added and not all fit, LINK says how many will. A photo that fails is named and skipped.
-- Offline, expired or disconnected, every photo already added stays.
 
 Any other outside connection needs a privacy review and the owner's agreement first.
 
@@ -175,7 +167,7 @@ A link is an id, never a copy. Linking pays nothing. The shared rules are in `..
 
 ### Settings
 
-LINK Settings holds the options of its domains (the slambook question sets), the contacts import and OneDrive. Reminders, reward switches, locks, export and erase belong in Me.
+LINK Settings holds the options of its domains (the slambook question sets), the contacts import. Reminders, reward switches, locks, export and erase belong in Me.
 
 **Check my archive** looks for links to records that are gone, reading ids only. The repair drops dead links in one step with Undo. It keeps every photo, moving lost ones into "Recovered photos" memories. Repeated ids are reported, never changed.
 
@@ -208,11 +200,11 @@ Pokémon art stays with the today scene, the party, chosen pictures and these mo
 
 ### Privacy and data
 
-- Records live on the phone. No account, sync, advertising or telemetry holds LINK data. The only network read is the OneDrive read above.
+- Records live on the phone. No account, sync, advertising or telemetry holds LINK data. LINK reads nothing from the network.
 - Names, contact details, notes, memory text, captions, photos and photo paths never reach logs, crash reports, WORLD, rewards or another module, beyond the labels and links allowed above.
-- Export covers everything or one kind: people with their notes, groups and connections; dates; follow-ups; memories with chapters and photos. OneDrive originals and tokens are never included.
+- Export covers everything or one kind: people with their notes, groups and connections; dates; follow-ups; memories with chapters and photos.
 - Erase works by the same kinds. Erasing people keeps their dates, follow-ups and memories, with nobody named on them.
-- Erasing LINK never deletes PLAN tasks, other modules' records, Pokémon or a OneDrive file.
+- Erasing LINK never deletes PLAN tasks, other modules' records or Pokémon.
 - A photo's image is a file in the app's private storage, apart from its record. Backups and exports carry the image inside them. Removed images stay on the phone long enough for Undo; erasing removes them at once.
 
 ## As built
@@ -231,7 +223,6 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 - **Reminders** has the tabs Follow-ups, Dates and Upcoming. A follow-up has a day but no time. Its reminder key appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
-- **OneDrive** needs an app id in the build. Without one the page says it is not set up.
 - **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
 - **Sealing.** LINK rows and photo files are not sealed. They rely on the app's private storage.
 
@@ -241,7 +232,6 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 |---|---|---|
 | Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
 | The pages | As described under "Today screen" | REP-201 |
-| OneDrive | Remove it. Photos already added stay | REP-202 |
 | Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |

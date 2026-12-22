@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.395.0
+
+- **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
+
 ## 0.393.0
 
 - **Samsung Modes and Routines can start things in PokéLife (REP-237).** A routine can open these app shortcuts: Start focus, Check in, Calm, Add expense, Heal, and the four there before. Start focus now starts a session with your last length, never Deep Focus. Not run on a phone, so which of them Routines lists is not known yet.
