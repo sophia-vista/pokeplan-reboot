@@ -523,11 +523,13 @@ private fun BreathCircle(inhale: Boolean, still: Boolean) {
 
 @Composable
 private fun Rating(label: String, value: Int?, onChange: (Int?) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        FormLabel(label)
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            (0..5).forEach { n -> TabButton("$n", value == n, { onChange(if (value == n) null else n) }, Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }) }
-        }
+    // One row a feeling (REP-158): six keys under each of them made the card a wall.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Box(Modifier.weight(1f)) { FormLabel(label) }
+        PixelDropdown(
+            listOf<Int?>(null) + (0..5), value, { n -> if (n == null) "Not set" else "$n of 5" }, onChange,
+            Modifier.weight(1f).semantics { contentDescription = "$label rating" },
+        )
     }
 }
 

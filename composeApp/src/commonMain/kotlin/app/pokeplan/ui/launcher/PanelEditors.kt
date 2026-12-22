@@ -193,7 +193,7 @@ private fun CurrencyEditor(c: PanelComponent, pe: PanelEnv) {
     }
     PmdField(query, { query = it }, if (which == 0) "Change the first currency" else "Change the second currency")
     val known = data.gearRates?.perUsd?.keys
-    Chips {
+    if (query.isNotBlank()) Chips {
         Currencies.search(query, known).take(8).forEach { cur ->
             PanelChip(pe, cur.code) {
                 val next = if (which == 0) "${cur.code}>$to" else "$from>${cur.code}"

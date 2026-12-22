@@ -815,16 +815,12 @@ private fun Repeat.withEvery(n: Int): Repeat = when (this) {
 private fun IntervalRow(every: Int, presets: List<Int>, unit: String, max: Int, onChange: (Int) -> Unit) {
     var typing by remember { mutableStateOf(false) }
     val custom = typing || every !in presets
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        presets.forEach { n ->
-            TabButton(
-                if (n == 1) unit.replaceFirstChar { it.uppercase() } else "$n ${unit}s",
-                every == n && !custom,
-                { typing = false; if (every != n) onChange(n) },
-            )
-        }
-        TabButton("Other", custom, { typing = !typing })
-    }
+    PixelDropdown(
+        listOf<Int?>(null) + presets, if (custom) null else every,
+        { n -> if (n == null) "Other" else if (n == 1) unit.replaceFirstChar { it.uppercase() } else "$n ${unit}s" },
+        { n -> if (n == null) typing = true else { typing = false; if (every != n) onChange(n) } },
+        Modifier.fillMaxWidth(),
+    )
     if (custom) TypedValueField(
         every, { n -> if (n != null && n in 1..max) onChange(n) },
         { it.trim().toIntOrNull() }, { it.toString() },
