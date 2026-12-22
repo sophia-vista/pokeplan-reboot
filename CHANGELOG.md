@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.408.0
+
+- **WORLD's pages are new (REP-203, REP-218).** Today shows a team walking in its place, what waits for you and the free teams. The Map has the chosen place under it, and sending is one page with a team picked from pictures. The Town is Pokémon Square with its places to tap. Kecleon is one shop. The Journal is a diary by day. All ten games share one frame, and going back counts what was done. Story scenes fill the screen. Not run on a phone.
+- **Finishing Rescue Team now pays what it promised (REP-167):** 5 more floors in 100 turn up a Pokémon, in every region.
+
 ## 0.407.0
 
 - **Heal's metric pages (REP-213, REP-223).** Water, Sleep, Measures and each watch reading open on the latest figure in large type, its chart and ranges, then the entries, with the add key at the foot. The wake-up alarm is one line.
