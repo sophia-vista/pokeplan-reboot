@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.395.0
+
+- **A calmer CARE (REP-188).** Dream opens on your days, newest first. Check in is one tap for each feeling and saves by itself. A mood word on Today offers Add more. Skip moved inside the routine. Check-ins can have tags, and a day's check-in pays its record reward once, even if cleared and filled again. No schema migration. Not run on a phone.
+
 ## 0.393.0
 
 - **Samsung Modes and Routines can start things in PokéLife (REP-237).** A routine can open these app shortcuts: Start focus, Check in, Calm, Add expense, Heal, and the four there before. Start focus now starts a session with your last length, never Deep Focus. Not run on a phone, so which of them Routines lists is not known yet.

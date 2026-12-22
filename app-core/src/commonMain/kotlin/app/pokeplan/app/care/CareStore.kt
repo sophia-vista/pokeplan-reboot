@@ -304,7 +304,7 @@ class CareStore(
 
     fun diaryOn(day: LocalDate): DiaryCard? = data.diary.firstOrNull { it.day == day }
 
-    fun saveDiary(feelings: Map<Emotion, Int>, urges: Map<String, Int> = emptyMap(), skills: Set<String> = emptySet(), note: String? = null, forDay: LocalDate = today): DiaryCard {
+    fun saveDiary(feelings: Map<Emotion, Int>, urges: Map<String, Int> = emptyMap(), skills: Set<String> = emptySet(), note: String? = null, forDay: LocalDate = today, tags: Set<String>? = null): DiaryCard? {
         val day = if (forDay > today) today else forDay
         val existing = diaryOn(day)
         val card = DiaryCard(
@@ -314,19 +314,25 @@ class CareStore(
             skills.filter { Skills.byId(it) != null }.toSet(),
             note?.trim()?.ifEmpty { null },
             mood = existing?.mood,
+            tags = tags ?: existing?.tags.orEmpty(),
         )
-        update { d -> d.copy(diary = d.diary.filterNot { it.day == day } + card) }
-        if (existing == null) kept("care:diary:${card.id}")
-        return card
+        return keep(card, new = existing == null)
+    }
+
+    /** Puts [card] in place of its day's card, or drops the day's card when nothing is left in it. */
+    private fun keep(card: DiaryCard, new: Boolean): DiaryCard? {
+        val kept = card.takeUnless { it.isEmpty }
+        update { d -> d.copy(diary = d.diary.filterNot { it.day == card.day } + listOfNotNull(kept)) }
+        // Paid by day, not by card: clearing a check-in and filling it again pays nothing more.
+        if (new && kept != null) kept("care:diary:${card.day}")
+        return kept
     }
 
     fun setMood(level: Int?) {
         val existing = diaryToday()
         val mood = level?.coerceIn(1, 5)
         val card = (existing ?: DiaryCard(newId(), today, nowMillis)).copy(mood = mood)
-        val empty = card.mood == null && card.feelings.isEmpty() && card.urges.isEmpty() && card.skills.isEmpty() && card.note == null
-        update { d -> d.copy(diary = d.diary.filterNot { it.day == today } + listOfNotNull(card.takeUnless { empty })) }
-        if (existing == null && !empty) kept("care:diary:${card.id}")
+        keep(card, new = existing == null)
     }
 
     fun moodDays(days: Int = 7): List<Pair<kotlinx.datetime.LocalDate, Int?>> =

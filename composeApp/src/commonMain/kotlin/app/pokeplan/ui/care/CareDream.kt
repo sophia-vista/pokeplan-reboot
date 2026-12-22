@@ -79,7 +79,7 @@ import app.pokeplan.ui.screens.short
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, writing: @Composable () -> Unit = {}) {
+internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors: Boolean = false, days: @Composable () -> Unit = {}) {
     val care = model.care
     androidx.compose.runtime.LaunchedEffect(care.today) { care.arrive() }
     val buddy = model.store.careBuddy ?: model.data.player.buddy
@@ -151,7 +151,6 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, writing: 
             modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS),
         )
     }
-    writing()
     line?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     reunion?.let { r ->
         val name = Dex.species(r.friend.speciesId).name
@@ -185,6 +184,24 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, writing: 
             }
             PokemonPlayPanel(model, key, Dex.species(speciesId).name, owned?.nickname, visitor?.let { it.progress to Visitors.FRIEND_PROGRESS }, { panel = null }, action)
         }
+    }
+    if (!visitors) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClickLabel = "Spend time with them", role = Role.Button) { model.carePage = CarePage.Visitors }.heightIn(min = Spacing.Target),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(if (meadow.size == 1) "1 visitor" else "${meadow.size} visitors", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("Spend time", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
+        }
+        HorizontalDivider(color = Pixel.Border)
+        // Time with a Pokémon asked for from the scene still opens here.
+        timeWith?.let { chosen ->
+            androidx.compose.runtime.key(chosen) { PlayView(model, chosen.ifEmpty { null }) }
+            PixelButton("Close", { timeWith = null }, color = Pixel.InkSoft, compact = true)
+        }
+        days()
+        return
     }
     val chosen = timeWith
     if (chosen == null) PixelButton("Spend time", { timeWith = "" }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
