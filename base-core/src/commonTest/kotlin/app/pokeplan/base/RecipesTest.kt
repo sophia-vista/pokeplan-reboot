@@ -133,7 +133,7 @@ class RecipesTest {
     }
 
     @Test fun `a row says servings, time and site`() {
-        assertEquals("serves 4 · 45 min · kitchen.example", RecipeRules.detail(Recipe("r", "x", source = "https://kitchen.example/a", servings = 4, prepMinutes = 15, cookMinutes = 30)))
+        assertEquals("serves 4, 45 min, kitchen.example", RecipeRules.detail(Recipe("r", "x", source = "https://kitchen.example/a", servings = 4, prepMinutes = 15, cookMinutes = 30)))
         assertEquals("1 h 30 min", RecipeRules.minutesLabel(90))
         assertEquals("2 h", RecipeRules.minutesLabel(120))
         assertEquals("", RecipeRules.detail(Recipe("r", "x")))

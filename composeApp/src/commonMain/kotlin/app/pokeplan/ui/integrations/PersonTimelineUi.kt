@@ -35,7 +35,7 @@ internal fun PersonTimeline(model: AppModel, personId: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         (if (all) items else items.take(PersonTimeline.SHOWN)).forEach { i ->
             val ref = i.ref
-            RecordRow(i.title, listOf(i.day.short(), when (i.kind) { "memory" -> "memory"; "event" -> "event"; "date" -> "date"; "follow" -> "follow-up"; else -> "" }).filter { it.isNotBlank() }.joinToString(" · "),
+            RecordRow(i.title, listOf(i.day.short(), when (i.kind) { "memory" -> "memory"; "event" -> "event"; "date" -> "date"; "follow" -> "follow-up"; else -> "" }).filter { it.isNotBlank() }.joinToString(", "),
                 onClick = ref?.let { r -> { openRecord(model, r) } }, onClickLabel = "Open")
         }
         if (!all && items.size > PersonTimeline.SHOWN) PixelButton("Show all ${items.size}", { all = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

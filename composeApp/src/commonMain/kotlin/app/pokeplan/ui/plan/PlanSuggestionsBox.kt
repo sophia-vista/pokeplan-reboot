@@ -48,7 +48,7 @@ internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: D
         rows.forEach { s ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${clock(s.start)} · ${byId.getValue(s.taskId).title}", Modifier.weight(1f),
+                    "${clock(s.start)}, ${byId.getValue(s.taskId).title}", Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Text("${s.minutes} min", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

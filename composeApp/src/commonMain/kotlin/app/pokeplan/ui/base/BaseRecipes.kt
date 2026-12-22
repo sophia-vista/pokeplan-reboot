@@ -132,7 +132,7 @@ internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> U
         androidx.compose.runtime.key(r.id) {
             app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.data.settings.reduceMotion) {
                 RecordRow(
-                    r.name, listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(" · "),
+                    r.name, listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
                     onClick = { onOpen(if (openId == r.id) null else r.id); editId = null },
                     onClickLabel = if (openId == r.id) "Close the recipe" else "Open the recipe",
                 )

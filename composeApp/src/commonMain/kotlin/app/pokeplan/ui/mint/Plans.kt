@@ -149,7 +149,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
                 LabelValueRow("Billed on " + c.statementDay.compact(), mint.show(c.billedMinor, a.currency))
                 if (c.minimumMinor > 0) LabelValueRow("Minimum due", mint.show(c.minimumMinor, a.currency), soft = true)
                 if (c.paidMinor > 0) LabelValueRow("Paid since", mint.show(c.paidMinor, a.currency), soft = true)
-                LabelValueRow("Due " + c.dueDay.compact(), state.label + " \u00b7 " + mint.show(c.remainingMinor, a.currency), soft = state != app.pokeplan.mint.CardCycles.State.OVERDUE)
+                LabelValueRow("Due " + c.dueDay.compact(), state.label + ", " + mint.show(c.remainingMinor, a.currency), soft = state != app.pokeplan.mint.CardCycles.State.OVERDUE)
                 if (state != app.pokeplan.mint.CardCycles.State.PAID) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         if (c.minimumMinor > 0) PixelButton("Pay minimum", { statementPay = c.minimumMinor }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -242,11 +242,11 @@ private fun PlanRow(model: AppModel, v: PlanView, open: Boolean, toggle: () -> U
         Text(v.plan.name, style = MaterialTheme.typography.bodyLarge)
         if (v.plan.purchaseTxId == null) Text("Existing schedule", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Text(
-            if (v.finished) "Paid" else "${v.installments.count { it.state == InstallmentState.PAID }} of ${v.installments.size} paid · ${mint.show(v.remainingMinor, cur)}",
+            if (v.finished) "Paid" else "${v.installments.count { it.state == InstallmentState.PAID }} of ${v.installments.size} paid, ${mint.show(v.remainingMinor, cur)}",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
         v.next?.let { n ->
-            Text((if (n.state == InstallmentState.OVERDUE) "Overdue · " else "") + "Next: ${n.dueDay.compact()} ${mint.show(n.remainingMinor, cur)}", style = MaterialTheme.typography.bodyMedium, color = if (n.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft)
+            Text((if (n.state == InstallmentState.OVERDUE) "Overdue, " else "") + "Next: ${n.dueDay.compact()} ${mint.show(n.remainingMinor, cur)}", style = MaterialTheme.typography.bodyMedium, color = if (n.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft)
         }
     }
     if (open) PlanOptions(model, v.plan.id, problem)
@@ -265,7 +265,7 @@ internal fun BillRow(model: AppModel, bill: MonthlyBill, open: Boolean, toggle: 
     MintLine(onClick = toggle, onClickLabel = if (open) "Hide bill" else "Show bill", trail = { Text(mint.show(bill.remainingMinor, cur), style = MaterialTheme.typography.titleSmall) }) {
         Text(bill.month.label(), style = MaterialTheme.typography.bodyLarge)
         Text(
-            listOfNotNull("Overdue".takeIf { bill.state == InstallmentState.OVERDUE }, "Due ${bill.dueDay.compact()}", if (bill.lines.size == 1) "1 purchase" else "${bill.lines.size} purchases").joinToString(" · "),
+            listOfNotNull("Overdue".takeIf { bill.state == InstallmentState.OVERDUE }, "Due ${bill.dueDay.compact()}", if (bill.lines.size == 1) "1 purchase" else "${bill.lines.size} purchases").joinToString(", "),
             style = MaterialTheme.typography.bodyMedium, color = if (bill.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft,
         )
         if (bill.paidMinor > 0) Text("Paid ${mint.show(bill.paidMinor, cur)} of ${mint.show(bill.totalMinor, cur)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -387,9 +387,9 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         v.installments.forEach { i ->
             HorizontalDivider(color = Pixel.Border)
             MintLine(trail = { Text(mint.show(i.remainingMinor, cur), style = MaterialTheme.typography.titleSmall) }) {
-                Text("${i.no} · ${i.dueDay.compact()}", style = MaterialTheme.typography.bodyLarge)
+                Text("${i.no}, ${i.dueDay.compact()}", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    listOfNotNull(i.state.label, "fee ${mint.show(i.feeMinor, cur)}".takeIf { i.feeMinor > 0 }, "late ${mint.show(i.lateMinor, cur)}".takeIf { i.lateMinor > 0 }).joinToString(" · "),
+                    listOfNotNull(i.state.label, "fee ${mint.show(i.feeMinor, cur)}".takeIf { i.feeMinor > 0 }, "late ${mint.show(i.lateMinor, cur)}".takeIf { i.lateMinor > 0 }).joinToString(", "),
                     style = MaterialTheme.typography.bodyMedium, color = if (i.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft,
                 )
             }
@@ -404,7 +404,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                         editFee = Money.plain(i.feeMinor, cur)
                     }, color = Pixel.InkSoft, compact = true)
                 }
-                mint.installmentLockReason(planId, i.no)?.let { Text("Locked \u00b7 $it", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                mint.installmentLockReason(planId, i.no)?.let { Text("Locked, $it", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                 if (action == i.no to "late") {
                     DecimalField(late, { late = it }, 16, Modifier.fillMaxWidth(), label = "Late fee")
                     FormSave("Add late fee", {
@@ -442,7 +442,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
             HorizontalDivider(color = Pixel.Border)
             SectionLabel("Payments")
             history.forEach { t ->
-                LabelValueRow("${t.day.compact()} · ${data.accounts.firstOrNull { it.id == t.accountId }?.name.orEmpty()}", mint.show(t.amountMinor, t.currency), soft = true)
+                LabelValueRow("${t.day.compact()}, ${data.accounts.firstOrNull { it.id == t.accountId }?.name.orEmpty()}", mint.show(t.amountMinor, t.currency), soft = true)
             }
         }
         HorizontalDivider(color = Pixel.Border)
@@ -452,13 +452,13 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                 PixelTitle(if (preview.canDelete) "Delete the purchase and its schedule" else "It cannot be deleted")
                 preview.purchaseId?.let { id ->
                     data.transactions.firstOrNull { it.id == id }?.let { t ->
-                        LabelValueRow("Purchase record", t.payee + " \u00b7 " + mint.show(t.amountMinor, t.currency), soft = true)
+                        LabelValueRow("Purchase record", t.payee + ", " + mint.show(t.amountMinor, t.currency), soft = true)
                     }
                 }
                 LabelValueRow("Installments", preview.installments.toString(), soft = true)
-                if (preview.payments > 0) LabelValueRow("Payments recorded", preview.payments.toString() + " \u00b7 " + mint.show(preview.paidMinor, cur), soft = true)
-                if (preview.fees > 0) LabelValueRow("Fees recorded", preview.fees.toString() + " \u00b7 " + mint.show(preview.feeMinor, cur), soft = true)
-                if (preview.refunds > 0) LabelValueRow("Refunds recorded", preview.refunds.toString() + " \u00b7 " + mint.show(preview.refundMinor, cur), soft = true)
+                if (preview.payments > 0) LabelValueRow("Payments recorded", preview.payments.toString() + ", " + mint.show(preview.paidMinor, cur), soft = true)
+                if (preview.fees > 0) LabelValueRow("Fees recorded", preview.fees.toString() + ", " + mint.show(preview.feeMinor, cur), soft = true)
+                if (preview.refunds > 0) LabelValueRow("Refunds recorded", preview.refunds.toString() + ", " + mint.show(preview.refundMinor, cur), soft = true)
                 Text(
                     if (preview.canDelete) "The purchase record and the schedule go together. No other record changes." else preview.blockedReason.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
@@ -751,7 +751,7 @@ internal fun CardStatementsDueBox(model: AppModel) {
                 MintLine(trail = { Text(mint.show(cycle.remainingMinor, account.currency), style = MaterialTheme.typography.titleSmall) }) {
                     Text(account.name, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Billed " + cycle.statementDay.compact() + " \u00b7 due " + cycle.dueDay.compact() + " \u00b7 " + state.label,
+                        "Billed " + cycle.statementDay.compact() + ", due " + cycle.dueDay.compact() + ", " + state.label,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (state == app.pokeplan.mint.CardCycles.State.OVERDUE) Pixel.Warning else Pixel.InkSoft,
                     )
@@ -787,14 +787,14 @@ internal fun InstallmentsDueBox(model: AppModel, startOpenFirst: Boolean = false
                     trail = { Text(mint.show(d.bill.remainingMinor, d.bill.currency), style = MaterialTheme.typography.titleSmall) },
                 ) {
                     Text(d.account.name, style = MaterialTheme.typography.bodyLarge)
-                    Text("${d.bill.dueDay.compact()} · ${if (d.bill.lines.size == 1) "1 purchase" else "${d.bill.lines.size} purchases"}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    Text("${d.bill.dueDay.compact()}, ${if (d.bill.lines.size == 1) "1 purchase" else "${d.bill.lines.size} purchases"}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     if (d.bill.state == InstallmentState.OVERDUE || d.bill.state == InstallmentState.PARTIAL) {
                         Text(d.bill.state.label, style = MaterialTheme.typography.bodyMedium, color = if (d.bill.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft)
                     }
                 }
                 if (open == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     d.bill.lines.forEach { l ->
-                        LabelValueRow("${l.planName} · ${l.no} of ${l.count}", mint.show(l.remainingMinor, d.bill.currency), soft = true)
+                        LabelValueRow("${l.planName}, ${l.no} of ${l.count}", mint.show(l.remainingMinor, d.bill.currency), soft = true)
                     }
                     PayForm(model, key, d.bill.currency, d.bill.remainingMinor, d.bill.remainingMinor, caption = null, onResult = { refused = it }) { minor, source, day ->
                         mint.payBill(d.account.id, d.bill.month, minor, source, day).note()

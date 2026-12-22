@@ -64,7 +64,7 @@ internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         androidx.compose.foundation.layout.Box(Modifier.size(8.dp).background(color, PixelShape))
         Text(
-            if (detail.isNullOrBlank()) source.label else "${source.label} · $detail",
+            if (detail.isNullOrBlank()) source.label else "${source.label}, $detail",
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
@@ -199,7 +199,7 @@ internal fun KeptNotesBox(model: AppModel, startOpen: Boolean = false) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         Column(Modifier.weight(1f)) {
                             Text(e.seen?.title ?: "Event", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("No longer in the calendar" + (e.seen?.day?.let { d -> runCatching { kotlinx.datetime.LocalDate.parse(d) }.getOrNull()?.let { " · last on ${it.short()}" } } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            Text("No longer in the calendar" + (e.seen?.day?.let { d -> runCatching { kotlinx.datetime.LocalDate.parse(d) }.getOrNull()?.let { ", last on ${it.short()}" } } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         }
                         PixelButton(if (open == e.key) "Close" else "Open", { open = if (open == e.key) null else e.key }, color = Pixel.Tone, compact = true)
                     }
