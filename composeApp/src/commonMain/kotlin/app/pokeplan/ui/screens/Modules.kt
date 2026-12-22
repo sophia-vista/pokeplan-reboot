@@ -167,23 +167,31 @@ private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean, 
     }
 }
 
+/** PLAN's menu: its three domains (owner, 22 December 2026), tasks (with Focus), events and notes. */
+@Composable
+internal fun PlanMenuKey(model: AppModel) {
+    val open = planTasks(model).count { it.isOpen }
+    val tint = ModuleAccent.PLAN.accent
+    val sections = listOf(
+        MenuEntry(PlanSection.TASKS.name, PlanSection.TASKS.icon, PlanSection.TASKS.label, badge = if (model.data.focus != null) 1 else 0, tint = tint, count = if (open > 0) "$open" else ""),
+        MenuEntry(PlanSection.CALENDAR.name, PlanSection.CALENDAR.icon, PlanSection.CALENDAR.label, tint = tint),
+        MenuEntry(PlanSection.NOTES.name, PlanSection.NOTES.icon, PlanSection.NOTES.label, tint = tint),
+        MenuEntry(PlanSection.SETTINGS.name, PlanSection.SETTINGS.icon, PlanSection.SETTINGS.label, tint = app.pokeplan.ui.theme.Pixel.InkSoft),
+    )
+    val current = model.planSection.let { if (it == PlanSection.FOCUS) PlanSection.TASKS else it }
+    ModuleMenuKey(model, Module.PLAN, sections, current?.name) { key -> model.planSection = key?.let(PlanSection::valueOf) }
+}
+
 @Composable
 private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.data
     val store = model.store
     val session = data.focus
     val open = planTasks(model).count { it.isOpen }
-    // PLAN's three domains (owner, 22 December 2026): tasks (with Focus), events and notes.
-    val sections = listOf(
-        MenuEntry(PlanSection.TASKS.name, PlanSection.TASKS.icon, PlanSection.TASKS.label, badge = if (session != null) 1 else 0, tint = ModuleAccent.PLAN.accent, count = if (open > 0) "$open" else ""),
-        MenuEntry(PlanSection.CALENDAR.name, PlanSection.CALENDAR.icon, PlanSection.CALENDAR.label, tint = ModuleAccent.PLAN.accent),
-        MenuEntry(PlanSection.NOTES.name, PlanSection.NOTES.icon, PlanSection.NOTES.label, tint = ModuleAccent.PLAN.accent),
-        MenuEntry(PlanSection.SETTINGS.name, PlanSection.SETTINGS.icon, PlanSection.SETTINGS.label, tint = app.pokeplan.ui.theme.Pixel.InkSoft),
-    )
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             Module.PLAN.label, mark = { ModuleMark(Module.PLAN) }, onBack = onBack, color = Module.PLAN.look.header,
-            trailing = { SectionsKey(Module.PLAN.label, sections, model.planSection?.name) { key -> model.planSection = PlanSection.valueOf(key) } },
+            trailing = { PlanMenuKey(model) },
         )
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),

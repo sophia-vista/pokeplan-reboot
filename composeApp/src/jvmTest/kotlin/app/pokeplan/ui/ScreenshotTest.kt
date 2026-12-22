@@ -62,6 +62,9 @@ import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldRecruit
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.world.worldStart
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.updates.UpdatePatch
 import app.pokeplan.ui.updates.UpdateRelease
 
@@ -1507,6 +1510,42 @@ class ScreenshotTest {
     fun planMenu() = modules("plan", app.pokeplan.ui.screens.Module.PLAN)
 
     @Test
+    fun sideMenu() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
+        val open: (ImageComposeScene) -> Unit = { scene -> tapAt(scene, 488f, 52f) }
+        for (module in listOf(app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
+            meStore("side-menu-${module.name.lowercase()}-$tone", prepare = { it.module = module }, fontScale = scale, dark = dark, interact = open) { model ->
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
+            }
+        }
+    }
+
+    @Test
+    fun formPieces() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
+        render("form-pieces-$tone", fontScale = scale, frames = 8) {
+            PixelTheme(dark = dark) {
+                Column(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                        app.pokeplan.ui.screens.FormHeadline("Pay the water bill")
+                        app.pokeplan.ui.screens.FormBox {
+                            Column {
+                                app.pokeplan.ui.screens.SettingLine("Account", "Wallet", {})
+                                app.pokeplan.ui.screens.SettingLine("Repeats", "Every month on the last working day, until I stop it", {})
+                                app.pokeplan.ui.screens.SettingLine("Reminder", "", {}, "Add a reminder")
+                                app.pokeplan.ui.screens.SettingLine("Counts toward", "Home and utilities", {})
+                            }
+                        }
+                    }
+                    app.pokeplan.ui.screens.PageFoot { app.pokeplan.ui.theme.PixelButton("Save", {}, Modifier.fillMaxWidth(), Pixel.Blue, main = true) }
+                    app.pokeplan.ui.screens.PageFoot {
+                        app.pokeplan.ui.theme.PixelButton("Skip", {}, Modifier.weight(1f), Pixel.InkSoft)
+                        app.pokeplan.ui.theme.PixelButton("Pay", {}, Modifier.weight(1f), Pixel.Blue, main = true)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun sectionsSheet() = meStore("sections-sheet", prepare = { it.module = app.pokeplan.ui.screens.Module.HEAL }) { model ->
         app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
         val rows = app.pokeplan.ui.heal.HealSection.entries.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
@@ -2243,7 +2282,7 @@ class ScreenshotTest {
         })
         // A source that needs the player's Microsoft sign-in: just the connect key.
         link("link-onedrive-disconnected", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 1100, oneDrive = FakeOneDrive(OneDriveState.DISCONNECTED))
-        // The Sections sheet of the LINK menu, where the optional place sits between Follow-ups and Settings.
+        // The LINK side menu, which has no row for the optional place: it is reached from Settings.
         link("link-onedrive-menu", null, height = 1400, interact = { scene -> tapAt(scene, 465f, 52f) })
     }
 

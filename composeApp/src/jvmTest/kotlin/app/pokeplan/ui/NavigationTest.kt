@@ -35,7 +35,7 @@ class NavigationTest {
     }
 
     @Test
-    fun everyPlanPlaceIsInTheSectionsKeyAndProgressAndTrendsAreInMe() {
+    fun everyPlanPlaceIsInTheMenuKeyAndProgressAndTrendsAreInMe() {
         assertEquals(listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.FOCUS, PlanSection.NOTES, PlanSection.SETTINGS), PlanSection.entries)
     }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,15 +102,16 @@ private fun NoteList(model: AppModel, store: NotesStore) {
     NotePage(
         folder ?: if (shelf == NotesShelf.NOTES) "Notes" else shelf.label,
         onBack = { model.planSection = null },
-        actions = {
-            PixelButton("Folders", { sheet = ListSheet.FOLDERS }, color = Pixel.InkSoft, compact = true)
-            PixelButton("Search", { searching = !searching; if (!searching) query = "" }, color = Pixel.InkSoft, compact = true)
-            PixelButton("More", { sheet = ListSheet.MORE }, color = Pixel.InkSoft, compact = true)
-        },
+        actions = { app.pokeplan.ui.screens.PlanMenuKey(model) },
         floating = {
             if (shelf != NotesShelf.TRASH) PixelButton("+ New", { model.notesAt = NotesAt.Editing(model.newNoteId()) }, Modifier.align(Alignment.BottomEnd).padding(Spacing.L))
         },
     ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) {
+            PixelButton("Folders", { sheet = ListSheet.FOLDERS }, color = Pixel.InkSoft, compact = true)
+            PixelButton("Search", { searching = !searching; if (!searching) query = "" }, color = Pixel.InkSoft, compact = true)
+            PixelButton("More", { sheet = ListSheet.MORE }, color = Pixel.InkSoft, compact = true)
+        }
         if (searching) PixelField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S), placeholder = "Search notes", singleLine = true)
         if (shelf == NotesShelf.TRASH && shown.isNotEmpty()) PixelButton("Empty the Trash", { asking = ListSheet.FOLDERS }, Modifier.padding(Spacing.M), Pixel.Danger, compact = true)
         if (shown.isEmpty()) Box(Modifier.padding(Spacing.L)) {

@@ -159,7 +159,7 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
     var filter by remember { mutableStateOf(TaskFilter()) }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { filter.isNarrowed }, onClose = { filter = TaskFilter() })
     SectionScaffold(
-        section.label, null, onBack = onBack, icon = section.icon, color = ModuleAccent.PLAN.header, trailing = null,
+        section.label, null, onBack = onBack, icon = section.icon, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model) },
         scrollState = scroll, bodyModifier = if (section == PlanSection.TASKS) Modifier.pullReveal(reveal) else Modifier,
     ) {
         when (section) {

@@ -226,8 +226,8 @@ Pokémon art stays with the today scene, the party, chosen pictures and these mo
 
 Checked in the code at 0.389.0. Not looked at on a phone.
 
-- **Today screen** order: lead scene, Quick fill, a today box, recently added, Quick actions, the Snap box, party. The today box covers 14 days of dates. Places open from the **Sections** key.
-- **Person page** has its own **Sections** key: Overview, Profile, Notes, Follow-ups. Overview also shows a combined timeline and a **Plan a catch-up** key that starts a PLAN event. Call, Message and Email keys open the phone's own apps.
+- **Today screen** order: lead scene, Quick fill, a today box, recently added, Quick actions, the Snap box, party. The today box covers 14 days of dates. Places open from the **Menu** key.
+- **Person page** has a row of keys: Overview, Profile, Notes, Follow-ups. Overview also shows a combined timeline and a **Plan a catch-up** key that starts a PLAN event. Call, Message and Email keys open the phone's own apps.
 - **Reminders** has the tabs Follow-ups, Dates and Upcoming. A follow-up has a day but no time. Its reminder key appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
@@ -242,7 +242,7 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 | Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
 | The pages | As described under "Today screen" | REP-201 |
 | OneDrive | Remove it. Photos already added stay | REP-202 |
-| Side menu and today order | The shared **Menu** key and the shared order of the today screen | REP-161, REP-163 |
+| Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |
 | Delibird mail | Finished follow-ups and reminders bring a Pokémon by Delibird, replacing the Postcard track. A design note comes first | REP-156 |

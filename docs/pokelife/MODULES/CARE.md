@@ -132,7 +132,7 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 | What | Backlog |
 |---|---|
 | Breathing break, skill and trends pages | REP-213 |
-| The side menu, the shared order of Today, and a Settings page for CARE | REP-161, REP-162 |
+| The shared order of Today, and a Settings page for CARE | REP-163, REP-162 |
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |

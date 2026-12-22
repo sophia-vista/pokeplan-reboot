@@ -371,7 +371,7 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 Checked against the code, not on a phone.
 
-- **Navigation.** The header still has a **Sections** key with Accounts, Activity, Plans and Settings. Reconcile (balance check and review list) is the second view of Accounts, Import the second view of Activity. Plans has Budgets, Bills and Reports; Insights are under Reports.
+- **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. Reconcile (balance check and review list) is the second view of Accounts, Import the second view of Activity. Plans has Budgets, Bills and Reports; Insights are under Reports.
 - **Today order now:** scene, Quick fill, Overview, Quick actions, To confirm, outbreak, found Pokémon, party.
 - **Settings** still holds the rewards switch, bill reminders, export and erase. The lock is already in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise.
@@ -389,7 +389,6 @@ Checked against the code, not on a phone.
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
 | The pages as described above | REP-196 |
 | Widget amounts hidden until tapped | REP-197 |
-| Side menu: Today, Accounts, Activity, Plans, Settings | REP-161 |
 | Reminders, rewards switch, export and erase only in Me | REP-162 |
 | The shared order of the today screen | REP-163 |
 | Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |

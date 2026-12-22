@@ -332,7 +332,7 @@ Treasure and finds are points of chance on a floor. Galar's birds are shown ever
 Checked in the code at 0.389.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
-- The header key is still **Sections**. It lists Explore, Expeditions, Town, Journal, Game Corner and Settings. Skills and Finds open from Town.
+- The **Menu** key lists Today, Explore, Expeditions, Town, Journal, Game Corner and Settings. Skills and Finds open from Town.
 - **Settings** has one switch, **Scrolling floors**. It goes, as Reduce motion does the same (REP-221). The World job alert is with the reminders in Me.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
 - **Alerts:** only the finished job. It is on by default and is not in the shared reminder engine. Berry, Investigate and Story jobs cannot be forecast.

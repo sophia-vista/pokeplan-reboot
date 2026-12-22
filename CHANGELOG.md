@@ -10,7 +10,8 @@ release always has the newest merge).
 - **Backups keep your Plan notes (REP-164).** A copy you save and the daily copy off the phone left them out. They are in now, always sealed. Older copies still restore and leave the notes on the phone alone. No schema migration. Not run on a phone.
 - **Hide amounts in Mint now also covers:** edit forms, refunds, bills, plans, the history of a record and the Mint due widget. A field shows dots, and saving it untouched keeps the figure.
 - Heal shows "34.0 °C" and "52 to 131 bpm" as they should look. Water with a target reads "Not logged today" instead of zero.
-- Plan says where task reminders are switched on, and World's menu names all ten games.
+- Plan says where task reminders are switched on.
+- **A Menu key in every module (REP-161).** It opens a side menu with Today, the module's places and Settings, and replaces the Sections key. A person in Link switches between their pages with a row of keys.
 
 ## 0.389.0
 

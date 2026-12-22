@@ -64,7 +64,7 @@ private val accent: Color @Composable get() = ModuleAccent.LINK.accent
 /** One photo tile's side: big enough to see a photo, small enough to keep two in a row at 540 px. */
 private const val TILE = 112
 
-/** The one or two words the Sections menu shows for the optional OneDrive source. */
+/** The one or two words LINK settings shows for the optional OneDrive source. */
 internal fun oneDriveDetail(state: OneDriveState): String = when (state) {
     OneDriveState.CONNECTED -> "connected"
     OneDriveState.CONNECTING -> "waiting"
@@ -89,7 +89,7 @@ private fun photoMime(bytes: ByteArray): String = when {
 internal fun OneDriveScreen(model: AppModel) {
     val source = model.oneDrive
     if (source == null) {
-        // The Sections entry is hidden without a source; this is only the desktop and web fallback.
+        // The entry is hidden without a source; this is only the desktop and web fallback.
         EmptyState("OneDrive isn't available here")
         return
     }

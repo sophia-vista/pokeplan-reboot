@@ -217,7 +217,7 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 Checked in the code at 0.389.0.
 
-- **The regrouping is built.** The menu (still behind a **Sections** key) lists Chores, Things, Notes and Settings, with the views named above.
+- **The regrouping is built.** The menu (behind the **Menu** key) lists Chores, Things, Notes and Settings, with the views named above.
 - **Today:** the whole room, with **Arrange** and the berry plots, sits at the top. Tapping the picture does nothing outside Arrange. Below are what needs a look, Quick actions, the Secret Base visitor, and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
 - Chores show as Due, Later and History. A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
@@ -239,7 +239,6 @@ Checked in the code at 0.389.0.
 | The house in place of the room and decorations | REP-200 |
 | Home projects and home notes leave BASE | REP-199 |
 | A widget to tick today's chores | REP-029 |
-| Side menu in place of the Sections key | REP-161 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order of the today screen | REP-163 |
 | Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |

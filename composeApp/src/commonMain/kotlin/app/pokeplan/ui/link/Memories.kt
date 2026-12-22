@@ -555,6 +555,7 @@ internal fun MemoriesScreen(model: AppModel) {
     SectionScaffold(
         LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
         scrollState = scroll, bodyModifier = if (pullOn) Modifier.pullReveal(reveal) else Modifier,
+        trailing = { LinkMenuKey(model) },
     ) {
         if (detail != null) {
             UpTo { if (editingDetail) editingDetail = false else detailId = null }

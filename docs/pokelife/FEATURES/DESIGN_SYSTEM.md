@@ -366,7 +366,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
-- **Menu:** each module has a "Sections" key that opens a sheet from the bottom. HEAL's sheet also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
+- **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
 - **GEAR** opens from a key in the Modules header.
 - **The buddy** also stands at the top of the Pokémon tab, which the rule does not mention.
@@ -382,7 +382,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 ## Decided, not built
 
-- **REP-161:** the **Menu** key and side menu in every module, with HEAL's three domains.
+- **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
 - **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
