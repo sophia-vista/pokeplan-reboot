@@ -522,4 +522,41 @@ class HealStoreTest {
         assertTrue(old.todayHidden.isEmpty())
         assertTrue(HealRules.onToday(old, TodayMetric.WEIGHT) && HealRules.onToday(old, TodayMetric.ACTIVITY))
     }
+
+    @Test
+    fun aDrinksGoalFillsAnEmptyWaterTargetOnceAndStaysStored() {
+        val s = setup()
+        val goal = assertNotNull(s.heal.addGoal(GoalKind.DAILY_HYDRATION, 1800))
+        val opened = HealStore(s.storage, s.clock, s.spy, utc)
+        assertEquals(1800, opened.data.settings.hydrationTargetMl)
+        assertEquals(goal.id to GoalStatus.ARCHIVED, opened.data.goals.single().let { it.id to it.status })
+        opened.setHydrationTarget(null)
+        assertNull(HealStore(s.storage, s.clock, s.spy, utc).data.settings.hydrationTargetMl)
+    }
+
+    @Test
+    fun aDrinksGoalNeverReplacesATargetNorFillsOneOutOfRange() {
+        val kept = setup()
+        kept.heal.setHydrationTarget(2000)
+        kept.heal.addGoal(GoalKind.DAILY_HYDRATION, 1800)
+        val opened = HealStore(kept.storage, kept.clock, kept.spy, utc)
+        assertEquals(2000, opened.data.settings.hydrationTargetMl)
+        assertEquals(GoalStatus.ACTIVE, opened.data.goals.single().status)
+
+        val tiny = setup()
+        tiny.heal.addGoal(GoalKind.DAILY_HYDRATION, 8)
+        val again = HealStore(tiny.storage, tiny.clock, tiny.spy, utc)
+        assertNull(again.data.settings.hydrationTargetMl)
+        assertEquals(GoalStatus.ACTIVE, again.data.goals.single().status)
+    }
+
+    @Test
+    fun againOnAnOlderActivityLogsThatOne() {
+        val s = setup()
+        val older = assertNotNull(s.heal.logActivity(ActivityType.RUN, 25, endedAtMillis = saturday - 86_400_000L).record)
+        s.heal.logActivity(ActivityType.WALK, 40)
+        val again = assertNotNull(s.heal.repeatActivity(older).record)
+        assertEquals(ActivityType.RUN to 25, again.type to again.minutes)
+        assertEquals(3, s.heal.data.activities.size)
+    }
 }
