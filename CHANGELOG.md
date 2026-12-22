@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.407.0
+## 0.408.0
 
 - **Mint's other main pages have their own places (REP-196).** Activity is at Pokémon Square, Accounts at Treasure Sea and Plans at Stratos Lookout, with the lead standing beside who lives there. Not run on a phone.
 
