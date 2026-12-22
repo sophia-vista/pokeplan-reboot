@@ -168,64 +168,6 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
     }
 }
 
-private fun nextTask(model: AppModel, tasks: List<Task>, late: Set<Task>): Task? =
-    tasks.firstOrNull { it.id == model.data.pickedTaskId } ?: tasks.firstOrNull { it !in late && !TaskViews.isEvening(it) } ?: tasks.firstOrNull { it !in late } ?: tasks.firstOrNull()
-
-/** At most this many of today's tasks sit on the module home; the rest are one "All tasks" tap away. */
-private const val HOME_TASK_ROWS = 3
-
-@Composable
-internal fun PlanOverview(model: AppModel) {
-    val store = model.store
-    val tasks = store.openTodayTasks()
-    val done = store.doneToday()
-    val late = TaskViews.overdue(tasks, store.now).toSet()
-    val openToday = { model.tasksView = TasksView.TODAY; model.planSection = PlanSection.TASKS }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (tasks.isEmpty()) {
-                // The quick add in Quick actions is the one capture action on this page (REP-065).
-                PixelTitle(if (done > 0) "All clear for today" else "Nothing planned for today")
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    Box(Modifier.weight(1f)) { PixelTitle("Today") }
-                    Text("$done of ${tasks.size + done} done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                val next = nextTask(model, tasks, late)
-                val rows = listOfNotNull(next) + tasks.filter { it.id != next?.id }
-                rows.take(HOME_TASK_ROWS).forEach { t ->
-                    RecordRow(
-                        t.title, if (t in late) "From before" else "", warn = t in late,
-                        lead = { TickButton("Mark ${t.title} done", { model.completeTask(t.id) }, Pixel.Green) },
-                        onClick = { model.openTask(t.id) }, onClickLabel = "Open task",
-                    )
-                }
-                if (rows.size > HOME_TASK_ROWS) PixelButton("All ${tasks.size} tasks", openToday, color = Pixel.InkSoft, compact = true)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
-    val store = model.store
-    val data = model.data
-    val tasks = store.openTodayTasks()
-    val late = TaskViews.overdue(tasks, store.now).toSet()
-    val next = nextTask(model, tasks, late)
-    // The overview above lists today's tasks, next first, so nothing is named again here (REP-158).
-    val nextFooter: (@Composable () -> Unit)? = if (tasks.size > 1) {
-        ({ app.pokeplan.ui.theme.PixelButton("Pick for me", { store.pickForMe() }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true) })
-    } else {
-        null
-    }
-    // Filed for today, so the task shows on the "today" card right above it (owner, 12 December 2026: 6A).
-    QuickAddBox(model, AddTo.TODAY, titled = true, footer = {
-        nextFooter?.invoke()
-        app.pokeplan.ui.theme.PixelButton("New note", { model.notesAt = app.pokeplan.ui.plan.notes.NotesAt.Editing(model.newNoteId()); model.planSection = PlanSection.NOTES }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true)
-    })
-}
-
 /** A heading (with its count where a list needs one) over open rows, a thin line under each. */
 @Composable
 internal fun TaskGroup(

@@ -18,8 +18,9 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 
 - The order of parts is in `FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - Tasks on it: at most three of today's open tasks, each with a check key, then "All N tasks". One title when nothing is planned.
-- Quick actions: the quick add field, **Focus** and **Pick for me** for the next task, **New note**.
-- From Notes it shows up to two pinned notes, and nothing when none is pinned. Not built (REP-163).
+- The scene is Sky Blue Plains. The lead stands below the tree, and no name plate covers the picture.
+- Quick actions are two keys: **Add task** and **Focus**. **Pick for me** and **New note** are in the menu.
+- From Notes it shows up to two pinned notes, and nothing when none is pinned.
 - A task that is merely unfinished, or has no date, is not shown as due today.
 
 ### Tasks: the views
@@ -239,7 +240,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Work | Backlog |
 |---|---|
 | Part pay for a cut-short focus session | REP-182 |
-| Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |

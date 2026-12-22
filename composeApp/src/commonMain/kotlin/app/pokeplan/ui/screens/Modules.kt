@@ -59,8 +59,6 @@ import app.pokeplan.ui.mint.MintScreen
 import app.pokeplan.ui.mint.mintSubtitle
 import app.pokeplan.ui.plan.AddTo
 import app.pokeplan.ui.plan.FocusScreen
-import app.pokeplan.ui.plan.PlanActionItems
-import app.pokeplan.ui.plan.PlanOverview
 import app.pokeplan.ui.plan.PlanView
 import app.pokeplan.ui.plan.ProgressView
 import app.pokeplan.ui.plan.planTasks
@@ -198,16 +196,21 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             Module.PLAN.label, mark = { ModuleMark(Module.PLAN) }, onBack = onBack, color = Module.PLAN.look.header,
-            trailing = { PlanMenuKey(model) },
+            trailing = {
+                PlanMenuKey(model) { close ->
+                    if (store.openTodayTasks().size > 1) app.pokeplan.ui.plan.notes.MenuLine("Pick for me") { close(); store.pickForMe() }
+                    app.pokeplan.ui.plan.notes.MenuLine("New note") { close(); model.notesAt = app.pokeplan.ui.plan.notes.NotesAt.Editing(model.newNoteId()); model.planSection = PlanSection.NOTES }
+                }
+            },
         )
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon)
+            // Sky Blue Plains (REP-191).
+            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, place = "fa-sky-blue-plains")
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
-            PlanOverview(model)
-            PlanActionItems(model, onFocus = if (!focusTab) null else ({ t -> focusOn(model, t) }))
+            app.pokeplan.ui.plan.PlanToday(model, focusTab)
             QuickFillEntry(model, Module.PLAN)
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN)
             PlanPartyPanel(model, openPokemon)
