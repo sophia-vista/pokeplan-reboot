@@ -130,6 +130,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - **Regional forms** come from their own region in WORLD. A find keeps its form when it joins.
 - **Forms that need an item** show while the Pokémon holds it. **Mega** forms use their stone. **Gigantamax** forms use the Dynamax Band, found once in Galar.
+- **Arceus and Silvally change form with a held item, and Burmy and Mothim by surroundings,** as in the games. Not built: the app gives those forms at random (REP-136).
 - **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms are 1 in 20 *(tune)*.
 - **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
@@ -198,6 +199,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
+- **Mini-quests** match real actions in the modules, not general tips. Not built that way yet (REP-176).
 - **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only.
 
 ### Privacy
@@ -242,7 +244,7 @@ Checked in the code at 0.389.0.
 | People's teams in LINK, with a small daily trickle of experience under a weekly cap | REP-086 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
-| A Department Store that sells room decorations, and Mom sending them for MINT actions | REP-053 |
+| Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), a Department Store that sells room decorations (BASE), letters carried by Pokémon (LINK). One at a time, each shown to the owner before it is built | REP-053 |
 
 **From an earlier specification, called approved there. The owner has not confirmed them since, and says which to keep (REP-168):**
 
@@ -271,6 +273,5 @@ A module's place may use real art from any Pokémon game. Amity Square, the Sinn
 
 - How many decorations a chore, a purchase or a gift from Mom brings, and at what price (REP-053).
 - Should shiny charms and party help count in an outbreak (REP-069)?
-- Should Arceus, Silvally, Burmy and Mothim change form as in the games, not at random (REP-136)?
 
 **Where a new idea usually meets a rule:** one place for each Pokémon, one Bag, nothing expires, rewards never read contents, and real art. Bending one is allowed in a proposal that says which one and why.

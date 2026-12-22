@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-176.**
+- One row per item. Ids are never reused. **Next free id: REP-177.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -31,6 +31,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
+| REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT | The owner's answer on how they are chosen |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -63,9 +64,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-051 | Map art for the six newest regions (none could be fetched). Hitmontop evolves by level, although its condition is Attack equal to Defense. The economy simulation leaves out module drops, the shop and the Egg and Items reward focus | - | - |
-| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). A Department Store that sells room decorations for Poké, and Mom sending them for MINT actions. Then the other places, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
+| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). A Department Store that sells room decorations for Poké, and Mom sending them for MINT actions. The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter and LINK's letters are wanted too, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
 | REP-128 | The economy simulation has not been run again since the buddy assist and the extra-berry find | - | - |
-| REP-136 | **Cosmetic forms.** The Pokédex page header, CARE's visitors and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Owner decision on two families | - |
+| REP-136 | **Cosmetic forms.** The Pokédex page header, CARE's visitors and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 
 ### PLAN
 
@@ -191,19 +192,17 @@ Each question stands alone. Nothing changes until it is answered.
 4. **REP-119.** Filling a missing detail in LINK, BASE or PLAN through Quick fill pays nothing, while MINT pays. Should they pay too? And should a card you put off stay put off after the app closes?
 5. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
 6. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
-7. **REP-053.** Do you want each remaining Pokémon place in the modules (such as the Day Care, the Pokémon Center and the Department Store)? Prices and how often gifts come are open too.
-8. **REP-136.** In the games, Arceus and Silvally change form with an item, and Burmy and Mothim by surroundings. The app gives those forms at random. Keep that?
-9. **REP-030.** CARE's visitors lean toward certain types without telling you. Should the app show that, or drop it?
-10. **REP-060.** What do you find limited in Huawei Health's food logging? It decides what comes first in HEAL.
-11. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
-12. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
-13. **REP-082.** Should LINK photos be sealed like HEAL and MINT? You already agreed to seal LINK's other records.
-14. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
-15. **REP-140.** Should town-map homes have pick-ups on the ground, as other towns do? It would change what the town pays.
-16. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
-17. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-18. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-19. **REP-168.** Older specifications list work you have not confirmed since. The largest is WORLD's: contests, Pokéathlon, crafting, cooking, camps, fossils, raids, and Z-Moves, Dynamax and Terastal in battle. Keep it as ideas, plan it, or drop it?
+7. **REP-030.** CARE's visitors lean toward certain types without telling you. Should the app show that, or drop it?
+8. **REP-060.** What do you find limited in Huawei Health's food logging? It decides what comes first in HEAL.
+9. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
+10. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
+11. **REP-082.** Should LINK photos be sealed like HEAL and MINT? You already agreed to seal LINK's other records.
+12. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
+13. **REP-140.** Should town-map homes have pick-ups on the ground, as other towns do? It would change what the town pays.
+14. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
+15. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
+16. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
+17. **REP-168.** Older specifications list work you have not confirmed since. The largest is WORLD's: contests, Pokéathlon, crafting, cooking, camps, fossils, raids, and Z-Moves, Dynamax and Terastal in battle. Keep it as ideas, plan it, or drop it?
 
 **Defaults you did not choose.** Say if any is wrong.
 
