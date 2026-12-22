@@ -4,10 +4,6 @@ import app.pokeplan.kit.FillCard
 import app.pokeplan.kit.FillChoice
 import app.pokeplan.kit.FillEntry
 
-/**
- * Quick fill cards for LINK (REP-119): a person with no category, when the player has made categories to pick from.
- * Only what the player already named is offered; nothing is guessed from a name. The player's own card is left out.
- */
 object LinkFill {
     const val MAX_CARDS = 30
 

@@ -105,8 +105,6 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
     val player = model.data.player
     val regions = TrainerRank.unlockedRegions(player.trainerPoints)
     val rows = remember(view.region, view.national, view.generation) { view.rows() }
-    // The state of every species, built from the player's lists once: DexState.of scans the owned Pokémon, so asking it per
-    // row on every keystroke was O(rows x owned).
     val states = remember(rows, player.pokemon, player.caught, model.data.seenSpecies) {
         rows.associate { (_, s) -> s.id to DexState.of(model.data, s.id) }
     }
@@ -120,18 +118,15 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                 DexFilter.CAUGHT -> state.caught
                 DexFilter.MISSING -> !state.caught
             }
-            // A species not found yet matches by number only: its name would give it away.
             byFilter && (text.isEmpty() || dexNumber(number).removePrefix("#").contains(text) || (state != DexState.UNKNOWN && s.name.lowercase().contains(text)))
         }
     }
-    // The index is a lazy list with no ScrollState: a state that never moves stands in, so the pull opens when the list is at its top.
     val reveal = rememberPullReveal(rememberScrollState(), keepOpen = { view.search.isNotBlank() || view.filter != DexFilter.ALL }, onClose = { change(view.copy(search = "", filter = DexFilter.ALL)) })
     Column(Modifier.fillMaxSize().pullReveal(reveal)) {
         Column(
             Modifier.fillMaxWidth().pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
-            // The National Dex is the null entry; a region is itself.
             PixelDropdown(
                 listOf<Region?>(null) + regions, if (view.national) null else view.region,
                 { it?.label ?: "National" },
@@ -168,8 +163,6 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                 else -> EmptyState("All caught!", action = "Show them all" to { change(view.copy(filter = DexFilter.entries.first())) })
             }
         } else {
-            // An index, not a wall of cards: number, sprite, name and one quiet line per row, with a hairline between rows.
-            // A lazy list: only the rows on screen are composed and only their sprites are read.
             val shape = PixelShape
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.Page).clip(shape)
@@ -177,7 +170,6 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
             ) {
                 itemsIndexed(shown, key = { _, (_, s) -> s.id }) { i, (number, s) ->
                     val state = states.getValue(s.id)
-                    // A seen species is named; one not found yet stays a mystery, so its name would give it away.
                     val name = if (state == DexState.UNKNOWN) "???" else s.name
                     val isShiny = s.id in model.data.shinySpecies
                     if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
@@ -191,11 +183,9 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                     ) {
                         Text(dexNumber(number), Modifier.widthIn(min = 52.dp), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                        // Species not caught yet show as a grey shape: the real sprite, tinted.
                         Sprite(Dex.defaultForm(s.id).id, false, "", size = Spacing.Target, silhouette = if (state.caught) null else Pixel.Shade)
                         Column(Modifier.weight(1f)) {
                             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (state == DexState.UNKNOWN) Pixel.InkSoft else Pixel.Ink)
-                            // Words, not just the sprite's colour, tell the states apart.
                             Text(if (state == DexState.UNKNOWN) "Not found yet" else state.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
                         }
                         if (isShiny) Glyph("star", Pixel.Gold, size = 18.dp, description = "Shiny")
@@ -207,7 +197,6 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
     }
 }
 
-/** The side collection's bar (docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 3.3.2): every cosmetic variant the player owns, of all there are. */
 @Composable
 private fun VariantsProgress(owned: List<app.pokeplan.core.pokemon.OwnedPokemon>) {
     val have = remember(owned) { CosmeticForms.held(owned).size }
@@ -311,7 +300,6 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
     }
 }
 
-/** A species' cosmetic variants, plain form first: each one owned, or a shape until it is (3.3.2). */
 @Composable
 private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
     val variants = CosmeticForms.variants(speciesId)
@@ -411,7 +399,6 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, open: (
     credit?.let { CreditLine(it) }
 }
 
-/** Where to find the species: its egg region, the WORLD floors it is wild on, its rescue and its legend quest. */
 @Composable
 private fun LocationBox(speciesId: Int) {
     val spots = remember(speciesId) { DexLocations.of(speciesId) }

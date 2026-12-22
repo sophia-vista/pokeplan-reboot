@@ -6,14 +6,12 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlin.math.max
 import kotlin.random.Random
 
-/** WORLD 3.9: what a team's trip is for. Exploring is 3.1 to 3.8; Gathering and Battling have their own rank and place. */
 enum class Pursuit(val label: String, val base: Int, val pill: String) {
     EXPLORE("Exploring", 0, "Explore"), GATHER("Gathering", 100, "Gather"), BATTLE("Battling", 200, "Battle");
 
     companion object { fun ofTeam(id: Int): Pursuit = entries.lastOrNull { id > it.base } ?: EXPLORE }
 }
 
-/** Gathering and Battling ranks: five levels each, from that pursuit's own XP (tune). */
 object PursuitRank {
     val thresholds = listOf(0, 30, 120, 400, 1200)
     const val MAX = 5
@@ -21,30 +19,21 @@ object PursuitRank {
     fun nextAt(xp: Int): Int? = thresholds.getOrNull(level(xp))
 }
 
-/** What a settled pursuit changed: the new data, how many hauls or fights ran, and each member's work (for their XP). */
 data class PursuitResult(val data: WorldData, val units: Int, val wins: Int = 0, val events: List<WorldEvent> = emptyList())
 
 object Pursuits {
     const val GATHER_BASE_SECONDS = 1800
-    /** A fight takes as long as a floor of an average dungeon (the economy report, 18 December 2026: at 900 a strong team cleared a whole ladder in an hour). */
     const val BATTLE_BASE_SECONDS = 1800
-    /** A team beaten again pays a sixth of its Poké and only the base Battle XP, with no bonus item (3.9.2 rematches). */
     const val REMATCH_DIVISOR = 6
     const val GATHER_XP = 3
     const val BATTLE_XP_BASE = 10
     const val BATTLE_XP_STEP = 5
 
-    /** The seconds per haul or fight shrink with the team's power the way floors do (3.2), to a quarter at most. */
     fun interval(baseSeconds: Int, power: Double): Long {
         val base = baseSeconds * 1000L
         return max(base / 4, (base / (1.0 + power / 100.0)).toLong())
     }
 
-    /**
-     * How long one floor takes a trip: a haul (Gathering floors are the site's floors) or a fight (Battling floors are the ladder's teams).
-     * Gathering uses the dungeon's own floor time with the same mastery and legend speed-ups Exploring gets (3.2), so an hour of it is paced
-     * like an hour of Exploring; Battling keeps its own base. [roster] is every owned Pokémon, for the legends' levels.
-     */
     fun unitMillis(trip: Expedition, members: List<OwnedPokemon>, world: WorldData? = null, roster: List<OwnedPokemon> = members): Long? = when (trip.job) {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let {
             WorldSim.floorMillis(it, WorldSim.power(members, it), world?.guardianDone ?: false, world?.legendFaster(it, roster) ?: 0)
@@ -53,17 +42,14 @@ object Pursuits {
         Pursuit.EXPLORE -> null
     }
 
-    /** A place to send a team, drawn like a dungeon so the team editor, advice and speed text work unchanged. */
     fun place(data: WorldData, id: String): DungeonDef? = Dungeons.byId(id) ?: Ladders.byId(id)?.let { Ladders.def(data, it) }
 
-    /** Where a trip is on its place: the floor it is on (Gathering loops its floors; a ladder runs once) and the number of floors. */
     fun position(data: WorldData, trip: Expedition): Pair<Int, Int>? = when (trip.job) {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
         Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { (data.ladderWins[it.id] ?: 0) to it.teams.size }
         Pursuit.EXPLORE -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
     }
 
-    /** The places of a pursuit the player can pick from, each with a line saying where they stand there. */
     fun places(data: WorldData, job: Pursuit): List<PursuitPlace> = when (job) {
         Pursuit.GATHER -> Gathering.sites(data).map { d ->
             val clears = data.clears[d.id] ?: 0
@@ -80,20 +66,16 @@ object Pursuits {
         Pursuit.EXPLORE -> emptyList()
     }
 
-    /** A dungeon with only its favoured types changed: how the identity power (3.2) is read for a site or an opposing team. */
     fun favouring(types: Set<PokemonType>): DungeonDef = Dungeons.all.first().copy(favored = types)
 
     fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double = WorldSim.power(members, favouring(favoured))
 
-    /** Gathering and Battling teams: one at ranks 1 and 2, two at 3 and 4, three at 5 (tune). Exploring teams follow Exploration Rank (3.3). */
     fun teamSlots(xp: Int): Int = 1 + (PursuitRank.level(xp) - 1) / 2
 
-    /** Gathering opens at Bronze Exploration Rank; Battling at Gathering Rank 2. */
     fun gatherOpen(data: WorldData): Boolean = data.rank >= ExplorerRank.BRONZE
 
     fun battleOpen(data: WorldData): Boolean = PursuitRank.level(data.gatherXp) >= 2
 
-    /** What unlocks Gathering and how far along the player is, so a locked pursuit points at its next step. */
     fun gatherLockReason(data: WorldData): String? =
         if (gatherOpen(data)) null
         else "Opens at ${ExplorerRank.BRONZE.label} Exploration Rank. You are at ${data.rank.label}, ${data.xp} of ${ExplorerRank.BRONZE.points} Exploration XP; explore dungeons to earn it."
@@ -103,7 +85,6 @@ object Pursuits {
         else "Opens at Gathering Rank 2. Gathering is at Rank ${PursuitRank.level(data.gatherXp)}, ${data.gatherXp} of ${PursuitRank.thresholds[1]} XP; gather to earn it."
 }
 
-/** One pick in a pursuit's place list: [def] is how the editor sees it, [done] of [total] floors shown as a bar, [lock] why it cannot be sent to. */
 data class PursuitPlace(val def: DungeonDef, val note: String, val done: Int, val total: Int, val lock: String?)
 
 object Gathering {
@@ -113,28 +94,22 @@ object Gathering {
         PokemonType.PSYCHIC to "dawn-stone", PokemonType.GROUND to "sun-stone",
     )
 
-    /** Sites are places the team has cleared at least once (3.9.1). */
     fun sites(data: WorldData): List<DungeonDef> = Dungeons.all.filter { (data.clears[it.id] ?: 0) > 0 }
 
     private val berries: List<String> by lazy { listOf("sweet", "dry", "sour", "spicy", "bitter").map { Items.berry(it) } }
 
-    /** The evolution stones that suit the site's types; they join the table from Gathering Rank 2 and are rare (one draw in [STONE_ONE_IN]). */
     private fun stonesOf(site: DungeonDef, level: Int): List<String> {
         if (level < WIDEN_RANK) return emptyList()
         val have = Items.evolutionItems.toSet()
         return site.favored.mapNotNull { stones[it] }.filter { it in have }
     }
 
-    /** Berries always; from Gathering Rank 2 also the evolution stones that suit the site's types. */
     fun table(site: DungeonDef, level: Int): List<String> = berries + stonesOf(site, level)
 
-    /** A stone is a rare draw, not one of six equals: the Kecleon Shop sells one for 400 Poké, so common ones would out-earn Exploring (economy report, 18 December 2026, tune). */
     const val STONE_ONE_IN = 24
 
-    /** The rank at which [Gathering.table] first widens (the stones join the berries). */
     const val WIDEN_RANK = 2
 
-    /** What a site can yield at [level], and what only a higher rank adds, so the player can see what a site is worth before sending a team. */
     data class Findable(val now: List<String>, val later: List<String>, val laterRank: Int)
 
     fun findable(site: DungeonDef, level: Int): Findable {
@@ -145,21 +120,17 @@ object Gathering {
 
     fun haulSize(level: Int): Int = 1 + (level - 1) / 2
 
-    /** A deeper site (needing Silver or Gold, then Platinum or Diamond) brings one or two more items a haul, so the hardest places are not the worst to work (tune). */
     fun depthBonus(site: DungeonDef): Int = site.needs.ordinal / 2
 
-    /** The items of haul number [index]: the same team, trip and index always give the same haul. */
     fun haul(teamId: Int, trip: Expedition, index: Int, site: DungeonDef, level: Int): List<String> {
         val stones = stonesOf(site, level)
         val rng = Random(teamId * 1_000_003L + trip.startedAt * 31 + index)
-        // The top floor of a pass is the milestone: one more item, as Exploring pays a milestone there (14.1).
         val top = if (index % site.floors == site.floors - 1) 1 else 0
         return List(haulSize(level) + depthBonus(site) + top) {
             if (stones.isNotEmpty() && rng.nextInt(STONE_ONE_IN) == 0) stones[rng.nextInt(stones.size)] else berries[rng.nextInt(berries.size)]
         }
     }
 
-    /** Every item the trip has hauled so far, counted by id: hauls are deterministic, so they are recomputed rather than stored. */
     fun hauledSoFar(teamId: Int, trip: Expedition, site: DungeonDef): Map<String, Int> {
         val out = mutableMapOf<String, Int>()
         for (n in 0 until trip.floorsClimbed) haul(teamId, trip, n, site, trip.rank).forEach { out[it] = (out[it] ?: 0) + 1 }
@@ -191,12 +162,10 @@ object Gathering {
     }
 }
 
-/** An opposing team on a ladder: Pokémon only, a fixed team from the games, named after its strongest member (3.9.2). Strength is the sum of its levels (tune). */
 data class Opponent(val name: String, val title: String, val species: List<Pair<Int, Int>>, val favoured: Set<PokemonType>) {
     val strength: Double get() = species.sumOf { it.second }.toDouble()
 }
 
-/** A region's ladder: [layer] is the WORLD region it belongs to and [needsRank] the Battle Rank that opens it (3.9.2, tune). */
 data class Ladder(val id: String, val name: String, val teams: List<Opponent>, val layer: WorldLayer = WorldLayer.KANTO, val needsRank: Int = 1)
 
 object Ladders {
@@ -221,7 +190,6 @@ object Ladders {
     private val ground = setOf(PokemonType.WATER, PokemonType.GRASS, PokemonType.ICE)
     private val poison = setOf(PokemonType.GROUND, PokemonType.PSYCHIC)
 
-    /** Kanto keeps its order (saved progress counts teams from the first); every other ladder is put in order of strength (3.9.2: rising). */
     private fun rising(teams: List<Opponent>) = teams.sortedBy { it.strength }
 
     val kanto = Ladder(
@@ -358,12 +326,10 @@ object Ladders {
 
     val all: List<Ladder> = listOf(kanto, johto, hoenn, sinnoh, unova, kalos, alola, galar, paldea)
 
-    /** The regions that have a ladder, in the order of [all]. Rescue Team, Explorers and Hisui have no teams to fight. */
     val layers: List<WorldLayer> = all.map { it.layer }
 
     fun of(layer: WorldLayer): List<Ladder> = all.filter { it.layer == layer }
 
-    /** A ladder drawn as a place: its teams are its floors, and the next team's types are what the team should suit. */
     fun def(data: WorldData, ladder: Ladder): DungeonDef =
         Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = ladder.teams.size, favored = (Battling.next(data, ladder) ?: ladder.teams.first()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
 
@@ -375,7 +341,6 @@ object Battling {
 
     fun done(data: WorldData, ladder: Ladder): Boolean = next(data, ladder) == null
 
-    /** A region's ladder opens at its Battle Rank (3.9.2); null when it is open. */
     fun lockReason(data: WorldData, ladder: Ladder): String? {
         val rank = PursuitRank.level(data.battleXp)
         return if (rank >= ladder.needsRank) null
@@ -430,6 +395,5 @@ object Battling {
         return PursuitResult(out, fought, wins, events)
     }
 
-    /** The first win over a team also brings one existing evolution stone, by its place on the ladder. */
     fun bonus(index: Int): String = Items.evolutionItems.let { it[index % it.size] }
 }

@@ -9,10 +9,6 @@ import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.core.reward.LinkMoment
 import app.pokeplan.core.reward.MintKind
 
-/**
- * The six life modules, equal to each other (owner, 22 December 2026; `POKEMON_ECOSYSTEM.md` 10.1A). Everything the game knows
- * about a module is its row here, so no rule needs to name PLAN to work. GEAR pays no Pokémon and WORLD is the game itself.
- */
 enum class LifeModule(val id: String, val label: String, val partyId: String, val region: Region) {
     PLAN("plan", "Plan", PartyIds.PLAN, Region.PLAN),
     CARE("care", "Care", PartyIds.CARE, Region.CARE),
@@ -37,7 +33,6 @@ enum class LifeModule(val id: String, val label: String, val partyId: String, va
     }
 }
 
-/** How big a thing was, the same scale in every module: a quick record, something done, something rare. [points] are trainer points outside PLAN's ranks. */
 enum class LifeWeight(val id: String, val points: Int) {
     QUICK("quick", 2), DONE("done", 4), RARE("rare", 6);
 
@@ -66,7 +61,6 @@ enum class LifeWeight(val id: String, val points: Int) {
         @Suppress("UNUSED_PARAMETER")
         fun of(kind: LinkMoment): LifeWeight = DONE
 
-        /** A PLAN task by its rank tier: E and D are quick, C is done, B and A are rare. */
         fun ofTask(tier: Int): LifeWeight = when {
             tier >= 4 -> RARE
             tier == 3 -> DONE

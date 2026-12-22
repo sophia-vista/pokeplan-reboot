@@ -6,7 +6,6 @@ import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** `occurrences` starts at an arithmetic index instead of walking from the first date: the result must be what the walk from index 0 gives. */
 class BillOccurrencesWindowTest {
     private fun walk(data: MintData, bill: Bill, from: LocalDate, to: LocalDate, today: LocalDate): List<LocalDate> {
         val out = mutableListOf<LocalDate>()

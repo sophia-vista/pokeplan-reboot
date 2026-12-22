@@ -82,11 +82,6 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     MAD("mad"),
     EATING("eating"),
 
-    /**
-     * Red Rescue Team's trap sounds (`assets/sfx`, `tools/sprites/rescue_trap_sfx.py`), in the order the game plays them (docs/pokelife/FEATURES/LAUNCHER.md 4.5): song 348
-     * when any trap springs (`TryTriggerTrap`); the trap animation's own (Gust 896, Spin 897, Slumber 898, Poison 899, Slow 852); then the status's (sleep 636 and 407,
-     * poison 846, speed down 901, warp 884 as it rises, blown away 419, confusion 406).
-     */
     TRAP_SPRING("trap-spring"),
     TRAP_GUST("trap-gust"),
     TRAP_SPIN("trap-spin"),

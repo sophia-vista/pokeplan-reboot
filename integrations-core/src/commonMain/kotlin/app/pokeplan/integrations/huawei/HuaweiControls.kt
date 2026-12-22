@@ -1,18 +1,12 @@
 package app.pokeplan.integrations.huawei
 
-/**
- * Which controls of Huawei Health's pages the reader found it could tap or scroll (INTEGRATIONS_AND_PRIVACY.md 5.2.2, debug aid), worked out from the captures
- * alone. Pure. It names ids, classes and the words on the page's own cards, with digits hidden by the caller (`HuaweiSeen.sample`) and in [lines].
- */
 object HuaweiControls {
     private fun id(n: ScreenNode) = n.viewId.substringAfter(":id/")
     private fun name(n: ScreenNode) = id(n).ifBlank { n.type }
 
-    /** Cards the Health page lists, and whether the walk opens them. */
     private val WALKED = HuaweiWalk.CARDS.flatMap { it.titles }.map(HuaweiWalk::canonical).toSet()
     private val OTHERS = listOf("Health Clovers", "Skin temperature", "Activity rings", "Emotional wellbeing", "SpO2", "Cycle Calendar")
 
-    /** One entry per card title element seen on any page: the card, whether the walk opens it, and what takes the tap ("" when nothing). */
     data class CardCheck(val title: String, val walked: Boolean, val tapVia: String)
 
     fun cards(seen: HuaweiSeen): List<CardCheck> {
@@ -24,7 +18,6 @@ object HuaweiControls {
         return found.map { (t, via) -> CardCheck(t, t in WALKED, via) }
     }
 
-    /** The report as text lines: per page the tappable and scrollable controls, then the card check. */
     fun lines(seen: HuaweiSeen): List<String> = buildList {
         if (seen.screens.isEmpty()) { add("No pages seen yet. Read Huawei Health first."); return@buildList }
         seen.screens.forEachIndexed { i, s ->
@@ -46,7 +39,6 @@ object HuaweiControls {
         if (missing.isNotEmpty()) add("Not seen on any page: ${missing.joinToString()}")
     }
 
-    /** The "== Controls ==" section of the sample. */
     fun summary(seen: HuaweiSeen): String = buildString {
         append("== Controls ==\n")
         lines(seen).forEach { append(HuaweiHealth.hideNumbers(it)).append('\n') }

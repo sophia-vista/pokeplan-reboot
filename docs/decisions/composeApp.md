@@ -26,6 +26,10 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 `ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed (CI does). Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
 
+### TrapReelTest run only by name
+
+The trap reel renders about 80 seconds of frames, so `jvmTest` leaves it out unless it is named with `--tests app.pokeplan.ui.launcher.TrapReelTest`.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/AnimatedSprite.kt`
 
 ### Mystery Dungeon sprites share one pixel size
@@ -71,6 +75,26 @@ While the animation sheet is being read, `AnimatedSprite` draws an empty box rat
 ### Actions draw at the idle sprite scale
 
 Every `SpriteAction` draws at the idle sprite's scale, so the Pokémon never changes size when it lies down, eats or hops. Hop frames are taller than idle ones (they hold the jump), so the top of a jump may reach above the box.
+
+### Sheet decodes are shared
+
+Several sprites asking for the same sheet share one decode. The map of pending reads and the cache are touched from the main thread only; the decoding itself runs off the UI dispatcher.
+
+### Head points
+
+Head positions come from SpriteCollab's offset images (`assets/pmd/heads.tsv`, built by `tools/sprites/fetch_heads.py`). The sideways offset is stored doubled so a half pixel stays whole. A form without a row has no head point and its bubbles use a height guess.
+
+### Rows a form may lack
+
+A form without diagonal rows walks the straight row. The hurt rows are the games' two frame Hurt animation facing down and right; a Pokémon facing away shows the front one.
+
+### Animation stops in the background
+
+A stopped Activity keeps its composition, so sprites animate only while the app is in front. Without that gate every visible sprite would keep waking the CPU with the screen off. Coming back restarts from the first frame.
+
+### Cosmetic variants are stills
+
+A cosmetic variant is a still picture, so it is not animated: the species animation would show the plain form.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt`
 
@@ -240,6 +264,10 @@ Each platform provides its own `CryPlayer`: Android uses MediaPlayer and the web
 
 The notification sound is not played through `CryPlayer`: the notification channel needs it as `res/raw/pokelife_notify.ogg` (the same clip as `assets/sfx/reminder.ogg`). `assets/sfx` also keeps pokemon-center, drawer-open, drawer-close and timer-done for later, and the build does not bundle them.
 
+### Trap sound order
+
+The trap sounds are Red Rescue Team's and play in the game's order: the spring sound when any trap triggers, then the trap animation's own sound, then the status sound.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/CryVoice.kt`
 
 ### Gain is shown against LOUD
@@ -259,6 +287,10 @@ On the dark page DayBackground draws a smooth, quiet gradient instead of the Bay
 ### DayBackground bitmap cache key
 
 The dithered bitmap is cached under a key built from the rounded top and bottom colours, because the colours drift slowly through the day; rounding keeps a handful of pictures (the cache is cleared past six) instead of one per minute.
+
+### Dither built outside the draw pass
+
+The dithered background is built once per size and palette step and cached. A whole screen dither is thousands of draw calls and would be redone every time the Canvas redraws.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Ease.kt`
 
@@ -284,6 +316,14 @@ FeedbackHost shows at most one line at a time, the newest, but an error is not r
 
 A sticky feedback line is taken down by whoever put it up (Report on dispose); a timed one takes itself down after its kind's duration. The serial number identifies the line so a timer cannot remove a newer one that replaced it.
 
+### Room under scrolling pages
+
+Scrolling pages leave room equal to the height of the feedback bars below their last row, so a bar never sits on a key that cannot be scrolled clear.
+
+### Background save failures
+
+The line shown when a background write keeps failing is generic and names no record.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Foreground.kt`
 
 ### rememberInForeground
@@ -308,6 +348,10 @@ portraitCredit returns who drew a form's SpriteCollab portraits, because the CC 
 
 A shiny shows only its own SpriteCollab recolour; the regular colours would be a different-looking Pokémon, so a shiny without its own portrait falls back to the still Sprite.
 
+### Portraits are never resampled
+
+The portrait square is a whole number of sprite pixels, and the placeholder shown while the sheet decodes uses the same square and frame.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/RewardText.kt`
 
 ### Acquisition kinds
@@ -321,6 +365,10 @@ acquisitionOfSource infers the acquisition from a reward-log source text because
 ### Reward.describe source
 
 Reward.describe writes one short line per reward in the voice of the old games' text boxes. It takes the reward log entry's source so that what World gives (a recruit, a legendary) is not said to hatch.
+
+### Reward headings
+
+The heading says in words why a reward was paid. The saved source string is never changed, and a module's entry names only the module, never the record behind it.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Scene.kt`
 
@@ -337,6 +385,14 @@ orNull returns null when a load fails (missing or broken file) but passes a Canc
 ### Sprite produceState seed
 
 Sprite seeds its produceState from the animation and sprite caches so that a list being scrolled does not flash the still sprite before the Mystery Dungeon sprite arrives.
+
+### Assets decode off the UI dispatcher
+
+Decoding in the composition coroutine made screens with many new sprites (Pokédex, PC, Town) drop frames.
+
+### Items without an icon
+
+Mega Stones and form items have no icon in the sprite set, so they show the form they unlock.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/UiSound.kt`
 
@@ -379,6 +435,18 @@ keeping the data. So an update is a higher version, or the same version with a h
 rebuild of the same version, e.g. a local dev build being replaced by the release build, still installs). The size and
 SHA-256 come from the manifest and are checked before the installer opens; a release without a checksum (the API
 fallback) is still installed, over HTTPS.
+
+### Release title and asset name are a contract
+
+When a release has no update.json, the app reads the GitHub API and parses the build number from the title "Latest build (vX.Y.Z, build N)", and expects the APK asset to be named pokeplan.apk.
+
+### Malformed checksum means damaged
+
+A present but malformed SHA-256 means a damaged manifest, not an old release without one. A malformed patch entry is dropped while the full download still works.
+
+### Free space margin for installs
+
+An install needs about two more copies of the APK free plus a margin, because the installer copies the file into its session before writing the app.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/Base.kt`
 
@@ -470,6 +538,10 @@ A bare read of `model.careData` in a composable subscribes it to Care's observab
 
 The mood row uses the same dialogue box as the Quick actions box under it (a TextBox), because a form box sits 16 dp inside its frame and made this row look tighter than its neighbours.
 
+### Links carry no journal text
+
+Records tied to a journal entry store only ids and show it as "Journal entry" with its date. A memory started from an entry carries its day only.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/CareDream.kt`
 
 ### Dream visit versus Care Play
@@ -483,6 +555,10 @@ In the Care Dream screen, `timeWith` is null while Care Play is closed. Otherwis
 ### Dream spot coordinates
 
 The four Dream spots for dreamers are fixed positions given as shares of the scene (x, y of the sprite's bottom centre), not pixels. The buddy always takes the centre.
+
+### Dream and Calm scenes
+
+Dream shows only the lead, asleep until touched. The hot spring, its visitors and Care Play belong to Calm.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/CalcEngine.kt`
 
@@ -519,6 +595,10 @@ A rate the player typed by hand wins only when one of the two currencies is the 
 ### Travel.estimate inputs
 
 `referenceRate` is foreign units per one home unit; `quotedRate` is the rate the player was offered in the same unit (null uses the reference). The home cost at the quoted rate gets `feePercent` on top and then `feeFixed` in home currency. The reference rate is only an estimate, since banks, cards and changers each use their own.
+
+### Board rows
+
+A currency appears once: picking one already on another row swaps them. Every row is equal and the top row is simply the home currency. The last row cannot be removed.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Everyday.kt`
 
@@ -614,6 +694,10 @@ The SOS signal stops by itself after five minutes, so a forgotten SOS cannot dra
 
 The QR generator follows ISO/IEC 18004 in byte mode, versions 1 to 10 and error correction L, M, Q or H, written from the standard so the QR tool needs no library and works on every platform. It holds up to 271 bytes at level L (version 10) and the screen draws it with a quiet border.
 
+### Mask scoring
+
+The format area is reserved but left light while masks are scored, as the standard and reference encoders do.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/TimeFormat.kt`
 
 ### formatTimer rounding
@@ -650,6 +734,26 @@ Field Research can only come from a session of `HealRules.RESEARCH_MIN_MINUTES` 
 
 The Huawei probe rechecks the readers' state every second while the page is open, because both accessibility readers are switched in Android's settings and pages arrive while Huawei Health is in front, so no callback tells the page when to refresh.
 
+### Screen reading comes first
+
+Owner, 8 December 2026: screen reading is the main way Huawei Health data gets in, so it is listed first and Health Connect is the fallback.
+
+### Three kinds of read
+
+Read only what is new, read every page again, or browse Huawei Health yourself while the app only captures (owner, 22 November and 1 December 2026). A page that cannot be opened can be browsed to by hand.
+
+### No parsing during a read
+
+Captured pages are not parsed while a read is running: pages arrive every second and parsing them all each time froze the screen. Preview and page report are read only and in memory, and the report never shows Huawei's own text.
+
+### Only the newest pages are drawn
+
+A long read keeps up to 150 pages and laying out all their text made the screen unresponsive.
+
+### Button may open Android settings
+
+The button shows whenever Huawei Health is installed, because screen reading switches off after each read and some phones cannot switch it on, so it then opens Accessibility settings.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/BuddyWidget.kt`
 
 ### Buddy face size
@@ -683,6 +787,14 @@ Ponds are only put in big rooms and kept off the room's edge so the room stays o
 ### Autotile neighbourhood bit layout
 
 The autotile column for a wall or water square is picked from the 47 neighbourhoods of `tools/tiles/extract_sky_tiles.py` (`blob_masks`). Bits are N 1, NE 2, E 4, SE 8, S 16, SW 32, W 64, NW 128, set where the neighbour is the same; a diagonal counts only when both squares beside it do. Squares beyond the map count as the same, so walls run off the edge.
+
+### Rooms and corridors
+
+As in the games, Pokémon rest and sleep only in rooms, never in corridors where they would block the way, and never on stairs, traps or under a widget. Sight crosses water and monsters but not walls.
+
+### Layout follows the games
+
+Hallways leave a room, jog once half way and enter the next, never diagonally. A trap has room squares all round it so it never sits at a doorway a corridor passes through.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/Forecast.kt`
 
@@ -775,6 +887,10 @@ LauncherPrefs.decode skips any damaged or unknown line of the stored text instea
 ### Long press on empty space excludes Pokémon
 
 The LONG_PRESS gesture trigger fires only on empty space; a long press on a Pokémon in the town opens that Pokémon's own menu instead.
+
+### Side panel layouts start unset
+
+Panel layouts stay null until the user first changes them, which reads as the Daily life preset.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/LauncherScreen.kt`
 
@@ -1032,6 +1148,22 @@ The composable's key may change (a new scene) under the same instance, so the at
 
 The dungeon's weather grades the colours of its tiles (WeatherGrade.kt); the picture shows as it was until the graded one is made, so the town never flashes blank when the weather changes.
 
+### Town map fallback
+
+A town map waits for the game's walkable data and is drawn as a plain scene if it cannot be read.
+
+### Trap effects follow the games
+
+Each trap follows Red Rescue Team: trigger sound, then the animation's sound, then the status sound, each after the last has finished because one player cuts the other off. Warp timing follows `warp_target.c` in pret/pmd-red. Gust picks among directions that have a landing square, because the game can pick a wall and not move, which read as a dud. Poison hurts on the first turn and every tenth after, and a confused Pokémon turns a random way each turn.
+
+### One Pokémon per square
+
+A Pokémon holds both the square it leaves and the one it enters until it arrives. It waits for one moving into or out of the target and swaps only with one standing still; a cancelled step finishes on the nearest square.
+
+### Depth sort
+
+Pokémon are drawn in order of how far down their feet are, with a stable tie break, as the games do. The order is read while placing so a step re sorts without recomposing.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownBehavior.kt`
 
 ### Restless spell rhythm
@@ -1066,6 +1198,10 @@ Each sleeping Pokémon lies down at its own darkness between 0.4 and 0.65, so th
 
 The Slumber trap's nap is timed in turns (3 to 7, `gSleepTurnRange`; 0.350.0), apart from the roaming coroutine, and counts as standing still like a hold, so cancelling a walk part way cannot leave the nap flag on. Anyone asleep or in a nap is not free (`TownLife.free`): startles, meetings, Guardian glances, chirps and weather reactions skip them. A Pokémon that leaves the town is taken off the floor (`TownLife.forget`), so a stale sleeper does not stay as an obstacle. A Pokémon walking to a bed retries up to 3 times when the walk is blocked or an unseen trap is in the way, rather than lying down in a corridor.
 
+### Ground engine pace
+
+Walk speeds come from the Explorers of Sky scripts, with an ordinary walk of 204/256 pixels a frame at 59.83 frames a second over 24 pixel squares, about 503 ms a square, which is also one status turn. Dungeon effects use the Game Boy Advance rate of 59.7275.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownChirps.kt`
 
 ### Chirp hold released in finally
@@ -1089,6 +1225,14 @@ restingCell picks a square a mover can stop on and walk away from, avoiding crow
 ### Floor image decoded off main thread
 
 The floor atlas is decoded on Dispatchers.Default, so coming back to the home screen does not wait on it.
+
+### Layers above Pokémon
+
+Pokémon sort by depth within 0 to 1; pick up names, trap effects and weather sit above them.
+
+### Trap status length
+
+Statuses last the games' turn ranges, except poison, which the game holds until cured: the home screen ends it after 21 turns (three damage ticks). Poison does not slow.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownGuardian.kt`
 
@@ -1198,6 +1342,10 @@ On the launcher's Widgets page (stacked layout) widgets are listed by area (top 
 
 The contact import reads the address book and matches it against Link on Dispatchers.Default, so a large address book is not a freeze on the main thread.
 
+### LINK value wins by default
+
+When a contact differs, LINK's value stays picked unless the player chooses the phone's.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/Link.kt`
 
 ### pendingLinkJump
@@ -1236,6 +1384,10 @@ After saving, the Add-a-date form closes when it was opened from a person's prof
 
 A follow-up can be given a reminder only when it is open and has a due day, and a follow-up handed to Plan is reminded about by Plan alone, so Link offers no reminder for it.
 
+### Shared anniversaries
+
+A couple has one anniversary: with one partner it is shared without asking, with several the player picks.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/PersonCard.kt`
 
 ### Avatar species 0
@@ -1251,6 +1403,14 @@ SafariPanel reads model.linkData only so Compose observes the save and the visit
 ### AccountGroup name
 
 AccountGroup.name is the empty string for accounts with no group; the list shows that group under the heading "Other".
+
+### Freshness note stays in account options
+
+"Checked never" is shown in the account's own options beside the key that fixes it, not on every row.
+
+### Ledger walk is remembered
+
+The account list remembers the ledger walk until the records change, so opening a row or arranging does not walk it again.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Accounts.kt`
 
@@ -1291,6 +1451,18 @@ A transfer can go to another open account in the same currency. The account show
 ### Bill settlement always offers Undo
 
 Settling a bill occurrence takes it off the list, so every settlement offers an Undo.
+
+### Amount drops under the text at large sizes
+
+When the figure would take over half a row, as with large text, it drops under the text so the payee keeps its name.
+
+### Owed is never shown as money held
+
+A balance on a card or loan is worded as owed so a glance cannot read it as money you have.
+
+### Old section ids kept for links
+
+A second view that is now a pill keeps its own section id so existing links to it still work.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Plans.kt`
 
@@ -1426,6 +1598,14 @@ A task carries up to three reminders, counted from its planned time or its deadl
 
 The PC's view (search, sort, filters, box) is held by the Pokémon tab's Collection page, not inside the PC section, so opening a Pokémon and coming back leaves the sort and filters as they were.
 
+### Outside jumps win once and Back returns
+
+A jump from outside wins over the place the Pokémon tab was left in, also while the tab is already open, and is used once. Back then returns to where it came from. A second tap on the tab returns to its menu.
+
+### Transfer quote respects the candy cap
+
+Candy past a full stack is paid as Poké, so the transfer quote states what will really arrive.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/EvolutionTrial.kt`
 
 ### DeviceTrial sensors and step counting
@@ -1466,11 +1646,23 @@ The Pokédex's chosen list (region or National, generation, filter) is held by t
 
 Species height is stored in decimetres and weight in hectograms (tenths of a metre and of a kilogram), as the games keep them; tenths() shows them as "0.7 m" and "6.9 kg".
 
+### Species state is built once
+
+The state of every species is built once from the player's lists, because computing it per row on every keystroke was quadratic in rows and owned Pokémon.
+
+### Unfound species are not revealed
+
+A species not yet found matches search by number only and is not named. Uncaught species are tinted grey, and words as well as colour tell the states apart.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/PokemonDetail.kt`
 
 ### Place picker PC row
 
 In the place picker the PC row says "Here" only for a Pokémon that really is in the PC (not the buddy, a Guardian, a team member or a helper), and its button sends such a Pokémon back to the PC; the buddy is changed by choosing another buddy.
+
+### One lead card and rare actions folded
+
+The page has one tinted primary card so the eye lands in one place. Growth and next steps come first, reference cards fold away, and rare actions sit in one collapsed place with Transfer last.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/BuddyStage.kt`
 
@@ -1497,6 +1689,10 @@ Reward.Decoration has no Bag icon (iconItem returns null): it is drawn with its 
 ### CutsceneHost World moment must not replace a hatch scene
 
 In CutsceneHost the effect that opens a World moment reads `model.cutscene` when it runs, not the value captured by the composition, because the arrival effect above it may just have started a hatch scene in the same pass and the World moment must not replace it.
+
+### Story scenes wait for World
+
+A story scene waits until the player is in World so it never opens over what they were doing.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ExactFields.kt`
 
@@ -1546,6 +1742,14 @@ A composable reads a module's Compose state (such as `model.careData`, `model.he
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
 
+### Update check on every Home open
+
+Home asks for the newest build each time it opens so the Update cue and notification stay current.
+
+### Unused and locked modules add no Today row
+
+A module the player does not use adds no row to Today, the same as a locked one.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Me.kt`
 
 ### MeSection order is persisted by index
@@ -1574,6 +1778,18 @@ Every page fills the screen, so `ScreenSwitch` animates no size change.
 
 The saveable-state key is the page's string form, so the saved state survives on Android, which keeps it in a Bundle.
 
+### Back goes up one level at a time
+
+A page opened inside a section registers its own Back, so the header key and the system gesture go up one level at a time instead of leaving the section and losing a draft or place.
+
+### Lazy screens skip the scrolling column
+
+A screen with its own lazy list opts out of the section scaffold's scrolling column, because nesting a lazy list there gives it infinite height.
+
+### Transitions cross fade sideways and ignore Reduce motion
+
+Page changes are pixel block wipes, circles or dissolves and stay under Reduce motion. Sideways moves cross fade because there is no direction to sweep and a full page of scattered blocks flickers. The container keeps both pages for the move and adds no slide or fade.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleGate.kt`
 
 ### Screen lock is a door, not encryption
@@ -1583,6 +1799,10 @@ The screen lock in front of a private module is a door only: the person proves t
 ### ScreenLockGate grace only counts while the app is in front
 
 Returning inside the grace period keeps a module open, but only while the app is in front (state RESUMED): a tick after the app was left must not count as being back, or the door would never close again.
+
+### Locked state without a key
+
+A module whose sealed rows cannot be opened on this run shows a locked state: nothing is read or written for it, the rest of the app works, and the rows open at the next start that has the key.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt`
 
@@ -1924,6 +2144,10 @@ The SOS light never changes faster than once per 200 ms (five a second at most w
 
 In TownBehaviorTest the turn measure is the average heading change per leg in radians: a ruler-straight walk scores 0 and a fresh random direction each leg scores about 1.57 on average. The roam must stay below 1.0, which is what makes the town walk read as mostly gentle turns.
 
+### Walk speed reference
+
+An ordinary walk of 0.7969 pixels a frame at 59.83 fps takes 503 ms over a 24 pixel square, and a run at 2.0 is 2.51 times quicker.
+
 ## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/AnimateToSameValueTest.kt`
 
 ### Animatable.animateTo to its current value
@@ -2003,3 +2227,753 @@ The composeApp build bundles assets/sfx and the three Explorers of Sky jingles f
 ### Explorers of Sky map ids
 
 Explorers of Sky story maps are named `map:sky-<code>` (a letter, two digits, p, two digits, optional letter). Rescue Team's `sky-tower-entry` is not one, because its code SKY_TOWER_ENTRY is longer than a map code, so the test treats it as a Rescue Team map.
+
+## `composeApp/src/androidMain/kotlin/app/pokeplan/ui/screens/MenuWindow.android.kt`
+
+### Menu window dim follows the panel
+
+The dialog window has no animation of its own and its dim follows the sliding panel, because the platform fade and instant dim would fight the slide.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Formats.kt`
+
+### AppFormats
+
+The player's date format and clock are held as Compose state so every screen showing a date redraws when the setting changes. All title casing of words and enum names goes through `titleCase`.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Images.kt`
+
+### One cached image loader
+
+When the key changes under the same composable the value starts from the cache for the new key and never keeps the old key's image. All loaders share this helper so a fix applies everywhere.
+
+### Failed loads show an empty frame
+
+A picture that cannot be made returns null. An exception thrown inside a composition's coroutine would close the app, again on every launch that shows the same picture.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/ModuleHandle.kt`
+
+### Module stores open on first use
+
+A module store opens when first needed, not at app start, because opening reads the whole document and unseals Heal and Mint rows. Screens wait for `ready`; reading `value` earlier still works by opening on the caller's thread, which entry points without a startup screen rely on.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/PixelMotion.kt`
+
+### Pixel dissolve and wipe
+
+The owner asked on 4 December 2026 for a pixel wipe or dissolve instead of sliding. Blocks are cut out of the content itself, so nothing is art. Callers show no transition under Reduce motion. Progress is read while drawing so the content never recomposes, and neighbouring blocks are cut as one strip to keep a frame cheap.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/ShareScreen.kt`
+
+### Nothing saves until Add
+
+Shared content waits for the player to choose where it goes and nothing is written before Add. A refused item stays on the page to be corrected.
+
+### Locked modules
+
+A locked module opens here only after the phone's screen lock, and its items are neither checked nor shown before that. The player's choices are kept apart from what was read, so unlocking loses nothing.
+
+### Hide amounts applies
+
+MINT's Hide amounts setting covers this screen too.
+
+### Task and shopping line swap
+
+Only a bare line can move between tasks and shopping, because a day or notes would be lost.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/StartupWarmup.kt`
+
+### Startup warmup
+
+The Dex tables and dialogue font atlas are parsed while the startup screen is up, because parsing them lazily on the UI thread would freeze the last drawn frame. The parsers cache, so calling again is cheap.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/StatusIcon.kt`
+
+### Frame timing from the games
+
+Red Rescue Team status graphics step every fourth engine frame (67 ms), from `dungeon_pokemon_sprites.c` in pret/pmd-red, with frame counts from `sStatusGfxInfo`. Explorers of Sky frame lengths are in 1/60 s from `rip/sky/effects/effects.tsv` and `assets/status/emotes.tsv`.
+
+### Bubble gap and mirroring
+
+`gap` is the distance in sprite pixels from the strip's bottom to the head point: 11 for bubbles as the game anchors them, negative for the confusion ducks whose ring is centred on the head. Shocked and angry emotes mirror when the actor faces right, as the game's own scripts mostly do.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/BerryPlots.kt`
+
+### Plot sheet layout
+
+A growing tree is one 16 by 32 frame of the Emerald sheet (frames 0 and 1 tall, 2 and 3 flowering, 4 and 5 berries); the dirt pile and sprout are separate 16 by 16 pictures.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/CookView.kt`
+
+### Cook view is read only
+
+Stepping through a recipe, scaling servings and running the timer never change the saved recipe.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/RecipeClient.kt`
+
+### The one BASE network request
+
+BASE makes only one request: a GET of the link the player gave, with a plain client name, capped in size. It happens only on Get recipe or when a link is shared to Recipe, and the page text is never logged or kept.
+
+### Plain http is fetched as https
+
+Android refuses plain http, so the fetch upgrades it while the saved source link stays as the player gave it.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/CarePages.kt`
+
+### Quiet empty state
+
+The nudge on Dream has no streak and no shame and shows only while today has nothing.
+
+### Journal editor keeps a local copy
+
+The text field reads local state, not the model. Binding it to the model made every keystroke recompose the whole page; the model still keeps the draft and the debounced save still runs.
+
+### Practised skill preselected
+
+A skill practised today is offered already chosen only until something on the check in page is changed.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/CareRoutines.kt`
+
+### Walking a routine
+
+Only finishing the last step ticks the routine; leaving early changes nothing. The routine is read fresh at that point because it may have been ticked since the page opened.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/CareSkill.kt`
+
+### Skill answers are not kept
+
+What is typed while walking through a skill is never saved, logged or sent, because these responses are private.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/CameraPlatform.kt`
+
+### Camera limits come from the phone
+
+HDR and Night are offered only when the camera extensions report them, and zoom and exposure ranges are read from the camera, never assumed.
+
+### Camera privacy
+
+Nothing is uploaded and the camera runs only while the viewfinder is composed and the app is in front. Over the lock screen only the camera and this session's photos are available, gallery viewing does nothing and location is never requested.
+
+### Camera choices kept outside the save
+
+A copy of the camera choices is kept where the camera screen can read it without opening the save.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/CompositionGuides.kt`
+
+### Guides are pure geometry
+
+The guide catalogue has no drawing or camera code so its rules run under JVM tests. Coordinates are 0 to 1 of the visible frame and a ring radius is a fraction of the shorter side.
+
+### Right angles on screen
+
+Constructions such as the golden triangle are worked in a frame as wide as the aspect and then scaled back, so right angles are right on screen.
+
+### Zoom chips
+
+Only zoom ratios the camera can reach are shown. A wide lens that stops short of 0.5 still gets a chip at its own widest zoom.
+
+### Level line
+
+Roll is folded into minus 45 to 45 degrees so a phone held sideways is judged against its own horizon, and a phone lying flat has none. The level haptic fires once on entering level and again only after leaving the wider band.
+
+### Held orientation hysteresis
+
+The held quarter turn changes only once the phone is more than 55 degrees away (45 plus 10), so it does not flip back and forth near a boundary.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/ExifFormat.kt`
+
+### What photo details show
+
+Mirrored orientations are shown as such but not offered for editing. Coordinates are rounded to about a hundred metres so a place is not printed to the metre.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GifEncoder.kt`
+
+### Frames compress one at a time
+
+Each frame is quantised and compressed on its own so full size frames are never all held in memory, and a ping pong repeats compressed frames without redoing them. The quantiser works on a 15 bit histogram so cost does not grow with photo size.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/MediaPlan.kt`
+
+### ffmpeg arguments from typed options
+
+The ffmpeg argument list is built only from typed options, never from typed text. Stream copy writes into another container without encoding, so it cannot also resize or change speed.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/SoundMeter.kt`
+
+### Sound meter off the UI thread
+
+Processing runs on the default dispatcher and uses no Android API. A new reading is produced at most ten times a second and only when a displayed value changed, so a steady room costs no UI work.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/Exercises.kt`
+
+### No exercise library
+
+Exercise names are suggested from what the player used before; there is no built in library. Fields stay text until saved.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/HealMetric.kt`
+
+### Period has no predictions
+
+The period calendar records first days and lengths only: no flow, no prediction and no comment about a length.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/HealOverview.kt`
+
+### Missing data is never zero
+
+A metric with too little logged says "Not enough yet" and still opens, and a day with nothing is never shown as zero.
+
+### Cycle history only
+
+Cycle length columns cover finished cycles only; the running cycle has no length and nothing is predicted.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/heal/HealTrendChart.kt`
+
+### Charts are the default view
+
+Owner, 8 December 2026: charts first, lists secondary. Charts use neutral ink and the HEAL accent with no red or green, target or arrow, and `Trend.summary` is the text alternative.
+
+### Gaps stay visible
+
+A day with nothing is a tick, never a zero column. Lines join neighbouring days solidly and cross a gap dashed and softer, so the gap stays visible and no values are invented. Derived lines are named as derived.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/AgendaGather.kt`
+
+### One gather for Home and the calendar
+
+The Home agenda and the bill and chore overlays use the same gather so they cannot disagree. A locked module contributes nothing, MINT only when open and past its gate, and entries carry only a title, time and id.
+
+### Other views of records
+
+On this day shows titles only, never a memory's note or a journal's text, and only events that have links. A chore ticked from Home is BASE's own completion, so it pays once with the same dedupe and Undo. Bills cannot be completed from Home because they need an amount.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/CalendarSyncCard.kt`
+
+### Device calendar sync
+
+Sync is off until turned on, asks for permission only then and writes only events PokéLife put there. Undo restores what the calendar changed or removed and keeps anything that arrived or was made since.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/EventMemories.kt`
+
+### Event and memory links
+
+Only ids are stored, in the integration document; the memory and event stay independent and neither is edited.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/EventPeople.kt`
+
+### People on events stay in the app
+
+Names tied to an event are shown only in the app, never while LINK is locked and never in the device calendar or a widget.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/LinkCalendarOverlay.kt`
+
+### LINK dates in the calendar
+
+The overlay lives outside both modules: PLAN asks for read only entries and LINK keeps its own records. It is off when disabled or LINK is locked and never shows on the launcher.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/LinkedRecords.kt`
+
+### What a module exposes to links
+
+Each module exposes an id, a label and a day, and whether it can be read now. A journal entry is only "Journal entry", a Heal activity only "Activity", a bill its name; never an amount, a note or journal text. Old goals keep their name for existing links but cannot be linked or opened.
+
+### Jump and Back
+
+Opening a linked record remembers where it came from so Back returns once, and switches tab so a tap on Home arrives in the module.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/PersonTimelineUi.kt`
+
+### Timeline does not follow links
+
+A person's timeline shows only what is tied directly to them and does not follow links on to bills or chores, which would surprise.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/StartFrom.kt`
+
+### Starting one record from another
+
+The target form opens filled in and the link is stored only when the new record is saved. Only a title, day or prompt crosses over, never journal text, mood, a bill's name or amount, or a note. An existing journal draft is kept and the prompt goes under it.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/PanelModel.kt`
+
+### Panel model is pure
+
+The side panel model draws and reads nothing from the phone. A trip destination is typed by the user and never read from location, calendar or Mint.
+
+### Scheduled layouts
+
+A scheduled layout takes over when its window begins, and a layout the user picks holds until that window ends.
+
+### Safe links
+
+Links that run code or read another app's private files are refused; text without a scheme is treated as a web address.
+
+### Stored form
+
+Layouts are lines in the launcher preferences: `Q` which, `N` layout, `C` component, `T` group item. Unknown lines are dropped. Presets are copied before editing.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/PanelTargets.kt`
+
+### Targets respect locks
+
+A panel target only sets where a module's screen starts; that screen does the work and its own locks still apply.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/SidePanel.kt`
+
+### Closed panel composes nothing
+
+Nothing is composed while the panel is closed. The edit controls wrap so none drops below a 48 dp target.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/TownMapFloor.kt`
+
+### Real town maps
+
+A town map uses the game's ground picture at a whole number scale and its collision layer, one value per 8 pixel tile. A 24 pixel square is free only if all nine tiles are. It has no rooms, water, traps or pick ups. The map covers all pages, keeps its bottom edge and is cropped from the top, and Guardians enter near the top middle of the largest open area.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/ArchiveCheck.kt`
+
+### Archive check never deletes photos
+
+The check runs only when asked, reports counts and never names a record. Orphan photos move to a "Recovered photos" memory and Fix has Undo.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/Connections.kt`
+
+### Connections are only what was recorded
+
+A connection is shared by both people's profiles. Nothing is inferred, counted or scored.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/Memories.kt`
+
+### Thumbnails are bounded
+
+Thumbnails are made off the main thread, at most two decodes at once so full size bitmaps do not pile up, and shared by every list. The stored photo is never changed; rotation is saved as metadata, and a turn that cannot be drawn leaves the photo as is.
+
+### Edits are staged until Save
+
+Added and removed pictures and captions are staged in the form and written with the text in one write on Save, so Cancel leaves nothing behind.
+
+### Pinch leaves one finger alone
+
+The gallery pinch never consumes a single finger, so scrolling and taps still work.
+
+### Nothing is guessed about people
+
+The player says who is in a photo; the choice is offered only when the memory names someone.
+
+### Partial dates
+
+Year, month and day can each be unknown, and editing never invents a part the player left blank.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/MemoryDetail.kt`
+
+### Memory detail is read only
+
+Every list, search result and photo opens this page; nothing on it writes and Edit is the only way to the form.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/PersonPage.kt`
+
+### Shared anniversary counting
+
+A date shared with a partner stays with the partner and is not counted as the person's own. A person is not a link end, so starting from a person links nothing.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/QuestionSets.kt`
+
+### Removing questions keeps answers
+
+Removing a question or a set never deletes an answer, and changing one set changes no other.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/RemindersPage.kt`
+
+### Year shown only for distant months
+
+A month heading in the reminders list names the year only when it is a year or more away, where the month name alone would mislead.
+
+### One list for reminders
+
+Reminders are one list: what is to do comes first, then every date under the month it next falls in, then finished records behind a single line.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/SearchFilters.kt`
+
+### Filters store nothing
+
+Search and Memories filters only narrow what is listed and never store anything; clearing them brings everything back.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/link/VideoFramePicker.kt`
+
+### Only the chosen frame is kept
+
+Adding a photo from a video hands on one JPEG frame only. The video is never stored or remembered, and backing out of any step leaves nothing staged.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/media/ImageTurn.kt`
+
+### Decoder already applies EXIF orientation
+
+The platform decoder already applies a JPEG's EXIF orientation, so nothing is rotated after decoding. Rotating again once showed such photos upside down.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/media/MediaItem.kt`
+
+### Media sources are read only and engine is platform free
+
+A media source supplies bytes only when a page is near the screen, off the UI thread, and must not write, move or delete anything. Null means unavailable. The shared viewer knows no Android type, so an Android Uri source is an adapter in androidApp.
+
+### Date label is formatted text
+
+A viewer item carries a date as text the module already formatted, not as an instant, because LINK dates can be flexible (such as "Summer 2019") and a timestamp would lie. Module specific records stay in the module.
+
+### Rotation is view only unless the module stores it
+
+Rotate turns the view and never the file. A module may persist the new turn count through the rotate callback; with no callback the rotation is view only.
+
+### Light backdrop for QR codes
+
+QR codes are shown on white, with hard pixel edges and the screen at full brightness and kept on, so they scan.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/media/PhotoViewerController.kt`
+
+### One entry point to the viewer
+
+Modules open the viewer only through the controller with their pictures and options and never learn how it works. It is a dialog over the module's screen, so Back returns to the same screen and scroll position.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/media/PhotoViewerScreen.kt`
+
+### Picture cache lives with the viewer
+
+Decoded pictures are cached only while the viewer is open, so closing it releases them all.
+
+### Zoom keys as gesture alternative
+
+The Zoom keys exist as the accessible alternative to pinching and double tapping and zoom about the centre.
+
+### One finger pans only when zoomed
+
+A pinch always zooms, but a single finger pans only once zoomed in, so at scale 1 the drag reaches the pager and turns the page.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/HiddenAmount.kt`
+
+### Hidden figures never enter field state
+
+Under Hide amounts, a stored figure is never put into the edit field. The typed value stays null until the player types, so the field is empty and saving keeps the stored figure.
+
+### History lines hide amounts
+
+A stored history line names both amounts, so while amounts are hidden they are replaced with dots for both the screen and the screen reader.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Interest.kt`
+
+### Nothing counts until confirmed
+
+One box holds every record waiting for the player, both interest estimates and transactions proposed by bank alerts. Nothing in it enters a balance, budget or report until confirmed.
+
+### Capture follows accounts and switches
+
+Only alerts matching the player's accounts may be read: a listed bank with an account, or an app tied to one. The Android capture parts follow the settings switches whichever Mint screen opens first.
+
+### Unclaimed alerts are kept, refusals are shown
+
+A captured alert waits in its own sealed box and becomes a proposal while Mint is open, checked every few seconds. One that no account claims stays there until the player places or skips it; any other refusal is shown, not dropped.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintAi.kt`
+
+### AI screenshot reader privacy and single request
+
+The AI reader is opt in: one request per reading to Anthropic with the player's own key, sending only the chosen screenshots, account name, currency, type and open category names. There is no server of ours, no retry loop and nothing is kept. The key is only ever sent as the x-api-key header and never appears in a message, error or log.
+
+### Effort and fallback settings
+
+Effort is set explicitly because this model defaults to medium, one level under the previous model. The fallback beta header lets the API retry a declined request on another model inside the same request.
+
+### Declined readings are discarded
+
+A declined reading can still carry part of a CSV, and none of it is kept.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintAiViews.kt`
+
+### Confirm before every send
+
+The wording of what is sent and where is shown before every send and in Settings. Nothing is read until the player confirms that send, and no row is saved without the usual preview.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintImport.kt`
+
+### Import state is kept in memory only
+
+The chosen import file is held by the model in memory, never saved, so a screen lock, rotation or picker round trip does not drop it.
+
+### Import always has an account and a cancel is not an error
+
+One account is always selected, because a disabled key with no reason reads as nothing happening. A cancelled picker returns nothing and is treated as the player's choice, not a failure.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintPages.kt`
+
+### Map head pixel scale
+
+One map pixel is drawn as one and a half dp, held to whole screen pixels so map and sprites share a grid. The cut was chosen for a 320 by 135 dp head and wider screens grow evenly on both sides.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintReview.kt`
+
+### One figure per row
+
+The review shows three figures on one row each because a long sentence in the value column read badly on a phone.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintSettings.kt`
+
+### Erasing records also clears waiting alerts
+
+A waiting bank alert is Mint data too, so erasing records removes it and nothing comes back afterwards.
+
+### Bank alert reading is off by default and local
+
+Each bank alert source is its own switch, off until turned on, with Android's permission asked first. Nothing is read while off and what is read never leaves the phone. Android binds the listener and receiver only while switched on.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/AiChangesUi.kt`
+
+### Each AI export kind is opted in
+
+Each kind of data in the file for an AI app is the player's own tick, and the LINK ones stay off until set.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/notes/NoteScreen.kt`
+
+### Only edited content is written back
+
+A note is read and written on one page. Only what the player changes is written back, and a line the page does not know keeps the text it was read from.
+
+### Saving is debounced and keeps concurrent changes
+
+A note saves a moment after typing stops and on leaving, because each save seals the whole document. State is read at save time so a pin or archive made meanwhile is kept.
+
+### Hidden answers are never discarded
+
+A hidden answer that stops being one keeps its answer as lines below it.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/notes/Page.kt`
+
+### Notes covers the tabs
+
+Notes takes the whole screen over the app tabs, with its own bar, plain paper and no dialogue boxes.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/notes/QuizEdit.kt`
+
+### Repeated answers are caught when editing
+
+Reading a quiz silently drops a repeated answer, so the editor catches it before saving.
+
+### Undo of a deleted question never pays
+
+A deleted question is restored through import, which never pays, and only if the note has not changed since. A draft belongs to the question it was typed for and never lands on another one.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/notes/QuizScreen.kt`
+
+### Quiz runs are not saved
+
+A quiz run lives only on screen and leaving forgets it.
+
+### Colour is never the only sign
+
+Right and wrong are shown with a tick or a cross as well as colour.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/notes/SettingsGroups.kt`
+
+### Notes settings live in the sealed notes
+
+Notes and quiz settings are stored inside the sealed notes, so a locked run shows neither group.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/ItemUse.kt`
+
+### Exp. Candy undo is all or nothing
+
+Undoing a feed of Exp. Candies restores all of them or none.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/PerksPanel.kt`
+
+### Own and assist perks apply in different places
+
+A Pokémon's own perks work wherever it is, while a party assist share applies only while it sits in that module's party, so they are listed as two groups.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/DiagnosticsSettings.kt`
+
+### Diagnostics stay on the phone
+
+Diagnostics record only numbers and code locations, on this phone, and share nothing until the player taps Share.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/HomeAgenda.kt`
+
+### Agenda rows show no amounts
+
+The Home agenda shows a title and a time, never an amount, and a locked module adds nothing. It uses the same gather as the calendar's bill and chore overlays, showing at most six rows a day or four a day in the week view.
+
+### Bills are not finished from Home
+
+A bill cannot be ticked from Home because paying it needs an amount, which Home never shows; it opens in Mint.
+
+### Tickable rows come first
+
+Rows that can be ticked are listed first so the row limit never hides them behind events.
+
+### On this day shows titles only
+
+On this day shows only titles and years. A memory never shows its note and a journal entry never shows its text, locked modules add nothing, and it never appears on a widget or the launcher.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/HomeModules.kt`
+
+### Locked modules are not read
+
+A locked module's records are never read to build its Home row.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/HomeOpportunities.kt`
+
+### Home shows only expiring actions
+
+Home's live lines list only things that can be acted on now and will expire, one line each and most urgent first, and nothing when there is nothing live. The selection is a pure function over gathered counts and flags so it can be tested without a store, clock or device.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/HomeToday.kt`
+
+### Missing is never zero
+
+A module with nothing to say (locked, still opening or switched off) has no Today row, never a zero. Nothing logged says so, while a logged zero is shown as zero.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/PullReveal.kt`
+
+### Typed filters survive a swipe up
+
+A swipe up leaves the pulled down block open while it holds something typed. The gesture is consumed so the page does not bounce first.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/QuickFill.kt`
+
+### Quick fill saves like a hand edit
+
+Each module builds Quick fill cards from its own records and saves answers through the same store call as a hand edit. Locked or opening modules give none, as do CARE and HEAL. Home shows only counts, never names or amounts, and an undone paid record never pays twice.
+
+### No swipe is the only way
+
+The deck's swipes are mirrored by visible keys and screen reader actions, and under Reduce motion cards snap back.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/RewardToasts.kt`
+
+### Routine rewards are not dialogs
+
+Routine rewards are a short line with a phone tick, never a box to dismiss. Hatches and evolutions keep their scene.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/SideMenu.kt`
+
+### Menu page dim is a sibling
+
+The dimmed page is a sibling of the panel, not its parent, so a screen reader does not read the whole menu as one button.
+
+### First way out wins
+
+Once the panel is closing, further taps do nothing.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/StartupLoading.kt`
+
+### Startup screen draws before any content
+
+The startup screen uses only tokens and text so it appears before save, sprite or font work is done. It is deliberately not a skeleton of Home, whose shape depends on the save.
+
+### Slow start wait counts frames
+
+The wait before the slow start line is counted on the frame clock, not with delay, so it follows the frames actually drawn.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/SwipeRow.kt`
+
+### Swipe is never the only way
+
+A swipe action is also offered as a screen reader action, and the caller keeps a visible key for it inside the row's page. Under Reduce motion the row snaps back.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Tabs.kt`
+
+### Selected tab is marked by shape
+
+The selected tab has a bar above its icon as well as colour, and the bar's row is always reserved so the icon never moves.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/Controls.kt`
+
+### Keys fill their touch target in wrapped rows
+
+Inside a wrapping row keys fill their 48 dp target, so the visible gap equals the gap the row sets. Compact keys used to leave hidden space between rows.
+
+### Loading keys keep their label
+
+A key keeps its label while the loading pixels show, so the action keeps its name for TalkBack.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/Loading.kt`
+
+### Loading pixels step from frame time
+
+The loading pixels take their phase from frame time, not an animation tween, because a tween is shortened by the phone's animation setting. They also keep their step across the two startup screens. Under Reduce motion or animations off all three are solid.
+
+### One loading vocabulary
+
+Loading is always three pixels, never a spinner or shimmer, and placeholders are static. Loading components use only tokens and text so they can draw before any sprite or save is ready.
+
+### Restore overlay swallows taps
+
+While a save is being replaced the overlay swallows every tap so nothing can be written over the copy being restored.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/updates/Patch.kt`
+
+### Patch rebuilds the exact signed APK
+
+The patch copies unchanged ZIP entries from the installed APK and carries changed entries, the signing block and central directory, so the app needs no signing key. The result is checked against the manifest size and SHA-256, and any patch that does not apply falls back to the full download.
+
+## `composeApp/src/commonTest/kotlin/app/pokeplan/ui/StatusIconTimingTest.kt`
+
+### Status effect timing sources
+
+Status effect timings follow the source games: Explorers of Sky frame counts in sixtieths of a second, and pmd-red stepping each graphic by frame divided by 4 at 59.7275 fps.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/ScreenshotCompare.kt`
+
+### Screenshot baselines are written only on request
+
+Baselines are written only with UPDATE_SCREENSHOTS=1, so an ordinary run cannot accept a changed screen. Comparison allows small per channel and area tolerances for font noise and assumes the same environment that made the baseline.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/SemanticsTest.kt`
+
+### What the semantics gate cannot prove
+
+The semantics walk proves labels and touch targets exist, not TalkBack's spoken order or ease of use; those stay in the on device checklist.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/TokenBudgetTest.kt`
+
+### Literal size and colour ratchet
+
+Screens take sizes and colours from theme tokens. Each file may keep its current count of literals but never exceed it, new files start at zero, and counts are lowered as literals are removed.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/LoadingDotsTest.kt`
+
+### Loading dots must move with animations off scale
+
+A tween based indicator froze on its first dot when animations were off, so the test renders the real composable at known frame times and reads the dots back.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/StartupScreenTest.kt`
+
+### Startup builds off the UI thread
+
+Android builds the save, stores and Dex off the UI thread behind the startup screen so the pixels keep moving.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/gear/QrCodeTest.kt`
+
+### QR reference masks
+
+Expected QR masks come from an independent encoder (python-qrcode) at the same version and level.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/launcher/TrapReelTest.kt`
+
+### Trap reel is run by name only
+
+The trap reel renders frames for a GIF and is slow, so the default gate skips it and it runs only when named.
+
+## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/updates/UpdatePatchTest.kt`
+
+### Patch fixtures and probe
+
+The fixture pair is made by the update tool scripts, so the test also proves script and applier agree on the format. The real APK case runs only when a probe variable points at release files, so CI never needs them.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Me.kt`
+
+### Saved section order
+
+The order of Me's sections is kept, so a section saved by number still names the same page. A second tap on the Me tab returns to the menu; the shell counts the taps so a restored place is not reset. Frame timings are filed under the section the player is in, so the diagnostics report names the slow screen.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Onboarding.kt`
+
+### Modules I use
+
+The owner's decision of 12 December 2026: Plan is always on, the rest as the player picks, and Settings changes it later.

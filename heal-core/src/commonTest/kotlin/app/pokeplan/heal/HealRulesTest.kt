@@ -174,7 +174,6 @@ class HealRulesTest {
             setOf(LocalDate(2026, 10, 1), LocalDate(2026, 10, 30), LocalDate(2026, 10, 31), LocalDate(2026, 11, 1)),
             HealRules.periodDaysMarked(listOf(unset, set)),
         )
-        // Two records of one day (typed and read): the length survives the merge.
         val merged = HealRules.cycleStarts(listOf(PeriodRecord("c", LocalDate(2026, 10, 30), cycleDays = 28), set)).single()
         assertEquals(28 to 3, merged.cycleDays to merged.periodDays)
     }

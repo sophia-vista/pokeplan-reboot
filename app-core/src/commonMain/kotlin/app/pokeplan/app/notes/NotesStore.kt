@@ -13,12 +13,10 @@ import app.pokeplan.plan.notes.NotesSettings
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 
-/** PLAN's notes (`MODULES/PLAN.md` 9A). The storage seals them; nothing here logs a word of one. */
 class NotesStore(
     storage: Storage,
     private val world: World,
     private val now: () -> Long,
-    /** The local day as text, for the once-a-day payments. */
     private val today: () -> String,
     private val newId: () -> String = { Random.nextLong().toULong().toString(16) },
 ) {
@@ -33,10 +31,6 @@ class NotesStore(
 
     fun note(id: String): Note? = data.notes.firstOrNull { it.id == id }
 
-    /**
-     * Saves what the player typed; a note with no title and no words is not kept. Returns the note's one writing reward when
-     * this save is the one that earns it.
-     */
     fun write(note: Note): List<Reward> {
         val old = note(note.id)
         if (old == null && note.title.isBlank() && note.body.isBlank()) return emptyList()
@@ -51,7 +45,6 @@ class NotesStore(
         return if (before < REWARD_CHARS && written >= REWARD_CHARS) pay("plan:note:$id") else emptyList()
     }
 
-    /** Copies the goals an older save still holds into one note (PLAN 9). It pays nothing: the words were written long ago. */
     fun saveGoals(goals: List<app.pokeplan.plan.Goal>): Boolean {
         if (goals.isEmpty()) return false
         val body = app.pokeplan.plan.GoalExport.noteBody(goals).take(Note.MAX_BODY)
@@ -59,17 +52,14 @@ class NotesStore(
         return true
     }
 
-    /** The reward for finishing a note's quiz, once a day for each note; the score is not looked at and nothing about the run is kept. */
     fun quizFinished(noteId: String, answered: Int): List<Reward> = if (answered >= REWARD_QUESTIONS) pay("plan:quiz:$noteId:${today()}") else emptyList()
 
     private fun pay(id: String): List<Reward> = world.kept(KeptEvent(id, KeptModule.PLAN, now())).orEmpty()
 
     fun settings(settings: NotesSettings) = document.update { it.copy(settings = settings) }
 
-    /** A note with this id is already here, so an import of it has to ask. */
     fun clashes(incoming: Note): Boolean = incoming.id.isNotBlank() && note(incoming.id) != null
 
-    /** Adds an imported note, over the one with its id when [replace]. Never pays. */
     fun import(incoming: Note, replace: Boolean): String {
         val id = if (incoming.id.isBlank() || (!replace && clashes(incoming))) newId() else incoming.id
         val old = note(id)
@@ -96,7 +86,6 @@ class NotesStore(
 
     private fun change(id: String, to: (Note) -> Note) = document.update { d -> d.copy(notes = d.notes.map { if (it.id == id) to(it) else it }) }
 
-    /** Every note that is not in the Trash, as files named by folder and title. */
     fun export(): List<Pair<String, String>> {
         val taken = mutableSetOf<String>()
         return data.notes.filterNot { it.trashed }.map { NoteFormat.fileName(it, taken) to NoteFormat.write(it) }

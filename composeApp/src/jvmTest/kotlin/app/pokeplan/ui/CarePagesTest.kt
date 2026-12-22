@@ -25,7 +25,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** CARE's pages (CARE.md, "Today" and "Dream"): one tap saves, pages open and close, nothing needs a Save on Check in. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class CarePagesTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }

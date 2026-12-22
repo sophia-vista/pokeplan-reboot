@@ -26,10 +26,6 @@ enum class RequirementKind(val describe: (Int) -> String) {
     ACTIVE_DAYS({ "Be active in any module on $it days" }),
 }
 
-/**
- * One line of a quest. With [module] and [orThings], doing that many things outside Plan meets it as well, and things done in
- * [module] count double: every way of living can earn every legend, and one that suits it gets there sooner (audit L3).
- */
 data class Requirement(val kind: RequirementKind, val target: Int, val module: LifeModule? = null, val orThings: Int = 0) {
     val text: String get() = kind.describe(target) + if (module == null) "" else ", or do $orThings things outside Plan (${module.label} counts double)"
 }
@@ -103,7 +99,6 @@ object Quests {
         }
     }
 
-    /** The module that suits a legend, by its first type. *(tune)* */
     private fun suited(speciesId: Int): LifeModule = when (Dex.defaultForm(speciesId).types.first()) {
         PokemonType.PSYCHIC, PokemonType.FAIRY, PokemonType.WATER, PokemonType.DARK -> LifeModule.CARE
         PokemonType.FIGHTING, PokemonType.GRASS, PokemonType.DRAGON, PokemonType.GROUND -> LifeModule.HEAL
@@ -132,21 +127,15 @@ object Quests {
         return null
     }
 
-    /**
-     * How far [req] is since the quest was accepted. The day book counts paid actions, so deleting a finished task takes nothing
-     * away; the live records are read too, for what was done before the day book existed.
-     */
     fun current(req: Requirement, state: QuestState, data: AppData, zone: TimeZone): Int {
         val own = count(req.kind, state, data, zone)
         if (req.module == null || own >= req.target) return own
         val things = dayBook(state, data, zone).entries.sumOf { (key, n) ->
             when (key.substringBefore(':')) { LifeModule.PLAN.id -> 0; req.module.id -> n * 2; else -> n }
         }
-        // Both ways are shown on the same bar: the share of the other way, in this way's units.
         return maxOf(own, minOf(req.target, things * req.target / req.orThings))
     }
 
-    /** The day book since the quest was accepted: `module:kind:weight` to a count, without what the first day already held. */
     private fun dayBook(state: QuestState, data: AppData, zone: TimeZone): Map<String, Int> {
         val first = LifeLedger.gameDay(state.acceptedAtMillis, zone)
         val sums = mutableMapOf<String, Int>()

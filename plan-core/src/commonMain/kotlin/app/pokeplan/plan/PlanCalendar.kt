@@ -53,8 +53,6 @@ object PlanCalendar {
     fun move(events: List<PlanEvent>, id: String, day: LocalDate, start: LocalTime, newId: () -> String): Edit {
         val at = PlanEvent.occurrenceDate(id) ?: return update(events, id, day = day, start = start)
         val series = events.firstOrNull { it.id == PlanEvent.seriesOf(id) } ?: return Edit(events, id)
-        // A copy of the series, so the moved occurrence keeps its reminder, notes, place and companion; an occurrence the
-        // companion already paid stays paid on its new day.
         val single = series.copy(
             id = newId(), day = day, start = if (series.allDay) series.start else start,
             lastDay = series.lastDay?.let { day.plusDays(series.spanDays) }, repeat = null, until = null, skipped = emptySet(),

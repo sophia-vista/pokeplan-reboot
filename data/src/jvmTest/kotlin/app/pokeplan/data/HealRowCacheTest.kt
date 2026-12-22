@@ -8,10 +8,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Heal saves without opening every sealed row (21 November 2026): the rows as last written are kept in memory and used only while they provably still match the
- * database. Counts how many times the key is used, so a regression shows as a number. Synthetic data only.
- */
 class HealRowCacheTest {
     private class Counting(private val inner: RowCipher) : RowCipher {
         var seals = 0; var opens = 0
@@ -49,7 +45,7 @@ class HealRowCacheTest {
     @Test fun aFirstSaveAfterAStartOpensTheRowsOnceAndLaterOnesDoNot() {
         val c = Counting(key(1)); val s = sealedStore(c)
         s.healTables.write(doc(50))
-        val fresh = JvmDatabase.open() // a cold start has no cache: it opens the rows once
+        val fresh = JvmDatabase.open()
         fresh.healCipher = null
         s.healTables.write(doc(50, tweak = 3))
         c.opens = 0
@@ -60,8 +56,8 @@ class HealRowCacheTest {
     @Test fun aChangeMadeBehindItsBackIsNoticedAndNeverOverwrittenWithAStaleCopy() {
         val c = Counting(key(1)); val s = sealedStore(c)
         s.healTables.write(doc(20))
-        s.driver.execute(null, "DELETE FROM heal_steps WHERE key = 's5'", 0) // another writer removes a row
-        s.healTables.write(doc(20)) // the wanted document has it again
+        s.driver.execute(null, "DELETE FROM heal_steps WHERE key = 's5'", 0)
+        s.healTables.write(doc(20))
         val back = assertNotNull(s.healTables.read())
         assertTrue("\"s5\"" in back, "the row the cache did not know was gone is written back")
         assertEquals(20L, s.driver.executeQuery(null, "SELECT COUNT(*) FROM heal_steps", { cur -> QueryResult.Value(if (cur.next().value) cur.getLong(0) else null) }, 0).value)
@@ -70,7 +66,7 @@ class HealRowCacheTest {
     @Test fun aDifferentKeyOrNoKeyIsNeverServedFromTheCache() {
         val c = Counting(key(1)); val s = sealedStore(c)
         s.healTables.write(doc(10))
-        s.healCipher = key(2) // another phone's key: the rows cannot be opened
+        s.healCipher = key(2)
         assertTrue(s.healTables.locked(), "the cache is not used for a key it was not made with")
         s.healCipher = null
         assertFailsWith<HealLockedException> { s.healTables.write(doc(10, tweak = 2)) }

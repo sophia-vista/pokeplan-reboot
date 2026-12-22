@@ -70,7 +70,6 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
                 LabelValueRow("Spent", mint.show(spent.coerceAtLeast(0), currency))
                 LabelValueRow("Difference", mint.show(earned - spent, currency))
                 val flow = Installments.cashFlow(data, from, end, currency)
-                // Three figures, one row each: a long sentence in the value column read badly on a phone (27 November 2026).
                 LabelValueRow("Cash in", mint.show(flow.inflowMinor, currency))
                 LabelValueRow("Cash out", mint.show(flow.outflowMinor, currency))
                 LabelValueRow("Net movement", mint.show(flow.netMinor, currency))
@@ -169,7 +168,6 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
     }
 }
 
-/** Opens the place where one review item is dealt with (MINT.md 9.1). */
 private fun openReviewItem(model: AppModel, item: app.pokeplan.mint.ReviewInbox.Item) {
     when (item.kind) {
         app.pokeplan.mint.ReviewInbox.Kind.CONFIRM -> model.mintSection = null

@@ -11,10 +11,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The Huawei Health capability table and the per-page read report (INTEGRATIONS_AND_PRIVACY.md 5.2.2): read, unsupported, can't open and no record model,
- * with the record counts each page gave. Fixtures follow the owner's probe 14.
- */
 class HuaweiSourcesTest {
     private val utc = TimeZone.UTC
     private val now = LocalDateTime(2026, 11, 14, 21, 0).toInstant(utc).toEpochMilliseconds()
@@ -29,7 +25,6 @@ class HuaweiSourcesTest {
         n("data_layout_step_layout", description = "07:12, Get-up time"),
     ))
 
-    /** Probe 14's Weight All data: a day header and the day's readings under it. */
     private val weightHistory = ScreenCapture(2, "HealthDataHistoryActivity", listOf(
         n("action_bar_title", "All data"),
         n("health_data_weight_father_ll", "11/14/2026, average of 54.8 kg per day"),
@@ -84,7 +79,6 @@ class HuaweiSourcesTest {
         assertTrue(byId.getValue("cycle").reason.isNotBlank())
     }
 
-    /** Cycle Calendar's Period records page, as the player would browse to it (HuaweiCycleTest's fixture). */
     private val periodRecords = ScreenCapture(3, "H5proWebViewContainerActivity", listOf(
         n("", "Period records"), n("", "2026"), n("", "Current cycle: 8 days"), n("", "Started on 11/13"),
         n("", "Cycle: 31 days"), n("", "10/13\u201311/12"),

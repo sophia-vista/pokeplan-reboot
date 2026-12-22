@@ -19,12 +19,10 @@ object FormDex {
             listOfNotNull(FormRoutes.heldForm(p))
     }
 
-    /** The form ids the owned Pokémon hold, the shiny ones among them, and the species with a shiny owned. */
     class Owned(val owned: List<OwnedPokemon>, val caught: Set<Int>, val shiny: Set<Int>, val shinySpecies: Set<Int>)
 
-    private var last: Owned? = null // a benign race: the worst case is one extra scan
+    private var last: Owned? = null
 
-    /** Computed once per owned list (the last one is kept, matched by reference), so many lookups over one unchanged list scan it only once. */
     fun ownedSets(owned: List<OwnedPokemon>): Owned {
         last?.let { if (it.owned === owned) return it }
         val caught = owned.flatMap { p -> formsOf(p).map { it.id } }.toSet()

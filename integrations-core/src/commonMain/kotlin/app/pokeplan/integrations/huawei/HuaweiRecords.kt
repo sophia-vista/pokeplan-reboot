@@ -33,15 +33,12 @@ object HuaweiRecords {
             }
             (records + heartRecords(s, today, nowMillis, zone) + periodRecords(s, today, nowMillis, zone)).forEach { out[it.id] = it }
         }
-        // A night with real times (a Sleep All data day page) replaces today's night from the Sleep page and the length-only reading of the same day.
         val nights = out.values.filterIsInstance<Imported.Sleep>().filter { it.id != "sleep:$today" }
         val nightDays = nights.map { it.endMillis.toLocalDateTime(zone).date.toString() }.toSet()
         if (nights.any { it.endMillis.toLocalDateTime(zone).date == today }) out.remove("sleep:$today")
         out.values.removeAll { it is Imported.Vital && it.type == VitalType.SLEEP_LENGTH && it.id.substringAfterLast(':') in nightDays }
-        // One record per day: a day's steps only grow, so the largest count seen wins (the live count of today, or a history row).
         val stepRecords = (out.values.filterIsInstance<Imported.Steps>() + steps(seen, zone).filterIsInstance<Imported.Steps>()).groupBy { it.id }.values.map { l -> l.maxWith(compareBy({ it.steps }, { it.atMillis })) }
         out.values.removeAll { it is Imported.Steps }
-        // A reading the Heart page or its All data gave for a day wins over the Health page card's same-day reading.
         return out.values.toList() + stepRecords + homeRecords(seen, today, zone).map { it.second }.filter { it.id !in out.keys }
     }
 
@@ -55,7 +52,6 @@ object HuaweiRecords {
         }
     }
 
-    /** The readings the Health page's own cards give, each with the source page it belongs to (the report counts them per card, HEAL.md 22B). */
     private fun homeRecords(seen: HuaweiSeen, today: LocalDate, zone: TimeZone): List<Pair<String, Imported>> {
         val out = LinkedHashMap<String, Pair<String, Imported.Vital>>()
         fun put(source: String, type: VitalType, value: Double, day: LocalDate, at: Long, key: String) {
@@ -63,7 +59,6 @@ object HuaweiRecords {
             val old = out[key]?.second
             if (old == null || at >= old.atMillis) out[key] = source to v
         }
-        // Heart rate is a range for the day (owner, 21 November 2026): the lowest and the highest bpm seen that day, stamped with the capture that showed each.
         val hr = LinkedHashMap<LocalDate, MutableList<Pair<Int, Long>>>()
         for (s in seen.screens) {
             val day = dayOf(s.atMillis, zone)
@@ -86,11 +81,6 @@ object HuaweiRecords {
         return out.values.toList()
     }
 
-    /**
-     * The records of every page, split by the source page they came from ([HuaweiSources.SOURCES] ids), for the read report
-     * (INTEGRATIONS_AND_PRIVACY.md 5.2.2). The same reading can appear under two sources (today's steps on the Health page and in its All data); [read]
-     * merges them, and the report counts each new record once.
-     */
     fun sourceRecords(seen: HuaweiSeen, nowMillis: Long, zone: TimeZone): Map<String, List<Imported>> {
         val today = nowMillis.toLocalDateTime(zone).date
         val out = LinkedHashMap<String, MutableList<Imported>>()
@@ -109,7 +99,6 @@ object HuaweiRecords {
         return out
     }
 
-    /** Which card an All data row belongs to, from the row's own value: a count is Steps, a range is that reading, a duration is Sleep. */
     private fun sourceOfAllData(r: Imported): String = when (r) {
         is Imported.Steps -> "steps"
         is Imported.Vital -> when (r.type) {
@@ -129,9 +118,6 @@ object HuaweiRecords {
         return on to score
     }
 
-    // --- All data pages (history) --------------------------------------------------------------------------------------------------
-
-    /** One row of an All data page: its date, and what it says; null for a row that is not a date and a value. */
     data class AllDataRow(val date: LocalDate, val content: String)
 
     private val monthYear = Regex("""^([A-Za-z]+) (\d{4})$""")
@@ -140,10 +126,6 @@ object HuaweiRecords {
     private val skinRange = Regex("""^(\d{2}(?:\.\d)?)\s*-\s*(\d{2}(?:\.\d)?)\s*°\s*C$""", RegexOption.IGNORE_CASE)
     private val spo2Range = Regex("""^SpO\S*\s*range\s*(\d{2,3})\s*%\s*-\s*(\d{2,3})\s*%$""", RegexOption.IGNORE_CASE)
 
-    /**
-     * The rows of an All data page (`PrivacyDataModelActivity`: month headers `privacy_title`, then per row a value `privacy_content_title` and its date `privacy_time`,
-     * "11/14" or "November 14"). The year is the header's; a row above any header takes the latest year in which the date is not in the future.
-     */
     fun allDataRows(s: ScreenCapture, today: LocalDate): List<AllDataRow> {
         var year: Int? = null
         var content = ""
@@ -166,11 +148,6 @@ object HuaweiRecords {
     private val dayTitle = Regex("""^(\d{1,2})/(\d{1,2})/(\d{4})\s+data$""", RegexOption.IGNORE_CASE)
     private val sleepSpan = Regex("""^(\d{1,2})/(\d{1,2}),\s*(\d{1,2}:\d{2}\s*[AP]?M?)\s*-\s*(?:(\d{1,2})/(\d{1,2}),\s*)?(\d{1,2}:\d{2}\s*[AP]?M?)$""", RegexOption.IGNORE_CASE)
 
-    /**
-     * A Sleep All data day page (the page a row of the list opens; its title is "MM/DD/YYYY data"): one session per row, a length ("5 h 9 min") and its span
-     * ("11/11, 11:30 PM-11/12, 6:50 AM", or "11/12, 1:00 PM-2:10 PM" within one day). These are the times the list lacks, so they become real nights and naps
-     * ([Imported.Sleep], id from the start). A date later than the page's day is the year before; a span that does not end after it starts is left out.
-     */
     private fun sleepDay(s: ScreenCapture, nowMillis: Long, zone: TimeZone): List<Imported> {
         val t = s.nodes.firstNotNullOfOrNull { n -> if (id(n) == "action_bar_title") dayTitle.matchEntire(n.text.trim()) else null } ?: return emptyList()
         val page = runCatching { LocalDate(t.groupValues[3].toInt(), t.groupValues[1].toInt(), t.groupValues[2].toInt()) }.getOrNull() ?: return emptyList()
@@ -184,7 +161,7 @@ object HuaweiRecords {
             val endDate = if (m.groupValues[4].isNotEmpty()) dateOf(m.groupValues[4], m.groupValues[5]) ?: continue else startDate
             val start = millis(startDate, startTime, zone)
             var end = millis(endDate, endTime, zone)
-            if (m.groupValues[4].isEmpty() && end <= start) end += 24 * 3_600_000L // "11:30 PM-6:50 AM" with no date for the end
+            if (m.groupValues[4].isEmpty() && end <= start) end += 24 * 3_600_000L
             val minutes = (end - start) / 60_000
             if (minutes !in 30..16 * 60 || end > nowMillis + 3_600_000L) continue
             out += Imported.Sleep(HuaweiHealth.PROVIDER, APP, "sleep:$start", start, end)
@@ -192,7 +169,6 @@ object HuaweiRecords {
         return out
     }
 
-    /** The day an All data row's date text means ("11/12" or "November 12": the latest such date not in the future), or null. Used to see whether a row is already saved. */
     fun rowDate(text: String, today: LocalDate): LocalDate? {
         val t = text.trim()
         val parsed = slashDate.matchEntire(t)?.let { m -> Month.entries.getOrNull(m.groupValues[1].toInt() - 1)?.let { it to m.groupValues[2].toInt() } }
@@ -200,21 +176,15 @@ object HuaweiRecords {
         return parsed?.let { (mo, d) -> latestYear(mo, d, today) }
     }
 
-    /** The oldest day an All data capture shows, or null when it shows none: the list is newest first, so a read can stop scrolling once this is old enough. */
     fun oldestAllDataDay(s: ScreenCapture, nowMillis: Long, zone: TimeZone): LocalDate? =
         if (!s.title.startsWith("PrivacyDataModel")) null else allDataRows(s, nowMillis.toLocalDateTime(zone).date).minOfOrNull { it.date }
 
     private fun isSleepDayPage(s: ScreenCapture) = s.title.startsWith("PrivacyDataModel") && s.nodes.any { id(it) == "action_bar_title" && dayTitle.matches(it.text.trim()) }
 
-    /** The Weight card's All data page (`HealthDataHistoryActivity`, probe 14): its day headers carry weight rows, unlike the other All data pages. */
     private fun isWeightHistory(s: ScreenCapture) = s.nodes.any { id(it) == "health_data_weight_father_ll" }
 
     private fun isWeightPage(s: ScreenCapture) = s.nodes.any { it.text == "Weight" } && s.nodes.any { weightDate.matches(it.text) }
 
-    /**
-     * An All data page as history, one record per row (owner, 21 November 2026, "keep all"): a night's **length** (Sleep), the **range** of skin temperature and of
-     * SpO2 for a day (each end its own reading). Each is stamped at noon of its own day and is never judged. A sleep row has no bedtime, so it is a length, not a night with times.
-     */
     private fun allData(s: ScreenCapture, today: LocalDate, nowMillis: Long, zone: TimeZone): List<Imported> {
         val out = ArrayList<Imported>()
         for ((date, text) in allDataRows(s, today)) {
@@ -234,26 +204,17 @@ object HuaweiRecords {
         return out
     }
 
-    // --- Heart (probe 15 screenshots, 30 November 2026) -------------------------------------------------------------------------------
-
     private val heartRange = Regex("""^(\d{2,3})\s*[-\u2013\u2014]\s*(\d{2,3})(?:\s*bpm)?$""", RegexOption.IGNORE_CASE)
     private val heartRangeUnit = Regex("""^(\d{2,3})\s*[-\u2013\u2014]\s*(\d{2,3})\s*bpm$""", RegexOption.IGNORE_CASE)
     private val heartResting = Regex("""^Resting heart rate\s*(\d{2,3})\s*bpm$""", RegexOption.IGNORE_CASE)
     private val heartDay = Regex("""^([A-Za-z]{3,9}) (\d{1,2}) \(([A-Za-z]{3})\)$""")
 
-    /**
-     * What the Heart card's pages give, by their words (the page class and ids were not captured): the **Day** page (a date "Nov 30 (Mon)", the day's range
-     * "57-165 bpm" and "Resting heart rate 75 bpm") and the **All data** list (month header, then a range "57-165 bpm" and its date "11/30" per day). A day's range is its
-     * lowest and highest heart rate (each its own reading, `heartlow:day` and `hearthigh:day`, the keys the Health page card uses) and the resting rate is
-     * `restingheartrate:day`. Stamped at noon of the day (never later than now), never judged. High HR, Low HR and HRV tabs hold single numbers and are not read.
-     */
     private fun heartRecords(s: ScreenCapture, today: LocalDate, nowMillis: Long, zone: TimeZone): List<Imported> {
         val out = ArrayList<Imported>()
         fun put(type: VitalType, value: Int, key: String, date: LocalDate) {
             if (value !in 25..250) return
             out += Imported.Vital(HuaweiHealth.PROVIDER, APP, "$key:$date", type, value.toDouble(), minOf(millis(date, LocalTime(12, 0), zone), nowMillis))
         }
-        // The Day page.
         val texts = s.nodes.map { it.text.trim().ifEmpty { it.description.trim() } }
         val day = texts.firstNotNullOfOrNull { t -> heartDay.matchEntire(t)?.let { m -> month(m.groupValues[1])?.let { mo -> latestYear(mo, m.groupValues[2].toInt(), today, weekdays[m.groupValues[3].lowercase()]) } } }
         if (day != null) {
@@ -263,7 +224,6 @@ object HuaweiRecords {
             }
             texts.firstNotNullOfOrNull { heartResting.matchEntire(it) }?.let { m -> put(VitalType.RESTING_HEART_RATE, m.groupValues[1].toInt(), "restingheartrate", day) }
         }
-        // The All data list: a range with its unit, then the date of the row.
         var year: Int? = null
         var range: Pair<Int, Int>? = null
         for (t in texts) {
@@ -279,19 +239,12 @@ object HuaweiRecords {
         return out
     }
 
-    // --- Cycle Calendar's Period records (probe 15 screenshots, 30 November 2026) -------------------------------------------------
-
     private val cycleYear = Regex("""^(\d{4})$""")
     private val currentCycle = Regex("""^Current cycle:\s*(\d{1,3}) days?$""", RegexOption.IGNORE_CASE)
     private val startedOn = Regex("""^Started on (\d{1,2})/(\d{1,2})$""", RegexOption.IGNORE_CASE)
     private val pastCycle = Regex("""^Cycle:\s*(\d{1,3}) days?$""", RegexOption.IGNORE_CASE)
     private val cycleSpan = Regex("""^(\d{1,2})/(\d{1,2})\s*[-\u2013\u2014]\s*(\d{1,2})/(\d{1,2})$""")
 
-    /**
-     * The Period records page by its words: a year header, "Current cycle: 8 days" with "Started on 11/23", and per finished cycle "Cycle: 31 days" with its span
-     * "10/23-11/22". Each cycle becomes one period start (its first day, id `period:day`) with the cycle's length; the current cycle has a start and no length yet.
-     * The period's own days are drawn as dots, not words, and the average lines are not records, so only the starts are kept. Never flow, symptoms or a prediction.
-     */
     private fun periodRecords(s: ScreenCapture, today: LocalDate, nowMillis: Long, zone: TimeZone): List<Imported> {
         val texts = s.nodes.map { it.text.trim().ifEmpty { it.description.trim() } }
         if (texts.none { currentCycle.matches(it) || pastCycle.matches(it) }) return emptyList()
@@ -319,7 +272,6 @@ object HuaweiRecords {
                 val days = length ?: return@let
                 val endMonth = Month.entries.getOrNull(m.groupValues[3].toInt() - 1); val startMonth = Month.entries.getOrNull(m.groupValues[1].toInt() - 1)
                 if (endMonth != null && startMonth != null) {
-                    // The span ends in the header's year (or the latest year it can); it starts that year or the one before, whichever makes the length add up.
                     val end = (year?.let { y -> runCatching { LocalDate(y, endMonth, m.groupValues[4].toInt()) }.getOrNull() } ?: latestYear(endMonth, m.groupValues[4].toInt(), today))
                     val start = end?.let { e -> listOf(e.year, e.year - 1).firstNotNullOfOrNull { y -> runCatching { LocalDate(y, startMonth, m.groupValues[2].toInt()) }.getOrNull()?.takeIf { it <= e && it.daysUntil(e) + 1 == days } } }
                     if (start != null) put(start, days)
@@ -329,8 +281,6 @@ object HuaweiRecords {
         }
         return out.values.toList()
     }
-
-    // --- dates ----------------------------------------------------------------------------------------------------------------
 
     private val months = Month.entries.associateBy { it.name.lowercase() } + Month.entries.associateBy { it.name.lowercase().take(3) }
     private fun month(word: String) = months[word.lowercase()]
@@ -390,7 +340,6 @@ object HuaweiRecords {
         return out
     }
 
-    /** The start of the oldest session [s] shows (an Exercise records capture), or null when it is another page or shows none. */
     fun oldestExerciseStart(s: ScreenCapture, nowMillis: Long, zone: TimeZone): Long? {
         if (!s.title.startsWith("SportHistory")) return null
         return exercises(s, nowMillis.toLocalDateTime(zone).date, zone).filterIsInstance<Imported.Exercise>().minOfOrNull { it.startMillis }
@@ -413,11 +362,6 @@ object HuaweiRecords {
     private val weightDayDate = Regex("""^(\d{1,2})/(\d{1,2})/(\d{4}),\s*average of\b""", RegexOption.IGNORE_CASE)
     private val weightPercent = Regex("""^(\d{1,2}(?:\.\d)?)%$""")
 
-    /**
-     * The Weight card's All data page (`HealthDataHistoryActivity`): a day header ("MM/DD/YYYY, average of X kg per day"), then under it each reading of that
-     * day, its weight and unit, its body fat percentage when shown, and its time ("7:12 AM"). Each reading becomes a weight record, and its body fat when
-     * shown, at its own date and time (HEAL.md 22B); a reading without a valid unit or time is left out. The header's average is never used.
-     */
     private fun weightHistory(s: ScreenCapture, today: LocalDate, zone: TimeZone): List<Imported> {
         val out = ArrayList<Imported>()
         var day: LocalDate? = null

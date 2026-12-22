@@ -24,7 +24,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
 
-/** One exercise line while it is being typed: every part is text until it is saved (HEAL.md 4.3, as built: a finished workout logged afterwards). */
 internal data class ExerciseDraft(val name: String = "", val sets: String = "", val reps: String = "", val load: String = "", val minutes: String = "")
 
 internal fun List<ExerciseLine>.toDrafts(): List<ExerciseDraft> = map { e ->
@@ -35,7 +34,6 @@ internal fun List<ExerciseDraft>.toLines(unit: String): List<ExerciseLine> = map
     ExerciseLine(d.name, d.sets.toIntOrNull(), d.reps.toIntOrNull(), d.load.replace(',', '.').toDoubleOrNull(), unit, d.minutes.toIntOrNull())
 }
 
-/** The editor for a workout's exercises: up to [HealRules.EXERCISES_MAX] lines; a name suggests names the player used before (no built-in library). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExercisesEditor(drafts: SnapshotStateList<ExerciseDraft>, unit: String, usedNames: List<String>) {

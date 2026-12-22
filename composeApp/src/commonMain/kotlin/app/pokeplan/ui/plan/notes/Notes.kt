@@ -71,7 +71,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** Where the Notes place is: the list, or one note being read, quizzed or edited. */
 sealed interface NotesAt {
     data object Listing : NotesAt
     data class Reading(val id: String) : NotesAt
@@ -97,7 +96,6 @@ fun NotesView(model: AppModel) {
         if (model.notesLocked) NotePage("Notes", { model.planSection = null }) { Text("Notes are locked on this run. Restart the phone.", Modifier.padding(Spacing.Page)) }
         return
     }
-    // Held here, so the folder and the search are still set on the way back from a note.
     val list = remember { ListState() }
     val back = { if (model.notesAt == NotesAt.Listing && list.shelf != NotesShelf.NOTES) list.shelf = NotesShelf.NOTES else model.notesBack() }
     BackHandler { back() }
@@ -169,13 +167,11 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
         ) {
             (listOf<String?>(null) + folders).forEach { f -> FolderKey(f ?: "All", folder == f) { list.folder = f } }
         }
-        // A filter in use always shows how to clear it.
         if (type != null) PixelButton("${type.label} only. Show all types", { list.type = null }, Modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.M), Pixel.InkSoft, compact = true, maxLines = 2)
         if (shown.isEmpty()) Text(
             if (list.query.isNotBlank()) "Nothing matches" else if (shelf == NotesShelf.NOTES && folder == null && type == null) "No notes yet" else "Nothing here",
             Modifier.padding(horizontal = Spacing.Page, vertical = Spacing.Section), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft,
         ) else LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = Spacing.S), contentPadding = PaddingValues(horizontal = Spacing.Page)) {
-            // The Trash is one run of rows; elsewhere the pinned ones come first, under their own heading.
             val pinned = if (shelf == NotesShelf.TRASH) emptyList() else shown.filter { it.pinned }
             val rest = shown - pinned.toSet()
             val groups = listOf("Pinned" to pinned, (if (data.settings.sort == NoteSort.EDITED) "Recent" else "Notes") to rest)
@@ -198,7 +194,6 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
     }
 }
 
-/** A page's own line in the side menu: open, as the places above it, with a square for the one in use. */
 @Composable
 internal fun MenuLine(text: String, selected: Boolean = false, onClick: () -> Unit) {
     Row(
@@ -211,7 +206,6 @@ internal fun MenuLine(text: String, selected: Boolean = false, onClick: () -> Un
     }
 }
 
-/** A key of a sheet; [selected] marks the one in use, in looks and in words. */
 @Composable
 internal fun SheetRow(text: String, selected: Boolean = false, onClick: () -> Unit) =
     PixelKey(onClick, Modifier.fillMaxWidth().semantics { this.selected = selected }, key = if (selected) ModuleAccent.PLAN.accent else Pixel.InkSoft, selected = selected) { look -> KeyLabel(text, look) }
@@ -220,12 +214,10 @@ internal fun SheetRow(text: String, selected: Boolean = false, onClick: () -> Un
 private fun FolderKey(name: String, chosen: Boolean, onClick: () -> Unit) =
     PixelKey(onClick, Modifier.semantics { selected = chosen }, key = if (chosen) ModuleAccent.PLAN.accent else Pixel.InkSoft, main = chosen, compact = true) { look -> KeyLabel(name, look) }
 
-/** A note as an open row: its name, its first line, then its day, folder and questions, and a thin line under it. */
 @Composable
 private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
     val preview = remember(n.title, n.body) {
         val words = MarkdownBlocks.parse(n.body).filter { it.kind != BlockKind.QUIZ && it.kind != BlockKind.RAW && it.text.isNotBlank() }
-        // With no title the first line is the name, so the peek starts under it.
         words.drop(if (n.title.isBlank()) 1 else 0).firstOrNull()?.text?.let(Inline::plain).orEmpty()
     }
     val type = remember(n) { n.shownType }
@@ -255,7 +247,6 @@ private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
     }
 }
 
-/** "Today", "Yesterday", or the day and month, with the year once it is not this one. */
 internal fun dayWords(millis: Long, now: Long = kotlin.time.Clock.System.now().toEpochMilliseconds()): String {
     val zone = TimeZone.currentSystemDefault()
     val date = kotlin.time.Instant.fromEpochMilliseconds(millis).toLocalDateTime(zone).date
@@ -269,7 +260,6 @@ internal fun dayWords(millis: Long, now: Long = kotlin.time.Clock.System.now().t
 
 internal fun sortName(sort: NoteSort) = when (sort) { NoteSort.EDITED -> "Last edited"; NoteSort.CREATED -> "Date made"; NoteSort.TITLE -> "Title" }
 
-/** One file at a time: a new note goes straight in; a known id asks; a broken file says why. */
 @Composable
 private fun ImportBox(model: AppModel, store: NotesStore) {
     val file = model.incomingNotes.first()
@@ -283,7 +273,6 @@ private fun ImportBox(model: AppModel, store: NotesStore) {
                 PixelButton("OK", done, compact = true)
         }
         is NoteFormat.Read.Ok -> {
-            // A zip names folders by path; a note that names none takes the path's.
             val note = read.note.copy(folder = read.note.folder.ifBlank { file.name.substringBeforeLast('/', "") })
             val take = { replace: Boolean ->
                 val id = store.import(note, replace)
@@ -297,7 +286,6 @@ private fun ImportBox(model: AppModel, store: NotesStore) {
     } }
 }
 
-/** One level up: a question goes back to the list of them, an overview back to its run, a run or that list back to its note, a note to the list, the list to Plan's Today. */
 internal fun AppModel.notesBack() {
     when (val at = notesAt) {
         NotesAt.Listing -> planSection = null

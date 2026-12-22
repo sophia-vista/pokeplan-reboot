@@ -1,15 +1,8 @@
 package app.pokeplan.ui.gear
 
-/**
- * A small GIF89a writer (GEAR 5.20): one 256-colour palette per frame, optional Floyd-Steinberg dithering, no native code.
- * Each frame is quantised and compressed on its own ([frame]) so the caller never holds every full-size frame at once, then
- * [assemble] strings the compressed frames together in any order (a ping-pong repeats frames without compressing them again).
- */
 object GifEncoder {
-    /** One compressed frame: its 256-entry palette (0xRRGGBB) and the LZW data blocks, ready to write. */
     class Frame(val palette: IntArray, val lzw: ByteArray)
 
-    /** Quantises opaque [rgb] pixels (`width * height`, any alpha bits ignored) to 256 colours and compresses them. */
     fun frame(rgb: IntArray, width: Int, height: Int, dither: Boolean): Frame {
         require(rgb.size == width * height) { "A $width x $height frame needs ${width * height} pixels" }
         val q = Quantizer(rgb)
@@ -17,26 +10,22 @@ object GifEncoder {
         return Frame(q.palette, Lzw.compress(indices))
     }
 
-    /**
-     * The whole file. [order] lists frame numbers to play (so [0, 1, 2, 1] is a ping-pong), [delaysMs] the delay of each
-     * played frame, [plays] how many times it plays (0 forever; GIF counts repeats after the first play).
-     */
     fun assemble(width: Int, height: Int, frames: List<Frame>, order: List<Int>, delaysMs: List<Int>, plays: Int): ByteArray {
         require(width in 1..65535 && height in 1..65535) { "GIF size out of range" }
         require(order.size == delaysMs.size && order.all { it in frames.indices }) { "Order and delays must match the frames" }
         val out = ByteSink()
         out.text("GIF89a")
         out.short(width); out.short(height)
-        out.byte(0x70); out.byte(0); out.byte(0) // no global palette, 8 bits per colour, background 0
+        out.byte(0x70); out.byte(0); out.byte(0)
         if (plays != 1) {
             out.byte(0x21); out.byte(0xFF); out.byte(11); out.text("NETSCAPE2.0"); out.byte(3); out.byte(1)
             out.short(if (plays <= 0) 0 else (plays - 1).coerceAtMost(65535)); out.byte(0)
         }
         for ((n, index) in order.withIndex()) {
             val f = frames[index]
-            out.byte(0x21); out.byte(0xF9); out.byte(4); out.byte(0x04) // keep the frame, no transparency
+            out.byte(0x21); out.byte(0xF9); out.byte(4); out.byte(0x04)
             out.short((delaysMs[n] / 10).coerceIn(2, 65535)); out.byte(0); out.byte(0)
-            out.byte(0x2C); out.short(0); out.short(0); out.short(width); out.short(height); out.byte(0x87) // local palette, 256 entries
+            out.byte(0x2C); out.short(0); out.short(0); out.short(width); out.short(height); out.byte(0x87)
             for (c in f.palette) { out.byte(c shr 16); out.byte(c shr 8); out.byte(c) }
             out.byte(8)
             f.lzw.let { data ->
@@ -60,7 +49,6 @@ object GifEncoder {
         fun toByteArray(): ByteArray = data.copyOf(size)
     }
 
-    /** Median cut over a 15-bit colour histogram, so a photo of any size costs about the same to quantise. */
     private class Quantizer(private val rgb: IntArray) {
         val palette = IntArray(256)
         private val cache = IntArray(32768) { -1 }
@@ -106,7 +94,6 @@ object GifEncoder {
             return best
         }
 
-        /** The palette entry closest to [p]; the answer for a 15-bit colour is remembered. */
         fun nearest(p: Int): Int {
             val k = key(p)
             cache[k].let { if (it >= 0) return it }
@@ -150,7 +137,6 @@ object GifEncoder {
         }
     }
 
-    /** The variable-width LZW the GIF format uses, with 8-bit palette indices (minimum code size 8). */
     internal object Lzw {
         private const val MIN_BITS = 8
         private const val CLEAR = 1 shl MIN_BITS

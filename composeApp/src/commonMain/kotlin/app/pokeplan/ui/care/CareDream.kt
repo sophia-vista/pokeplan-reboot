@@ -77,10 +77,6 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
-/**
- * CARE's two places. Dream is Mist Rise Forest with the lead asleep and nobody else; the hot spring, visitors and Care
- * Play are Calm's (CARE.md, "The scenes"). [VISITORS] is Calm's page of visitors in full.
- */
 internal enum class CareStage { DREAM, CALM, VISITORS }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -103,7 +99,6 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     val cooldown = remember { mutableStateOf(mapOf<String, Long>()) }
     val calm = model.data.settings.reduceMotion
     androidx.compose.runtime.LaunchedEffect(awake) { if (awake != null) { kotlinx.coroutines.delay(AWAKE_MS); awake = null } }
-    // A page opened in Dream closes before the place does: Care Play, then the Pokémon's panel.
     if (timeWith != null) UpTo { timeWith = null } else if (panel != null) UpTo { panel = null }
 
     fun tap(key: String, speciesId: Int) {
@@ -116,7 +111,6 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     }
 
     val pixel = springPixel()
-    // Feet in art pixels: in the shallow spring at its sides, and on the open ground before the stump.
     val spots = listOf(190 to 232, 314 to 232, 198 to 282, 306 to 282)
     val sceneWidth = if (dream) MIST_WIDTH else SPRING_WIDTH
     val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - CALM_DROP
@@ -128,7 +122,6 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
         fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Int, y: Int, size: Int, cosmetic: String? = null) {
             val left = this@BoxWithConstraints.maxWidth / 2 + art * (x - sceneWidth / 2)
             val floor = this@BoxWithConstraints.minHeight - art * (bottom - y)
-            // In Dream the lead sleeps until it is touched; at the spring everyone is awake.
             val asleep = dream && awake != key
             AnimatedSprite(
                 id, shiny, if (asleep) "$name, asleep" else name,
@@ -209,7 +202,6 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
         HorizontalDivider(color = Pixel.Border)
-        // Care Play asked for from the scene opens here.
         timeWith?.let { chosen ->
             androidx.compose.runtime.key(chosen) { PlayView(model, chosen.ifEmpty { null }) }
             PixelButton("Close", { timeWith = null }, color = Pixel.InkSoft, compact = true)

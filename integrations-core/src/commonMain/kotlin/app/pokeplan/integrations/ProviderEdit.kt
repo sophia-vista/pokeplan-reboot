@@ -12,7 +12,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
-/** What the calendar event panel edits (PLAN 8.1B), in the player's own terms. For an all-day event [last] is the last day (inclusive). */
 data class ProviderFields(
     val title: String,
     val description: String,
@@ -24,18 +23,12 @@ data class ProviderFields(
     val minutes: Int,
 )
 
-/**
- * Edits to an event PLAN does not hold (an invite, a COUNT repeat, a series with edited occurrences, any event that was not
- * brought in): read the fields the panel shows out of the provider's row, and write them back changing nothing else. The repeat
- * rule, its skipped days and the colour are kept exactly as the provider has them, so a rule PLAN cannot express survives an edit.
- */
 object ProviderEdit {
     private val UTC = TimeZone.UTC
     private const val MINUTE = 60_000L
 
     fun repeats(p: ProviderEvent): Boolean = !p.rrule.isNullOrBlank()
 
-    /** The fields of [p] as the player sees them: timed events in [zone], all-day events as whole days. Null if the row has no usable length. */
     fun fields(p: ProviderEvent, zone: TimeZone): ProviderFields? {
         val base = Instant.fromEpochMilliseconds(p.startMillis)
         if (p.allDay) {
@@ -56,10 +49,6 @@ object ProviderEdit {
         return ProviderFields(p.title, p.description.orEmpty(), p.location.orEmpty(), false, local.date, local.date, LocalTime(local.hour, local.minute), minutes)
     }
 
-    /**
-     * The whole series changed: title, words, time of day and length move; the series keeps its start day, its repeat rule, its
-     * skipped days and its colour. (Moving the first day is a day change on the first occurrence, done by [series] with a new [ProviderFields.day].)
-     */
     fun series(old: ProviderEvent, f: ProviderFields, zone: TimeZone): ProviderEvent {
         val repeating = repeats(old)
         return if (f.allDay) {
@@ -82,7 +71,6 @@ object ProviderEdit {
         }
     }
 
-    /** One occurrence's own fields as an exception row: no repeat, a plain start and end. */
     fun occurrence(old: ProviderEvent, f: ProviderFields, zone: TimeZone): ProviderEvent {
         val single = series(old.copy(rrule = null, exdate = null), f, zone)
         return single.copy(rrule = null, exdate = null, duration = null)

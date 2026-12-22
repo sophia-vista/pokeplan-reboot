@@ -49,7 +49,6 @@ class AiAnswersTest {
         val f = file(update(id, """"title":"Dentist"""", """"title":"Call the dentist""""))
         val done = apply(s, f).single()
         assertEquals(AiOutcome.CHANGED, done.outcome)
-        // The same file again: the title is no longer what it was.
         assertEquals(AiOutcome.LEFT_OUT, apply(s, f).single().outcome)
         assertTrue(done.undo!!())
         assertEquals("Dentist", mine(s).single().title)

@@ -343,7 +343,6 @@ class HealSealingTest {
     }
 }
 
-/** A database driver whose `VACUUM` can be made to fail, standing in for a file or phone that cannot complete it. */
 private class VacuumFails(private val driver: app.cash.sqldelight.db.SqlDriver) : app.cash.sqldelight.db.SqlDriver by driver {
     var fail = true
 

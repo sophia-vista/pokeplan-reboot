@@ -40,17 +40,12 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.TickButton
 import kotlinx.datetime.LocalDate
 
-/** "Ana, due since Sun 20 Dec", or "Benny, no day". */
 internal fun todoLine(data: app.pokeplan.link.LinkData, f: FollowUp, today: LocalDate): String {
     val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
     val due = dueText(f, today) ?: "No day"
     return if (who == null) due else "$who, ${due.replaceFirstChar { it.lowercase() }}"
 }
 
-/**
- * Reminders as one list (REP-201): what is to do first, then every date under the month it next falls in, then what is finished behind one
- * line. A jump opens one record, the finished list, or the form for a new one.
- */
 @Composable
 internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
     val jump = remember { takeJump(LinkSection.REMINDERS) }
@@ -96,7 +91,6 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
             LinkColumn {
                 Heading(
                     if (month == null) "Passed and archived"
-                    // The year is said only for a month a year or more away, where its name alone would mislead.
                     else Calendars.monthName(month.second) + if ((month.first - today.year) * 12 + month.second - today.monthNumber < 12) "" else " ${month.first}",
                 )
                 dates.forEach { (d, u) ->

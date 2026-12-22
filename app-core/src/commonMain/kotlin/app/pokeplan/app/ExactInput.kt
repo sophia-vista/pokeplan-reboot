@@ -15,7 +15,6 @@ object ExactInput {
     private val DAY_NAME = Regex("""(\d{1,2})(?:st|nd|rd|th)?\s*-?\s*([a-z]{3,9})\.?,?\s*(\d{4})?""")
     private val NAME_DAY = Regex("""([a-z]{3,9})\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?""")
 
-    /** [monthFirst]: read `11/07/2026` as 7 November (the player's date format puts the month first). */
     fun parseDate(text: String, reference: LocalDate, monthFirst: Boolean = false): LocalDate? {
         val s = text.trim().lowercase()
         if (s.isEmpty()) return null

@@ -20,7 +20,6 @@ class GbaWeatherTest {
 
     @Test
     fun rainFramesLastTwoTicksAndLoopOverTheSixtyOneDrawnFrames() {
-        // Effect 16 is efbg004: every one of its 63 frame headers says 2 ticks, and the sheet holds the 61 frames that have art.
         assertEquals(2, GbaWeather.RAIN_TICKS)
         assertEquals(61, GbaWeather.RAIN_FRAMES)
         val frameMillis = GbaWeather.RAIN_TICKS * GbaWeather.TICK_MILLIS

@@ -9,7 +9,6 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'assets/hoenn/berry-trees')
 OUT = os.path.join(ROOT, 'assets/hoenn/plots')
-# the five flavours: spicy Cheri, sour Aspear, sweet Pecha, dry Chesto, bitter Rawst, and the two young stages
 NAMES = ['cheri', 'aspear', 'pecha', 'chesto', 'rawst', 'sprout', 'dirt_pile']
 
 

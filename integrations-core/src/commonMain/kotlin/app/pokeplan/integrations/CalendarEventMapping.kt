@@ -15,10 +15,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
-/**
- * One event as the phone's Calendar Provider holds it, with no PLAN knowledge: the Android adapter writes and reads exactly
- * these fields. A repeating event carries [duration] and no [endMillis], as the provider requires.
- */
 data class ProviderEvent(
     val title: String,
     val allDay: Boolean,
@@ -28,17 +24,11 @@ data class ProviderEvent(
     val timezone: String,
     val rrule: String?,
     val exdate: String?,
-    /** Opaque ARGB colour as the provider stores it; only ever written, never read back into PLAN. */
     val color: Int? = null,
     val description: String? = null,
     val location: String? = null,
 )
 
-/**
- * PLAN event <-> Calendar Provider event, for the two-way sync. Only what PLAN keeps as an event syncs (title, day, time, length,
- * the days of an all-day event, one of six repeats, its end and skipped days); companion, people and rewards never leave
- * PokéLife. Anything the provider holds that PLAN cannot show reads back as null, and the sync then keeps PLAN's version.
- */
 object CalendarEventMapping {
     private val UTC = TimeZone.UTC
 
@@ -57,7 +47,6 @@ object CalendarEventMapping {
         return ProviderEvent(e.title.trim(), false, start, if (recurring) null else end, if (recurring) durationOf(e.minutes) else null, zone.id, rrule, exdate, color, e.description.trim().ifEmpty { null }, e.location.trim().ifEmpty { null })
     }
 
-    /** The PLAN fields of a provider event, or null when it uses something PLAN cannot show (a count, a weekday set, a bad span). */
     fun fromProvider(p: ProviderEvent, zone: TimeZone, id: String = ""): PlanEvent? {
         val title = p.title.trim().ifEmpty { "Event" }
         val parsed = p.rrule?.takeIf { it.isNotBlank() }?.let { repeatOf(it) ?: return null }
@@ -90,13 +79,11 @@ object CalendarEventMapping {
 
     private fun words(text: String?): String = Names.tidy(text.orEmpty(), PlanEvent.MAX_TEXT)
 
-    /** What makes two events the same as far as the sync is concerned; colour is left out on purpose (it only goes one way). */
     fun fingerprint(e: PlanEvent): String = listOf(
         e.title.trim(), e.day, e.allDay, if (e.allDay) "" else e.start, if (e.allDay) 0 else e.minutes, e.endDay,
         e.repeat?.name.orEmpty(), if (e.repeat == null) "" else e.until ?: "", if (e.repeat == null) "" else e.skipped.sorted().joinToString(","),
     ).joinToString("|") + (if (e.description.isBlank()) "" else "|d:" + e.description.trim()) + (if (e.location.isBlank()) "" else "|l:" + e.location.trim())
 
-    // The rules the six repeats map to, and back. Anything else (COUNT, BYSETPOS, a weekday set) is not understood.
     private val WEEKDAYS = setOf("MO", "TU", "WE", "TH", "FR")
 
     private fun rrule(repeat: EventRepeat, until: LocalDate?, allDay: Boolean, zone: TimeZone): String {
@@ -112,7 +99,6 @@ object CalendarEventMapping {
         return base + ";UNTIL=" + if (allDay) dateText(until) else utcText(LocalDateTime(until, LocalTime(23, 59, 59)).toInstant(zone))
     }
 
-    /** The repeat and the UNTIL text of an RRULE, or null if it is not one of ours. */
     private fun repeatOf(rule: String): Pair<EventRepeat, String?>? {
         val parts = rule.removePrefix("RRULE:").split(';').filter { it.isNotBlank() }.associate { it.substringBefore('=') to it.substringAfter('=', "") }
         if (parts.keys.any { it !in setOf("FREQ", "INTERVAL", "BYDAY", "UNTIL", "WKST") }) return null
@@ -182,7 +168,6 @@ object CalendarEventMapping {
         return "PT" + (if (h > 0) "${h}H" else "") + (if (m > 0 || h == 0) "${m}M" else "")
     }
 
-    /** `P3D`, `P1W` and `P1W2D` forms; null for anything with a time part, which an all-day event never has. */
     internal fun daysOf(duration: String): Int? {
         if (!duration.startsWith("P") || 'T' in duration) return null
         var days = 0
@@ -196,7 +181,6 @@ object CalendarEventMapping {
         return days.takeIf { it > 0 && number.isEmpty() }
     }
 
-    /** `PT1H30M`, `PT45M`, `P3600S`, `PT1H`; null if it names days (a timed event that long is not one PLAN can hold). */
     internal fun minutesOf(duration: String): Int? {
         if (!duration.startsWith("P") || 'D' in duration || 'W' in duration) return null
         var seconds = 0L

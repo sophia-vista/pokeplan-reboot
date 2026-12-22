@@ -19,7 +19,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The card month, bulk work and the short record history (MINT.md 5.6B, 5.7). */
 private fun app.pokeplan.app.mint.MintStore.cardCycles(accountId: String) = data.accounts.firstOrNull { it.id == accountId }?.let { app.pokeplan.mint.CardCycles.recent(data, it, today) }.orEmpty()
 
 class MintStatementsAndHistoryTest {
@@ -39,7 +38,6 @@ class MintStatementsAndHistoryTest {
 
     private fun millisAt(day: LocalDate): Long = day.toEpochDays() * 86_400_000L + 12 * 3_600_000L
 
-    /** Lets the clock run to the 20th of the next month: the 15th has closed since the account was added. */
     private fun closeAStatement(clock: FakeClock) {
         clock.millis += 25 * 86_400_000L
     }
@@ -49,7 +47,6 @@ class MintStatementsAndHistoryTest {
     @Test
     fun aCardAddedThisMonthHasNoStatementItMissed() {
         val (m, _) = store()
-        // Added on the 25th with what is already owed: nothing closed on the 15th, because the account did not exist.
         val card = assertNotNull(m.addAccount("SPayLater", AccountType.PAY_LATER, "PHP", 500_000, statementDay = 15, dueDay = 5).record)
         assertNull(m.currentCardCycle(card.id), "no statement has closed since it was added")
         assertTrue(m.cardObligationsWithin(30).isEmpty(), "so nothing is overdue for it")
@@ -60,7 +57,6 @@ class MintStatementsAndHistoryTest {
     fun installmentsForNextMonthAreUpcomingNotOverdue() {
         val (m, _) = store()
         val card = assertNotNull(m.addAccount("Visa", AccountType.CREDIT_CARD, "PHP", 0, statementDay = 15, dueDay = 5).record)
-        // A purchase on the 10th closes on the 15th and is due on the 5th of the next month.
         val plan = assertNotNull(m.addPlanPurchase(card.id, "Laptop", 300_000, null, 3, app.pokeplan.mint.PlanEvery.MONTH, null, day = LocalDate(2026, 11, 10)).record)
         val view = assertNotNull(m.planView(plan.id))
         assertEquals(LocalDate(2026, 12, 5), view.installments.first().dueDay)
@@ -78,7 +74,6 @@ class MintStatementsAndHistoryTest {
         val (m, _) = store()
         val c = card(m)
         val b = bank(m)
-        // The card was added today, after its statement day, so nothing has closed and nothing is billed.
         assertNull(m.currentCardCycle(c))
         assertNotNull(m.record(TxType.EXPENSE, 50_000, c, payee = "Laptop").record)
         val out = assertNotNull(m.payStatement(c, 20_000, b).record, "an early payment needs no statement")

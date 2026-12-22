@@ -15,7 +15,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The global buddy's type perk is one assist in every module (REP-128). */
 class BuddyAssistTest {
     private val eevee = pokemon(Ids.EEVEE, level = 100, friendship = 255)
     private val pikachu = pokemon(Ids.PIKACHU, level = 100, friendship = 255)

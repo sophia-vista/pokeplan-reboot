@@ -108,11 +108,9 @@ class MintStore(
         return rewards
     }
 
-    /** The logging reward, or the flat one for a payment that does not earn it (an older date). */
     private fun payOrKeep(tx: Transaction): List<app.pokeplan.core.reward.Reward> =
         payForLog(tx).ifEmpty { keep(tx.type.name.lowercase(), tx.id) }
 
-    /** The flat "record kept" reward for a manual record that earns nothing else today; once per record id. */
     private fun keep(kind: String, recordId: String): List<app.pokeplan.core.reward.Reward> =
         if (!data.settings.progression) emptyList()
         else world.kept(app.pokeplan.core.reward.KeptEvent("mint:$kind:$recordId", app.pokeplan.core.reward.KeptModule.MINT, nowMillis)).orEmpty()
@@ -203,10 +201,6 @@ class MintStore(
     fun setAccountStatus(id: String, status: AccountStatus) =
         update { d -> d.copy(accounts = d.accounts.map { if (it.id == id) it.copy(status = status, closedDay = if (status == AccountStatus.CLOSED) it.closedDay else null) else it }) }
 
-    /**
-     * Closes an account on [day]: its history stays, a repayment for an existing plan still fits, and no ordinary record
-     * starts on it. Reopening clears the day (MINT.md 4.6).
-     */
     fun closeAccount(id: String, day: LocalDate = today): String? {
         val account = data.accounts.firstOrNull { it.id == id } ?: return "That account is gone."
         if (account.status == AccountStatus.CLOSED) return "This account is already closed."
@@ -215,7 +209,6 @@ class MintStore(
         return null
     }
 
-    /** Reopens a closed account, keeping everything it held. */
     fun reopenAccount(id: String): String? {
         val account = data.accounts.firstOrNull { it.id == id } ?: return "That account is gone."
         if (account.status != AccountStatus.CLOSED) return "That account is not closed."
@@ -223,7 +216,6 @@ class MintStore(
         return null
     }
 
-    /** When an account last had a record, and when its balance was last compared with a statement (MINT.md 4.4). */
     data class AccountFreshness(val lastActivity: LocalDate?, val lastChecked: LocalDate?)
 
     fun accountFreshness(id: String): AccountFreshness? {
@@ -233,7 +225,6 @@ class MintStore(
         return AccountFreshness(lastActivity, lastChecked)
     }
 
-    /** Why an account cannot be deleted, or null when it can (MINT.md 4.6). Shown beside the disabled action. */
     fun accountDeletionReason(id: String): String? {
         if (data.accounts.none { it.id == id }) return "That account is gone."
         if (data.transactions.any { it.accountId == id || it.toAccountId == id } ||
@@ -254,14 +245,12 @@ class MintStore(
         return null
     }
 
-    /** Turns a budget's rollover on or off; the carry is derived from the previous period (MINT.md 7.3). */
     fun setBudgetRollover(id: String, on: Boolean): Boolean {
         if (data.budgets.none { it.id == id }) return false
         update { d -> d.copy(budgets = d.budgets.map { if (it.id == id) it.copy(rollover = on) else it }) }
         return true
     }
 
-    /** How much moved into a savings target's accounts in the last [days] days, for its progress (MINT.md 7.4). */
     fun savingsContributed(targetId: String, days: Int = 30): Long {
         val target = data.savingsTargets.firstOrNull { it.id == targetId } ?: return 0
         val from = today.minus(DatePeriod(days = days.coerceIn(1, 365)))
@@ -271,7 +260,6 @@ class MintStore(
         }.sumOf { it.amountMinor }
     }
 
-    /** What a suggested starting amount for a budget would be: the usual monthly spending in its category. */
     fun suggestedBudget(categoryId: String?, currency: String, months: Int = 3): Long =
         MintRules.usualMonthlySpending(data, categoryId, currency, today, months)
 
@@ -324,7 +312,6 @@ class MintStore(
         return Logged(tx, rewards = payOrKeep(tx))
     }
 
-    /** Why a refund of [refundOf] cannot be saved, or null; [exceptId] is the refund being edited, not counted twice. */
     private fun refundProblem(refundOf: String, accountId: String, amountMinor: Long, exceptId: String?): String? {
         val original = data.transactions.firstOrNull { it.id == refundOf } ?: return "That earlier record is gone."
         if (original.type != TxType.EXPENSE) return "Only an expense can be refunded."
@@ -333,7 +320,6 @@ class MintStore(
         return if (amountMinor + already > original.amountMinor) "That is more than the expense is worth." else null
     }
 
-    /** Whether a record's kind (expense, income or transfer) can be changed: only a plain one, that no plan, refund, bill or statement counts on (MINT.md 5.7). */
     fun kindCanChange(id: String): Boolean {
         val tx = data.transactions.firstOrNull { it.id == id } ?: return false
         return tx.type in RETYPABLE && tx.planId == null && tx.planAllocations.isEmpty() && !tx.iou && tx.creditStatementId == null && tx.feeKind == null &&
@@ -343,7 +329,6 @@ class MintStore(
 
     fun updateTransaction(t: Transaction): Logged<Transaction> {
         val old = data.transactions.firstOrNull { it.id == t.id } ?: return Logged(null, "That record is gone.")
-        // A plan's purchase keeps a name even when the player clears the field: the plan is named too (5.6A).
         val planName = data.plans.firstOrNull { it.purchaseTxId == old.id }?.name
         val keptPayee = if (t.payee.isBlank()) (planName ?: old.payee) else t.payee
         val base = t.copy(
@@ -355,7 +340,6 @@ class MintStore(
         )
         val retyped = t.type != old.type
         if (retyped && (t.type !in RETYPABLE || !kindCanChange(old.id))) return Logged(null, "This record's kind cannot change. Add a new record instead.")
-        // A changed kind leaves behind what only the old kind had: a transfer's second account and fee, a category that no longer fits (5.7).
         val next = if (!retyped) base else {
             val transfer = base.type == TxType.TRANSFER
             val wanted = if (base.type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
@@ -364,7 +348,6 @@ class MintStore(
                 categoryId = base.categoryId.takeIf { !transfer && data.categories.firstOrNull { c -> c.id == base.categoryId }?.kind == wanted },
             )
         }
-        // A record an installment plan counts on keeps its type, amount and accounts; the plan is what changes (MINT.md 5.6A).
         if ((old.planId != null || old.planAllocations.isNotEmpty()) && (next.type != old.type || next.amountMinor != old.amountMinor || next.accountId != old.accountId || next.toAccountId != old.toAccountId))
             return Logged(null, "This record belongs to an installment plan. Change the plan instead.")
         (MintRules.checkAmount(next.amountMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -427,19 +410,14 @@ class MintStore(
         return Logged(next)
     }
 
-    // --- the one review box: interest estimates and alerts the phone read (MINT.md 4.3E, 10.4) ----------------------
-
-    /** What became of one captured alert: the PENDING record it proposed, or the reason it was not kept. */
     data class CaptureResult(val record: Transaction? = null, val reason: String? = null, val needsAccount: Boolean = false) {
         val ok: Boolean get() = record != null
     }
 
-    /** Every PENDING record waiting for the player, an interest estimate or a captured alert, oldest day first. */
     fun toReview(): List<Transaction> = data.transactions
         .filter { it.status == TxStatus.PENDING && (it.interestThrough != null || it.captureRef != null) }
         .sortedWith(compareBy({ it.day }, { it.createdMillis }))
 
-    /** Posts a waiting record, with the amount the player adjusted it to when one is given. */
     fun confirmPending(id: String, amountMinor: Long? = null): Logged<Transaction> {
         val old = toReview().firstOrNull { it.id == id } ?: return Logged(null, "That record is gone.")
         if (amountMinor != null) (MintRules.checkAmount(amountMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
@@ -450,21 +428,18 @@ class MintStore(
 
     fun confirmAllPending(): Int = toReview().count { confirmPending(it.id).record != null }
 
-    /** Skips a waiting record: kept, voided, so the same days are not estimated again and a captured one is not proposed again. */
     fun skipPending(id: String): Boolean {
         if (toReview().none { it.id == id }) return false
         setStatus(id, TxStatus.VOIDED)
         return true
     }
 
-    /** Removes a captured record that is still waiting (MINT.md 10.4: deletion of the derived pending records). */
     fun deleteCaptured(id: String): Boolean {
         if (data.transactions.none { it.id == id && it.status == TxStatus.PENDING && it.captureRef != null }) return false
         deleteTransactionRecord(id)
         return true
     }
 
-    /** Removes every captured record still waiting; how many it removed. Confirmed ones are ordinary history and stay. */
     fun eraseCaptured(): Int {
         val gone = data.transactions.count { it.status == TxStatus.PENDING && it.captureRef != null }
         if (gone == 0) return 0
@@ -472,17 +447,12 @@ class MintStore(
         return gone
     }
 
-    /**
-     * Proposes one alert the phone read (MINT.md 10.4) as a PENDING record the player confirms, adjusts or skips. It
-     * never posts by itself and never pays a reward.
-     */
     fun capture(candidate: CaptureCandidate, accountId: String? = null): CaptureResult {
         if (candidate.type != TxType.EXPENSE && candidate.type != TxType.INCOME) return CaptureResult(reason = "That alert is not a purchase or income.")
         if (candidate.amountMinor <= 0) return CaptureResult(reason = "That alert has no amount.")
         (MintRules.checkAmount(candidate.amountMinor) as? Check.Refused)?.let { return CaptureResult(reason = it.reason) }
         if (data.transactions.any { it.captureRef != null && it.captureRef == candidate.ref }) return CaptureResult(reason = "Already recorded.")
         val label = candidate.sourceLabel
-        // An alert no account claims is not dropped: it waits for the player to say which account it belongs to (MINT.md 10.4).
         val chosen = accountId?.let { id -> data.accounts.firstOrNull { it.id == id && it.status == AccountStatus.ACTIVE } }
         val account = chosen ?: captureAccount(candidate)
             ?: return CaptureResult(reason = "No account to put an alert from $label in.", needsAccount = true)
@@ -499,10 +469,6 @@ class MintStore(
         return CaptureResult(tx)
     }
 
-    /**
-     * Which account an alert belongs to: the card or account it names, then the account its app was tied to, then one
-     * named after the source, then the only one. Null when none claims it.
-     */
     private fun captureAccount(candidate: CaptureCandidate): FinancialAccount? {
         val open = data.accounts.filter { it.status == AccountStatus.ACTIVE }
         candidate.lastDigits?.takeIf { it.isNotBlank() }?.let { digits ->
@@ -517,17 +483,12 @@ class MintStore(
         return open.singleOrNull()
     }
 
-    // --- what happened to a record, and what needs a second look (MINT.md 5.7) ---------------------------------------
-
-    /** Keeps a short, bounded history entry for a record; the newest 500 are kept. */
     private fun logChange(txId: String, kind: String, detail: String) = update { d ->
         d.copy(recordChanges = (d.recordChanges + RecordChange(newId(), txId, nowMillis, kind, detail.take(120))).takeLast(500))
     }
 
-    /** The history of one record, newest first: "edited", "status", "imported", "adjusted". */
     fun historyOf(txId: String): List<RecordChange> = data.recordChanges.filter { it.txId == txId }.sortedByDescending { it.atMillis }
 
-    /** A set of records that look like the same purchase entered twice: same account, day, kind and amount. */
     data class DuplicateGroup(val accountId: String, val day: LocalDate, val type: TxType, val amountMinor: Long, val currency: String, val ids: List<String>)
 
     fun duplicates(): List<DuplicateGroup> = data.transactions
@@ -538,7 +499,6 @@ class MintStore(
         .map { list -> DuplicateGroup(list.first().accountId, list.first().day, list.first().type, list.first().amountMinor, list.first().currency, list.map { it.id }) }
         .sortedByDescending { it.day }
 
-    /** Sets one category on many records at once, for a batch the player picked; returns how many changed (5.7). */
     fun categorise(ids: Set<String>, categoryId: String?): Int {
         if (categoryId != null && data.categories.none { it.id == categoryId }) return 0
         val eligible = data.transactions.filter { it.id in ids && it.type != TxType.TRANSFER && it.type != TxType.ADJUSTMENT }
@@ -551,11 +511,6 @@ class MintStore(
         return eligible.size
     }
 
-    /**
-     * Quick fill (REP-119, `DESIGN_SYSTEM.md` 12D): sets [categoryId] on one record and pays the flat record-logged event
-     * once for that record (its id is remembered, so undoing and filling again never pays twice). A record that already
-     * paid when it was typed or imported pays nothing here.
-     */
     fun fillCategory(id: String, categoryId: String): Logged<Transaction> {
         if (categorise(setOf(id), categoryId) == 0) return Logged(null, "That record or category has changed. Skip this one.")
         val paid = data.transactions.any { it.id == id && it.paid }
@@ -563,20 +518,12 @@ class MintStore(
         return Logged(data.transactions.firstOrNull { it.id == id }, null, rewards)
     }
 
-    // --- the card month (MINT.md 5.6B, 5.6D) -------------------------------------------------------------------------
-
-    /** The open cycle of a credit line: what the last close billed and what is still to pay. */
     fun currentCardCycle(accountId: String): app.pokeplan.mint.CardCycles.Cycle? =
         data.accounts.firstOrNull { it.id == accountId }?.let { app.pokeplan.mint.CardCycles.current(data, it, today) }
 
-    /** Every card's open cycle due within [days] (or overdue), soonest first, for the Overview and the Bills list. */
     fun cardObligationsWithin(days: Int): List<Pair<FinancialAccount, app.pokeplan.mint.CardCycles.Cycle>> =
         app.pokeplan.mint.CardCycles.dueWithin(data, today, days)
 
-    /**
-     * Pays a card's statement: a transfer into the credit line, so what is owed and the paying account fall together
-     * and nothing is spending (MINT.md 5.5, 5.6D). [statementId] links the payment to the recorded statement.
-     */
     fun payStatement(accountId: String, amountMinor: Long, fromAccountId: String, day: LocalDate = today, feeMinor: Long = 0, statementId: String? = null): Logged<Transaction> {
         val to = creditAccount(accountId, allowInactive = true) ?: return Logged(null, "That account is not a credit line.")
         val from = data.accounts.firstOrNull { it.id == fromAccountId } ?: return Logged(null, "Choose where the money comes from.")
@@ -588,7 +535,6 @@ class MintStore(
         if (amountMinor <= 0) return Logged(null, "Check the amount.")
         if (amountMinor > MintRules.balance(data, to).postedMinor) return Logged(null, "That is more than is owed on this card.")
         if (feeMinor < 0) return Logged(null, "Check the fee.")
-        // A repayment to a card with unpaid plans is allocated to them first, as from Activity (MINT.md 5.6A, 5.6C).
         val allocations = Installments.allocatePayment(data, to.id, amountMinor, today)
         val tx = Transaction(
             newId(), TxType.TRANSFER, amountMinor, from.currency, atMillis(day), day, from.id, toAccountId = to.id,
@@ -600,7 +546,6 @@ class MintStore(
         return Logged(tx, rewards = payOrKeep(tx))
     }
 
-    /** Records the open cycle's statement from the card's own figures; the minimum is the player's, as the lender's. */
     fun recordStatementFromCycle(accountId: String, minimumMinor: Long): Logged<CreditStatement> {
         val account = data.accounts.firstOrNull { it.id == accountId } ?: return Logged(null, "That account is gone.")
         if (!app.pokeplan.mint.CardCycles.applies(account)) return Logged(null, "This card has no statement day and due day set.")
@@ -635,7 +580,6 @@ class MintStore(
         val added = chosen.mapIndexedNotNull { i, r ->
             val day = r.day ?: return@mapIndexedNotNull null
             val start = day.atStartOfDayIn(zone).toEpochMilliseconds()
-            // A time from the file is kept to the second, with a few milliseconds that keep file order and mark it as a real time (MintRules.hasClockTime); none sits at noon.
             val noon = r.secondOfDay?.let { start + it * 1000L + (i % 999) + 1 } ?: (start + 12 * 3_600_000L + i * 1000L)
             val tx = Transaction(
                 newId(), r.type, r.amountMinor, account.currency, noon, day, account.id, null, r.categoryId, r.description, "", TxStatus.POSTED, TxSource.IMPORTED,
@@ -646,7 +590,6 @@ class MintStore(
         if (added.isEmpty()) return ImportResult(null, 0, preview.rows.size, if (chosen.isEmpty()) "Nothing new to add." else "None of the ${chosen.size} records could be saved.")
         update { it.copy(transactions = it.transactions + added) }
         added.forEach { logChange(it.id, "imported", "batch " + batch) }
-        // MINT.md 16.2 (REP-118): every saved row pays the flat record-logged reward once, in one save for the whole file.
         val rewards = if (!data.settings.progression) emptyList() else {
             val events = added.map { MintEvent("mint:${MintKind.LOGGED.name.lowercase()}:${it.id}", MintKind.LOGGED, nowMillis, it.id, bulk = true) }
             world.mintAll(events)?.also { update { d -> d.copy(transactions = d.transactions.map { t -> if (t.importBatch == batch) t.copy(paid = true) else t }) } }.orEmpty()
@@ -681,7 +624,6 @@ class MintStore(
     }
 
     private fun setStatus(id: String, status: TxStatus) {
-        // Read the old status first: the update applies at once, so afterwards it would say "excluded to excluded".
         val was = data.transactions.firstOrNull { it.id == id }?.status
         update { d -> d.copy(transactions = d.transactions.map { if (it.id == id) it.copy(status = status) else it }) }
         if (was != null && was != status) logChange(id, "status", was.name.lowercase() + " to " + status.name.lowercase())
@@ -695,10 +637,6 @@ class MintStore(
         return true
     }
 
-    /**
-     * Deletes the records in [ids] in one write (so one Undo restores them all). A purchase that has an installment plan is kept.
-     * Returns how many were deleted and how many were kept; it takes no reward back, as with one delete.
-     */
     fun deleteTransactions(ids: Set<String>): Pair<Int, Int> {
         val present = data.transactions.filter { it.id in ids }.map { it.id }.toSet()
         val kept = present.filter { planOfPurchase(it) != null }.toSet()
@@ -873,8 +811,6 @@ class MintStore(
         if (day > today) return Logged(null, "A purchase cannot be dated in the future.")
         if (feeKind == FeeKind.LATE) return Logged(null, "Choose fee or interest.")
         (Installments.checkRequest(account.type, totalMinor, count, fee) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        // The name is optional: a purchase the player leaves unnamed is still a purchase, and gets the fixed name so its
-        // record and its schedule can be found again (MINT.md 5.6A).
         val label = Names.tidy(name, MintRules.NAME_MAX).ifBlank { Installments.DEFAULT_PURCHASE_NAME }
         val txId = newId()
         val tx = Transaction(txId, TxType.EXPENSE, totalMinor, account.currency, atMillis(day), day, account.id, categoryId = categoryId, payee = label.take(MintRules.NAME_MAX * 2), createdMillis = nowMillis)
@@ -952,7 +888,6 @@ class MintStore(
         return Logged(tx, rewards = payOrKeep(tx))
     }
 
-    /** The installment fees a plan payment [tx] makes due, billed with it. */
     private fun planFees(tx: Transaction, day: LocalDate): List<Transaction> {
         val withPayment = data.copy(transactions = data.transactions + tx)
         return tx.planAllocations.map { it.planId }.distinct().flatMap { planId ->
@@ -1075,10 +1010,8 @@ class MintStore(
         return data.transactions.none { it.planId == planId && it.id != plan.purchaseTxId }
     }
 
-    /** Why a schedule's terms cannot be changed, in words, or null when they can (MINT.md 5.6C). */
     fun planLockReason(planId: String): String? = data.plans.firstOrNull { it.id == planId }?.let { Installments.scheduleLock(data, it).reason }
 
-    /** Why one installment cannot be edited, in words, or null when it can. */
     fun installmentLockReason(planId: String, no: Int): String? {
         val plan = data.plans.firstOrNull { it.id == planId } ?: return "That plan is gone."
         val view = planView(planId) ?: return "That plan is gone."
@@ -1086,14 +1019,9 @@ class MintStore(
         return Installments.installmentLock(data, plan, installment)
     }
 
-    /** What deleting a plan's purchase and schedule would take away and what would stay, or null when it is gone. */
     fun planDeletion(planId: String): Installments.DeletionPreview? =
         data.plans.firstOrNull { it.id == planId }?.let { Installments.deletionPreview(data, it, today) }
 
-    /**
-     * Deletes a plan's purchase record and its schedule together, only when nothing has been recorded on it yet (MINT.md
-     * 5.6A): a payment, a fee or a refund is real history and stops it, so the player removes the schedule instead.
-     */
     fun deletePlanPurchase(planId: String): Logged<Boolean> {
         val preview = planDeletion(planId) ?: return Logged(null, "That plan is gone.")
         val purchaseId = preview.purchaseId ?: return Logged(null, "This schedule has no purchase record to delete.")
@@ -1190,10 +1118,6 @@ class MintStore(
         return Logged(statement)
     }
 
-    /**
-     * One balance check before anything is written (MINT.md 5.8): what Mint holds, what the player's statement says, the
-     * difference, and the things in Mint that may explain it. A quick check records nothing; only a reconciliation does.
-     */
     data class BalanceCheck(
         val account: FinancialAccount,
         val bookMinor: Long,
@@ -1206,7 +1130,6 @@ class MintStore(
 
     fun balanceCheck(accountId: String, reportedMinor: Long): BalanceCheck? {
         val account = data.accounts.firstOrNull { it.id == accountId } ?: return null
-        // A reported balance of zero is valid (MINT.md 5.8); checkAmount would refuse it, so this uses reconcile's own bounds.
         if (reportedMinor < 0 || reportedMinor > app.pokeplan.mint.Money.MAX_MINOR) return null
         val book = MintRules.balance(data, account).postedMinor
         val diff = MintRules.reconcileDifference(reportedMinor, book)
@@ -1222,7 +1145,6 @@ class MintStore(
         return BalanceCheck(account, book, reportedMinor, diff, causes)
     }
 
-    /** Every balance check and reconciliation kept for an account, newest first: the audit trail of what was compared. */
     fun reconciliationHistory(accountId: String? = null): List<Reconciliation> = data.reconciliations
         .filter { accountId == null || it.accountId == accountId }
         .sortedByDescending { it.createdMillis }
@@ -1235,11 +1157,9 @@ class MintStore(
         val diff = MintRules.reconcileDifference(statementMinor, book)
         if (diff != 0L && !acceptAdjustment) return Logged(null, "The statement and Mint differ. Accept the difference to record it as an adjustment.")
         val why = Names.tidy(reason, MintRules.NOTE_MAX)
-        // A manual adjustment must say what it is for, so the audit trail means something later (MINT.md 5.8).
         if (diff != 0L && why.isBlank()) return Logged(null, "Say what the difference is for, in a few words.")
         var adjustmentId: String? = null
         if (diff != 0L) {
-            // The reason is the adjustment's own note, so the audit trail is readable from the record itself.
             val adj = Transaction(newId(), TxType.ADJUSTMENT, kotlin.math.abs(diff), account.currency, nowMillis, today, account.id, note = why, source = TxSource.ADJUSTMENT, up = diff > 0, createdMillis = nowMillis)
             adjustmentId = adj.id
             update { it.copy(transactions = it.transactions + adj) }
@@ -1252,18 +1172,13 @@ class MintStore(
         return Logged(data.reconciliations.first { it.id == record.id }, rewards = rewards ?: keep("balance", record.id))
     }
 
-    // --- the review, worked through one thing at a time (MINT.md 9.1) ----------------------------------------------
-
-    /** What is worth a look today, in priority order, without what the player put off until a later day. */
     fun reviewInbox(): List<app.pokeplan.mint.ReviewInbox.Item> {
         val snoozed = data.reviewSnoozes.filter { it.until > today }.map { it.id }.toSet()
         return app.pokeplan.mint.ReviewInbox.items(data, today, weekStart()).filterNot { it.id in snoozed }
     }
 
-    /** The items put off, and until when. */
     fun reviewSnoozed(): List<ReviewSnooze> = data.reviewSnoozes.filter { it.until > today }.sortedBy { it.until }
 
-    /** Puts one review item off for [days] days; never a requirement to finish the whole inbox (MINT.md 9.1). */
     fun snoozeReview(id: String, days: Int) {
         val until = today.plus(DatePeriod(days = days.coerceIn(1, 365)))
         update { d ->
@@ -1271,7 +1186,6 @@ class MintStore(
         }
     }
 
-    /** Brings one put-off review item back now. */
     fun unsnoozeReview(id: String) = update { d -> d.copy(reviewSnoozes = d.reviewSnoozes.filterNot { it.id == id }) }
 
     fun finishReview(): Logged<ReviewRecord> {
@@ -1332,7 +1246,6 @@ class MintStore(
 
         const val MAX_REMIND_DAYS = 7
 
-        /** The kinds a record can be changed between after it is saved (MINT.md 5.7). */
         val RETYPABLE = setOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER)
 
         internal fun tidy(d: MintData): MintData = if (d.categories.isEmpty()) d.copy(categories = MintRules.seedCategories()) else d

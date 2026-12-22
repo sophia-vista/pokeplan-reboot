@@ -140,7 +140,6 @@ class HatchRulesTest {
             val region = curated[rng.nextInt(curated.size)]
             val rarity = Rarity.entries[rng.nextInt(4)]
             val rolled = HatchRules.roll(region, rarity, rng)
-            // A species with separate-encounter variants may hatch as one of them (FormRoutes.rollVariant).
             val pool = HatchRules.pool(region, rarity)
             assertTrue(rolled in pool || pool.any { it.speciesId == rolled.speciesId && Dex.form(rolled.formIdentifier)?.kind == FormKind.ALTERNATE })
         }

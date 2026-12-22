@@ -24,10 +24,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * One audit of the whole collection across the modules and WORLD: every species and every form kind has a way in,
- * and every alternate or Gigantamax form has a route (docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 3.3.1).
- */
 class CollectionCoverageTest {
     private var next = 0
     private val rng = Random(11)
@@ -35,7 +31,6 @@ class CollectionCoverageTest {
     private fun mon(species: Int, form: String) =
         Hatching.create("cover-${next++}", HatchOption(species, form), 0, 0L, 1, rng).copy(level = 100)
 
-    /** Module eggs, home-layer WORLD finds and regional legend quests, closed under evolution. */
     private val reached: Set<Pair<Int, String>> by lazy {
         val eggs = Region.entries.filter { it.isModule }.flatMap { r -> Rarity.entries.flatMap { HatchRules.pool(r, it) } }
             .map { it.speciesId to it.formIdentifier }
@@ -44,7 +39,6 @@ class CollectionCoverageTest {
                 .flatMap { e -> RegionalForms.inLayer(e.speciesId, d.layer).map { e.speciesId to it.identifier } }
         }
         val legends = Legends.all.mapNotNull { q -> q.form?.let { q.speciesId to it } }
-        // A hatch or a wild find of a species may be one of its separate-encounter variants (FormRoutes.rollVariant).
         val variants = (eggs.map { it.first } + wild.map { it.first } + Dungeons.all.flatMap { d -> d.wild.map { it.speciesId } }).toSet()
             .flatMap { sp -> FormRoutes.variants(sp).map { it.speciesId to it.identifier } }
         val reach = (eggs + wild + legends + variants).toMutableSet()
@@ -61,7 +55,6 @@ class CollectionCoverageTest {
 
     private val reachedSpecies: Set<Int> by lazy { reached.map { it.first }.toSet() }
 
-    /** Legendary, mythical, Ultra Beast and Paradox species come from a WORLD legend or a Plan quest. */
     private val questSpecies: Set<Int> by lazy { Legends.coveredSpecies + Quests.all.map { it.speciesId } }
 
     private fun speciesHasAWayIn(id: Int) = id in reachedSpecies || id in questSpecies
@@ -84,7 +77,6 @@ class CollectionCoverageTest {
         val missing = Dex.forms.filter { f ->
             when (f.kind) {
                 FormKind.REGIONAL -> (f.speciesId to f.identifier) !in reached
-                // A female form comes with a female of the species; a Mega form with its stone (Kecleon Shop, treasure boxes).
                 FormKind.GENDER, FormKind.MEGA -> !speciesHasAWayIn(f.speciesId)
                 else -> false
             }
@@ -92,7 +84,6 @@ class CollectionCoverageTest {
         assertTrue(missing.isEmpty(), "no way to get ${missing.map { it.identifier }}")
     }
 
-    /** Species a hatch or a WORLD wild find can produce, so one of their variants can be found. */
     private val hatchable: Set<Int> by lazy {
         Region.entries.filter { it.isModule }.flatMap { r -> Rarity.entries.flatMap { HatchRules.pool(r, it) } }.map { it.speciesId }.toSet() +
             Dungeons.all.flatMap { d -> d.wild.filter { !Dex.species(it.speciesId).isSpecial }.map { it.speciesId } }

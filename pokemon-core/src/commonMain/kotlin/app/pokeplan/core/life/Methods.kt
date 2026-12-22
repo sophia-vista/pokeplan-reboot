@@ -14,19 +14,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-/** The three ways a method brings a Pokémon (`POKEMON_ECOSYSTEM.md` 10.1A). A method is one of these plus its numbers and its scene. */
 enum class MethodShape {
-    /** Enough actions and one Pokémon is there. */
     FILL,
 
-    /** Enough actions set something up; the Pokémon is there a little later and stays until met. */
     WAIT,
 
-    /** Enough actions open a choice of three. */
     PICK,
 }
 
-/** One feature's own way of finding Pokémon. The first one of each life module (audit answer 3A). *(tune)* */
 @Serializable
 enum class PokemonMethod(
     val module: LifeModule,
@@ -52,7 +47,6 @@ enum class PokemonMethod(
     }
 }
 
-/** A Pokémon (or a choice of three) a method brought. It never expires; [readyAtMillis] is when it can be met. */
 @Serializable
 data class Encounter(
     val id: String,
@@ -65,15 +59,10 @@ data class Encounter(
 }
 
 object Methods {
-    /** At most this many wait in one module. Further progress is kept and pays out when one is met. */
     const val MAX_WAITING = 5
 
     data class Step(val progress: Int, val opened: Int)
 
-    /**
-     * [added] actions on top of [progress], with [waiting] encounters already there. [bulk] is one import: it opens at most one,
-     * and what it leaves behind never reaches a second.
-     */
     fun advance(method: PokemonMethod, progress: Int, added: Int, waiting: Int, bulk: Boolean = false): Step {
         val total = progress + added
         val room = (MAX_WAITING - waiting).coerceAtLeast(0)
@@ -97,7 +86,6 @@ object Methods {
         return Encounter(id, method, chosen.values.toList(), nowMillis, nowMillis + wait)
     }
 
-    /** Meets [speciesId] from [encounter]; null when it is not ready or does not offer that Pokémon. */
     fun claim(state: PlayerState, encounter: Encounter, speciesId: Int, newPokemonId: String, nowMillis: Long, rng: Random): Outcome? {
         if (!encounter.isReady(nowMillis)) return null
         val option = encounter.options.firstOrNull { it.speciesId == speciesId } ?: return null

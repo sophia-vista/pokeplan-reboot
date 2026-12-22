@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 
-/** A whole-number box: the number keyboard, only digits kept, at most [maxDigits] of them. */
 @Composable
 fun DigitsField(
     value: String,
@@ -48,7 +47,6 @@ fun DigitsField(
     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), keyboardActions = keyboardActions, large = large, prefix = prefix,
 )
 
-/** A figure with a decimal point or comma: the decimal keyboard, only digits, `.` and `,` kept, at most [maxChars]. */
 @Composable
 fun DecimalField(
     value: String,

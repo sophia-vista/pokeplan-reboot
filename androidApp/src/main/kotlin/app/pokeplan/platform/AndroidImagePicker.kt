@@ -24,10 +24,6 @@ private const val MAX_PNG = 1_000_000
 private val SIDES = intArrayOf(2400, 1800, 1440, 1080, 720)
 private const val NOT_A_PICTURE = "That file is not a picture."
 
-/**
- * One picture from any picked URI, downscaled to the picker's own budget: the object is read once and re-encoded PNG
- * only when it is too big or not a PNG/JPEG/WebP. Shared by the one-photo picker and the batch pickers.
- */
 internal fun readPicture(resolver: ContentResolver, uri: Uri): Pair<ByteArray?, String?> = try {
     val limit = MAX_INPUT + 1
     val bytes = resolver.openInputStream(uri)?.use { it.readNBytes(limit) }

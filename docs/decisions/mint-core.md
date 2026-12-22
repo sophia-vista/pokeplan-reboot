@@ -30,6 +30,10 @@ The fee of an installment counts as recorded while a live (counted) `FEE` record
 
 A repayment allocated to a specific installment goes to that installment, up to what it asks. The rest of it, and any repayment linked to the whole plan, is applied in date order to the earliest unpaid installment first.
 
+### Installments.deletePreview
+
+Deleting a purchase and its schedule removes those two only. A payment, fee or refund already recorded on it is real history and blocks the deletion.
+
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintData.kt`
 
 ### CardStyle
@@ -43,6 +47,14 @@ A repayment allocated to a specific installment goes to that installment, up to 
 ### MintKinds
 
 `MintKinds` lists the kinds of private Mint record, each kept in its own table family (`mint_account`, ...). The names are stable because they are saved table names; renaming one needs a schema migration.
+
+### Transaction.iou
+
+An IOU is an income record for money someone owes back for something the player already paid. It counts as no income and pays no reward, its category is the spending one it takes away from, and it is pending while owed and posted once received.
+
+### MintData history
+
+Change notes on a record never contain a private word from another module.
 
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintRules.kt`
 
@@ -65,6 +77,26 @@ An ADJUSTMENT moves the displayed balance in the direction it says (up or down),
 ### MintRules.INTEREST_CATEGORY
 
 Earned-interest estimates are filed under the income category `cat-interest` ("Interest"). It is added on first use when an older save lacks it.
+
+### MintRules.effect
+
+An asset balance is money held and a liability balance is money owed, so a card purchase and a card payment are each one record that moves the balance the right way once.
+
+### MintRules.spending
+
+An IOU still owed already takes its amount off spending. A transfer amount is never spending, only its fee. A refund, a transfer and an IOU repayment are not income.
+
+### MintRules.rolloverCarry
+
+A rollover carries one period only, so a long quiet month does not grow a budget without bound. A budget made partway through the previous period carries nothing.
+
+### MintRules.occurrences
+
+The walk starts at an arithmetic index near the window so an old bill does not cost a walk from its first date. Two month days that clamp to the same last day (30 and 31 in April) are one occurrence because payments are keyed by the day.
+
+### MintRules.search
+
+With Hide amounts on, a search by digits must not reveal which record holds a figure.
 
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/Money.kt`
 
@@ -111,3 +143,71 @@ A date cell reads a time of day after it as ignored and accepts a month written 
 ### StatementImport.parseSigned
 
 An amount cell is a signed number of minor units. A leading or trailing minus, brackets, or "DR" mean negative and "CR" means positive; a currency code or symbol is allowed. More decimals than the currency has is not rounded: the cell is refused.
+
+### StatementImport column matching
+
+Header keywords match whole words so "id" is not found in "paid", while a long keyword may start a word. A time zone suffix in a time cell is ignored and the time is read as local.
+
+### StatementImport.prompt
+
+The assistant prompt uses one sign rule for every account type (money leaving or owed is negative) so card statements need no special rule. It lists the player category names, and an unmatched name comes in uncategorised with nothing created.
+
+## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/CardCycles.kt`
+
+### CardCycles
+
+A card cycle is derived from the records and never written, so the recorded statement stays the fact from the lender. Nothing is derived from before the account was added, because the opening balance only says what was owed that day and an earlier close would look like a statement already past due. A cycle is left out when an open bill on the card already covers the same due day, so one obligation is never shown twice.
+
+## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintCapture.kt`
+
+### CaptureSource
+
+Only the banks and wallets on a narrow list of exact packages and SMS sender ids are read, plus apps the player tied to an account. Everything else is dropped before content is read and is never kept, counted or logged. A package under a bank own reverse domain namespace also matches, so a renamed or regional build is not missed, and shared namespaces are never listed. MariBank ships as ph.seabank.seabank on Google Play, so that package is MariBank and not SeaBank.
+
+### CaptureText
+
+The raw title and text of an alert are read on the phone only and never saved. Only the parsed fields of a candidate are kept, and it is proposed as a pending record that the player confirms, never posted by itself.
+
+### CaptureScope
+
+A listed bank is read only when an account is named for it. The scope is kept sealed on the phone so the listener can check a package without opening the save, and it holds package names and labels only.
+
+### MintCapture.parse
+
+An alert that cannot be read with confidence becomes null rather than a guess. The parser uses plain Kotlin with no regex and no locale so it behaves the same on the JVM and in the browser.
+
+### MintCapture ignored alerts
+
+Promos, failed or reversed payments, reminders, scheduled debits and promised cashback or refunds are refused even when a verb and an amount are present. Security wording such as never share your OTP does not drop an alert; only one actually delivering code digits is refused.
+
+### MintCapture direction and amount
+
+A card alert says credit for the card and not the money, so a credit transaction on a card is spending. Words that say both or neither direction give no result. Balances, limits, card endings, reference numbers and bracketed figures are masked so they can never be read as the amount.
+
+### MintCapture.fingerprint
+
+The channel and raw text are left out of the fingerprint, so the same purchase seen by SMS and by notification is one proposal.
+
+## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintFill.kt`
+
+### MintFill
+
+Quick fill cards cover only posted expenses and income with no category or split, never transfers or adjustments. The suggestion is the category of the newest categorised record with the same payee and type.
+
+## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintInsights.kt`
+
+### MintInsights
+
+Insights are derived and worded as hints, never a prediction presented as fact. A likely subscription needs at least three posted expenses within a quarter of the usual amount, over at least two months and about a month apart. Forecast everyday spending is the daily average of the last 90 days so it moves slowly.
+
+## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/OverviewCounts.kt`
+
+### OverviewCounts
+
+A widget may print a bill name but never an account name. A monthly credit bill is named after its account.
+
+## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/ReviewInbox.kt`
+
+### ReviewInbox
+
+The review inbox is worked through item by item and is never a checklist that must be finished. It writes nothing, and item ids are stable so a put off item stays put off across saves.

@@ -5,28 +5,20 @@ import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.FormKind
 import kotlin.random.Random
 
-/** How a player gets an alternate or Gigantamax form (docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md 3.3.1). */
 enum class FormRoute {
-    /** Shown, and counted in the form dex, while the Pokémon holds the form's item (or the Dynamax Band for Gigantamax). */
     ITEM,
 
-    /** Reached by an ordinary evolution row (Lycanroc's forms, Wormadam's cloaks). */
     EVOLUTION,
 
-    /** A find of its own, like Unown's letters: a hatch of the species rolls among its variants. */
     ENCOUNTER,
 
-    /** The same, but rare (a costume, an event-only form). */
     RARE_ENCOUNTER,
 
-    /** A battle form or ride mode: runtime state, not owned identity. Never counted. */
     BATTLE,
 
-    /** A Totem or boss form. Never counted. */
     BOSS,
 }
 
-/** A key item that makes a Pokémon show one of its forms while held; [forms] maps a species id to its form. */
 data class FormItem(val id: String, val name: String, val forms: Map<Int, String>)
 
 object FormRoutes {
@@ -72,13 +64,11 @@ object FormRoutes {
     private val itemsById: Map<String, FormItem> = formItems.associateBy { it.id }
     private val itemOfForm: Map<String, String> = formItems.flatMap { i -> i.forms.values.map { it to i.id } }.toMap()
 
-    /** Reached by an ordinary evolution row, so the evolution closure already covers them. */
     private val byEvolution = setOf(
         "wormadam-sandy", "wormadam-trash", "lycanroc-midnight", "lycanroc-dusk", "darmanitan-galar-standard", "toxtricity-low-key",
         "basculin-white-striped", "dudunsparce-three-segment", "maushold-family-of-three",
     )
 
-    /** Natural variants of a wild or hatched Pokémon: a size, a plumage, a colour, a style. */
     private val encounters = setOf(
         "pumpkaboo-small", "pumpkaboo-large", "pumpkaboo-super", "gourgeist-small", "gourgeist-large", "gourgeist-super",
         "squawkabilly-blue-plumage", "squawkabilly-yellow-plumage", "squawkabilly-white-plumage",
@@ -86,7 +76,6 @@ object FormRoutes {
         "minior-orange-meteor", "minior-yellow-meteor", "minior-green-meteor", "minior-blue-meteor", "minior-indigo-meteor", "minior-violet-meteor",
     )
 
-    /** Costume, partner and event-only variants. */
     private val rareEncounters = setOf(
         "pikachu-rock-star", "pikachu-belle", "pikachu-pop-star", "pikachu-phd", "pikachu-libre", "pikachu-cosplay",
         "pikachu-original-cap", "pikachu-hoenn-cap", "pikachu-sinnoh-cap", "pikachu-unova-cap", "pikachu-kalos-cap",
@@ -97,11 +86,9 @@ object FormRoutes {
         "eternatus-eternamax", "dialga-primal", "gumshoos-totem", "vikavolt-totem", "lurantis-totem", "salazzle-totem",
         "mimikyu-totem-disguised", "mimikyu-totem-busted", "kommo-o-totem", "marowak-totem", "ribombee-totem",
         "araquanid-totem", "togedemaru-totem",
-        // One unique NPC or event Pokémon each, in no wild table or egg pool.
         "floette-eternal", "magearna-original", "zarude-dada", "ursaluna-bloodmoon",
     )
 
-    /** Stances, Zen Mode, Ash-Greninja, Terastal, ride modes, a Minior core: runtime state (spec 3.3). */
     private val battle = setOf(
         "castform-sunny", "castform-rainy", "castform-snowy", "darmanitan-zen", "darmanitan-galar-zen", "meloetta-pirouette",
         "keldeo-resolute", "aegislash-blade", "wishiwashi-school", "greninja-battle-bond", "greninja-ash",
@@ -112,7 +99,6 @@ object FormRoutes {
         "miraidon-low-power-mode", "miraidon-drive-mode", "miraidon-aquatic-mode", "miraidon-glide-mode",
     )
 
-    /** The route of an alternate or Gigantamax form; null for any other kind, and for a form nobody has classified yet. */
     fun route(form: FormInfo): FormRoute? {
         val id = form.identifier
         return when (form.kind) {
@@ -134,14 +120,12 @@ object FormRoutes {
 
     fun formItem(id: String): FormItem? = itemsById[id]
 
-    /** The form [p] shows because of what it holds, if any: a form item, or Gigantamax with the Dynamax Band. */
     fun heldForm(p: OwnedPokemon): FormInfo? {
         val held = p.heldItem ?: return null
         if (held == Items.DYNAMAX_BAND) return Dex.form("${p.formIdentifier}-gmax")?.takeIf { it.kind == FormKind.GMAX && route(it) == FormRoute.ITEM }
         return itemsById[held]?.forms?.get(p.speciesId)?.let { Dex.form(it) }
     }
 
-    /** True for a form the form dex counts: one a player can have. */
     fun counts(form: FormInfo): Boolean = when (route(form)) {
         FormRoute.ITEM, FormRoute.EVOLUTION, FormRoute.ENCOUNTER, FormRoute.RARE_ENCOUNTER -> true
         else -> false
@@ -154,14 +138,8 @@ object FormRoutes {
             .mapValues { (_, list) -> list.map { it.first } to list.any { it.second } }
     }
 
-    /** The separate-encounter variants of a species, in dex order. */
     fun variants(speciesId: Int): List<FormInfo> = variantsBySpecies[speciesId]?.first.orEmpty()
 
-    /**
-     * Rolls the form a new Pokémon of [speciesId] is found in, given its [base] form. A species with natural variants
-     * picks uniformly among its base form and them; a species with only rare ones picks a variant one time in
-     * [RARE_ODDS]. Draws nothing from [rng] for a species without variants, so existing rolls are unchanged.
-     */
     fun rollVariant(speciesId: Int, base: FormInfo, rng: Random): FormInfo {
         val (list, _) = variantsBySpecies[speciesId] ?: return base
         if (base.kind != FormKind.DEFAULT) return base
@@ -170,7 +148,6 @@ object FormRoutes {
         return if (rng.nextInt(RARE_ODDS) == 0) list[rng.nextInt(list.size)] else base
     }
 
-    /** The form an evolved Pokémon of [toSpecies] takes from its pre-evolution's variant (Pumpkaboo Large to Gourgeist Large). */
     fun carryOver(from: FormInfo, toSpecies: Int): FormInfo? {
         if (from.kind != FormKind.ALTERNATE) return null
         val suffix = from.identifier.removePrefix(Dex.species(from.speciesId).identifier)
