@@ -49,7 +49,7 @@ import app.pokeplan.core.reward.CareKind
 import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.BaseEvent
-import app.pokeplan.base.Decorations
+import app.pokeplan.base.House
 import app.pokeplan.core.reward.BaseKind
 import app.pokeplan.core.reward.LinkEvent
 import app.pokeplan.core.reward.SafariEvent
@@ -218,11 +218,11 @@ class GameStore(
             id = newId(), title = "Finish your first task", rank = Rank.E, planned = today, tutorial = true, createdAtMillis = nowMillis,
         )
         update {
-            migrations.startDecorations(it.copy(
+            it.copy(
                 trainerName = trainerName.trim().ifEmpty { "Trainer" }, onboarded = true,
                 player = it.player.copy(pokemon = listOf(starter), buddyId = starter.id, rolesVersion = ROLES_VERSION, caught = setOf(starter.speciesId)),
                 placesVersion = Places.VERSION, tasks = listOf(first), origins = mapOf(starter.id to Origin(Origin.How.STARTER)),
-            ))
+            )
         }
     }
 
@@ -426,17 +426,16 @@ class GameStore(
         val tally = Counters.base(event.kind)
         val day = streakDay
         val outcome = RewardEngine.base(data.player, event, rng)
-        val step = Decorations.advance(decorationMeter(), if (event.kind == BaseKind.CHORE) Decorations.CHORE_POINTS else Decorations.MAINTENANCE_POINTS, Decorations.missing(data.decorations).isEmpty())
-        val decoration = if (step.found) Decorations.pick(data.decorations, event.id) else null
         val life = LifeEvent(
             event.id, LifeModule.BASE, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
             methodActions = if (event.kind == BaseKind.CHORE) 1 else 0, eggPoints = RewardEngine.HOME_EGG_POINTS.getValue(event.kind),
         )
         return settleNow(life) { d ->
-            settle(d, life, BASE_SOURCES.getValue(event.kind), outcome, extra = listOfNotNull(decoration?.let { Reward.Decoration(it.id) })) {
+            settle(d, life, BASE_SOURCES.getValue(event.kind), outcome) {
                 it.copy(
-                    counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) + (Counters.HOME_DECOR_METER to step.points),
-                    decorations = it.decorations + listOfNotNull(decoration?.id), basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
+                    counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) +
+                        (Counters.HOUSE_POINTS to (it.counters[Counters.HOUSE_POINTS] ?: 0) + if (event.kind == BaseKind.CHORE) House.CHORE_POINTS else House.UPKEEP_POINTS),
+                    basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
                 )
             }
         }
@@ -501,11 +500,20 @@ class GameStore(
         return true
     }
 
-    override fun ownedDecorations(): Set<String> = data.decorations.toSet()
+    fun housePoints(): Int = data.counters[Counters.HOUSE_POINTS] ?: 0
 
-    fun grantDecoration(id: String): Boolean {
-        if (Decorations.get(id) == null || id in data.decorations) return false
-        update { d -> d.copy(decorations = d.decorations + id) }
+    override fun seedHouse(points: Int) {
+        if (points <= 0 || Counters.HOUSE_POINTS in data.counters) return
+        update { d -> d.copy(counters = d.counters + (Counters.HOUSE_POINTS to points)) }
+    }
+
+    fun grantHouse(points: Int, houses: List<String>, standing: String?) {
+        update { d -> d.copy(counters = d.counters + (Counters.HOUSE_POINTS to points), houses = houses, house = standing) }
+    }
+
+    fun chooseHouse(design: String): Boolean {
+        val owned = House.choose(data.houses, housePoints(), design) ?: return false
+        update { d -> d.copy(houses = owned, house = design) }
         return true
     }
 
@@ -519,8 +527,6 @@ class GameStore(
         }
         return true
     }
-
-    fun decorationMeter(): Int = data.counters[Counters.HOME_DECOR_METER] ?: 0
 
     fun homeEggMeter(): Int = data.counters[Counters.HOME_EGG_METER] ?: 0
 

@@ -1,6 +1,5 @@
 package app.pokeplan.app
 
-import app.pokeplan.base.Decorations
 import app.pokeplan.core.reward.PlayerState
 import app.pokeplan.core.reward.RewardRules
 import app.pokeplan.plan.TargetConversion
@@ -41,10 +40,7 @@ internal class AppDataMigrations(private val nowMillis: () -> Long, private val 
         )
     }
 
-    fun tidy(d: AppData): AppData = d.copy(settings = d.settings.clamped(), player = migrateRoles(d.player)).let(::migratePoke).let(Places::resolve).let(Places::guardiansToModules).let(::mergeHabits).let(::convertTargets).let(::startDecorations)
-
-    fun startDecorations(d: AppData): AppData =
-        if (d.decorationStarters) d else d.copy(decorationStarters = true, decorations = d.decorations + Decorations.STARTERS.filter { it !in d.decorations })
+    fun tidy(d: AppData): AppData = d.copy(settings = d.settings.clamped(), player = migrateRoles(d.player)).let(::migratePoke).let(Places::resolve).let(Places::guardiansToModules).let(::mergeHabits).let(::convertTargets)
 
     private fun migrateRoles(p: PlayerState): PlayerState {
         if (p.rolesVersion >= GameStore.ROLES_VERSION) return p

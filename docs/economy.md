@@ -74,12 +74,11 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 
 | Action | Pays |
 |---|---|
-| **Chore** | 2 candy · 10 Poké · 4 pts · lead +1 · Secret Base visitor +1 · decoration meter +1 |
-| **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · decoration meter +2 |
-| **Decoration meter at 5** | One room decoration not owned yet, until all 42 are |
+| **Chore** | 2 candy · 10 Poké · 4 pts · lead +1 · Secret Base visitor +1 · house point +1 |
+| **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · house points +2 |
+| **House points** | Building site at 10, finished house at 40, one more house for every 50 after that (`MODULES/BASE.md`, "The house") |
 | **A new area, chore, supply, item, warranty, upkeep, note, project or recipe** | The flat record reward |
 
-A new save starts with three decorations.
 
 ### LINK
 
