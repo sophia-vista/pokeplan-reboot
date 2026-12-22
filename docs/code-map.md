@@ -315,7 +315,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Tabs, places the app can be sent to, the app's UI state | `App.kt` (`Tab`, `Place`, `AppModel`, `AppLaunch`) |
 | Loading a module's store when it is first needed | `ModuleHandle.kt`, `screens/ModuleGate.kt` (also the screen lock) |
 | List of modules, Modules tab, PLAN's sections, "Modules I use" | `screens/Modules.kt` (`Module`, `PlanSection`, `uses`) |
-| The **Sections** key, its sheet and the Jump to search | `screens/ModuleNav.kt` (`SectionsKey`, `NavSheet`, `jumpTargets`) |
+| The **Menu** key, the side menu and the Jump to search | `screens/ModuleNav.kt` (`ModuleMenuKey`, `SideMenu`, `jumpTargets`); form pieces in `screens/Form.kt` (`SettingLine`, `FormHeadline`, `PageFoot`) |
 | Each module's list of sections | The `...Section` enum in its main file, such as `MintSection` |
 | Menus, section pages with Back, page transitions | `screens/Menu.kt` (`MenuGrid`, `SectionScaffold`, `ScreenSwitch`) |
 | Lead Pokémon scene of a module | `screens/ModuleStage.kt` (`ModuleLeadStage`) |

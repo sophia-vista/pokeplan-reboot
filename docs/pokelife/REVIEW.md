@@ -50,7 +50,7 @@ Step 8 is Claude's list of what might be overlooked. The owner may add to it or 
 | LINK | Overview | People, Memories, Reminders | Yes |
 | WORLD | Overview | Explore, Expeditions, Town (with Finds and Skills), Journal, Game Corner | Yes |
 
-The navigation is behind a "Sections" key in the header, not on the screen.
+The navigation is behind a **Menu** key in the header, not on the screen.
 
 **Design**
 
@@ -81,6 +81,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 12. Pokémon tab, Me, Home, first run | Done. Changed: Pokédex page, a Pokémon's own page, Me, first run, equal Quick fill pay, a backup before a database upgrade |
 | 13. Second pass, all modules | Done, except the pages under "Not checked with the owner" below. Large text stays parked. Building is open: agents build one module at a time, PLAN first, and the owner sees before and after pictures of a module before it goes into the app |
 | 14. Settings | Done. Confirmed: what no setting may change. Changed: one home for each setting, the settings pages, the settings that go, a fuller Look and feel group |
+| 15. Skipped screens and phone pictures | Done. Changed: photo viewer, evolution, Quick fill, the games, forecast, routine editor (REP-224, REP-189), camera (REP-225), Backups (REP-226), calendar dots (REP-227). Open: the look of the launcher's calendar page |
 
 ### Not checked with the owner
 
