@@ -316,26 +316,65 @@ class LinkRulesTest {
     }
 
     @Test
-    fun theUpcomingListMergesDatesAndOpenFollowUpsSoonestFirstAndLeavesOutPlanTasks() {
-        val today = LocalDate(2026, 12, 10)
+    fun whenAPersonWasLastMetReadsAsADateNeverACount() {
+        val today = LocalDate(2026, 12, 22)
+        fun met(year: Int, month: Int?, day: Int?) = LinkData(memories = listOf(Memory("m", "Lunch", date = PartialDate(year, month, day), personIds = listOf("1"))))
+        assertEquals("Met Aug", LinkRules.metShort(met(2026, 8, 4), "1", today))
+        assertEquals("Met Dec 2025", LinkRules.metShort(met(2025, 12, 22), "1", today))
+        assertEquals("Met 2023", LinkRules.metShort(met(2023, 3, 1), "1", today))
+        assertNull(LinkRules.metShort(met(2026, null, null), "1", today), "a memory without its day says nothing")
+    }
+
+    @Test
+    fun anOnThisDayLineSaysHowLongAgoAndWithWhom() {
+        val today = LocalDate(2026, 12, 22)
+        val data = LinkData(people = listOf(person("1", "Ana"), person("2", "Ben")))
+        assertEquals("A year ago, with Ana and Ben", LinkRules.onThisDayLine(data, Memory("m", "A day", date = PartialDate(2025, 12, 22), personIds = listOf("1", "2")), today))
+        assertEquals("3 years ago", LinkRules.onThisDayLine(data, Memory("m", "A day", date = PartialDate(2023, 12, 22)), today))
+    }
+
+    @Test
+    fun aDateLeftAsItsKindTakesThePersonsName() {
+        val data = LinkData(people = listOf(person("1", "Ana")))
+        assertEquals("Ana's birthday", LinkRules.dateTitle(data, ImportantDate("d", DateKind.BIRTHDAY, "Birthday", 12, 28, personId = "1")))
+        assertEquals("Club day", LinkRules.dateTitle(data, ImportantDate("d", DateKind.CUSTOM, "Club day", 1, 9, personId = "1")))
+    }
+
+    @Test
+    fun memoriesFallUnderTheirMonthInTheOrderGiven() {
+        val memories = listOf(
+            Memory("a", "A", date = PartialDate(2025, 12, 22)), Memory("b", "B", date = PartialDate(2025, 12, 1)),
+            Memory("c", "C", date = PartialDate(2024)), Memory("d", "D"),
+        )
+        val groups = LinkRules.monthGroups(memories)
+        assertEquals(listOf(2025 to 12, 2024 to null, null to null), groups.map { it.first })
+        assertEquals(listOf("a", "b"), groups.first().second.map { it.id })
+    }
+
+    @Test
+    fun datesAreListedByTheMonthTheyNextFallInWithPassedOnesLast() {
+        val today = LocalDate(2026, 12, 22)
         val data = LinkData(
-            people = listOf(person("1", "Ana Cruz")),
-            dates = listOf(ImportantDate("d1", DateKind.BIRTHDAY, "Ana's birthday", 12, 20, 1990, true, "1", remindDays = 3)),
-            followUps = listOf(
-                FollowUp("f1", "Send the photos", personId = "1", due = LocalDate(2026, 12, 12), remind = true),
-                FollowUp("f2", "Late one", due = LocalDate(2026, 12, 8)),
-                FollowUp("f3", "In Plan", due = LocalDate(2026, 12, 11), converted = true),
-                FollowUp("f4", "Done already", due = LocalDate(2026, 12, 11), status = FollowUpStatus.COMPLETED),
-                FollowUp("f5", "No day"),
-                FollowUp("f6", "Far away", due = LocalDate(2027, 6, 1)),
+            dates = listOf(
+                ImportantDate("jan", DateKind.CUSTOM, "Club day", 1, 9),
+                ImportantDate("dec", DateKind.BIRTHDAY, "Birthday", 12, 28),
+                ImportantDate("gone", DateKind.MILESTONE, "Exam", 3, 1, 2025, annual = false),
             ),
         )
-        val items = LinkRules.upcomingAll(data, today)
-        assertEquals(listOf("f2", "f1", "d1"), items.map { it.id })
-        assertEquals(listOf(false, false, true), items.map { it.isDate })
-        assertEquals("reminds 3 days before", items.last().remind)
-        assertEquals("reminds that day", items[1].remind)
-        assertEquals("Ana Cruz", items[1].who)
+        val months = LinkRules.reminderMonths(data, today)
+        assertEquals(listOf(2026 to 12, 2027 to 1, null), months.map { it.first })
+        assertEquals(listOf("dec", "jan", "gone"), months.flatMap { m -> m.second.map { it.first.id } })
+    }
+
+    @Test
+    fun anArchivedPersonsDateLeavesTheMonthsAndStaysAtTheEnd() {
+        val data = LinkData(
+            people = listOf(person("1", "Ana Cruz").copy(archived = true)),
+            dates = listOf(ImportantDate("b", DateKind.BIRTHDAY, "Birthday", 12, 30, 1990, personId = "1")),
+        )
+        val months = LinkRules.reminderMonths(data, LocalDate(2026, 12, 22))
+        assertEquals(listOf(null), months.map { it.first })
+        assertEquals(listOf("b" to null), months.single().second.map { it.first.id to it.second })
     }
 
     @Test

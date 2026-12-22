@@ -366,7 +366,7 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
         "Routines" -> { go(Place.CARE); model.careSection = CareSection.ROUTINES }
         "Journal" -> { go(Place.CARE); model.careSection = CareSection.DREAM; model.carePage = app.pokeplan.ui.care.CarePage.Write() }
         "Dream World" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
-        "Follow-ups" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
+        "To do" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
         "Friend Safari" -> openLive(model, go, HomeLiveAction.LINK_SAFARI)
         "Teams" -> { go(Place.WORLD); model.worldSection = WorldSection.TEAMS }
         else -> go(placeOf(row.module))
@@ -509,9 +509,9 @@ private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val due = model.link.dueNow()
     val dates = model.link.upcoming(LINK_DATES_DAYS)
     val step = buildList {
-        if (due.isNotEmpty()) add("${countOf(due.size, "follow-up", "follow-ups")} due")
+        if (due.isNotEmpty()) add("${countOf(due.size, "to do", "to dos")} due")
         if (dates.isNotEmpty()) add("${countOf(dates.size, "date", "dates")} this week")
-    }.joinToString(", ").ifEmpty { "No follow-ups due" }
+    }.joinToString(", ").ifEmpty { "No to dos due" }
     val openSection = {
         go(Place.LINK)
         if (due.isNotEmpty() || dates.isNotEmpty()) app.pokeplan.ui.link.openReminders(model, dates = due.isEmpty())
@@ -519,7 +519,7 @@ private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     return when {
         due.isNotEmpty() -> ModuleConcern(Module.LINK, 3, null, step, "Open", ModuleAccent.LINK.accent) { openSection() }
         dates.isNotEmpty() -> ModuleConcern(Module.LINK, 1, null, step, "Open", ModuleAccent.LINK.accent) { openSection() }
-        else -> ModuleConcern(Module.LINK, 0, null, "No follow-ups due", "Open", ModuleAccent.LINK.accent) { go(Place.LINK) }
+        else -> ModuleConcern(Module.LINK, 0, null, "No to dos due", "Open", ModuleAccent.LINK.accent) { go(Place.LINK) }
     }
 }
 

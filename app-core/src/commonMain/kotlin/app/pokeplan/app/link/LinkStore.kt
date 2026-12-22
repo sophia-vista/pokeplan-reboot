@@ -535,7 +535,7 @@ class LinkStore(
     }
 
     fun updateFollowUp(f: FollowUp): Logged<FollowUp> {
-        val old = data.followUps.firstOrNull { it.id == f.id } ?: return Logged(null, "That follow-up is gone.")
+        val old = data.followUps.firstOrNull { it.id == f.id } ?: return Logged(null, "That to do is gone.")
         val next = old.copy(title = f.title.trim(), personId = f.personId?.takeIf { id -> data.people.any { it.id == id } }, due = f.due, note = f.note.trim(), updatedMillis = nowMillis)
         (LinkRules.checkFollowUp(next) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { d -> d.copy(followUps = d.followUps.map { if (it.id == f.id) next else it }) }
@@ -545,8 +545,8 @@ class LinkStore(
     private fun change(id: String, to: (FollowUp) -> FollowUp) = update { d -> d.copy(followUps = d.followUps.map { if (it.id == id) to(it) else it }) }
 
     fun complete(id: String): Logged<FollowUp> {
-        val f = data.followUps.firstOrNull { it.id == id } ?: return Logged(null, "That follow-up is gone.")
-        if (f.status != FollowUpStatus.OPEN) return Logged(null, "That follow-up is not open.")
+        val f = data.followUps.firstOrNull { it.id == id } ?: return Logged(null, "That to do is gone.")
+        if (f.status != FollowUpStatus.OPEN) return Logged(null, "That to do is not open.")
         if (world.followUpTask(f.id) != null) return Logged(null, IN_PLAN)
         val before = data
         val pays = LinkRules.pays(before, f)
