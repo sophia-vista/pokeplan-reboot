@@ -50,7 +50,7 @@ Initial BASE does not include:
 - Meal planning, a pantry-to-recipe matcher or recipe nutrition. (The **recipe book** (4.4B) is a collection with a shopping shortcut, nothing more.)
 - Financial accounting, payments or transaction ownership.
 - General project management or a second task manager. (A **household project** (4.4A) is one lightweight record for a planned purchase or improvement, not project management.)
-- A general-purpose notes/wiki application.
+- A general-purpose notes/wiki application (general notes are PLAN's, `PLAN.md` 9A).
 - Barcode-driven automation as a release dependency.
 
 The initial scope is one personal household and one local user. Areas are optional; a record can be created without assigning a room.

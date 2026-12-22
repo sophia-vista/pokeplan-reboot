@@ -5,6 +5,12 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.381.1
+
+Owner decision, 22 December 2026 (PLAN). Spec only, no code; no saved field, no migration, and `RewardRules.VERSION` is unchanged.
+
+- **PLAN: tracked days, countdowns and Notes are specified** (`MODULES/PLAN.md` 8.6 and 9A; backlog REP-151 to REP-154). PLAN's three areas are tasks, events and notes; general and study notes are PLAN's (`MODULES/BASE.md` and `PRODUCT_BIBLE.md` say so). Not built yet.
+
 ## 0.381.0
 
 Owner report, 19 December 2026 (REP-052, launcher traps): "blow trap didnt blow the pokemon away". No new saved field, no migration; `RewardRules.VERSION` is unchanged.

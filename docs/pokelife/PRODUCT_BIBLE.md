@@ -52,7 +52,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 
 | Module | Product responsibility | Canonical data owner |
 |---|---|---|
-| PLAN | Tasks, projects/lists, planning recurrence, goals, milestones, focus sessions, native planning events | PLAN |
+| PLAN | Tasks, projects/lists, planning recurrence, goals, milestones, focus sessions, native planning events, general and study notes, tracked days and countdowns | PLAN |
 | CARE | Self-care routines, reflection, Diary Cards, journal, mood/context check-ins, coping tools, Care Play and visitor state | CARE |
 | HEAL | Activity, workouts, nutrition, hydration, sleep/recovery, measurements, personal health records and imports | HEAL |
 | MINT | Accounts, balance snapshots, transactions, transfers, budgets, savings targets, bills and financial reports | MINT; provider remains authoritative for provider-originated facts |

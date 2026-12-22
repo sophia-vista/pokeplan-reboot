@@ -9,7 +9,7 @@ PLAN is PokéLife's planning and execution region. It helps the user capture com
 
 Its core loop is: capture something that needs attention; decide whether it is actionable, scheduled, recurring, or reference material; put it somewhere appropriate; see the right amount of work at the right time; complete, defer, or deliberately leave it open; receive appropriate progression without duplicate rewards.
 
-PLAN should not become a generic project-management suite. It owns:
+PLAN should not become a generic project-management suite. Its three areas are **tasks** (tasks and Focus), **events** (the calendar, tracked days, countdowns, links to other modules) and **notes** (owner, 22 December 2026). It owns:
 
 - Tasks and subtasks.
 - Task lists and projects.
@@ -19,6 +19,8 @@ PLAN should not become a generic project-management suite. It owns:
 - Recurring tasks.
 - Focus sessions and focus history.
 - Goals and milestones.
+- Notes: the user's general notes, study reviewers and reference documents (9A).
+- Tracked days and countdowns (8.6).
 - PLAN task/event reminder preferences and PLAN completion/progression events. Reminder scheduling and delivery follow `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture`.
 
 PLAN does not own CARE self-care routines, Diary Cards, journal entries, mood/context records, or coping tools; HEAL activity, fitness, nutrition, sleep, or health measurements; MINT accounts, cards, e-wallets, transactions, budgets, or bills; BASE chores, maintenance, supplies, household inventory, or home records; LINK contacts, relationship notes, important dates, or follow-ups; GEAR utilities or device-tool records; WORLD expeditions, campaigns, dungeons, missions, recruitment, or settlement records; or external calendar records. PLAN may display linked summaries or create an explicitly requested PLAN task linked to another module's record, but must not create competing canonical copies.
@@ -36,6 +38,8 @@ PLAN does not own CARE self-care routines, Diary Cards, journal entries, mood/co
 | Google/device calendar events | External provider | Read-only |
 | Focus sessions | PLAN | Native |
 | Goals and milestones | PLAN | Native |
+| Notes (general and study) | PLAN | Native; household notes stay BASE's, relationship notes LINK's, the journal CARE's |
+| Tracked days and countdowns | PLAN | Native |
 | HEAL activity and health records | HEAL | May link to a PLAN task only by explicit user action |
 | MINT financial records and bills | MINT | May link to a PLAN task only by explicit user action |
 | BASE chores, maintenance, supplies, and inventory | BASE | May link to a PLAN task only by explicit user action; no duplicate chore record |
@@ -66,7 +70,7 @@ Use a small, stable navigation structure. Avoid a separate destination for every
 
 **Layout:** Modules → Plan opens a page with no on-page menu: the lead (112 dp), the overview (today's open tasks, three at most, each with a check key, and an "All N tasks" key; one title when nothing is planned), the action items in one **Quick actions** box (the quick add field, then the task to do next with **Focus** and **Pick for me**), and the party last, one short row of slots. The quick add field is the only capture key on the page (REP-065). Every Plan place (**Tasks**, **Calendar**, **Focus** on the phone, **Goals**, **Settings**) is in the shared Sections key in the header (`SectionsKey`), Tasks, Calendar and Focus first. `PlanSection` is TASKS, CALENDAR, FOCUS, GOALS, SETTINGS.
 
-Primary destinations (the owner uses only these three, so nothing else is a destination):
+Primary destinations (the owner uses only these three, so nothing else is a destination; on 22 December 2026 the owner added **Notes**, 9A, not built yet, which joins the Sections key; tracked days and countdowns, 8.6, live in **Calendar**):
 
 1. **Tasks** — one workspace. It opens on **Today**. Four views as pills under the quick add box: **Today**, **Upcoming Tasks**, **All** (every open task grouped by list) and **Done** (finished and won't-do tasks, latest first). Under the views, one key per list shows the list's name and its outstanding count; a tap opens that list in **All** (from **Done** it keeps Done), so a list is one tap away instead of behind the Filter (owner, 27 November 2026). The lists themselves are managed in **Plan settings** (new list, edit, archive, delete), and the **Filter** under the search box on All and Done still narrows by search, status, difficulty and one list (a Checklist or Tracker list then keeps its finished items on view). A task in no list shows under "No list" in All. The quick add field reads "Add a task (date, #list)"; inside a chosen list a new task is filed in it, and on Today it is planned for today.
 2. **Calendar** — the day, week and month views with PLAN events and the read-only device calendars (8); one tap from the page, through the header's Sections key (the Tasks header carries no Calendar key).
@@ -385,6 +389,23 @@ Rules:
 
 Colour is never the only cue. Every event panel starts with a **source tag**, in words: **PLAN event** (with "kept in step with <calendar>" when it is synced), **Google Calendar** or **Phone calendar** (a device calendar event, followed by the calendar's name; Google is told by the calendar's account type) and the Calendar's tall event blocks carry the same words. A phone-calendar event opens its **imported information** (title, time, place, description, as the calendar holds them) in one box, marked **Read-only here** unless it is in the synced calendar (8.1B), and **Your additions** (8.4) below it; for an event the player cannot edit, nothing in the imported box has an edit control, so a local addition cannot reach the source by accident. A private ("busy") event shows only that it is busy.
 
+### 8.6 Tracked days and countdowns (owner, 22 December 2026; backlog REP-151)
+
+*Why.* The owner tracks office or WFH days and condo or home stays in Google Calendar, and also wants countdowns. Entering it day by day is the thing to remove.
+
+**Tracked days.** A tracker has a name ("Work", "Staying at") and a few named states ("Office", "WFH"; "Condo", "Home"), each with a colour and a word (8.5: colour is never the only cue). A day's state is the first of:
+
+1. What the user set for that date (one tap; a date range can be set at once).
+2. A match in a phone calendar PLAN already reads (8.1): the user maps words in an event's title to a state ("WFH" to WFH). Read-only. If two states match the same day, the day is left blank and marked so.
+3. The weekly pattern (Tuesday and Thursday are Office).
+4. Nothing. A blank day is not an error and is never chased.
+
+The user is never asked to confirm a day. Past days do not change when the pattern or the mapping changes: a new pattern applies from the day it is set, and a day taken from the calendar is kept once it has passed. **No location:** no background location, geofence or location history (`../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 8.3). The month view shows the states, and counts per state for a month.
+
+**Countdowns.** A title, a date, an optional yearly or every-N-months repeat, and reminders through the shared contract (7). Shows days left, then keeps the past dates as history (an exam taken, a certification renewed). A countdown is not a task and is never overdue.
+
+Neither pays anything, and neither is written to the phone calendar. A day tracker is not the Tracker list kind (3.5A). A countdown here counts to a date: GEAR's countdown timers stay GEAR's, and LINK's important dates stay LINK's.
+
 ## 9. Goals, projects, and milestones
 
 Keep the hierarchy simple: goal describes outcome; project groups work; milestone marks checkpoint; task is actionable work. Not every goal needs a project or milestones.
@@ -413,6 +434,26 @@ A goal has a status of **active** (the default), **on hold** or **archived**; a 
 - **Where.** One "Hold" and one "Archive" key in the goal's edit panel, beside "Delete this goal"; no new menu card.
 
 Project progress derives only from relevant tasks/milestones. Archived tasks are not incomplete work; unrelated tasks do not affect progress. User may complete/on-hold a project independently of task count.
+
+## 9A. Notes (owner, 22 December 2026; backlog REP-152 to REP-154)
+
+*Why.* Notes is to replace Samsung Notes for the owner: quick notes, study reviewers and anything else worth keeping. It should be a full note-taking app, not a text box.
+
+**Reaching it.** Notes is its own PLAN place in the header's Sections key (section 3). Nothing of it is added to Today.
+
+**A note** has a title (optional), a body, one folder, tags, a pinned flag, created and edited times, and optional links to tasks, goals, events and other modules' records. A link never copies the record (section 1); sealed Heal and Mint data is never copied into a note.
+
+**Build order:**
+
+1. **Capture and keep (REP-152):** headings, bold and italic, bullet, numbered and check lines; folders, tags, pin, search, archive and a Trash with restore; quick capture from the page, a launcher shortcut and Android's share sheet; export and backup, which ship in this first chunk because a local-only notes app must not be the only copy.
+2. **Documents (REP-153):** images and file attachments (the shared `attachment` record), tables, links between notes, templates, import of text, Markdown and PDF files. A **reviewer** template lets an answer be hidden and tapped to reveal.
+3. **Record sheets (REP-154):** ready-made tables first, such as certifications (status, exam date, expiry, an optional countdown from 8.6). A sheet holds facts and may link a row to its item on a Tracker list (3.5A), which stays the thing to finish; the sheet never ticks or copies it.
+
+A check line in a note is part of the note: it is not a task, pays nothing and does not replace the Checklist list kind (3.5A).
+
+**Reward.** The first time on a local day that the user writes into a note (at least 20 new characters, counted by length only, or an attachment) pays the flat record-kept reward, 1 Rare Candy, 5 Poké and 1 trainer point *(tune)*, **once a day** however many notes are written. This limit is the owner's choice for notes and does not put caps back on other rewards. Import, restore and undo never pay. The reward event carries no note content (12.3). Building it bumps `RewardRules.VERSION`.
+
+**Data.** Local only; in backup, export and erase. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
 
 ## 10. Visual presentation
 
@@ -452,7 +493,7 @@ Migrations are versioned, idempotent, recoverable where possible, tested against
 
 ### 12.1 Reward-bearing actions
 
-Potential PLAN reward-bearing actions are completing a PLAN task occurrence, completing a qualifying focus session, completing a qualifying PLAN milestone only if explicitly supported by progression rules, and (owner, 20 November 2026) the end of a PLAN event occurrence that has a companion (8.2).
+Potential PLAN reward-bearing actions are completing a PLAN task occurrence, completing a qualifying focus session, completing a qualifying PLAN milestone only if explicitly supported by progression rules, (owner, 20 November 2026) the end of a PLAN event occurrence that has a companion (8.2), and (owner, 22 December 2026) the day's first note writing (9A).
 
 **Reward focus on a task:** each task has a reward focus chosen when it is made (quick add under "More options", or the task editor): **Exp** (the default, and exactly what a task paid before), **Egg** or **Items**. The focus trades the same share of a task's payout for another kind: Egg pays half the candies and doubles the Egg points; Items pays half the candies and doubles the item-drop chance *(tune; economy.md)*. Poké and trainer points never change. A Settings default picks the focus a new task starts with; a repeating task's copies keep its focus; the focus is read when the task is ticked, so changing it during the undo window does not change the payout.
 
