@@ -5,11 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.415.0
+## 0.416.0
 
 - **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.
 - **Meals from an AI file (REP-234).** Add only, with Undo.
 - The day's first drink or meal pays, once between them. Encrypted like the rest of Heal. Database migration 18. Not run on a phone.
+
+## 0.415.0
+
+- **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.
+- **Base's pages open on a scene (REP-194):** the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping and the guild's dining hall for Recipes, each with Base's lead.
 
 ## 0.414.0
 
