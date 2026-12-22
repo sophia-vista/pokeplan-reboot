@@ -76,8 +76,8 @@ sealed interface NotesAt {
     data object Listing : NotesAt
     data class Reading(val id: String) : NotesAt
     data class Editing(val id: String) : NotesAt
-    data class Quizzing(val id: String) : NotesAt
-    data class Cards(val id: String) : NotesAt
+    data class Quizzing(val id: String, val overview: Boolean = false) : NotesAt
+    data class Cards(val id: String, val overview: Boolean = false) : NotesAt
     data class Questions(val id: String) : NotesAt
     data class Asking(val id: String, val at: Int) : NotesAt
 }
@@ -106,8 +106,8 @@ fun NotesView(model: AppModel) {
         NotesAt.Listing -> NoteList(model, store, list, back)
         is NotesAt.Reading -> key(at.id) { NoteScreen(model, store, at.id, fresh = false) }
         is NotesAt.Editing -> key(at.id) { NoteScreen(model, store, at.id, fresh = true) }
-        is NotesAt.Quizzing -> QuizScreen(model, store, at.id, cards = false)
-        is NotesAt.Cards -> QuizScreen(model, store, at.id, cards = true)
+        is NotesAt.Quizzing -> QuizScreen(model, store, at.id, at.overview)
+        is NotesAt.Cards -> CardsScreen(model, store, at.id, at.overview)
         is NotesAt.Questions -> QuestionList(model, at.id)
         is NotesAt.Asking -> key(at) { QuestionPage(model, store, at.id, at.at) }
     }
@@ -297,12 +297,12 @@ private fun ImportBox(model: AppModel, store: NotesStore) {
     } }
 }
 
-/** One level up: a question goes back to the list of them, a run or that list back to its note, a note to the list, the list to Plan's Today. */
+/** One level up: a question goes back to the list of them, an overview back to its run, a run or that list back to its note, a note to the list, the list to Plan's Today. */
 internal fun AppModel.notesBack() {
     when (val at = notesAt) {
         NotesAt.Listing -> planSection = null
-        is NotesAt.Quizzing -> notesAt = NotesAt.Reading(at.id)
-        is NotesAt.Cards -> notesAt = NotesAt.Reading(at.id)
+        is NotesAt.Quizzing -> notesAt = if (at.overview) at.copy(overview = false) else NotesAt.Reading(at.id)
+        is NotesAt.Cards -> notesAt = if (at.overview) at.copy(overview = false) else NotesAt.Reading(at.id)
         is NotesAt.Questions -> notesAt = NotesAt.Reading(at.id)
         is NotesAt.Asking -> notesAt = NotesAt.Questions(at.id)
         is NotesAt.Reading, is NotesAt.Editing -> notesAt = NotesAt.Listing

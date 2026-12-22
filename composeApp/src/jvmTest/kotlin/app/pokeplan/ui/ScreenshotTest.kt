@@ -1589,7 +1589,7 @@ class ScreenshotTest {
     @Test
     fun planNotes() = listOf("light" to 1f, "dark" to 1f, "large" to 1.3f).forEach { (look, fontScale) ->
         val body = "## Shared responsibility\n\nAWS secures the cloud; **you** secure what is *in* it.\n- [x] Read the IAM page\n- [ ] Watch the video\n<details><summary>Who patches the guest OS?</summary>\nThe customer.\n</details>\n\n```quiz\n{\"questions\":[{\"type\":\"choice\",\"q\":\"Which service stores objects in the cloud?\",\"choices\":[\"Simple Storage Service, which keeps objects in buckets and is built to be durable across several locations\",\"EC2\",\"IAM\"],\"answer\":\"Simple Storage Service, which keeps objects in buckets and is built to be durable across several locations\"},{\"type\":\"matching\",\"q\":\"Match each.\",\"pairs\":[[\"S3\",\"Storage\"],[\"EC2\",\"Servers\"]]}]}\n```"
-        listOf("list", "menu", "reader", "writing", "quiz", "questions", "question", "matching").forEach { state ->
+        listOf("list", "menu", "reader", "writing", "quiz", "overview", "score", "questions", "question", "matching").forEach { state ->
             val model = AppModel(storeWithTeam(), noteFiles = null, notesStorage = app.pokeplan.app.storage.MemoryStorage()).also { it.module = app.pokeplan.ui.screens.Module.PLAN; it.planSection = app.pokeplan.ui.screens.PlanSection.NOTES }
             val store = model.openNotes()!!
             fun add(id: String, title: String, words: String, folder: String) = store.import(app.pokeplan.plan.notes.Note(id, title, words, folder), replace = false)
@@ -1601,9 +1601,16 @@ class ScreenshotTest {
             store.setType("n5", app.pokeplan.plan.notes.NoteType.REFERENCE)
             add("n1", "Cloud practitioner: the shared responsibility model", body, "Certifications")
             store.pin("n1", true)
+            if (state == "quiz" || state == "overview" || state == "score") {
+                val asked = listOf("Who patches the guest OS of EC2?" to "The customer", "Which service stores objects?" to "S3", "Which service runs code without servers?" to "Lambda", "Who secures the data centres?" to "AWS",
+                    "What gives a user access?" to "An IAM policy", "What copies data to another region?" to "Replication", "Which plan costs less for steady use?" to "Savings Plans", "What watches spending?" to "Budgets")
+                val json = asked.joinToString(",\n") { (q, a) -> "{\"type\":\"choice\",\"q\":\"$q\",\"choices\":[\"$a\",\"${if (a == "AWS") "The customer" else "AWS"}\",\"Nobody\"],\"answer\":\"$a\"}" }
+                store.import(app.pokeplan.plan.notes.Note("n1", "Cloud practitioner", "```quiz\n{\"questions\":[\n$json\n]}\n```", "Certifications"), replace = true)
+                store.settings(app.pokeplan.plan.notes.NotesSettings(shuffleQuestions = false, shuffleChoices = false))
+            }
             model.notesAt = when (state) {
                 "reader", "writing" -> app.pokeplan.ui.plan.notes.NotesAt.Reading("n1")
-                "quiz" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
+                "quiz", "overview", "score" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
                 "questions" -> app.pokeplan.ui.plan.notes.NotesAt.Questions("n1")
                 "question" -> app.pokeplan.ui.plan.notes.NotesAt.Asking("n1", 0)
                 "matching" -> app.pokeplan.ui.plan.notes.NotesAt.Asking("n1", 1)
@@ -1615,6 +1622,18 @@ class ScreenshotTest {
                 val nodes = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }
                 if (state == "menu") nodes.first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && ("Menu" in n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() || n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == "Menu" }) }
                     .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                var beat = 2_000_000_000L
+                fun tap(word: String) {
+                    scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.first { n ->
+                        androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && (n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text }).contains(word)
+                    }.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                    repeat(6) { scene.render(beat); beat += 50_000_000; Thread.sleep(8) }
+                }
+                if (state == "quiz") { tap("The customer"); tap("Next"); tap("AWS") }
+                if (state == "overview" || state == "score") {
+                    tap("The customer"); tap("Next"); tap("AWS"); tap("Next"); tap("Skip"); tap("AWS"); tap("Next"); tap("Overview")
+                    if (state == "score") tap("Finish, 5 left open")
+                }
                 if (state == "writing") nodes.first { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text?.startsWith("AWS secures") == true }
                     .config[androidx.compose.ui.semantics.SemanticsActions.RequestFocus].action!!.invoke()
             }

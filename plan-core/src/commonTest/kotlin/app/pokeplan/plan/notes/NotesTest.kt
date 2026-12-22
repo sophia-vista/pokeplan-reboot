@@ -45,11 +45,32 @@ class NotesTest {
     fun aRunScoresAndRemembersTheMissedOnesOnlyInMemory() {
         val quiz = listOf(Question.TrueFalse("a", true), Question.Typed("b", listOf("Virtual Private Cloud")))
         var s = QuizSession.start(quiz, random = Random(1))
-        while (!s.finished) {
-            s = s.answer(if (s.current is Question.Typed) Response.Text(" virtual  private cloud ") else Response.Truth(false)).next()
-        }
+        for (i in quiz.indices) s = s.goTo(i).let { it.answer(if (it.current is Question.Typed) Response.Text(" virtual  private cloud ") else Response.Truth(false)) }
+        s = s.finish()
         assertEquals(1, s.right)
         assertTrue(s.missed.single() is Question.TrueFalse)
+    }
+
+    @Test
+    fun questionsAreSkippedAndTakenInAnyOrder() {
+        val quiz = (1..4).map { Question.TrueFalse("q$it", true) }
+        val open = QuizSession(quiz)
+        assertTrue(!open.finish().finished, "nothing answered is nothing to score")
+        var s = open.goTo(2).answer(Response.Truth(true)).goTo(0).answer(Response.Truth(false))
+        assertEquals(2, s.unanswered)
+        assertEquals(listOf(false, null, true, null), quiz.indices.map(s::isRight))
+        assertEquals(s, s.answer(Response.Truth(true)), "a marked answer is final")
+        assertEquals(listOf("q1"), s.missed.map { it.q })
+        s = s.finish()
+        assertEquals(1, s.right)
+        assertEquals(listOf("q1", "q2", "q4"), s.missed.map { it.q }, "a question left open counts as missed")
+        assertEquals(s, s.goTo(1).answer(Response.Truth(true)).goTo(0), "a finished run takes no more answers")
+    }
+
+    @Test
+    fun anAnswerCanBeChangedWhileMarksAreHeldBack() {
+        val s = QuizSession(listOf(Question.TrueFalse("a", true)), showAnswers = false).answer(Response.Truth(false)).answer(Response.Truth(true))
+        assertEquals(1, s.finish().right)
     }
 
     @Test

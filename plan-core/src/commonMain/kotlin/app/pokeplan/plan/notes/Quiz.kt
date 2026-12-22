@@ -190,32 +190,40 @@ object Quizzes {
     }
 }
 
-/** One run through a quiz, held in memory only: nothing about results is kept. */
+/** One run through a quiz, held in memory only: nothing about results is kept. Questions may be skipped and taken in any order. */
 data class QuizSession(
     val questions: List<Question>,
     val at: Int = 0,
-    /** The answer to the question at [at], once given. */
-    val response: Response? = null,
-    val right: Int = 0,
-    val missed: List<Question> = emptyList(),
+    /** The answers given so far, by question number. */
+    val answers: Map<Int, Response> = emptyMap(),
+    val finished: Boolean = false,
+    /** Whether an answer is marked at once, which also makes it final; else it can be changed until the end. */
+    val showAnswers: Boolean = true,
 ) {
-    val current: Question? get() = questions.getOrNull(at)
-    val finished: Boolean get() = at >= questions.size
+    val current: Question get() = questions[at]
+    val response: Response? get() = answers[at]
+    val unanswered: Int get() = questions.size - answers.size
+    val right: Int get() = questions.indices.count { isRight(it) == true }
+    /** Once finished, what was wrong or left open; before that, only what was wrong. */
+    val missed: List<Question> get() = questions.filterIndexed { i, _ -> isRight(i).let { it == false || (it == null && finished) } }
 
-    fun answer(r: Response): QuizSession {
-        val q = current ?: return this
-        if (response != null) return this
-        return if (q.isRight(r)) copy(response = r, right = right + 1) else copy(response = r, missed = missed + q)
-    }
+    fun isRight(i: Int): Boolean? = answers[i]?.let { questions[i].isRight(it) }
 
-    fun next(): QuizSession = if (response == null) this else copy(at = at + 1, response = null)
+    /** Whether question [i] is marked, and so takes no more answers. */
+    fun marked(i: Int = at): Boolean = finished || (showAnswers && i in answers)
+
+    fun answer(r: Response): QuizSession = if (marked()) this else copy(answers = answers + (at to r))
+
+    fun goTo(i: Int): QuizSession = copy(at = i.coerceIn(questions.indices))
+
+    fun finish(): QuizSession = if (answers.isEmpty()) this else copy(finished = true)
 
     companion object {
         /** A run of [questions]: shuffled and cut short as [settings] say. */
         fun start(questions: List<Question>, settings: NotesSettings = NotesSettings(), random: Random = Random.Default): QuizSession {
             val ordered = if (settings.shuffleQuestions) questions.shuffled(random) else questions
             val cut = if (settings.perRun > 0) ordered.take(settings.perRun) else ordered
-            return QuizSession(if (settings.shuffleChoices) cut.map { if (it is Question.Choice) it.copy(choices = it.choices.shuffled(random)) else it } else cut)
+            return QuizSession(if (settings.shuffleChoices) cut.map { if (it is Question.Choice) it.copy(choices = it.choices.shuffled(random)) else it } else cut, showAnswers = settings.showAnswers)
         }
     }
 }

@@ -20,6 +20,7 @@ import app.pokeplan.plan.notes.QuizRead
 import app.pokeplan.plan.notes.Quizzes
 import app.pokeplan.ui.plan.notes.NotesAt
 import app.pokeplan.ui.plan.notes.NotesFullScreen
+import app.pokeplan.ui.plan.notes.notesBack
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.PlanSection
 import app.pokeplan.ui.theme.Pixel
@@ -188,5 +189,54 @@ class NotesPageTest {
             s.settle()
         }
         assertEquals(quiz, m.note().body)
+    }
+
+    /** Three true-or-false questions, all true, in their own order. */
+    private fun quizzing(showAnswers: Boolean = true) = model().also { m ->
+        val three = (1..3).joinToString(",") { "{\"type\":\"truefalse\",\"q\":\"Q$it\",\"answer\":true}" }
+        m.notes!!.import(Note("n1", "Cloud", "```quiz\n{\"questions\":[$three]}\n```", "Work"), replace = true)
+        m.notes!!.settings(m.notesData.settings.copy(shuffleQuestions = false, showAnswers = showAnswers))
+        m.notesAt = NotesAt.Quizzing("n1")
+    }
+
+    @Test
+    fun aQuizIsSkippedJumpedAndScoredFromItsOverview() {
+        val m = quizzing()
+        page(m) { s ->
+            s.tap("Skip")
+            assertTrue(s.shows("Question 2 of 3"))
+            s.tap("False")
+            s.tap("Overview")
+            assertTrue(s.shows("1 of 3 answered") && s.shows("0 right, 1 not quite, 2 to go") && s.shows("Your answer: False") && s.shows("Right answer: True"))
+            assertTrue(!s.shows("1. Q1"), "only answered questions are listed")
+            m.notesBack(); s.settle()
+            assertTrue(s.shows("Question 2 of 3"), "Back from the overview keeps the run")
+            s.tap("Overview")
+            s.tap("Question 1, Not answered")
+            assertTrue(s.shows("Question 1 of 3"))
+            s.tap("True")
+            s.tap("Overview")
+            s.tap("Finish, 1 left open")
+            assertTrue(s.shows("1 of 3 right") && s.shows("1 not answered") && s.shows("3. Q3"))
+            s.tap("Retry the 2 missed")
+            assertTrue(s.shows("Question 1 of 2") && s.shows("Q2"))
+        }
+    }
+
+    @Test
+    fun heldBackAnswersShowNoMarkUntilTheEndAndCanChange() {
+        val m = quizzing(showAnswers = false)
+        page(m) { s ->
+            s.tap("False")
+            s.tap("Overview")
+            assertTrue(s.shows("Question 1, Answered") && !s.shows("Not quite") && !s.shows("Right answer: True"))
+            s.tap("Question 1, Answered")
+            s.tap("True")
+            s.tap("True")
+            s.tap("True")
+            assertTrue(s.shows("3 of 3 answered"), "the last answer opens the overview")
+            s.tap("Finish")
+            assertTrue(s.shows("3 of 3 right"))
+        }
     }
 }
