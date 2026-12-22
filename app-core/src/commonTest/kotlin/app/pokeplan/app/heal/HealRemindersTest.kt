@@ -151,4 +151,13 @@ class HealRemindersTest {
         assertEquals(ActionResult.NOT_ALLOWED, router.handle(request, ReminderActions.DONE))
         assertEquals(ActionResult.SNOOZED, router.handle(request, ReminderActions.SNOOZE_30))
     }
+
+    @Test
+    fun theMasterSwitchSilencesEveryHealReminder() {
+        val data = medication().let { it.copy(settings = it.settings.copy(hydrationReminders = listOf(LocalTime(20, 0)), huaweiEveryDays = 1, reminders = false)) }
+        assertTrue(HealReminders.upcoming(data, app, now, utc).isEmpty())
+        assertTrue(HealReminders.medicationUpcoming(data, app, now, utc).isEmpty())
+        assertNull(HealReminders.huaweiUpcoming(data, app, now, utc))
+        assertFalse(HealReminders.stillWanted(data, LocalTime(20, 0), day, day))
+    }
 }

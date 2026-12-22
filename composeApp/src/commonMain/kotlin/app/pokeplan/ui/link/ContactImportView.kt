@@ -17,6 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.pokeplan.link.ContactBirthday
+import app.pokeplan.link.PersonChanges
+import app.pokeplan.link.ChangeChoice
+import app.pokeplan.link.ContactField
+import app.pokeplan.link.ContactImport
 import app.pokeplan.link.ImportKind
 import app.pokeplan.link.ImportPick
 import app.pokeplan.link.ImportResult
@@ -46,26 +50,25 @@ import kotlinx.coroutines.withContext
 
 private const val IMPORT_PAGE = 40
 
-private enum class Stage { ASK, DENIED, PICK, DONE }
+private enum class Stage { ASK, DENIED, PICK, CHANGED, DONE }
 
 private fun ImportRow.key() = card.sourceId.ifBlank { card.name }
 
 private fun birthdayText(b: ContactBirthday) = "${b.day} ${Calendars.monthName(b.month, short = true)}"
 
 private fun ImportRow.detail(): String = listOfNotNull(
-    when (kind) {
-        ImportKind.NEW -> null
-        ImportKind.KNOWN -> kind.label
-        ImportKind.MAYBE -> "May be ${matches.joinToString(" or ") { LinkRules.displayName(it) }}"
-    },
-    card.organization.takeIf { it.isNotBlank() }, card.phones.firstOrNull(), card.birthday?.let { "Birthday ${birthdayText(it)}" },
+    if (kind == ImportKind.MAYBE) "May be ${matches.joinToString(" or ") { LinkRules.displayName(it) }}" else null,
+    card.organization.takeIf { it.isNotBlank() },
+    if (card.phones.size > 1) "${card.phones.size} numbers" else card.phones.firstOrNull(),
+    card.birthday?.let { "Birthday ${birthdayText(it)}" },
 ).joinToString(", ")
 
-private fun resultLine(r: ImportResult): String = listOfNotNull(
+private fun resultLine(r: ImportResult, changed: Int): String = listOfNotNull(
     "Added ${r.added}".takeIf { r.added > 0 },
     "Linked ${r.linked}".takeIf { r.linked > 0 },
     (if (r.birthdays == 1) "1 birthday" else "${r.birthdays} birthdays").takeIf { r.birthdays > 0 },
     "${r.skipped} unchanged".takeIf { r.skipped > 0 },
+    (if (changed == 1) "1 value saved" else "$changed values saved").takeIf { changed > 0 },
 ).joinToString(", ").ifEmpty { "Nothing to import." }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,6 +83,9 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
     var result by remember { mutableStateOf<ImportResult?>(null) }
     var sameAs by remember { mutableStateOf(mapOf<String, String>()) }
     var plan by remember { mutableStateOf<app.pokeplan.link.ContactImportPlan?>(null) }
+    var withGroups by remember { mutableStateOf(false) }
+    var changes by remember { mutableStateOf(listOf<PersonChanges>()) }
+    var changed by remember { mutableStateOf(0) }
 
     LaunchedEffect(stage) {
         if (stage == Stage.PICK && plan == null) plan = withContext(Dispatchers.Default) { model.link.planImport(source.contacts()) }
@@ -105,22 +111,26 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
                     return@Column
                 }
                 val q = query.trim().lowercase()
-                val rows = plan.rows.filter { q.isEmpty() || it.card.name.lowercase().contains(q) || it.card.organization.lowercase().contains(q) }
-                val chosen = plan.rows.filter { it.key() in picked }
+                val known = plan.rows.filter { it.kind == ImportKind.KNOWN }
+                val open = plan.rows.filter { it.kind != ImportKind.KNOWN }
+                val rows = open.filter { q.isEmpty() || it.card.name.lowercase().contains(q) || it.card.organization.lowercase().contains(q) }
+                val chosen = open.filter { it.key() in picked }
                 if (plan.rows.isEmpty()) {
                     Text("No contacts with a name.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Actions { PixelButton("Close", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true) }
                     return@Column
                 }
                 PixelField(query, { query = it.take(40); shown = IMPORT_PAGE }, Modifier.fillMaxWidth(), label = "Search contacts", singleLine = true)
-                val news = plan.rows.filter { it.kind == ImportKind.NEW }
+                val news = open.filter { it.kind == ImportKind.NEW }
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (news.isNotEmpty()) PixelButton("Pick ${news.size} new", { picked = picked + news.map { it.key() } }, color = Pixel.InkSoft, compact = true)
                     if (picked.isNotEmpty()) PixelButton("Clear", { picked = emptySet() }, color = Pixel.InkSoft, compact = true)
                 }
                 if (plan.unnamed > 0) Text("${plan.unnamed} without a name left out", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                rows.take(shown).forEachIndexed { i, row ->
-                    if (i > 0) Rule()
+                val page = rows.sortedBy { it.kind != ImportKind.NEW }.take(shown)
+                page.forEachIndexed { i, row ->
+                    if (i == 0 || page[i - 1].kind != row.kind) Heading(if (row.kind == ImportKind.NEW) "New" else "Maybe already here")
+                    else Rule()
                     val on = row.key() in picked
                     RecordRow(
                         row.card.name, row.detail(), warn = row.kind == ImportKind.MAYBE,
@@ -138,29 +148,106 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
                     }
                 }
                 if (rows.size > shown) PixelButton("Show ${minOf(IMPORT_PAGE, rows.size - shown)} more of ${rows.size - shown}", { shown += IMPORT_PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                if (rows.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                if (chosen.any { it.card.birthday != null }) {
+                if (rows.isEmpty() && q.isNotEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                if (known.isNotEmpty()) Text(if (known.size == 1) "1 more is already in Link" else "${known.size} more are already in Link", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                val groupNames = chosen.flatMap { it.card.groups }.distinctBy { it.lowercase() }
+                if (groupNames.isNotEmpty()) RecordRow(
+                    "Bring their phone groups too", groupNames.joinToString(", "),
+                    onClick = { withGroups = !withGroups }, onClickLabel = if (withGroups) "Leave the groups out" else "Bring the groups",
+                    trail = { PixelToggle(withGroups) },
+                )
+                if (chosen.any { it.card.birthday != null } || known.any { it.card.birthday != null }) {
                     PixelChoice(listOf<Int?>(null) + LinkRules.REMIND_PRESETS, remind, { n -> if (n == null) "No" else remindLabel(n) }, { remind = it }, label = "Remind me of birthdays", key = accent)
                 }
+                val waiting = remember(plan) { model.link.contactChanges(known.map { it.card }) }
                 Actions {
-                    PixelButton(if (chosen.isEmpty()) "Import" else "Import ${chosen.size}", {
+                    val label = when {
+                        chosen.isNotEmpty() -> "Bring in ${chosen.size}"
+                        waiting.isNotEmpty() -> "See changes"
+                        else -> "Bring in"
+                    }
+                    PixelButton(label, {
                         val before = model.linkData
-                        val picks = chosen.map { ImportPick(it.card, linkTo = when (it.kind) {
-                            ImportKind.NEW -> null
-                            ImportKind.KNOWN -> it.matches.firstOrNull()?.id
-                            ImportKind.MAYBE -> sameAs[it.key()]
-                        }) }
-                        val out = model.link.importContacts(picks, remind)
-                        result = out; model.haptic(); stage = Stage.DONE
-                        if (out.added + out.linked + out.birthdays > 0) model.offerUndo("Imported contacts") { model.link.restore(before) }
-                    }, Modifier.weight(1f), accent, enabled = chosen.isNotEmpty(), compact = true)
+                        val picks = chosen.map { ImportPick(it.card, linkTo = if (it.kind == ImportKind.MAYBE) sameAs[it.key()] else null) }
+                        val out = model.link.importContacts(picks, remind, withGroups)
+                        result = out
+                        if (out.added + out.linked + out.birthdays > 0) {
+                            model.haptic()
+                            model.offerUndo("Imported contacts") { model.link.restore(before) }
+                        }
+                        val links = chosen.mapNotNull { row -> sameAs[row.key()]?.let { row.card.sourceId to it } }.toMap()
+                        changes = model.link.contactChanges((known + chosen.filter { it.key() in sameAs }).map { it.card }, links)
+                        stage = if (changes.isEmpty()) Stage.DONE else Stage.CHANGED
+                    }, Modifier.weight(1f), accent, enabled = chosen.isNotEmpty() || waiting.isNotEmpty(), compact = true)
                     PixelButton("Cancel", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
+            Stage.CHANGED -> {
+                val found = changes.firstOrNull()
+                if (found == null) stage = Stage.DONE
+                else ChangedPerson(model, found) { saved ->
+                    changed += saved
+                    changes = changes.drop(1)
+                    if (changes.isEmpty()) stage = Stage.DONE
+                }
+            }
             Stage.DONE -> {
-                Text(resultLine(result ?: ImportResult()), style = MaterialTheme.typography.bodyLarge)
+                Text(resultLine(result ?: ImportResult(), changed), style = MaterialTheme.typography.bodyLarge)
                 Actions { PixelButton("Done", onClose, Modifier.weight(1f), accent, compact = true) }
             }
         }
     }
+}
+
+/** One person whose contact differs (REP-043): LINK's value stays picked unless the player picks the phone's. */
+@Composable
+internal fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) -> Unit) {
+    val accent = ModuleAccent.LINK.accent
+    val person = model.linkData.people.firstOrNull { it.id == found.personId }
+    if (person == null) {
+        LaunchedEffect(found) { onDone(0) }
+        return
+    }
+    var choices by remember(found) { mutableStateOf(found.changes.map(ContactImport::startingChoice)) }
+    fun set(i: Int, choice: ChangeChoice) { choices = choices.toMutableList().also { it[i] = choice } }
+    Text("These differ from your phone. Link keeps its own unless you pick.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+    Heading(LinkRules.displayName(person))
+    found.changes.forEachIndexed { i, change ->
+        val choice = choices[i]
+        val what = change.field.label.lowercase()
+        if (change.extra) {
+            PickRow("Also keep ${change.theirs}", "Another $what", choice.keepOther) { set(i, choice.copy(keepOther = !choice.keepOther)) }
+        } else if (change.mine.isBlank()) {
+            SectionLabel(change.field.label)
+            PickRow(change.theirs, "Add from contacts", choice.useTheirs) { set(i, choice.copy(useTheirs = !choice.useTheirs)) }
+        } else {
+            SectionLabel(change.field.label)
+            PickRow(change.mine, "In Link", !choice.useTheirs) { set(i, choice.copy(useTheirs = false)) }
+            Rule()
+            PickRow(change.theirs, "In contacts", choice.useTheirs) { set(i, choice.copy(useTheirs = true)) }
+            if (change.field == ContactField.PHONE || change.field == ContactField.EMAIL) {
+                val other = if (choice.useTheirs) change.mine else change.theirs
+                PickRow("Also keep $other as another", "", choice.keepOther) { set(i, choice.copy(keepOther = !choice.keepOther)) }
+            }
+        }
+        Rule()
+    }
+    val count = found.changes.zip(choices).count { (change, choice) -> if (change.extra) choice.keepOther else choice.useTheirs || choice.keepOther }
+    Actions {
+        PixelButton(when (count) { 0 -> "Save changes"; 1 -> "Save 1 change"; else -> "Save $count changes" }, {
+            val before = model.linkData
+            val saved = model.link.applyContactChanges(found, choices)
+            if (saved > 0) {
+                model.haptic()
+                model.offerUndo("Updated: ${LinkRules.displayName(person)}") { model.link.restore(before) }
+            }
+            onDone(saved)
+        }, Modifier.weight(1f), accent, enabled = count > 0, compact = true)
+        PixelButton("Skip", { onDone(0) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
+}
+
+@Composable
+private fun PickRow(title: String, detail: String, on: Boolean, onClick: () -> Unit) {
+    RecordRow(title, detail, onClick = onClick, onClickLabel = if (on) "Picked: $title" else "Pick $title", trail = { PixelToggle(on) })
 }

@@ -112,7 +112,7 @@ internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit, extras: @
     val settings = model.data.settings
     LaunchedEffect(host, prefs, settings.haptics, settings.reduceMotion) { host.keepPrefs(prefs, settings.haptics, settings.reduceMotion) }
     PixelTheme(dark = true) {
-        Box(Modifier.fillMaxSize().background(CameraInk).systemBarsPadding()) {
+        Box(Modifier.fillMaxSize().background(Pixel.CameraInk).systemBarsPadding()) {
             CameraPermission(host) {
                 CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, settings.reduceMotion, onUse, extras = extras)
             }
@@ -161,7 +161,7 @@ fun CameraScreen(
     // The camera is dark whatever the app's look is ([dark] is the app's, and the view needs none of it).
     PixelTheme(dark = true) {
         CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
-            Box(Modifier.fillMaxSize().background(CameraInk).systemBarsPadding()) {
+            Box(Modifier.fillMaxSize().background(Pixel.CameraInk).systemBarsPadding()) {
                 CameraPermission(host) { CompositionCamera(host, prefs, change, sensors, hapticsOn, reduceMotion, onOpenApp = onOpenApp, startFront = startFront) }
             }
         }
@@ -392,7 +392,7 @@ fun CompositionCamera(
                 Modifier.fillMaxWidth().height(Spacing.XL).clickable(role = Role.Button) { openSheet(CameraSheet.GUIDES) }
                     .semantics { contentDescription = "Close all guides" },
                 contentAlignment = Alignment.Center,
-            ) { Box(Modifier.size(Spacing.Target, Spacing.XS).background(CameraLine)) }
+            ) { Box(Modifier.size(Spacing.Target, Spacing.XS).background(Pixel.CameraLine)) }
             // The chosen group leads the row, the rest follow round.
             val groups = remember { GuideFilter.entries.let { all -> all.drop(all.indexOf(filter)) + all.take(all.indexOf(filter)) } }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -408,7 +408,7 @@ fun CompositionCamera(
                 }
             }
             if (template != null) {
-                HorizontalDivider(color = CameraLine)
+                HorizontalDivider(color = Pixel.CameraLine)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(template.name, style = MaterialTheme.typography.titleSmall, color = Color.White)
@@ -450,7 +450,7 @@ fun CompositionCamera(
                 }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                TopKey(if (front) "Use the back camera" else "Use the front camera", { front = !front }, upright.size(SIDE_KEY).border(2.dp, CameraLine)) { Glyph("reload", Color.White, size = Sizes.Icon) }
+                TopKey(if (front) "Use the back camera" else "Use the front camera", { front = !front }, upright.size(SIDE_KEY).border(2.dp, Pixel.CameraLine)) { Glyph("reload", Color.White, size = Sizes.Icon) }
             }
         }
 
@@ -470,10 +470,6 @@ private val GRID_HEIGHT = 224.dp
 private val ZOOM_DOT = 40.dp
 private val SIDE_KEY = 52.dp
 
-// The camera's own near-black, its raised cells and their edges: the same in either app palette.
-private val CameraInk = Color(0xFF12131A)
-private val CameraCell = Color(0xFF1D1F2B)
-private val CameraLine = Color(0xFF3C3F52)
 private val SIDEWAYS_VIEW = 240.dp
 
 /** A key of the row above the view: a word or a glyph on the dark, no box round it. */
@@ -504,7 +500,7 @@ private fun SettingSwitch(label: String, detail: String?, on: Boolean, onChange:
                 Box(Modifier.size(16.dp).background(tone))
             }
         }
-        HorizontalDivider(color = CameraLine)
+        HorizontalDivider(color = Pixel.CameraLine)
     }
 }
 
@@ -520,7 +516,7 @@ private fun CameraRow(label: String, value: String, onClick: () -> Unit) {
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
-        HorizontalDivider(color = CameraLine)
+        HorizontalDivider(color = Pixel.CameraLine)
     }
 }
 
@@ -529,7 +525,7 @@ private fun CameraRow(label: String, value: String, onClick: () -> Unit) {
 private fun FilterKey(label: String, chosen: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.heightIn(min = Spacing.Target).focusRing(PixelShape).clickable(role = Role.Button, onClick = onClick).semantics { selected = chosen }
-            .border(2.dp, if (chosen) Pixel.Yellow else CameraLine).background(CameraCell).padding(horizontal = Spacing.M),
+            .border(2.dp, if (chosen) Pixel.Yellow else Pixel.CameraLine).background(Pixel.CameraCell).padding(horizontal = Spacing.M),
         contentAlignment = Alignment.Center,
     ) { Text(label, style = MaterialTheme.typography.bodyMedium, color = if (chosen) Pixel.Yellow else Color.White) }
 }
@@ -556,7 +552,7 @@ private fun GuideCell(template: GuideTemplate?, selected: Boolean, starred: Bool
             .semantics { this.selected = selected; contentDescription = if (template == null) "No guide" else "$name. ${template.description}" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        Box(Modifier.size(GUIDE_WIDTH).background(CameraCell).border(if (selected) 3.dp else 2.dp, if (selected) Pixel.Yellow else CameraLine), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(GUIDE_WIDTH).background(Pixel.CameraCell).border(if (selected) 3.dp else 2.dp, if (selected) Pixel.Yellow else Pixel.CameraLine), contentAlignment = Alignment.Center) {
             if (template != null) Canvas(Modifier.fillMaxSize().padding(Spacing.XS)) { drawGuides(template.guides(0, 0.75f), Color.White, 1.2.dp.toPx(), null, TextUnit.Unspecified) }
             else Text("Off", color = Color.White, style = MaterialTheme.typography.titleSmall)
             if (selected) Glyph("check", Color.White, Modifier.align(Alignment.TopEnd).padding(Spacing.Tight), size = 18.dp)

@@ -47,14 +47,14 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 
 **Search** covers people, notes, slambook answers, connections, memories, chapters, photo captions, dates and follow-ups. Results are grouped by kind, show a line of context and open the exact record. Filters: kind, category, person, chapter, year, and open or done. Search works offline and respects the module's lock.
 
-**The other pages** (not built, REP-217)
+**The other pages** (built)
 
 - **A chapter** opens like an album: a cover picture, its years, the people in it, then its memories by year.
 - **Search** is one field over everything, with results grouped by kind and the match marked. Filters are behind one key.
 - **Slambook answers** are a list that reads as answers, with one key for the next question. No count of what is missing.
-- **Question sets:** General, Family, Friends and Work, plus sets the player makes. No answer is lost when the other sets go.
+- **Question sets:** General, Family, Friends and Work, plus sets the player makes. A person gets the set picked on their answers page, else the player's own set named like their category (so older School, Services or Colleagues sets still apply), else Family, Friends or Work (Colleagues too) from the category, else General. No answer is ever removed with a set or a question.
 - **Stars and personality** share one page, a line for each.
-- **Contacts to import** are in two groups, new ones and possible doubles, each with a tick.
+- **Contacts to import** are in two groups, new ones and possible doubles, each with a tick. People already in LINK are one line; what differs is shown after.
 
 ### People
 
@@ -62,7 +62,7 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 |---|---|
 | Person | Only a name is needed. Everything else is optional: preferred name, phone, email, organization, role, address, category, groups, tags, pin |
 | Main category | At most one, from Family, Friends, Colleagues, Work, School, Services. The player cannot make new ones. A word already on an old record stays |
-| Groups | The player's own. A person can be in any number. The player renames, orders and deletes them; deleting a group deletes nobody |
+| Groups | The player's own, or brought in from the phone's contact groups when ticked. A person can be in any number. The player renames, orders and deletes them; deleting a group deletes nobody |
 | Sorting | By group (the start), by name, recently updated, or My order. Under By group each person appears once, under their first group, with "No group" last. My order is only the player's arrangement. Never rank by importance |
 | Pin | A convenience for finding someone, not a rating |
 | Duplicates | Possible matches are suggested. Nothing is merged silently |
@@ -148,7 +148,7 @@ One place for dates, follow-ups and what is coming.
 
 - The permission is asked for only when the player chooses to import, after saying what is read. Refusing it leaves everything else working.
 - The player picks who to import, nobody is picked beforehand, and matches are shown before anything is written.
-- Import fills empty fields and never overwrites what is there. Imported people remember their source, so importing again adds nobody twice.
+- Import never replaces what is there unless the player picks it on the changes page (see "As built"). Imported people remember their source, so importing again adds nobody twice.
 - No background sync, upload or lookup. Taking the permission away deletes nothing.
 - Never ask for call logs, messages, notifications, accessibility, location or social accounts for LINK.
 
@@ -222,7 +222,12 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 - Pages with a scene of their own leave the lead's name plate off.
 - **Reminders:** a to do has a day but no time. Its reminder choice appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
-- **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
+- **Contacts import** reads names, phones, emails, companies and birthdays, and keeps every number and email (one main, up to four others).
+- **A second import** shows what differs, person by person. A blank in LINK is filled unless unticked; where LINK already has a value it stays picked until the player picks the contact's. A further number or email is added only when ticked. A birthday LINK holds is left alone. Nothing is written without Save.
+- **Phone groups** come in only when the player ticks it on import (off at the start). A LINK group with the same name is reused; nobody is taken out of a group.
+- **Several numbers and emails.** Call, Message and Email use the main one. Others are under More, each number with its own Call key, and are added, removed or made main in the edit form.
+- **People on an event's row** (day, week, month list and Home's coming days) read "with Ana, Ben and 2 more", first names, in the app only. Nothing shows while LINK is locked, and nothing reaches the phone's calendar or the launcher widget.
+- **Search** reads everything on each keystroke, with no index: 12 to 29 ms on a desktop with 500 people and 5,000 memories (REP-089). Not timed on a phone.
 - **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
 - **Sealing.** LINK rows and photo files are not sealed. They rely on the app's private storage.
 
@@ -230,7 +235,6 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
-| Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
 | Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |
@@ -238,12 +242,8 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 | Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
-| Changed contacts | On a second import, let the player choose which value to keep when a field differs | REP-043 |
-| Contact groups, event people | Bring groups in from phone contacts; show linked people on the event's calendar row | REP-079 |
-| Search speed | A local search index for a large archive | REP-089 |
-| First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 
-Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, several phone numbers and emails per person, loading a very large archive in pages, and a description of the export format.
+Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, loading a very large archive in pages, and a description of the export format.
 
 ## Ideas
 

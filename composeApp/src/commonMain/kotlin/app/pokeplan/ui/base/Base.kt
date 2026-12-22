@@ -60,7 +60,6 @@ import app.pokeplan.base.Overview
 import app.pokeplan.base.Quantity
 import app.pokeplan.base.RecordStatus
 import app.pokeplan.base.Recurrence
-import app.pokeplan.base.Reference
 import app.pokeplan.base.RepeatKind
 import app.pokeplan.base.RestockLine
 import app.pokeplan.base.SchedulePolicy
@@ -127,8 +126,8 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 
 enum class BaseSection(val label: String, val icon: String) {
-    CHORES("Chores", "cracked-pot"), BELONGINGS("Things", "seal-bag"), MAINTENANCE("Upkeep", "iron"),
-    PROJECTS("Projects", "journal"), NOTES("Notes", "oaks-letter"), ROOM("Room", "star-piece"), RECIPES("Recipes", "oaks-letter"), SETTINGS("Settings", "storage-key"),
+    CHORES("Chores", "cracked-pot"), STOCK("Stock", "seal-bag"), SHOPPING("Shopping", "amulet-coin"), BELONGINGS("Things", "explorer-kit"),
+    RECIPES("Recipes", "oaks-letter"), HISTORY("Done before", "journal"), ROOM("Room", "star-piece"), SETTINGS("Settings", "storage-key"),
 }
 
 internal val accent: androidx.compose.ui.graphics.Color @Composable get() = ModuleAccent.BASE.accent
@@ -146,25 +145,25 @@ internal fun ExampleChips(examples: List<String>, onPick: (String) -> Unit) {
     }
 }
 
-private fun tickChore(model: AppModel, v: ChoreView) {
+internal fun tickChore(model: AppModel, v: ChoreView) {
     val entry = model.base.complete(v.chore.id).record ?: return
     model.haptic()
     model.offerUndo("Done: ${v.chore.title}") { model.base.undo(entry.id) }
 }
 
-private fun tickMaintenance(model: AppModel, s: MaintenanceSchedule, notes: String = "", cost: String = "") {
+internal fun tickMaintenance(model: AppModel, s: MaintenanceSchedule, notes: String = "", cost: String = "") {
     val before = model.baseData
     if (model.base.completeMaintenance(s.id, notes, cost).record == null) return
     model.haptic()
     model.offerUndo("Done: ${s.title}") { model.base.restore(before) }
 }
 
-private class Jump(val section: BaseSection, val id: String? = null, val tab: Int? = null)
+private class Jump(val section: BaseSection, val id: String? = null, val add: Boolean = false)
 
 private var pendingJump: Jump? = null
 
-private fun go(model: AppModel, section: BaseSection, id: String? = null, tab: Int? = null) {
-    pendingJump = Jump(section, id, tab)
+private fun go(model: AppModel, section: BaseSection, id: String? = null, add: Boolean = false) {
+    pendingJump = Jump(section, id, add)
     model.baseSection = section
 }
 
@@ -176,8 +175,6 @@ fun openRecipeImport(model: AppModel, link: String) {
 
 /** Opens one chore's options on the next draw (links and the agenda; REP-122). */
 internal fun openChore(model: AppModel, id: String) = go(model, BaseSection.CHORES, id)
-
-internal fun takeProjectJump(): String? = takeJump(BaseSection.PROJECTS)?.id
 
 private fun takeJump(section: BaseSection): Jump? = pendingJump?.takeIf { it.section == section }?.also { pendingJump = null }
 
@@ -200,49 +197,64 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         BaseMenu(model, toModules, openPokemon)
         return
     }
-    // Notes search sits behind the pull-down at the top of the list (DESIGN_SYSTEM 12B); the other sections have none.
     val scroll = rememberScrollState()
-    var notesQuery by remember { mutableStateOf("") }
-    val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { notesQuery.isNotBlank() }, onClose = { notesQuery = "" })
-    val pulling = section == BaseSection.NOTES && model.baseData.references.isNotEmpty()
-    LaunchedEffect(pulling) { if (!pulling) reveal.close() }
-    val place = when (section) {
-        BaseSection.MAINTENANCE -> BaseSection.CHORES
-        BaseSection.PROJECTS -> BaseSection.BELONGINGS
-        BaseSection.RECIPES -> BaseSection.NOTES
-        else -> section
+    val jump = remember(section) { takeJump(section) }
+    val shopping = remember(section) { ShoppingState() }
+    val recipes = remember(section) { RecipesState(if (section == BaseSection.RECIPES) model.recipeLink else null) }
+    // Which add form the foot has opened.
+    var adding by rememberSaveable(section) { mutableStateOf<String?>(if (jump?.add == true) "chore" else null) }
+    val foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = when (section) {
+        BaseSection.CHORES -> ({
+            PixelButton("Add", { adding = "chore" }, Modifier.weight(1f), accent, main = true)
+            PixelButton("Add upkeep", { adding = "upkeep" }, Modifier.weight(1f), Pixel.InkSoft)
+        })
+        BaseSection.STOCK -> ({ PixelButton("Add", { adding = "supply" }, Modifier.weight(1f), accent, main = true) })
+        BaseSection.BELONGINGS -> ({ PixelButton("Add", { adding = "item" }, Modifier.weight(1f), accent, main = true) })
+        BaseSection.SHOPPING -> ({ ShoppingFoot(model, shopping) })
+        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST) null else ({
+            PixelButton("From a link", recipes::openImport, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Add", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
+        })
+        else -> null
     }
+    // The open form takes the page, so it is in view however long the list is.
     SectionScaffold(
-        place.label, null, onBack = { model.baseSection = null }, icon = place.icon, color = Module.BASE.look.header,
-        scrollState = scroll, bodyModifier = if (pulling) Modifier.pullReveal(reveal) else Modifier,
+        section.label, null, onBack = { if (adding != null) adding = null else model.baseSection = null },
+        icon = section.icon, color = Module.BASE.look.header, trailing = { BaseMenuKey(model) }, scrollState = scroll, foot = if (adding == null) foot else null,
     ) {
-        if (place == BaseSection.CHORES) Halves(model, section, "Chores" to BaseSection.CHORES, "Upkeep" to BaseSection.MAINTENANCE)
-        if (place == BaseSection.NOTES) Halves(model, section, "Notes" to BaseSection.NOTES, "Recipes" to BaseSection.RECIPES)
-        when (section) {
-            BaseSection.CHORES -> ChoresView(model)
-            BaseSection.BELONGINGS -> BelongingsView(model)
-            BaseSection.MAINTENANCE -> MaintenanceView(model)
-            BaseSection.PROJECTS -> {
-                ModuleTabs(THINGS, THINGS.lastIndex, accent) { go(model, BaseSection.BELONGINGS, tab = it) }
-                ProjectsView(model)
+        val close = { adding = null }
+        if (adding != null) {
+            FormBox {
+                when (adding) {
+                    "chore" -> ChoreForm(model, null, onDone = close, onCancel = close)
+                    "upkeep" -> ScheduleForm(model, null, onDone = close, onCancel = close)
+                    "supply" -> SupplyForm(model, null, onDone = close, onCancel = close)
+                    else -> AssetForm(model, null, onDone = close, onCancel = close)
+                }
             }
-            BaseSection.RECIPES -> RecipesPage(model)
-            BaseSection.NOTES -> NotesView(model, notesQuery, { notesQuery = it }, reveal)
+            PixelButton("Cancel", close, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        } else when (section) {
+            BaseSection.CHORES -> ChoresPage(model, jump?.id)
+            BaseSection.STOCK -> StockPage(model, jump?.id)
+            BaseSection.SHOPPING -> ShoppingPage(model, shopping)
+            BaseSection.BELONGINGS -> SectionGroup { ItemsPage(model, jump?.id) }
+            BaseSection.RECIPES -> RecipesPage(model, recipes, jump?.id)
+            BaseSection.HISTORY -> DoneBeforePage(model)
             BaseSection.ROOM -> RoomView(model)
             BaseSection.SETTINGS -> BaseSettingsView(model)
         }
     }
+    LaunchedEffect(adding) { scroll.scrollTo(0) }
 }
 
 @Composable
 private fun BaseMenuKey(model: AppModel) {
-    val sections = listOf(BaseSection.CHORES, BaseSection.BELONGINGS, BaseSection.NOTES, BaseSection.SETTINGS)
+    val sections = listOf(BaseSection.CHORES, BaseSection.STOCK, BaseSection.BELONGINGS, BaseSection.RECIPES, BaseSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == BaseSection.SETTINGS) Pixel.InkSoft else ModuleAccent.BASE.accent) }
-    // The other views sit inside a domain; the room belongs to Today.
+    // A page reached from another sits in that page's place; the room belongs to Today.
     val current = when (val s = model.baseSection) {
-        BaseSection.MAINTENANCE -> BaseSection.CHORES
-        BaseSection.PROJECTS -> BaseSection.BELONGINGS
-        BaseSection.RECIPES -> BaseSection.NOTES
+        BaseSection.SHOPPING -> BaseSection.STOCK
+        BaseSection.HISTORY -> BaseSection.CHORES
         BaseSection.ROOM -> null
         else -> s
     }
@@ -257,7 +269,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
-    val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.references.isNotEmpty() || data.schedules.isNotEmpty()
+    val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.recipes.isNotEmpty() || data.schedules.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { BaseMenuKey(model) })
         Column(
@@ -265,13 +277,10 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                RoomView(model)
+                RoomView(model, berries = false)
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
-                SectionGroup {
-                    BaseOverview(model, overview)
-                    BaseQuickActions(model)
-                }
+                BaseOverview(model, overview)
                 app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE)
                 BasePartyPanel(model, openPokemon)
             }
@@ -279,100 +288,54 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     }
 }
 
+/** Today: what is due with a tick, what runs low, warranties ending, the berry plots as one line, and the two keys. */
 @Composable
 private fun BaseOverview(model: AppModel, o: Overview) {
     val data = model.baseData
     val home = model.base
     val today = model.store.today
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (attention) "Needs a look" else if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) "No chores yet" else "Nothing needs attention")
-            if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) PixelButton("Add your first chore", { model.baseSection = BaseSection.CHORES }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
-            if (o.chores.isNotEmpty()) {
-                SectionLabel("Chores")
-                o.chores.take(5).forEach { v ->
-                    RecordRow(
-                        v.chore.title, choreLine(data, v, today), warn = v.state == ChoreState.OVERDUE,
-                        lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
-                        onClick = { go(model, BaseSection.CHORES, v.chore.id, 0) }, onClickLabel = "Open chores",
-                    )
-                }
-                if (o.chores.size > 5) PixelButton("All ${o.chores.size} chores", { go(model, BaseSection.CHORES, tab = 0) }, color = Pixel.InkSoft, compact = true)
-            }
-            if (o.maintenance.isNotEmpty()) {
-                SectionLabel("Maintenance")
-                o.maintenance.take(5).forEach { v ->
-                    RecordRow(
-                        v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                        lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
-                        onClick = { go(model, BaseSection.MAINTENANCE, v.schedule.id, 0) }, onClickLabel = "Open maintenance",
-                    )
-                }
-            }
-            if (o.low.isNotEmpty()) {
-                SectionLabel("Running low")
-                o.low.take(5).forEach { s ->
-                    RecordRow(
-                        s.name, "Low, ${quantityText(s)}",
-                        trail = { PixelButton("Not now", { home.dismissLow(s.id) }, color = Pixel.InkSoft, compact = true) },
-                        onClick = { go(model, BaseSection.BELONGINGS, s.id, 1) }, onClickLabel = "Open the shopping list",
-                    )
-                }
-            }
-            if (o.warranties.isNotEmpty()) {
-                SectionLabel("Warranties")
-                o.warranties.take(3).forEach { w ->
-                    val asset = data.assets.firstOrNull { it.id == w.assetId }
-                    RecordRow(
-                        asset?.name ?: "Warranty", listOfNotNull("Ends ${w.expiryDay?.short()}", w.provider.takeIf { it.isNotBlank() }).joinToString(", "),
-                        onClick = { go(model, BaseSection.BELONGINGS, w.assetId, 2) }, onClickLabel = "Open belongings",
-                    )
-                }
-            }
+    val empty = data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()
+    SectionGroup {
+        SectionLabel(if (attention) "Today" else if (empty) "No chores yet" else "Nothing needs attention")
+        if (empty) PixelButton("Add your first chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
+        o.chores.take(5).forEach { v ->
+            RecordRow(
+                v.chore.title, listOfNotNull(if (v.state == ChoreState.OVERDUE) "Due since ${v.dueDay?.short()}" else null, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }).joinToString(", "),
+                lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
+                onClick = { go(model, BaseSection.CHORES, v.chore.id) }, onClickLabel = "Open chores",
+            )
         }
-    }
-}
-
-/** The kinds quick capture can make from the overview. */
-private enum class CaptureKind(val label: String, val placeholder: String) {
-    CHORE("Chore", "Add a chore"), STOCK("Stock", "Add a supply"), SHOPPING("Shopping", "Add to the shopping list"), NOTE("Note", "Add a note"),
-}
-
-/**
- * Quick actions that really act, not a second way to reach the sections: one title is enough to
- * make a chore, a supply, a shopping line or a note.
- */
-@Composable
-private fun BaseQuickActions(model: AppModel) {
-    val home = model.base
-    var kind by remember { mutableStateOf(CaptureKind.CHORE) }
-    var text by remember { mutableStateOf("") }
-    var refused by remember { mutableStateOf<String?>(null) }
-    fun add() {
-        val title = text.trim()
-        if (title.isEmpty()) return
-        val problem = when (kind) {
-            CaptureKind.CHORE -> home.addChore(title).refused
-            CaptureKind.STOCK -> home.addSupply(title).refused
-            CaptureKind.SHOPPING -> if (home.addRestock(title) == null) "That is already on the list." else null
-            CaptureKind.NOTE -> home.addReference(title).refused
+        if (o.chores.size > 5) PixelButton("All ${o.chores.size} chores", { go(model, BaseSection.CHORES) }, color = Pixel.InkSoft, compact = true)
+        o.maintenance.take(5).forEach { v ->
+            RecordRow(
+                v.schedule.title, listOfNotNull(if (v.state == DueState.OVERDUE) "Due since ${v.schedule.nextDue.short()}" else scheduleLine(data, v), data.assets.firstOrNull { it.id == v.schedule.assetId }?.name?.takeIf { v.state == DueState.OVERDUE }).joinToString(", "),
+                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
+                onClick = { go(model, BaseSection.CHORES, v.schedule.id) }, onClickLabel = "Open upkeep",
+            )
         }
-        if (problem != null) { refused = problem; return }
-        refused = null; text = ""; model.haptic()
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Quick actions")
-            PixelChoice(CaptureKind.entries.toList(), kind, { it?.label ?: "" }, { picked -> if (picked != null) { kind = picked; refused = null } }, key = accent)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelField(
-                    text, { text = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), placeholder = kind.placeholder, singleLine = true,
-                    keyboardOptions = wordKeys,
-                )
-                PixelIconButton("plus", "Add", ::add, accent, enabled = text.isNotBlank())
-            }
-            refused?.let { Report(model, it, NoticeTone.WARNING) }
+        val entries = data.restock.mapNotNull { it.supplyId }.toSet()
+        o.low.take(5).forEach { s ->
+            RecordRow(
+                s.name, "${quantityText(s)} left",
+                trail = {
+                    if (s.id in entries) Text("On the list", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    else PixelButton("To list", { home.addRestock(s.name, s.id); model.say("On the shopping list: ${s.name}") }, color = Pixel.InkSoft, compact = true)
+                },
+                onClick = { go(model, BaseSection.STOCK, s.id) }, onClickLabel = "Open stock",
+            )
+        }
+        o.warranties.take(3).forEach { w ->
+            val asset = data.assets.firstOrNull { it.id == w.assetId }
+            RecordRow(
+                asset?.name ?: "Warranty", listOfNotNull("Warranty ends ${w.expiryDay?.short()}", w.provider.takeIf { it.isNotBlank() }).joinToString(", "),
+                onClick = { go(model, BaseSection.BELONGINGS, w.assetId) }, onClickLabel = "Open belongings",
+            )
+        }
+        BerryLine(model)
+        Actions {
+            PixelButton("Chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
+            PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
         }
     }
 }
@@ -390,14 +353,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.BaseSearch(model: App
 private fun openHit(model: AppModel, kind: HitKind, id: String) {
     val data = model.baseData
     when (kind) {
-        HitKind.CHORE -> go(model, BaseSection.CHORES, id, if (model.base.choreView(id)?.let { inDueTab(it, model.store.today) } == true) 0 else 1)
-        HitKind.SUPPLY -> go(model, BaseSection.BELONGINGS, id, 0)
-        HitKind.ASSET -> go(model, BaseSection.BELONGINGS, id, 2)
-        HitKind.MAINTENANCE -> go(model, BaseSection.MAINTENANCE, id, 0)
-        HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId, 2)
-        HitKind.REFERENCE -> go(model, BaseSection.NOTES, id)
+        HitKind.CHORE, HitKind.MAINTENANCE -> go(model, BaseSection.CHORES, id)
+        HitKind.SUPPLY -> go(model, BaseSection.STOCK, id)
+        HitKind.ASSET -> go(model, BaseSection.BELONGINGS, id)
+        HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId)
         HitKind.RECIPE -> go(model, BaseSection.RECIPES, id)
-        HitKind.PROJECT -> go(model, BaseSection.PROJECTS, id)
     }
 }
 
@@ -436,16 +396,6 @@ private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.
     val s = v.schedule
     val when_ = if (v.state == DueState.PAUSED) "Paused, ${s.nextDue.short()}" else if (v.state == DueState.DUE) "Due today" else "${v.state.label}, ${s.nextDue.short()}"
     return listOfNotNull(when_, data.assets.firstOrNull { it.id == s.assetId }?.name, repeatText(s.recurrence).takeIf { it.isNotEmpty() }).joinToString(", ")
-}
-
-/** DESIGN_SYSTEM 12B 3: one "Add X" key opens the form, it closes after saving, and it is open by itself while the list is empty. */
-@Composable
-private fun AddRecord(label: String, empty: Boolean, form: @Composable (close: () -> Unit) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    if (open || empty) {
-        FormBox { form { open = false } }
-        if (open && !empty) PixelButton("Cancel", { open = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    } else PixelButton(label, { open = true }, Modifier.fillMaxWidth(), accent, main = true)
 }
 
 @Composable
@@ -492,86 +442,8 @@ private fun AssetChips(assets: List<Asset>, selected: String?, onPick: (String?)
     PixelDropdown(listOf<String?>(null) + shown.map { it.id }, selected, { id -> shown.firstOrNull { it.id == id }?.name ?: "None" }, onPick, Modifier.fillMaxWidth(), key = accent, label = "Item")
 }
 
-private val openStates = setOf(ChoreState.OVERDUE, ChoreState.DUE, ChoreState.ANYTIME)
-
-private fun inDueTab(v: ChoreView, today: LocalDate): Boolean = v.state in openStates || ((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.entry?.day == today)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChoresView(model: AppModel) {
-    val home = model.base
-    val data = model.baseData
-    val today = model.store.today
-    val jump = remember { takeJump(BaseSection.CHORES) }
-    val views = BaseRules.views(data, today)
-    var tab by remember { mutableStateOf(jump?.tab ?: 0) }
-    var area by remember { mutableStateOf<String?>(null) }
-    var openId by remember { mutableStateOf(jump?.id) }
-    var showArchived by remember { mutableStateOf(false) }
-    val shown = views.filter { area == null || it.chore.areaId == area }
-    val due = shown.filter { inDueTab(it, today) }
-    val upcoming = shown.filter { v -> v !in due && !((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind == RepeatKind.ONCE) }
-    val archived = data.chores.filter { it.status == RecordStatus.ARCHIVED }
-    SectionGroup {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ModuleTabs(listOf("Due", "Later", "History"), tab, accent) { tab = it; openId = null }
-            val usedAreas = data.areas.filter { a -> !a.archived && data.chores.any { it.areaId == a.id } }
-            if (usedAreas.isNotEmpty()) PixelDropdown(listOf<String?>(null) + usedAreas.map { it.id }, area, { id -> usedAreas.firstOrNull { it.id == id }?.name ?: "All areas" }, { area = it }, Modifier.fillMaxWidth(), key = accent)
-            when (tab) {
-                0, 1 -> {
-                    val rows = if (tab == 0) due else upcoming
-                    if (rows.isEmpty()) PixelTitle(if (data.chores.isEmpty()) "No chores yet" else if (tab == 0) "Nothing due" else "Nothing coming up")
-                    if (data.chores.isEmpty() && tab == 0) {
-                        Text("Start with a common one:", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        ExampleChips(BaseRules.STARTER_CHORES) { t -> if (model.base.addChore(t).record != null) model.haptic() }
-                    }
-                    rows.forEachIndexed { i, v ->
-                        if (i > 0) Rule()
-                        ChoreRow(model, v, today, openId == v.chore.id) { openId = if (openId == v.chore.id) null else v.chore.id }
-                        if (openId == v.chore.id) ChoreOptions(model, v, today) { openId = null }
-                    }
-                }
-                else -> {
-                    val history = BaseRules.history(data).take(60)
-                    if (history.isEmpty()) PixelTitle("Nothing here yet")
-                    history.forEachIndexed { i, e ->
-                        if (i > 0) Rule()
-                        val title = data.chores.firstOrNull { it.id == e.choreId }?.title ?: "Chore"
-                        val word = when (e.status) {
-                            EntryStatus.DONE -> "Done"
-                            EntryStatus.SKIPPED -> "Skipped"
-                            EntryStatus.DEFERRED -> "Put off" + (e.deferTo?.let { " to ${it.short()}" } ?: "")
-                        }
-                        RecordRow(title, listOfNotNull("$word, ${e.day.short()}", e.note.takeIf { it.isNotBlank() }).joinToString(", "))
-                    }
-                    ArchivedRecords(archived, showArchived, { showArchived = !showArchived }, { it.title }, accent, { home.setChoreStatus(it.id, RecordStatus.ACTIVE) }) { c -> val before = model.baseData; home.deleteChore(c.id); model.offerUndo("Deleted: ${c.title}") { home.restore(before) } }
-                }
-            }
-        }
-    }
-    AddRecord("Add chore", data.chores.isEmpty()) { close -> ChoreForm(model, null, onDone = close) }
-    }
-}
-
-@Composable
-private fun ChoreRow(model: AppModel, v: ChoreView, today: LocalDate, open: Boolean, onClick: () -> Unit) {
-    val home = model.base
-    val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
-    RecordRow(
-        v.chore.title, choreLine(model.baseData, v, today), warn = v.state == ChoreState.OVERDUE,
-        lead = { if (!finished && v.state != ChoreState.PAUSED) TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
-        trail = {
-            val entry = v.entry
-            if (finished && entry != null) PixelButton("Undo", { home.undo(entry.id) }, color = Pixel.InkSoft, compact = true)
-            else if (v.state == ChoreState.PAUSED) PixelButton("Resume", { home.setChoreStatus(v.chore.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true)
-        },
-        onClick = onClick, onClickLabel = if (open) "Hide options" else "Show options",
-    )
-}
-
-@Composable
-private fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone: () -> Unit) {
+internal fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, onDone: () -> Unit) {
     val home = model.base
     var editing by remember(v.chore.id) { mutableStateOf(false) }
     var asking by remember(v.chore.id) { mutableStateOf(false) }
@@ -669,74 +541,17 @@ private fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onCa
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BelongingsView(model: AppModel) {
-    val data = model.baseData
-    val jump = remember { takeJump(BaseSection.BELONGINGS) }
-    var tab by remember { mutableStateOf(jump?.tab ?: 0) }
-    var openId by remember { mutableStateOf(jump?.id) }
-    SectionGroup {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ModuleTabs(THINGS, tab, accent) { if (it == THINGS.lastIndex) model.baseSection = BaseSection.PROJECTS else { tab = it; openId = null } }
-            when (tab) {
-                0 -> StockList(model, openId, { openId = it }) { tab = 1; openId = null }
-                1 -> RestockTab(model, jump?.id)
-                else -> ItemsTab(model, openId) { openId = it }
-            }
-        }
-    }
-    if (tab == 0) AddRecord("Add supply", data.supplies.isEmpty()) { close -> SupplyForm(model, null, onDone = close) }
-    if (tab == 2) AddRecord("Add item", data.assets.isEmpty()) { close -> AssetForm(model, null, onDone = close) }
-    }
-}
-
-private val THINGS = listOf("Stock", "Shopping", "Items", "Projects")
-
-@Composable
-private fun Halves(model: AppModel, current: BaseSection, vararg views: Pair<String, BaseSection>) {
-    ModuleTabs(views.map { it.first }, views.indexOfFirst { it.second == current }, accent) { model.baseSection = views[it].second }
-}
-
-@Composable
-private fun RecipesPage(model: AppModel) {
-    val jump = remember { takeJump(BaseSection.RECIPES) }
-    var openId by remember { mutableStateOf(jump?.id) }
-    SectionGroup { TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { RecipesTab(model, openId) { openId = it } } } }
-}
-
-/** Consumables: quantity, the low mark, and a way on to the shopping list. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppModel, openId: String?, onOpen: (String?) -> Unit, onLowStock: () -> Unit) {
-    val home = model.base
-    val data = model.baseData
-    var showArchived by remember { mutableStateOf(false) }
-    val active = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
-    val low = BaseRules.lowSupplies(data, includeQuieted = true)
-    val archived = data.supplies.filter { it.archived }
-    if (low.isNotEmpty()) PixelButton("Running low (${low.size})", onLowStock, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    if (active.isEmpty()) PixelTitle("No supplies yet. Add the first below and BASE tells you when it runs low.")
-    val onList = remember(data.restock, data.supplies) { BaseRules.restockList(data).mapNotNull { it.supply?.id }.toSet() }
-    active.forEachIndexed { i, s ->
-        if (i > 0) Rule()
-        RecordRow(
-            s.name, listOfNotNull("Low".takeIf { BaseRules.isLow(s) }, "On the shopping list".takeIf { s.id in onList }, s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId)).joinToString(", "),
-            warn = BaseRules.isLow(s),
-            trail = { Text(quantityText(s), style = MaterialTheme.typography.titleSmall) },
-            onClick = { onOpen(if (openId == s.id) null else s.id) }, onClickLabel = if (openId == s.id) "Hide options" else "Show options",
-        )
-        if (openId == s.id) SupplyOptions(model, s, onShopping = onLowStock) { onOpen(null) }
-    }
-    ArchivedRecords(archived, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setSupplyArchived(it.id, false) }) { s -> val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) } }
+private fun RecipesPage(model: AppModel, state: RecipesState, focus: String?) {
+    var openId by remember { mutableStateOf(focus) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { RecipesTab(model, state, openId) { openId = it } }
 }
 
 /** Which way an adjust form changes the quantity. */
 private enum class StockChange(val label: String) { SET("Set"), ADD("Add"), REMOVE("Remove") }
 
 @Composable
-private fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, onDone: () -> Unit) {
+internal fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, onDone: () -> Unit) {
     val home = model.base
     val data = model.baseData
     var editing by remember(s.id) { mutableStateOf(false) }
@@ -767,6 +582,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, on
                 RecordRow(a.reason.ifBlank { "Changed" }, "${Quantity.format(a.beforeMilli)} to ${Quantity.format(a.afterMilli)}, ${home.dayOf(a.atMillis).short()}")
             }
         }
+        if (BaseRules.isLow(s) && !s.lowDismissed) PixelButton("Not now", { home.dismissLow(s.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (model.baseData.settings.reminders && s.lowMilli != null) Actions {
             PixelButton(if (s.remind) "Low-stock reminder on" else "Tell me when low", { home.setSupplyRemind(s.id, !s.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
@@ -830,106 +646,19 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
     }
 }
 
-/** The shopping list: low supplies and hand-written lines in one list, under their area. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: AppModel, focus: String?) {
-    val home = model.base
-    val data = model.baseData
-    val groups = BaseRules.restockGroups(data)
-    val stock = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
-    var name by rememberSaveable { mutableStateOf("") }
-    var supplyId by remember { mutableStateOf<String?>(null) }
-    val focusKey = focus?.let { id -> groups.flatMap { it.lines }.firstOrNull { it.supply?.id == id }?.let { it.entry?.id ?: "low:${it.supply?.id}" } }
-    var askingKey by remember { mutableStateOf(focusKey) }
-    var quantity by remember { mutableStateOf("") }
-    var refused by remember { mutableStateOf<String?>(null) }
-    fun tick(line: RestockLine) {
-        val before = model.baseData
-        val problem = home.bought(entryId = line.entry?.id, supplyId = line.supply?.id)
-        if (problem != null) refused = problem
-        else { model.haptic(); model.offerUndo("Bought: ${line.name}") { home.restore(before) } }
-    }
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-    if (groups.isEmpty()) PixelTitle("Nothing to restock")
-    else PixelButton("Copy the list as text", { clipboard.setText(androidx.compose.ui.text.AnnotatedString(BaseRules.restockText(data))); model.say("Copied the shopping list.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    groups.forEach { group ->
-        if (groups.size > 1) SectionLabel(group.title)
-        group.lines.forEachIndexed { i, line ->
-            if (i > 0) Rule()
-            val key = line.entry?.id ?: "low:${line.supply?.id}"
-            RecordRow(
-                line.name,
-                listOfNotNull("Low".takeIf { line.low }, line.supply?.let { quantityText(it) }, line.supply?.let { areaName(data, it.areaId) }).joinToString(", "),
-                warn = line.low,
-                lead = {
-                    PixelIconButton(
-                        "check", "Bought: ${line.name}",
-                        { if (line.supply == null) tick(line) else { askingKey = key; quantity = "" } },
-                        accent,
-                    )
-                },
-                trail = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        val lowSupply = line.supply
-                        val entry = line.entry
-                        if (line.low && lowSupply != null && !lowSupply.lowDismissed) PixelButton("Not now", { home.dismissLow(lowSupply.id) }, color = Pixel.InkSoft, compact = true)
-                        if (entry != null) PixelIconButton("close", "Clear ${line.name} from the list", { home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}") { home.addRestock(entry.name, entry.supplyId) } }, Pixel.InkSoft)
-                    }
-                },
-            )
-            if (askingKey == key) {
-                val supply = line.supply
-                val needsNew = supply != null && (line.low || supply.quantityMilli == null)
-                val unit = if (supply != null && supply.unit.isNotEmpty()) " (${supply.unit})" else ""
-                DecimalField(
-                    quantity, { quantity = it }, 12, Modifier.fillMaxWidth(),
-                    label = if (needsNew) "How much is there now$unit" else "How much did you buy$unit, blank to just tick it off",
-                )
-                Actions {
-                    PixelButton("Bought", {
-                        val milli = if (quantity.isBlank()) null else Quantity.parse(quantity)
-                        if (quantity.isNotBlank() && milli == null) refused = "Check the quantity."
-                        else {
-                            val before = model.baseData
-                            val problem = home.bought(
-                                entryId = line.entry?.id, supplyId = supply?.id,
-                                addMilli = if (needsNew) null else milli, newQuantityMilli = if (needsNew) milli else null,
-                            )
-                            if (problem != null) refused = problem
-                            else { askingKey = null; quantity = ""; model.haptic(); model.offerUndo("Bought: ${line.name}") { home.restore(before) } }
-                        }
-                    }, Modifier.weight(1f), accent, compact = true)
-                    PixelButton("Cancel", { askingKey = null; quantity = "" }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
-    }
-    FormGroup {
-        PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Add to the shopping list", placeholder = "Add an item", singleLine = true, keyboardOptions = wordKeys)
-        if (stock.isNotEmpty()) PixelDropdown(
-            listOf<String?>(null) + stock.map { it.id }, supplyId, { id -> stock.firstOrNull { it.id == id }?.name ?: "Not stock" }, { supplyId = it },
-            Modifier.fillMaxWidth(), key = accent, label = "Count in stock",
-        )
-        PixelButton("Add", {
-            if (home.addRestock(name, supplyId) == null) refused = "That supply is already on the list."
-            else { name = ""; supplyId = null; refused = null }
-        }, color = accent, enabled = name.isNotBlank() || supplyId != null, main = true)
-    }
-    refused?.let { Report(model, it, NoticeTone.WARNING) }
-}
-
 /** Durable things: the assets, their warranties, maintenance and history. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ItemsTab(model: AppModel, openId: String?, onOpen: (String?) -> Unit) {
+private fun ItemsPage(model: AppModel, focus: String?) {
+    var openId by remember { mutableStateOf(focus) }
+    val onOpen: (String?) -> Unit = { openId = it }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
     var showArchived by remember { mutableStateOf(false) }
     val assets = data.assets.filter { !it.archived }
     val archivedAssets = data.assets.filter { it.archived }
-    if (assets.isEmpty()) PixelTitle("No belongings yet. Add the first below to keep its notes and dates here.")
+    if (assets.isEmpty()) PixelTitle("No belongings yet")
     assets.forEachIndexed { i, a ->
         if (i > 0) Rule()
         val warranties = data.warranties.filter { it.assetId == a.id }
@@ -997,59 +726,33 @@ private fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, on
     }
 }
 
+/** Upkeep already done, with "Add work done" for work that had no schedule. */
 @Composable
-private fun MaintenanceView(model: AppModel) {
+internal fun UpkeepHistory(model: AppModel) {
     val home = model.base
     val data = model.baseData
-    val today = model.store.today
-    val jump = remember { takeJump(BaseSection.MAINTENANCE) }
-    var tab by remember { mutableStateOf(jump?.tab ?: 0) }
-    var openId by remember { mutableStateOf(jump?.id) }
     var logging by rememberSaveable { mutableStateOf(false) }
-    val views = BaseRules.schedules(data, today)
     val history = BaseRules.maintenanceHistory(data).take(60)
     SectionGroup {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ModuleTabs(listOf("Later", "History"), tab, accent) { tab = it; openId = null }
-            when (tab) {
-                0 -> {
-                    if (views.isEmpty()) PixelTitle("No maintenance yet")
-                    views.forEachIndexed { i, v ->
-                        if (i > 0) Rule()
-                        RecordRow(
-                            v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                            lead = { if (v.state != DueState.PAUSED) TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
-                            trail = { if (v.state == DueState.PAUSED) PixelButton("Resume", { home.setScheduleStatus(v.schedule.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) },
-                            onClick = { openId = if (openId == v.schedule.id) null else v.schedule.id }, onClickLabel = if (openId == v.schedule.id) "Hide options" else "Show options",
-                        )
-                        if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
-                    }
-                }
-                else -> {
-                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    if (logging) LogWorkForm(model) { logging = false }
-                    if (history.isEmpty()) PixelTitle("Nothing here yet")
-                    var editingRec by remember { mutableStateOf<String?>(null) }
-                    var openRec by remember { mutableStateOf<String?>(null) }
-                    history.forEachIndexed { i, r ->
-                        if (i > 0) Rule()
-                        var asking by remember(r.id) { mutableStateOf(false) }
-                        RecordRow(
-                            r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(", "),
-                            onClick = { openRec = if (openRec == r.id) null else r.id; editingRec = null; asking = false }, onClickLabel = if (openRec == r.id) "Hide options" else "Show options",
-                        )
-                        if (openRec == r.id && editingRec != r.id && !asking) RowKeys({ editingRec = r.id }) { asking = true }
-                        if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null; openRec = null }
-                        if (asking) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false; openRec = null }, onKeep = { asking = false })
-                        }
-                    }
-                }
+        SectionLabel("Upkeep")
+        PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (logging) LogWorkForm(model) { logging = false }
+        if (history.isEmpty()) Text("Nothing here yet", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        var editingRec by remember { mutableStateOf<String?>(null) }
+        var openRec by remember { mutableStateOf<String?>(null) }
+        history.forEachIndexed { i, r ->
+            if (i > 0) Rule()
+            var asking by remember(r.id) { mutableStateOf(false) }
+            RecordRow(
+                r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(", "),
+                onClick = { openRec = if (openRec == r.id) null else r.id; editingRec = null; asking = false }, onClickLabel = if (openRec == r.id) "Hide options" else "Show options",
+            )
+            if (openRec == r.id && editingRec != r.id && !asking) RowKeys({ editingRec = r.id }) { asking = true }
+            if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null; openRec = null }
+            if (asking) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Confirm("Delete this record?", "Delete", onConfirm = { home.deleteMaintenanceRecord(r.id); asking = false; openRec = null }, onKeep = { asking = false })
             }
         }
-    }
-    if (tab == 0) AddRecord("Add maintenance", data.schedules.isEmpty()) { close -> ScheduleForm(model, null, onDone = close) }
     }
 }
 
@@ -1063,7 +766,7 @@ private fun RowKeys(onEdit: () -> Unit, onDelete: (() -> Unit)?) {
 }
 
 @Composable
-private fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: () -> Unit) {
+internal fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: () -> Unit) {
     val home = model.base
     var editing by remember(s.id) { mutableStateOf(false) }
     var asking by remember(s.id) { mutableStateOf(false) }
@@ -1339,99 +1042,6 @@ private fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCa
             }
         }
         FormActions(adding, "Add", name.isNotBlank(), ::save, onCancel)
-        message?.let { Report(model, it, NoticeTone.WARNING) }
-    }
-}
-
-@Composable
-private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit, reveal: app.pokeplan.ui.screens.PullRevealState) {
-    val home = model.base
-    val data = model.baseData
-    val jump = remember { takeJump(BaseSection.NOTES) }
-    var title by rememberSaveable { mutableStateOf("") }
-    var openId by remember { mutableStateOf(jump?.id) }
-    var message by remember { mutableStateOf<String?>(null) }
-    // Records first (DESIGN_SYSTEM 12B 3): the add form opens from one key, closes after saving, and is open by itself with no notes yet.
-    var adding by rememberSaveable { mutableStateOf(false) }
-    val showForm = adding || data.references.isEmpty()
-    fun deleteNote(id: String) {
-        val before = model.baseData
-        home.deleteReference(id)
-        model.offerUndo("Deleted: note") { home.restore(before) }
-    }
-    val matching = if (query.isBlank()) null else home.search(query).filter { it.kind == HitKind.REFERENCE }.map { it.id }.toSet()
-    val notes = data.references.filter { matching == null || it.id in matching }.sortedByDescending { it.updatedMillis }
-    if (data.references.isNotEmpty()) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelField(query, { onQuery(it.take(40)) }, Modifier.weight(1f), placeholder = "Search notes", singleLine = true)
-            PixelIconButton("close", "Close search", reveal::close)
-        }
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (showForm) FormGroup {
-                PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Note", placeholder = "Add a note", singleLine = true, keyboardOptions = sentenceKeys)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    if (data.references.isNotEmpty()) PixelButton("Cancel", { adding = false; title = ""; message = null }, Modifier.weight(1f), Pixel.InkSoft)
-                    FormSave("Add", {
-                        val out = home.addReference(title)
-                        if (out.record == null) message = out.refused else { title = ""; message = null; adding = false; openId = out.record!!.id; model.haptic() }
-                    }, accent, Modifier.weight(1f), enabled = title.isNotBlank())
-                }
-            } else PixelButton("Add a note", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
-            message?.let { Report(model, it, NoticeTone.WARNING) }
-            if (showForm && data.references.isEmpty() && title.isEmpty()) ExampleChips(listOf("Landlord contact", "Wi-Fi password", "Condo admin hours")) { title = it }
-            if (notes.isEmpty() && data.references.isNotEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            notes.forEachIndexed { i, n ->
-                if (i > 0) Rule()
-                androidx.compose.runtime.key(n.id) { app.pokeplan.ui.screens.SwipeRow({ deleteNote(n.id) }, "Delete note", model.data.settings.reduceMotion) {
-                    RecordRow(
-                        n.title, listOfNotNull(n.category.takeIf { it.isNotBlank() }, n.text.lineSequence().firstOrNull { it.isNotBlank() }?.take(80)).joinToString(", "),
-                        onClick = { openId = if (openId == n.id) null else n.id }, onClickLabel = if (openId == n.id) "Close the note" else "Open the note",
-                    )
-                } }
-                if (openId == n.id) NoteEditor(model, n) { openId = null }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
-    val home = model.base
-    val data = model.baseData
-    var title by rememberSaveable(n.id) { mutableStateOf(n.title) }
-    var text by rememberSaveable(n.id) { mutableStateOf(n.text) }
-    var category by rememberSaveable(n.id) { mutableStateOf(n.category) }
-    var areaId by remember(n.id) { mutableStateOf(n.areaId) }
-    var assetId by remember(n.id) { mutableStateOf(n.assetId) }
-    var asking by remember(n.id) { mutableStateOf(false) }
-    var message by remember(n.id) { mutableStateOf<String?>(null) }
-    var more by rememberSaveable(n.id) { mutableStateOf(n.category.isNotBlank() || n.areaId != null || n.assetId != null) }
-    FormStack(Modifier.padding(bottom = Spacing.S)) {
-        if (asking) {
-            Confirm("Delete this note?", "Delete", onConfirm = { home.deleteReference(n.id); onDone() }, onKeep = { asking = false })
-            return@FormStack
-        }
-        FormGroup {
-            PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
-            PixelField(text, { text = it.take(BaseRules.TEXT_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 5, keyboardOptions = sentenceKeys)
-        }
-        FormDisclosure("Additional details", more, { more = !more }) {
-            FormGroup {
-                PixelField(category, { category = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
-                AreaChips(data.areas, areaId) { areaId = it }
-                AssetChips(data.assets, assetId) { assetId = it }
-            }
-        }
-        FormSave("Save", {
-            val out = home.updateReference(n.copy(title = title, text = text, category = category, areaId = areaId, assetId = assetId))
-            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
-        }, accent, enabled = title.isNotBlank())
-        Actions {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        }
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }

@@ -5,10 +5,28 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.410.0
+## 0.413.0
 
 - **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
-- **The camera has a new layout (REP-225).** Flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Not run on a phone.
+- **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper as a large portrait; a tap changes the helper or adds the tool to favourites. Not run on a phone.
+
+## 0.412.0
+
+- **A period's length (REP-214).** A stepper under the calendar, or on a start's row, says how many days a period lasted (1 to 14), and the calendar shades them. No prediction.
+- **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
+- **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
+
+## 0.411.0
+
+- **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.
+- **Link's other pages (REP-217, REP-084).** A chapter is an album, search is one field over everything, likes read as answers, stars and personality share a page, and question sets are General, Family, Friends, Work and your own.
+- **Who is coming (REP-079).** Event rows name the people tied to them, in the app only and never while Link is locked.
+- **AI files can change Link to dos (REP-236).** You tick what goes out, people go as codes, and nothing saves until you tap Add. Search was timed on a large archive and needs no index (REP-089).
+
+## 0.410.0
+
+- **Base has new pages (REP-198).** Chores and upkeep share one list by area, each with a due bar. Stock has a minus and a plus on every supply. Shopping has its own page: tick lines into the basket, then Put away adds them to stock, with Undo. Recipes can copy from a link and Cook one step at a time with a timer, which runs only while that page is open. Today shows what is due with a tick and the berry plots as one line. No schema migration. Not run on a phone.
+- **Home projects and home notes left Base (REP-199).** Write household notes in Plan's Notes. Projects and notes already saved are deleted the first time the app starts, only after a daily backup holding them has been written. No schema migration. Not run on a phone.
 
 ## 0.409.0
 
