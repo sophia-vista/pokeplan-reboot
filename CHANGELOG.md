@@ -5,11 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.406.0
+## 0.407.0
 
 - **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, the counts moved into a closed Today in numbers section, and the closed sections have no frame.
 - **Keys on module cards are gone.** Water is still one tap under More, and routines are ticked in Today.
 - **A locked Plan or World says only "Locked" on Home.** Not run on a phone.
+
+## 0.406.0
+
+- **More of CARE (REP-189, REP-190, REP-213, REP-228).** A routine can have steps, gone through one by one, with a timer only where you set one. The routine editor is one page. A breathing break and a skill each take the whole page. Trends in Me open on a month coloured by mood. Dream is now Mist Rise Forest, and the hot spring, visitors and Care Play are in Calm. No schema migration. Not run on a phone.
 
 ## 0.405.0
 - LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.

@@ -224,7 +224,7 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
         "Chores" -> { go(Place.BASE); model.baseSection = BaseSection.CHORES }
         "Routines" -> { go(Place.CARE); model.careSection = CareSection.ROUTINES }
         "Journal" -> { go(Place.CARE); model.careSection = CareSection.DREAM; model.carePage = app.pokeplan.ui.care.CarePage.Write() }
-        "Dream World" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
+        "Hot spring" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
         "To do" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
         "Friend Safari" -> openLive(model, go, HomeLiveAction.LINK_SAFARI)
         "Teams" -> { go(Place.WORLD); model.worldSection = WorldSection.TEAMS }
@@ -243,7 +243,7 @@ internal fun openLive(model: AppModel, go: (Place) -> Unit, kind: HomeLiveAction
         HomeLiveAction.MEET_HEAL -> { go(Place.HEAL); model.healSection = null }
         HomeLiveAction.MEET_BASE -> { go(Place.BASE); model.baseSection = null }
         HomeLiveAction.MEET_LINK -> { go(Place.LINK); model.linkSection = null }
-        HomeLiveAction.CARE_DREAM -> { go(Place.CARE); model.careSection = CareSection.DREAM }
+        HomeLiveAction.CARE_DREAM -> { go(Place.CARE); model.careSection = CareSection.CALM }
         HomeLiveAction.LINK_SAFARI -> { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }
         HomeLiveAction.PLAN_CALENDAR -> { go(Place.PLAN); model.planSection = PlanSection.CALENDAR }
     }
