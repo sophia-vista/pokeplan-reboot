@@ -34,16 +34,16 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 - The order of the parts is the shared one (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 - "Today from each domain" shows only what needs attention: follow-ups due now, dates coming soon, and memories from this calendar day in earlier years. With none of these, one quiet line says so.
 - The box of recently added people and memories lists what the player added. It is not a score, and the Me card is left out.
-- Quick actions: person, memory, date, follow-up.
+- Quick actions: memory, person, to do. A date is added from Reminders.
 
-**How the pages look** (not built, REP-201)
+**How the pages look** (built)
 
-- **Today:** the scene, a memory from this day in an earlier year with its picture, what is coming up, then the keys Memory, Person and To do.
+- **Today:** the scene, a memory from this day in an earlier year with its picture, what is coming up, then the keys Memory, Person and To do. What was added lately, Quick fill, the Snap box and the party follow.
 - **People** in their groups, each with a Pokémon portrait and when you last met.
 - **A person** is one page of lines without boxes: portrait and name, the keys Memory, Call and Message, birthday, last met, what is to do, a strip of photos, then a line each for likes and answers, personality and stars, notes, connections and Friend Safari.
 - **Memories** in months with large pictures.
-- **Reminders** is one list: to do first, then dates by month. On screen a follow-up is called **To do**.
-- Scenes: the town square for People, a sunset for Memories, Pelipper's post office for Reminders.
+- **Reminders** is one list: to do first, then dates by month, then passed and archived dates. Finished ones open from a **Done** line. On screen a follow-up is called **To do**.
+- Scenes: Beau Plains for Today, the town square for People, a sunset for Memories, Pelipper's post office for Reminders. They show once LINK has a lead Pokémon.
 
 **Search** covers people, notes, slambook answers, connections, memories, chapters, photo captions, dates and follow-ups. Results are grouped by kind, show a line of context and open the exact record. Filters: kind, category, person, chapter, year, and open or done. Search works offline and respects the module's lock.
 
@@ -73,7 +73,7 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 
 **Me.** One person is the player, pinned first in every sort. It is an ordinary person that can be deleted, exported and erased. Making it pays nothing. It cannot be archived.
 
-**Archiving** puts a person away without deleting anything. They leave the People list, the pickers and **Upcoming**, and their reminders stop. A shared date goes quiet only when everyone it names is archived. Search still finds them and memories still name them.
+**Archiving** puts a person away without deleting anything. They leave the People list, the pickers and **Coming up**, and their reminders stop. A shared date goes quiet only when everyone it names is archived. Search still finds them and memories still name them.
 
 **Deleting a person** asks what to do with their dates and follow-ups. Their notes and connections go. Their memories stay, without them. A shared anniversary stays with the other person.
 
@@ -132,7 +132,7 @@ One place for dates, follow-ups and what is coming.
 - LINK never creates one by itself.
 - The player can turn it into a PLAN task. PLAN then owns the task, its reminder and its one reward. LINK shows its state and cannot finish or cancel it. Unlinking leaves a normal PLAN task, and deleting either side never silently deletes the other. A follow-up once handed over never pays in LINK.
 
-**Upcoming** shows dates and open follow-ups with a day in the next 60 days *(tune)*, late ones first, each with who it is about and its reminder. A follow-up that is a PLAN task is PLAN's to show.
+**Coming up** on Today shows the to dos due now and the dates of the next 14 days *(tune)*, each with who it is about. A follow-up that is a PLAN task is PLAN's to show.
 
 **Being reminded**
 
@@ -214,13 +214,13 @@ Pokémon art stays with the today scene, the party, chosen pictures and these mo
 - **Write about this** on a follow-up or a memory starts a journal entry in CARE.
 - **Gallery order** can be turned around.
 - **Birthplace** is picked from a list or typed as latitude and longitude.
-- A key still says "Add an era" where the page says Chapters (REP-215).
+Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 
-Checked in the code at 0.389.0. Not looked at on a phone.
-
-- **Today screen** order: lead scene, Quick fill, a today box, recently added, Quick actions, the Snap box, party. The today box covers 14 days of dates. Places open from the **Menu** key.
-- **Person page** has a row of keys: Overview, Profile, Notes, Follow-ups. Overview also shows a combined timeline and a **Plan a catch-up** key that starts a PLAN event. Call, Message and Email keys open the phone's own apps.
-- **Reminders** has the tabs Follow-ups, Dates and Upcoming. A follow-up has a day but no time. Its reminder key appears only once LINK's reminders are on.
+- **Today** covers 14 days of dates. Places open from the **Menu** key.
+- **A person's page** also lists their dates and open to dos. Likes, stars, notes, to dos, connections, memories and Friend Safari open as their own pages. Phone, email, address, tags, a **To dos** key, **Plan a catch-up** (starts a PLAN event) and the combined timeline sit under **More**.
+- **Search** on People and Memories is the word on the first heading. On Memories it also brings out the year keys.
+- Pages with a scene of their own leave the lead's name plate off.
+- **Reminders:** a to do has a day but no time. Its reminder choice appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
 - **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
@@ -231,7 +231,6 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 | Item | What to build | Backlog |
 |---|---|---|
 | Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
-| The pages | As described under "Today screen" | REP-201 |
 | Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |

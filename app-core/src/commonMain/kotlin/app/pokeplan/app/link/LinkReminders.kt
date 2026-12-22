@@ -79,7 +79,7 @@ object LinkReminders {
     fun text(link: LinkData, kind: LinkReminderKind, recordId: String): NudgeText {
         val named = if (!link.settings.reminderNames) null else when (kind) {
             LinkReminderKind.DATE -> link.dates.firstOrNull { it.id == recordId }?.takeIf { it.title.isNotBlank() }?.let { d -> d.remindDays?.let { "${d.title}, ${LinkRules.inDays(it)}" } ?: d.title }
-            LinkReminderKind.FOLLOW_UP -> link.followUps.firstOrNull { it.id == recordId }?.title?.takeIf { it.isNotBlank() }?.let { "Follow up: $it" }
+            LinkReminderKind.FOLLOW_UP -> link.followUps.firstOrNull { it.id == recordId }?.title?.takeIf { it.isNotBlank() }?.let { "To do: $it" }
         }
         return NudgeText(named ?: GENERIC, "")
     }
