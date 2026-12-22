@@ -321,11 +321,11 @@ As decided, options per domain plus imports and connections:
 |---|---|
 | Today | What the Overview counts, and which parts show |
 | Accounts | How long before a balance check is suggested |
-| Activity | Categories, default currency, Hide amounts |
+| Activity | Categories |
 | Plans | Days off and holidays |
 | Imports and connections | Bank alert switches, Erase captured alerts, the AI reader and its key |
 
-Reminders, the rewards switch, the lock, and export and erase belong to **Me**.
+Reminders, the rewards switch, the lock, Hide amounts, the default currency, and export and erase belong to **Me**.
 
 ### Reminders and alerts
 

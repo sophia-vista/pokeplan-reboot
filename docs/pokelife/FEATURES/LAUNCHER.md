@@ -80,7 +80,7 @@ Not built (REP-206).
 - The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
 - A widget is a plain dark band without a frame.
 - No Pokémon stands under a band or a widget.
-- **Launcher settings has a Look and feel group** for these choices. Open: which ones it holds beyond the scene, the number of Pokémon and the two bands.
+- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Not built (REP-206).
 
 ### Home pages and widgets
 
@@ -170,7 +170,7 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 - **Launcher settings** groups: Town, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.
-- An old list layout still exists behind the switch **Widget grid**.
+- An old list layout still exists behind the switch **Widget grid**. The switch goes and the grid stays (REP-221).
 - The forecast does not say how old it is.
 - Phones stay upright; tablets turn.
 - Trap and weather details still borrowed or missing: Sky art for some effects, the sandstorm animation, a gradual change of weather, the hurt pose seen from behind.

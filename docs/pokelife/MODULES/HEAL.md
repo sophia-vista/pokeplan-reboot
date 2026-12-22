@@ -147,7 +147,7 @@ HEAL states facts about the player's own records.
 
 ### Settings
 
-- One Settings for HEAL: what shows on Today, the facts and charts switch, units, and **Connections** with the import history. Which settings live in **Me** instead is decided in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
+- One Settings for HEAL: what shows on Today, the water target and drink sizes, and **Connections** with the import history. Which settings live in **Me** instead is decided in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - **Reading Huawei Health's screens is the main way in. Health Connect is the fallback** and is folded away until used.
 - **No provider or metric is called supported until it has been checked** on the real phone, firmware and region. A route that fails is marked as not working, and logging by hand always remains.
 

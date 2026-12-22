@@ -20,7 +20,7 @@
 | 5. WORLD | Expeditions, town, story, places | Main pages done |
 | 6. GEAR | Tools and shelves | Main pages done |
 | 7. Launcher | Launcher, widgets, quick tiles | Main pages done |
-| 8. The rest | Notifications and reminders, imports and connections, backups and privacy, first run, search and Quick fill, the Me tab, sound | Waiting |
+| 8. The rest | Notifications and reminders, imports and connections, backups and privacy, first run, search and Quick fill, the Me tab, sound | Notifications, first run, the Me tab and settings done. Others waiting |
 
 Step 8 is Claude's list of what might be overlooked. The owner may add to it or drop from it.
 
@@ -79,7 +79,15 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 10. WORLD | Done. Changed: all its pages and its menu, 24 hours away, the newer story scripts. Wanted one day: contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves, Terastal |
 | 11. GEAR, launcher | Done. Confirmed: all tools. Changed: GEAR's pages, the launcher's look, its first scene, finds in towns, a Look and feel group in settings |
 | 12. Pokémon tab, Me, Home, first run | Done. Changed: Pokédex page, a Pokémon's own page, Me, first run, equal Quick fill pay, a backup before a database upgrade |
-| 13. Screens skipped so far | Done, except CARE's routine editor and Dream in full, Quick fill and the photo viewer, which have not been shown. Large text stays parked. Building is open: agents build one module at a time, PLAN first, and the owner sees before and after pictures for each module and says yes before it is merged |
+| 13. Second pass, all modules | Done, except the pages under "Not checked with the owner" below. Large text stays parked. Building is open: agents build one module at a time, PLAN first, and the owner sees before and after pictures of a module before it goes into the app |
+| 14. Settings | Done. Confirmed: what no setting may change. Changed: one home for each setting, the settings pages, the settings that go, a fuller Look and feel group |
+
+### Not checked with the owner
+
+- **Shown only as "not available", because they need a phone:** most of the pictures, GIF, video and audio, photo details, compass, level, waypoints, sound meter, camera and Locket tools in GEAR, and parts of the QR, flashlight and network tools.
+- **Parts seen only on a phone:** the Android widgets, the quick tiles, the locks, the backup page, and the permission lines under Notifications.
+- **No answer yet:** Quick fill, the photo viewer, the QR code in full screen, evolution, a shiny hatching, editing the side panel, launcher weather.
+- **Never pictured:** CARE's routine editor, Voltorb Flip, the quiz in the Game Corner.
 
 ## Open questions
 

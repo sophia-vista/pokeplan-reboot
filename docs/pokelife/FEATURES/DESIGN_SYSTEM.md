@@ -98,6 +98,27 @@ Not built (REP-208).
 - **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, minutes focused), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
 - **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
 
+### Settings
+
+Not built (REP-221, with REP-162 and REP-208).
+
+- **Every setting has one home.** Me holds what counts for the whole app, a module's Settings only what is its own. At the foot of a module's Settings, three lines lead to its notifications, rewards and lock in Me.
+- **A setting is one line:** its name and what is set, or a switch. A tap opens the choice.
+
+| In Me | Holds |
+|---|---|
+| Look and sound | Theme, background, long text in plain letters, Reduce motion, effects, cries, vibration |
+| Date, time and units | First weekday, 12 or 24 hours, date style, kg or lb, °C or °F, currency |
+| Home and modules | Modules in use, what Home shows |
+| Pokémon rewards | On or off for each module |
+| Notifications | Quiet hours, each module with its hour, **Names in notifications** |
+| Locks and privacy | A lock for each module, Hide amounts |
+| Backups; Launcher; Help and about | Their own pages |
+
+**These settings go:** Name the bill and both Name it switches (one Names in notifications takes their place), Scrolling floors in WORLD (Reduce motion does it), Cards side by side and Open ready to type in PLAN, Insights in HEAL, the launcher's widget grid switch, and Walk about beside How lively (one line: Still, Calm, Lively).
+
+**No setting may change:** what things pay and the odds; the Focus rules; the absence of streaks and blame; encryption; module colours, order of parts and spacing; pixel letters for titles and keys; Undo and asking before erasing. Text size follows the phone.
+
 ### Frames and page layout
 
 - **A module page has one framed box, its main one.** The other sections sit open on the page: a title, their content, and a thin line between sections.
@@ -366,6 +387,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-180:** the switch to plain letters for long text.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
+- **REP-221:** the settings pages, one home for each setting, and the settings that go.
 - **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
 - **REP-208:** Me on one page, and all starters on one screen.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
