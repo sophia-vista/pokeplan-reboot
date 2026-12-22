@@ -281,6 +281,17 @@ class MintRulesTest {
     }
 
     @Test
+    fun searchDoesNotFindAHiddenAmount() {
+        val t = tx("1", TxType.EXPENSE, 12_345, "a").copy(payee = "Wet market", feeMinor = 678)
+        val shown = data(account("a"), txs = listOf(t))
+        val hidden = shown.copy(settings = shown.settings.copy(hideValues = true))
+        assertEquals(listOf("1"), MintRules.search(shown, "6.78").map { it.id })
+        assertTrue(MintRules.search(hidden, "123.45").isEmpty())
+        assertTrue(MintRules.search(hidden, "6.78").isEmpty())
+        assertEquals(listOf("1"), MintRules.search(hidden, "market").map { it.id }, "words are still found")
+    }
+
+    @Test
     fun searchFiltersByAccountSplitCategoryAndStatus() {
         val a = account("a"); val b = account("b")
         val split = tx("1", TxType.EXPENSE, 1_000, "a").copy(splits = listOf(TransactionSplit("cat-food", 400), TransactionSplit("cat-fun", 600)))

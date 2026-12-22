@@ -49,7 +49,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
 | REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item, adding or changing it. PLAN tasks are built (0.392.0); other modules are REP-232 to 236. Left: one prompt for all modules, a place for the items that wait that survives closing the sheet, then removing MINT's screenshot reader. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format in `FEATURES/AI_FORMAT.md`. Shares the share entry with REP-038 |
 | REP-196 | **MINT's pages:** Today, adding by amount first, Activity by day with the month on top, Accounts as have and owe, Plans on one page | - |
-| REP-197 | **Mint widgets hide amounts until tapped** | - |
 | REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
 | REP-199 | **Home projects and home notes leave BASE.** New household notes go in PLAN's Notes. Projects and notes already in a save are deleted (owner, 22 December 2026) | Stored data: the last daily backup must hold them before they go |
 | REP-200 | **Chores build your house:** hut, building site, finished, then the other designs, with an inside for BASE's party. Replaces the Secret Base room and its decorations. Ask first, stored data. Rules in `MODULES/BASE.md`, "The house" | REP-191 |
@@ -81,7 +80,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-226 | **The Backups page, and one key to save a file.** Every saved file asks for a passphrase, so it opens on any phone; Save a copy without one goes. Older files still restore. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | - |
 | REP-227 | **Calendar widget:** dots only where they mean something. Rule in `FEATURES/LAUNCHER.md`. Also seen on the phone: today's number is hard to read on red | The rest of the widget's look: the owner did not pick the drawing |
 | REP-228 | **CARE's routine editor in the shared form style,** with seven day keys in one row. Rule in `MODULES/CARE.md`. The steps in it wait for REP-189 | REP-211 |
-| REP-229 | **Searching MINT's Activity by digits still finds an amount while amounts are hidden** | - |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-232 | **AI files for BASE:** add shopping items, chores, supplies and recipes, and change open shopping lines and chores. Each with Undo | REP-195's Plan part, checked on a phone |
