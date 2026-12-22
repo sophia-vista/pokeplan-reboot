@@ -237,6 +237,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         // Twice the pixel font's own size, so it stays sharp.
         val large = MaterialTheme.typography.headlineMedium
         Text(clock(minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
+        if (minutes >= FocusRules.RETRY_MINUTES) Text("Hatches a Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             MAIN_LENGTHS.forEach { m ->
                 TabButton("$m", m == minutes, { minutes = m; other = false }, Modifier.weight(1f).semantics { contentDescription = "$m minutes" }, role = Role.RadioButton, horizontal = 0.dp)
@@ -261,6 +262,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                 ToggleRow("Deep Focus", deep, Modifier.weight(1f)) { deep = it }
                 TabButton("?", deepFocusRules, { deepFocusRules = !deepFocusRules }, Modifier.semantics { contentDescription = if (deepFocusRules) "Hide Deep Focus rules" else "Deep Focus rules" }, key = Pixel.InkSoft, role = Role.Button)
             }
+            Text("Ends if the phone moves", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (deepFocusRules) Text(
                 "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,

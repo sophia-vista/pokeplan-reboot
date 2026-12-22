@@ -106,9 +106,12 @@ internal fun RepeatEditor(
     repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, store: GameStore? = null, onPreset: () -> Unit = {}, onChange: (Repeat?) -> Unit,
 ) {
     val kind = RepeatKind.of(repeat)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        KIND_KEYS.forEach { (k, label) ->
-            TabButton(label, k == kind, { if (k != kind) onChange(k.toRepeat(start)) }, role = Role.RadioButton)
+    // Two even rows of three.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        KIND_KEYS.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                row.forEach { (k, label) -> TabButton(label, k == kind, { if (k != kind) onChange(k.toRepeat(start)) }, Modifier.weight(1f), role = Role.RadioButton, horizontal = 0.dp) }
+            }
         }
     }
     if (repeat != null) {

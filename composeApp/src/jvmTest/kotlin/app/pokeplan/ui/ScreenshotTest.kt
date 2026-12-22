@@ -287,6 +287,8 @@ class ScreenshotTest {
     @Test
     fun planForms() {
         val store = started()
+        // A lead in the PLAN party, so the Focus scene shows one.
+        store.data.player.buddyId?.let { check(store.setInParty(it, true)) }
         val today = store.today
         fun day(ahead: Int) = today.plus(kotlinx.datetime.DatePeriod(days = ahead))
         val work = store.addList("Work", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!

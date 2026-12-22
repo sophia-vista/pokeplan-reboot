@@ -1,5 +1,8 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +31,6 @@ import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
@@ -81,7 +83,10 @@ internal fun FromBeforePage(model: AppModel, close: () -> Unit) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("$at of $total", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelBar((at - 1).toFloat() / total, color = Pixel.Tone, label = "$at of $total")
+                // One segment for each task, filled up to the one shown. The words above say the same.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    repeat(total) { i -> Box(Modifier.weight(1f).height(Spacing.S).background(if (i < at) Pixel.Tone else Pixel.Border)) }
+                }
             }
             Text(current.title, style = MaterialTheme.typography.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
             val day = current.planned
