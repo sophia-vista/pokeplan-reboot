@@ -1,6 +1,6 @@
 package app.pokeplan.ui.plan
 
-import app.pokeplan.ui.SceneStage
+import androidx.compose.foundation.layout.height
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.Spacing
@@ -220,12 +220,12 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         -2.5f, 2.5f, infiniteRepeatable(tween(1_800, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
     Column(
-        Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        top()
-        SceneStage("route", 168.dp) {
+        // The scene runs from edge to edge; everything under it keeps the page's margin.
+        Box(Modifier.fillMaxWidth().height(232.dp)) {
+            app.pokeplan.ui.SceneImage("route", Modifier.matchParentSize())
             // The PLAN lead waits beside the egg, both standing on the same ground.
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
@@ -234,6 +234,8 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                 ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
         }
+        Column(Modifier.fillMaxWidth().pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.M), horizontalAlignment = Alignment.CenterHorizontally) {
+        top()
         // Twice the pixel font's own size, so it stays sharp.
         val large = MaterialTheme.typography.headlineMedium
         Text(clock(minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
@@ -267,6 +269,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                 "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
+        }
         }
     }
     if (choosing) NavSheet("Working on", { choosing = false }) { TaskPicker(model, everyOpen, taskId) { taskId = it; choosing = false } }

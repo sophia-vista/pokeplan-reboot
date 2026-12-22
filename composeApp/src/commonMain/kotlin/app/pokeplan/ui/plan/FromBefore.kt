@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -100,7 +102,7 @@ internal fun FromBeforePage(model: AppModel, close: () -> Unit) {
 
             @Composable
             fun RowScope.Key(label: String, color: Color = Pixel.InkSoft, main: Boolean = false, onClick: () -> Unit) =
-                PixelButton(label, onClick, Modifier.weight(1f), color, compact = true, main = main)
+                PixelButton(label, onClick, Modifier.weight(1f).defaultMinSize(minHeight = 64.dp), color, main = main)
             @Composable
             fun RowScope.Named(choice: OutstandingReview.Choice, color: Color = Pixel.InkSoft, main: Boolean = false) =
                 Key(choice.label, color, main) { answer(choice.label, current) { store.reviewLeftover(current.id, choice) } }

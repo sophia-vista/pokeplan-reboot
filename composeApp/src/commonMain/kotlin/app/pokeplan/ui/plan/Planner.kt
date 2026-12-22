@@ -299,12 +299,12 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
     val list = task.listId?.takeIf { showList }?.let { id -> model.data.lists.firstOrNull { it.id == id } }
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Open task", role = Role.Button) { model.openTask(task.id, reorder) }
-            .defaultMinSize(minHeight = 64.dp).padding(vertical = Spacing.S),
+            .defaultMinSize(minHeight = 64.dp).padding(vertical = Spacing.M),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         // The check square lines up with the headings.
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
-        Column(Modifier.weight(1f).offset(x = -Spacing.M)) {
+        Column(Modifier.weight(1f).offset(x = -Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
             val line = rowMeta(
                 task, day, store.today, list?.name, if (task.isOpen) repeatsMarker(store, task) else null,

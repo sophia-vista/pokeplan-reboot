@@ -117,7 +117,7 @@ fun FormHeadline(text: String, modifier: Modifier = Modifier) {
  * and a chevron. The whole line is one button. The label column grows with the text size and the value wraps.
  */
 @Composable
-fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: String = "", modifier: Modifier = Modifier) {
+fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: String = "", modifier: Modifier = Modifier, end: Boolean = false) {
     val shown = value.ifEmpty { placeholder }
     val labelWidth = SettingLabelWidth * LocalDensity.current.fontScale
     Column(modifier.fillMaxWidth()) {
@@ -125,12 +125,12 @@ fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: 
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = listOf(label, shown).filter { it.isNotEmpty() }.joinToString(", ") }
-                .padding(vertical = Spacing.S),
+                .padding(vertical = Spacing.M),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
             // The button's one label says it all, so a screen reader does not hear the words twice.
             Text(label, Modifier.width(labelWidth).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text(shown, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = if (value.isEmpty()) Pixel.InkSoft else Pixel.Ink)
+            Text(shown, Modifier.weight(1f).clearAndSetSemantics {}, textAlign = if (end) androidx.compose.ui.text.style.TextAlign.End else null, style = MaterialTheme.typography.bodyLarge, color = if (value.isEmpty()) Pixel.InkSoft else Pixel.Ink)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
         HorizontalDivider(color = Pixel.Border)

@@ -154,7 +154,7 @@ internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         Box(Modifier.padding(top = Spacing.XS).size(10.dp).background(entry.color))
-        Column(Modifier.weight(1f).clearAndSetSemantics {}) {
+        Column(Modifier.weight(1f).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(entry.title, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             Text(entry.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }

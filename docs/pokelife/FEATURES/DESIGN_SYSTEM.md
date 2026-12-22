@@ -44,6 +44,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 
 - **Quick actions** are things done often (add a task, a drink, an expense). Setting up a routine or an account is not one.
 - **Side menu.** One key, **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back.
+- **A pop-up is a plain panel from the bottom:** no frame and no Close key. Back or a tap above it closes it.
 - **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header. A screen reader hears their names.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
 

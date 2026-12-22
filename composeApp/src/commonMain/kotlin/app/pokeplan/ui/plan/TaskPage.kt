@@ -198,7 +198,7 @@ private fun SettingLines(model: AppModel, task: Task, edit: (TaskSetting) -> Uni
     val lists = model.store.activeLists
     Column {
         TaskSetting.entries.filter { it != TaskSetting.LIST || lists.isNotEmpty() || task.listId != null }.forEach { s ->
-            SettingLine(s.label, settingValue(model, task, s), { edit(s) })
+            SettingLine(s.label, settingValue(model, task, s), { edit(s) }, end = true)
             if (s == TaskSetting.PLANNED) task.instanceDay()?.takeIf { task.movedOccurrence }?.let { from ->
                 Text("Moved from ${from.short()}: this one only.", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }

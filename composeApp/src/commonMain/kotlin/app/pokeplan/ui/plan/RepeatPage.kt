@@ -213,7 +213,7 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
         },
     ) {
         UpTo(close)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             PixelTitle(repeatSentence(draft, start))
             RepeatEditor(draft, start, weekStart, store) { draft = it }
             draft?.let { r ->

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -118,24 +119,27 @@ private fun SideMenu(title: String, onClose: () -> Unit, content: @Composable ()
     }
 }
 
+/** A plain panel from the bottom over a dimmed page: no frame and no Close key. Back or a tap on the page above closes it. */
 @Composable
 fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = onClose)
+                .semantics { contentDescription = "Close" },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Box(Modifier.widthIn(max = 640.dp).padding(Spacing.L).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
-                Box(Modifier.background(Pixel.Paper, DialogueShape)) {
-                    TextBox {
-                        Column(Modifier.heightIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                PixelTitle(title)
-                                content()
-                            }
-                            PixelButton("Close", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                        }
-                    }
+            Column(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = 620.dp).background(Pixel.Paper)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            ) {
+                Box(Modifier.fillMaxWidth().height(2.dp).background(Pixel.Tone))
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(Spacing.Page),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.M),
+                ) {
+                    PixelTitle(title)
+                    content()
                 }
             }
         }
