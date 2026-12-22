@@ -97,7 +97,7 @@ Not built (REP-212).
 - A running session shows one silent notification with the time left, the task title (hidden on the lock screen) and **Give up**.
 - The end shows a summary: time focused, finished or not, the task and the pay. An unfinished session is kept in the history and reported as a plain fact, with a short retry offered.
 - After a hatched egg, one 5 minute break is offered *(tune)*. It pays nothing and cannot fail. There is no automatic cycle.
-- The Deep Focus rules sit behind one info key. The timer screen has no charts, rings or other distractions.
+- The Deep Focus rules are in Focus's menu. The timer screen has no charts, rings or other distractions.
 
 ### Events: the calendar
 

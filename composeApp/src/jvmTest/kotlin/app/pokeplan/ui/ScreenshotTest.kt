@@ -336,7 +336,7 @@ class ScreenshotTest {
             shot("repeat") { app.pokeplan.ui.plan.TaskPage(model, gym.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
             shot("repeat-month", "Month") { app.pokeplan.ui.plan.TaskPage(model, gym.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
             shot("focus") { app.pokeplan.ui.plan.FocusScreen(model) {} }
-            shot("focus-other", "Other", "Deep Focus rules") { app.pokeplan.ui.plan.FocusScreen(model) {} }
+            shot("focus-other", "Other") { app.pokeplan.ui.plan.FocusScreen(model) {} }
             shot("focus-task", "Working on") { app.pokeplan.ui.plan.FocusScreen(model) {} }
         }
     }

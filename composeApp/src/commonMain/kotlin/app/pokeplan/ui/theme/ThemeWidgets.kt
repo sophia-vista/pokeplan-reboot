@@ -109,8 +109,10 @@ fun ScreenHeader(
     trailing: @Composable () -> Unit = {},
     /** The module's own icon beside the back key: where its identity lands when a card opens the module. */
     mark: (@Composable () -> Unit)? = null,
+    /** A straight bottom edge, for a header that a picture touches: the stepped corners would leave slivers of paper. */
+    flatBottom: Boolean = false,
 ) {
-    val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)
+    val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = !flatBottom)
     val chrome = LocalChromeColor.current
     // Only the page that is showing (or coming in) sets the bars' colour: a page still leaving must not paint them its own, as Plan did on the way back to Home.
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = chromeColor }
@@ -244,7 +246,7 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail:
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         PixelToggle(on)
     }

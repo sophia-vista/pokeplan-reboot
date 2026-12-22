@@ -1,5 +1,11 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.theme.KeyLabel
+import app.pokeplan.ui.theme.PixelKey
+import app.pokeplan.ui.screens.NavSheet
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -103,7 +109,7 @@ internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
  */
 @Composable
 internal fun RepeatEditor(
-    repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, store: GameStore? = null, onPreset: () -> Unit = {}, onChange: (Repeat?) -> Unit,
+    repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, store: GameStore? = null, onPreset: () -> Unit = {}, keepKey: Boolean = true, onChange: (Repeat?) -> Unit,
 ) {
     val kind = RepeatKind.of(repeat)
     // Two even rows of three.
@@ -119,7 +125,7 @@ internal fun RepeatEditor(
         if (repeat is Repeat.Weekly) WeekdayKeys(repeat, start, weekStart, onChange)
         if (repeat is Repeat.Monthly && kind == RepeatKind.MONTHLY) MonthDay(repeat, onChange)
     }
-    if (store != null) SavedRepeats(store, repeat, start, onPreset, onChange)
+    if (store != null) SavedRepeats(store, repeat, start, onPreset, keepKey, onChange)
 }
 
 /** One less, the number itself (typed for a long interval), one more. */
@@ -127,15 +133,19 @@ internal fun RepeatEditor(
 private fun EveryRow(repeat: Repeat, onChange: (Repeat?) -> Unit) {
     val max = repeat.most
     val every = repeat.every
+    var typing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         Text("Every", style = MaterialTheme.typography.bodyLarge)
         TabButton("-", false, { if (every > 1) onChange(repeat.withEvery(every - 1)) }, Modifier.semantics { contentDescription = "One less" }, enabled = every > 1, role = Role.Button)
-        TypedValueField(
+        if (typing) TypedValueField(
             every, { n -> if (n != null && n in 1..max && n != every) onChange(repeat.withEvery(n)) },
             { it.trim().toIntOrNull() }, { it.toString() },
             placeholder = "Every", takes = "A number from 1 to $max", modifier = Modifier.weight(1f),
             reject = { if (it !in 1..max) "A number from 1 to $max" else null },
-        )
+        ) else Box(
+            Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Type the number", role = Role.Button) { typing = true },
+            contentAlignment = Alignment.Center,
+        ) { Text("$every", style = MaterialTheme.typography.titleLarge) }
         TabButton("+", false, { if (every < max) onChange(repeat.withEvery(every + 1)) }, Modifier.semantics { contentDescription = "One more" }, enabled = every < max, role = Role.Button)
         Text(if (every == 1) repeat.unit else "${repeat.unit}s", style = MaterialTheme.typography.bodyLarge)
     }
@@ -171,7 +181,7 @@ private fun MonthDay(monthly: Repeat.Monthly, onChange: (Repeat?) -> Unit) {
 
 /** The saved repeats (PLAN 5.1A): a key each, then Save this repeat or Forget this repeat for the one on screen. */
 @Composable
-private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, onPreset: () -> Unit, onChange: (Repeat?) -> Unit) {
+private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, onPreset: () -> Unit, keepKey: Boolean, onChange: (Repeat?) -> Unit) {
     val all = store.data.repeatPresets
     val current = RepeatPresets.matching(all, repeat, start)
     if (all.isNotEmpty()) {
@@ -182,6 +192,14 @@ private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, on
             }
         }
     }
+    if (keepKey) KeepRepeat(store, repeat, start)
+}
+
+/** Save this repeat, or Forget this repeat for one already saved. */
+@Composable
+private fun KeepRepeat(store: GameStore, repeat: Repeat?, start: LocalDate) {
+    val all = store.data.repeatPresets
+    val current = RepeatPresets.matching(all, repeat, start)
     if (current != null) PixelButton("Forget this repeat", { store.forgetRepeatPreset(current.id) }, color = Pixel.InkSoft, compact = true)
     else if (repeat != null && all.size < RepeatPresets.MAX) PixelButton("Save this repeat", { store.saveRepeatPreset(repeat, start) }, color = Pixel.InkSoft, compact = true)
 }
@@ -202,8 +220,22 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
     val series = store.seriesOf(task)?.recurrence
     val start = series?.start ?: task.planned ?: store.today
     var draft by remember(task.id, series?.repeat) { mutableStateOf(series?.repeat) }
+    var more by remember { mutableStateOf(false) }
+    // It copies to the repeats that exist, so it waits for a changed repeat to be saved first.
+    val canCopy = series != null && draft == series.repeat && task.isOpen && task.link == null
+    if (more) NavSheet("More", { more = false }) {
+        KeepRepeat(store, draft, start)
+        if (canCopy) {
+            PixelButton(
+                "Use this for future repeats", { if (store.applyToFutureRepeats(task.id)) model.say("Later repeats now match this one."); more = false },
+                Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+            )
+            Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+    }
     SectionScaffold(
         "Repeat", null, onBack = close, color = ModuleAccent.PLAN.header,
+        trailing = { if (draft != null) PixelKey({ more = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("More", look) } },
         foot = {
             PixelButton("Save", {
                 val r = draft
@@ -215,7 +247,7 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
         UpTo(close)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             PixelTitle(repeatSentence(draft, start))
-            RepeatEditor(draft, start, weekStart, store) { draft = it }
+            RepeatEditor(draft, start, weekStart, store, keepKey = false) { draft = it }
             draft?.let { r ->
                 if (series?.mode == RepeatMode.AFTER_COMPLETION) Text("Counts from the day you finish it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 else {
@@ -225,14 +257,6 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
                         Text(days.joinToString(", ") { it.short() }, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-            }
-            // It copies to the repeats that exist, so it waits for a changed repeat to be saved first.
-            if (series != null && draft == series.repeat && task.isOpen && task.link == null) {
-                PixelButton(
-                    "Use this for future repeats", { if (store.applyToFutureRepeats(task.id)) model.say("Later repeats now match this one.") },
-                    Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-                )
-                Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
     }

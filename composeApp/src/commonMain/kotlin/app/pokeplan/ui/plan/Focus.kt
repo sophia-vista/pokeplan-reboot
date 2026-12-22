@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.Sfx
@@ -90,14 +91,23 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
         fun open(to: FocusSheet) { close(); sheet = to }
         if (model.appLauncher != null) MenuLine("Allowed apps") { open(FocusSheet.APPS) }
         if (model.data.focusHistory.isNotEmpty()) MenuLine("Recent sessions") { open(FocusSheet.RECENT) }
+        MenuLine("Deep Focus rules") { open(FocusSheet.RULES) }
     })
     when (sheet) {
         FocusSheet.APPS -> model.appLauncher?.let { launcher -> NavSheet("Allowed apps", { sheet = null }) { AllowedApps(model, launcher) } }
         FocusSheet.RECENT -> NavSheet("Recent sessions", { sheet = null }) { RecentSessions(model) }
+        FocusSheet.RULES -> NavSheet("Deep Focus rules", { sheet = null }) {
+            Text(
+                "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         null -> {}
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) })
+        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) },
+            // The setup page's scene starts right under the header.
+            flatBottom = session == null && model.data.focusBreakEndsAt == null && model.planSection != app.pokeplan.ui.screens.PlanSection.FOCUS)
         // Focus is a view of the tasks domain; its pill to the list sits under the header.
         if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) androidx.compose.foundation.layout.Box(Modifier.pageFrame()) { app.pokeplan.ui.screens.TaskDomainPills(model, true) }
         if (session == null && model.data.focusBreakEndsAt != null) Column(
@@ -195,7 +205,7 @@ private fun FailedBox(model: AppModel, reason: FailReason?) {
     }
 }
 
-private enum class FocusSheet { APPS, RECENT }
+private enum class FocusSheet { APPS, RECENT, RULES }
 
 /** The lengths on the start page's one row; the rest, and a typed one, are behind *Other*. */
 private val MAIN_LENGTHS = listOf(15, 25, 45, 60)
@@ -207,7 +217,6 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     val settings = model.data.settings
     var minutes by remember { mutableStateOf(settings.defaultFocusMinutes) }
     var deep by remember { mutableStateOf(settings.deepFocus) }
-    var deepFocusRules by remember { mutableStateOf(false) }
     var other by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var taskId by remember { mutableStateOf(model.focusTaskId) }
@@ -224,10 +233,12 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // The scene runs from edge to edge; everything under it keeps the page's margin.
-        Box(Modifier.fillMaxWidth().height(232.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(232.dp)) {
             app.pokeplan.ui.SceneImage("route", Modifier.matchParentSize())
-            // The PLAN lead waits beside the egg, both standing on the same ground.
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+            // The PLAN lead waits beside the egg, both standing on the path. The picture is scaled by its width, so
+            // the height of the path above its bottom edge grows with the width (row 340 of the 753 by 500 art).
+            val onPath = maxWidth * (160f / 753f)
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = onPath), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
                     app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 80.dp, animate = !settings.reduceMotion, ground = 0.dp)
                 }
@@ -259,16 +270,9 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         }
         Column(Modifier.fillMaxWidth()) {
             HorizontalDivider(color = Pixel.Border)
-            SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular")
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                ToggleRow("Deep Focus", deep, Modifier.weight(1f)) { deep = it }
-                TabButton("?", deepFocusRules, { deepFocusRules = !deepFocusRules }, Modifier.semantics { contentDescription = if (deepFocusRules) "Hide Deep Focus rules" else "Deep Focus rules" }, key = Pixel.InkSoft, role = Role.Button)
-            }
-            Text("Ends if the phone moves", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (deepFocusRules) Text(
-                "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-            )
+            SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular", end = true)
+            ToggleRow("Deep Focus", deep, Modifier.padding(vertical = Spacing.M), detail = "Ends if the phone moves") { deep = it }
+            HorizontalDivider(color = Pixel.Border)
         }
         }
     }
