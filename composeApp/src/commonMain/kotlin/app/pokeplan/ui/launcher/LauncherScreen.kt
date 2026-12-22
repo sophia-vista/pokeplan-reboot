@@ -251,6 +251,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
         if (taps >= 3) { runAction(job); taps = 0 }
     }
     val todayState = remember { TodayState(model.store.today) }
+    val today = model.store.today
+    LaunchedEffect(today) { todayState.follow(today) }
     val mood = remember { BuddyMood() }
     val source = model.calendars
     val calendarsShown = data.shownCalendars

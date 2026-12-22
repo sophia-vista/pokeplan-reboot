@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
         val ask = upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.activeDays.isNotEmpty()
         val s = data.settings
         val nudges = listOf(s.streakReminder, s.streakReminderHour, s.weeklyRecap, s.quietHours)
-        val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges).hashCode()
+        val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges, data.events).hashCode()
         val buddy = data.player.buddy
         val widgetSignature = listOf(
             buddy?.id, buddy?.form?.id, buddy?.isShiny, buddy?.nickname, buddy?.level, buddy?.candyProgress,

@@ -74,7 +74,8 @@ class CalendarSyncTest {
         var unreadable = false
         var failWrites = false
         val deleted = mutableListOf<Long>()
-        override fun writableCalendars() = listOf(TargetCalendar(7, "PokéLife", "me@example.com"))
+        var removed = false
+        override fun writableCalendars() = if (removed) emptyList() else listOf(TargetCalendar(7, "PokéLife", "me@example.com"))
         override fun read(calendarId: Long, ids: Set<Long>): Map<Long, ProviderRow>? = if (unreadable) null else rows.filterKeys { it in ids }
         override fun insert(calendarId: Long, event: ProviderEvent): Long? = if (failWrites) null else (next++).also { rows[it] = ProviderRow(it, false, event) }
         override fun update(id: Long, event: ProviderEvent): Boolean { if (failWrites) return false; rows[id] = ProviderRow(id, false, event); return true }
@@ -265,5 +266,16 @@ class CalendarSyncTest {
         val next = run(emptyList(), orphan, w)
         assertEquals(1, next.removedInCalendar, "this is what an orphaned link would do")
         assertTrue(800L in w.deleted)
+    }
+
+    @Test
+    fun aRemovedCalendarSyncsNothingAndRemovesNothing() {
+        val w = FakeWriter()
+        val e = timed()
+        val state = on().after(run(listOf(e), on(), w))
+        w.rows.clear()
+        w.removed = true
+        assertNull(CalendarSync.run(listOf(e), state, w, zone, today))
+        assertTrue(w.deleted.isEmpty() && w.rows.isEmpty())
     }
 }
