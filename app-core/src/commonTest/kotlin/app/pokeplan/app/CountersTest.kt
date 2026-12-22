@@ -29,8 +29,8 @@ class CountersTest {
 
     @Test
     fun theKeysKeepTheFormatOldSavesUse() {
-        val counters = Counters.MILESTONES.set(mapOf("milestones:$monday" to 3), tuesday, 1)
-        assertEquals(mapOf("milestones:$tuesday" to 1), counters, "yesterday's milestones are dropped, not kept forever")
+        val counters = Counters.MINI_QUEST_REROLL.set(mapOf("mq-reroll-$monday" to 1), tuesday, 1)
+        assertEquals(mapOf("mq-reroll-$tuesday" to 1), counters, "yesterday's count is dropped, not kept forever")
         assertEquals(2, Counters.care(CareKind.CALM_BREAK).get(mapOf("care-CALM_BREAK-$monday" to 2), monday))
         assertEquals(mapOf(Counters.CARE_EGG_METER to 5, "care-SKILL-$tuesday" to 1), Counters.care(CareKind.SKILL).set(mapOf(Counters.CARE_EGG_METER to 5), tuesday, 1))
     }

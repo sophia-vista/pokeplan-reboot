@@ -53,7 +53,7 @@ class MintLoggingRewardTest {
         val bank = assertNotNull(s.mint.addAccount("BPI", AccountType.BANK, "PHP", 1_000_000).record)
         repeat(12) { assertTrue(s.mint.record(TxType.EXPENSE, 100, bank.id).rewards.isNotEmpty(), "record ${it + 1} pays") }
         assertEquals(12, s.mint.data.transactions.count { it.paid })
-        assertTrue(s.game.mintEggMeter() >= 0 && s.game.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.MINT).size >= 3, "twelve records found at least three Ledger Eggs")
+        assertEquals(3, s.game.encounters(app.pokeplan.core.life.LifeModule.MINT).size, "twelve records fill the coins three times")
 
         val fresh = setup()
         val acct = assertNotNull(fresh.mint.addAccount("BPI", AccountType.BANK, "PHP", 1_000_000).record)

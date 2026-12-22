@@ -51,6 +51,14 @@ data class AppData(
     val reviews: List<WeeklyReview> = emptyList(),
     val restDays: Set<LocalDate> = emptySet(),
     val activeDays: Set<LocalDate> = emptySet(),
+    /** What was done each game day, as counts of `module:kind:weight` (`LifeLedger`). Never a title, a name or a value. */
+    val lifeDays: Map<LocalDate, Map<String, Int>> = emptyMap(),
+    /** Actions counted toward each Pokémon method, by its name, and the Pokémon the methods brought that nobody has met yet. */
+    val methodProgress: Map<String, Int> = emptyMap(),
+    val encounters: List<app.pokeplan.core.life.Encounter> = emptyList(),
+    /** One-off events seen while still ahead, and those whose day came and brought a Mystery Gift. */
+    val countdowns: Set<String> = emptySet(),
+    val giftsGiven: List<String> = emptyList(),
     val focusHistory: List<FocusRecord> = emptyList(),
     val focus: FocusSession? = null,
     val lastFocusEnd: FocusEnd? = null,
@@ -261,6 +269,8 @@ data class Settings(
      * leave them out; what they saved, their reminders and their widgets stay. Plan cannot be hidden. Module names.
      */
     val hiddenModules: Set<String> = emptySet(),
+    /** Life modules whose Pokémon rewards the player turned off here (PLAN and CARE; the others keep the switch in their own settings). Module ids. */
+    val rewardsOff: Set<String> = emptySet(),
     /** Blocks of Home the player switched off (REP-158), by name. Today and the module cards cannot be hidden. */
     val hiddenHomeBlocks: Set<String> = emptySet(),
     val streakReminder: Boolean = false,
@@ -341,6 +351,12 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         HABITAT_EGG("Found by Habitat Discovery"),
         POSTCARD_EGG("Found by Postcard Trail"),
         SAFARI("Found in a Friend Safari"),
+        MYSTERY_GIFT("From a Mystery Gift"),
+        HONEY_TREE("Met at the Honey Tree"),
+        POKE_RADAR("Caught with the Poké Radar"),
+        GIMMIGHOUL_COINS("Drawn in by Gimmighoul coins"),
+        SECRET_BASE("Dropped into your Secret Base"),
+        SNAP("Met through a photo"),
         BEFRIENDED("Befriended on a Care visit"),
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),
@@ -355,6 +371,8 @@ data class RewardEntry(
     val seen: Boolean = false,
     /** The arrival cutscene for a Pokémon in this entry has played; `seen` still waits for the reward card's OK, so a restart does not replay it. */
     val scenePlayed: Boolean = false,
+    /** What the party added, ready to show: "Machop added 2 Exp. Candy". */
+    val help: String? = null,
 )
 
 @Serializable
@@ -371,7 +389,12 @@ data class FocusEnd(
 
 
 @Serializable
-data class QuestState(val acceptedAtMillis: Long, val completedAtMillis: Long? = null)
+data class QuestState(
+    val acceptedAtMillis: Long,
+    val completedAtMillis: Long? = null,
+    /** What was already done on the day the quest was accepted, so only what follows counts. */
+    val before: Map<String, Int> = emptyMap(),
+)
 
 fun AppData.upcomingReminders(nowMillis: Long, zone: TimeZone): List<DueReminder> {
     if (!settings.reminders) return emptyList()
@@ -400,7 +423,7 @@ enum class DexState(val label: String) {
 val AppData.perks: PerkBonuses get() = player.let { Perks.total(it.planLead, it.party, guardians = listOfNotNull(it.guardianOf(app.pokeplan.core.pokemon.PartyIds.PLAN)), companion = it.buddy) }
 
 fun AppData.streakAt(now: LocalDateTime): Streaks.Result =
-    Streaks.daily(activeDays, restDays, Streaks.streakDay(now), perks.extraForgivenDays, settings.weekStart)
+    Streaks.daily(activeDays, restDays, Streaks.streakDay(now), 0, settings.weekStart)
 
 @Serializable
 data class StepWalk(val lastCounter: Long, val walked: Int = 0) {

@@ -1,0 +1,189 @@
+package app.pokeplan.app
+
+import app.pokeplan.app.quest.Quests
+import app.pokeplan.app.quest.RequirementKind
+import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.life.PokemonMethod
+import app.pokeplan.core.reward.BaseEvent
+import app.pokeplan.core.reward.BaseKind
+import app.pokeplan.core.reward.CareEvent
+import app.pokeplan.core.reward.CareKind
+import app.pokeplan.core.reward.HealEvent
+import app.pokeplan.core.reward.HealKind
+import app.pokeplan.core.reward.KeptEvent
+import app.pokeplan.core.reward.KeptModule
+import app.pokeplan.core.reward.LinkEvent
+import app.pokeplan.core.reward.LinkMoment
+import app.pokeplan.core.reward.MintEvent
+import app.pokeplan.core.reward.MintKind
+import app.pokeplan.core.reward.Reward
+import app.pokeplan.plan.Rank
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+
+/** The six life modules are equal (owner, 22 December 2026; POKEMON_ECOSYSTEM 10.1A). */
+class EqualModulesTest {
+    private val utc = TimeZone.UTC
+    private var millis = at(2026, 12, 1, 12)
+
+    private fun at(y: Int, m: Int, d: Int, h: Int, min: Int = 0) = LocalDateTime(y, m, d, h, min).toInstant(utc).toEpochMilliseconds()
+
+    private fun store() = GameStore(MemoryStorage(), { millis }, utc, Random(5)).also { it.start("Red", 25) }
+
+    private var n = 0
+
+    private fun GameStore.act(module: LifeModule): List<Reward>? {
+        val id = "x${n++}"
+        return when (module) {
+            LifeModule.PLAN -> { completeTask(addTask(id, Rank.C).id); millis += 10_001; tick(); emptyList() }
+            LifeModule.CARE -> care(CareEvent(CareKind.ROUTINE, millis))
+            LifeModule.HEAL -> heal(HealEvent("heal:$id", HealKind.ACTIVITY, millis, id))
+            LifeModule.MINT -> mint(MintEvent("mint:$id", MintKind.LOGGED, millis, id))
+            LifeModule.BASE -> base(BaseEvent("home:$id", BaseKind.CHORE, millis, id))
+            LifeModule.LINK -> link(LinkEvent("link:$id", LinkMoment.MEMORY, millis, id))
+        }
+    }
+
+    @Test
+    fun anyModuleMakesADayActiveAndKeepsTheWelcomeBackGiftForRealAbsences() {
+        for (module in LifeModule.entries) {
+            millis = at(2026, 12, 1, 12)
+            val s = store()
+            repeat(8) { s.act(module); millis += 24 * 3_600_000L }
+            assertEquals(8, s.data.activeDays.size, module.label)
+            assertFalse(s.welcomeBackDue(), module.label)
+            millis += 8 * 24 * 3_600_000L
+            assertTrue(s.welcomeBackDue(), module.label)
+        }
+    }
+
+    @Test
+    fun theDayTurnsAtFourInEveryModule() {
+        millis = at(2026, 12, 2, 1)
+        val s = store()
+        s.act(LifeModule.HEAL)
+        s.act(LifeModule.PLAN)
+        assertEquals(setOf(LocalDate(2026, 12, 1)), s.data.activeDays)
+    }
+
+    @Test
+    fun aTaskCountsForTheDayItWasDoneEvenWhenItSettlesTheNextMorning() {
+        millis = at(2026, 12, 1, 22)
+        val s = store()
+        s.completeTask(s.addTask("Late", Rank.C).id)
+        millis = at(2026, 12, 2, 9)
+        s.tick()
+        assertEquals(setOf(LocalDate(2026, 12, 1)), s.data.activeDays)
+    }
+
+    @Test
+    fun everyMethodBringsAPokemonAtItsPaceAndMeetingItUsesItUp() {
+        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT }) {
+            val s = store()
+            repeat(method.needed - 1) { assertNotNull(s.act(method.module)) }
+            assertTrue(s.encounters(method.module).isEmpty(), method.label)
+            s.act(method.module)
+            val e = s.encounters(method.module).single()
+            millis = e.readyAtMillis
+            val rewards = assertNotNull(s.meet(e.id, e.options.first().speciesId), method.label)
+            val got = rewards.filterIsInstance<Reward.Hatched>().single().pokemon
+            assertEquals(method.module.partyId, got.partyId)
+            assertEquals(method.name, s.data.origins.getValue(got.id).how.name, "the Pokémon remembers where it came from")
+            assertNull(s.meet(e.id, e.options.first().speciesId), "used once")
+        }
+    }
+
+    @Test
+    fun aBigImportPaysEveryRowButBringsOnePokemonAndNoActiveDay() {
+        val s = store()
+        val rows = (1..300).map { MintEvent("mint:row$it", MintKind.LOGGED, millis, "row$it", bulk = true) }
+        val candies = assertNotNull(s.mintAll(rows)).filterIsInstance<Reward.Candies>().sumOf { it.amount }
+        assertTrue(candies >= 300)
+        assertEquals(1, s.encounters(LifeModule.MINT).size)
+        assertTrue(s.data.activeDays.isEmpty())
+        assertNull(s.mintAll(rows), "each row pays once")
+    }
+
+    @Test
+    fun aOneOffEventSeenAheadBringsOneMysteryGift() {
+        val s = store()
+        val e = s.addEvent("Concert", LocalDate(2026, 12, 3), kotlinx.datetime.LocalTime(19, 0), 60)
+        s.addEvent("Lunch", LocalDate(2026, 12, 1), kotlinx.datetime.LocalTime(13, 0), 60)
+        s.tick()
+        assertTrue(s.encounters(LifeModule.PLAN).isEmpty())
+        millis = at(2026, 12, 3, 8)
+        s.tick(); s.tick()
+        assertEquals(1, s.encounters(LifeModule.PLAN).size, "the concert, not the lunch added on its own day")
+        assertTrue(e != null)
+        millis = at(2026, 12, 4, 8)
+        s.tick()
+        assertEquals(1, s.encounters(LifeModule.PLAN).size)
+    }
+
+    @Test
+    fun aModuleWithItsRewardsOffPaysNothingLaterEither() {
+        for (module in LifeModule.entries) {
+            val s = store()
+            s.setRewards(module, false)
+            val before = s.data.player
+            val task = if (module == LifeModule.PLAN) s.addTask("Quiet", Rank.A) else null
+            if (task != null) { s.completeTask(task.id); millis += 10_001; s.tick() } else assertNull(s.act(module), module.label)
+            assertEquals(before, s.data.player, module.label)
+            assertTrue(s.data.activeDays.isEmpty(), module.label)
+            s.setRewards(module, true)
+            if (task != null) { s.reopen(task.id); s.completeTask(task.id); millis += 10_001; s.tick(); assertEquals(before, s.data.player, "no back pay") }
+        }
+    }
+
+    @Test
+    fun everyQuestCanBeFilledWithoutPlan() {
+        val s = store()
+        val state = QuestState(millis)
+        val days = (0 until 60).associate { LocalDate(2026, 12, 1).let { d -> LocalDate.fromEpochDays(d.toEpochDays() + it) } to mapOf("care:routine:quick" to 3, "home:chore:done" to 3, "care:calm_break:done" to 2) }
+        val d = s.data.copy(lifeDays = days, activeDays = days.keys)
+        val stuck = Quests.all.filterNot { Quests.isComplete(it, state, d, utc) }.map { it.id }
+        assertEquals(listOf("uxie"), stuck, "Uxie is about learning: focus and notes")
+    }
+
+    @Test
+    fun uxieAsksForFocusAndNotesAndANoteDayCounts() {
+        val s = store()
+        val uxie = Quests.get("uxie")!!
+        assertEquals(listOf(RequirementKind.FOCUS_SESSIONS to 15, RequirementKind.NOTE_DAYS to 5), uxie.requirements.map { it.kind to it.target })
+        val state = QuestState(millis)
+        s.kept(KeptEvent("plan:note:1", KeptModule.PLAN, millis))
+        assertEquals(1, Quests.current(uxie.requirements[1], state, s.data, utc))
+    }
+
+    @Test
+    fun deletingAFinishedTaskTakesNoQuestProgressAway() {
+        val s = store()
+        val state = QuestState(millis)
+        val req = Quests.all.first { q -> q.requirements.any { it.kind == RequirementKind.THINGS_DONE } }.requirements.first { it.kind == RequirementKind.THINGS_DONE }
+        val task = s.addTask("Done", Rank.C)
+        s.completeTask(task.id); millis += 10_001; s.tick()
+        assertEquals(1, Quests.current(req, state, s.data, utc))
+        s.deleteTask(task.id)
+        assertEquals(1, Quests.current(req, state, s.data, utc))
+    }
+
+    @Test
+    fun whatWasDoneEarlierOnTheDayAQuestIsAcceptedDoesNotCount() {
+        val s = store()
+        s.act(LifeModule.CARE); s.act(LifeModule.CARE)
+        val state = QuestState(millis, before = s.data.lifeDays.values.single())
+        s.act(LifeModule.CARE)
+        val req = Quests.all.flatMap { it.requirements }.first { it.kind == RequirementKind.THINGS_DONE }
+        assertEquals(1, Quests.current(req, state, s.data, utc))
+    }
+}

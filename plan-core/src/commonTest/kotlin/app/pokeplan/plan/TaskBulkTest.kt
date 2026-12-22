@@ -90,10 +90,8 @@ class TaskBulkTest {
     }
 
     @Test
-    fun anArchivedTaskIsLeftOutOfGoalProgressAndTheViews() {
+    fun anArchivedTaskIsLeftOutOfTheViews() {
         val tasks = listOf(t("a", state = TaskState.DONE), t("b"), t("c", state = TaskState.ARCHIVED))
-        val goal = Goal(id = "g", title = "g", linkedTaskIds = setOf("a", "b", "c"), createdAtMillis = 0)
-        assertEquals(0.5, GoalRules.progress(goal, tasks))
         val now = kotlinx.datetime.LocalDateTime(2026, 12, 1, 9, 0)
         assertTrue(TaskViews.today(tasks.map { it.copy(planned = now.date) }, now).none { it.id == "c" })
     }

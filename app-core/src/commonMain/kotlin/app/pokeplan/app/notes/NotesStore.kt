@@ -51,6 +51,14 @@ class NotesStore(
         return if (data.writtenChars >= REWARD_CHARS) pay("plan:note:$day") else emptyList()
     }
 
+    /** Copies the goals an older save still holds into one note (PLAN 9). It pays nothing: the words were written long ago. */
+    fun saveGoals(goals: List<app.pokeplan.plan.Goal>): Boolean {
+        if (goals.isEmpty()) return false
+        val body = app.pokeplan.plan.GoalExport.noteBody(goals).take(Note.MAX_BODY)
+        document.update { it.copy(notes = it.notes + Note(newId(), app.pokeplan.plan.GoalExport.TITLE, body, createdAtMillis = now(), updatedAtMillis = now())) }
+        return true
+    }
+
     /** The reward for finishing a quiz, once a day; the score is not looked at and nothing about the run is kept. */
     fun quizFinished(answered: Int): List<Reward> = if (answered >= REWARD_QUESTIONS) pay("plan:quiz:${today()}") else emptyList()
 

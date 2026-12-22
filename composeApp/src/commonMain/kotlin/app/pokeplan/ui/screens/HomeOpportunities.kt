@@ -6,6 +6,7 @@ import app.pokeplan.kit.plural
 enum class HomeLiveAction(val module: Module) {
     WORLD_REPORT(Module.WORLD), WORLD_BOARD(Module.WORLD), WORLD_FINDS(Module.WORLD),
     MINT_OUTBREAK(Module.MINT), CARE_DREAM(Module.CARE), LINK_SAFARI(Module.LINK), PLAN_CALENDAR(Module.PLAN),
+    MEET_PLAN(Module.PLAN), MEET_CARE(Module.CARE), MEET_HEAL(Module.HEAL), MEET_MINT(Module.MINT), MEET_BASE(Module.BASE), MEET_LINK(Module.LINK),
 }
 
 /** One thing that is live now and will not wait: a short line and the one key that deals with it. */
@@ -29,6 +30,8 @@ data class HomeLive(
     val safariVisits: Int = 0,
     val companionCandies: Int = 0,
     val companionTitle: String = "",
+    /** What waits to be met in each unlocked module: the line to show, by the key that opens it. */
+    val meets: Map<HomeLiveAction, String> = emptyMap(),
 )
 
 /**
@@ -42,6 +45,7 @@ object HomeOpportunities {
             if (live.reportFloors > 0) add(HomeLiveLine("world-report", "Expedition report: ${plural(live.reportFloors, "floor", "floors")} climbed", "Open", 5, HomeLiveAction.WORLD_REPORT))
             if (live.jobsReady > 0) add(HomeLiveLine("world-jobs", "${plural(live.jobsReady, "job", "jobs")} ready to report", "Report", 5, HomeLiveAction.WORLD_BOARD))
             if (live.outbreaks > 0) add(HomeLiveLine("mint-outbreak", if (live.outbreaks == 1) "An outbreak is ready to claim" else "${plural(live.outbreaks, "outbreak", "outbreaks")} ready to claim", "Claim", 4, HomeLiveAction.MINT_OUTBREAK))
+            live.meets.forEach { (kind, text) -> add(HomeLiveLine("meet-${kind.module.name.lowercase()}", text, "Meet", 3, kind)) }
             if (live.floorDue) {
                 val where = live.floorDueWhere.takeIf { it.isNotBlank() }?.let { " in $it" } ?: ""
                 add(HomeLiveLine("world-floor", "A new floor is waiting$where", "Open", 3, HomeLiveAction.WORLD_REPORT))

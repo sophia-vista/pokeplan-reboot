@@ -4,10 +4,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import app.pokeplan.kit.plural
+import app.pokeplan.plan.GoalExport
 import app.pokeplan.plan.notes.NoteSort
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.SettingsGroup
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.ToggleRow
 
 /** The Notes and Quizzes groups of Plan settings. The choices live in the sealed notes, so a locked run shows neither. */
@@ -30,5 +34,9 @@ internal fun NotesSettingsGroups(model: AppModel) {
         ToggleRow("Shuffle choices", s.shuffleChoices) { store.settings(s.copy(shuffleChoices = it)) }
         ToggleRow("Show each answer", s.showAnswers, detail = "Off shows the missed answers at the end") { store.settings(s.copy(showAnswers = it)) }
         ToggleRow("Ask AI for multiple choice only", s.choiceOnly, detail = "Changes the text from Copy format for AI") { store.settings(s.copy(choiceOnly = it)) }
+    }
+    val goals = model.data.goals
+    if (goals.isNotEmpty() && model.notesData.notes.none { it.title == GoalExport.TITLE }) SettingsGroup("Old goals", "pencil") {
+        PixelButton("Copy ${plural(goals.size, "goal")} to a note", { store.saveGoals(goals) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
 }

@@ -5,7 +5,6 @@ import app.pokeplan.link.PartialDate
 import app.pokeplan.ui.integrations.BILL_EVENT_TITLE
 import app.pokeplan.ui.integrations.aboutPrompt
 import app.pokeplan.ui.integrations.catchUpTitle
-import app.pokeplan.ui.integrations.goalMemoryPreset
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.integrations.journalMemoryPreset
 import kotlinx.datetime.LocalDate
@@ -43,11 +42,5 @@ class StartFromTest {
 
     @Test fun aCatchUpIsTitledWithTheFirstNameOnly() {
         assertEquals("Catch up with Sam", catchUpTitle(" Sam "))
-    }
-
-    @Test fun aMemoryStartedFromACompletedGoalCarriesItsTitleAndADay() {
-        val p = goalMemoryPreset("  Run a 10k ", LocalDate(2026, 12, 7))
-        assertEquals("Run a 10k", p.title); assertEquals(PartialDate(2026, 12, 7), p.date)
-        assertTrue(p.personIds.isEmpty()); assertEquals("", p.place)
     }
 }

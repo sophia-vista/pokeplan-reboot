@@ -643,7 +643,7 @@ class MintStore(
         added.forEach { logChange(it.id, "imported", "batch " + batch) }
         // MINT.md 16.2 (REP-118): every saved row pays the flat record-logged reward once, in one save for the whole file.
         val rewards = if (!data.settings.progression) emptyList() else {
-            val events = added.map { MintEvent("mint:${MintKind.LOGGED.name.lowercase()}:${it.id}", MintKind.LOGGED, nowMillis, it.id) }
+            val events = added.map { MintEvent("mint:${MintKind.LOGGED.name.lowercase()}:${it.id}", MintKind.LOGGED, nowMillis, it.id, bulk = true) }
             world.mintAll(events)?.also { update { d -> d.copy(transactions = d.transactions.map { t -> if (t.importBatch == batch) t.copy(paid = true) else t }) } }.orEmpty()
         }
         return ImportResult(batch, added.size, preview.rows.size - added.size, "Added ${added.size} ${if (added.size == 1) "record" else "records"}." + (if (chosen.size > added.size) " ${chosen.size - added.size} could not be saved." else ""), rewards)

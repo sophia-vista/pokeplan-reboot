@@ -187,7 +187,7 @@ Built as a first slice; the rest of PLAN depth (projects, statistics) is closed 
 
 **Archived.** `TaskState` gains `ARCHIVED` (4.2 named it; no schema step, the state is stored in the task's JSON, and a save made before reads as before).
 - **What can be archived:** an open task that is not owned by another module (`link == null`) and is not an instance of a repeating series. Archiving a task someone else owns, or one instance of a series, would either fight its owner or be regenerated, so those keep Won't do and Delete.
-- **What it does:** the task leaves Today, Upcoming, All, the calendar, the day plan, reminders, nudges, widgets, Focus's task picker and Review. It is not incomplete work: it is left out of a goal's linked-task progress (as Won't do is) and out of a checklist's counts. It keeps its notes, subtasks, list, dates and focused minutes.
+- **What it does:** the task leaves Today, Upcoming, All, the calendar, the day plan, reminders, nudges, widgets, Focus's task picker and Review. It is not incomplete work: it is left out of progress counts (as Won't do is) and out of a checklist's counts. It keeps its notes, subtasks, list, dates and focused minutes.
 - **Pays nothing, costs nothing:** archive and restore never pay, and restoring never re-opens payment (`paid` is kept, so a task that already paid cannot pay twice). `RewardRules.VERSION` does not change. A finished task cannot be archived; Done and Won't do keep their own view.
 - **Where:** an "Archived" box at the foot of All (closed until opened, with its count, like archived lists). A row there has Restore (back to open, as it was, planned and listed) and Delete. "Archive" sits beside Delete in a task's More tab and in the bulk bar. Archiving offers Undo.
 - **Search and filters:** the Status filter has an Archived key; "Any" means open and finished only.
@@ -248,7 +248,7 @@ Requirements:
 
 ### 5.3 Forgiving progress
 
-**Active days, not a streak (owner, 7 December 2026, option A of the UI audit):** Home's header and Me's Stats show **active days**, the number of days with a paid task, a completed focus session or a paid goal milestone (`AppData.activeDays`). It only ever grows, so a quiet week changes nothing the player sees. The consecutive-day streak is still computed (it feeds the Streak keeper perk) but is shown nowhere. The evening reminder is **off by default**, is an opt-in, and its words never mention a streak or a count. Completion history stays secondary. Missing a day must not produce punitive copy or erase prior progress. A streak is a display only: no reward, rarity, roll or chance may read it, and resetting it takes nothing away (reward contract, `../FEATURES/POKEMON_ECOSYSTEM.md` 10.0 rule 5). Do not show streaks on every card. Do not introduce streak freezes, decay, or expiring opportunities without separate approval. Default cards prioritize action and the current occurrence.
+**Active days, not a streak (owner, 7 December 2026, option A of the UI audit):** Home's header and Me's Stats show **active days**, the number of days with any paid action in any life module (`../FEATURES/POKEMON_ECOSYSTEM.md` 10.1A) (`AppData.activeDays`). It only ever grows, so a quiet week changes nothing the player sees. The consecutive-day streak is still computed (only the opt-in evening reminder reads it) but is shown nowhere. The evening reminder is **off by default**, is an opt-in, and its words never mention a streak or a count. Completion history stays secondary. Missing a day must not produce punitive copy or erase prior progress. A streak is a display only: no reward, rarity, roll or chance may read it, and resetting it takes nothing away (reward contract, `../FEATURES/POKEMON_ECOSYSTEM.md` 10.0 rule 5). Do not show streaks on every card. Do not introduce streak freezes, decay, or expiring opportunities without separate approval. Default cards prioritize action and the current occurrence.
 
 ### 5.4 Completion and rewards
 
@@ -374,7 +374,7 @@ Any event shown in the Calendar, whether a PLAN event, an event from the synced 
 - **Related tasks:** PLAN tasks the event is about (opaque task ids; a link to a task that no longer exists is dropped).
 - **A checklist:** short lines with a tick, at most 30.
 - **Private notes:** free text up to 4,000 characters, never written to the provider and never shown to WORLD, rewards, widgets or reminders.
-- **Other PokéLife records:** opaque `module` + `id` references. Goals and LINK memories can be linked now; from REP-121 (owner, 7 December 2026; the link list built 0.336.0, the start-from actions 0.337.0) CARE journal entries, MINT bills and BASE chores join the same list, which becomes the shared two-way link list of `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 8.1A (label only, nothing copied out of a sealed module, nothing pays). From REP-122 (built 0.339.0) a person can start a catch-up event ("Catch up with <first name>", the person filled in, no link). A journal entry or a bill can also start a new event: "Add to calendar" on a bill opens the new-event form with its due day and the title "Bill due", never an amount.
+- **Other PokéLife records:** opaque `module` + `id` references. LINK memories can be linked now; from REP-121 (owner, 7 December 2026; the link list built 0.336.0, the start-from actions 0.337.0) CARE journal entries, MINT bills and BASE chores join the same list, which becomes the shared two-way link list of `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 8.1A (label only, nothing copied out of a sealed module, nothing pays). From REP-122 (built 0.339.0) a person can start a catch-up event ("Catch up with <first name>", the person filled in, no link). A journal entry or a bill can also start a new event: "Add to calendar" on a bill opens the new-event form with its due day and the title "Bill due", never an amount.
 
 Rules:
 1. **Kept apart from the event.** Additions live in the integration document (`integrations`, no schema migration: `IntegrationData.enrichments` and `eventPeople`), keyed by an **event key**: a PLAN event's series id, or `device:<calendarId>:<providerEventId>` for a phone-calendar event (the provider's event id, shared by every occurrence of a series; `EventKeys`). They are never written into `AppData.events` or to the provider, so a refresh of the event, an edit in Google Calendar or a sync pass cannot touch them.
@@ -406,7 +406,7 @@ Neither pays anything, and neither is written to the phone calendar. A day track
 
 ## 9. Goals and milestones (removed)
 
-**Removed (owner, 22 December 2026; REP-156; specified, not built).** PLAN has no goals, milestones, goal badges or Hall of Fame, and pays nothing for them. Saved goals are **kept in the save and its backups but not shown**; a removal never deletes them, and a task linked to a goal stays an ordinary task.
+**Removed (owner, 22 December 2026; REP-156; built 0.389.0).** PLAN has no goals, milestones, goal badges or Hall of Fame, and pays nothing for them. Saved goals stay in the save and its backups, hidden. Plan settings offers to copy them into one note. A link made to a goal earlier still shows its name and opens nothing.
 
 ## 9A. Notes (owner, 22 December 2026; backlog REP-152 to REP-154)
 
@@ -414,7 +414,7 @@ Neither pays anything, and neither is written to the phone calendar. A day track
 
 **Reaching it.** Notes is its own PLAN place in the header's Sections key (section 3). Nothing of it is added to Today.
 
-**A note** has a title (optional), a body, one folder, tags, a pinned flag, created and edited times, and optional links to tasks, goals, events and other modules' records. A link never copies the record (section 1); sealed Heal and Mint data is never copied into a note.
+**A note** has a title (optional), a body, one folder, tags, a pinned flag, created and edited times, and optional links to tasks, events and other modules' records. A link never copies the record (section 1); sealed Heal and Mint data is never copied into a note.
 
 **Format (owner, 22 December 2026).** A body is stored as Markdown and edited visually: a toolbar applies headings, lists and check lines, and the user never has to see or type the symbols. Exports are Markdown. There are no text colours or highlighting. A reviewer's hidden answer is `<details><summary>Question</summary>Answer</details>`, which other apps also read. The file an outside AI agent writes (note, reviewer and quiz in one) is `../FEATURES/NOTES_FORMAT.md`.
 
@@ -435,7 +435,7 @@ A check line in a note is part of the note: it is not a task, pays nothing and d
 
 **Data.** Local only; in backup, export and erase. **Sealed (owner, 22 December 2026):** every note, its attachments and every backup of them are encrypted like Mint and Heal (AES-256-GCM with a Keystore key of its own, fail closed; `../ARCHITECTURE/DATA_AND_MIGRATIONS.md` 10.4.1), and search reads them only in memory. So that a lost phone does not lose them, they are part of the passphrase backup; a Markdown export is readable by anyone and says so first. Handwriting and drawing are not wanted. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
 
-**As built** (REP-152, 0.382.0; not run on a phone): the launcher shortcut for quick capture is not built, and neither are links from a note to tasks, goals, events or other records.
+**As built** (REP-152, 0.382.0; not run on a phone): the launcher shortcut for quick capture is not built, and neither are links from a note to tasks, events or other records.
 
 **Full screen (owner, 22 December 2026).** Notes covers the app's tabs and uses no dialogue boxes: its own top bar, a grid of note cards, a new-note button in the bottom corner, folders and other actions in sheets, and the editor's toolbar in one row above the keyboard. A plain note opens ready to type; one with hidden answers or a quiz opens to read, with one **Study** key.
 

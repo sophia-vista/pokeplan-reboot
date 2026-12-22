@@ -27,14 +27,15 @@ class GenerousEconomyTest {
     private fun candies() = s.data.player.inventory[Items.RARE_CANDY]
 
     @Test
-    fun aFullCareEggMeterHatchesACareEggIntoCaresParty() {
+    fun calmBreaksStillWarmACareEggWhileRoutinesFillTheHoneyTree() {
         val owned = s.data.player.pokemon.size
         s.care(CareEvent(CareKind.ROUTINE, clock.millis))
-        s.care(CareEvent(CareKind.ROUTINE, clock.millis))
+        assertEquals(0, s.careEggMeter())
+        assertEquals(1, s.methodProgress(app.pokeplan.core.life.PokemonMethod.HONEY_TREE))
+        s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))
         assertEquals(2, s.careEggMeter())
-        assertEquals(owned, s.data.player.pokemon.size)
         val rewards = s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))!!
-        assertTrue(rewards.any { it is Reward.Hatched }, "1 + 1 + 2 points fill the meter of 3")
+        assertTrue(rewards.any { it is Reward.Hatched }, "2 + 2 points fill the meter of 3")
         assertEquals(1, s.careEggMeter(), "the rest carries over")
         assertEquals(owned + 1, s.data.player.pokemon.size)
         assertEquals(PartyIds.CARE, s.data.player.pokemon.last().partyId)

@@ -100,7 +100,7 @@ private fun allJumpTargets(model: AppModel, focus: Boolean): List<JumpTarget> = 
     Module.entries.forEach { m ->
         add(JumpTarget(m.label, "Module", m.icon, m.look.accent) { model.open(Place.valueOf(m.name), focus) })
     }
-    PlanSection.entries.filter { it != PlanSection.GOALS && (it != PlanSection.FOCUS || focus) }.forEach { s ->
+    PlanSection.entries.filter { it != PlanSection.FOCUS || focus }.forEach { s ->
         add(JumpTarget(s.label, "Plan", s.icon, ModuleAccent.PLAN.accent) { model.open(Place.PLAN, focus); model.planSection = s })
     }
     CareSection.entries.forEach { s -> add(JumpTarget(s.label, "Care", s.icon, ModuleAccent.CARE.accent) { model.open(Place.CARE, focus); model.careSection = s }) }

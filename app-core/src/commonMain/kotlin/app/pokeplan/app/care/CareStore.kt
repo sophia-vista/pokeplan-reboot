@@ -79,6 +79,9 @@ class CareStore(
 
     private fun newId(): String = newId(nowMillis, rng)
 
+    /** The day the game's once-a-day rules use (it turns at 4:00); records keep [today]. */
+    private val gameDay: LocalDate get() = app.pokeplan.app.life.LifeLedger.gameDay(nowMillis, zone)
+
     private fun pay(kind: CareKind): List<Reward>? = world.care(CareEvent(kind, nowMillis))
 
     /** The small flat "record kept" reward for a record the player just created; the id never carries text or a mood. */
@@ -291,9 +294,9 @@ class CareStore(
 
     fun playWith(pokemonId: String, activity: PlayActivity): Pair<PlayReaction, List<Reward>?> {
         val reaction = CarePlay.reaction(pokemonId, activity)
-        val paying = CarePlay.pays(data.play[pokemonId], today)
+        val paying = CarePlay.pays(data.play[pokemonId], gameDay)
         val rewards = if (paying) world.care(CareEvent(CareKind.PLAY, nowMillis, pokemonId)) else null
-        update { d -> d.copy(play = d.play + (pokemonId to CarePlay.played(d.play[pokemonId], pokemonId, activity, today, paid = rewards != null))) }
+        update { d -> d.copy(play = d.play + (pokemonId to CarePlay.played(d.play[pokemonId], pokemonId, activity, gameDay, paid = rewards != null))) }
         return reaction to rewards
     }
 

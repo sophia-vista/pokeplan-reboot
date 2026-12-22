@@ -31,15 +31,15 @@ class MintRewardTest {
         assertTrue(out.state.mintLead!!.friendship > FriendshipRules.START)
         assertEquals(FriendshipRules.START, out.state.buddy!!.friendship, "the global buddy is never warmed by a module")
         assertTrue(out.rewards.any { it is Reward.Candies && it.amount >= RewardEngine.MINT_CANDIES.getValue(MintKind.RECONCILED) })
-        assertEquals(10 + RewardEngine.MINT_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.RARE.points, out.state.trainerPoints)
     }
 
     @Test
-    fun aLoggedRecordPaysAFlatCandyAndOneTrainerPointAndTheEventHasNoAmount() {
+    fun aLoggedRecordPaysAFlatCandyAndAFewTrainerPointsAndTheEventHasNoAmount() {
         val out = RewardEngine.mint(mintState(), event(MintKind.LOGGED), Random(1))
         assertTrue(out.rewards.any { it is Reward.Candies && it.amount >= RewardEngine.MINT_CANDIES.getValue(MintKind.LOGGED) })
-        assertEquals(10 + RewardEngine.MINT_POINTS, out.state.trainerPoints, "logging pays a trainer point (5A)")
-        assertEquals(1, RewardEngine.MINT_EGG_POINTS.getValue(MintKind.LOGGED))
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.QUICK.points, out.state.trainerPoints, "a quick record")
+        assertEquals(0, RewardEngine.MINT_EGG_POINTS.getValue(MintKind.LOGGED), "logging fills the Gimmighoul coins instead")
         assertTrue("record_logged" in Json.encodeToString(MintEvent.serializer(), event(MintKind.LOGGED)))
     }
 
@@ -74,7 +74,7 @@ class MintRewardTest {
 
     @Test
     fun aLedgerEggJoinsMintsPartyAndLeadsItWhenItHasNoLead() {
-        val out = RewardEngine.mintEgg(PlayerState(), "egg1", 1_000L, Random(2))
+        val out = RewardEngine.moduleEgg(PlayerState(), app.pokeplan.core.life.LifeModule.MINT, "egg1", 1_000L, Random(2))
         val p = out.state.pokemon.single()
         assertEquals(PartyIds.MINT, p.partyId)
         assertTrue(p.inParty)

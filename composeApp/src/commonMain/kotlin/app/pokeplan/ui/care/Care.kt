@@ -241,6 +241,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         }
     }
+    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE)
     CarePartyPanel(model, openPokemon)
 }
 

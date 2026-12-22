@@ -19,7 +19,7 @@ class PerksTest {
         assertEquals(4, buckets[PerkBucket.CANDY_YIELD]!!.size)
         assertEquals(3, buckets[PerkBucket.SUPER_CANDY_CHANCE]!!.size)
         assertEquals(setOf(PokemonType.ELECTRIC, PokemonType.ICE), buckets[PerkBucket.SHINY_HUNTER]!!.toSet())
-        assertEquals(setOf(PokemonType.WATER, PokemonType.FIRE, PokemonType.POISON), buckets[PerkBucket.STREAK_KEEPER]!!.toSet())
+        assertEquals(setOf(PokemonType.WATER, PokemonType.FIRE, PokemonType.POISON), buckets[PerkBucket.EGG_WARMTH]!!.toSet())
     }
 
     @Test
@@ -63,7 +63,7 @@ class PerksTest {
     @Test
     fun teraTypeReplacesThePerkTypes() {
         val tera = strong(Ids.GARCHOMP).withTeraType(PokemonType.WATER)
-        assertEquals(setOf(PerkBucket.STREAK_KEEPER), Perks.typePerks(tera).keys)
+        assertEquals(setOf(PerkBucket.EGG_WARMTH), Perks.typePerks(tera).keys)
     }
 
     @Test
@@ -117,14 +117,6 @@ class PerksTest {
         val helpers = (1..5).map { strong(Ids.PIKACHU).copy(id = "h$it") }
         val total = Perks.total(buddy.withAbility("Illuminate"), helpers)
         assertTrue(total[PerkBucket.SHINY_HUNTER] <= Perks.BUCKET_CAP)
-    }
-
-    @Test
-    fun streakKeeperNeedsEnoughStrength() {
-        val weak = Perks.total(strong(Ids.CHARMANDER, level = 1, friendship = 70))
-        assertEquals(0, weak.extraForgivenDays)
-        val strongFire = Perks.total(strong(Ids.CHARMANDER, level = 100, friendship = 255, heldItem = "leftovers"))
-        assertEquals(1, strongFire.extraForgivenDays)
     }
 
     @Test

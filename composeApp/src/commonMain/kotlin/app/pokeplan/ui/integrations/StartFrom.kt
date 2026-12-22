@@ -41,9 +41,6 @@ internal fun choreMemoryPreset(title: String, day: LocalDate) = MemoryPreset(tit
 /** The title of an event started from a person: "Catch up with Ana", by first name only. */
 internal fun catchUpTitle(firstName: String) = "Catch up with ${firstName.trim()}"
 
-/** A memory started from a completed goal: its title and a day. */
-internal fun goalMemoryPreset(title: String, day: LocalDate) = MemoryPreset(title.trim(), partial(day))
-
 /** The first line of a journal entry started from a memory or an event: its title. Written into CARE's sealed store, which is allowed. */
 internal fun aboutPrompt(title: String) = "About ${title.trim()}: "
 

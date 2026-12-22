@@ -508,7 +508,7 @@ class AppModel(
         notes?.let { return it }
         val storage = notesStorage
         val opened = if (storage == null) null else runCatching {
-            app.pokeplan.app.notes.NotesStore(storage, store, now = { kotlin.time.Clock.System.now().toEpochMilliseconds() }, today = { store.today.toString() })
+            app.pokeplan.app.notes.NotesStore(storage, store, now = { kotlin.time.Clock.System.now().toEpochMilliseconds() }, today = { store.streakDay.toString() })
         }.getOrNull()
         if (opened == null) { notesLocked = true; return null }
         notesData = opened.data

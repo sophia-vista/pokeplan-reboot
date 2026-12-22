@@ -61,8 +61,8 @@ internal fun MintSettingsView(model: AppModel) {
     AiReaderSettings(model)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Pokémon finds")
-            ToggleRow("Find Pokémon from logging and reviews", settings.progression) { mint.setProgression(it) }
+            PixelTitle("Pokémon rewards")
+            ToggleRow("Find Pokémon from finished records", settings.progression) { mint.setProgression(it) }
         }
     }
     TextBox {

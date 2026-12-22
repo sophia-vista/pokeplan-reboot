@@ -220,7 +220,6 @@ class ScreenshotTest {
         val store = started()
         val task = store.addTask("Write the report", planned = store.today)
         store.addSubtask(task.id, "Outline it")
-        store.linkTaskToGoal(task.id, store.addGoal("Get promoted").id)
         val finished = store.addTask("Reply to mail", planned = store.today)
         store.completeTask(finished.id)
         val model = AppModel(store)
@@ -1423,10 +1422,6 @@ class ScreenshotTest {
 
     private fun meStore(name: String, prepare: (AppModel) -> Unit = {}, height: Int = 1080, fontScale: Float = 1f, dark: Boolean = false, interact: (ImageComposeScene) -> Unit = {}, content: @Composable (AppModel) -> Unit) {
         val store = storeWithTeam()
-        store.addGoal("Learn guitar").also { g ->
-            store.addMilestone(g.id, "Buy a guitar")
-            store.addMilestone(g.id, "Learn three chords")
-        }
         val t = store.addTask("Write the report", Rank.B, planned = store.today)
         clock.millis += 11 * 60_000L
         store.completeTask(t.id)
@@ -1550,25 +1545,6 @@ class ScreenshotTest {
 
     @Test
     fun planGrowth() = me("plan-growth", 2)
-
-    @Test
-    fun planGoals() = modules("plan-goals", app.pokeplan.ui.screens.Module.PLAN, app.pokeplan.ui.screens.PlanSection.GOALS)
-
-    @Test
-    fun planGoalsBadges() = listOf(false, true).forEach { dark ->
-        val store = storeWithTeam()
-        val long = store.addGoal("Learn guitar")
-        (1..10).forEach { store.addMilestone(long.id, "Chord $it") }
-        val finished = store.addGoal("Run a 10k")
-        listOf("Run 5 km", "Run 10 km").forEach { store.addMilestone(finished.id, it) }
-        clock.millis += 2 * 24 * 60 * 60_000L
-        store.data.goals.first { it.id == long.id }.milestones.take(6).forEach { store.completeMilestone(long.id, it.id) }
-        store.data.goals.first { it.id == finished.id }.milestones.forEach { store.completeMilestone(finished.id, it.id) }
-        val model = AppModel(store).also { it.module = app.pokeplan.ui.screens.Module.PLAN; it.planSection = app.pokeplan.ui.screens.PlanSection.GOALS }
-        render("plan-goals-badges-${if (dark) "dark" else "light"}", height = 2400) {
-            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
-        }
-    }
 
     @Test
     fun planNotes() = listOf(false, true).forEach { dark ->
@@ -3036,7 +3012,7 @@ class ScreenshotTest {
     fun meStats() = me("me-stats", 4)
 
     @Test
-    fun meSettingsGeneral() = me("me-settings-general", 5)
+    fun meSettingsGeneral() = meStore("me-settings-general", height = 2300) { model -> app.pokeplan.ui.screens.MeScreen(model, 5) }
 
     @Test
     fun meSettingsDateTime() = listOf(false, true).forEach { dark ->
@@ -3756,6 +3732,79 @@ class ScreenshotTest {
         shot("calendar-sync-on", 1f, prepare = on)
         shot("calendar-sync-on-xl", 1.3f, prepare = on)
         shot("calendar-sync-turning-off", 1f, prepare = on, interact = { scene -> tapAt(scene, 258f, 228f) })
+    }
+
+    /** Does [times] real pieces of work in each module, so its method fills the way it does on the phone. */
+    private fun GameStore.work(times: (app.pokeplan.core.life.LifeModule) -> Int) {
+        app.pokeplan.core.life.LifeModule.entries.forEach { m ->
+            repeat(times(m)) { n ->
+                val at = this@ScreenshotTest.clock.millis
+                when (m) {
+                    app.pokeplan.core.life.LifeModule.PLAN -> addEvent("Trip $n", today.plus(3, DateTimeUnit.DAY), kotlinx.datetime.LocalTime(10, 0), 60)
+                    app.pokeplan.core.life.LifeModule.CARE -> care(app.pokeplan.core.reward.CareEvent(app.pokeplan.core.reward.CareKind.ROUTINE, at))
+                    app.pokeplan.core.life.LifeModule.HEAL -> heal(app.pokeplan.core.reward.HealEvent("h$n", app.pokeplan.core.reward.HealKind.ACTIVITY, at, "h$n"))
+                    app.pokeplan.core.life.LifeModule.MINT -> mint(app.pokeplan.core.reward.MintEvent("m$n", app.pokeplan.core.reward.MintKind.LOGGED, at, "m$n"))
+                    app.pokeplan.core.life.LifeModule.BASE -> base(app.pokeplan.core.reward.BaseEvent("b$n", app.pokeplan.core.reward.BaseKind.CHORE, at, "b$n"))
+                    app.pokeplan.core.life.LifeModule.LINK -> link(app.pokeplan.core.reward.LinkEvent("l$n", app.pokeplan.core.reward.LinkMoment.MEMORY, at, "l$n"))
+                }
+            }
+        }
+    }
+
+    private fun methodSheet(name: String, store: GameStore, dark: Boolean, fontScale: Float = 1f) {
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        render(name, height = 3300, fontScale = fontScale) {
+            PixelTheme(dark) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
+                        app.pokeplan.core.life.LifeModule.entries.forEach { app.pokeplan.ui.pokemon.MethodPanel(model, it) }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun methodPanelsReady() = listOf(false, true).forEach { dark ->
+        val store = storeWithTeam()
+        store.work { app.pokeplan.core.life.PokemonMethod.of(it).needed * (if (it == app.pokeplan.core.life.LifeModule.HEAL) 2 else 1) }
+        store.tick()
+        clock.millis += 3 * 24 * 3_600_000L
+        store.tick()
+        methodSheet("methods-ready-${if (dark) "dark" else "light"}", store, dark)
+        if (!dark) methodSheet("methods-ready-large-text", store, false, fontScale = 1.3f)
+    }
+
+    @Test
+    fun methodPanelsCounting() = listOf(false, true).forEach { dark ->
+        val store = storeWithTeam()
+        store.work { if (it == app.pokeplan.core.life.LifeModule.CARE) 4 else app.pokeplan.core.life.PokemonMethod.of(it).needed - 1 }
+        methodSheet("methods-counting-${if (dark) "dark" else "light"}", store, dark)
+    }
+
+    @Test
+    fun methodOnTheCareScreen() {
+        val store = storeWithTeam()
+        store.work { if (it == app.pokeplan.core.life.LifeModule.CARE) 4 else 0 }
+        clock.millis += 3_600_000L
+        store.markRewardsSeen()
+        val model = AppModel(store).also { it.care.addRoutine("Drink a glass of water"); it.module = app.pokeplan.ui.screens.Module.CARE }
+        render("methods-care-screen", height = 1900) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+    }
+
+    @Test
+    fun methodOnTheLinkScreen() = link("methods-link-screen", null, height = 1700, linkParty = 3, prepare = { m -> m.store.work { if (it == app.pokeplan.core.life.LifeModule.LINK) 2 else 0 }; m.store.markRewardsSeen() })
+
+    @Test
+    fun methodLinesOnHome() {
+        val store = storeWithTeam()
+        store.work { app.pokeplan.core.life.PokemonMethod.of(it).needed }
+        store.tick()
+        clock.millis += 3 * 24 * 3_600_000L
+        store.tick(); store.markRewardsSeen()
+        val model = AppModel(store)
+        render("methods-home", height = 2300) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.HomeScreen(model, {}) {} } } }
     }
 }
 

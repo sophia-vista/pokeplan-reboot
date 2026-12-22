@@ -90,8 +90,8 @@ class HealStore(
 
     private fun dayOf(millis: Long): LocalDate = millis.toLocalDateTime(zone).date
 
-    private fun pay(kind: HealKind, recordId: String, eventKey: String = recordId): List<Reward>? =
-        if (!data.settings.fieldResearch) null else world.heal(HealEvent("heal:${kind.name.lowercase()}:$eventKey", kind, nowMillis, recordId))
+    private fun pay(kind: HealKind, recordId: String, eventKey: String = recordId, doneAtMillis: Long? = null): List<Reward>? =
+        if (!data.settings.fieldResearch) null else world.heal(HealEvent("heal:${kind.name.lowercase()}:$eventKey", kind, nowMillis, recordId, doneAtMillis = doneAtMillis))
 
     /** The small flat "record kept" reward for a record the player typed in (never an import, never one that already paid a HealEvent). */
     private fun kept(kind: String, recordId: String): List<Reward> =
@@ -104,7 +104,7 @@ class HealStore(
             newId(), type, start, minutes, dayOf(start), distanceMeters, Names.tidy(note, HealRules.NOTE_MAX), createdMillis = nowMillis,
             exercises = HealRules.cleanExercises(exercises), templateId = templateId?.takeIf { id -> data.workoutTemplates.any { it.id == id } },
         )
-        val rewards = if (HealRules.activityPays(draft, nowMillis)) pay(HealKind.ACTIVITY, draft.id) else null
+        val rewards = if (HealRules.activityPays(draft, nowMillis)) pay(HealKind.ACTIVITY, draft.id, doneAtMillis = minOf(draft.endMillis, nowMillis)) else null
         val record = draft.copy(paid = rewards != null)
         update { it.copy(activities = it.activities + record) }
         return Logged(record, rewards = rewards.orEmpty())
@@ -341,7 +341,7 @@ class HealStore(
         val known = before.activities.mapTo(HashSet()) { it.id }
         val paidIds = HashSet<String>()
         added.activities.filter { it.id !in known && HealRules.paysLikeManual(it) }.sortedBy { it.startMillis }.forEach { a ->
-            if (HealRules.activityPays(a, nowMillis) && pay(HealKind.ACTIVITY, a.id) != null) paidIds += a.id
+            if (HealRules.activityPays(a, nowMillis) && pay(HealKind.ACTIVITY, a.id, doneAtMillis = minOf(a.endMillis, nowMillis)) != null) paidIds += a.id
         }
         if (paidIds.isNotEmpty()) added = added.copy(activities = added.activities.map { if (it.id in paidIds) it.copy(paid = true) else it })
         added = payStepsAndImports(added, plan)

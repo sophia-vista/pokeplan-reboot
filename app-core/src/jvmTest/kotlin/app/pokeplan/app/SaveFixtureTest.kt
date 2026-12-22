@@ -42,7 +42,7 @@ class SaveFixtureTest {
         val clock = Clock(start)
         val store = newStore(clock)
         store.addRecurring(app.pokeplan.plan.Task(id = "", title = "Stretch", createdAtMillis = start), app.pokeplan.plan.Recurrence(app.pokeplan.plan.Repeat.Daily(1), store.today))
-        store.addGoal("Read a book")
+        store.update { it.copy(goals = listOf(app.pokeplan.plan.Goal("goal-1", "Read a book", createdAtMillis = start))) }
         repeat(7) { useADay(store, clock, it) }
         store.addTask("Still to do", Rank.B)
         out["main-typical-week"] = encode(store)
