@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -157,13 +160,14 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
     LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
     val place = when (section) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> section }
-    SectionScaffold(
-        place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
+    val page = remember { MintPageState() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalMintPage provides page) { SectionScaffold(
+        page.title ?: place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
-        trailing = { MintMenuKey(model) },
+        trailing = { MintMenuKey(model) }, foot = page.foot,
     ) {
-        if (place == MintSection.ACCOUNTS) Halves(model, section, "Accounts" to MintSection.ACCOUNTS, "Reconcile" to MintSection.REVIEW)
-        if (place == MintSection.ACTIVITY && model.textFiles != null) Halves(model, section, "Transactions" to MintSection.ACTIVITY, "Import" to MintSection.IMPORT)
+        if (section == MintSection.REVIEW) Halves(model, section, "Accounts" to MintSection.ACCOUNTS, "Reconcile" to MintSection.REVIEW)
+        if (section == MintSection.IMPORT) Halves(model, section, "Transactions" to MintSection.ACTIVITY, "Import" to MintSection.IMPORT)
         when (section) {
             MintSection.ACCOUNTS -> AccountsView(model)
             MintSection.ACTIVITY -> ActivityView(
@@ -175,7 +179,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
             MintSection.IMPORT -> MintImportView(model)
             MintSection.SETTINGS -> MintSettingsView(model)
         }
-    }
+    } }
 }
 
 /** The pills of a place whose second view keeps its own section id, so links to it still work (MINT.md 3). */
@@ -186,19 +190,29 @@ private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<Str
     }
 }
 
-/** Plans is one place with three views (MINT.md 3): the budgets, the bills and income, and the reports. */
+/** Plans is one page (MINT.md, "Today screen"): the budgets and savings, the bills and income, and a line to Reports. */
 @Composable
 private fun PlansPlace(model: AppModel) {
-    val tab = model.mintPlansTab
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Budgets", tab == 0, { model.mintPlansTab = 0 }, Modifier.weight(1f))
-        TabButton("Bills", tab == 1, { model.mintPlansTab = 1 }, Modifier.weight(1f))
-        TabButton("Reports", tab == 2, { model.mintPlansTab = 2 }, Modifier.weight(1f))
+    if (model.mintPlansTab == 2) {
+        app.pokeplan.ui.screens.UpTo { model.mintPlansTab = 0 }
+        MintReviewView(model, reports = true)
+        return
     }
-    when (tab) {
-        1 -> BillsView(model)
-        2 -> MintReviewView(model, reports = true)
-        else -> BudgetsView(model)
+    // A link to a bill (Home, the day's agenda) asks for the bills, so they come first then.
+    var choosing by remember { mutableStateOf(false) }
+    val page = LocalMintPage.current
+    MintFoot {
+        if (!choosing) PixelButton("Add", { choosing = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true)
+        else listOf("Budget" to MintAdd.BUDGET, "Savings" to MintAdd.TARGET, "Bill or income" to MintAdd.BILL).forEach { (label, what) ->
+            PixelButton(label, { page?.add = what; choosing = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+        }
+    }
+    val month = app.pokeplan.kit.Calendars.monthName(model.store.today.monthNumber, short = false)
+    val budgets = @Composable { Text("Budgets, $month", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BudgetsView(model) }
+    val bills = @Composable { Text("Bills", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BillsView(model) }
+    if (model.mintPlansTab == 1) { bills(); budgets() } else { budgets(); bills() }
+    MintLine(onClick = { model.mintPlansTab = 2 }, onClickLabel = "Open Reports", trail = { Text(">", color = Pixel.InkSoft) }) {
+        Text("Reports", style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -266,78 +280,91 @@ internal fun OverviewCard(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { PixelTitle("Overview") }
-                PixelButton("Breakdown", { breakdown = true }, color = Pixel.InkSoft, compact = true)
-                app.pokeplan.ui.theme.PixelIconButton(if (hidden) "eye-off" else "eye", if (hidden) "Show values" else "Hide values", { mint.setHideValues(!hidden) }, Pixel.InkSoft)
+                Box(Modifier.weight(1f)) { SectionLabel(if (leadsWithAvailable) "Available" else "Net position") }
+                PixelButton(if (hidden) "Show" else "Hide", { mint.setHideValues(!hidden) }, color = Pixel.InkSoft, compact = true)
             }
             Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (leadsWithAvailable) {
-                SectionLabel("Available")
-                Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
-                position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur), soft = true) }
-                if (available.installmentsCount > 0) LabelValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
-            } else {
-                SectionLabel("Net position")
-                position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
-            }
-            if (data.settings.overviewUpcoming) {
-                upcoming.forEach { o ->
-                    LabelValueRow(o.bill.name, if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short(), soft = true)
+                if (leadsWithAvailable) {
+                    Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
+                    position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur) + " >", soft = true) }
+                    if (available.installmentsCount > 0) LabelValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
+                } else {
+                    position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
                 }
-                // A card's own statement cycle is an obligation too, so it shows beside the bills (MINT.md 5.6D).
-                mint.cardObligationsWithin(days).take(3).forEach { (account, cycle) ->
-                    LabelValueRow(
-                        account.name + " statement",
-                        if (cycle.dueDay == today) "Today" else if (cycle.state(today) == app.pokeplan.mint.CardCycles.State.OVERDUE) "Overdue" else cycle.dueDay.short(),
-                        soft = true,
-                    )
-                }
-            }
-            // Accounts and budgets, a few of each, folded so the first screen says what is available and what is due (REP-158).
-            app.pokeplan.ui.theme.Accordion("Accounts and budgets") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    val accounts = remember(data.accounts, data.transactions) {
-                        MintRules.balances(data).filter { it.account.status == AccountStatus.ACTIVE && !it.account.hideFromTotal }.take(4)
-                    }
-                    if (data.settings.overviewAccounts && accounts.isNotEmpty()) {
-                        SectionLabel("Accounts")
-                        accounts.forEach { b -> LabelValueRow(b.account.name, balanceText(mint, b.account, b.postedMinor), soft = true) }
-                    }
-                    val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.take(3)
-                    if (data.settings.overviewBudgets && budgets.isNotEmpty()) {
-                        SectionLabel("Budgets")
-                        budgets.forEach { b ->
-                            val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
-                            val label = data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything"
-                            LabelValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
-                            PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
-                        }
-                    }
-                }
-            }
             }
         }
     }
-    TextBox {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
+            PixelButton("Income", { model.mintStartType = TxType.INCOME; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Transfer", { model.mintStartType = TxType.TRANSFER; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+        val repeatable = remember(data.transactions) { data.transactions.filter { it.status == TxStatus.POSTED && it.type in setOf(TxType.EXPENSE, TxType.INCOME) }.maxByOrNull { it.atMillis } }
+        repeatable?.let { last ->
+            PixelButton("Again: " + last.payee.ifBlank { last.type.label } + " " + mint.show(last.amountMinor, last.currency), {
+                model.mintStartType = last.type
+                model.mintStartAmount = Money.plain(last.amountMinor, last.currency)
+                model.mintStartPayee = last.payee
+                model.mintStartCategory = last.categoryId
+                model.mintStartAccount = last.accountId
+                model.mintSection = MintSection.ACTIVITY
+            }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+    // A card's own statement cycle is an obligation too, so it shows beside the bills (MINT.md 5.6D).
+    val statements = if (data.settings.overviewUpcoming) mint.cardObligationsWithin(days).take(3) else emptyList()
+    val due = if (data.settings.overviewUpcoming) upcoming else emptyList()
+    if (due.isNotEmpty() || statements.isNotEmpty()) Column {
+        Text(data.settings.overviewWindow.label, style = MaterialTheme.typography.titleMedium)
+        val open = { model.mintSection = MintSection.PLANS }
+        due.forEach { o ->
+            val day = if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short()
+            MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(o.remainingMinor?.let { mint.show(it, o.bill.currency) } ?: "Pay", style = MaterialTheme.typography.titleSmall) }) {
+                IconRow("journal", o.bill.name, day)
+            }
+        }
+        statements.forEach { (account, cycle) ->
+            val day = if (cycle.dueDay == today) "Today" else if (cycle.state(today) == app.pokeplan.mint.CardCycles.State.OVERDUE) "Overdue" else cycle.dueDay.short()
+            MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(mint.show(cycle.remainingMinor, account.currency), style = MaterialTheme.typography.titleSmall) }) {
+                IconRow(accountIcon(account.type), account.name + " statement", day)
+            }
+        }
+    }
+    // Accounts and budgets, a few of each, folded so the first screen says what is available and what is due (REP-158).
+    val accounts = remember(data.accounts, data.transactions) {
+        MintRules.balances(data).filter { it.account.status == AccountStatus.ACTIVE && !it.account.hideFromTotal }.take(4)
+    }
+    val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.take(3)
+    val showAccounts = data.settings.overviewAccounts && accounts.isNotEmpty()
+    val showBudgets = data.settings.overviewBudgets && budgets.isNotEmpty()
+    if (showAccounts || showBudgets) app.pokeplan.ui.theme.Accordion("Accounts and budgets") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Quick actions")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
-                PixelButton("Income", { model.mintStartType = TxType.INCOME; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Transfer", { model.mintStartType = TxType.TRANSFER; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (showAccounts) {
+                SectionLabel("Accounts")
+                accounts.forEach { b -> LabelValueRow(b.account.name, balanceText(mint, b.account, b.postedMinor), soft = true) }
             }
-            val repeatable = remember(data.transactions) { data.transactions.filter { it.status == TxStatus.POSTED && it.type in setOf(TxType.EXPENSE, TxType.INCOME) }.maxByOrNull { it.atMillis } }
-            repeatable?.let { last ->
-                PixelButton("Again: " + last.payee.ifBlank { last.type.label } + " " + mint.show(last.amountMinor, last.currency), {
-                    model.mintStartType = last.type
-                    model.mintStartAmount = Money.plain(last.amountMinor, last.currency)
-                    model.mintStartPayee = last.payee
-                    model.mintStartCategory = last.categoryId
-                    model.mintStartAccount = last.accountId
-                    model.mintSection = MintSection.ACTIVITY
-                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            if (showBudgets) {
+                SectionLabel("Budgets")
+                budgets.forEach { b ->
+                    val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
+                    val label = data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything"
+                    LabelValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
+                    PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
+                }
             }
-            PixelButton("Insights and review", { model.mintSection = MintSection.REVIEW }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+}
+
+/** An item beside a row's name and the line under it. */
+@Composable
+internal fun IconRow(icon: String, title: String, detail: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+        app.pokeplan.ui.ItemIcon(icon, size = 28.dp, description = null)
+        Column {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
