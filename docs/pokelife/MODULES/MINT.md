@@ -102,6 +102,17 @@ A credit card always counts in full. These choices change no record and no accou
 - **Plans** is one page: budgets, bills, savings, and a line to Reports.
 - Each page has its own scene (`FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 
+**The other pages** (not built, REP-216)
+
+- **One record** has its own page: payee, amount in large figures, one line per detail, **Again** and **Refund** at the foot. Exclude, pending and delete are in its menu.
+- **A credit card** opens on what to pay and by when, with **Pay**, then how much of the limit is used, this month's spending and older statements.
+- **Pay later** goes month by month: a row of months, that month's amount, then what is in it. Limit and fees are one tap away. **Pay** and **Pay early** are at the foot.
+- **An installment plan** is a line of dates, each paid, overdue, next or to come, with what is left on top.
+- **A new account** asks three things: its name, its kind and how much is in it. Currency, colour and group are under More.
+- **Checking a balance** is one key on each account's page: the player types the real balance and MINT notes the difference. The Reconcile page goes.
+- **Holidays** are one switch in Settings. The list of days opens on a tap.
+- **Pay** only writes a payment down. MINT never moves money.
+
 ### Accounts
 
 **Types.** Bank account, e-wallet, digital bank and cash are liquid. Other asset is not. Credit card, pay later, loan and other liability are money owed. Pay later is a credit line, never a wallet. A provider's name is only a label, never proof of a connection.
@@ -369,6 +380,7 @@ Checked against the code, not on a phone.
 
 | Work | Number |
 |---|---|
+| One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
 | The pages as described above | REP-196 |
 | Widget amounts hidden until tapped | REP-197 |
 | Side menu: Today, Accounts, Activity, Plans, Settings | REP-161 |
