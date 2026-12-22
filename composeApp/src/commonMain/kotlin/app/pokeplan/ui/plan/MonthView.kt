@@ -209,13 +209,13 @@ private fun MonthWeek(
 private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Unit) {
     val shape = PixelShape
     val own = item.event?.isOpenable == true
-    Text(
-        item.title,
-        modifier.height(MonthBarHeight).clip(shape).background(item.color.copy(alpha = 0.2f), shape)
+    // A bar of colour, not a title cut to a few letters; the chosen day names it below (REP-158).
+    Box(
+        modifier.height(MonthBarHeight)
             .then(if (own) Modifier.clickable(role = Role.Button, onClickLabel = "${if (item.event?.isOwn == true) "Edit" else "Open"} ${item.title}") { pick(item.id) } else Modifier)
-            .padding(horizontal = Sizes.Frame),
-        style = MonthTextStyle, color = Pixel.Ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-    )
+            .semantics { contentDescription = item.title },
+        contentAlignment = Alignment.Center,
+    ) { Box(Modifier.fillMaxWidth().height(MonthBarHeight / 2).clip(shape).background(item.color, shape)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

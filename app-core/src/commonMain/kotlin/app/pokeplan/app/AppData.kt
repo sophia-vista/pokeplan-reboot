@@ -261,6 +261,8 @@ data class Settings(
      * leave them out; what they saved, their reminders and their widgets stay. Plan cannot be hidden. Module names.
      */
     val hiddenModules: Set<String> = emptySet(),
+    /** Blocks of Home the player switched off (REP-158), by name. Today and the module cards cannot be hidden. */
+    val hiddenHomeBlocks: Set<String> = emptySet(),
     val streakReminder: Boolean = false,
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,

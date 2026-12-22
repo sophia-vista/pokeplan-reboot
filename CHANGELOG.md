@@ -5,6 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.388.0
+
+Today-first Home and a calmer UI (owner, 22 December 2026; REP-158). One new setting, no migration, no reward change. Not run on a phone.
+
+- **Home:** tick tasks, routines and chores in the Today list; **Add task** and **More** are pinned above the tabs; On this day, Quick fill, Mini-quests and Recently can be hidden in Settings.
+- **Rewards:** a routine reward is a short message with no OK button, and a story scene waits until you open World. Hatching and evolution are unchanged.
+- **Less on a page:** fewer rows of keys, long Pokémon and person pages fold, Gear is a list, month cells show colour bars, empty screens offer their one action.
+- **Launcher:** the buddy box names your next task (its text had no room on the widget grid), and a new Daily life panel folds the module tiles into one.
+
 ## 0.387.0
 
 - The Notes and quiz settings are in Plan settings now, not in the Notes menu.

@@ -73,13 +73,13 @@ internal fun WellnessOverview(model: AppModel) {
         add(OverviewCard("Exercise", TrendView.ACTIVITY, null) { model.healSection = HealSection.ACTIVITY })
         if (data.periods.isNotEmpty()) add(OverviewCard("Period", null, null) { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 })
     }
-    SyncBox(model)
     cards.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             pair.forEach { c -> if (c.view == null) PeriodCard(model, c, Modifier.weight(1f).fillMaxHeight()) else MetricCard(model, c, Modifier.weight(1f).fillMaxHeight()) }
             if (pair.size == 1) Column(Modifier.weight(1f)) {}
         }
     }
+    SyncBox(model)
 }
 
 /** Where Huawei Health was last read from, and the key that reads it again; the only place the overview speaks of the source (each chart says its own). */

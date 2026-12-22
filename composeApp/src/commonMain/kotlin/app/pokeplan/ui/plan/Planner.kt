@@ -200,15 +200,15 @@ internal fun PlanOverview(model: AppModel) {
                     Text("$done of ${tasks.size + done} done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 val next = nextTask(model, tasks, late)
-                val rest = tasks.filter { it.id != next?.id }
-                rest.take(HOME_TASK_ROWS).forEach { t ->
+                val rows = listOfNotNull(next) + tasks.filter { it.id != next?.id }
+                rows.take(HOME_TASK_ROWS).forEach { t ->
                     RecordRow(
                         t.title, if (t in late) "From before" else "", warn = t in late,
                         lead = { TickButton("Mark ${t.title} done", { model.completeTask(t.id) }, Pixel.Green) },
                         onClick = openToday, onClickLabel = "Open today's tasks",
                     )
                 }
-                if (rest.size > HOME_TASK_ROWS) PixelButton("All ${tasks.size} tasks", openToday, color = Pixel.InkSoft, compact = true)
+                if (rows.size > HOME_TASK_ROWS) PixelButton("All ${tasks.size} tasks", openToday, color = Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -221,18 +221,9 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
     val tasks = store.openTodayTasks()
     val late = TaskViews.overdue(tasks, store.now).toSet()
     val next = nextTask(model, tasks, late)
-    val nextFooter: (@Composable () -> Unit)? = if (next != null) {
-        ({
-            NextUp(
-                task = next,
-                onDone = { model.completeTask(next.id) },
-                onFocus = onFocus?.let { f -> { f(next) } },
-                onChoose = if (tasks.size > 1 || data.pickedTaskId != next.id) ({ store.pickForMe() }) else null,
-                picked = next.id == data.pickedTaskId,
-                day = store.today,
-                boxed = false,
-            )
-        })
+    // The overview above lists today's tasks, next first, so nothing is named again here (REP-158).
+    val nextFooter: (@Composable () -> Unit)? = if (tasks.size > 1) {
+        ({ app.pokeplan.ui.theme.PixelButton("Pick for me", { store.pickForMe() }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true) })
     } else {
         null
     }
@@ -812,16 +803,12 @@ private fun Repeat.withEvery(n: Int): Repeat = when (this) {
 private fun IntervalRow(every: Int, presets: List<Int>, unit: String, max: Int, onChange: (Int) -> Unit) {
     var typing by remember { mutableStateOf(false) }
     val custom = typing || every !in presets
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        presets.forEach { n ->
-            TabButton(
-                if (n == 1) unit.replaceFirstChar { it.uppercase() } else "$n ${unit}s",
-                every == n && !custom,
-                { typing = false; if (every != n) onChange(n) },
-            )
-        }
-        TabButton("Other", custom, { typing = !typing })
-    }
+    PixelDropdown(
+        listOf<Int?>(null) + presets, if (custom) null else every,
+        { n -> if (n == null) "Other" else if (n == 1) unit.replaceFirstChar { it.uppercase() } else "$n ${unit}s" },
+        { n -> if (n == null) typing = true else { typing = false; if (every != n) onChange(n) } },
+        Modifier.fillMaxWidth(),
+    )
     if (custom) TypedValueField(
         every, { n -> if (n != null && n in 1..max) onChange(n) },
         { it.trim().toIntOrNull() }, { it.toString() },

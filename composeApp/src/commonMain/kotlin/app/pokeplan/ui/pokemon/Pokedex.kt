@@ -148,9 +148,9 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${view.title}: $caught of ${rows.size} caught", style = MaterialTheme.typography.titleMedium)
                     PixelBar(caught.toFloat() / rows.size.coerceAtLeast(1), color = if (caught == rows.size) Pixel.Gold else Pixel.Blue)
+                    VariantsProgress(player.pokemon)
                 }
             }
-            VariantsProgress(player.pokemon)
             PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                 PixelField(
                     view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
@@ -212,14 +212,9 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
 private fun VariantsProgress(owned: List<app.pokeplan.core.pokemon.OwnedPokemon>) {
     val have = remember(owned) { CosmeticForms.held(owned).size }
     val all = CosmeticForms.total
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Text("Variants: $have of $all collected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (have == all) Glyph("star", Pixel.Gold, size = 18.dp, description = "Every variant collected")
-            }
-            PixelBar(have.toFloat() / all.coerceAtLeast(1), color = if (have == all) Pixel.Gold else Pixel.Blue)
-        }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text("Variants: $have of $all collected", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (have == all) Glyph("star", Pixel.Gold, size = 18.dp, description = "Every variant collected")
     }
 }
 

@@ -109,7 +109,7 @@ private fun GroupHeading(model: AppModel, g: AccountGroup, arranging: Boolean, c
     ) {
         FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
             FieldLabel(g.name.ifBlank { "Other" })
-            if (subtotal.isNotEmpty()) Text(subtotal, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            if (subtotal.isNotEmpty() && g.rows.size > 1) Text(subtotal, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
         if (arranging) {
             PixelIconButton("arrow-up", "Move ${g.name.ifBlank { "Other" }} group up", up, Pixel.InkSoft, enabled = canUp)

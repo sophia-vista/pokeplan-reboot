@@ -87,7 +87,9 @@ private fun QuestCard(model: AppModel, quest: Quest) {
                 }
                 if (quest.longTerm) Text("Long-term", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
             }
-            Text(quest.story, style = MaterialTheme.typography.bodyMedium)
+            var story by remember(quest.id) { mutableStateOf(false) }
+            PixelButton(if (story) "Hide story" else "Story", { story = !story }, color = Pixel.InkSoft, compact = true)
+            if (story) Text(quest.story, style = MaterialTheme.typography.bodyMedium)
             store.questProgress(quest).forEach { (req, now) ->
                 val shown = now.coerceAtMost(req.target)
                 Text("${req.text}: $shown of ${req.target}", style = MaterialTheme.typography.bodyMedium)

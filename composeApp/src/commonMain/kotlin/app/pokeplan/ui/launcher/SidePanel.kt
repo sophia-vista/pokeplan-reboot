@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -220,7 +222,9 @@ private fun EditableTile(c: PanelComponent, pe: PanelEnv, configOpen: Boolean, o
             Box(Modifier.weight(1f)) { PanelTile(c, pe) }
             if (c.size == PanelSize.HALF) Spacer(Modifier.weight(1f))
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        // Six keys do not fit one row of a narrow panel: they wrap, so none is squeezed under its 48 dp target.
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Box(
                 Modifier.size(Spacing.Target).background(if (held) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
                     .semantics { contentDescription = "Reorder ${c.label.ifBlank { c.kind.label }}. Press and hold, then drag." }
@@ -242,7 +246,6 @@ private fun EditableTile(c: PanelComponent, pe: PanelEnv, configOpen: Boolean, o
             PanelIcon("chevron-up", "Move up", enabled = at > 0) { pe.edit { it.moveBy(pe.layoutId, c.id, -1) } }
             PanelIcon("chevron-down", "Move down", enabled = at in 0 until last) { pe.edit { it.moveBy(pe.layoutId, c.id, 1) } }
             if (c.kind.sizes.size > 1) PanelChip(pe, c.size.label) { pe.edit { it.cycleSize(pe.layoutId, c.id) } }
-            Spacer(Modifier.weight(1f))
             PanelIcon("sliders", "Settings for ${c.label.ifBlank { c.kind.label }}", selected = configOpen, onClick = onConfig)
             PanelIcon("trash", "Remove ${c.label.ifBlank { c.kind.label }}", onClick = onRemove)
         }

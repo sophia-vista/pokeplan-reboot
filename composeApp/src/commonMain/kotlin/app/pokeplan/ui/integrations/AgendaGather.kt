@@ -47,7 +47,7 @@ internal fun planAgenda(model: AppModel, day: LocalDate): List<AgendaEntry> {
         AgendaEntry("PLAN", it.title, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(it.id)), if (it.allDay) null else it.startMinute, "event")
     }
     val tasks = model.data.tasks.filter { it.isOpen && it.planned == day }.map {
-        AgendaEntry("PLAN", it.title, null, it.plannedTime?.let { t -> minuteOf(t.hour, t.minute) }, "task")
+        AgendaEntry("PLAN", it.title, null, it.plannedTime?.let { t -> minuteOf(t.hour, t.minute) }, "task", it.id)
     }
     return events + tasks
 }

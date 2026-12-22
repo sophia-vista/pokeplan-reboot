@@ -154,16 +154,15 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 HomeNotice.WhatsNew -> WhatsNewCard(model)
                 null -> {}
             }
-            RewardBox(model)
             TodayCard(model, go)
-            OnThisDayCard(model)
-            QuickFillHomeCard(model)
             ModuleCards(model, go)
-            QuickActionsCard(model, go)
-
-            if (store.sees(Feature.MINI_QUESTS)) MiniQuestsCard(model, go)
-            RecentCard(model, go)
+            val hidden = data.settings.hiddenHomeBlocks
+            if (HomeBlock.ON_THIS_DAY.name !in hidden) OnThisDayCard(model)
+            if (HomeBlock.QUICK_FILL.name !in hidden) QuickFillHomeCard(model)
+            if (store.sees(Feature.MINI_QUESTS) && HomeBlock.MINI_QUESTS.name !in hidden) MiniQuestsCard(model, go)
+            if (HomeBlock.RECENT.name !in hidden) RecentCard(model, go)
         }
+        HomeActionBar(model, go)
     }
 }
 
@@ -327,19 +326,16 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
     val rows = HomeToday.rows(facts)
     // One section (owner, 7 December 2026): the Today rows, then under a thin divider the day or week agenda.
     val ahead = rememberAgendaAhead(model)
-    val agendaOn = ahead.values.any { it.isNotEmpty() }
-    if (rows.isEmpty() && !agendaOn) return
     TextBox {
-        app.pokeplan.ui.theme.Accordion("Today", count = if (rows.isEmpty()) ahead[day].orEmpty().size else rows.size, startOpen = true, memory = model.homeOpen) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                // What to do comes first; the counts are a small block under it (owner, 22 December 2026: 2A).
-                AgendaContent(model, ahead)
-                if (rows.isNotEmpty() && agendaOn) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
-                rows.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        pair.forEach { row -> key(row.label) { TodayCount(row, Modifier.weight(1f)) { openToday(model, go, row) } } }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Today")
+            // What to do comes first; the counts are a small block under it (owner, 22 December 2026: 2A).
+            AgendaContent(model, ahead)
+            if (rows.isNotEmpty()) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
+            rows.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    pair.forEach { row -> key(row.label) { TodayCount(row, Modifier.weight(1f)) { openToday(model, go, row) } } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -417,7 +413,7 @@ private fun planConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val status = if (total == 0) null else "$doneToday of $total tasks done today"
     return when {
         data.focus != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, status, "An egg is incubating", "Open", ModuleAccent.PLAN.accent) { go(Place.FOCUS) }
-        next != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, status, next.title, "Done", Pixel.Green, next.rank) { model.completeTask(next.id) }
+        next != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, status, next.title, "Open", ModuleAccent.PLAN.accent, next.rank) { go(Place.PLAN) }
         doneToday > 0 -> ModuleConcern(Module.PLAN, 0, status, "All done for today", "Open", ModuleAccent.PLAN.accent) { go(Place.PLAN) }
         else -> ModuleConcern(Module.PLAN, 0, null, "Nothing planned for today", "Add a task", ModuleAccent.PLAN.accent) { model.addTaskRequested = true; go(Place.PLANNER) }
     }
@@ -612,46 +608,6 @@ private fun openLive(model: AppModel, go: (Place) -> Unit, kind: HomeLiveAction)
 
 /** The module actions worth one tap from Home. Closed by default (12B): one title opens the compact action row. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
-    model.careData; model.healData
-    val locked = model.data.settings.lockedModules
-    val mood = if (Module.CARE.name in locked || !model.careReady) -1 else model.care.diaryToday()?.mood
-    val needsCheckIn = Module.CARE.name !in locked && model.careReady && model.care.diaryToday() == null
-    val routine = if (Module.CARE.name !in locked && model.careReady) model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) } else null
-    val shortcuts = 1 + (if (Module.MINT.name !in locked && !model.mintData.settings.gate) 1 else 0) + (if (Module.CARE.name !in locked) (if (needsCheckIn) 2 else 1) else 0) +
-        (if (Module.HEAL.name !in locked) 2 else 0) + (if (Module.BASE.name !in locked) 1 else 0) + (if (Module.LINK.name !in locked) 2 else 0)
-    TextBox {
-        app.pokeplan.ui.theme.Accordion("Quick actions", count = shortcuts, memory = model.homeOpen) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Add task", { model.addTaskRequested = true; go(Place.PLANNER) }, color = ModuleAccent.PLAN.accent, compact = true)
-                    if (Module.MINT.name !in locked && !model.mintData.settings.gate) {
-                        PixelButton("Add expense", { go(Place.MINT); model.mintSection = MintSection.ACTIVITY }, color = Pixel.InkSoft, compact = true)
-                    }
-                    if (Module.CARE.name !in locked) {
-                        PixelButton("Routine", {
-                            if (!model.careReady) return@PixelButton
-                            val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
-                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done: ${next.title}."); model.offerUndo("Done: ${next.title}") { model.care.undoRoutine(next.id) } } else { go(Place.CARE); model.careSection = CareSection.ROUTINES }
-                        }, color = Pixel.InkSoft, compact = true)
-                        if (needsCheckIn) PixelButton("Check in", { go(Place.CARE); model.reflectJournal = false; model.careSection = CareSection.DREAM }, color = Pixel.InkSoft, compact = true)
-                    }
-                    if (Module.HEAL.name !in locked) {
-                        PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; val before = model.healData; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged."); model.offerUndo("Water logged") { model.heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("Log health", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healSection = null }, color = Pixel.InkSoft, compact = true)
-                    }
-                    if (Module.BASE.name !in locked) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
-                    if (Module.LINK.name !in locked) PixelButton("Add person", { go(Place.LINK); app.pokeplan.ui.link.addPersonNow(model) }, color = Pixel.InkSoft, compact = true)
-                    if (Module.LINK.name !in locked) PixelButton("Add memory", { go(Place.LINK); app.pokeplan.ui.link.addMemoryNow(model) }, color = Pixel.InkSoft, compact = true)
-                }
-                if (mood != -1) MoodKeys(mood) { model.care.setMood(it); model.haptic() }
-                RestDayRow(model)
-            }
-        }
-    }
-}
-
 private const val RECENT_SHOWN = 4
 
 @Composable
@@ -659,7 +615,7 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     val entries = model.data.rewardLog.filter { it.seen }.takeLast(RECENT_SHOWN).reversed()
     if (entries.isEmpty()) return
-    TextBox { app.pokeplan.ui.theme.Accordion("Recently", count = entries.size, startOpen = true, memory = model.homeOpen) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    TextBox { app.pokeplan.ui.theme.Accordion("Recently", count = entries.size, startOpen = false, memory = model.homeOpen) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
     entries.forEach { entry ->
         val hatched = entry.rewards.filterIsInstance<Reward.Hatched>().firstOrNull()?.pokemon
         val owned = hatched?.let { h -> model.data.player.pokemon.firstOrNull { it.id == h.id } }
@@ -755,28 +711,12 @@ private fun RankProgress(points: Int) {
 }
 
 @Composable
-private fun RestDayRow(model: AppModel) {
-    val store = model.store
-    val day = store.streakDay
-    if (day in model.data.activeDays) return
-    val resting = day in model.data.restDays
-    var refused by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(
-            if (resting) "Rest day" else if (refused) "No rest days left this month" else "Rest day",
-            Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-        )
-        PixelButton(if (resting) "Undo" else "Rest today", { refused = !store.toggleRestDay(day) }, color = Pixel.InkSoft, compact = true)
-    }
-}
-
-@Composable
 private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     model.data
     val quests = store.miniQuests()
     TextBox {
-        app.pokeplan.ui.theme.Accordion("Mini-quests", count = quests.size, startOpen = true, memory = model.homeOpen) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        app.pokeplan.ui.theme.Accordion("Mini-quests", count = quests.size, startOpen = false, memory = model.homeOpen) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             quests.forEach { q ->
                 val done = store.miniQuestDone(q.id)
                 val avoided = q.kind == MiniQuest.Kind.AVOIDED_TASK

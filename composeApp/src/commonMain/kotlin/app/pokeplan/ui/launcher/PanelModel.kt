@@ -393,9 +393,8 @@ object PanelPresets {
             c(1, PanelKind.ACTION, PanelTarget.ADD_TASK.name), c(2, PanelKind.ACTION, PanelTarget.START_FOCUS.name),
             c(3, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name), c(4, PanelKind.ACTION, PanelTarget.ADD_EXPENSE.name),
             c(5, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT), c(6, PanelKind.WEATHER, size = PanelSize.FULL),
-            c(7, PanelKind.MODULE, PanelTarget.PLAN.name), c(8, PanelKind.MODULE, PanelTarget.CARE.name),
-            c(9, PanelKind.MODULE, PanelTarget.HEAL.name), c(10, PanelKind.MODULE, PanelTarget.MINT_ACTIVITY.name),
-            c(11, PanelKind.MODULE, PanelTarget.BASE.name), c(12, PanelKind.MODULE, PanelTarget.LINK.name),
+            // LN3 (REP-158): the module tiles fold into one group, so the next task and weather keep the page.
+            c(7, PanelKind.GROUP, label = "Modules", items = listOf(PanelTarget.PLAN, PanelTarget.CARE, PanelTarget.HEAL, PanelTarget.MINT_ACTIVITY, PanelTarget.BASE, PanelTarget.LINK).map { PanelItem(PanelKind.MODULE, it.name) }),
             c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.BATTERY),
         ))
         PanelMode.TRAVEL -> PanelLayout(id, "Travel", mode, components = listOf(

@@ -234,6 +234,12 @@ class GameStore(
 
     fun markRewardsSeen() = update { d -> d.copy(rewardLog = d.rewardLog.map { it.copy(seen = true) }) }
 
+    /** Rewards not yet announced that a short message can carry. A hatch whose scene has not played waits for it, or the scene would be lost. */
+    fun quietRewards(): List<RewardEntry> = data.rewardLog.filter { e -> !e.seen && (e.scenePlayed || e.source == WORLD_SOURCE || e.rewards.none { it is Reward.Hatched }) }
+
+    /** Marks exactly [entries] announced. */
+    fun markSeen(entries: List<RewardEntry>) = update { d -> d.copy(rewardLog = d.rewardLog.map { if (it in entries) it.copy(seen = true) else it }) }
+
     /** The arrival cutscene for [pokemonId] has started: saved, so opening the app again does not replay it. */
     fun markScenePlayed(pokemonId: String) = update { d ->
         d.copy(rewardLog = d.rewardLog.map { e -> if (e.rewards.any { it is Reward.Hatched && it.pokemon.id == pokemonId }) e.copy(scenePlayed = true) else e })
