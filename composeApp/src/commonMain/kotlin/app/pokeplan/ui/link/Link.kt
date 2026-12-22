@@ -602,7 +602,7 @@ private fun PersonScreen(model: AppModel, personId: String) {
         MenuEntry("3", "timer-ball", "Follow-ups", tint = accent),
     )
     SectionScaffold(
-        if (p.isMe) "My profile" else if (name.length > 18) name.take(17).trimEnd() + "…" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
+        if (p.isMe) "My profile" else if (name.length > 18) "Person" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
         trailing = { SectionsKey(name, places, tab.toString()) { key -> tab = key.toInt(); editing = false; choosing = false } },
     ) {
         if (choosing) PersonPicture(model, p) { choosing = false }
@@ -610,7 +610,7 @@ private fun PersonScreen(model: AppModel, personId: String) {
             SectionGroup {
                 PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
                 TextBox { PersonProfile(model, p, tab, editing, { editing = it }, close) }
-                if (model.link.safariOn) SafariPanel(model, p)
+                if (model.link.safariOn && model.link.safariPool(p.id).isNotEmpty()) app.pokeplan.ui.theme.Accordion("Safari") { SafariPanel(model, p) }
             }
         }
     }
