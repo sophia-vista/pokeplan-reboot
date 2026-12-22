@@ -19,7 +19,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
-| `plan-tasks` | REP-181 | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C goes: one choice in Settings (REP-187) |
+| `plan-tasks` | REP-181 | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
 | `plan-events-notes` | REP-183 (A, B); C is built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
 | `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |

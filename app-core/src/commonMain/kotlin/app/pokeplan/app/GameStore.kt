@@ -960,8 +960,10 @@ class GameStore(
         val link = task.link?.takeIf { task.ownedElsewhere }
         if (link != null) return completeLinked(task, link)
         val c = TaskRules.complete(task, nowMillis, zone)
-        val pending = PendingCompletion(task, c.task, c.pays, c.tier, c.onTime, c.focusedOnIt, c.finalAtMillis)
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) c.task else it }, pending = d.pending + pending) }
+        // One reward choice for every task (REP-187), read when it is ticked; whatever the task kept from before is not used.
+        val done = c.task.copy(reward = data.settings.defaultReward)
+        val pending = PendingCompletion(task, done, c.pays, c.tier, c.onTime, c.focusedOnIt, c.finalAtMillis)
+        update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) done else it }, pending = d.pending + pending) }
         return pending
     }
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 45 (`RewardRules.VERSION`), checked at 0.390.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 46 (`RewardRules.VERSION`), checked at 0.391.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -31,7 +31,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | 4 (B) | 12 to 34 | 30% | 4 to 5 |
 | 5 (A) | 14 to 40 | 40% | 6 to 7 |
 
-**Reward choice for a task.** *Exp:* as above. *Egg:* half the candy, and the meter gains 1.5 × difficulty, rounded up. *Items:* half the candy, twice the item chance. Poké and points never change.
+**Reward choice, one for all tasks, in Plan settings, read when a task is ticked.** *Exp:* as above. *Egg:* half the candy, and the meter gains 1.5 × difficulty, rounded up. *Items:* half the candy, twice the item chance. Poké and points never change.
 
 ### CARE
 

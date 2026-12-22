@@ -279,6 +279,7 @@ data class Settings(
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,
     val worldScroll: Boolean = true,
+    /** What every finished task pays most in (REP-187). The name is from when it was only the default for new tasks. */
     val defaultReward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
     val calendarHintDismissed: Boolean = false
 ) {
