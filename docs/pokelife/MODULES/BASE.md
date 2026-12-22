@@ -220,7 +220,7 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | One record's page: shopping, supply, item, chore, recipe | REP-219 |
-| A scene on each of BASE's pages | REP-191 |
+| A scene on each of BASE's pages | REP-194 |
 | The house in place of the room and decorations | REP-200 |
 | A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
