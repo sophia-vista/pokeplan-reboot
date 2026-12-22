@@ -140,7 +140,7 @@ internal fun LinkInCalendarCard(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             app.pokeplan.ui.theme.PixelTitle("LINK in the calendar")
             app.pokeplan.ui.theme.ToggleRow("Dates", settings.linkDatesInCalendar) { model.integrations.setLinkDates(it) }
-            app.pokeplan.ui.theme.ToggleRow("Follow-ups", settings.linkFollowUpsInCalendar) { model.integrations.setLinkFollowUps(it) }
+            app.pokeplan.ui.theme.ToggleRow("To dos", settings.linkFollowUpsInCalendar) { model.integrations.setLinkFollowUps(it) }
         }
     }
 }

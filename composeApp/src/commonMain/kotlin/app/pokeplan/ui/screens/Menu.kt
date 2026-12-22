@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
@@ -250,6 +251,8 @@ fun SectionScaffold(
     /** The scrolling column's state, for a screen that opens a pull-down block (see PullReveal); [bodyModifier] carries its `pullReveal`. */
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     bodyModifier: Modifier = Modifier,
+    /** The page's main keys, held at the foot while the body scrolls above them. */
+    foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()
@@ -269,6 +272,7 @@ fun SectionScaffold(
                 if (inset > 0.dp) Spacer(Modifier.height(inset))
             }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            if (foot != null) PageFoot(content = foot)
         }
     }
 }

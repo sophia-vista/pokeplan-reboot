@@ -251,9 +251,9 @@ private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val due = model.link.dueNow()
     val dates = model.link.upcoming(LINK_DATES_DAYS)
     val step = buildList {
-        if (due.isNotEmpty()) add("${countOf(due.size, "follow-up", "follow-ups")} due")
+        if (due.isNotEmpty()) add("${countOf(due.size, "to do", "to dos")} due")
         if (dates.isNotEmpty()) add("${countOf(dates.size, "date", "dates")} this week")
-    }.joinToString(", ").ifEmpty { "No follow-ups due" }
+    }.joinToString(", ").ifEmpty { "No to dos due" }
     val openSection = {
         go(Place.LINK)
         if (due.isNotEmpty() || dates.isNotEmpty()) app.pokeplan.ui.link.openReminders(model, dates = due.isEmpty())
@@ -261,7 +261,7 @@ private fun linkConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     return when {
         due.isNotEmpty() -> ModuleConcern(Module.LINK, 3, step) { openSection() }
         dates.isNotEmpty() -> ModuleConcern(Module.LINK, 1, step) { openSection() }
-        else -> ModuleConcern(Module.LINK, 0, "No follow-ups due") { go(Place.LINK) }
+        else -> ModuleConcern(Module.LINK, 0, "No to dos due") { go(Place.LINK) }
     }
 }
 

@@ -5,11 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.404.0
+## 0.406.0
 
 - **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, and the closed sections have no frame.
 - **Keys on module cards are gone.** Water is still one tap under More, and routines are ticked in Today.
 - **A locked Plan or World says only "Locked" on Home.** Not run on a phone.
+
+## 0.405.0
+- LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.
+- LINK's four pages have Mystery Dungeon scenes with your LINK lead (LINK's part of REP-191).
+
+## 0.404.0
+
+- **Mint's main pages are redone (REP-196).** Today leads with available money, then Expense, Income, Transfer and what is due. Adding starts with the amount, with item keys for categories and accounts. Activity shows this month's spending and lists records by day. Accounts are split into what you have and what you owe. Plans is one page. The page scenes are not in yet. No schema migration. Not run on a phone.
 
 ## 0.400.1
 
