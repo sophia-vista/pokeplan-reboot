@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 45 (`RewardRules.VERSION`), checked at 0.390.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 45 (`RewardRules.VERSION`), checked at 0.409.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -14,12 +14,12 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 
 | Action | Pays |
 |---|---|
-| **Focus session,** 5 minutes or more | One egg by length (below) · candy 2 per 5 minutes · Poké 1 a minute · pts 1 per 5 minutes · 1 berry · lead +3 |
+| **Focus session,** 5 minutes or more | One egg by length (below) · candy 2 per 5 minutes · Poké 5 per 5 minutes · pts 1 per 5 minutes · 1 berry · lead +3 |
 | **Task,** difficulty 1 to 5 (E to A) | Candy (below), perhaps Super Candy · Poké 10 × difficulty · pts 2 × difficulty · item chance 8% + 2% × difficulty · egg meter + difficulty · lead +1 |
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
 | **Subtask** | 1 candy, once each |
-| **Timed event with a companion** | To that Pokémon: 1 candy's worth of experience for each 30 minutes, 4 at most, and a 10% item chance |
-| **Writing in Notes** (20 new characters or an attachment); **finishing a quiz** (5 or more questions) | The flat record reward: once for each note, and once a day for each note's quiz. No overall limit |
+| **Timed event with a companion** | To that Pokémon: From 15 minutes: 1 candy's worth of experience for each 30 minutes, at least 1 and 4 at most, and a 10% item chance. Settled only for events of the last 2 days |
+| **Writing in Notes** (a note grown by 20 characters in all); **finishing a quiz** (5 or more questions answered) | The flat record reward: once for each note, and once a day for each note's quiz. No overall limit |
 
 Candy for a task grows by a tenth for each of these: done on time, focused on, chosen by "Pick for me". Then the party's help is applied, and the result rounds and never falls below the base.
 
@@ -41,8 +41,8 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Calm break** of a minute or more | 4 candy · 1 berry · 10 Poké · 4 pts · lead +1 · egg meter +2 |
 | **Skill,** each once a day | The same as a calm break |
 | **Care on 4 days of a week,** once a week | 15 candy · 3 berries · 30 Poké · 6 pts |
-| **Care Play,** first with each Pokémon that day | 1 candy · 1 pt · that Pokémon +1 |
-| **A visitor befriended** | Its egg, or 10% of the time the visitor itself (friendship 150) · every IV at least 10 · 3 pts |
+| **Care Play,** first with each Pokémon that day | 1 candy · 1 pt · that Pokémon +2 |
+| **A visitor befriended** | Its egg, or the visitor itself, 10% of the time plus a fifth of the visitor luck (friendship 150) · every IV at least 10 · 3 pts |
 | **Diary card or journal entry** | The flat record reward |
 
 ### HEAL
@@ -53,20 +53,22 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **First drink** of the day | 1 candy · 10 Poké · 2 pts · egg meter +1 |
 | **Each full 2,000 steps** today | 1 candy · 2 pts · lead +1 |
 | **Records read in,** each kind once a day, if new and within 8 days | 1 candy · 2 pts. Steps and paid workouts are not counted again |
-| **Any other record typed by the player** | The flat record reward |
+| **Sleep, a measurement, a goal or a medicine dose** typed by the player | The flat record reward |
+| **A second drink, a short or old activity, a new medication, a period start, a workout template** | Nothing |
 
 ### MINT
 
 | Action | Pays |
 |---|---|
 | **Expense, transfer or bill paid,** typed and dated today | 1 candy · 10 Poké · 2 pts · lead +1 · Gimmighoul coins +1 |
-| **Each imported row,** income and old dates too | The same |
-| **Quick fill card** that gives a record its category | The same, once for each record |
+| **Each imported row,** income and old dates too | The same, but one import brings at most one Gimmighoul-coin Pokémon |
+| **Quick fill card** that gives a record its category | The same, once for each record filled. A typed record that already paid can pay again here |
 | **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · an outbreak |
 | **Weekly review,** once a week | 5 candy · 10 Poké · 6 pts · lead +1 · egg meter +3 · 1 Nature Mint · an outbreak |
 | **Income, refund, fee, adjustment, older record; a budget, savings target, bill, account or balance set up** | The flat record reward |
+| **A bill, plan or card payment with an older date** | Nothing |
 
-**Outbreak:** choose one of three different Pokémon, caught at once. After a balance check: 60% Uncommon, 30% Rare, 10% Super Rare, with 2 shiny rolls. After a review: 70% Rare, 30% Super Rare, with 3. At most five wait.
+**Outbreak:** choose one of three different Pokémon, caught at once. After a balance check: 60% Uncommon, 30% Rare, 10% Super Rare, with 2 shiny rolls. After a review: 70% Rare, 30% Super Rare, with 3. At most five wait; a sixth drops the oldest.
 
 ### BASE
 
@@ -86,7 +88,7 @@ A new save starts with three decorations.
 | **Follow-up finished** | 2 candy · 10 Poké · 4 pts · lead +1 · egg meter +1 |
 | **New memory** | 1, 2 or 3 candy for 0 to 1, 2 to 3, or 4 to 5 details filled in · 10 Poké · 4 pts · lead +1 · Pokémon Snap +1 |
 | **Friend Safari visit,** once for each person a day | One Pokémon, and the new-species gift if it is new |
-| **A new person, note, date, follow-up, reminder, or any other new record** | The flat record reward |
+| **A new person, note, date, connection, era, follow-up or reminder** | The flat record reward. A new group or memory photo pays nothing |
 
 ### Everywhere
 
@@ -98,7 +100,7 @@ A new save starts with three decorations.
 | **A module's first real record** | One Common Pokémon of its region, once |
 | **Mini-quest,** three a day | 1 berry and 2 candy each. The third adds 1 berry and 5 candy |
 | **Back after 7 days or more** | 5 candy and 2 berries |
-| **Any paid action in CARE, HEAL, MINT, BASE or LINK** (not steps, records read in or the flat reward) | A 10% chance of an item from that module's table |
+| **Any paid action in CARE, HEAL, MINT, BASE or LINK** (not steps, records read in, a visitor befriended or the flat reward) | A 10% chance of an item from that module's table |
 | **The same, or a PLAN task, with a buddy** | A 3% chance of 1 berry |
 
 ### Filling a way of finding Pokémon
@@ -156,7 +158,7 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 | Used | For |
 |---|---|
 | Candy | One level: `2 + level² ÷ 300`, rounded down. 1,249 from level 1 to 100. Half when more than 5 levels behind the party's best |
-| Super Candy | 1 for an evolution by level, friendship, time, trial or chance |
+| Super Candy | 1 for an evolution by level, friendship, time, chance, or gender, move, party, stats and the like. A trial that spends something else takes none |
 | Stone, Link Cord, evolution item | 1 for the evolution that needs it |
 | Vitamin | 10 EVs in one stat |
 | Berry | 1 friendship |
@@ -179,7 +181,7 @@ From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pok�
 | Waiting finds in a module; waiting outbreaks | 5 each |
 | Task reward undo | 10 seconds |
 
-**What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires.
+**What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires, but a sixth waiting outbreak drops the oldest.
 
 ## WORLD
 
@@ -190,21 +192,21 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A floor | 5 + 2 × floor + 0 to 4 Poké · 4 + floor Exploration XP · 70% a berry · 6% a treasure box · 3% a find · 1 experience for each Pokémon on the team (20 make one candy's worth; none at level 100) |
 | A floor the team is too weak for | Half the Poké and XP, or the trip ends safely |
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
-| The top floor of a dungeon, once | In the two Mystery Dungeon regions, 1 to 10 candy and 100 to 8,000 Poké |
+| The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
-| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · a Mega Stone not owned yet: 3% silver, 10% gold |
+| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
 | First Battle win | Poké equal to the other team's levels added up, and an evolution stone. A rematch pays a sixth |
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 
-- **Time away** counts for at most 12 hours. An ordinary job waits 14 days, a daily one a day.
-- **Skills, facilities and abilities** add at most 20% Poké, 10 points of berry chance, 3 of find chance, 5 of treasure chance and 50% XP.
+- **Time away** counts for at most 12 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
+- **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 3.9 of find chance, 5 of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
 - **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP) and the Kecleon Shop. The Café takes 3 berries.
 
 ## Pace
 
 - PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
-- The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, the buddy's help, or the Egg and Items choices. Those numbers have never been simulated (REP-051, REP-068, REP-128).
+- The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Those numbers have never been simulated (REP-068).
 
 ## Decided, not built
 
