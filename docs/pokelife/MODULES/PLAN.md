@@ -79,19 +79,17 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 - An ordinary edit changes this copy only. **Use this for future repeats** passes the content on to later copies nobody has touched. The repeat editor changes the repeat. Finished copies are never rewritten.
 - Completion history is never lost. Missing a day costs nothing and is never mentioned; no PLAN screen shows a streak.
 
-- **The repeat page** says the repeat in words at the top, sets it with a few keys and all seven weekdays on one line, and lists the next days. Not built (REP-212).
+- **The repeat page** says the repeat in words at the top, sets it with a few keys and all seven weekdays on one line, and lists the next days. **Ends** and **Counts from** are a line each. A second tap on the lit unit turns repeating off. Saved repeats are kept and copied to later repeats from the task's More.
 
 ### Tasks: adding and tidying
-
-Not built (REP-212).
 
 - **Quick add** is one line to type. The date, time and list it understood are marked in the line and written out below it. Date, Repeat, List and More are keys under it. Templates are under **More**.
 - **From before** shows one unfinished task at a time: Today, Tomorrow, Next week, Pick a day, No date, Already done, and quietly Won't do or Leave it. One key moves all of them to today.
 
 ### Tasks: Focus
 
-- **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot. Not built (REP-212).
-- A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered.
+- **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot.
+- A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered. The Start Focus shortcut uses the last length (`../FEATURES/LAUNCHER.md`).
 - **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
 - **Allowed apps:** none by default. Opening one through Focus gives up to 5 minutes away *(tune)*, and that time counts as focused. The app never checks which app is in front.
@@ -240,7 +238,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Quick add, From before, the repeat page, the Focus start page, Suggest times in the menu | REP-212 |
 | Part pay for a cut-short focus session | REP-182 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |

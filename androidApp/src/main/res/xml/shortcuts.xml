@@ -25,6 +25,7 @@
             android:targetPackage="app.pokeplan"
             android:targetClass="app.pokeplan.MainActivity">
             <extra android:name="app.pokeplan.TAB" android:value="FOCUS" />
+            <extra android:name="app.pokeplan.START_FOCUS" android:value="true" />
         </intent>
     </shortcut>
     <shortcut
@@ -51,6 +52,61 @@
             android:targetPackage="app.pokeplan"
             android:targetClass="app.pokeplan.MainActivity">
             <extra android:name="app.pokeplan.TAB" android:value="PARTY" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="check_in"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_check_in"
+        android:shortcutLongLabel="@string/shortcut_check_in_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.pokeplan"
+            android:targetClass="app.pokeplan.MainActivity">
+            <extra android:name="app.pokeplan.TAB" android:value="CARE" />
+            <extra android:name="app.pokeplan.PANEL_TARGET" android:value="CHECK_IN" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="calm"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_calm"
+        android:shortcutLongLabel="@string/shortcut_calm_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.pokeplan"
+            android:targetClass="app.pokeplan.MainActivity">
+            <extra android:name="app.pokeplan.TAB" android:value="CARE" />
+            <extra android:name="app.pokeplan.PANEL_TARGET" android:value="CARE_CALM" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_add_expense"
+        android:shortcutLongLabel="@string/shortcut_add_expense_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.pokeplan"
+            android:targetClass="app.pokeplan.MainActivity">
+            <extra android:name="app.pokeplan.TAB" android:value="MINT" />
+            <extra android:name="app.pokeplan.PANEL_TARGET" android:value="ADD_EXPENSE" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="heal"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_heal"
+        android:shortcutLongLabel="@string/shortcut_heal_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.pokeplan"
+            android:targetClass="app.pokeplan.MainActivity">
+            <extra android:name="app.pokeplan.TAB" android:value="HEAL" />
         </intent>
     </shortcut>
 </shortcuts>

@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-232.**
+- One row per item. Ids are never reused. **Next free id: REP-240.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -44,7 +44,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-192 | **HEAL's pages as lists:** a key on each line of Today, Body as one list with small charts, Activity by week, medicines by time of day. One water target, as an amount | - |
 | REP-193 | **Gentle ideas in HEAL,** tied only to a target the player set, with a switch | Exact wording, reviewed by the owner |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
-| REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | The format itself, one file in `FEATURES/` beside `NOTES_FORMAT.md`. Shares the share entry with REP-038 |
+| REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item, adding or changing it. PLAN tasks are built (0.392.0); other modules are REP-232 to 236. Left: one prompt for all modules, a place for the items that wait that survives closing the sheet, then removing MINT's screenshot reader. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format in `FEATURES/AI_FORMAT.md`. Shares the share entry with REP-038 |
 | REP-196 | **MINT's pages:** Today, adding by amount first, Activity by day with the month on top, Accounts as have and owe, Plans on one page | - |
 | REP-197 | **Mint widgets hide amounts until tapped** | - |
 | REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
@@ -61,7 +61,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
-| REP-212 | **PLAN's other screens:** quick add in one line, From before one at a time, the repeat page in words, the Focus start page, Suggest times in the menu, templates under More | REP-211 |
 | REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-188, REP-192, REP-211 |
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
 | REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, LINK's key says "Add an era", `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
@@ -81,6 +80,11 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-229 | **Searching MINT's Activity by digits still finds an amount while amounts are hidden** | - |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
+| REP-232 | **AI files for BASE:** add shopping items, chores, supplies and recipes, and change open shopping lines and chores. Each with Undo | REP-195's Plan part, checked on a phone |
+| REP-233 | **AI files for CARE: routines only.** Add and change routines and their days, times and steps. Only routines are exported. Journal entries and Diary Cards are never in a file, in or out (owner, 22 December 2026) | REP-195's Plan part, checked on a phone |
+| REP-234 | **AI files for HEAL, add only:** water, weight, sleep, activity and meals, each waiting for a yes, never exported, never a repeat of a record already there. Rewards as for a record typed by hand. No medicines (owner, 22 December 2026) | REP-195's Plan part, checked on a phone |
+| REP-235 | **AI files for MINT, add only:** expenses, income, transfers and bills, each waiting for a yes, never exported. Accounts and categories are codes. Replaces the screenshot reader | What hint goes with a code ("AI" in the integrations rules) |
+| REP-236 | **AI files for LINK:** add memories, dates and follow-ups and change open follow-ups. People are codes: no name or contact detail leaves the phone by itself | The same question about codes |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -90,6 +94,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
+| REP-238 | **Focus silences the phone:** an optional PokéLife mode in Android's Do Not Disturb while a session runs (Android 15+, off by default), and a fixed "Focus session" line on the notification for a Samsung routine to match | The owner's report on what Routines lists for the new shortcuts | B2 |
+| REP-239 | **The buddy dozes while the phone is on Do Not Disturb,** and app sounds stay silent. No rewards change | REP-238 | B2 |
 | REP-065 | **Less clutter.** PLAN's Today, a list and the task editor, and CARE's main screens, still need a pass: count the controls, then fold or cut. Every precise control stays reachable | REP-160 | B2 |
 | REP-056 | **First use of LINK.** Its first-use screens have not had the pass the other modules had: examples as placeholders, one next action, and a first record that takes a name and at most one more field | REP-160 | T2.23a |
 | REP-038 | **Search across every module, and capture from anywhere** (share sheet, quick-settings tiles). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |

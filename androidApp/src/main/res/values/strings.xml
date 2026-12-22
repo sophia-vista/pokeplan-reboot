@@ -15,6 +15,14 @@
     <string name="shortcut_care_long">Open Care and today\'s routines</string>
     <string name="shortcut_party">Party</string>
     <string name="shortcut_party_long">View your party</string>
+    <string name="shortcut_check_in">Check in</string>
+    <string name="shortcut_check_in_long">Open Care\'s check-in</string>
+    <string name="shortcut_calm">Calm</string>
+    <string name="shortcut_calm_long">Open Care\'s calm tools</string>
+    <string name="shortcut_add_expense">Add expense</string>
+    <string name="shortcut_add_expense_long">Add an expense in Mint</string>
+    <string name="shortcut_heal">Heal</string>
+    <string name="shortcut_heal_long">Open Heal</string>
     <string name="huawei_reader_label">PokéLife: read Huawei Health</string>
     <string name="locket_reader_label">PokéLife: Locket photo dates</string>
     <string name="locket_reader_description">Lets the Locket photo dater in Gear read the Locket app\'s screen (the date and time above and below a photo) tap its share and Download buttons and swipe between photos, only after you start it. It looks at the Locket app only, never another app, and keeps nothing after the app closes.</string>

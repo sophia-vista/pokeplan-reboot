@@ -686,6 +686,7 @@ internal fun PlanSettings(model: AppModel) {
     app.pokeplan.ui.integrations.CalendarSyncCard(model)
     app.pokeplan.ui.integrations.LinkInCalendarCard(model)
     app.pokeplan.ui.integrations.AgendaInCalendarCard(model)
+    app.pokeplan.ui.plan.AiSettingsGroup(model)
     app.pokeplan.ui.plan.notes.NotesSettingsGroups(model)
 }
 

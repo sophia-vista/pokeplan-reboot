@@ -73,12 +73,16 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 ### AI
 
-**Answers from any AI app** (decided, not built, REP-195)
+**Answers from any AI app** (REP-195, built for PLAN tasks only)
 
-- PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back.
+- PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back. A file made in the chat can be shared straight to PokéLife. No Drive or server is needed. The file format is `FEATURES/AI_FORMAT.md`.
 - Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
 - There is one prompt for everything, where the player ticks the modules, and a short one on each module's page.
 - **Items are added at once, each with Undo. Money and health wait for the player's yes.**
+- **An answer can also change what is already there.** The player exports the modules they tick and gives that file to the AI app. It is sent only by the player's own tap.
+- **HEAL and MINT are never exported,** so an answer can only add to them. LINK's names and contacts are coded or left out.
+- An answer never deletes. A change is applied at once, with Undo. **Marking something done waits for the player's yes,** so a file never earns a reward by itself.
+- A change to an item that was edited after the export waits, with the reason.
 - What cannot be read and what looks like a double is not added. It waits on the same page with the reason, and the rest is added.
 - **The player's own names** (accounts, categories, folders, people) are hidden behind codes in the prompt. Only the phone knows what a code means. What hint goes with a code is an open question.
 - An answer is untrusted text: it only fills records of the kinds above and runs nothing.
@@ -190,7 +194,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 
 **Small parts the rules above do not name**
 
-- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files.
+- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files. "AI changes (PokéLife)" takes an answer file (`FEATURES/AI_FORMAT.md`, PLAN tasks only), which the other entries also recognise.
 - **App update:** a notification when a new version is ready, and an Update mark in Me.
 - **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
 
