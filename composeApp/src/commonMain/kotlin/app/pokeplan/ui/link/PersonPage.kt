@@ -149,20 +149,14 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     PersonHeading(p, LinkRules.groupNames(data, p), onPicture)
     val contact = model.phone?.takeIf { it.canContact }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("Memory", { addingMemory = true }, Modifier.weight(1f), accent, compact = true, main = true)
+        PixelButton("Memory", { addingMemory = true }, Modifier.weight(1f), accent, main = true)
         if (contact != null && p.phone.isNotBlank()) {
-            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.InkSoft)
         }
     }
 
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
     Column(Modifier.fillMaxWidth()) {
-        listOf("Phone" to p.phone, "Email" to p.email).filter { it.second.isNotBlank() }.forEach { (k, v) -> LinkLine(k, v); Rule() }
-        if (p.address.isNotBlank()) {
-            val maps = LinkRules.mapsUrl(p.address)
-            RecordRow(p.address, "Address", onClick = maps?.let { url -> { uri.openUri(url) } }, onClickLabel = "Open the address in Google Maps"); Rule()
-        }
         dates.forEach { d ->
             val u = LinkRules.next(d, today)
             val value = if (u == null) "${d.day}/${d.month}${d.year?.let { "/$it" }.orEmpty()}" else {
@@ -173,13 +167,10 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
         }
         val lastMet = link.memoriesOf(p.id).firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
         if (lastMet != null) {
-            LinkLine("Last met", "${link.memoryLabel(lastMet)}, ${LinkRules.metShort(data, p.id, today).orEmpty().removePrefix("Met ")}") { openMemory(model, lastMet.id) }
+            LinkLine("Last met", "${link.memoryLabel(lastMet)}, ${LinkRules.metShort(data, p.id, today).orEmpty().removePrefix("Met ")}", chevron = false) { openMemory(model, lastMet.id) }
             Rule()
         }
-        LinkRules.open(data, today, p.id).forEach { f -> LinkLine(f.title, dueText(f, today) ?: "No day") { onPage(PersonSub.TODO) }; Rule() }
-    }
-    if (p.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        p.tags.forEach { t -> PixelButton("#$t", { model.linkSearchRequest = t; model.linkSection = null; onClose() }, color = Pixel.InkSoft, compact = true) }
+        LinkRules.open(data, today, p.id).forEach { f -> LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) }; Rule() }
     }
 
     Column(Modifier.fillMaxWidth()) {
@@ -197,7 +188,6 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
         LinkLine("Personality and stars", profileSummary(model, p).ifEmpty { "Add" }) { onPage(PersonSub.STARS) }; Rule()
         val notes = link.notesOf(p.id).size
         LinkLine("Notes", if (notes == 0) "Add" else "$notes") { onPage(PersonSub.NOTES) }; Rule()
-        LinkLine("To do", "${link.openFollowUps(p.id).size}") { onPage(PersonSub.TODO) }; Rule()
         val connections = link.connectionsOf(p.id)
         if (connections.isNotEmpty() || data.people.size > 1) {
             val firstOne = connections.firstOrNull()?.let { (c, other) -> "${LinkRules.displayName(other)}, ${c.label}" }
@@ -215,6 +205,16 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
 
     FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
         LinkColumn {
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            listOf("Phone" to p.phone, "Email" to p.email).filter { it.second.isNotBlank() }.forEach { (k, v) -> LinkLine(k, v); Rule() }
+            if (p.address.isNotBlank()) {
+                val maps = LinkRules.mapsUrl(p.address)
+                RecordRow(p.address, "Address", onClick = maps?.let { url -> { uri.openUri(url) } }, onClickLabel = "Open the address in Google Maps"); Rule()
+            }
+            if (p.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                p.tags.forEach { t -> PixelButton("#$t", { model.linkSearchRequest = t; model.linkSection = null; onClose() }, color = Pixel.InkSoft, compact = true) }
+            }
+            LinkLine("To dos", "${link.openFollowUps(p.id).size}") { onPage(PersonSub.TODO) }
             if (contact != null && p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             app.pokeplan.ui.integrations.PersonTimeline(model, p.id)
             Actions {

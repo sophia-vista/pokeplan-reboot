@@ -253,7 +253,7 @@ internal fun planTask(model: AppModel, f: FollowUp): app.pokeplan.plan.Task? {
 
 internal fun planWord(t: app.pokeplan.plan.Task): String = when (t.state) { TaskState.DONE -> "Done in Plan"; TaskState.OPEN -> "In Plan"; else -> "In Plan, closed" }
 
-internal fun dueText(f: FollowUp, today: LocalDate): String? = f.due?.let { if (it < today) "Due since ${it.short()}" else if (it == today) "Due today" else "Due ${it.short()}" }
+internal fun dueText(f: FollowUp, today: LocalDate): String? = f.due?.let { if (it < today) "Due since ${if (today.toEpochDays() - it.toEpochDays() < 7) weekdayShort(it) else it.short()}" else if (it == today) "Due today" else "Due ${it.short()}" }
 
 internal fun closedLine(f: FollowUp, today: LocalDate): String =
     "${if (f.status == FollowUpStatus.COMPLETED) "Done" else "Cancelled"}, ${(f.completedMillis?.let(::dayOf) ?: f.completedDay ?: today).short()}"
@@ -319,7 +319,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         LinkSection.PEOPLE.label, null, onBack = { model.linkSection = null }, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
         scrollState = scroll, bodyModifier = Modifier.pullReveal(reveal),
         trailing = { LinkMenuKey(model) },
-        foot = if (adding || importing) null else { { PixelButton("Add person", { adding = true }, Modifier.weight(1f), accent, compact = true, main = true) } },
+        foot = if (adding || importing) null else { { PixelButton("Add person", { adding = true }, Modifier.weight(1f), accent, main = true) } },
     ) {
         if (importing && contacts != null) {
             TextBox { ContactImportView(model, contacts) { importing = false } }
@@ -372,7 +372,9 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         } else if (!reveal.open) LinkScene(model, LinkPlaceArt.PEOPLE, openPokemon)
         if (data.people.isEmpty() && !adding) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (data.people.isNotEmpty() && !reveal.open) PixelButton("Search", { reveal.show() }, Modifier.align(Alignment.End), Pixel.InkSoft, compact = true)
+                // Grouped, the word Search sits on the first group's line; in any other order it has a line of its own.
+                val search: (() -> Unit)? = if (reveal.open) null else { -> reveal.show() }
+                if (data.people.isNotEmpty() && sort != Sort.GROUP && search != null) SearchHeading("", search)
                 if (data.people.isNotEmpty()) {
                     if (people.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     val upTo = shown
@@ -384,11 +386,13 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                             if (sort == Sort.GROUP) {
                                 val heading = if (p.isMe) null else LinkRules.groupOf(data, p) ?: NO_GROUP
                                 if (heading != null && heading != lastHeading) {
-                                    Heading(heading)
+                                    SearchHeading(heading, search.takeIf { lastHeading == null })
                                     lastHeading = heading
                                 }
                             }
                             val sub = listOfNotNull(p.category.takeIf { it.isNotBlank() }, p.organization.takeIf { it.isNotBlank() }).joinToString(", ")
+                                .ifEmpty { p.role }
+                                .ifEmpty { LinkRules.datesOf(data, p.id).firstOrNull { it.kind == DateKind.BIRTHDAY }?.let { "Birthday ${it.day} ${Calendars.monthName(it.month, short = true)}" }.orEmpty() }
                             val moveKeys: (@Composable () -> Unit)? = if (sort == Sort.MANUAL && !p.isMe) {
                                 {
                                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

@@ -295,14 +295,15 @@ private fun memoryDayLine(data: LinkData, memory: Memory): String {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, onOpen: (String) -> Unit) {
+private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, years: Boolean, search: (() -> Unit)?, onOpen: (String) -> Unit) {
     val groups = remember(shown) { LinkRules.monthGroups(shown) }
     val scope = rememberCoroutineScope()
-    val years = groups.map { it.first.first }.distinct()
-    val jumps = remember(years) { years.associateWith { BringIntoViewRequester() } }
-    var viewing by remember(years) { mutableStateOf(years.first()) }
-    if (years.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        years.forEach { year ->
+    val allYears = groups.map { it.first.first }.distinct()
+    val jumps = remember(allYears) { allYears.associateWith { BringIntoViewRequester() } }
+    var viewing by remember(allYears) { mutableStateOf(allYears.first()) }
+    // The year chips come out with the search, so the page opens on its pictures.
+    if (years && allYears.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        allYears.forEach { year ->
             ChoiceChip(year?.toString() ?: NO_YEAR, viewing == year, { viewing = year; scope.launch { jumps[year]?.bringIntoView() } }, key = accent)
         }
     }
@@ -310,8 +311,9 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, o
         groups.forEachIndexed { i, (month, group) ->
             val (year, m) = month
             val first = i == 0 || groups[i - 1].first.first != year
-            Heading(
+            SearchHeading(
                 if (year == null) NO_YEAR else if (m == null) "$year" else "${Calendars.monthName(m)} $year",
+                search.takeIf { i == 0 },
                 if (first) Modifier.bringIntoViewRequester(jumps.getValue(year)) else Modifier,
             )
             group.forEach { memory ->
@@ -537,7 +539,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
         scrollState = scroll, bodyModifier = if (pullOn) Modifier.pullReveal(reveal) else Modifier,
         trailing = { LinkMenuKey(model) },
         foot = if (detail != null || adding || tab == MEMORIES_GALLERY) null else { {
-            PixelButton(if (tab == 0) "Add memory" else "Add a chapter", { adding = true }, Modifier.weight(1f), accent, compact = true, main = true)
+            PixelButton(if (tab == 0) "Add memory" else "Add a chapter", { adding = true }, Modifier.weight(1f), accent, main = true)
         } },
     ) {
         if (detail != null) {
@@ -567,15 +569,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             return@SectionScaffold
         }
         if (!reveal.open) LinkScene(model, LinkPlaceArt.MEMORIES, openPokemon)
-        val onThisDay = remember(data, link.today) { link.onThisDay() }
-        if (onThisDay.isNotEmpty()) LinkColumn {
-            Heading("On this day")
-            onThisDay.forEach { m ->
-                RecordRow(link.memoryLabel(m), LinkRules.onThisDayLine(data, m, link.today), onClick = { detailId = m.id }, onClickLabel = "Open the memory")
-            }
-        }
         ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
-        if (tab == 0 && memories.size > 1) PixelButton(if (reveal.open) "Hide search" else "Search and filter", { if (reveal.open) reveal.close() else reveal.show() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (tab == 0) {
             val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }
             val shown = remember(filtered, timelinePages) { filtered.take(timelinePages * TIMELINE_PAGE) }
@@ -587,7 +581,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             if (memories.isEmpty()) EmptyState("No memories yet")
             else if (filtered.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else {
-                TimelineList(model, data, shown) { detailId = it }
+                TimelineList(model, data, shown, years = reveal.open, search = if (reveal.open || memories.size < 2) null else { -> reveal.show() }) { detailId = it }
                 if (filtered.size > shown.size) PixelButton("Show more (${filtered.size - shown.size} left)", { timelinePages++ }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         } else if (tab == 1) {

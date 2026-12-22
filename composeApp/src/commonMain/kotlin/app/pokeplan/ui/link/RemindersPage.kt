@@ -65,8 +65,8 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
     var addingDate by rememberSaveable { mutableStateOf(false) }
     val adding = addingTodo || addingDate
     val foot: (@Composable RowScope.() -> Unit)? = if (adding) null else { {
-        PixelButton("To do", { addingTodo = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        PixelButton("Add date", { addingDate = true }, Modifier.weight(1f), accent, compact = true, main = true)
+        PixelButton("To do", { addingTodo = true }, Modifier.weight(1f), Pixel.InkSoft)
+        PixelButton("Add date", { addingDate = true }, Modifier.weight(1f), accent, main = true)
     } }
     SectionScaffold(
         LinkSection.REMINDERS.label, null, onBack = { model.linkSection = null }, icon = LinkSection.REMINDERS.icon, color = Module.LINK.look.header,
@@ -84,7 +84,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
             open.forEach { f ->
                 val task = planTask(model, f)
                 RecordRow(
-                    f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today), LinkRules.lastMetLine(data, f.personId)).joinToString(", "),
+                    f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today)).joinToString(", "),
                     lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
                     onClick = { openTodo = if (openTodo == f.id) null else f.id }, onClickLabel = if (openTodo == f.id) "Hide options" else "Show options",
                 )
@@ -96,7 +96,8 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
             LinkColumn {
                 Heading(
                     if (month == null) "Passed and archived"
-                    else Calendars.monthName(month.second) + if (month.first == today.year) "" else " ${month.first}",
+                    // The year is said only for a month a year or more away, where its name alone would mislead.
+                    else Calendars.monthName(month.second) + if ((month.first - today.year) * 12 + month.second - today.monthNumber < 12) "" else " ${month.first}",
                 )
                 dates.forEach { (d, u) ->
                     val day = u?.day ?: LinkRules.observed(d.month, d.day, d.year ?: today.year)

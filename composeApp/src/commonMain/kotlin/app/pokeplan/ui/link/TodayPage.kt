@@ -70,9 +70,9 @@ internal fun LinkToday(model: AppModel) {
     if (empty) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), accent, compact = true, main = true)
-        PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        PixelButton("To do", { go(model, LinkSection.REMINDERS, tab = REMINDERS_ADD_TODO) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), accent, main = true)
+        PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), Pixel.InkSoft)
+        PixelButton("To do", { go(model, LinkSection.REMINDERS, tab = REMINDERS_ADD_TODO) }, Modifier.weight(1f), Pixel.InkSoft)
     }
 
     val recentPeople = LinkRules.recentPeople(data)

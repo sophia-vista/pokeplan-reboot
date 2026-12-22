@@ -1,5 +1,9 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,16 +42,16 @@ internal fun LinkScene(model: AppModel, place: LinkPlaceArt, openPokemon: (Strin
 
 /** One line of a page: what it is on the left, its value on the right, and a chevron when it opens something. */
 @Composable
-internal fun LinkLine(label: String, value: String = "", onClick: (() -> Unit)? = null) {
+internal fun LinkLine(label: String, value: String = "", chevron: Boolean = true, onClick: (() -> Unit)? = null) {
     RecordRow(
         label,
         trail = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                 if (value.isNotEmpty()) Text(value, Modifier.widthIn(max = 220.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
-                if (onClick != null) Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
+                if (onClick != null && chevron) Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
             }
         },
-        onClick = onClick, onClickLabel = "Open $label",
+        onClick = onClick, onClickLabel = "Open $label", trailShare = 0.65f,
     )
 }
 
@@ -65,4 +69,16 @@ internal fun weekdayShort(day: LocalDate): String = day.dayOfWeek.name.take(3).l
 @Composable
 internal fun LinkColumn(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
+}
+
+/** A group or month heading, with the word Search at its right end when the page can be searched from there. */
+@Composable
+internal fun SearchHeading(text: String, onSearch: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        app.pokeplan.ui.theme.SectionLabel(text, Modifier.weight(1f))
+        if (onSearch != null) Box(
+            Modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).clickable(onClickLabel = "Search", role = Role.Button, onClick = onSearch),
+            contentAlignment = Alignment.CenterEnd,
+        ) { Text("Search", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+    }
 }

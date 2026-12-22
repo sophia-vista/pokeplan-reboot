@@ -49,7 +49,7 @@ internal fun PersonHeading(p: Person, groupNames: List<String>, onPicture: () ->
         Avatar(p.avatar, 88.dp, "Change the picture", onPicture)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(p.name, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-            if (p.preferred.isNotBlank() && !p.preferred.equals(p.name, ignoreCase = true)) Text("Called ${p.preferred}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (p.preferred.isNotBlank() && !p.preferred.equals(p.name, ignoreCase = true) && !p.preferred.equals(p.name.substringBefore(' '), ignoreCase = true)) Text("Called ${p.preferred}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             val about = (listOf("Me".takeIf { p.isMe }, p.category.takeIf { !it.equals("Me", ignoreCase = true) }, p.role, p.organization) + groupNames + "Pinned".takeIf { p.favorite })
                 .filterNot { it.isNullOrBlank() }.joinToString(", ")
             if (about.isNotBlank()) Text(about, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

@@ -94,6 +94,8 @@ fun BuddyStage(
     drop: Int = 0,
     /** A page's own stage height, over the three usual ones. */
     height: androidx.compose.ui.unit.Dp? = null,
+    /** The name and level in the corner; a page with a scene of its own leaves it off, so the place is seen whole. */
+    plate: Boolean = true,
 ) {
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
@@ -175,7 +177,7 @@ fun BuddyStage(
         if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
         if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).padding(bottom = feet).size(spriteSize))
 
-        Column(
+        if (plate) Column(
             Modifier.align(Alignment.BottomStart).then(if (compact) Modifier.fillMaxWidth(PLATE_SHARE).wrapContentWidth(Alignment.Start) else Modifier).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.6f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onClick = onOpen)
                 .defaultMinSize(minHeight = Spacing.Target)

@@ -217,7 +217,9 @@ Pokémon art stays with the today scene, the party, chosen pictures and these mo
 Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 
 - **Today** covers 14 days of dates. Places open from the **Menu** key.
-- **A person's page** also lists phone, email, address, their dates, open to dos and tags. Likes, stars, notes, to dos, connections, memories and Friend Safari open as their own pages. Email, **Plan a catch-up** (starts a PLAN event) and the combined timeline sit under **More**.
+- **A person's page** also lists their dates and open to dos. Likes, stars, notes, to dos, connections, memories and Friend Safari open as their own pages. Phone, email, address, tags, a **To dos** key, **Plan a catch-up** (starts a PLAN event) and the combined timeline sit under **More**.
+- **Search** on People and Memories is the word on the first heading. On Memories it also brings out the year keys.
+- Pages with a scene of their own leave the lead's name plate off.
 - **Reminders:** a to do has a day but no time. Its reminder choice appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
