@@ -251,8 +251,8 @@ fun SectionScaffold(
     /** The scrolling column's state, for a screen that opens a pull-down block (see PullReveal); [bodyModifier] carries its `pullReveal`. */
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     bodyModifier: Modifier = Modifier,
-    /** One or two keys that stay at the foot of the page while the body scrolls above them (see [PageFoot]). */
-    foot: (@Composable RowScope.() -> Unit)? = null,
+    /** The page's main keys, held at the foot while the body scrolls above them. */
+    foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()

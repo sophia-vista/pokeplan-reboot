@@ -167,6 +167,7 @@ Package `app.pokeplan.mint`. Rules for MINT. Amounts are whole minor units (`Mon
 | Looking for | Where |
 |---|---|
 | Accounts, categories, transactions, bills, settings, `MintData` | `MintData.kt` |
+| The item art for categories and accounts, and the keys and share bar of MINT's pages (`ui/mint`) | `MintPages.kt` |
 | Balances, budgets, savings, available money, interest earned, what pays | `MintRules.kt` |
 | Overview totals and what they count | `Breakdown.kt`, `OverviewCounts.kt` |
 | Pay later and installment plans | `Installments.kt` |
