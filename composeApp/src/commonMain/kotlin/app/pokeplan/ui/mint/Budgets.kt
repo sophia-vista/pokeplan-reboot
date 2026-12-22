@@ -225,7 +225,7 @@ internal fun BudgetsView(model: AppModel) {
     }
     if (!adding) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("Add budget", { adding = true; addingTarget = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+            PixelButton("Add budget", { adding = true; addingTarget = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
             PixelButton("Add savings target", { addingTarget = true; adding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }

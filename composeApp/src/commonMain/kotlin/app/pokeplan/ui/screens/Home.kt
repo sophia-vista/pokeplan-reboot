@@ -1,6 +1,7 @@
 package app.pokeplan.ui.screens
 
 import app.pokeplan.ui.overlayRoom
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.ModuleAccent
@@ -331,28 +332,32 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
     TextBox {
         app.pokeplan.ui.theme.Accordion("Today", count = if (rows.isEmpty()) ahead[day].orEmpty().size else rows.size, startOpen = true, memory = model.homeOpen) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                rows.forEach { row -> key(row.label) { TodayLine(row) { openToday(model, go, row) } } }
-                if (rows.isNotEmpty() && agendaOn) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
+                // What to do comes first; the counts are a small block under it (owner, 22 December 2026: 2A).
                 AgendaContent(model, ahead)
+                if (rows.isNotEmpty() && agendaOn) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
+                rows.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        pair.forEach { row -> key(row.label) { TodayCount(row, Modifier.weight(1f)) { openToday(model, go, row) } } }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
 }
 
+/** One count of the day, half the box wide: its name over its number, tapping opens its place. */
 @Composable
-private fun TodayLine(row: TodayRow, onOpen: () -> Unit) {
-    val accent = ModuleAccent.valueOf(row.module.name).accent
-    Column(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape)
-            .clickable(onClickLabel = "Open ${row.label}", role = Role.Button, onClick = onOpen),
-        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+private fun TodayCount(row: TodayRow, modifier: Modifier, onOpen: () -> Unit) {
+    Row(
+        modifier.defaultMinSize(minHeight = Spacing.Target).clip(PixelShape).clickable(onClickLabel = "Open ${row.label}", role = Role.Button, onClick = onOpen),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
-        Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ItemIcon(row.module.icon, size = Sizes.IconS, description = null)
-            Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2)
-            Text(row.value, style = MaterialTheme.typography.bodyMedium, color = if (row.done) Pixel.Green else Pixel.InkSoft, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        ItemIcon(row.module.icon, size = Sizes.IconS, description = null)
+        Column(Modifier.weight(1f)) {
+            Text(row.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(row.value, style = MaterialTheme.typography.bodyLarge, color = if (row.done) Pixel.Green else Pixel.Ink)
         }
-        row.fraction?.let { PixelBar(it, color = if (row.done) Pixel.Green else accent, label = "${row.label} ${row.value}") }
     }
 }
 
@@ -706,7 +711,7 @@ internal fun NextUp(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (picked) Text("Picked for you: +10% candies", style = MaterialTheme.typography.labelMedium, color = Pixel.Green)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                PixelIconButton("check", "Done", onDone, Pixel.Green)
+                TickButton("Done", onDone, Pixel.Green)
                 Column(Modifier.weight(1f)) {
                     TaskTitleLine(task, MaterialTheme.typography.titleSmall)
                     val meta = taskMeta(task, day)
@@ -732,7 +737,7 @@ internal fun TaskTitleLine(task: Task, style: androidx.compose.ui.text.TextStyle
 
 @Composable
 fun TaskRow(task: Task, onDone: () -> Unit) {
-    ListRow(lead = { PixelIconButton("check", "Done", onDone, Pixel.Green) }) {
+    ListRow(lead = { TickButton("Done", onDone, Pixel.Green) }) {
         TaskTitleLine(task, MaterialTheme.typography.bodyLarge)
         val meta = taskMeta(task)
         if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium)
@@ -785,7 +790,7 @@ private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
                             model.effect(Sfx.FOCUS_START); store.startFocus(FocusRules.justFiveMinutes().minutesRoundedUp, deepFocus = false, taskId = oldest.id)
                             go(Place.FOCUS)
                         }, color = Pixel.Tone, compact = true)
-                        else -> PixelIconButton("check", "Done", { if (store.completeMiniQuest(q.id)) model.effect(Sfx.HEAL) }, Pixel.Green)
+                        else -> TickButton("Done", { if (store.completeMiniQuest(q.id)) model.effect(Sfx.HEAL) }, Pixel.Green)
                     }
                 }
             }

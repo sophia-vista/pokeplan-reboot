@@ -74,6 +74,8 @@ object Pixel {
     val Chrome = Color(0xFF2B3050)
     val Meadow = Color(0xFF1E7F52)
     val Yellow = Color(0xFFFFCB05)
+    /** Starred, shiny, complete: a mark or a bar, never small letters (3:1 on a panel). [Warning] is only for something to heed. */
+    val Gold: Color get() = if (dark) Color(0xFFFFCB05) else Color(0xFFB07E00)
     val Gray = Color(0xFF9AA1B5)
     val Violet: Color get() = if (dark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
     val Pink = Color(0xFFEC4899)
@@ -195,9 +197,11 @@ fun PixelButton(
     sound: app.pokeplan.ui.Sfx? = null,
     loading: Boolean = false,
     preview: KeyPreview? = null,
+    /** The one filled key of this screen or form: Save, Pay, Start (DESIGN_SYSTEM 5.6). Every other key stays an outline. */
+    main: Boolean = false,
 ) {
     PixelKey(
-        onClick, modifier, key = color, enabled = enabled, loading = loading, compact = compact, preview = preview,
+        onClick, modifier, key = color, main = main, enabled = enabled, loading = loading, compact = compact, preview = preview,
         sound = sound ?: if (text.endsWith("Back")) app.pokeplan.ui.Sfx.BACK else app.pokeplan.ui.Sfx.CONFIRM,
     ) { look ->
         if (loading || preview?.state == KeyState.Loading) {
@@ -207,6 +211,24 @@ fun PixelButton(
                 LoadingDots(color = Pixel.InkSoft, description = null)
             }
         } else KeyLabel(text, look)
+    }
+}
+
+/** The tick of an undone item: an empty box, filled with a tick once done. A drawn tick on an undone row read as already finished. */
+@Composable
+fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.InkSoft, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val ui = app.pokeplan.ui.LocalUiSound.current
+    Box(
+        modifier.pressScale(source).size(Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
+            .clickable(interactionSource = source, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { onClick(); ui(app.pokeplan.ui.Sfx.CONFIRM) }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        val edge = if (enabled) color else Pixel.Border
+        Box(Modifier.size(Spacing.XL).pixelFrame(if (done) edge else Pixel.Panel, edge), contentAlignment = Alignment.Center) {
+            if (done) app.pokeplan.ui.Glyph("check", onFill(edge), size = Spacing.L)
+        }
     }
 }
 
@@ -231,12 +253,12 @@ fun PixelIconButton(
 
 fun darker(c: Color): Color = Color(c.red * 0.72f, c.green * 0.72f, c.blue * 0.72f, c.alpha)
 
-/** A bar's fill follows its value in five steps over 200 ms (`Ease.Pixel`, DESIGN_SYSTEM 12A item 3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
+/** A bar's fill glides to its value over 300 ms (DESIGN_SYSTEM 12C.3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
 @Composable
 private fun barFill(target: Float): androidx.compose.runtime.State<Float> {
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
     return androidx.compose.animation.core.animateFloatAsState(
-        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(200, easing = app.pokeplan.ui.Ease.Pixel), label = "bar",
+        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(300, easing = app.pokeplan.ui.Ease.Smooth), label = "bar",
     )
 }
 

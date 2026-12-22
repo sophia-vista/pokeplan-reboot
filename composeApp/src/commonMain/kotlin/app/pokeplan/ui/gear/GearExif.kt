@@ -116,7 +116,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
                         scope.launch {
                             try { saved = withContext(Dispatchers.Default) { exif.save(source.handle, e, name) } } finally { busy = false }
                         }
-                    }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = anything && !dateWrong && !busy)
+                    }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = anything && !dateWrong && !busy, main = true)
                     if (!anything) Text("Turn something on or change a detail to save a copy.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     saved?.let { s ->
                         if (s.problem != null) Text(s.problem!!, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)

@@ -81,7 +81,7 @@ internal fun segmentInset(count: Int) = if (count < 4) Spacing.M else Spacing.S
 
 @Composable
 fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
                 .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { onToggle() }
@@ -91,11 +91,11 @@ fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier:
             Text(title, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)
         }
-        if (open) content()
+        app.pokeplan.ui.theme.Reveal(open) { content() }
     }
 }
 
 @Composable
 fun FormSave(label: String, onClick: () -> Unit, accent: Color, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
-    PixelButton(label, onClick, modifier.fillMaxWidth(), accent, enabled = enabled, loading = loading)
+    PixelButton(label, onClick, modifier.fillMaxWidth(), accent, enabled = enabled, loading = loading, main = true)
 }

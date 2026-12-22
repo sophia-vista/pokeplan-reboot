@@ -286,7 +286,7 @@ fun Accordion(
     var local by remember { mutableStateOf(startOpen) }
     val open = memory?.get(title) ?: local
     val toggle = { if (memory != null) memory[title] = !open else local = !open }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(DialogueShape)
                 .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { toggle() }
@@ -294,16 +294,11 @@ fun Accordion(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             // The title keeps its full width; the summary is the part that gives way (an ellipsis) when the text is large.
-            Text(if (count != null) "$title ($count)" else title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            PixelTitle(if (count != null) "$title ($count)" else title, maxLines = 1)
             if (!open && summary != null) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
             else Spacer(Modifier.weight(1f))
             app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)
         }
-        // The body opens and closes in pixel blocks (a dissolve); under Reduce motion it just appears.
-        val calm = app.pokeplan.ui.screens.LocalReduceMotion.current
-        val shown = androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, tween(if (calm) 0 else app.pokeplan.ui.PixelMotion.MS, easing = androidx.compose.animation.core.LinearEasing), label = "accordion")
-        if (open || shown.value > 0f) {
-            Column(if (calm) Modifier else Modifier.pixelDissolve({ shown.value })) { content() }
-        }
+        Reveal(open) { content() }
     }
 }

@@ -490,6 +490,16 @@ class AppModel(
         private set
     var notesLocked by mutableStateOf(false)
         private set
+    val notesOpen: Boolean get() = module == Module.PLAN && planSection == PlanSection.NOTES
+
+    /** A checklist lives on the task engine; Notes only points to it. */
+    fun openChecklist(listId: String) {
+        checklistToShow = listId
+        tasksView = app.pokeplan.ui.plan.TasksView.ALL
+        planSection = PlanSection.TASKS
+    }
+    var checklistToShow: String? by mutableStateOf(null)
+
     var notesAt: app.pokeplan.ui.plan.notes.NotesAt by mutableStateOf(app.pokeplan.ui.plan.notes.NotesAt.Listing)
     /** Files picked or shared in, waiting to be imported one at a time. */
     var incomingNotes: List<app.pokeplan.app.platform.NoteFile> by mutableStateOf(emptyList())
@@ -954,7 +964,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     LaunchedEffect(model.entrance) {
         if (model.entrance == 0 || reduceMotion) { reveal.snapTo(1f); return@LaunchedEffect }
         reveal.snapTo(0f)
-        reveal.animateTo(1f, androidx.compose.animation.core.tween(ENTRANCE_MS, easing = androidx.compose.animation.core.LinearEasing))
+        reveal.animateTo(1f, androidx.compose.animation.core.tween(ENTRANCE_MS, easing = Ease.Glide))
     }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().pixelDissolve({ reveal.value }, PixelMotion.CIRCLE)) {
         val rail = maxWidth >= EXPANDED_WIDTH
@@ -1023,6 +1033,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             }
         }
         }
+        if (tab == Tab.MODULES && model.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(model)
     }
     CutsceneHost(model)
     app.pokeplan.ui.media.PhotoViewerHost(model)

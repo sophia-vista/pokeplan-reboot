@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,6 +76,8 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.screens.LocalReduceMotion
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.PixelButton
@@ -296,7 +296,7 @@ fun CompositionCamera(
             note?.let {
                 Text(
                     it,
-                    Modifier.align(Alignment.TopCenter).padding(Spacing.S).then(upright).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = Spacing.M, vertical = Spacing.S)
+                    Modifier.align(Alignment.TopCenter).padding(Spacing.S).then(upright).background(Color.Black.copy(alpha = 0.6f), PixelShape).padding(horizontal = Spacing.M, vertical = Spacing.S)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                 )
@@ -306,7 +306,7 @@ fun CompositionCamera(
             }
             val chips = ZoomChips.build(status.zoomMin, status.zoomMax, status.zoom)
             if (chips.size > 1) Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(28.dp)).padding(horizontal = Spacing.XS),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S).background(Color.Black.copy(alpha = 0.4f), PixelShape).padding(horizontal = Spacing.XS),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 chips.forEach { chip ->
@@ -405,12 +405,12 @@ fun CompositionCamera(
 @Composable
 private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(72.dp).clip(CircleShape)
+        Modifier.size(72.dp).clip(DialogueShape)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Take photo", onClick = onClick)
             .semantics { contentDescription = "Take photo" }
-            .border(4.dp, if (enabled) Pixel.Ink else Pixel.InkSoft, CircleShape)
+            .border(4.dp, if (enabled) Pixel.Ink else Pixel.InkSoft, DialogueShape)
             .padding(Spacing.S)
-            .background(if (enabled) Pixel.Ink else Pixel.InkSoft, CircleShape),
+            .background(if (enabled) Pixel.Ink else Pixel.InkSoft, DialogueShape),
     )
 }
 

@@ -365,7 +365,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
                     val start = if (day == store.today) ((store.now.hour + 1) * 60).coerceIn(firstHour * 60, DayTimeline.LAST_START) else 9 * 60
                     draft = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)
                     picked = null
-                }, color = OwnEventColor, compact = true)
+                }, color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, compact = true)
             }
 
             if (!model.data.settings.calendarHintDismissed) CalendarGuide { store.changeSettings { it.copy(calendarHintDismissed = true) } }

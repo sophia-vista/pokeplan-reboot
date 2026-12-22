@@ -314,7 +314,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
                         val place = withContext(Dispatchers.Default) { images.save(r.bytes, "PokeLife-animation.gif", "image/gif") }
                         saved = if (place != null) "Saved in $place." else "Could not save it. Needs Android 10 or newer."
                     }
-                }, Modifier.fillMaxWidth(), Pixel.Tone)
+                }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
                 if (saved.isNotEmpty()) Text(saved, style = MaterialTheme.typography.bodyMedium)
             }
         }

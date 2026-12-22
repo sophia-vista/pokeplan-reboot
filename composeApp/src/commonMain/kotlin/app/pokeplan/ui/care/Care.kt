@@ -14,6 +14,7 @@ import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.ui.integrations.StartJournal
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
@@ -286,7 +287,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
             routine.archived || !due -> Unit
             done -> PixelIconButton("undo", "Undo", { care.undoRoutine(routine.id, day) }, Pixel.InkSoft)
             skipped -> PixelIconButton("undo", "Bring back", { care.unskipRoutine(routine.id, day) }, Pixel.InkSoft)
-            else -> PixelIconButton("check", "Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
+            else -> TickButton("Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
         }
         Column(Modifier.weight(1f)) {
             Text(routine.title, style = MaterialTheme.typography.bodyLarge)
@@ -331,7 +332,7 @@ private fun RoutinesView(model: AppModel) {
 
     val (archived, active) = data.routines.partition { it.archived }
     SectionGroup {
-        if (!adding) PixelButton("Add routine", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
+        if (!adding) PixelButton("Add routine", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
         else FormBox {
             FormStack {
                 PixelField(
@@ -527,7 +528,6 @@ private fun Rating(label: String, value: Int?, onChange: (Int?) -> Unit) {
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             (0..5).forEach { n -> TabButton("$n", value == n, { onChange(if (value == n) null else n) }, Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }) }
         }
-        if (value != null) Text("Tap the chosen number again to clear it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -592,9 +592,9 @@ private fun SkillGuide(model: AppModel, skill: Skill, onClose: () -> Unit) {
                 }
             }
             if (page == end) {
-                if (skill.calmBreak) PixelButton("Start the breathing", onClose, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
+                if (skill.calmBreak) PixelButton("Start the breathing", onClose, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
                 else PixelButton(if (practised) "Practised again" else "I practised this", { model.effect(Sfx.LEARN); model.haptic(); care.practiseSkill(skill.id); onClose() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
-            } else PixelButton(if (page == 0) "Begin" else "Next", { model.haptic(); page++ }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
+            } else PixelButton(if (page == 0) "Begin" else "Next", { model.haptic(); page++ }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 if (page > 0) PixelButton("Back", { page-- }, color = Pixel.InkSoft, compact = true)
                 PixelButton("All skills", onClose, color = Pixel.InkSoft, compact = true)
@@ -883,10 +883,11 @@ private val moodNames = listOf("Rough", "Low", "Okay", "Good", "Great")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoodKeys(chosen: Int?, key: Color = ModuleAccent.CARE.accent, onPick: (Int?) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    // Five on one row, each as wide as its word needs, so the scale reads left to right.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         moodNames.forEachIndexed { i, name ->
             val level = i + 1
-            TabButton(name, chosen == level, { onPick(if (chosen == level) null else level) }, key = key)
+            TabButton(name, chosen == level, { onPick(if (chosen == level) null else level) }, Modifier.weight(name.length + 2f), key = key, horizontal = Spacing.XS)
         }
     }
 }

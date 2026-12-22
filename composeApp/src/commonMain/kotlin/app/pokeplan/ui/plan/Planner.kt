@@ -3,12 +3,14 @@ package app.pokeplan.ui.plan
 import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.kit.Names
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
 
 import app.pokeplan.ui.theme.frameToneOf
 import app.pokeplan.ui.theme.dialogueBox
 import app.pokeplan.ui.theme.spoken
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.AnimatedSprite
@@ -163,7 +165,11 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
     ) {
         when (section) {
             PlanSection.CALENDAR -> DayView(model, pendingIds, startWeek)
-            PlanSection.TASKS -> TasksWorkspace(model, onFocus, filter, { filter = it }, reveal)
+            PlanSection.TASKS -> {
+                app.pokeplan.ui.screens.TaskDomainPills(model, onFocus != null)
+                LaunchedEffect(model.checklistToShow) { model.checklistToShow?.let { filter = TaskFilter(listId = it); model.checklistToShow = null } }
+                TasksWorkspace(model, onFocus, filter, { filter = it }, reveal)
+            }
             PlanSection.SETTINGS -> app.pokeplan.ui.screens.PlanSettings(model)
             else -> {}
         }
@@ -198,7 +204,7 @@ internal fun PlanOverview(model: AppModel) {
                 rest.take(HOME_TASK_ROWS).forEach { t ->
                     RecordRow(
                         t.title, if (t in late) "From before" else "", warn = t in late,
-                        lead = { PixelIconButton("check", "Mark ${t.title} done", { model.completeTask(t.id) }, Pixel.Green) },
+                        lead = { TickButton("Mark ${t.title} done", { model.completeTask(t.id) }, Pixel.Green) },
                         onClick = openToday, onClickLabel = "Open today's tasks",
                     )
                 }
@@ -231,7 +237,10 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
         null
     }
     // Filed for today, so the task shows on the "today" card right above it (owner, 12 December 2026: 6A).
-    QuickAddBox(model, AddTo.TODAY, titled = true, footer = nextFooter)
+    QuickAddBox(model, AddTo.TODAY, titled = true, footer = {
+        nextFooter?.invoke()
+        app.pokeplan.ui.theme.PixelButton("New note", { model.notesAt = app.pokeplan.ui.plan.notes.NotesAt.Editing(model.newNoteId()); model.planSection = PlanSection.NOTES }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true)
+    })
 }
 
 @Composable
@@ -304,7 +313,7 @@ internal fun TaskGroup(
         }
         val shape = PixelShape
         val reduce = LocalReduceMotion.current
-        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(durationMillis = 160, easing = LinearEasing))
+        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.theme.REVEAL_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
         Column(Modifier.fillMaxWidth().then(steps).background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape).clip(shape)) {
             tasks.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = Spacing.M), color = Pixel.Border)
@@ -519,14 +528,14 @@ internal fun TaskCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             when (task.state) {
-                TaskState.OPEN -> PixelIconButton("check", "Done", { model.completeTask(task.id) }, Pixel.Green)
+                TaskState.OPEN -> TickButton("Done", { model.completeTask(task.id) }, Pixel.Green)
                 TaskState.WONT_DO -> PixelIconButton("close", "Reopen", { store.reopen(task.id) }, Pixel.InkSoft)
                 TaskState.ARCHIVED -> PixelIconButton("undo", "Restore", { store.unarchiveTasks(setOf(task.id)) }, Pixel.InkSoft)
-                else -> PixelIconButton("check", "Reopen", { store.reopen(task.id) }, Pixel.InkSoft)
+                else -> TickButton("Reopen", { store.reopen(task.id) }, Pixel.Green, done = true)
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(task.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
+                    Text(task.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
                     RankTag(task.rank)
                 }
                 val line = if (task.isOpen) taskMeta(task, day, repeatsMarker(store, task)) else ""
@@ -575,21 +584,54 @@ internal enum class CardTab(val label: String) { SCHEDULE("Schedule"), DETAILS("
 @Composable
 private fun TaskWhenTab(model: AppModel, task: Task) {
     val store = model.store
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        FieldLabel("Move to")
-        PixelDateField(
-            task.planned, store.today, Pixel.Tone,
-            { day -> store.updateTask(task.copy(planned = day, plannedTime = if (day == null) null else task.plannedTime)) },
-            presets = PlanDays.presets(store.today), noneLabel = "No date", pickLabel = "Pick a day",
-            weekStart = store.data.settings.weekStart,
-        )
+    // One row each, saying what is set; a tap opens that row's choices and folds the others (owner, 22 December 2026: 4A).
+    var open by remember(task.id) { mutableStateOf<String?>(null) }
+    val timed = Reminders.baseTime(task) != null
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ScheduleRow("Day", task.planned?.let { dayWord(it, store.today) } ?: "No date", open, { open = it }) {
+            PixelDateField(
+                task.planned, store.today, Pixel.Tone,
+                { day -> store.updateTask(task.copy(planned = day, plannedTime = if (day == null) null else task.plannedTime)) },
+                presets = PlanDays.presets(store.today), noneLabel = "No date", pickLabel = "Pick a day",
+                weekStart = store.data.settings.weekStart,
+            )
+        }
         task.instanceDay()?.takeIf { task.movedOccurrence }?.let { from ->
             Text("Moved from ${from.short()}: this one only.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        PlannedTime(model, task)
-        DeadlineField(model, task)
+        ScheduleRow("Time", task.plannedTime?.let { clock(it) } ?: "Any time", open, { open = it }) { PlannedTime(model, task) }
+        ScheduleRow(
+            "Deadline",
+            task.due?.let { d -> dayWord(d.date, store.today) + (d.time.takeIf { it != LocalTime(23, 59) }?.let { ", " + clock(it) } ?: "") } ?: "No deadline",
+            open, { open = it },
+        ) { DeadlineField(model, task) }
+        ScheduleRow(
+            "Reminder",
+            if (timed) task.reminders.joinToString(", ") { it.label }.ifEmpty { "No reminder" }
+            else task.nudge?.let { dayWord(it.date, store.today) + ", " + clock(it.time) } ?: "No reminder",
+            open, { open = it },
+        ) { RemindMe(model, task) }
         RepeatRow(model, task)
-        RemindMe(model, task)
+    }
+}
+
+private fun dayWord(day: LocalDate, today: LocalDate): String = PlanDays.presets(today).firstOrNull { it.second < 2 && today.plus(it.second, kotlinx.datetime.DateTimeUnit.DAY) == day }?.first ?: day.short()
+
+@Composable
+private fun ScheduleRow(label: String, value: String, openLabel: String?, onOpen: (String?) -> Unit, content: @Composable () -> Unit) {
+    val open = openLabel == label
+    Column {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
+                .clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Change") { onOpen(if (open) null else label) }
+                .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Glyph(if (open) "chevron-up" else "chevron-down", Pixel.InkSoft, size = 20.dp)
+        }
+        app.pokeplan.ui.theme.Reveal(open) { content() }
     }
 }
 
@@ -599,7 +641,7 @@ private fun DeadlineField(model: AppModel, task: Task) {
     PixelDateTimeField(
         task.due?.date, task.due?.time?.takeIf { it != LocalTime(23, 59) }, store.today, Pixel.Tone,
         { d, t -> store.updateTask(task.copy(due = d?.let { LocalDateTime(it, t ?: LocalTime(23, 59)) })) },
-        label = "Deadline", noDayLabel = "No deadline", timeNoneLabel = "End of day (23:59)", timePresets = TIME_PRESETS,
+        noDayLabel = "No deadline", timeNoneLabel = "End of day (23:59)", timePresets = TIME_PRESETS,
         dayPresets = PlanDays.presets(store.today), pickLabel = "Pick a day",
     )
 }
@@ -630,12 +672,13 @@ private fun TaskStepsTab(model: AppModel, task: Task) {
                     }, Pixel.InkSoft)
                 }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                TickButton(
+                    if (sub.done) "Untick step: ${sub.title}" else "Step done: ${sub.title}",
+                    { if (sub.done) store.reopenSubtask(task.id, sub.id) else store.completeSubtask(task.id, sub.id) },
+                    Pixel.Green, done = sub.done, enabled = task.state == TaskState.OPEN,
+                )
                 Text(sub.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (sub.done) Pixel.InkSoft else Pixel.Ink)
-                if (task.state == TaskState.OPEN) {
-                    PixelIconButton("pencil", "Edit step", { editing = sub.id }, Pixel.Tone)
-                    if (sub.done) PixelIconButton("undo", "Untick step", { store.reopenSubtask(task.id, sub.id) }, Pixel.InkSoft)
-                    else PixelButton("Step done", { store.completeSubtask(task.id, sub.id) }, color = Pixel.Tone, compact = true)
-                }
+                if (task.state == TaskState.OPEN) PixelIconButton("pencil", "Edit step", { editing = sub.id }, Pixel.Tone)
             }
         }
         if (task.state == TaskState.OPEN && task.subtasks.size < GameStore.MAX_SUBTASKS) {
@@ -882,7 +925,7 @@ internal fun RepeatRow(model: AppModel, task: Task) {
 @Composable
 private fun PlannedTime(model: AppModel, task: Task) {
     PixelTimeField(
-        task.plannedTime, { model.store.setPlannedTime(task.id, it) }, Pixel.Tone, label = "At",
+        task.plannedTime, { model.store.setPlannedTime(task.id, it) }, Pixel.Tone,
         presets = TIME_PRESETS, noneLabel = "Any time",
     )
 }
@@ -898,13 +941,12 @@ internal fun shifted(t: LocalTime, minutes: Int): LocalTime {
 
 @Composable
 internal fun RemindMe(model: AppModel, task: Task) {
-    FieldLabel("Remind me")
     val base = Reminders.baseTime(task)
     if (base == null) {
         val store = model.store
         PixelDateTimeField(
             task.nudge?.date, task.nudge?.time, store.today, Pixel.Tone,
-            { d, t -> store.updateTask(task.copy(nudge = d?.let { LocalDateTime(it, t ?: Reminders.DEFAULT_TIME) })) }, label = "At",
+            { d, t -> store.updateTask(task.copy(nudge = d?.let { LocalDateTime(it, t ?: Reminders.DEFAULT_TIME) })) },
             noDayLabel = "No reminder", timeNoneLabel = "9:00", timePresets = TIME_PRESETS,
             dayPresets = PlanDays.presets(store.today), pickLabel = "Pick a day",
         )

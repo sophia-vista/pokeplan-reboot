@@ -5,6 +5,47 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.385.0
+
+Menus follow each module's domains (owner, 22 December 2026; REP-156). No saved field, no migration, no reward change. Not run on a phone.
+
+- **Care:** Today, Routines, Calm, Dream. The journal and Diary Card are one page with one Save. Care's scene is the Lavaridge hot spring, at the same pixel size as its Pokémon.
+- **Heal:** Today, Activity, Body (water, sleep, measures), Records.
+- **Mint:** Overview, Accounts (with Reconcile), Activity (with Import), Plans (with Reports).
+- **Base:** opens on the room; Chores (with Upkeep), Things, Notes (with Recipes).
+
+## 0.384.0
+
+- Notes is full screen, with no dialogue boxes: a grid of note cards, a new-note button, one toolbar row above the keyboard, and one Study key on a note with a quiz.
+- A plain note opens ready to type; one with hidden answers or a quiz opens to read.
+- Plan's Sections key follows its domains: Tasks, Events (was Calendar), Notes, Settings. Focus is a pill on Tasks; Goals are no longer shown (saved goals are kept).
+- New note is on Plan's main page.
+
+## 0.383.1
+
+Smoother motion and a check of every state and text length after the design review (owner, 22 December 2026). No saved field, no migration, no reward change. Not run on a phone.
+
+- **Boxes, folded rows and pickers glide open and shut** and push what is below them; they used to jump to full height. `RevealMotionTest` measures it frame by frame.
+- **Screen changes** keep a pixel edge, finer and eased, with far fewer pieces to draw each frame; a sideways move cross-fades. Bars glide instead of moving in five steps.
+- **A long lead name** no longer covers the Pokémon on the short stage: the level sits under it.
+- **An opened task shows its whole title** at any text size. The Mart's plus and minus keys have spoken names, and the tick box responds to a press.
+- **Heal and Link quick actions** sit evenly, 8 dp apart both ways. A tick box that is off looks off.
+- The component gallery shows the main key and the tick in every state.
+
+## 0.383.0
+
+Design review of 22 December 2026, the rest of it (REP-155). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.
+
+- **One filled key a screen**: Save, Pay, Start, Add and Level up are drawn filled in a darker frame; every other key stays an outline.
+- **An empty box until it is done**: tasks, steps, routines, chores, follow-ups and milestones show a box that fills with a tick.
+- **Home's Today opens with the agenda**, with the day's counts in a small two-column block under it.
+- **A task's Schedule tab** is one row each for day, time, deadline and reminder, opening on a tap.
+- **Poké Mart**: one Buy key an item, which opens an amount to choose, with the price on the key.
+- **World**: the region is a dropdown, and what unlocks Gathering and Battling is one short line.
+- **Heal**: quick actions sit in pairs and History is in a box. **Care**: the five moods fit one row. **Plan**: Quick fill comes after Quick actions.
+- **Colours**: gold for starred, shiny and complete, blue for Pokédex progress (it was red), the module's own colour for Add event. Box and accordion titles use the game's font.
+- **The lead's happy face** no longer covers its name on the short stage; the launcher side panel's keys are full size; the camera's keys and the Today widget's rank badge are square like the rest.
+
 ## 0.382.1
 
 Design review of 22 December 2026, first batch (REP-155; `docs/archive/design-review-2026-12-22.md`). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.

@@ -113,7 +113,7 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
             TimerLength(typedSeconds, { typedSeconds = it })
             PixelButton(
                 "Start", { typedSeconds?.let { sec -> store.timerAdd(label, sec * 1000)?.let { t -> store.timerStart(t.id); label = ""; typedSeconds = null } }; onUse() },
-                Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = typedSeconds != null && timers.size < GearTimers.MAX_TIMERS,
+                Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = typedSeconds != null && timers.size < GearTimers.MAX_TIMERS, main = true,
             )
         }
     }
@@ -135,7 +135,7 @@ private fun TimerEditor(t: GearTimer, onSave: (String, Long) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelField(name, { name = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = "Name")
         TimerLength(seconds, { seconds = it })
-        PixelButton("Save", { seconds?.let { onSave(name, it * 1000) } }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = seconds != null)
+        PixelButton("Save", { seconds?.let { onSave(name, it * 1000) } }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = seconds != null, main = true)
     }
 }
 

@@ -198,7 +198,7 @@ private fun ShoppingPicker(model: AppModel, lines: List<String>, onDone: () -> U
                 if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added") { home.restore(before) } }
                 else model.showFeedback("Those are already on the list.", app.pokeplan.ui.FeedbackKind.SAVED, sticky = false)
                 onDone()
-            }, Modifier.weight(1f), accent, enabled = ticked.isNotEmpty(), compact = true)
+            }, Modifier.weight(1f), accent, enabled = ticked.isNotEmpty(), compact = true, main = true)
         }
     }
 }

@@ -252,7 +252,7 @@ private fun CategoriesContent(model: AppModel) {
                         if (editing == c.id) {
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                                 PixelField(draft, { draft = it.take(MintRules.NAME_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true)
-                                PixelButton("Save", { mint.renameCategory(c.id, draft); editing = null; openId = null }, color = ModuleAccent.MINT.accent, enabled = draft.isNotBlank())
+                                PixelButton("Save", { mint.renameCategory(c.id, draft); editing = null; openId = null }, color = ModuleAccent.MINT.accent, enabled = draft.isNotBlank(), main = true)
                             }
                         } else if (deleting == c.id) {
                             Text("Delete ${c.name}?", style = MaterialTheme.typography.bodyLarge)

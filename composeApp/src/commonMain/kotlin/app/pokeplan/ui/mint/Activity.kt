@@ -302,7 +302,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val addingOn = if (adding) from else null
     val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
     SectionGroup {
-    if (!adding) PixelButton("Add", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+    if (!adding) PixelButton("Add", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
     else FormBox {
         FormStack {
             DecimalField(
