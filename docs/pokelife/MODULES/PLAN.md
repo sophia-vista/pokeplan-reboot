@@ -443,6 +443,8 @@ Project progress derives only from relevant tasks/milestones. Archived tasks are
 
 **A note** has a title (optional), a body, one folder, tags, a pinned flag, created and edited times, and optional links to tasks, goals, events and other modules' records. A link never copies the record (section 1); sealed Heal and Mint data is never copied into a note.
 
+**Format (owner, 22 December 2026).** A body is stored as Markdown and edited visually: a toolbar applies headings, lists and check lines, and the user never has to see or type the symbols. Exports are Markdown. There are no text colours or highlighting. The reviewer's hidden answer needs a marker of our own, which other apps show as plain text.
+
 **Build order:**
 
 1. **Capture and keep (REP-152):** headings, bold and italic, bullet, numbered and check lines; folders, tags, pin, search, archive and a Trash with restore; quick capture from the page, a launcher shortcut and Android's share sheet; export and backup, which ship in this first chunk because a local-only notes app must not be the only copy.
