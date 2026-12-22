@@ -65,7 +65,7 @@ Home is one list of what is due today across all modules, then a card for each m
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
-3. **Module cards**: those that need attention, then the rest under a closed **All quiet** header. A card names the module's next step, so Home has no "Next up" key.
+3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key.
 4. **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed. Each can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
 5. **Two keys stay above the tabs:** **Add task** (the main key) and **More**, a sheet with the other quick actions and Rest day.
 
@@ -85,7 +85,7 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 - **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
 - No coloured strip down the left edge of a card. Shadows are short and rare. The only texture is the dithered background, which no screen paints over.
 - **Records are rows, places are cards.** Sections that hold records are rows in one group: icon, title, count. A menu card is an icon and a title.
-- **Module cards on Home** take the module's colour in their frame, with a header band flush to it.
+- **Modules on Home are open rows** under the Today box: icon, name, what matters now, and a thin line between them. No frame and no colour band.
 - A dense comparison, history or chart gets a layout made for it, not many small cards.
 - A row of five or more equal keys becomes a dropdown. Long reference cards fold. Reorder keys appear only in an edit mode. An empty lead box carries its one action. A month cell shows colour bars, and the chosen day names them.
 
@@ -132,6 +132,8 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 | 18 sp | Body, section titles, button labels |
 | 16 sp | Second lines, labels, tab labels |
 
+- **Everything grows with the phone's text size,** titles and key labels included.
+- **Long text** (notes, journal, memories, recipes) is in pixel letters, with a switch in Settings to the phone's plain letters.
 - Nothing in the app is smaller than 16 sp. Widgets use 15 for a title and 13 for the rest.
 - When a screen seems to need another size, use weight, colour or spacing.
 - Line height equals the font size. A wrapped line gets no extra gap, and bitmap titles get no letter spacing.
@@ -330,6 +332,8 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
 - **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
+- **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
+- **REP-180:** the switch to plain letters for long text.
 - **REP-178:** every change to a screen shows the owner pictures from before and after for a yes, and an automatic check fails on wrong gaps and sizes.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
@@ -337,7 +341,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 Undecided:
 
-- **Titles and text size:** should bitmap titles and key labels grow with the phone's text size (REP-157)? It would reflow every screen.
 - **Quick fill pay:** should LINK, BASE and PLAN cards pay (REP-119)? They have no flat reward for logging a record.
 
 A new feature most often meets these rules: four tabs, domains in the menu and not features, one main key, one frame per group, one accent per module. An idea may bend one if it names it.

@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-180.**
+- One row per item. Ids are never reused. **Next free id: REP-181.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -34,7 +34,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT. They are to come from the player's own records and tick themselves | Private names stay out of Home when a module is locked |
 | REP-177 | **Even gaps, even keys, no text on a frame, no box in a box.** The faults the owner confirmed on real screens. Listed in `FEATURES/DESIGN_SYSTEM.md`, "Decided, not built" | REP-178, REP-179 |
 | REP-178 | **Before and after pictures for the owner's yes, plus an automatic layout check** on gaps and sizes | Best built before REP-177 |
-| REP-179 | **Fewer frames:** one main box on a module page, open sections below, no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" | Built with REP-177, one module at a time, with pictures for the owner |
+| REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home, no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" | Built with REP-177, one module at a time, with pictures for the owner |
+| REP-180 | **A switch to plain letters for long text** (notes, journal, memories, recipes). Pixel letters stay the default | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -190,22 +191,21 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 Each question stands alone. Nothing changes until it is answered.
 
 1. **REP-160.** Which screens look wrong to you? Screenshots start the design step.
-2. **REP-157.** Titles and key labels stay the same size when you raise the phone's text size. Should they grow? It would change the layout of every screen.
-3. **REP-159.** The first round of equal-modules work left six pieces: a 24-hour limit for WORLD while you are away (12 today), an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
-4. **REP-119.** Filling a missing detail in LINK, BASE or PLAN through Quick fill pays nothing, while MINT pays. Should they pay too? And should a card you put off stay put off after the app closes?
-5. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
-6. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
-7. **REP-030.** CARE's visitors lean toward certain types without telling you. Should the app show that, or drop it?
-8. **REP-060.** What do you find limited in Huawei Health's food logging? It decides what comes first in HEAL.
-9. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
-10. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
-11. **REP-082.** Should LINK photos be sealed like HEAL and MINT? You already agreed to seal LINK's other records.
-12. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
-13. **REP-140.** Should town-map homes have pick-ups on the ground, as other towns do? It would change what the town pays.
-14. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
-15. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-16. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-17. **REP-168.** Older specifications list work you have not confirmed since. The largest is WORLD's: contests, Pokéathlon, crafting, cooking, camps, fossils, raids, and Z-Moves, Dynamax and Terastal in battle. Keep it as ideas, plan it, or drop it?
+2. **REP-159.** The first round of equal-modules work left six pieces: a 24-hour limit for WORLD while you are away (12 today), an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
+3. **REP-119.** Filling a missing detail in LINK, BASE or PLAN through Quick fill pays nothing, while MINT pays. Should they pay too? And should a card you put off stay put off after the app closes?
+4. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
+5. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
+6. **REP-030.** CARE's visitors lean toward certain types without telling you. Should the app show that, or drop it?
+7. **REP-060.** What do you find limited in Huawei Health's food logging? It decides what comes first in HEAL.
+8. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
+9. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
+10. **REP-082.** Should LINK photos be sealed like HEAL and MINT? You already agreed to seal LINK's other records.
+11. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
+12. **REP-140.** Should town-map homes have pick-ups on the ground, as other towns do? It would change what the town pays.
+13. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
+14. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
+15. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
+16. **REP-168.** Older specifications list work you have not confirmed since. The largest is WORLD's: contests, Pokéathlon, crafting, cooking, camps, fossils, raids, and Z-Moves, Dynamax and Terastal in battle. Keep it as ideas, plan it, or drop it?
 
 **Defaults you did not choose.** Say if any is wrong.
 
