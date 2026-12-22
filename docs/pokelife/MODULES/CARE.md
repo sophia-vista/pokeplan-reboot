@@ -46,7 +46,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 
 ### Dream
 
-Dream is where the player writes. Its name is to change, see "Ideas".
+Dream is where the player writes. It keeps its name: writing opens onto the Dream World, where dreaming Pokémon come.
 
 - **It opens on the days,** newest first, under the scene. **Write** and **Check in** are pages of their own.
 - **Check in** has one tap for each feeling, 0 to 5, then rows for Urges, Skills used, Tags and writing. Everything can be left out, and it saves by itself.
@@ -62,9 +62,12 @@ These three are not built (REP-188). Today one long form with one **Save** holds
 - Home offers **Check in** while today has no card.
 - Trends are in Me, not here.
 
-### The Dream scene
+### The scenes
 
-The top of Dream is the Lavaridge hot spring, with the lead asleep in the middle and up to four visitors around it.
+- **Dream's scene is Mt. Moonview,** a moonlit hill, with the lead asleep and only its dreaming Pokémon around it.
+- **The Lavaridge hot spring belongs to Calm.** Visitors and Care Play live there.
+
+Not built (REP-190): today the hot spring is at the top of Dream, with the lead asleep in the middle and up to four visitors around it. Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
@@ -126,14 +129,14 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
 | A calmer Today, Dream as days, one-tap Check in, one mood flow | REP-188 |
 | Steps in a routine, with an optional timer | REP-189 |
-| An optional diary reminder, once a day | REP-036 |
-| Grounding (5-4-3-2-1), a body scan, a History place, a readable journal export, a quick mood widget | REP-036 |
-| Starter routines, history per routine, a cue for breathing with eyes closed, own journal tags, a visitor's notebook, Care Play through the scene's gestures | REP-030 |
+| Mt. Moonview for Dream; the hot spring, visitors and Care Play in Calm | REP-190 |
+| Grounding (5-4-3-2-1), a body scan, a vibration cue for breathing with eyes closed | REP-036 |
+| A mood widget, and an optional daily reminder to check in | REP-036 |
+| A History place, a readable journal export (not asked again yet) | REP-036 |
+| Own journal tags, a visitor's notebook, Care Play through the scene's gestures (not asked again yet) | REP-030 |
 
 ## Ideas
 
-- **Open question:** a better name for Dream, and a scene that fits it. The owner finds the hot spring random beside a Dream World theme.
-- Activity tags that show what goes with better days, on the phone only (REP-036; needs a spec first).
 - Decorating the Dream scene.
 - Cooking for the Care party (Poffins or Pokéblocks), one moment and no hunger.
 

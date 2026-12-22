@@ -71,8 +71,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 2. Pokémon | Done. Confirmed: one way for each feature, one place for each Pokémon, growth. Changed: Lures, special Pokémon and their shinies, any buddy, art from any game |
 | 3. Design | Done. Confirmed: module colour in header and tab bar, page changes in blocks. Changed: fewer frames, 16 between boxes, even keys, open rows on Home, text that grows, a plain letters switch |
 | 4. PLAN | Done. Confirmed: three domains and what is left out, reminders, calendar sync, event companions. Changed: a cut-short focus session pays part, the Tasks page, one page for a task, Events, Notes and their types, tracked days, countdowns. Also changed: one reward choice, notes pay each |
-| 5. CARE | In progress |
-| 6. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 5. CARE | Done. Confirmed: three domains, gentle tone, the name Dream. Changed: its pages, one mood flow, steps in routines, scenes. Wanted: more calm tools, mood widget and reminder. Dropped: starter routines, looking back |
+| 6. HEAL | In progress |
+| 7. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
