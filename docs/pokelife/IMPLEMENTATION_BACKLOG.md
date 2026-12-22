@@ -31,7 +31,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
-| REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT | The owner's answer on how they are chosen |
+| REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT. They are to come from the player's own records and tick themselves | Private names stay out of Home when a module is locked |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -64,7 +64,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-051 | Map art for the six newest regions (none could be fetched). Hitmontop evolves by level, although its condition is Attack equal to Defense. The economy simulation leaves out module drops, the shop and the Egg and Items reward focus | - | - |
-| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). A Department Store that sells room decorations for Poké, and Mom sending them for MINT actions. The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter and LINK's letters are wanted too, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
+| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). A Department Store that sells room decorations for Poké, and Mom sending them for MINT actions. The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
 | REP-128 | The economy simulation has not been run again since the buddy assist and the extra-berry find | - | - |
 | REP-136 | **Cosmetic forms.** The Pokédex page header, CARE's visitors and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 

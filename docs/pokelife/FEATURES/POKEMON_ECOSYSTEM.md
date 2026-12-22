@@ -199,7 +199,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
-- **Mini-quests** match real actions in the modules, not general tips. Not built that way yet (REP-176).
+- **Mini-quests** come from the player's own records, such as one chore due today or one account to check, and tick themselves when it is done in its module. Not built that way yet (REP-176).
 - **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only.
 
 ### Privacy
@@ -244,7 +244,7 @@ Checked in the code at 0.389.0.
 | People's teams in LINK, with a small daily trickle of experience under a weekly cap | REP-086 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
-| Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), a Department Store that sells room decorations (BASE), letters carried by Pokémon (LINK). One at a time, each shown to the owner before it is built | REP-053 |
+| Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), a Department Store that sells room decorations (BASE), letters carried by Pokémon (LINK). Also a berry garden that never dries out (CARE or BASE), a dojo (HEAL), a museum (LINK or BASE), a prize desk without gambling and apart from MINT, a ferry or train station where places and key items begin, a quiet tower or shrine for looking back (CARE), a ranch where any Pokémon walk about, and a trophy hall. One at a time, after a check for real art, each shown to the owner before it is built | REP-053 |
 
 **From an earlier specification, called approved there. The owner has not confirmed them since, and says which to keep (REP-168):**
 

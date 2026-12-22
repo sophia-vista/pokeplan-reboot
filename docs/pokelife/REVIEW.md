@@ -68,8 +68,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 | Round | State |
 |---|---|
 | 1. Product limits, modules, depth, rewards | Confirmed. Changed: safety copy in the cloud, named places, open module set, equal depth |
-| 2. Pokémon | In progress. Confirmed: one way for each feature, one place for each Pokémon, growth. Changed: Lures, special Pokémon and their shinies, any buddy, art from any game |
-| 3. Design, then each life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 2. Pokémon | Done. Confirmed: one way for each feature, one place for each Pokémon, growth. Changed: Lures, special Pokémon and their shinies, any buddy, art from any game |
+| 3. Design | In progress |
+| 4. Each life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
