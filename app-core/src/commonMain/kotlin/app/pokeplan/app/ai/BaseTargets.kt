@@ -59,7 +59,7 @@ private class ChoreTarget(private val store: () -> BaseStore) : AiTarget {
     override val fields = listOf(
         AiField("name", "Name", required = true),
         AiField("day", "Day", AiKind.DATE),
-        AiField("repeat", "Repeat", AiKind.CHOICE, choices = { RepeatKind.entries.map { it.name.lowercase() to it.label } }),
+        AiField("repeat", "Repeat", AiKind.CHOICE, hint = RepeatKind.entries.joinToString(", ") { it.name.lowercase() }, choices = { RepeatKind.entries.map { it.name.lowercase() to it.label } }),
     )
     override val textField = "name"
 
@@ -110,7 +110,7 @@ private class SupplyTarget(private val store: () -> BaseStore) : AiTarget {
     override val label = "Supply"
     override val fields = listOf(
         AiField("name", "Name", required = true),
-        AiField("quantity", "Quantity", AiKind.NUMBER),
+        AiField("quantity", "Quantity", AiKind.NUMBER, hint = "number"),
         AiField("unit", "Unit"),
     )
     override val textField = "name"

@@ -5,6 +5,12 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.399.0
+
+### Changed
+
+- **Copy prompt for AI** now says what each field takes, such as the activity types, and can be pasted into a Claude or ChatGPT project. It holds none of your account, category, people or list names.
+
 ## 0.397.0
 
 - **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
