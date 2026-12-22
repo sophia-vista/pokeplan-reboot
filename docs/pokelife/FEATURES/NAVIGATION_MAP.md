@@ -1,6 +1,6 @@
 # Navigation map
 
-Written 16 December 2026 from a read of `composeApp/.../ui` (App.kt, Modules.kt, each module's section enum and `go(...)`). It records where things are and where Back goes; the rules are in `DESIGN_SYSTEM.md` 6.7 and win. Tap counts are by structure, not by a phone walkthrough.
+Written 16 December 2026 from a read of `composeApp/.../ui` (App.kt, Modules.kt, each module's section enum and `go(...)`). It records where things are and where Back goes; the rules are in `DESIGN_SYSTEM.md` 6.7 and win. Tap counts are by structure, not by a phone walkthrough. **The side menu and the settings move (REP-161, REP-162) are decided and not built, so this map still shows the Sections sheet.**
 
 ## Screen tree
 - **Home tab** (`screens/Home.kt`): Today card, module cards, Quick actions. Shortcuts open Planner, Quick fill and Gear directly.

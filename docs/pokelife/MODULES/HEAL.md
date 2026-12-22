@@ -64,7 +64,7 @@ HEAL uses one configurable landing screen and a small set of focused destination
 3. **Body** (was Wellness) — `Water | Sleep | Measures`: hydration, sleep, body measurements and readings; nutrition and period join that row when they are built (5 and 8).
 4. **Records** — the private health history: the medication and supplement log with its optional dose log and refill reminders (8.1, as built in 22C), and the consolidated, searchable timeline of personal health records with symptoms and illnesses (section 8 and 11) as further views when they are built.
 
-Goals, provider connections, import history and settings are secondary destinations in the same Sections key, after the primary ones; do not add a primary destination for every individual metric.
+The menu lists these places and **Settings**, nothing else (owner, 22 December 2026; REP-161). **A goal is shown and edited next to what it measures:** weekly active minutes and days in Activity, the drink total in Body under Water. **Connections and import history are in Settings.** As built (0.389.0), Goals and Connections are still places of their own.
 
 ### 2.2 Today dashboard
 
