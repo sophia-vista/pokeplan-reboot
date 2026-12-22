@@ -455,7 +455,7 @@ A check line in a note is part of the note: it is not a task, pays nothing and d
 
 **Reward.** The first time on a local day that the user writes into a note (at least 20 new characters, counted by length only, or an attachment) pays the flat record-kept reward, 1 Rare Candy, 5 Poké and 1 trainer point *(tune)*, **once a day** however many notes are written. This limit is the owner's choice for notes and does not put caps back on other rewards. Import, restore and undo never pay. The reward event carries no note content (12.3). Building it bumps `RewardRules.VERSION`.
 
-**Data.** Local only; in backup, export and erase. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
+**Data.** Local only; in backup, export and erase. **Sealed (owner, 22 December 2026):** every note, its attachments and every backup of them are encrypted like Mint and Heal (AES-256-GCM with a Keystore key of its own, fail closed; `../ARCHITECTURE/DATA_AND_MIGRATIONS.md` 10.4.1), and search reads them only in memory. So that a lost phone does not lose them, they are part of the passphrase backup; a Markdown export is readable by anyone and says so first. Handwriting and drawing are not wanted. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
 
 ## 10. Visual presentation
 

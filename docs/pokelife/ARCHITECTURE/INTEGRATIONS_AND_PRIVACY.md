@@ -678,7 +678,7 @@ Deleting a module must not delete unrelated module records, shared Pokémon owne
 
 A biometric/app lock may be offered as an optional additional UI gate, but it must not be confused with database encryption and must not be required for basic local use.
 
-**Built.** MINT and HEAL rows and every copy of them are sealed with separate Android Keystore keys (AES-256-GCM, non-exportable, fail closed without the key, no silent reset of a database the key does not open; `DATA_AND_MIGRATIONS.md` 10.4.1). CARE journals and diary, BASE and LINK are not yet sealed, so the Sensitive row above is met for Mint and Heal only. Open: whether to seal Care, Base and Link (an owner decision for each).
+**Built.** MINT and HEAL rows and every copy of them are sealed with separate Android Keystore keys (AES-256-GCM, non-exportable, fail closed without the key, no silent reset of a database the key does not open; `DATA_AND_MIGRATIONS.md` 10.4.1). CARE journals and diary, BASE and LINK are not yet sealed, so the Sensitive row above is met for Mint and Heal only. Open: whether to seal Care, Base and Link (an owner decision for each). PLAN notes are to be sealed from the start (owner, 22 December 2026; `PLAN.md` 9A; not built).
 
 ### 11.3 Performance diagnostics (REP-130)
 
