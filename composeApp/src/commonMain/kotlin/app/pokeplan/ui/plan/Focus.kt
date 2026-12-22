@@ -275,7 +275,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             model.effect(Sfx.FOCUS_START)
             if (settings.defaultFocusMinutes != minutes || settings.deepFocus != deep) store.changeSettings { it.copy(defaultFocusMinutes = minutes, deepFocus = deep) }
             store.startFocus(minutes, deep, taskId); store.dismissFocusEnd()
-        }, Modifier.fillMaxWidth(), ModuleAccent.PLAN.accent)
+        }, Modifier.fillMaxWidth(), ModuleAccent.PLAN.accent, main = true)
     }
 }
 

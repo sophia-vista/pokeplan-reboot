@@ -56,7 +56,7 @@ internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: D
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (rows.size > 1) PixelButton("Plan all", { store.acceptSuggestions(rows) }, color = Pixel.Tone, compact = true)
+            if (rows.size > 1) PixelButton("Plan all", { store.acceptSuggestions(rows) }, color = Pixel.Tone, compact = true, main = true)
             PixelButton(if (rows.isEmpty()) "Close" else "Dismiss", { shown = null }, color = Pixel.InkSoft, compact = true)
         }
     }

@@ -140,9 +140,9 @@ private fun PartyPanel(
     TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = if (dense) Spacing.S else Spacing.BoxY)) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!dense) {
-                Row {
-                    Text("Party", Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.titleSmall)
-                    Text("${ordered.size} of $PARTY_SIZE", Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
+                    Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
                 }
             }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -200,7 +200,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
         lift.animateTo(0f, tween(150))
     }
     val leads = role != null
-    val leadColor = app.pokeplan.ui.theme.LocalFrameTone.current?.band ?: Pixel.Red
+    val leadColor = app.pokeplan.ui.theme.LocalFrameTone.current?.band ?: Pixel.Blue
     Box(
         modifier
             .background(if (leads) leadColor.copy(alpha = 0.10f) else Pixel.Shade.copy(alpha = 0.6f), slotShape)
@@ -231,7 +231,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
             else if (role != null) Text(role, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = leadColor)
             else Text(
                 "Lv. ${p.level}" + if (p.isShiny) ", Shiny" else "", style = MaterialTheme.typography.labelMedium,
-                color = if (p.isShiny) Pixel.Warning else Pixel.InkSoft,
+                color = Pixel.InkSoft,
             )
         }
     }

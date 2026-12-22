@@ -9,6 +9,7 @@ import app.pokeplan.ui.integrations.onThisDayItems
 import app.pokeplan.ui.integrations.agendaRange
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.integrations.OnThisDay
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.integrations.completeChoreFromAgenda
 import androidx.compose.foundation.clickable
@@ -85,7 +86,6 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
             PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
         }
-        PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         byDay.forEach { (day, entries) ->
             if (entries.isEmpty()) return@forEach
@@ -94,7 +94,10 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             shown.forEachIndexed { i, e -> key(day, i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
             if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        PixelButton("Open the calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
     }
 }
 
@@ -156,6 +159,6 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
         }
         Text(e.startMinute?.let { AppFormats.time(LocalTime(it / 60, it % 60)) } ?: "All day", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
         // A chore due today can be ticked here (REP-122); a bill opens in MINT, because paying needs an amount.
-        if (canTick && e.kind == "chore") PixelIconButton("check", "Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
+        if (canTick && e.kind == "chore") TickButton("Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
     }
 }

@@ -136,10 +136,15 @@ Every tappable key (button, tab, chip, arrow, segment) is one `PixelKey` (`theme
 | Rest | panel | key colour | key colour (ink for neutral keys) | |
 | Hovered | key at 10% over the panel | key colour | key colour | pointer only |
 | Pressed | key colour | key colour | white | shrinks to 98% unless Reduce motion |
+| Main (`main = true`) | key colour | a darker shade of it | white or dark ink | the one filled key of a screen or form: Save, Pay, Start, Add (owner, 22 December 2026: 1A); every other key stays an outline, and the darker frame tells it from a selected tab |
 | Selected | key colour | key colour | white | tabs, chips, segments; announced as `selected`; pressed goes darker |
 | Focused | any of the above | plus a 2 dp blue ring on the touch target (`Modifier.focusRing`, placed before the `clickable`) | | keyboard and D-pad only |
 | Disabled | panel | border | ink-soft at 55% | not tappable |
 | Loading | as disabled | border | three blinking pixels | not tappable; holds three solid pixels under Reduce motion |
+
+**Ticking something off (owner, 22 December 2026: 3A).** An undone task, step, routine, chore, follow-up or milestone shows an empty box (`TickButton`), filled with a tick once done; a drawn tick on an undone row read as already finished.
+
+**Gold** (`Pixel.Gold`) marks starred, shiny and complete, as a mark or a bar and never as small letters; `Pixel.Warning` is only for something to heed; progress is blue or the module's colour, never red. Box titles, accordions included, are `PixelTitle`.
 
 A key in the loading state keeps its label's width, so the row does not jump when the pixels appear, and keeps that label in the accessibility tree (TalkBack reads "<label>, working"); a loading key is never tappable. `LoadingDots` (`theme/Loading.kt`) is the only indeterminate motion in the app and holds three solid pixels under Reduce motion and when the phone's own animations are turned off. It follows the frame clock rather than an animation tween, which shrinks to nothing when animations are off, so it cannot freeze on its first pixel.
 
@@ -385,6 +390,9 @@ Owner decision, 23 November 2026: a screen shows its records first, and what is 
 7. **A swipe to the left on a list row deletes it, with an Undo** (`SwipeRow.kt`; owner, 28 November 2026), so a row carries no trailing delete key. A swipe is never the only way (12A rule on accessible alternatives): the row also offers the action to screen readers, and opening the row shows a visible Delete. Under Reduce motion the row snaps back instead of sliding. Built on CARE's journal and BASE's notes; other lists follow it one at a time.
 
 ## 12C. Home and motion
+
+**Today, agenda first (owner, 22 December 2026: 2A).** Home's Today box opens with the day or week agenda; the counts (tasks, bills, chores, journal and so on) follow as a small block, two a row, without bars. This replaces the earlier order wherever it is written.
+
 
 Owner request, 4 December 2026 (built 0.319.0).
 

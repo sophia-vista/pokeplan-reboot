@@ -254,7 +254,7 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
             }
             // Gathering and Battling sit beside Exploring (WORLD 3.9): each shows its own rank, or what unlocks it.
             digest.pursuits.filter { it.job != app.pokeplan.world.Pursuit.EXPLORE }.forEach { line ->
-                val detail = line.lock ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
+                val detail = line.lock?.substringBefore(". ")?.removeSuffix(".") ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
                 OverviewRow(line.job.label, detail, "Open ${line.job.pill}") { model.worldPursuit = line.job; go(WorldSection.TEAMS) }
             }
             if (digest.choices > 0) OverviewRow("A team is waiting", if (digest.choices == 1) "One expedition has found a fork in the floor and needs your choice." else "${digest.choices} expeditions need a choice.", "Choose") { go(WorldSection.TEAMS) } // copy-ok: game
@@ -267,7 +267,7 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
                     Text(step.reason, style = MaterialTheme.typography.bodyMedium)
                     val id = step.dungeonId
                     if (id != null) {
-                        PixelButton("Send my strongest into ${Dungeons.byId(id)?.name ?: "the next dungeon"}", { if (model.store.worldQuickSend(id)) model.effect(Sfx.STAIRS_DOWN) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
+                        PixelButton("Send my strongest into ${Dungeons.byId(id)?.name ?: "the next dungeon"}", { if (model.store.worldQuickSend(id)) model.effect(Sfx.STAIRS_DOWN) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, main = true)
                         PixelButton("Choose a team", { go(WorldSection.TEAMS) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     }
                 }
@@ -409,11 +409,7 @@ private val mapSpots = mapOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorldLayerSwitch(model: AppModel, layers: List<WorldLayer> = WorldLayer.entries, selected: WorldLayer = model.worldLayer, onChange: () -> Unit = {}) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        layers.forEach { l ->
-            TabButton(l.label, l == selected, { model.worldLayer = l; onChange() })
-        }
-    }
+    PixelDropdown(layers, selected, { it?.label ?: "" }, { l -> if (l != null) { model.worldLayer = l; onChange() } }, Modifier.fillMaxWidth(), label = "Region", key = Module.WORLD.look.accent)
 }
 
 private val kantoSpots = mapOf(
@@ -986,7 +982,7 @@ private fun WorldTeamsView(model: AppModel) {
                             PixelButton(when (job) { app.pokeplan.world.Pursuit.EXPLORE -> "Start the expedition"; app.pokeplan.world.Pursuit.GATHER -> "Start gathering"; app.pokeplan.world.Pursuit.BATTLE -> "Start the ladder" }, {
                                 val saved = picked.toSet() == team.members.toSet() || store.worldAssign(team.id, picked)
                                 if (saved && store.worldStartPursuit(team.id, d.id)) { model.effect(Sfx.STAIRS_DOWN); reset() } else model.effect(Sfx.CONFIRM)
-                            }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
+                            }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, main = true)
                         }
                     }
                 }
@@ -998,7 +994,7 @@ private fun WorldTeamsView(model: AppModel) {
                 if (stage < 3) PixelButton(if (stage == 1) "Next: the team" else "Next: start", {
                     if (stage == 1) { if (dungeonId != null) stage = 2 }
                     else if (picked.isNotEmpty()) stage = 3
-                }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, enabled = if (stage == 1) dungeonId != null && readySlots.isNotEmpty() else picked.isNotEmpty())
+                }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, main = true, enabled = if (stage == 1) dungeonId != null && readySlots.isNotEmpty() else picked.isNotEmpty())
             }
         }
     }
@@ -1094,7 +1090,7 @@ internal fun TeamEditor(
             }
         }
         if (team.members.isNotEmpty() && world.presets.size < WorldData.MAX_PRESETS + 1) PixelButton("Save this team as a preset", { store.worldSavePreset(team.id, team.title) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        PixelButton("Save the team", { if (store.worldAssign(team.id, picked)) onDone() }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
+        PixelButton("Save the team", { if (store.worldAssign(team.id, picked)) onDone() }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, main = true)
     }
 }
 

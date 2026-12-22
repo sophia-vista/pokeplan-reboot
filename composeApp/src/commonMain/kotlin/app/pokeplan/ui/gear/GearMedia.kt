@@ -160,7 +160,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
                             val place = withContext(Dispatchers.Default) { media.save(path, "$base-converted.${target.extension}", target.mime) }
                             if (place != null) { saved = "Saved in $place."; finished = null } else saved = "Could not save it. Needs Android 10 or newer."
                         }
-                    }, Modifier.fillMaxWidth(), Pixel.Tone)
+                    }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
                 }
                 if (saved.isNotEmpty()) Text(saved, style = MaterialTheme.typography.bodyMedium)
             }

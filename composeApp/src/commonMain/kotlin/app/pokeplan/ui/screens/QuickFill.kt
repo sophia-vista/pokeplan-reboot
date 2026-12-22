@@ -243,8 +243,8 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
         Row(Modifier.fillMaxWidth().padding(top = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Later", onSkip, Modifier.weight(1f), Pixel.InkSoft)
             when {
-                card.acceptsAtOnce -> PixelButton("Save ${card.suggestion!!.label}", { save() }, Modifier.weight(1f), accent)
-                card.entry != FillEntry.PICK -> PixelButton("Save", { save() }, Modifier.weight(1f), accent, enabled = card.cleanText(typed) != null)
+                card.acceptsAtOnce -> PixelButton("Save ${card.suggestion!!.label}", { save() }, Modifier.weight(1f), accent, main = true)
+                card.entry != FillEntry.PICK -> PixelButton("Save", { save() }, Modifier.weight(1f), accent, enabled = card.cleanText(typed) != null, main = true)
             }
         }
     }

@@ -9,6 +9,7 @@ import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.FormStack
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.background
@@ -282,7 +283,7 @@ private fun GoalCard(model: AppModel, g: Goal) {
                     Text(m.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (m.isDone) Pixel.InkSoft else Pixel.Ink)
                     if (!GoalRules.canTick(g)) Unit
                     else if (m.isDone) PixelIconButton("undo", "Untick ${m.title}", { store.reopenMilestone(g.id, m.id) }, Pixel.InkSoft)
-                    else PixelIconButton("check", "Done", { store.completeMilestone(g.id, m.id) }, Pixel.Green)
+                    else TickButton("Done", { store.completeMilestone(g.id, m.id) }, Pixel.Green)
                 }
             }
             var step by remember(g.id) { mutableStateOf("") }
@@ -342,7 +343,7 @@ private fun GoalEditor(model: AppModel, g: Goal, onClose: () -> Unit) {
             g.milestones.forEach { m -> names[m.id]?.let { n -> if (n.trim() != m.title) store.renameMilestone(g.id, m.id, n) } }
             model.say("Saved.")
             onClose()
-        }, Modifier.fillMaxWidth())
+        }, Modifier.fillMaxWidth(), main = true)
         if (g.completedAtMillis == null) {
             if (g.status == PlanGoalStatus.ACTIVE) PixelButton("Put on hold", { store.setGoalStatus(g.id, PlanGoalStatus.ON_HOLD); onClose() }, color = Pixel.InkSoft, compact = true)
             PixelButton("Archive this goal", { store.setGoalStatus(g.id, PlanGoalStatus.ARCHIVED); onClose() }, color = Pixel.InkSoft, compact = true)

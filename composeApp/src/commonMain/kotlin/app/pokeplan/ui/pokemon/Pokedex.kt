@@ -147,7 +147,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
             TextBox {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${view.title}: $caught of ${rows.size} caught", style = MaterialTheme.typography.titleMedium)
-                    PixelBar(caught.toFloat() / rows.size.coerceAtLeast(1), color = if (caught == rows.size) Pixel.Warning else Pixel.Red)
+                    PixelBar(caught.toFloat() / rows.size.coerceAtLeast(1), color = if (caught == rows.size) Pixel.Gold else Pixel.Blue)
                 }
             }
             VariantsProgress(player.pokemon)
@@ -198,7 +198,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
                             // Words, not just the sprite's colour, tell the states apart.
                             Text(if (state == DexState.UNKNOWN) "Not found yet" else state.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
                         }
-                        if (isShiny) Glyph("star", Pixel.Warning, size = 18.dp, description = "Shiny")
+                        if (isShiny) Glyph("star", Pixel.Gold, size = 18.dp, description = "Shiny")
                         if (state == DexState.OWNED) ItemIcon("poke-ball", size = 20.dp, description = null)
                     }
                 }
@@ -216,9 +216,9 @@ private fun VariantsProgress(owned: List<app.pokeplan.core.pokemon.OwnedPokemon>
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("Variants: $have of $all collected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (have == all) Glyph("star", Pixel.Warning, size = 18.dp, description = "Every variant collected")
+                if (have == all) Glyph("star", Pixel.Gold, size = 18.dp, description = "Every variant collected")
             }
-            PixelBar(have.toFloat() / all.coerceAtLeast(1), color = if (have == all) Pixel.Warning else Pixel.Red)
+            PixelBar(have.toFloat() / all.coerceAtLeast(1), color = if (have == all) Pixel.Gold else Pixel.Blue)
         }
     }
 }
@@ -294,7 +294,7 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
                     val shape = PixelShape
                     Column(
                         Modifier.size(width = 92.dp, height = 104.dp).clip(shape).background(Pixel.Panel)
-                            .border(Sizes.Line, if (f.id == shownId && caught) Pixel.Red else Pixel.Border, shape)
+                            .border(Sizes.Line, if (f.id == shownId && caught) Pixel.Blue else Pixel.Border, shape)
                             .quietClickable(enabled = caught, onClickLabel = "Show this form") { pick(f.id) }
                             .alpha(if (canHave) 1f else 0.45f)
                             .semantics(mergeDescendants = true) {

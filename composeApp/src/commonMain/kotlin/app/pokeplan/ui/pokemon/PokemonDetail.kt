@@ -231,7 +231,7 @@ private fun MoreBox(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                         if (p.moves.isNotEmpty()) PixelButton("Natural moves", { store.setMoves(p.id, emptyList()) }, color = Pixel.InkSoft, compact = true)
                         if (!p.species.isSpecial) {
                             val starred = store.isFavorite(p.id)
-                            PixelButton(if (starred) "Starred" else "Star", { store.toggleFavorite(p.id) }, color = if (starred) Pixel.Warning else Pixel.InkSoft, compact = true)
+                            PixelButton(if (starred) "Starred" else "Star", { store.toggleFavorite(p.id) }, color = if (starred) Pixel.Gold else Pixel.InkSoft, compact = true)
                         }
                     }
                     if (renaming) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -330,7 +330,7 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 // "Level up" feeds exactly what the next level needs; it is the main key when that is more than one candy.
-                if (remaining > 1) PixelButton("Level up ($remaining)", { feedCandy(model, p, remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true)
+                if (remaining > 1) PixelButton("Level up ($remaining)", { feedCandy(model, p, remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
                     PixelButton("Feed 1", { feedCandy(model, p, 1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
@@ -491,7 +491,7 @@ private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
                         asking = null
                         val after = app.pokeplan.core.pokemon.EvolutionRules.evolve(p, o).pokemon
                         model.cutscene = Cutscene.Evolve(p, after, o)
-                    }, Modifier.weight(1f), Pixel.Green, compact = true)
+                    }, Modifier.weight(1f), Pixel.Green, compact = true, main = true)
                 }
             }
         }

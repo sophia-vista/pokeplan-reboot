@@ -68,6 +68,7 @@ import app.pokeplan.base.Warranty
 import app.pokeplan.base.WarrantyState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
@@ -282,7 +283,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.chores.take(5).forEach { v ->
                     RecordRow(
                         v.chore.title, choreLine(data, v, today), warn = v.state == ChoreState.OVERDUE,
-                        lead = { PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
+                        lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
                         onClick = { go(model, BaseSection.CHORES, v.chore.id, 0) }, onClickLabel = "Open chores",
                     )
                 }
@@ -293,7 +294,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.maintenance.take(5).forEach { v ->
                     RecordRow(
                         v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                        lead = { PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
+                        lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
                         onClick = { go(model, BaseSection.MAINTENANCE, v.schedule.id, 0) }, onClickLabel = "Open maintenance",
                     )
                 }
@@ -433,7 +434,7 @@ private fun AddRecord(label: String, empty: Boolean, form: @Composable (close: (
     if (open || empty) {
         FormBox { form { open = false } }
         if (open && !empty) PixelButton("Cancel", { open = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    } else PixelButton(label, { open = true }, Modifier.fillMaxWidth(), accent)
+    } else PixelButton(label, { open = true }, Modifier.fillMaxWidth(), accent, main = true)
 }
 
 @Composable
@@ -550,7 +551,7 @@ private fun ChoreRow(model: AppModel, v: ChoreView, today: LocalDate, open: Bool
     val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
     RecordRow(
         v.chore.title, choreLine(model.baseData, v, today), warn = v.state == ChoreState.OVERDUE,
-        lead = { if (!finished && v.state != ChoreState.PAUSED) PixelIconButton("check", "Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
+        lead = { if (!finished && v.state != ChoreState.PAUSED) TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
         trail = {
             val entry = v.entry
             if (finished && entry != null) PixelButton("Undo", { home.undo(entry.id) }, color = Pixel.InkSoft, compact = true)
@@ -796,7 +797,7 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
             }
         }
         Actions {
-            PixelButton(if (change == StockChange.SET) "Set stock" else "Save", ::save, Modifier.weight(1f), accent, compact = true)
+            PixelButton(if (change == StockChange.SET) "Set stock" else "Save", ::save, Modifier.weight(1f), accent, compact = true, main = true)
             PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (change == StockChange.SET) PixelButton("Count as unknown", {
@@ -893,7 +894,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
         PixelButton("Add", {
             if (home.addRestock(name, supplyId) == null) refused = "That supply is already on the list."
             else { name = ""; supplyId = null; refused = null }
-        }, color = accent, enabled = name.isNotBlank() || supplyId != null)
+        }, color = accent, enabled = name.isNotBlank() || supplyId != null, main = true)
     }
     refused?.let { Report(model, it, NoticeTone.WARNING) }
 }
@@ -998,7 +999,7 @@ private fun MaintenanceView(model: AppModel) {
                         if (i > 0) Rule()
                         RecordRow(
                             v.schedule.title, scheduleLine(data, v), warn = v.state == DueState.OVERDUE,
-                            lead = { if (v.state != DueState.PAUSED) PixelIconButton("check", "Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
+                            lead = { if (v.state != DueState.PAUSED) TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
                             trail = { if (v.state == DueState.PAUSED) PixelButton("Resume", { home.setScheduleStatus(v.schedule.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) },
                             onClick = { openId = if (openId == v.schedule.id) null else v.schedule.id }, onClickLabel = if (openId == v.schedule.id) "Hide options" else "Show options",
                         )
@@ -1357,7 +1358,7 @@ private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit,
                         if (out.record == null) message = out.refused else { title = ""; message = null; adding = false; openId = out.record!!.id; model.haptic() }
                     }, accent, Modifier.weight(1f), enabled = title.isNotBlank())
                 }
-            } else PixelButton("Add a note", { adding = true }, Modifier.fillMaxWidth(), accent)
+            } else PixelButton("Add a note", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
             if (showForm && data.references.isEmpty() && title.isEmpty()) ExampleChips(listOf("Landlord contact", "Wi-Fi password", "Condo admin hours")) { title = it }
             if (notes.isEmpty() && data.references.isNotEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -1500,7 +1501,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
                     else {
                         if (renameOpen) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                             PixelField(renaming, { renaming = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-                            PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true)
+                            PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true, main = true)
                         } else RowKeys({ renameOpen = true }) { asking = a.id }
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelIconButton("arrow-up", "Move ${a.name} up", { home.moveArea(a.id, true) }, enabled = i > 0)
@@ -1516,7 +1517,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null, startAsking: B
                 PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Area", placeholder = "Add an area", singleLine = true, keyboardOptions = wordKeys)
                 FormSave("Add", { if (home.addArea(name) != null) { name = ""; adding = false } }, accent, enabled = name.isNotBlank())
                 if (adding && data.areas.isNotEmpty()) PixelButton("Cancel", { adding = false; name = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent)
+            } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
         }
     }
 }

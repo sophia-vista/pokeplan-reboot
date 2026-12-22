@@ -147,7 +147,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         FieldLabel("Checklist")
         saved?.checklist.orEmpty().forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelIconButton("check", if (line.done) "Untick ${line.text}" else "Tick ${line.text}", { store.tickLine(key, line.id) }, if (line.done) Pixel.Green else Pixel.InkSoft)
+                app.pokeplan.ui.theme.TickButton(if (line.done) "Untick ${line.text}" else "Tick ${line.text}", { store.tickLine(key, line.id) }, if (line.done) Pixel.Green else Pixel.InkSoft, done = line.done)
                 Text(
                     line.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
                     color = if (line.done) Pixel.InkSoft else Pixel.Ink, textDecoration = if (line.done) TextDecoration.LineThrough else TextDecoration.None,

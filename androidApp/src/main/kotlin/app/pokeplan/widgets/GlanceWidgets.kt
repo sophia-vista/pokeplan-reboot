@@ -250,7 +250,7 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
                 LazyColumn {
                     items(state.tasks, itemId = { it.id.hashCode().toLong() }) { t ->
                         Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(GlanceModifier.size(26.dp).background(rankColor(t.rank)).cornerRadius(13.dp), contentAlignment = Alignment.Center) {
+                            Box(GlanceModifier.size(26.dp).background(rankColor(t.rank)), contentAlignment = Alignment.Center) {
                                 Text(
                                     t.rank.letter.toString(),
                                     style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold),
