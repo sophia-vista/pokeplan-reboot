@@ -22,3 +22,4 @@ Pictures come from `ScreenshotTest` (`composeApp/src/jvmTest`), written under `c
 - Gather every change asked for before redrawing: one run for all of them.
 - While it draws, write docs or commit; wait for the finish notice instead of polling.
 - Run the screen tests (`SemanticsTest`, `TextCentreTest`, `TokenBudgetTest`, `BackChainTest`, `NavigationTest`) as a second command, only once the pictures look right.
+- To show the owner: one picture per screen group, three columns (before, approved design, as built). Take the "before" pictures before changing the code. Crop the drawing to the screen's own column, open the built PNG yourself first, and check its time is newer than your last change.
