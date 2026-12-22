@@ -164,12 +164,12 @@ private fun allJumpTargets(model: AppModel, focus: Boolean): List<JumpTarget> = 
         add(JumpTarget(s.label, "Plan", s.icon, ModuleAccent.PLAN.accent) { model.open(Place.PLAN, focus); model.planSection = s })
     }
     CareSection.entries.forEach { s -> add(JumpTarget(s.label, "Care", s.icon, ModuleAccent.CARE.accent) { model.open(Place.CARE, focus); model.careSection = s }) }
-    HealSection.entries.forEach { s -> add(JumpTarget(s.label, "Heal", s.icon, ModuleAccent.HEAL.accent) { model.open(Place.HEAL, focus); model.healSection = s }) }
+    HealSection.entries.forEach { s -> add(JumpTarget(s.label, "Heal", s.icon, ModuleAccent.HEAL.accent) { model.open(Place.HEAL, focus); model.healWellnessTab = 0; model.healSection = s }) }
     MintSection.entries.filter { it != MintSection.IMPORT || model.textFiles != null }.forEach { s ->
         add(JumpTarget(s.label, "Mint", s.icon, ModuleAccent.MINT.accent) { model.open(Place.MINT, focus); model.mintSection = s })
     }
     BaseSection.entries.forEach { s -> add(JumpTarget(s.label, "Base", s.icon, ModuleAccent.BASE.accent) { model.open(Place.BASE, focus); model.baseSection = s }) }
-    LinkSection.entries.filter { it != LinkSection.ONEDRIVE }.forEach { s ->
+    LinkSection.entries.forEach { s ->
         add(JumpTarget(s.label, "Link", s.icon, ModuleAccent.LINK.accent) { model.open(Place.LINK, focus); model.linkPersonId = null; model.linkSection = s })
     }
     WorldSection.entries.forEach { s -> add(JumpTarget(s.label, "World", s.icon, ModuleAccent.WORLD.accent) { model.open(Place.WORLD, focus); model.worldSection = s }) }

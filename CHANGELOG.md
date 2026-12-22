@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.397.0
+## 0.402.0
 
 - **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
 - **Events, rebuilt (REP-183).** Tabs for List, Day, Week and Month, opening on the last one used. List is new: everything coming up, day by day. Day shows its hours at once, with a To plan bar at the foot. A new event and an existing one use the same form, one line for each setting.
@@ -14,6 +14,26 @@ release always has the newest merge).
 - **Back and Menu are icons.** The two header keys show a chevron and three lines, without words, in every module.
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 - **Adding and tidying, rebuilt (REP-212).** A new task is one line: the date, time and list it understood are marked and written out under it. From before shows one task at a time. A repeat has a page of its own with Ends and Counts from, and can count from the day you finish it. The Focus start page shows your lead and the egg on a path. Suggest times is in the calendar's menu.
+
+## 0.400.0
+
+- **Heal's pages are lists (REP-161, REP-192).** Each line on Today has its own key, Body is one list, Activity shows the week by day with Again on each activity, and Records shows today's medicines by time of day. The menu is Today, Activity, Body, Records and Settings.
+- **One water target.** A "Drinks a day" goal fills it only if it was empty, and stays stored. No schema migration. Not run on a phone.
+
+## 0.399.0
+
+### Changed
+
+- **Copy prompt for AI** now says what each field takes, such as the activity types, and can be pasted into a Claude or ChatGPT project. It holds none of your account, category, people or list names.
+
+## 0.398.0
+
+- **A calmer CARE (REP-188).** Dream opens on your days, newest first. Check in is one tap for each feeling and saves by itself. A mood word on Today offers Add more. Skip moved inside the routine. Check-ins can have tags, and a day's check-in pays its record reward once, even if cleared and filled again. No schema migration. Not run on a phone.
+
+## 0.397.0
+
+- **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
+
 
 ## 0.396.0
 
