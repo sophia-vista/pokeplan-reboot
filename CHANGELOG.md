@@ -5,10 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+<<<<<<< Updated upstream
 ## 0.410.0
 
 - **Base has new pages (REP-198).** Chores and upkeep share one list by area, each with a due bar. Stock has a minus and a plus on every supply. Shopping has its own page: tick lines into the basket, then Put away adds them to stock, with Undo. Recipes can copy from a link and Cook one step at a time with a timer, which runs only while that page is open. Today shows what is due with a tick and the berry plots as one line. No schema migration. Not run on a phone.
 - **Home projects and home notes left Base (REP-199).** Write household notes in Plan's Notes. Projects and notes already saved are deleted the first time the app starts, only after a daily backup holding them has been written. No schema migration. Not run on a phone.
+=======
+## 0.409.1
+
+- **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
+- **Older-dated bill and card payments pay the small record reward,** like other older records.
+- **Rest days quiet every module's reminders,** except medicine reminders. A skipped reminder is not sent later.
+- **Quests show from Trainer rank,** where the mythical quests start. Legendary quests stay locked until their rank. Rules version unchanged, no schema migration. Not run on a phone.
+>>>>>>> Stashed changes
 
 ## 0.409.0
 

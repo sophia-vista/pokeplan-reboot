@@ -104,6 +104,7 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 One engine serves every module. The module owns the record, the wording, whether it wants a reminder and what an action does. The engine owns timing, quiet hours, focus holding, delivery and recovery.
 
+- **Rest days are quiet in every module.** No reminder is delivered on a rest day, and it is not made up later. Medicine reminders (a dose or a refill) still come.
 - **Quiet hours are global.** No module can bypass them. A reminder due inside them comes at the next allowed time, or is dropped if it is stale by then. They work across midnight.
 - **Focus holds reminders.** They wait for the session to end, then quiet hours and the record are checked again. A reminder may skip the hold only for a safety or time-critical need the owner approved; none does today.
 - **Check before showing and before acting.** A reminder for a finished, archived, deleted, switched-off or outdated record is dropped.
