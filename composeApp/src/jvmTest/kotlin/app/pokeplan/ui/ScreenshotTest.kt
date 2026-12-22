@@ -3564,7 +3564,7 @@ class ScreenshotTest {
         }
         val days = listOf("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04").mapIndexed { n, d -> app.pokeplan.ui.launcher.DayForecast(d, listOf(61, 3, 0, 71, 95)[n], 31.0 - n, 25.0) }
         val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, 0L)
-        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, {}, {}) } }
+        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, {}, {}) } }
         render("launcher-widgets") { PixelTheme { app.pokeplan.ui.launcher.WidgetsPage(app.pokeplan.ui.launcher.LauncherPrefs(), {}, fakeHost, 2, {}) } }
         render("launcher-editing") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.TodayPage(env(AppModel(planned), app.pokeplan.ui.launcher.LauncherPrefs().resizeWidget(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.CALENDAR), app.pokeplan.ui.launcher.WidgetSize.SMALL), editing = true)) } } }
         val moody = app.pokeplan.ui.launcher.BuddyMood().also { m -> m.meet(phone.data.player.pokemon.last(), app.pokeplan.ui.Emotion.SURPRISED, app.pokeplan.ui.Emotion.HAPPY) }

@@ -19,6 +19,8 @@ data class CalendarEvent(
     /** What the provider holds for a phone-calendar event (empty for PLAN's own and overlays); shown read-only (PLAN 8.5). */
     val location: String = "",
     val description: String = "",
+    /** A phone-calendar entry that comes back every day or week; a month dot skips an all-day one (REP-227). */
+    val dailyOrWeekly: Boolean = false,
 ) {
     fun isOn(day: LocalDate): Boolean =
         if (allDay) day >= start.date && (day < end.date || (day == start.date && end.date <= start.date))

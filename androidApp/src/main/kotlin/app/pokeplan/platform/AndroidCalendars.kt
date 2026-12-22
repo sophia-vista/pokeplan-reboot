@@ -92,6 +92,7 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
             CalendarContract.Instances.TITLE, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.CALENDAR_ID,
             CalendarContract.Instances.ACCESS_LEVEL, CalendarContract.Instances.DISPLAY_COLOR,
             CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION,
+            CalendarContract.Instances.RRULE,
         )
         val status = CalendarContract.Instances.STATUS
         val mine = CalendarContract.Instances.SELF_ATTENDEE_STATUS
@@ -113,6 +114,7 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
                         private = c.getInt(6) == CalendarContract.Events.ACCESS_PRIVATE,
                         color = c.getInt(7).toLong() and 0xFFFFFFFFL,
                         location = c.getString(8).orEmpty().take(PlanEvent.MAX_TEXT), description = c.getString(9).orEmpty().take(PlanEvent.MAX_TEXT),
+                        dailyOrWeekly = c.getString(10).orEmpty().uppercase().let { "FREQ=DAILY" in it || "FREQ=WEEKLY" in it },
                     )
                 }
             }

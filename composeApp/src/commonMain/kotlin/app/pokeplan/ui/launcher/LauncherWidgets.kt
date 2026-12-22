@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.plan.CalendarEvent
+import app.pokeplan.plan.PlanEvent
+import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
@@ -317,6 +319,10 @@ private fun ForecastWidget(env: WidgetEnv, size: WidgetSize) {
     }
 }
 
+/** A dot marks a timed event, a task, or an all-day entry that happens once or only by the month or year. */
+internal fun hasDot(day: LocalDate, events: List<PlanEvent>, device: List<CalendarEvent>, open: List<Task>): Boolean =
+    events.any { it.marksDay && it.isOn(day) } || device.any { !(it.allDay && it.dailyOrWeekly) && it.isOn(day) } || open.any { it.planned == day || it.due?.date == day }
+
 @Composable
 private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val model = env.model
@@ -324,7 +330,7 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
     val today = model.store.today
     val density = LocalDensity.current.density
     val open = model.data.tasks.filter { it.state == TaskState.OPEN }
-    fun busy(d: LocalDate) = model.data.events.any { it.isOn(d) } || state.device.any { it.isOn(d) } || open.any { it.planned == d || it.due?.date == d }
+    fun busy(d: LocalDate) = hasDot(d, model.data.events, state.device, open)
     PmdBox(pixel, Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -352,13 +358,13 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
                         val inMonth = d.month == state.month.month
                         Box(
                             Modifier.weight(1f).height(rowHeight)
-                                .background(if (d == today) Pixel.Red else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                                .background(if (d == today) Color.White else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
                                 .clickable(role = Role.Button, onClickLabel = "Show ${d.day} ${d.month.titleCased}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
                                 .semantics { contentDescription = "${d.day} ${d.month.titleCased}" + if (busy(d)) ", has plans" else "" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f)
-                            if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (2 * pixel / density).dp).size((2 * pixel / density).dp).background(Pixel.Yellow))
+                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f, onLight = d == today)
+                            if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (2 * pixel / density).dp).size((2 * pixel / density).dp).background(if (d == today) Pixel.Red else Pixel.Yellow))
                         }
                     }
                 }

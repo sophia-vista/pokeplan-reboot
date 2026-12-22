@@ -40,6 +40,9 @@ data class PlanEvent(
 
     val endDay: LocalDate get() = if (allDay) lastDay ?: day else day
 
+    /** Whether a month shows a dot for this event: all but an all-day one that repeats by the day or the week (REP-227). */
+    val marksDay: Boolean get() = !allDay || repeat == null || repeat == EventRepeat.MONTHLY || repeat == EventRepeat.YEARLY
+
     val spanDays: Int get() = day.daysUntil(endDay)
 
     fun isOn(date: LocalDate): Boolean = occurrences(date, date).isNotEmpty()

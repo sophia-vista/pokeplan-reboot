@@ -215,8 +215,8 @@ class LauncherNiagaraTest {
         assertEquals(Weather.RAIN, WeatherCodes.town(63))
         assertEquals(Weather.SNOW, WeatherCodes.town(73))
         assertEquals(Weather.CLOUDS, WeatherCodes.town(3))
-        assertEquals("28 C", degrees(28.4, false))
-        assertEquals("83 F", degrees(28.4, true))
+        assertEquals("28 °C", degrees(28.4, false))
+        assertEquals("83 °F", degrees(28.4, true))
     }
 }
 
