@@ -301,7 +301,7 @@ Package `app.pokeplan.data`. SQLDelight on SQLite. Code shared by Android and de
 | Android Keystore keys | `KeystoreMintKey.kt` (all of them) |
 | Backup file, sealed with a passphrase | `BackupBundle.kt`, `PassphraseSealer.kt`, `Pbkdf2Sealer.kt` |
 | Daily and off-phone backup copies | `LiveBackup.kt`, `OffPhoneBackup.kt`, `BackupRetention.kt` |
-| Typed Pokémon and economy repositories (the app does not use them yet) | `PokemonRepository.kt`, `EconomyRepository.kt` |
+| Typed rows for Pokémon and the reward ledger, used by `PokemonTables` | `PokemonRepository.kt`, `EconomyRepository.kt` |
 | Check of every migration | `./gradlew :data:jvmTest` |
 
 ## composeApp

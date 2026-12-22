@@ -2,8 +2,8 @@
 
 Paused on 22 December 2026: usage limit, resets 25 December 06:00 UTC. Not merged.
 
-- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER, HEAL, BASE.
-- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
+- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER, HEAL, BASE, WORLD.
+- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT, IMPLEMENTATION_BACKLOG, docs/code-map.md.
 - **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE.
 - **Last:** check links and headings, agreement between files, then one pull request.
 
@@ -20,6 +20,10 @@ GEAR/LAUNCHER: guide says 18 tools, code has 21. REP-028/042 stale (Timer accept
 GEAR/LAUNCHER QUESTIONS: keep seven shelf chips?; move date sums to Everyday sums?; finds in game towns?; launcher default Meadow with 24 Pokemon, or a PokeLife town with fewer?
 HEAL/BASE: economy.md "records read in" has no 3 a day cap in code (once per family per day). ECOSYSTEM record kept = LifeWeight.QUICK (check 1 or 2 points). HEAL links to INTEGRATIONS headings "Reading Huawei Health on the phone" and "Shared reminder and notification architecture": check they exist. BASE regrouping (REP-156) IS built: fix DESIGN_SYSTEM, IMPLEMENTATION_GUIDE and backlog if they say otherwise. D12: REP-060 says barcode decided, REP-147 says open. No REP: LINK person as BASE service provider. Possible bug: Home shows water as zero with a target and nothing logged (Home.kt:321, HomeToday.kt:44).
 HEAL/BASE QUESTIONS: one water target instead of two?; Body keeps its Overview page?; Remind me stays on each medicine and chore, with only the general switches in Me?
+WORLD: BUG, finishing Rescue Team promises "expeditions find 5% more by chance", nothing applies it. No REP: Relaxed setting for the games; jobs for the six later regions; fuller power model.
+WORLD to economy.md: WRONG "chapters 3 to 6 need 3, 4, 5 and 7 dungeons": mainline chapters 2 to 5 need 2, 3, 5, 7 (8 in Kanto, Johto, Hoenn). Check "Guardians get no trip XP" (code: only a level 100 stop). ADD amounts cut from WORLD.md: Research at 3/6/10/15/25/35/45 species pays 100 Poke; 200 + 3 Sweet berries; 400; 800 + 1 Rare Candy; 1,500; 3,000 + 2; 6,000 + 3. Dungeon top floor: 1 to 10 Rare Candies and 100 to 8,000 Poke in the two Mystery Dungeon regions. Floor event or choice: 2 berries, 10 + 3 x floor Poke, 4 + floor XP, or a treasure box. First Battle win: Poke equal to the opposing team's summed levels plus an evolution stone; rematch a sixth. Treasure box: 2, 3 or 4 berries by tier; Rare Candy 15% silver, 35% gold.
+STORY DOCS: engine.md live (last "Not built" line stale); regional-storylines.md live; story-rewrite.md mostly finished, archive after question 1. Its scripts not in the code: Kanto Viridian Forest, old laboratory; Johto Burned Tower, quiet lake, Whirl Islands; Hoenn Petalburg Woods, Mt. Chimney, meteor's echo; Sinnoh all compared scenes. The code has its own scenes for these chapters.
+WORLD QUESTIONS: is the current Kanto to Sinnoh story final, or do the brief's scenes replace it?; are four places plus Game Corner, with Finds and Skills inside Town, right?; Finds on the first screen?; Gather and Battle inside Expeditions or their own places?; jobs under Explore or beside sending a team?; keep a Settings page for one switch?; time away 24 hours instead of 12?
 QUESTIONS: seal BASE/LINK/rest of CARE?; backup before db upgrade?; Mint widgets show figures by default?; 16 vs 12; bitmap titles grow (REP-157)?; quick fill pay LINK/BASE/PLAN (REP-119)?; buddy top of Pokemon tab?; LINK person page scroll vs tabs?
 
 ## Brief: rewrite PokéLife documents (repo /home/user/pokeplan-reboot)

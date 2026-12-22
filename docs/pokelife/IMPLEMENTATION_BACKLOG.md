@@ -212,7 +212,7 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 | REP-086 | **LINK teams (D13):** LINK's own party is your team there, and other people have teams of up to six. Passive EXP is a small daily trickle with a weekly cap, no attendance and no decay. A simulation comes first |
 | REP-048 | **WORLD legendary boosts (D4):** only the strongest one counts. The code still adds them together |
 | REP-048 | **Focus with a stopwatch:** a session that counts up, beside the timer |
-| REP-048 | **Pokémon growth closer to the games:** candy prices by growth rate, base friendship by species, and evolution at the level itself. Exp. Candy is the wage and a true Rare Candy the prize, rebalanced. Super Candy stays |
+| REP-048 | **Pokémon growth closer to the games:** candy prices by growth rate, and base friendship by species. Exp. Candy is the wage and a true Rare Candy the prize, rebalanced. Super Candy stays |
 | REP-048 | **Numbers in the Mystery Dungeon dialogue font,** tried on focus minutes, money, quantities and the calculator. Look at the code first: titles already use that font |
 | REP-048 | **Professor Oak's portrait** in the introduction. No such art is in the app yet |
 | REP-028 | **A widget for favourite GEAR tools (D9).** The two converters at the top of GEAR are built |
