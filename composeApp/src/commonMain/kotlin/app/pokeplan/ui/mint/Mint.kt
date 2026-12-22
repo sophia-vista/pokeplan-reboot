@@ -226,6 +226,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             OverviewCard(model)
             PendingReview(model)
             OutbreakPanel(model)
+            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT)
             MintPartyPanel(model, openPokemon)
         }
     }

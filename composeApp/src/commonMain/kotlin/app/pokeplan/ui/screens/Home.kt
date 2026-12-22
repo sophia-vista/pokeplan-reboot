@@ -594,6 +594,9 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
         safariVisits = safariVisits,
         companionCandies = companion.sumOf { it.candies },
         companionTitle = companion.firstOrNull()?.title ?: "",
+        meets = store.readyEncounters().groupBy { it.method }.mapNotNull { (method, _) ->
+            HomeLiveAction.valueOf("MEET_${method.module.name}").takeIf { it.module.name !in locked && !(it.module == Module.MINT && model.mintData.settings.gate) }?.let { it to method.ready }
+        }.toMap(),
     )
     return HomeOpportunities.byModule(live)
 }
@@ -603,7 +606,12 @@ private fun openLive(model: AppModel, go: (Place) -> Unit, kind: HomeLiveAction)
         HomeLiveAction.WORLD_REPORT -> go(Place.WORLD)
         HomeLiveAction.WORLD_BOARD -> { go(Place.WORLD); model.worldExploreGuild = true; model.worldSection = WorldSection.EXPLORE }
         HomeLiveAction.WORLD_FINDS -> { go(Place.WORLD); model.worldSection = WorldSection.BAG }
-        HomeLiveAction.MINT_OUTBREAK -> go(Place.MINT)
+        HomeLiveAction.MINT_OUTBREAK, HomeLiveAction.MEET_MINT -> go(Place.MINT)
+        HomeLiveAction.MEET_PLAN -> { go(Place.PLAN); model.planSection = null }
+        HomeLiveAction.MEET_CARE -> { go(Place.CARE); model.careSection = null }
+        HomeLiveAction.MEET_HEAL -> { go(Place.HEAL); model.healSection = null }
+        HomeLiveAction.MEET_BASE -> { go(Place.BASE); model.baseSection = null }
+        HomeLiveAction.MEET_LINK -> { go(Place.LINK); model.linkSection = null }
         HomeLiveAction.CARE_DREAM -> { go(Place.CARE); model.careSection = CareSection.DREAM }
         HomeLiveAction.LINK_SAFARI -> { go(Place.LINK); model.linkSection = LinkSection.PEOPLE }
         HomeLiveAction.PLAN_CALENDAR -> { go(Place.PLAN); model.planSection = PlanSection.CALENDAR }

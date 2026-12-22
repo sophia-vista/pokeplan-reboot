@@ -261,6 +261,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     BaseOverview(model, overview)
                     BaseQuickActions(model)
                 }
+                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE)
                 BasePartyPanel(model, openPokemon)
             }
         }
@@ -1446,8 +1447,8 @@ private fun BaseSettingsView(model: AppModel) {
     SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Habitat Discovery")
-            ToggleRow("Find Pokémon from finished work", settings.progression) { home.setProgression(it) }
+            PixelTitle("Pokémon rewards")
+            ToggleRow("Find Pokémon from finished records", settings.progression) { home.setProgression(it) }
         }
     }
     TextBox {

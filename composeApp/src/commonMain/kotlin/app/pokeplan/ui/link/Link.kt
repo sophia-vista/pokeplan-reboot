@@ -252,6 +252,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.LINK)
                 LinkOverview(model)
+                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK)
                 LinkPartyPanel(model, openPokemon)
             }
         }
@@ -1113,8 +1114,8 @@ private fun LinkSettingsView(model: AppModel) {
     var askingAll by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Postcard Trail")
-            ToggleRow("Find Pokémon from finished follow-ups", data.settings.postcardTrail) { link.setPostcardTrail(it) }
+            PixelTitle("Pokémon rewards")
+            ToggleRow("Find Pokémon from finished records", data.settings.postcardTrail) { link.setPostcardTrail(it) }
             if (data.settings.postcardTrail) ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
         }
     }

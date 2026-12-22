@@ -194,6 +194,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             PlanOverview(model)
             PlanActionItems(model, onFocus = if (!focusTab) null else ({ t -> focusOn(model, t) }))
             QuickFillEntry(model, Module.PLAN)
+            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN)
             PlanPartyPanel(model, openPokemon)
         }
     }

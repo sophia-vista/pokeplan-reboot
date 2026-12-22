@@ -271,8 +271,6 @@ data class Settings(
     val hiddenModules: Set<String> = emptySet(),
     /** Life modules whose Pokémon rewards the player turned off here (PLAN and CARE; the others keep the switch in their own settings). Module ids. */
     val rewardsOff: Set<String> = emptySet(),
-    /** Modules whose reminders are off, chosen when hiding one. Module names. */
-    val mutedModules: Set<String> = emptySet(),
     val streakReminder: Boolean = false,
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,

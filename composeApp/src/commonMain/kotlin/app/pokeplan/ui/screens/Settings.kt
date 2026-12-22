@@ -102,6 +102,11 @@ internal fun GeneralSettings(model: AppModel) {
             }
         }
     }
+    SettingsGroup("Pokémon rewards", "zap") {
+        app.pokeplan.core.life.LifeModule.entries.filter { rewardsReady(model, it) }.forEach { m ->
+            ToggleRow(m.label, app.pokeplan.ui.pokemon.rewardsOn(model, m)) { setRewards(model, m, it) }
+        }
+    }
     SettingsGroup("Look", "sun") {
         FieldLabel("Theme")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -639,6 +644,25 @@ private fun SettingsGroup(title: String, glyph: String? = null, content: @Compos
 }
 
 private fun hourText(hour: Int) = app.pokeplan.ui.AppFormats.hour(hour)
+
+/** A module whose sealed records are still closed is left out: its choice lives with them. */
+private fun rewardsReady(model: AppModel, m: app.pokeplan.core.life.LifeModule): Boolean = when (m) {
+    app.pokeplan.core.life.LifeModule.HEAL -> model.healReady && Module.HEAL.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.MINT -> model.mintReady && Module.MINT.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.BASE -> model.baseReady && Module.BASE.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.LINK -> model.linkReady && Module.LINK.name !in model.data.settings.lockedModules
+    else -> true
+}
+
+private fun setRewards(model: AppModel, m: app.pokeplan.core.life.LifeModule, on: Boolean) {
+    when (m) {
+        app.pokeplan.core.life.LifeModule.HEAL -> model.heal.setFieldResearch(on)
+        app.pokeplan.core.life.LifeModule.MINT -> model.mint.setProgression(on)
+        app.pokeplan.core.life.LifeModule.BASE -> model.base.setProgression(on)
+        app.pokeplan.core.life.LifeModule.LINK -> model.link.setPostcardTrail(on)
+        else -> model.store.setRewards(m, on)
+    }
+}
 
 @Composable
 internal fun PlanSettings(model: AppModel) {
