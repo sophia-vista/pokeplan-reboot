@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-195.**
+- One row per item. Ids are never reused. **Next free id: REP-196.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -50,6 +50,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-192 | **HEAL's pages as lists:** a key on each line of Today, Body as one list with small charts, Activity by week, medicines by time of day. One water target, as an amount | - |
 | REP-193 | **Gentle ideas in HEAL,** tied only to a target the player set, with a switch | Exact wording, reviewed by the owner |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
+| REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | The format itself, one file in `FEATURES/` beside `NOTES_FORMAT.md`. Shares the share entry with REP-038 |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -270,7 +271,6 @@ Not planned. The owner reopens one by naming it.
 | REP-022 | A now-playing media widget, and the fingerprint prompt in place of the phone's own lock screen |
 | REP-064 | HEAL charts by the hour, sleep stages and scores, stress spread and Huawei's own baseline. The owner deferred them, because they need new sealed data |
 | REP-046 | More from Huawei Health's pages (emotional wellbeing, high and low heart rate, HRV, period length). Closed by the owner as good enough |
-| REP-137 | MINT screenshot reading: other AI services, PDFs, a cost cap |
 | REP-075, REP-077 | A background check for updates, small updates from older versions, and art kept apart from the app download |
 | - | A document scanner that reads text, currency rate history and alerts, direct links to a GEAR tool, a watch app or watch experiment |
 

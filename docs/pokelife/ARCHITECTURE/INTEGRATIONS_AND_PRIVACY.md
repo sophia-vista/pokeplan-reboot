@@ -73,6 +73,18 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 ### AI
 
+**Answers from any AI app** (decided, not built, REP-195)
+
+- PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back.
+- Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
+- There is one prompt for everything, where the player ticks the modules, and a short one on each module's page.
+- **Items are added at once, each with Undo. Money and health wait for the player's yes.**
+- What cannot be read and what looks like a double is not added. It waits on the same page with the reason, and the rest is added.
+- **The player's own names** (accounts, categories, folders, people) are hidden behind codes in the prompt. Only the phone knows what a code means. What hint goes with a code is an open question.
+- An answer is untrusted text: it only fills records of the kinds above and runs nothing.
+
+**As built, to be removed with REP-195:** MINT's own screenshot reader.
+
 - **MINT's screenshot reader is the only feature that calls an AI service.** PLAN's notes and quizzes make no AI call: a text format is copied, and files are imported by hand.
 - Off by default, with the player's own Anthropic key. The destination is `api.anthropic.com` and no PokéLife server is involved.
 - **It asks before every send**, naming the destination and the data. No background or automatic send.

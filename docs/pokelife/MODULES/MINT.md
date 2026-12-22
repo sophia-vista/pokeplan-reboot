@@ -273,7 +273,7 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 - On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts.
 - Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
 
-**Read screenshots with AI.** The only feature that sends MINT content off the phone (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI").
+**Read screenshots with AI.** To be removed: the player uses an AI app and shares its answer (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI"; REP-195). Until then it is the only feature that sends MINT content off the phone.
 
 - Off by default. It needs the player's own Anthropic key, sealed separately, never shown again, never logged and never in a backup. Removing the key turns it off.
 - **It asks before every send** and names the destination and the data: up to 10 chosen screenshots, that account's name, currency and type, and the open category names. No balances, other records, notes or other modules.
