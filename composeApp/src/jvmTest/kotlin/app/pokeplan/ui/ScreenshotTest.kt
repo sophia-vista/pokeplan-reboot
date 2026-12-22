@@ -1549,7 +1549,7 @@ class ScreenshotTest {
     @Test
     fun sectionsSheet() = meStore("sections-sheet", prepare = { it.module = app.pokeplan.ui.screens.Module.HEAL }) { model ->
         app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
-        val rows = app.pokeplan.ui.heal.HealSection.entries.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
+        val rows = app.pokeplan.ui.heal.HealSection.menu.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
         app.pokeplan.ui.screens.NavSheet("Heal", {}) { app.pokeplan.ui.screens.MenuRows(rows) {} }
     }
 
@@ -1692,7 +1692,7 @@ class ScreenshotTest {
     @Test
     fun meHome() = me("me-home", -1)
 
-    private fun care(name: String, section: app.pokeplan.ui.care.CareSection?, height: Int = 1080, careParty: Int = 0, visiting: Boolean = false, fontScale: Float = 1f, dark: Boolean = false, skipOne: Boolean = false, journalDraft: String = "", calm: Boolean = false, journalEntries: Int = 0, fresh: Boolean = false, unlogged: Boolean = false, interact: (ImageComposeScene) -> Unit = {}) {
+    private fun care(name: String, section: app.pokeplan.ui.care.CareSection?, height: Int = 1080, careParty: Int = 0, visiting: Boolean = false, fontScale: Float = 1f, dark: Boolean = false, skipOne: Boolean = false, journalDraft: String = "", calm: Boolean = false, journalEntries: Int = 0, fresh: Boolean = false, unlogged: Boolean = false, interact: (ImageComposeScene) -> Unit = {}, page: app.pokeplan.ui.care.CarePage? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(careParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.CARE) }
@@ -1714,6 +1714,7 @@ class ScreenshotTest {
         model.careSection = section
         if (calm) model.careSection = app.pokeplan.ui.care.CareSection.CALM
         model.journalDraft = journalDraft
+        model.carePage = if (page is app.pokeplan.ui.care.CarePage.Day) app.pokeplan.ui.care.CarePage.Day(care.today) else page
         if (visiting) care.visitors().first().let { v -> care.startVisit(v.speciesId); care.visitAct(app.pokeplan.care.CareAction.WORDS) }
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
@@ -1799,6 +1800,16 @@ class ScreenshotTest {
         }
         heal.importFromProvider(app.pokeplan.heal.ProviderRead(read, 0, model.store.nowMillis))
         heal.markHuaweiRead()
+    }
+
+    /** REP-161, REP-192: the four HEAL pages as lists, light, dark and large text. */
+    @Test
+    fun healLists() = listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("large", false, 1.3f)).forEach { (tone, dark, scale) ->
+        val h = if (scale > 1f) 1500 else 1100
+        heal("heal-list-today-$tone", null, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-activity-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-records-$tone", app.pokeplan.ui.heal.HealSection.RECORDS, height = h, fontScale = scale, dark = dark)
     }
 
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
@@ -2985,10 +2996,23 @@ class ScreenshotTest {
     fun careToday() = care("care", null)
 
     @Test
+    fun carePages() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        val day = storeWithTeam().today
+        for ((suffix, scale) in listOf("" to 1f, "-xl" to 1.3f)) {
+            care("care-checkin-$tone$suffix", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, dark = dark, fontScale = scale, page = app.pokeplan.ui.care.CarePage.CheckIn())
+            care("care-write-$tone$suffix", app.pokeplan.ui.care.CareSection.DREAM, height = 1080, dark = dark, fontScale = scale, page = app.pokeplan.ui.care.CarePage.Write(), journalDraft = "Walked by the river.")
+            care("care-day-$tone$suffix", app.pokeplan.ui.care.CareSection.DREAM, height = 1080, dark = dark, fontScale = scale, page = app.pokeplan.ui.care.CarePage.Day(day))
+            care("care-today-$tone$suffix", null, height = 1500, dark = dark, fontScale = scale)
+            care("care-days-$tone$suffix", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, dark = dark, fontScale = scale, journalEntries = 2)
+        }
+    }
+
+    @Test
     fun careDreamFull() = care("care-full", app.pokeplan.ui.care.CareSection.DREAM, height = 3600, careParty = 3)
 
     @Test
-    fun careVisit() = care("care-visit", app.pokeplan.ui.care.CareSection.DREAM, height = 3800, careParty = 3, visiting = true)
+    fun careVisit() = care("care-visit", app.pokeplan.ui.care.CareSection.DREAM, height = 3800, careParty = 3, visiting = true, page = app.pokeplan.ui.care.CarePage.Visitors)
 
     @Test
     fun careRoutines() = care("care-routines", app.pokeplan.ui.care.CareSection.ROUTINES)

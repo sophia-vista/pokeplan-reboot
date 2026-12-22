@@ -274,6 +274,7 @@ class AppModel(
     fun navCode(): String = listOf(
         module?.ordinal ?: -1, planSection?.ordinal ?: -1, careSection?.ordinal ?: -1,
         worldSection?.ordinal ?: -1, baseSection?.ordinal ?: -1, linkSection?.ordinal ?: -1,
+        when (carePage) { is app.pokeplan.ui.care.CarePage.CheckIn -> 0; is app.pokeplan.ui.care.CarePage.Write -> 1; else -> -1 },
     ).joinToString(",")
 
     /** The reverse of [navCode]; an index that no longer exists falls back to the module menu or the module's first screen. */
@@ -285,6 +286,7 @@ class AppModel(
         worldSection = WorldSection.entries.getOrNull(at.getOrElse(3) { -1 })
         baseSection = BaseSection.entries.getOrNull(at.getOrElse(4) { -1 })
         linkSection = LinkSection.entries.getOrNull(at.getOrElse(5) { -1 })
+        carePage = when (at.getOrElse(6) { -1 }) { 0 -> app.pokeplan.ui.care.CarePage.CheckIn(); 1 -> app.pokeplan.ui.care.CarePage.Write(); else -> null }
     }
 
     fun cry(pokemon: app.pokeplan.core.pokemon.OwnedPokemon) =cry(pokemon.speciesId, CryVoice.individual(pokemon.id) * CryVoice.Voice(gain = CryVoice.LOUD))
@@ -324,6 +326,8 @@ class AppModel(
         private set
 
     var healSection: HealSection? by mutableStateOf(null)
+    /** Set by a key that opens a HEAL page with its add form showing; the page clears it. */
+    var healAdd: Boolean by mutableStateOf(false)
 
     /** Which half of Heal's Activity place is shown: the exercise and activity log (0) or sleep (1). */
 
@@ -581,7 +585,8 @@ class AppModel(
     var tasksView: app.pokeplan.ui.plan.TasksView by mutableStateOf(app.pokeplan.ui.plan.TasksView.TODAY)
 
     var careSection: CareSection? by mutableStateOf(null)
-    var reflectJournal: Boolean by mutableStateOf(false)
+    /** The CARE page open over Today or a section: Check in, Write, a day or the visitors. */
+    var carePage: app.pokeplan.ui.care.CarePage? by mutableStateOf(null)
 
     var worldSection: WorldSection? by mutableStateOf(null)
 
@@ -643,7 +648,7 @@ class AppModel(
             Place.PLAN -> { module = Module.PLAN; planSection = null }
             Place.PLANNER -> { module = Module.PLAN; planSection = null }
             Place.FOCUS -> { module = Module.PLAN; planSection = if (focusTab) PlanSection.FOCUS else null }
-            Place.CARE -> { module = Module.CARE; careSection = null }
+            Place.CARE -> { module = Module.CARE; careSection = null; carePage = null }
             Place.HEAL -> { module = Module.HEAL; healSection = null }
             // The entry's kind is a one-shot from a quick action; arriving from outside Mint starts a plain expense.
             Place.MINT -> { module = Module.MINT; mintSection = null; mintStartType = null; mintStartTo = null; mintStartAmount = null; mintStartAccount = null; mintStartPayee = null; mintStartCategory = null; mintFilterAccount = null; mintFilterQuery = null; mintFilterCategory = null; mintFilterRange = null; mintImportDraft.clear(forgetAccount = true) }

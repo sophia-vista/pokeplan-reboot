@@ -99,6 +99,13 @@ class AiAnswersTest {
         assertEquals(AiOutcome.LEFT_OUT, apply(store(), file(add(""""title":"A","done":true"""))).single().outcome)
     }
 
+    @Test fun promptListsWhatAFieldTakes() {
+        val s = store()
+        val prompt = AiAnswers.prompt(listOf(AiAnswers.planTask(s)))
+        assertTrue("rank (E, D, C, B, A)" in prompt, prompt)
+        s.data.lists.forEach { assertTrue(it.name !in prompt, "a list name is in the prompt") }
+    }
+
     @Test fun refusesWhatIsNotAnAnswerFile() {
         val s = store()
         assertFalse(AiAnswers.looksLike("Buy milk"))

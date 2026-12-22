@@ -1,5 +1,7 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,7 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 
 /** The box above a module's party: the Pokémon its method brought, or how close the next one is. The same in all six (ecosystem 10.1A). */
 @Composable
-internal fun MethodPanel(model: AppModel, module: LifeModule) {
+internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false) {
     model.data
     val store = model.store
     val method = PokemonMethod.of(module)
@@ -72,6 +74,17 @@ internal fun MethodPanel(model: AppModel, module: LifeModule) {
     val ready = waiting.filter { it.isReady(store.nowMillis) }
     val counting = method.needed > 1 && rewardsOn(model, module)
     if (waiting.isEmpty() && !counting) return
+    // While there is only a count to show, a page may ask for it as one line (CARE's Today). A Pokémon on the way still gets its box.
+    if (line && waiting.isEmpty()) {
+        Column {
+            HorizontalDivider(color = Pixel.Border)
+            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                Text(method.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text("${store.methodProgress(method).coerceAtMost(method.needed)} of ${method.needed} ${method.action}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
+        return
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle(method.label)

@@ -5,9 +5,24 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.398.0
+## 0.401.0
 
 - **Mint's main pages are redone (REP-196).** Today leads with available money, then Expense, Income, Transfer and what is due. Adding starts with the amount, with item keys for categories and accounts. Activity shows this month's spending and lists records by day. Accounts are split into what you have and what you owe. Plans is one page. The page scenes are not in yet. No schema migration. Not run on a phone.
+
+## 0.400.0
+
+- **Heal's pages are lists (REP-161, REP-192).** Each line on Today has its own key, Body is one list, Activity shows the week by day with Again on each activity, and Records shows today's medicines by time of day. The menu is Today, Activity, Body, Records and Settings.
+- **One water target.** A "Drinks a day" goal fills it only if it was empty, and stays stored. No schema migration. Not run on a phone.
+
+## 0.399.0
+
+### Changed
+
+- **Copy prompt for AI** now says what each field takes, such as the activity types, and can be pasted into a Claude or ChatGPT project. It holds none of your account, category, people or list names.
+
+## 0.398.0
+
+- **A calmer CARE (REP-188).** Dream opens on your days, newest first. Check in is one tap for each feeling and saves by itself. A mood word on Today offers Add more. Skip moved inside the routine. Check-ins can have tags, and a day's check-in pays its record reward once, even if cleared and filled again. No schema migration. Not run on a phone.
 
 ## 0.397.0
 
