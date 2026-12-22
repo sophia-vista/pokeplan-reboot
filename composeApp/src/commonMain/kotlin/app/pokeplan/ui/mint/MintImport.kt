@@ -183,7 +183,7 @@ internal fun MintImportView(model: AppModel) {
                                 if (r.state == StatementImport.RowState.PROBLEM) Text(r.problem, style = MaterialTheme.typography.bodyLarge)
                                 else {
                                     Text(r.description.ifBlank { "No description" }, style = MaterialTheme.typography.bodyLarge)
-                                    Text("${r.day}${r.secondOfDay?.let { " " + app.pokeplan.ui.AppFormats.time(it / 3600, it % 3600 / 60) }.orEmpty()}  ·  ${model.mint.show(r.signedMinor, chosen.currency)}  ·  $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { "  ·  ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                    Text("${r.day}${r.secondOfDay?.let { " " + app.pokeplan.ui.AppFormats.time(it / 3600, it % 3600 / 60) }.orEmpty()}, ${model.mint.show(r.signedMinor, chosen.currency)}, $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { ", ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                 }
                             }
                         }
@@ -213,7 +213,7 @@ internal fun MintImportView(model: AppModel) {
                     val account = data.accounts.firstOrNull { it.id == b.accountId }?.name.orEmpty()
                     MintLine {
                         Text(b.label.ifBlank { "Statement" }, style = MaterialTheme.typography.bodyLarge)
-                        Text("${b.importedMillis.shortDate()}  ·  $account  ·  ${b.count} records" + (if (b.unreviewed > 0) ", ${b.unreviewed} unreviewed" else ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("${b.importedMillis.shortDate()}, $account, ${b.count} records" + (if (b.unreviewed > 0) ", ${b.unreviewed} unreviewed" else ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                     if (asking == b.id) {
                         Text("Delete the ${b.count} records of this import? Records you wrote stay. This cannot be undone.", style = MaterialTheme.typography.bodyLarge)

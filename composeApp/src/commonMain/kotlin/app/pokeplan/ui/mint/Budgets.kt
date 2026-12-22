@@ -87,7 +87,7 @@ internal fun BudgetsView(model: AppModel) {
             budgets.forEachIndexed { i, b ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
-                val label = (data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything") + if (b.period != BudgetPeriod.MONTHLY) " · ${b.period.label.lowercase()}" else ""
+                val label = (data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything") + if (b.period != BudgetPeriod.MONTHLY) ", ${b.period.label.lowercase()}" else ""
                 Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     MintLine(
                         trail = {
@@ -169,8 +169,8 @@ internal fun BudgetsView(model: AppModel) {
                     val contributed = mint.savingsContributed(target.id)
                     Text(
                         "${mint.show(progress.savedMinor, target.currency)} of ${mint.show(target.targetMinor, target.currency)}" +
-                            (target.targetDay?.let { " · by ${it.short()}" } ?: "") +
-                            (if (contributed > 0) " · moved in " + mint.show(contributed, target.currency) + " in 30 days" else ""),
+                            (target.targetDay?.let { ", by ${it.short()}" } ?: "") +
+                            (if (contributed > 0) ", moved in " + mint.show(contributed, target.currency) + " in 30 days" else ""),
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
                     PixelBar(progress.percent / 100f, color = ModuleAccent.MINT.accent, label = "${target.name}: ${progress.percent} percent saved")

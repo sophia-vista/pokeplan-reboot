@@ -69,7 +69,7 @@ internal fun PartySwitcher(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelIconButton("arrow-left", "Previous module's party", { go(-1) }, Pixel.InkSoft)
             TabButton(
-                "${moduleName(selected)} party · ${party(selected).size} of 6", true, { open = !open }, Modifier.weight(1f).semantics { contentDescription = "${moduleName(selected)} party, ${party(selected).size} of 6. Opens the list of parties." },
+                "${moduleName(selected)} party, ${party(selected).size} of 6", true, { open = !open }, Modifier.weight(1f).semantics { contentDescription = "${moduleName(selected)} party, ${party(selected).size} of 6. Opens the list of parties." },
                 key = accent(selected),
             )
             PixelIconButton("arrow-right", "Next module's party", { go(1) }, Pixel.InkSoft)
@@ -90,7 +90,7 @@ internal fun PartySwitcher(
                 ) {
                     Text(moduleName(r) + if (r == selected) " (open)" else "", style = MaterialTheme.typography.titleMedium, color = accent(r))
                     Text(
-                        "${members.size} of 6" + (guardian?.let { " · Guardian ${it.nickname}" } ?: ""),
+                        "${members.size} of 6" + (guardian?.let { ", Guardian ${it.nickname}" } ?: ""),
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
                 }
@@ -180,7 +180,7 @@ internal fun GuardianSlot(model: AppModel, region: Region, accent: Color) {
                     },
                 ) {
                     Text(c.nickname, style = MaterialTheme.typography.titleMedium)
-                    Text(guardianPerkText(c, partyId) + " · " + Places.label(model.data, c.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    Text(guardianPerkText(c, partyId) + ", " + Places.label(model.data, c.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
         }

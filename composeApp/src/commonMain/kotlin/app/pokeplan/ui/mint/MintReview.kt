@@ -94,7 +94,7 @@ internal fun MintReviewView(model: AppModel) {
                 if (recurring.isNotEmpty()) {
                     SectionLabel("Looks like a subscription")
                     recurring.take(4).forEach { r ->
-                        LabelValueRow(r.payee, mint.show(r.averageMinor, currency) + " · about every " + r.everyDays + " days", soft = true)
+                        LabelValueRow(r.payee, mint.show(r.averageMinor, currency) + ", about every " + r.everyDays + " days", soft = true)
                     }
                 }
                 if (changes.isNotEmpty()) {
@@ -256,8 +256,8 @@ private fun ReconcileCard(model: AppModel) {
             history.forEach { r ->
                 val adjusted = r.adjustmentTxId != null
                 LabelValueRow(
-                    r.day.short() + " \u00b7 " + (if (adjusted) "adjusted" else "matched"),
-                    "statement " + mint.show(r.statementMinor, cur) + " \u00b7 Mint " + mint.show(r.bookMinor, cur),
+                    r.day.short() + ", " + (if (adjusted) "adjusted" else "matched"),
+                    "statement " + mint.show(r.statementMinor, cur) + ", Mint " + mint.show(r.bookMinor, cur),
                     soft = true,
                 )
                 if (r.reason.isNotBlank()) Text(r.reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

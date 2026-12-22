@@ -59,14 +59,14 @@ private fun ImportRow.detail(): String = listOfNotNull(
         ImportKind.MAYBE -> "May be ${matches.joinToString(" or ") { LinkRules.displayName(it) }}"
     },
     card.organization.takeIf { it.isNotBlank() }, card.phones.firstOrNull(), card.birthday?.let { "Birthday ${birthdayText(it)}" },
-).joinToString(" · ")
+).joinToString(", ")
 
 private fun resultLine(r: ImportResult): String = listOfNotNull(
     "Added ${r.added}".takeIf { r.added > 0 },
     "Linked ${r.linked}".takeIf { r.linked > 0 },
     (if (r.birthdays == 1) "1 birthday" else "${r.birthdays} birthdays").takeIf { r.birthdays > 0 },
     "${r.skipped} unchanged".takeIf { r.skipped > 0 },
-).joinToString(" · ").ifEmpty { "Nothing to import." }
+).joinToString(", ").ifEmpty { "Nothing to import." }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

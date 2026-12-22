@@ -57,7 +57,7 @@ private val scheduleChoices: List<Pair<String, Recurrence?>> = listOf(
 
 private fun projectLine(model: AppModel, p: Project): String = listOfNotNull(
     p.status.label, p.budget.takeIf { it.isNotBlank() }, p.targetDay?.let { "by ${it.short()}" }, areaName(model.baseData, p.areaId),
-).joinToString(" · ")
+).joinToString(", ")
 
 /** The household projects (`MODULES/BASE.md` 4.4A): a name and, at most, a typed rough budget on create; everything else sits behind a row. */
 @Composable
@@ -186,7 +186,7 @@ private fun ProjectEditor(model: AppModel, p: Project, onDone: () -> Unit) {
 
 /** What the picker and the linked line say about a MINT transaction: its day and, with MINT's lock off, its payee. Never an amount. */
 private fun transactionLabel(model: AppModel, t: Transaction): String =
-    listOfNotNull(t.day.short(), t.payee.takeIf { it.isNotBlank() && !model.mintData.settings.gate }).joinToString(" · ")
+    listOfNotNull(t.day.short(), t.payee.takeIf { it.isNotBlank() && !model.mintData.settings.gate }).joinToString(", ")
 
 /** The optional link to one MINT transaction (4.4A): only its id is kept, chosen from the latest few, set and cleared by the player. */
 @Composable

@@ -302,7 +302,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 SectionLabel("Running low")
                 o.low.take(5).forEach { s ->
                     RecordRow(
-                        s.name, "Low · ${quantityText(s)}",
+                        s.name, "Low, ${quantityText(s)}",
                         trail = { PixelButton("Not now", { home.dismissLow(s.id) }, color = Pixel.InkSoft, compact = true) },
                         onClick = { go(model, BaseSection.BELONGINGS, s.id, 1) }, onClickLabel = "Open the shopping list",
                     )
@@ -313,7 +313,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
                 o.warranties.take(3).forEach { w ->
                     val asset = data.assets.firstOrNull { it.id == w.assetId }
                     RecordRow(
-                        asset?.name ?: "Warranty", listOfNotNull("Ends ${w.expiryDay?.short()}", w.provider.takeIf { it.isNotBlank() }).joinToString(" · "),
+                        asset?.name ?: "Warranty", listOfNotNull("Ends ${w.expiryDay?.short()}", w.provider.takeIf { it.isNotBlank() }).joinToString(", "),
                         onClick = { go(model, BaseSection.BELONGINGS, w.assetId, 2) }, onClickLabel = "Open belongings",
                     )
                 }
@@ -371,7 +371,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.BaseSearch(model: App
     SearchFieldRow(query, onQuery, onDone, "Search the household", 40)
     if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     hits.forEach { h ->
-        RecordRow(h.title, listOf(h.kind.label, h.detail.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · "), onClick = { openHit(model, h.kind, h.id); onDone() }, onClickLabel = "Open")
+        RecordRow(h.title, listOf(h.kind.label, h.detail.takeIf { it.isNotBlank() }).filterNotNull().joinToString(", "), onClick = { openHit(model, h.kind, h.id); onDone() }, onClickLabel = "Open")
     }
 }
 
@@ -404,12 +404,12 @@ private fun quantityText(s: Supply): String {
 
 private fun choreLine(data: app.pokeplan.base.BaseData, v: ChoreView, today: LocalDate): String {
     val first = when (v.state) {
-        ChoreState.OVERDUE -> "Overdue · ${v.dueDay?.short()}"
+        ChoreState.OVERDUE -> "Overdue, ${v.dueDay?.short()}"
         ChoreState.DUE -> "Due today"
-        ChoreState.UPCOMING -> if (v.entry?.status == EntryStatus.DEFERRED) "Put off · ${v.dueDay?.short()}" else v.dueDay?.short().orEmpty()
+        ChoreState.UPCOMING -> if (v.entry?.status == EntryStatus.DEFERRED) "Put off, ${v.dueDay?.short()}" else v.dueDay?.short().orEmpty()
         ChoreState.ANYTIME -> "Whenever"
-        ChoreState.DONE -> if (v.entry?.day == today) "Done today" else "Done · ${v.entry?.day?.short()}"
-        ChoreState.SKIPPED -> if (v.entry?.day == today) "Skipped today" else "Skipped · ${v.entry?.day?.short()}"
+        ChoreState.DONE -> if (v.entry?.day == today) "Done today" else "Done, ${v.entry?.day?.short()}"
+        ChoreState.SKIPPED -> if (v.entry?.day == today) "Skipped today" else "Skipped, ${v.entry?.day?.short()}"
         ChoreState.PAUSED -> "Paused"
         ChoreState.ARCHIVED -> "Archived"
     }
@@ -417,13 +417,13 @@ private fun choreLine(data: app.pokeplan.base.BaseData, v: ChoreView, today: Loc
     val next = if ((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind != RepeatKind.ONCE && following != null && following != v.entry?.dueDay) "next ${following.short()}" else null
     // A chore that is not finished says when it was last done (a plain date; never a count of days since).
     val last = if (v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) null else app.pokeplan.base.BaseRules.lastDone(data, v.chore.id)?.let { "last done ${it.short()}" }
-    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, last, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(" · ")
+    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, last, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(", ")
 }
 
 private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.ScheduleView): String {
     val s = v.schedule
-    val when_ = if (v.state == DueState.PAUSED) "Paused · ${s.nextDue.short()}" else if (v.state == DueState.DUE) "Due today" else "${v.state.label} · ${s.nextDue.short()}"
-    return listOfNotNull(when_, data.assets.firstOrNull { it.id == s.assetId }?.name, repeatText(s.recurrence).takeIf { it.isNotEmpty() }).joinToString(" · ")
+    val when_ = if (v.state == DueState.PAUSED) "Paused, ${s.nextDue.short()}" else if (v.state == DueState.DUE) "Due today" else "${v.state.label}, ${s.nextDue.short()}"
+    return listOfNotNull(when_, data.assets.firstOrNull { it.id == s.assetId }?.name, repeatText(s.recurrence).takeIf { it.isNotEmpty() }).joinToString(", ")
 }
 
 /** DESIGN_SYSTEM 12B 3: one "Add X" key opens the form, it closes after saving, and it is open by itself while the list is empty. */
@@ -533,7 +533,7 @@ private fun ChoresView(model: AppModel) {
                             EntryStatus.SKIPPED -> "Skipped"
                             EntryStatus.DEFERRED -> "Put off" + (e.deferTo?.let { " to ${it.short()}" } ?: "")
                         }
-                        RecordRow(title, listOfNotNull("$word · ${e.day.short()}", e.note.takeIf { it.isNotBlank() }).joinToString(" · "))
+                        RecordRow(title, listOfNotNull("$word, ${e.day.short()}", e.note.takeIf { it.isNotBlank() }).joinToString(", "))
                     }
                     ArchivedRecords(archived, showArchived, { showArchived = !showArchived }, { it.title }, accent, { home.setChoreStatus(it.id, RecordStatus.ACTIVE) }) { c -> val before = model.baseData; home.deleteChore(c.id); model.offerUndo("Deleted: ${c.title}") { home.restore(before) } }
                 }
@@ -701,7 +701,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StockList(model: AppM
     active.forEachIndexed { i, s ->
         if (i > 0) Rule()
         RecordRow(
-            s.name, listOfNotNull("Low".takeIf { BaseRules.isLow(s) }, "On the shopping list".takeIf { s.id in onList }, s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId)).joinToString(" · "),
+            s.name, listOfNotNull("Low".takeIf { BaseRules.isLow(s) }, "On the shopping list".takeIf { s.id in onList }, s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId)).joinToString(", "),
             warn = BaseRules.isLow(s),
             trail = { Text(quantityText(s), style = MaterialTheme.typography.titleSmall) },
             onClick = { onOpen(if (openId == s.id) null else s.id) }, onClickLabel = if (openId == s.id) "Hide options" else "Show options",
@@ -724,7 +724,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, on
     if (editing) { SupplyForm(model, s, onDone = { editing = false; onDone() }, onCancel = { editing = false }); return }
     if (adjusting) { AdjustStockForm(model, s) { adjusting = false }; return }
     val history = home.recentAdjustments(s.id)
-    val detail = listOfNotNull(s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId), s.lowMilli?.let { "Low at ${Quantity.format(it)}" }).joinToString(" · ")
+    val detail = listOfNotNull(s.category.takeIf { it.isNotBlank() }, areaName(data, s.areaId), s.lowMilli?.let { "Low at ${Quantity.format(it)}" }).joinToString(", ")
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
         if (asking) {
             Confirm("Delete this supply, its stock history and its restocking entries?", "Delete", onConfirm = { val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) }; onDone() }, onKeep = { asking = false })
@@ -743,7 +743,7 @@ private fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, on
         if (history.isNotEmpty()) Accordion("History", summary = "${history.size} changes") {
             history.forEachIndexed { i, a ->
                 if (i > 0) Rule()
-                RecordRow(a.reason.ifBlank { "Changed" }, "${Quantity.format(a.beforeMilli)} to ${Quantity.format(a.afterMilli)} · ${home.dayOf(a.atMillis).short()}")
+                RecordRow(a.reason.ifBlank { "Changed" }, "${Quantity.format(a.beforeMilli)} to ${Quantity.format(a.afterMilli)}, ${home.dayOf(a.atMillis).short()}")
             }
         }
         if (model.baseData.settings.reminders && s.lowMilli != null) Actions {
@@ -839,7 +839,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RestockTab(model: App
             val key = line.entry?.id ?: "low:${line.supply?.id}"
             RecordRow(
                 line.name,
-                listOfNotNull("Low".takeIf { line.low }, line.supply?.let { quantityText(it) }, line.supply?.let { areaName(data, it.areaId) }).joinToString(" · "),
+                listOfNotNull("Low".takeIf { line.low }, line.supply?.let { quantityText(it) }, line.supply?.let { areaName(data, it.areaId) }).joinToString(", "),
                 warn = line.low,
                 lead = {
                     PixelIconButton(
@@ -915,7 +915,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ItemsTab(model: AppMo
         val states = warranties.map { BaseRules.warrantyState(it, today) }
         val word = if (WarrantyState.ENDING in states) "Warranty ends soon" else if (WarrantyState.ACTIVE in states || WarrantyState.UNDATED in states) "Covered" else if (states.isNotEmpty()) "Warranty expired" else null
         RecordRow(
-            a.name, listOfNotNull(listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }, areaName(data, a.areaId), word).joinToString(" · "),
+            a.name, listOfNotNull(listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }, areaName(data, a.areaId), word).joinToString(", "),
             warn = WarrantyState.ENDING in states,
             onClick = { onOpen(if (openId == a.id) null else a.id) }, onClickLabel = if (openId == a.id) "Hide details" else "Show details",
         )
@@ -1015,7 +1015,7 @@ private fun MaintenanceView(model: AppModel) {
                         if (i > 0) Rule()
                         var asking by remember(r.id) { mutableStateOf(false) }
                         RecordRow(
-                            r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
+                            r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(", "),
                             onClick = { openRec = if (openRec == r.id) null else r.id; editingRec = null; asking = false }, onClickLabel = if (openRec == r.id) "Hide options" else "Show options",
                         )
                         if (openRec == r.id && editingRec != r.id && !asking) RowKeys({ editingRec = r.id }) { asking = true }
@@ -1213,8 +1213,8 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
         warranties.forEach { w ->
             val state = BaseRules.warrantyState(w, today)
             RecordRow(
-                listOf(w.provider, w.coverage).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Warranty" },
-                listOfNotNull(state.label, w.expiryDay?.let { "until ${it.short()}" }, w.reference.takeIf { it.isNotBlank() }).joinToString(" · "), warn = state == WarrantyState.ENDING,
+                listOf(w.provider, w.coverage).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "Warranty" },
+                listOfNotNull(state.label, w.expiryDay?.let { "until ${it.short()}" }, w.reference.takeIf { it.isNotBlank() }).joinToString(", "), warn = state == WarrantyState.ENDING,
                 onClick = { openWarranty = if (openWarranty == w.id) null else w.id; warranty = null }, onClickLabel = if (openWarranty == w.id) "Hide options" else "Show options",
             )
             if (openWarranty == w.id && warranty != w.id) RowKeys({ warranty = w.id }) { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) }; openWarranty = null }
@@ -1226,11 +1226,11 @@ private fun AssetDetail(model: AppModel, a: Asset, onDone: () -> Unit) {
         if (logging) LogWorkForm(model, a.id) { logging = false }
         else PixelButton("Log maintenance done", { logging = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (schedules.isNotEmpty()) SectionLabel("Maintenance")
-        schedules.forEach { v -> RecordRow(v.schedule.title, scheduleLine(data, v).substringBefore(" · ${data.assets.firstOrNull { it.id == a.id }?.name}"), warn = v.state == DueState.OVERDUE) }
+        schedules.forEach { v -> RecordRow(v.schedule.title, scheduleLine(data, v).substringBefore(", ${data.assets.firstOrNull { it.id == a.id }?.name}"), warn = v.state == DueState.OVERDUE) }
         if (history.isNotEmpty()) SectionLabel("History")
         history.forEach { r ->
             RecordRow(
-                r.title, listOfNotNull(r.day.short(), r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(" · "),
+                r.title, listOfNotNull(r.day.short(), r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(", "),
                 onClick = { openRecord = if (openRecord == r.id) null else r.id; editingRecord = null }, onClickLabel = if (openRecord == r.id) "Hide options" else "Show options",
             )
             if (openRecord == r.id && editingRecord != r.id) RowKeys({ editingRecord = r.id }, null)
@@ -1365,7 +1365,7 @@ private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit,
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(n.id) { app.pokeplan.ui.screens.SwipeRow({ deleteNote(n.id) }, "Delete note", model.data.settings.reduceMotion) {
                     RecordRow(
-                        n.title, listOfNotNull(n.category.takeIf { it.isNotBlank() }, n.text.lineSequence().firstOrNull { it.isNotBlank() }?.take(80)).joinToString(" · "),
+                        n.title, listOfNotNull(n.category.takeIf { it.isNotBlank() }, n.text.lineSequence().firstOrNull { it.isNotBlank() }?.take(80)).joinToString(", "),
                         onClick = { openId = if (openId == n.id) null else n.id }, onClickLabel = if (openId == n.id) "Close the note" else "Open the note",
                     )
                 } }

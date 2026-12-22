@@ -286,7 +286,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         openId = g.ids.first()
                     }, onClickLabel = "Open the first of these records") {
                         Text(
-                            g.day.short() + " \u00b7 " + accountName + " \u00b7 " + g.type.label + " " + mint.show(g.amountMinor, g.currency) + " \u00b7 " + g.ids.size + " records",
+                            g.day.short() + ", " + accountName + ", " + g.type.label + " " + mint.show(g.amountMinor, g.currency) + ", " + g.ids.size + " records",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -340,7 +340,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                             .sortedByDescending { it.atMillis }.take(12)
                         if (refundable.isNotEmpty()) PixelDropdown(
                             listOf<String?>(null) + refundable.map { it.id }, refundOfId,
-                            { id -> refundable.firstOrNull { it.id == id }?.let { r -> r.day.short() + " \u00b7 " + r.payee.ifBlank { "Expense" } } ?: "No record" },
+                            { id -> refundable.firstOrNull { it.id == id }?.let { r -> r.day.short() + ", " + r.payee.ifBlank { "Expense" } } ?: "No record" },
                             { refundOfId = it }, Modifier.fillMaxWidth(), key = accent, label = "Refund of (optional)",
                         )
                     }
@@ -520,7 +520,7 @@ private fun TransactionRow(model: AppModel, t: Transaction, open: Boolean, onCli
     // Imported records without a time sit at noon; no time is shown for them (MINT.md 5.8 Import).
     val clock = if (app.pokeplan.mint.MintRules.hasClockTime(t)) t.atMillis.toLocalDateTime(zone).let { " " + app.pokeplan.ui.AppFormats.time(it.hour, it.minute) } else ""
     val title = t.payee.ifBlank { category ?: (if (t.type == TxType.FEE) t.feeKind?.label else null) ?: (if (repayment) "Repayment" else t.type.label) }
-    val line = listOfNotNull(t.day.short() + clock, if (to != null) "$account to $to" else account, category.takeIf { t.payee.isNotBlank() }, t.feeMinor.takeIf { it > 0 }?.let { "fee " + model.mint.show(it, t.currency) }, (if (t.iou && t.status == TxStatus.PENDING) "IOU, still owed" else if (t.iou && t.status == TxStatus.POSTED) "IOU" else t.status.name.lowercase().takeIf { t.status != TxStatus.POSTED }), plan?.let { "Plan: $it" }, (if (t.unreviewed) "imported, unreviewed" else "imported").takeIf { t.importBatch != null }).joinToString(" · ")
+    val line = listOfNotNull(t.day.short() + clock, if (to != null) "$account to $to" else account, category.takeIf { t.payee.isNotBlank() }, t.feeMinor.takeIf { it > 0 }?.let { "fee " + model.mint.show(it, t.currency) }, (if (t.iou && t.status == TxStatus.PENDING) "IOU, still owed" else if (t.iou && t.status == TxStatus.POSTED) "IOU" else t.status.name.lowercase().takeIf { t.status != TxStatus.POSTED }), plan?.let { "Plan: $it" }, (if (t.unreviewed) "imported, unreviewed" else "imported").takeIf { t.importBatch != null }).joinToString(", ")
     MintLine(
         trail = { Text(t.signed() + model.mint.show(t.amountMinor, t.currency), style = MaterialTheme.typography.titleSmall) },
         onClick = onClick, onClickLabel = if (open) "Hide options" else "Show options",
@@ -721,7 +721,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         history.take(10).forEach { change ->
                             Text(
-                                change.kind.replaceFirstChar { it.uppercase() } + " \u00b7 " + change.detail,
+                                change.kind.replaceFirstChar { it.uppercase() } + ", " + change.detail,
                                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                             )
                         }
@@ -790,7 +790,7 @@ internal fun SavingsAccountChoices(model: AppModel, currency: String, selected: 
     if (accounts.isEmpty()) Text("Add an open $currency asset account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     accounts.forEach { account ->
         val balance = MintRules.balance(model.mintData, account).postedMinor.coerceAtLeast(0)
-        ToggleRow("${account.name} · ${mint.show(balance, account.currency)}", account.id in selected) { checked ->
+        ToggleRow("${account.name}, ${mint.show(balance, account.currency)}", account.id in selected) { checked ->
             onSelected(if (checked) (selected + account.id).distinct() else selected.filterNot { it == account.id })
         }
     }

@@ -266,10 +266,10 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     onClick = { editId = if (editId == b.id) null else b.id; editName = b.name; editAmount = b.expectedMinor?.let { Money.plain(it, b.currency) }.orEmpty(); editFirst = b.firstDue; editFrequency = b.frequency; MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate }, onClickLabel = "Edit",
                 ) {
                     Text(b.name, style = MaterialTheme.typography.bodyLarge)
-                    Text("${if (b.income) "income · " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) " · ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    Text("${if (b.income) "income, " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) ", ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     if (b.frequency == Frequency.SEMI_MONTHLY || b.workday) {
                         val next = MintRules.upcoming(data, today, 60).filter { it.bill.id == b.id }.take(4)
-                        if (next.isNotEmpty()) Text("Next: " + next.joinToString(" · ") { it.payDay.short() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        if (next.isNotEmpty()) Text("Next: " + next.joinToString(", ") { it.payDay.short() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
                 if (editId == b.id) {
@@ -334,8 +334,8 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
     ) {
         Text(o.bill.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         val stateLabel = if (o.bill.income && o.state == OccurrenceState.PAID) "Received" else o.state.label
-        val line = if (paid) "$stateLabel · ${o.payDay.short()}" else amount?.let { shown(it) } ?: "varies"
+        val line = if (paid) "$stateLabel, ${o.payDay.short()}" else amount?.let { shown(it) } ?: "varies"
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        if (o.payDay != o.dueDay) Text("${o.payDay.short()} · for the ${ordinal(o.dueDay.dayOfMonth)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (o.payDay != o.dueDay) Text("${o.payDay.short()}, for the ${ordinal(o.dueDay.dayOfMonth)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
