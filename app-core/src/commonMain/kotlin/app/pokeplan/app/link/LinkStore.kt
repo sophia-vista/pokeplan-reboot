@@ -675,6 +675,11 @@ class LinkStore(
     /** Saves the player's version of a category's question set; answers already written are untouched, and no other set changes. */
     fun setQuestions(category: String, questions: List<String>) = settings { ProfileKit.withQuestions(it, category, questions) }
 
+    /** The slambook set picked for one person; answers stay whatever is picked. */
+    fun pickQuestions(personId: String, set: String) = update { d ->
+        d.copy(people = d.people.map { if (it.id == personId) it.copy(questionSet = set.ifBlank { "General" }, updatedMillis = nowMillis) else it })
+    }
+
     fun resetQuestions(category: String) = settings { ProfileKit.withQuestions(it, category, null) }
 
     fun setReminders(on: Boolean) = settings { it.copy(reminders = on) }

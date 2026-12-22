@@ -62,7 +62,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
 | REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
-| REP-217 | **LINK's other pages:** a chapter as an album, one search field, slambook as readable answers without a count, stars and personality on one page, contacts with ticks. **Question sets:** four plus the player's own | REP-201, REP-211. The sets touch stored answers: ask first |
 | REP-218 | **WORLD's other pages:** one Kecleon shop, a team picked from pictures, the journal as a diary, one frame for all ten games, story scenes that fill the screen. Rules in `MODULES/WORLD.md`, "Places" | REP-203 |
 | REP-219 | **BASE's record pages:** shopping, a supply, an item, a chore, a recipe. Rules in `MODULES/BASE.md`, "How the pages look" | REP-198, REP-211 |
 | REP-220 | **Empty, locked, reminders and dark:** an empty module shows its scene, one sentence and one key; a locked one keeps its colour and scene; reminders as one list with a line when the phone blocks them; dark mode with thin lines and dimmed scenes. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
@@ -165,7 +164,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-084 | **A shorter profile:** overview and contact first, then slambook, history, photos and connections, with secondary detail on demand. Connections are missing from the export screen | - | L4 |
 | REP-089 | **Search speed** on a large archive: no index, no measurement | - | L7 |
 | REP-087 | **Home-screen widgets** for birthdays and important dates | REP-022 | L8 |
 | REP-086 | **A Pokémon team for each person,** up to six, gaining EXP slowly over time and through memories and milestones. Rules for placement are decided | The economy numbers, confirmed by the owner | L9 |

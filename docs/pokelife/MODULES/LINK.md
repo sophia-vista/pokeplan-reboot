@@ -47,14 +47,14 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 
 **Search** covers people, notes, slambook answers, connections, memories, chapters, photo captions, dates and follow-ups. Results are grouped by kind, show a line of context and open the exact record. Filters: kind, category, person, chapter, year, and open or done. Search works offline and respects the module's lock.
 
-**The other pages** (not built, REP-217)
+**The other pages** (built)
 
 - **A chapter** opens like an album: a cover picture, its years, the people in it, then its memories by year.
 - **Search** is one field over everything, with results grouped by kind and the match marked. Filters are behind one key.
 - **Slambook answers** are a list that reads as answers, with one key for the next question. No count of what is missing.
-- **Question sets:** General, Family, Friends and Work, plus sets the player makes. No answer is lost when the other sets go.
+- **Question sets:** General, Family, Friends and Work, plus sets the player makes. A person gets the set picked on their answers page, else the player's own set named like their category (so older School, Services or Colleagues sets still apply), else Family, Friends or Work (Colleagues too) from the category, else General. No answer is ever removed with a set or a question.
 - **Stars and personality** share one page, a line for each.
-- **Contacts to import** are in two groups, new ones and possible doubles, each with a tick.
+- **Contacts to import** are in two groups, new ones and possible doubles, each with a tick. People already in LINK are one line; what differs is shown after.
 
 ### People
 
@@ -233,7 +233,6 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
-| Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
 | Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |

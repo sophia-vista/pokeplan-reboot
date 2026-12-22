@@ -45,7 +45,7 @@ import app.pokeplan.ui.theme.ToggleRow
 
 /** The pages a person's lines open. A null page is the person's own. */
 private enum class PersonSub(val title: String) {
-    LIKES("likes"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
+    LIKES("answers"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
 }
 
 /** The number a jump carries: 1 is what is written about them, 2 their notes, 3 what is to do. */
@@ -63,12 +63,19 @@ internal fun PersonScreen(model: AppModel, personId: String) {
     var choosing by remember(p.id) { mutableStateOf(false) }
     var sub by remember(p.id) { mutableStateOf(subOf(model.linkPersonTab)) }
     var editing by remember(p.id) { mutableStateOf(false) }
+    var asked by remember(p.id) { mutableStateOf<String?>(null) }
     val name = LinkRules.displayName(p)
     val first = name.substringBefore(' ').let { if (it.length > 14) "Person" else it }
     val title = if (p.isMe) "My profile" else sub?.let { "$first, ${it.title}" } ?: first
     SectionScaffold(
         title, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
-        trailing = { if (!editing && !choosing && sub == null) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true) },
+        trailing = {
+            if (sub != null) LinkMenuKey(model)
+            else if (!editing && !choosing) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true)
+        },
+        foot = if (sub != PersonSub.LIKES || asked != null) null else nextQuestion(model, p)?.let { q ->
+            { PixelButton("Ask the next question", { asked = q }, Modifier.weight(1f), ModuleAccent.LINK.accent, main = true) }
+        },
     ) {
         if (choosing) { PersonPicture(model, p) { choosing = false }; return@SectionScaffold }
         if (editing) { UpTo { editing = false }; TextBox { PersonForm(model, p) { editing = false } }; return@SectionScaffold }
@@ -77,7 +84,7 @@ internal fun PersonScreen(model: AppModel, personId: String) {
         else {
             UpTo { sub = null }
             when (page) {
-                PersonSub.LIKES -> PersonProfileTab(model, p, firstTab = 0)
+                PersonSub.LIKES -> AnswersPage(model, p, asked) { asked = it }
                 PersonSub.STARS -> PersonProfileTab(model, p, firstTab = 1)
                 PersonSub.NOTES -> PersonNotes(model, p)
                 PersonSub.TODO -> PersonFollowUps(model, p)

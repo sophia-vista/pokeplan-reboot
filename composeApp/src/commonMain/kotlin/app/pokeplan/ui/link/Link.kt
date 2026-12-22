@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import app.pokeplan.ui.integrations.catchUpTitle
 import app.pokeplan.ui.integrations.startEvent
 import app.pokeplan.ui.integrations.aboutPrompt
@@ -229,12 +231,12 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) })
+        ScreenHeader(if (query.isBlank()) Module.LINK.label else "Search", mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = if (query.isBlank()) onBack else reveal::close, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { LinkSearch(model, query, { query = it }, reveal::close) }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            if (query.isBlank()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
                 FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
                 LinkToday(model)
@@ -261,18 +263,55 @@ internal fun closedLine(f: FollowUp, today: LocalDate): String =
 /** Results shown per kind before the search stops listing; the player narrows the words instead of paging. */
 private const val HITS_PER_KIND = 5
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit, onDone: () -> Unit) {
     var filter by remember { mutableStateOf(app.pokeplan.link.SearchFilter()) }
+    var filtersOpen by remember { mutableStateOf(false) }
     val hits = remember(model.linkData, query, filter) { model.link.search(query, filter) }
     SearchFieldRow(query, onQuery, onDone, "Search Link", 40)
-    if (query.isNotBlank()) SearchFilters(model, filter) { filter = it }
-    if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    // Grouped by what each result is, with the context that tells two of them apart; each opens its exact record.
+    if (query.isBlank()) return
+    val people = setOf(HitKind.PERSON)
+    val memories = setOf(HitKind.MEMORY, HitKind.ERA, HitKind.PHOTO)
+    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceChip("All", filter.kinds.isEmpty(), { filter = filter.copy(kinds = emptySet()) }, key = accent)
+        ChoiceChip("People", filter.kinds == people, { filter = filter.copy(kinds = people) }, key = accent)
+        ChoiceChip("Memories", filter.kinds == memories, { filter = filter.copy(kinds = memories) }, key = accent)
+        ChoiceChip("Filter", filtersOpen, { filtersOpen = !filtersOpen }, key = accent)
+    }
+    if (filtersOpen) SearchFilters(model, filter) { filter = it }
+    if (hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    // Grouped by what each result is, with the match marked; each opens its exact record.
     hits.groupBy { it.kind }.forEach { (kind, group) ->
         SectionLabel(if (group.size > HITS_PER_KIND) "${kind.plural}, ${group.size}" else kind.plural)
-        group.take(HITS_PER_KIND).forEach { h ->
-            RecordRow(h.title, h.detail, onClick = { openHit(model, h.kind, h.id); onDone() }, onClickLabel = "Open")
+        group.take(HITS_PER_KIND).forEach { h -> HitRow(model, h, query.trim()) { openHit(model, h.kind, h.id); onDone() } }
+    }
+}
+
+/** One result: a face or a picture where there is one, with the words searched for marked. */
+@Composable
+private fun HitRow(model: AppModel, h: app.pokeplan.link.Hit, query: String, onClick: () -> Unit) {
+    val data = model.linkData
+    val person = if (h.kind == HitKind.PERSON || h.kind == HitKind.NOTE || h.kind == HitKind.CONNECTION) data.people.firstOrNull { it.id == h.id } else null
+    val memory = if (h.kind == HitKind.MEMORY || h.kind == HitKind.PHOTO) data.memories.firstOrNull { it.id == h.id } else null
+    val wash = accent.copy(alpha = 0.25f)
+    fun marked(text: String) = buildAnnotatedString {
+        append(text)
+        var at = if (query.isEmpty()) -1 else text.indexOf(query, ignoreCase = true)
+        while (at >= 0) {
+            addStyle(SpanStyle(background = wash), at, at + query.length)
+            at = text.indexOf(query, at + query.length, ignoreCase = true)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick).padding(vertical = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (person != null) Avatar(person.avatar, 48.dp, LinkRules.displayName(person))
+        if (memory != null) MemoryLead(data, memory, h.title, 48.dp)
+        Column(Modifier.weight(1f)) {
+            Text(marked(h.title), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+            if (h.detail.isNotBlank()) Text(marked(h.detail), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
@@ -814,6 +853,7 @@ private fun LinkSettingsView(model: AppModel) {
             Accordion("Export") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (files != null) {
+                        Text("Everything includes people, notes, groups, connections, memories, dates and to dos.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         PixelButton("Export everything", { note = files.save("pokelife-link.json", link.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
                         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             LinkKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-link-${k.name.lowercase()}.json", link.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
@@ -826,7 +866,7 @@ private fun LinkSettingsView(model: AppModel) {
               Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             LinkKinds.entries.forEach { k ->
                 if (asking == k) Confirm(
-                    if (k == LinkKinds.PEOPLE) "Erase all people and their notes? Dates, to dos and memories stay, with no person on them. This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
+                    if (k == LinkKinds.PEOPLE) "Erase all people, their notes, groups and connections? Dates, to dos and memories stay, with no person on them. This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
                     "Erase", "Keep them", onConfirm = { link.erase(k); asking = null }, onKeep = { asking = null },
                 ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }

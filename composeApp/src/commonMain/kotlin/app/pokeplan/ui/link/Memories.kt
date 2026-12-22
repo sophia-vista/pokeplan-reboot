@@ -136,10 +136,60 @@ private const val MEMORIES_GALLERY = 2
 private const val NO_YEAR = "No year"
 private const val NO_MONTH = "Month"
 
+/** A chapter opened like an album (REP-217): a cover, its years, who is in it, then its memories by year. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit, onBack: () -> Unit, onMemory: (String) -> Unit) {
+    val link = model.link
+    val data = model.linkData
+    var adding by rememberSaveable(era.id) { mutableStateOf(false) }
+    var editing by remember(era.id) { mutableStateOf(false) }
+    val memories = link.memoriesInEra(era.id)
+    SectionScaffold(
+        era.title, null, onBack = onBack, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
+        trailing = { LinkMenuKey(model) },
+        foot = if (adding || editing) null else { { PixelButton("Add a memory", { adding = true }, Modifier.weight(1f), accent, main = true) } },
+    ) {
+        if (adding) {
+            UpTo { adding = false }
+            FormBox { MemoryForm(model, existing = null, presetEraId = era.id, onDone = { adding = false }) }
+            return@SectionScaffold
+        }
+        if (editing) {
+            UpTo { editing = false }
+            FormBox { EraForm(model, era, onDone = { editing = false }) }
+            return@SectionScaffold
+        }
+        val cover = memories.firstNotNullOfOrNull { LinkRules.coverOf(data, it.id) }
+        if (cover != null) PhotoTile(cover, Modifier.fillMaxWidth().aspectRatio(1.8f)) { onMemory(cover.memoryId) }
+        else LinkScene(model, LinkPlaceArt.MEMORIES, openPokemon)
+        Text(eraLine(data, era), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (era.note.isNotBlank()) Text(era.note, style = MaterialTheme.typography.bodyMedium)
+        val who = memories.flatMap { it.personIds }.distinct().mapNotNull { id -> data.people.firstOrNull { it.id == id } }
+        if (who.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            who.forEach { p ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Avatar(p.avatar, 48.dp, "Open ${LinkRules.displayName(p)}") { openPerson(model, p.id) }
+                    Text(LinkRules.displayName(p).substringBefore(' '), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        LinkRules.yearGroups(memories).forEach { (year, group) ->
+            Heading(year?.toString() ?: "No year")
+            LinkColumn {
+                group.forEach { m ->
+                    val label = link.memoryLabel(m)
+                    RecordRow(label, LinkRules.memoryContext(data, m), lead = { MemoryLead(data, m, label, 48.dp) }, onClick = { onMemory(m.id) }, onClickLabel = "Open the memory")
+                }
+            }
+        }
+        PixelButton("Edit chapter", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
+}
+
 private fun eraLine(data: LinkData, era: Era): String {
     val count = LinkRules.memoriesInEra(data, era.id).size
-    // The body font has no en dash, so the range reads with a hyphen.
-    val range = LinkRules.eraRangeLabel(era).replace('–', '-')
+    val range = LinkRules.eraRangeLabel(era).replace(Regex("\\s*–\\s*"), " to ")
     return listOf(range, if (count == 1) "1 memory" else "$count memories").joinToString(", ")
 }
 
@@ -533,6 +583,11 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
     // The pull-down holds the Timeline's search and filters and the Gallery's view keys; another tab, or a memory's page, puts it away.
     val pullOn = (tab == 0 || tab == MEMORIES_GALLERY) && detail == null
     androidx.compose.runtime.LaunchedEffect(tab, pullOn) { reveal.close() }
+    val era = openEraId?.takeIf { tab == MEMORIES_CHAPTERS && detail == null }?.let { id -> eras.firstOrNull { it.id == id } }
+    if (era != null) {
+        ChapterPage(model, era, openPokemon, onBack = { openEraId = null }, onMemory = { detailId = it })
+        return
+    }
     // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
     SectionScaffold(
         LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
@@ -589,15 +644,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             else {
                 LinkColumn {
                     eras.forEach { era ->
-                        RecordRow(
-                            era.title, eraLine(data, era),
-                            onClick = { openEraId = if (openEraId == era.id) null else era.id },
-                            onClickLabel = if (openEraId == era.id) "Close the chapter" else "Open the chapter",
-                        )
-                        if (openEraId == era.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-                            link.memoriesInEra(era.id).forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { detailId = m.id }, onClickLabel = "Open the memory") }
-                            EraForm(model, era, onDone = { openEraId = null })
-                        }
+                        RecordRow(era.title, eraLine(data, era), onClick = { openEraId = era.id }, onClickLabel = "Open the chapter")
                     }
                 }
             }
@@ -678,7 +725,7 @@ internal data class MemoryPreset(val title: String, val date: PartialDate, val p
 @Composable
 internal fun MemoryForm(
     model: AppModel, existing: Memory?, presetPersonId: String? = null, preset: MemoryPreset? = null,
-    onSaved: ((Memory) -> Unit)? = null, onDone: () -> Unit,
+    onSaved: ((Memory) -> Unit)? = null, presetEraId: String? = null, onDone: () -> Unit,
 ) {
     val link = model.link
     val data = model.linkData
@@ -689,7 +736,7 @@ internal fun MemoryForm(
     var place by rememberSaveable(key) { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
     var time by rememberSaveable(key) { mutableStateOf(existing?.time.orEmpty()) }
     var personIds by remember(key) { mutableStateOf(existing?.personIds ?: preset?.personIds ?: listOfNotNull(presetPersonId)) }
-    var eraIds by remember(key) { mutableStateOf(existing?.eraIds.orEmpty()) }
+    var eraIds by remember(key) { mutableStateOf(existing?.eraIds ?: listOfNotNull(presetEraId)) }
     var message by remember(key) { mutableStateOf<String?>(null) }
     /**
      * Everything photo-related is staged here until Save (owner's Sprint 1 list): added pictures, removed stored ones

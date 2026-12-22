@@ -738,6 +738,26 @@ class LinkStoreTest {
     }
 
     @Test
+    fun aPersonsSetFollowsTheirCategoryUnlessPickedAndAnOlderCategorySetStillApplies() {
+        val kit = app.pokeplan.link.ProfileKit
+        val s = setup()
+        fun set(category: String, picked: String = "") = kit.setFor(s.link.data.settings, category, picked)
+        assertEquals("Work", set("Colleagues"))
+        assertEquals("", set("School"))
+        s.link.setQuestions("School", listOf("Nickname"))
+        assertEquals("School", set("School"), "a set the player made for School before is theirs still")
+        assertEquals(listOf("", "Family", "Friends", "Work", "School"), kit.setNames(s.link.data.settings))
+        assertEquals("Friends", set("School", "friends"))
+        assertEquals("", set("Family", "General"))
+        assertEquals("Family", set("Family", "A set since removed"))
+        val ana = assertNotNull(s.link.addPerson("Ana", category = "Family").record)
+        s.link.updateProfile(ana.id, app.pokeplan.link.Profile(answers = listOf(app.pokeplan.link.Answer("Hobby", "Chess"))))
+        s.link.pickQuestions(ana.id, "School")
+        val after = s.link.data.people.first { it.id == ana.id }
+        assertEquals("School" to "Chess", after.questionSet to after.profile.answers.single().answer)
+    }
+
+    @Test
     fun slambookQuestionSetsAreOneCopyPerCategoryAndNeverTouchAnswers() {
         val s = setup()
         val general = s.link.questionsFor("")

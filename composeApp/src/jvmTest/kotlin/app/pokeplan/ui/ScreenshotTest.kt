@@ -2341,6 +2341,26 @@ class ScreenshotTest {
     }
 
     @Test
+    fun linkAlbumSearchAndAnswers() {
+        fun prepared(model: AppModel) {
+            val ana = model.linkData.people.first { it.name == "Ana Reyes" }
+            val era = model.link.addEra("College years", app.pokeplan.link.PartialDate(2020), app.pokeplan.link.PartialDate(2024)).record!!
+            for ((title, year) in listOf("Lunch by the choir room" to 2024, "Ramen after the recital" to 2023)) {
+                model.link.addMemory(title, app.pokeplan.link.PartialDate(year, 3, 14), personIds = listOf(ana.id), eraIds = listOf(era.id))
+            }
+            model.link.updateProfile(ana.id, app.pokeplan.link.Profile(answers = listOf(app.pokeplan.link.Answer("Nickname", "Annie"), app.pokeplan.link.Answer("Favourite food", "Kare-kare")), mbti = "INFP"))
+        }
+        for (dark in listOf(false, true)) {
+            val tag = if (dark) "-dark" else ""
+            val scale = if (dark) 1f else 1.3f
+            link("link-chapter$tag", app.pokeplan.ui.link.LinkSection.MEMORIES, fontScale = scale, dark = dark, prepare = { m -> prepared(m); app.pokeplan.ui.link.openChapter(m, m.linkData.eras.single().id) })
+            link("link-search$tag", null, fontScale = scale, dark = dark, prepare = { m -> prepared(m); m.linkSearchRequest = "choir" })
+            link("link-answers$tag", app.pokeplan.ui.link.LinkSection.PEOPLE, fontScale = scale, dark = dark, height = 2200, prepare = { m -> prepared(m); app.pokeplan.ui.link.openPerson(m, m.linkData.people.first { it.name == "Ana Reyes" }.id, 1) })
+            link("link-settings$tag", app.pokeplan.ui.link.LinkSection.SETTINGS, fontScale = scale, dark = dark, height = 2400)
+        }
+    }
+
+    @Test
     fun linkSeveralNumbers() {
         val card = app.pokeplan.link.ContactCard("a", "Ana Reyes", listOf("0922 555 0199"), listOf("ana@example.com"), "Northside Music School")
         for (dark in listOf(false, true)) {
