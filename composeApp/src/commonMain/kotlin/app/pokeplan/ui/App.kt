@@ -499,8 +499,6 @@ class AppModel(
     /** A record to open on the next draw of its module (REP-122): read once by the screen that lists it, which then clears it. */
     internal var openRequest: app.pokeplan.integrations.RecordRef? by mutableStateOf(null)
 
-    var sharedText: String? by mutableStateOf(null)
-
     var notes: app.pokeplan.app.notes.NotesStore? by mutableStateOf(null)
         private set
     var notesData: app.pokeplan.plan.notes.NotesData by mutableStateOf(app.pokeplan.plan.notes.NotesData())
@@ -537,17 +535,10 @@ class AppModel(
     /** What the last AI answer file did, shown until closed (`FEATURES/AI_FORMAT.md`). */
     var aiChanges: List<app.pokeplan.app.ai.AiChange>? by mutableStateOf(null)
 
-    /** True when [text] was an AI answer file and has been applied. */
-    fun takeAiAnswer(text: String): Boolean {
-        if (!app.pokeplan.app.ai.AiAnswers.looksLike(text)) return false
-        aiChanges = app.pokeplan.app.ai.AiAnswers.apply(store, text)
-        open(Place.PLAN, false)
-        planSection = app.pokeplan.ui.screens.PlanSection.TASKS
-        return true
-    }
+    /** Something shared in, shown on the Add to PokéLife screen until the player decides. */
+    var pendingShare: PendingShare? by mutableStateOf(null)
 
     fun openSharedNotes(files: List<app.pokeplan.app.platform.NoteFile>) {
-        if (files.singleOrNull()?.let { takeAiAnswer(it.text) } == true) return
         incomingNotes = files
         open(Place.PLAN, false)
         planSection = app.pokeplan.ui.screens.PlanSection.NOTES
@@ -727,7 +718,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val recipeLink: String? = null, val startFocus: Boolean = false, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList())
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val startFocus: Boolean = false, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList())
 
 @Composable
 fun App(
@@ -810,11 +801,9 @@ fun App(
     fun AppModel.startHere() {
         openPokemonId = startPokemon
         addTaskRequested = startAddTask
-        if (startNotes.isNotEmpty()) openSharedNotes(startNotes)
+        if (startNotes.isNotEmpty() || startSharedText != null) pendingShare = PendingShare(startSharedText, startNotes)
         if (startFromLauncher) entrance = 1
-        val answer = startSharedText?.let(::takeAiAnswer) == true
-        sharedText = startSharedText.takeUnless { answer }
-        if (!answer) open(start, focusTab)
+        open(start, focusTab)
         startTarget?.let { applyTargetNamed(it) }
         startFocusRequested = startFocusNow && data.onboarded
         // After the app was killed in the background: back to the module and section it was on (indexes only), unless this start asked for somewhere.
@@ -982,15 +971,11 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
         launches?.collect { launch ->
             model.openPokemonId = launch.pokemon
             model.addTaskRequested = launch.addTask
-            val answer = launch.sharedText?.let(model::takeAiAnswer) == true
-            model.sharedText = launch.sharedText.takeUnless { answer }
-            if (launch.notes.isNotEmpty()) model.openSharedNotes(launch.notes)
+            if (launch.sharedText != null || launch.notes.isNotEmpty()) model.pendingShare = PendingShare(launch.sharedText, launch.notes)
             if (launch.fromLauncher) model.entrance++
-            if (!answer) launch.place?.let(go)
+            launch.place?.let(go)
             launch.target?.let { model.applyTargetNamed(it) }
             if (launch.startFocus) model.startFocusRequested = true
-            // After the move to Base, which starts at its menu; this opens Belongings on its Recipes tab.
-            launch.recipeLink?.let { link -> openRecipeImport(model, link) }
             // Focus as Forest (PLAN 6.3A): only an app on the player's own allowed list can be handed off to.
             launch.focusHandOff?.takeIf { it in model.data.settings.focusAllowedApps }?.let { pkg ->
                 if (model.appLauncher?.open(pkg) == true) model.store.focusEvent(app.pokeplan.plan.FocusEvent.HandedOff)
@@ -1042,6 +1027,10 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                         }
                         if (model.quickFillOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                             app.pokeplan.ui.screens.QuickFillScreen(model, model.quickFillModule) { model.quickFillOpen = false }
+                        }
+                        if (model.pendingShare != null) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                            BackHandler { model.pendingShare = null }
+                            ShareScreen(model)
                         }
                         if (model.gearOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(app.pokeplan.ui.theme.ModuleAccent.GEAR.accent)) {
