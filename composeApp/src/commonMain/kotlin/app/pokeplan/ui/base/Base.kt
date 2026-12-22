@@ -284,7 +284,8 @@ private fun BaseOverview(model: AppModel, o: Overview) {
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (attention) "Needs a look" else if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) "Add your first chore" else "Nothing needs attention")
+            PixelTitle(if (attention) "Needs a look" else if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) "No chores yet" else "Nothing needs attention")
+            if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) PixelButton("Add your first chore", { model.baseSection = BaseSection.CHORES }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
             if (o.chores.isNotEmpty()) {
                 SectionLabel("Chores")
                 o.chores.take(5).forEach { v ->

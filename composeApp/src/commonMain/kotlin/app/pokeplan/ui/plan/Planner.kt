@@ -221,7 +221,8 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
     val tasks = store.openTodayTasks()
     val late = TaskViews.overdue(tasks, store.now).toSet()
     val next = nextTask(model, tasks, late)
-    val nextFooter: (@Composable () -> Unit)? = if (next != null) {
+    // The overview above already lists the next tasks, so this row shows only the one the player had picked (REP-158).
+    val nextFooter: (@Composable () -> Unit)? = if (next != null && next.id == data.pickedTaskId) {
         ({
             NextUp(
                 task = next,
@@ -233,6 +234,8 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
                 boxed = false,
             )
         })
+    } else if (tasks.size > 1) {
+        ({ app.pokeplan.ui.theme.PixelButton("Pick for me", { store.pickForMe() }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true) })
     } else {
         null
     }

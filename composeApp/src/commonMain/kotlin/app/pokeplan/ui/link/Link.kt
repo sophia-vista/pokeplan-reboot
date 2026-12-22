@@ -297,7 +297,10 @@ private fun LinkOverview(model: AppModel) {
     if (!attention && onThisDay.isEmpty() && !empty) Text("Nothing coming up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     else TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (attention) PixelTitle("Coming up") else if (empty) PixelTitle("Add your first person")
+            if (attention) PixelTitle("Coming up") else if (empty) {
+                PixelTitle("No people yet")
+                PixelButton("Add your first person", { addPersonNow(model) }, Modifier.fillMaxWidth(), ModuleAccent.LINK.accent)
+            }
             if (due.isNotEmpty()) {
                 SectionLabel("Follow-ups")
                 due.take(5).forEach { f ->

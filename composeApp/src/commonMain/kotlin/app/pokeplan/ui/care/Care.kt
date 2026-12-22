@@ -285,7 +285,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
     ) {
         when {
             routine.archived || !due -> Unit
-            done -> PixelIconButton("undo", "Undo", { care.undoRoutine(routine.id, day) }, Pixel.InkSoft)
+            done -> TickButton("Undo", { care.undoRoutine(routine.id, day) }, Pixel.Green, done = true)
             skipped -> PixelIconButton("undo", "Bring back", { care.unskipRoutine(routine.id, day) }, Pixel.InkSoft)
             else -> TickButton("Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
         }

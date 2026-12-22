@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.EmptyState
 import androidx.compose.foundation.layout.Arrangement
@@ -68,32 +69,24 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
 
     SectionGroup {
     QuickAddBox(model, if (view == TasksView.TODAY) AddTo.TODAY else AddTo.NO_DATE, listId = if (view == TasksView.ALL) list?.id else null)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        TasksView.entries.forEach { v ->
-            TabButton(v.label, v == view, {
-                model.tasksView = v
-                // The list filter is an All/Done filter; leaving those views drops it so no key stays lit wrongly.
-                if ((v == TasksView.TODAY || v == TasksView.UPCOMING) && filter.listId != null) onFilter(filter.copy(listId = null))
-            })
-        }
+    // One row: which tasks, which list, and search (REP-158). Two rows of keys came before the first task.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        PixelDropdown(TasksView.entries, view, { it?.label ?: "" }, { v ->
+            if (v == null) return@PixelDropdown
+            model.tasksView = v
+            // The list filter is an All/Done filter; leaving those views drops it so a hidden filter never stays on.
+            if ((v == TasksView.TODAY || v == TasksView.UPCOMING) && filter.listId != null) onFilter(filter.copy(listId = null))
+        }, Modifier.weight(1f))
+        // Every list with its outstanding count (REP-092).
+        if (lists.isNotEmpty()) PixelDropdown(listOf<String?>(null) + lists.map { it.id }, filter.listId, { id ->
+            val l = lists.firstOrNull { it.id == id }
+            if (l == null) "All lists" else live.count { it.isOpen && it.listId == l.id }.let { n -> if (n > 0) "${l.name} $n" else l.name }
+        }, { id ->
+            onFilter(filter.copy(listId = id))
+            model.tasksView = if (view == TasksView.DONE) TasksView.DONE else TasksView.ALL
+        }, Modifier.weight(1f))
         // The pull-down is still there; this key makes the search and filters findable without knowing the gesture.
         if (view == TasksView.ALL || view == TasksView.DONE) TabButton("Search", reveal.open, { if (reveal.open) reveal.close() else reveal.show() })
-    }
-    // Every list with its outstanding count, one tap away (REP-092) instead of behind the pull-down Filter.
-    if (lists.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            TabButton("All lists", filter.listId == null, {
-                onFilter(filter.copy(listId = null))
-                model.tasksView = if (view == TasksView.DONE) TasksView.DONE else TasksView.ALL
-            })
-            lists.forEach { l ->
-                val count = live.count { it.isOpen && it.listId == l.id }
-                TabButton(if (count > 0) "${l.name} $count" else l.name, filter.listId == l.id, {
-                    onFilter(filter.copy(listId = l.id))
-                    model.tasksView = if (view == TasksView.DONE) TasksView.DONE else TasksView.ALL
-                })
-            }
-        }
     }
     }
     val card = taskCards(model, host, onFocus = onFocus)
@@ -132,7 +125,7 @@ internal fun TasksWorkspace(model: AppModel, onFocus: ((Task) -> Unit)?, filter:
                         val ids = g.tasks.map { it.id }.toSet()
                         val all = ids.isNotEmpty() && ids.all { it in ticked }
                         TaskGroup(
-                            title, g.tasks, card = rows,
+                            title, g.tasks, dayOf = store.today, card = rows,
                             action = if (selecting) (if (all) "None" else "All") to { ticked = if (all) ticked - ids else ticked + ids } else null,
                         )
                     }
