@@ -24,7 +24,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `plan-note-quiz` | Built | `plan/notes/` | - |
 | `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
 | `plan-more` | REP-212, REP-183 (B) | `plan/Planner.kt`, `Focus.kt`, `OutstandingReviewBox.kt`, `EventPanels.kt` | - |
-| `care-heal-more` | REP-213 (A to C built); E also REP-214 | `heal/` | The break breathes in 4, out 6, with no holds |
+| `care-heal-more` | Built; marking a period's days (E) is REP-214 | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | REP-192, REP-194 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | REP-060 (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
 | `mint` | REP-196 (scenes; the pages are built) | `mint/` | Amounts are dots until tapped (built for widgets) |

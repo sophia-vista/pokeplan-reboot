@@ -5,11 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.407.0
+
+- **Heal's metric pages (REP-213, REP-223).** Water, Sleep, Measures and each watch reading open on the latest figure in large type, its chart and ranges, then the entries, with the add key at the foot. The wake-up alarm is one line.
+- **A period calendar.** Tap a first day to mark or unmark it, or press Started today. No prediction and no reward. No schema migration. Not run on a phone.
+
 ## 0.406.0
 
 - **More of CARE (REP-189, REP-190, REP-213, REP-228).** A routine can have steps, gone through one by one, with a timer only where you set one. The routine editor is one page. A breathing break and a skill each take the whole page. Trends in Me open on a month coloured by mood. Dream is now Mist Rise Forest, and the hot spring, visitors and Care Play are in Calm. No schema migration. Not run on a phone.
 
 ## 0.405.0
+
 - LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.
 - LINK's four pages have Mystery Dungeon scenes with your LINK lead (LINK's part of REP-191).
 

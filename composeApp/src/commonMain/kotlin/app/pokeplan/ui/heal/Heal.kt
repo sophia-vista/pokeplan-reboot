@@ -166,8 +166,8 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
         HealMenu(model, toModules, openPokemon)
         return
     }
-    val footed = section == HealSection.ACTIVITY || section == HealSection.RECORDS || (section == HealSection.WELLNESS && model.healWellnessTab == 0)
-    SectionScaffold(section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }, scroll = !footed) {
+    val footed = section == HealSection.ACTIVITY || section == HealSection.RECORDS || section == HealSection.WELLNESS
+    SectionScaffold(if (section == HealSection.WELLNESS) bodyTitle(model) else section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }, scroll = !footed) {
         when (section) {
             HealSection.ACTIVITY -> ActivityView(model)
             HealSection.WELLNESS -> WellnessPlace(model)
@@ -176,6 +176,15 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
             HealSection.SETTINGS -> HealSettingsView(model)
         }
     }
+}
+
+/** A metric's own page is headed by its name. */
+private fun bodyTitle(model: AppModel) = when (model.healWellnessTab) {
+    1 -> "Water"
+    2 -> "Measures"
+    3 -> if (model.healPeriodOpen) "Period" else model.healReadingGroup?.label ?: HealSection.WELLNESS.label
+    4 -> "Sleep"
+    else -> HealSection.WELLNESS.label
 }
 
 @Composable
@@ -206,7 +215,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 private fun HistoryBox(content: @Composable () -> Unit) = TextBox { Column { content() } }
 
 @Composable
-private fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+internal fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = onClickLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
@@ -218,7 +227,7 @@ private fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = nu
 
 /** The keys of an opened row: Edit and Delete, both neutral (the group's Add key leads). A row with no edit form passes a null [onEdit]. */
 @Composable
-private fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
+internal fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
     Row(Modifier.padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         if (onEdit != null) PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -481,76 +490,67 @@ private fun HydrationView(model: AppModel) {
     var day by remember { mutableStateOf(today) }
     var time by remember { mutableStateOf<LocalTime?>(null) }
     var timing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     fun add(v: Int) {
         val at = time?.let { LocalDateTime(day, it).toInstant(zone).toEpochMilliseconds() } ?: if (day == today) model.store.nowMillis else heal.noonOf(day)
         val out = heal.logDrink(v, atMillis = at)
         message = if (out.record == null) out.refused else null
-        if (out.record != null) { model.haptic(); model.effect(Sfx.HEAL); custom = "" }
+        if (out.record != null) { model.haptic(); model.effect(Sfx.HEAL); custom = ""; adding = false; otherAmount = false }
     }
-    val total = HealRules.hydrationOn(data, day)
-    InsightLine(model, InsightView.HYDRATION)
-    MetricChart(model, TrendView.HYDRATION)
-    FormBox {
-        FormStack {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelTitle(if (day == today) "Today" else day.short())
-                Text(if (total == null) "—" else ml(total), style = MaterialTheme.typography.titleSmall)
-                data.settings.hydrationTargetMl?.let { target ->
-                    PixelBar(((total ?: 0).toFloat() / target).coerceIn(0f, 1f), color = Pixel.Tone, label = "Your own target: ${ml(target)}")
+    val target = data.settings.hydrationTargetMl
+    val drinks = data.hydration.filter { it.day == day }.sortedByDescending { it.atMillis }
+    FootedPage(foot = if (adding) null else ({ PixelButton("Add a drink", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
+        if (adding) {
+            FormBox {
+                FormStack {
+                    FormGroup {
+                        FormLabel("Add a drink")
+                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            listOf(150, 250, 330, 500).forEach { v -> PixelButton("+$v ml", { add(v) }, color = if (v == 250 && !otherAmount) Pixel.Tone else Pixel.InkSoft, compact = true) }
+                            if (!otherAmount) PixelButton("Other amount", { otherAmount = true }, color = Pixel.InkSoft, compact = true)
+                        }
+                        if (otherAmount) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                            DigitsField(custom, { custom = it }, 4, Modifier.weight(1f), label = "Another amount (ml)")
+                            PixelButton("Add", { custom.toIntOrNull()?.let(::add) }, color = Pixel.Tone, enabled = custom.toIntOrNull() != null, compact = true)
+                        }
+                        message?.let { Report(model, it, NoticeTone.WARNING) }
+                    }
+                    FormDisclosure("Additional details", timing, { timing = !timing; if (!timing) { day = today; time = null } }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            PixelDatePicker(day, today, ModuleAccent.HEAL.accent, { day = it })
+                            PixelTimeField(
+                                time, { time = it }, ModuleAccent.HEAL.accent, label = "At", noneLabel = if (day == today) "Now" else "Noon",
+                                reject = { t -> if (day == today && t > model.store.nowMillis.localTime()) "That time has not happened yet" else null },
+                            )
+                        }
+                    }
+                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
-            WaterTarget(model)
-            FormGroup {
-                FormLabel("Add a drink")
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    listOf(150, 250, 330, 500).forEach { v -> PixelButton("+$v ml", { add(v) }, color = if (v == 250 && !otherAmount) Pixel.Tone else Pixel.InkSoft, compact = true) }
-                    if (!otherAmount) PixelButton("Other amount", { otherAmount = true }, color = Pixel.InkSoft, compact = true)
-                }
-                if (otherAmount) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                    DigitsField(
-                        custom, { custom = it }, 4, Modifier.weight(1f), label = "Another amount (ml)",
-                    )
-                    PixelButton("Add", { custom.toIntOrNull()?.let(::add) }, color = Pixel.Tone, enabled = custom.toIntOrNull() != null, compact = true)
-                }
-                message?.let { Report(model, it, NoticeTone.WARNING) }
-            }
-            FormDisclosure("Additional details", timing, { timing = !timing; if (!timing) { day = today; time = null } }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelDatePicker(day, today, ModuleAccent.HEAL.accent, { day = it })
-                    PixelTimeField(
-                        time, { time = it }, ModuleAccent.HEAL.accent, label = "At", noneLabel = if (day == today) "Now" else "Noon",
-                        reject = { t -> if (day == today && t > model.store.nowMillis.localTime()) "That time has not happened yet" else null },
-                    )
-                }
-            }
+            return@FootedPage
         }
-    }
-    SectionGroup {
-    val drinks = data.hydration.filter { it.day == day }.sortedBy { it.atMillis }
-    if (drinks.isEmpty()) EmptyState(if (day == today) "No drinks today" else "No drinks on ${day.short()}", icon = HealSection.WELLNESS.icon)
-    else Accordion(if (day == today) "Today's drinks" else "Drinks", summary = "${drinks.size} ${if (drinks.size == 1) "drink" else "drinks"}", startOpen = drinks.size <= 3) {
-        var openDrink by remember { mutableStateOf<String?>(null) }
-        HistoryBox {
-            drinks.forEachIndexed { i, d ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+        MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
+        InsightLine(model, InsightView.HYDRATION)
+        WaterTarget(model)
+        Column {
+            SectionLabel(if (day == today) "Today" else day.short())
+            if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            var openDrink by remember { mutableStateOf<String?>(null) }
+            drinks.forEach { d ->
                 DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id }
+                HorizontalDivider(color = Pixel.Border)
             }
         }
-    }
-    val earlier = (1..7).mapNotNull { back ->
-        val earlierDay = LocalDate.fromEpochDays(today.toEpochDays() - back)
-        HealRules.hydrationOn(data, earlierDay)?.let { earlierDay to it }
-    }
-    if (earlier.isNotEmpty()) {
-        Accordion("Earlier this week", summary = "${earlier.size} ${if (earlier.size == 1) "day" else "days"}") {
-            HistoryBox {
-                earlier.forEachIndexed { i, (d, v) ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) }
-                }
+        val earlier = (1..7).mapNotNull { back ->
+            val earlierDay = LocalDate.fromEpochDays(today.toEpochDays() - back)
+            HealRules.hydrationOn(data, earlierDay)?.let { earlierDay to it }
+        }
+        if (earlier.isNotEmpty()) Accordion("Earlier this week", summary = "${earlier.size} ${if (earlier.size == 1) "day" else "days"}") {
+            Column {
+                earlier.forEach { (d, v) -> Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) } }
             }
         }
-    }
     }
 }
 
@@ -579,9 +579,11 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
     var at by remember(d.id) { mutableStateOf(d.atMillis) }
     var error by remember(d.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
-    HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
-        Text(ml(d.ml) + d.drink.takeIf { it.isNotBlank() }?.let { ", $it" }.orEmpty(), style = MaterialTheme.typography.bodyLarge)
-        Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    HistoryRow(onClick = onToggle, onClickLabel = "Show options", trail = { Text(ml(d.ml), style = MaterialTheme.typography.bodyLarge) }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+            Text(d.drink.ifBlank { "Water" }, style = MaterialTheme.typography.bodyLarge)
+        }
     }
     if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink") { heal.restore(before) } }
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -616,54 +618,51 @@ private fun SleepView(model: AppModel) {
         val out = heal.logSleep(asleep, woke)
         message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
     }
-    InsightLine(model, InsightView.SLEEP)
     var sleepRange by remember { mutableStateOf(7) }
-    SleepChart(model, sleepRange) { sleepRange = it }
-    MetricChart(model, TrendView.SLEEP, sharedRange = sleepRange)
-    model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
-        var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
-        FormBox {
-            FormStack {
-                PixelTimeField(alarm, { it?.let { t -> alarm = t } }, ModuleAccent.HEAL.accent, label = "Wake-up alarm: ring at")
-                FormSave("Set the alarm", { phone.setAlarm(alarm.hour, alarm.minute, "PokéLife") }, ModuleAccent.HEAL.accent)
-            }
-        }
-    }
-    SectionGroup {
+    var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
+    var settingAlarm by remember { mutableStateOf(false) }
     val nights = remember(data.sleep) { data.sleep.sortedByDescending { it.endMillis } }
     var shown by remember { mutableStateOf(PAGE) }
-    if (nights.isEmpty()) EmptyState("No nights logged", icon = HealSection.ACTIVITY.icon)
-    else {
-        var openNight by remember { mutableStateOf<String?>(null) }
-        TextBox { Accordion("History", summary = entries(nights.size)) {
-          Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    FootedPage(foot = if (adding) null else ({ PixelButton("Add a night", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
+        if (adding) {
+            FormBox {
+                FormStack {
+                    FormGroup {
+                        PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
+                        PixelMomentField(woke, { woke = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
+                        Text(
+                            if (woke > asleep) "Slept for ${HealRules.duration(((woke - asleep) / 60_000L).toInt())}." else "Waking up has to be after falling asleep.", // copy-ok: result
+                            style = MaterialTheme.typography.bodyLarge, color = if (woke > asleep) Pixel.Ink else Pixel.Danger,
+                        )
+                    }
+                    FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = woke > asleep)
+                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    message?.let { (text, tone) -> Report(model, text, tone) }
+                }
+            }
+            return@FootedPage
+        }
+        MetricPage(model, TrendView.SLEEP, range = sleepRange, onRange = { sleepRange = it }, long = false)
+        InsightLine(model, InsightView.SLEEP)
+        SleepChart(model, sleepRange)
+        model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
+            // One line with the time on a tap (REP-223); it sets an alarm in the phone's own clock.
+            SettingLine("Alarm", clockText(alarm), { settingAlarm = !settingAlarm })
+            if (settingAlarm) FormStack {
+                PixelTimeField(alarm, { it?.let { t -> alarm = t } }, ModuleAccent.HEAL.accent, label = "Wake-up alarm: ring at")
+                FormSave("Set the alarm", { phone.setAlarm(alarm.hour, alarm.minute, "PokéLife"); settingAlarm = false }, ModuleAccent.HEAL.accent)
+            }
+        }
         Column {
-            nights.take(shown).forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+            SectionLabel("Nights")
+            if (nights.isEmpty()) Text("No nights logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            var openNight by remember { mutableStateOf<String?>(null) }
+            nights.take(shown).forEach { s ->
                 NightRow(model, s, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
+                HorizontalDivider(color = Pixel.Border)
             }
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
-          }
-        } }
-    }
-    if (adding || nights.isEmpty()) {
-        FormBox {
-            FormStack {
-                FormGroup {
-                    PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
-                    PixelMomentField(woke, { woke = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
-                    Text(
-                        if (woke > asleep) "Slept for ${HealRules.duration(((woke - asleep) / 60_000L).toInt())}." else "Waking up has to be after falling asleep.", // copy-ok: result
-                        style = MaterialTheme.typography.bodyLarge, color = if (woke > asleep) Pixel.Ink else Pixel.Danger,
-                    )
-                }
-                FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = woke > asleep)
-                if (nights.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                message?.let { (text, tone) -> Report(model, text, tone) }
-            }
-        }
-    } else PixelButton("Add a night", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
     }
 }
 
@@ -725,111 +724,76 @@ private fun BodyView(model: AppModel) {
         }
         if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
     }
-    InsightLine(model, InsightView.WEIGHT)
-    MetricChart(model, TrendView.WEIGHT)
-    HealRules.lastWeightToRepeat(data, model.store.today)?.let { last ->
-        val what = HealUnits.show(last, data.settings.weightUnit)
-        PixelButton("Again: $what", {
-            val added = heal.repeatWeight(model.store.today).record
-            if (added != null) { model.haptic(); model.offerUndo("Added: $what") { model.heal.deleteMeasurement(added.id) } }
-        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    }
-    SectionGroup {
-    if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
-    else {
-        var shown by remember { mutableStateOf(10) }
-        var openMeasure by remember { mutableStateOf<String?>(null) }
-        TextBox { Accordion("History", summary = entries(data.measurements.size)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    var shown by remember { mutableStateOf(10) }
+    var openMeasure by remember { mutableStateOf<String?>(null) }
+    val again = HealRules.lastWeightToRepeat(data, model.store.today)
+    FootedPage(
+        foot = if (adding) null else ({
+            again?.let { last ->
+                val what = HealUnits.show(last, data.settings.weightUnit)
+                PixelButton("Again: $what", {
+                    val added = heal.repeatWeight(model.store.today).record
+                    if (added != null) { model.haptic(); model.offerUndo("Added: $what") { model.heal.deleteMeasurement(added.id) } }
+                }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
+            PixelButton("Add a measurement", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+        }),
+    ) {
+        if (adding) {
+            FormBox {
+                FormStack {
+                    FormGroup {
+                        PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t) }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
+                        if (type == MeasureType.OTHER) PixelField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), label = "What is it?", singleLine = true)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                        DecimalField(
+                            value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = if (type == MeasureType.WEIGHT) (if (unit == "lb") "150.8" else "68.4") else null,
+                            large = true,
+                        )
+                        if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
+                        else if (type.units.first().isNotEmpty()) Text(type.units.first(), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    FormDivider()
+                    PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+                    FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
+                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    message?.let { (text, tone) -> Report(model, text, tone) }
+                }
+            }
+            return@FootedPage
+        }
+        MetricPage(model, TrendView.WEIGHT)
+        InsightLine(model, InsightView.WEIGHT)
+        if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
         MeasureType.entries.forEach { t ->
             val own = data.measurements.filter { it.type == t }
             if (own.isEmpty()) return@forEach
-            SectionLabel(t.label)
-            own.map { it.unit }.distinct().forEach { u ->
-                HealRules.trendText(data, t, u)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            }
             Column {
-                own.sortedByDescending { it.atMillis }.take(shown).forEachIndexed { i, m ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                SectionLabel(t.label)
+                own.map { it.unit }.distinct().forEach { u ->
+                    HealRules.trendText(data, t, u)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                }
+                own.sortedByDescending { it.atMillis }.take(shown).forEach { m ->
                     MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id }
+                    HorizontalDivider(color = Pixel.Border)
                 }
             }
         }
         if (MeasureType.entries.any { t -> data.measurements.count { it.type == t } > shown }) ShowOlder { shown += PAGE }
-        }
-        } }
-    }
-    if (adding || data.measurements.isEmpty()) {
-        FormBox {
-            FormStack {
-                FormGroup {
-                    PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t) }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
-                    if (type == MeasureType.OTHER) PixelField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), label = "What is it?", singleLine = true)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                    DecimalField(
-                        value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = if (type == MeasureType.WEIGHT) (if (unit == "lb") "150.8" else "68.4") else null,
-                        large = true,
-                    )
-                    if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
-                    else if (type.units.first().isNotEmpty()) Text(type.units.first(), style = MaterialTheme.typography.bodyLarge)
-                }
-                FormDivider()
-                PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
-                FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
-                if (data.measurements.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                message?.let { (text, tone) -> Report(model, text, tone) }
-            }
-        }
-    } else PixelButton("Add a measurement", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
     }
 }
 
-/** One reading's own list, or the period history, opened from a Body line. History only: values as read, never judged and never edited. */
+/** One reading's own page, or the period calendar, opened from a Body line. Readings are history only: values as read, never judged and never edited. */
 @Composable
 private fun ReadingsView(model: AppModel) {
     val data = model.healData
     val group = model.healReadingGroup?.takeIf { it in ReadingGroups.withData(data) }
-    val toBody = { model.healWellnessTab = 0; model.healReadingGroup = null; model.healPeriodOpen = false }
-    if (model.healPeriodOpen && data.periods.isNotEmpty()) PeriodView(model, onBack = toBody)
-    else if (group != null) { if (group == ReadingGroup.STEPS) InsightLine(model, InsightView.STEPS); ReadingList(model, group, onBack = toBody) }
-    else LaunchedEffect(Unit) { toBody() }
+    if (model.healPeriodOpen) PeriodPage(model)
+    else if (group != null) ReadingList(model, group)
+    else LaunchedEffect(Unit) { model.healWellnessTab = 0; model.healReadingGroup = null }
 }
 
-/** The period history (HEAL.md 8.3, 2.4E): the length of each finished cycle as a chart, then every start, newest first. History only. */
-@Composable
-private fun PeriodView(model: AppModel, onBack: () -> Unit) {
-    CycleChart(model)
-    Accordion("All starts", summary = "${model.healData.periods.size} ${if (model.healData.periods.size == 1) "start" else "starts"}", startOpen = HealTrends.cycles(model.healData) == null) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { PeriodStartsList(model) }
-    }
-    PixelButton("Back to Body", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-}
-
-/**
- * Period starts (HEAL.md 8.3): the first day of each cycle read from Huawei Health, newest first, with the cycle's length once known. Dates only: no flow, no symptoms, no
- * prediction and no word that judges a length. A wrong one is deleted (undoable).
- */
-@Composable
-private fun PeriodStartsList(model: AppModel) {
-    val heal = model.heal
-    var shown by remember { mutableStateOf(PAGE) }
-    val starts = model.healData.periods.sortedByDescending { it.day }
-    var openPeriod by remember { mutableStateOf<String?>(null) }
-    HistoryBox {
-        starts.take(shown).forEachIndexed { i, p ->
-            if (i > 0) HorizontalDivider(color = Pixel.Border)
-            HistoryRow(onClick = { openPeriod = if (openPeriod == p.id) null else p.id }, onClickLabel = "Show options") {
-                Text(p.day.short(), style = MaterialTheme.typography.bodyLarge)
-                Text(p.cycleDays?.let { "Cycle of $it days" } ?: "Current cycle", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-            if (openPeriod == p.id) RowKeys(null) { val before = model.healData; heal.deletePeriod(p.id); model.offerUndo("Deleted: period start") { heal.restore(before) }; openPeriod = null }
-        }
-    }
-    if (starts.size > shown) ShowOlder { shown += PAGE }
-}
-
-/** The chart a reading group opens on; the Sleep group's length and score are Huawei's day totals and have no chart here (Sleep has its own nights). */
 internal fun readingTrend(g: ReadingGroup): TrendView? = when (g) {
     ReadingGroup.STEPS -> TrendView.STEPS
     ReadingGroup.HEART -> TrendView.HEART
@@ -839,31 +803,34 @@ internal fun readingTrend(g: ReadingGroup): TrendView? = when (g) {
     ReadingGroup.STRESS -> TrendView.STRESS
 }
 
-/** One reading's own list: a line per day, newest first, with Delete for a day. */
+/** One reading's own page: a line per day, newest first, with Delete for a day. Nothing is typed here, so the foot only reads the watch. */
 @Composable
-private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit) {
+private fun ReadingList(model: AppModel, group: ReadingGroup) {
     val heal = model.heal
     val days = ReadingGroups.daily(model.healData, group)
     var shown by remember { mutableStateOf(PAGE) }
     var openDay by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
-    // The Sleep group's length and score come from Huawei's day totals; its chart is on the Sleep view's own nights.
-    readingTrend(group)?.let { MetricChart(model, it) } ?: PixelTitle(group.label)
-    Accordion("All days", summary = "${days.size} ${if (days.size == 1) "day" else "days"}") {
-      Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-    HistoryBox {
-        days.take(shown).forEachIndexed { i, d ->
-            if (i > 0) HorizontalDivider(color = Pixel.Border)
-            HistoryRow(onClick = { openDay = if (openDay == d.day) null else d.day }, onClickLabel = "Show options") {
-                Text(d.line, style = MaterialTheme.typography.bodyLarge)
-                Text(d.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    val read: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? =
+        if (model.huawei == null) null else ({ PixelButton("Read Huawei Health", { model.healSection = HealSection.CONNECTIONS }, Modifier.weight(1f), Pixel.InkSoft, compact = true) })
+    FootedPage(foot = read) {
+        val trend = readingTrend(group)
+        val latest = days.firstOrNull()
+        // The Sleep group's length and score come from Huawei's day totals; its chart is on the Sleep page's own nights.
+        if (trend != null) MetricPage(model, trend, fallback = latest?.let { it.line to it.day })
+        else latest?.let { Headline(it.line, dayName(it.day, model.store.today), large = true) }
+        if (group == ReadingGroup.STEPS) InsightLine(model, InsightView.STEPS)
+        Column {
+            SectionLabel("Days")
+            days.take(shown).forEach { d ->
+                HistoryRow(onClick = { openDay = if (openDay == d.day) null else d.day }, onClickLabel = "Show options", trail = { Text(d.line, style = MaterialTheme.typography.bodyLarge) }) {
+                    Text(d.day.short(), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                }
+                if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}") { heal.restore(before) }; openDay = null }
+                HorizontalDivider(color = Pixel.Border)
             }
-            if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}") { heal.restore(before) }; openDay = null }
         }
+        if (days.size > shown) ShowOlder { shown += PAGE }
     }
-    if (days.size > shown) ShowOlder { shown += PAGE }
-      }
-    }
-    PixelButton("Back to Body", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 @Composable

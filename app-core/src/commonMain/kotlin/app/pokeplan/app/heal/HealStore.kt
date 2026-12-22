@@ -38,6 +38,8 @@ import app.pokeplan.heal.Measurement
 import app.pokeplan.heal.Medication
 import app.pokeplan.heal.MedicationDose
 import app.pokeplan.heal.MedicationStatus
+import app.pokeplan.heal.SourceKind
+import app.pokeplan.heal.PeriodRecord
 import app.pokeplan.heal.SleepRecord
 import app.pokeplan.heal.TodayMetric
 import app.pokeplan.plan.toLocalDateTime
@@ -190,6 +192,14 @@ class HealStore(
 
     fun deleteSteps(id: String) = update { d -> d.copy(steps = d.steps.filterNot { it.id == id }) }
     fun deleteVital(id: String) = update { d -> d.copy(vitals = d.vitals.filterNot { it.id == id }) }
+    /** Marks the first day of a cycle by hand. Once per day, never a day still to come, and it pays nothing (HEAL.md "Period"). */
+    fun markPeriodStart(day: LocalDate) {
+        if (day > today || data.periods.any { it.day == day }) return
+        update { it.copy(periods = it.periods + PeriodRecord(newId(), day, source = SourceKind.MANUAL)) }
+    }
+
+    fun unmarkPeriodStart(day: LocalDate) = update { d -> d.copy(periods = d.periods.filterNot { it.day == day }) }
+
     fun deletePeriod(id: String) = update { d -> d.copy(periods = d.periods.filterNot { it.id == id }) }
 
     /** Deletes a day of a reading group (every reading of its types on that day), or that day's steps. */
