@@ -3,8 +3,8 @@
 Paused on 22 December 2026: usage limit, resets 25 December 06:00 UTC. Not merged.
 
 - **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER, HEAL, BASE.
-- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT.
-- **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
+- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
+- **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE.
 - **Last:** check links and headings, agreement between files, then one pull request.
 
 The old text of any file: `git show 67922999e:<path>`.
