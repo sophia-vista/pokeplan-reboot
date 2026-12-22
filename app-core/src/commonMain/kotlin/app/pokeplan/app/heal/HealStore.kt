@@ -22,6 +22,13 @@ import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
 import app.pokeplan.heal.GoalStatus
 import app.pokeplan.heal.Appointment
+import app.pokeplan.heal.Food
+import app.pokeplan.heal.FoodPortion
+import app.pokeplan.heal.FoodRules
+import app.pokeplan.heal.MealEntry
+import app.pokeplan.heal.MealSlot
+import app.pokeplan.heal.Nutrient
+import app.pokeplan.heal.SavedMeal
 import app.pokeplan.heal.HealData
 import app.pokeplan.heal.HealthNote
 import app.pokeplan.heal.SymptomRecord
@@ -236,6 +243,89 @@ class HealStore(
     }
 
     fun deleteHealthNote(id: String) = update { d -> d.copy(healthNotes = d.healthNotes.filterNot { it.id == id }) }
+
+    fun saveFood(f: Food): Logged<Food> {
+        val name = Names.tidy(f.name, FoodRules.NAME_MAX)
+        if (name.isBlank()) return Logged(null, "Give the food a name.")
+        if (f.nutrients.values.values.any { it !in FoodRules.FIGURE }) return Logged(null, "A figure is out of range.")
+        if (f.makes !in FoodRules.PORTIONS) return Logged(null, "Say how many servings it makes.")
+        val parts = f.parts.filter { p -> p.portions in FoodRules.PORTIONS && data.foods.any { it.id == p.foodId && it.id != f.id } }.take(FoodRules.PARTS_MAX)
+        val next = f.copy(
+            id = f.id.ifBlank { newId() }, name = name, serving = Names.tidy(f.serving, FoodRules.SERVING_MAX), parts = parts,
+            nutrients = if (parts.isEmpty()) f.nutrients else FoodRules.recipeNutrients(data.foods, parts, f.makes),
+        )
+        update { d -> d.copy(foods = if (d.foods.any { it.id == next.id }) d.foods.map { if (it.id == next.id) next else it } else d.foods + next) }
+        return Logged(next)
+    }
+
+    fun deleteFood(id: String) = update { d ->
+        d.copy(
+            foods = d.foods.filterNot { it.id == id },
+            savedMeals = d.savedMeals.map { m -> m.copy(parts = m.parts.filterNot { it.foodId == id }) }.filter { it.parts.isNotEmpty() },
+        )
+    }
+
+    fun saveMealOf(name: String, entries: List<MealEntry>): Logged<SavedMeal> {
+        val clean = Names.tidy(name, FoodRules.NAME_MAX)
+        if (clean.isBlank()) return Logged(null, "Give the meal a name.")
+        val parts = entries.filter { e -> data.foods.any { it.id == e.foodId } }.map { FoodPortion(it.foodId, it.portions) }.take(FoodRules.PARTS_MAX)
+        if (parts.isEmpty()) return Logged(null, "Nothing here is a saved food.")
+        val next = SavedMeal(newId(), clean, parts)
+        update { it.copy(savedMeals = it.savedMeals + next) }
+        return Logged(next)
+    }
+
+    fun deleteSavedMeal(id: String) = update { d -> d.copy(savedMeals = d.savedMeals.filterNot { it.id == id }) }
+
+    fun logFood(foodId: String, portions: Double, slot: MealSlot, atMillis: Long = nowMillis): Logged<MealEntry> {
+        val food = data.foods.firstOrNull { it.id == foodId } ?: return Logged(null, "That food is gone.")
+        if (portions !in FoodRules.PORTIONS) return Logged(null, "Say how many portions.")
+        return keep(MealEntry(newId(), dayOf(atMillis), atMillis, slot, food.id, food.name, food.serving, portions, food.nutrients))
+    }
+
+    fun logAgain(source: MealEntry, slot: MealSlot = source.slot, atMillis: Long = nowMillis): Logged<MealEntry> =
+        keep(source.copy(id = newId(), day = dayOf(atMillis), atMillis = atMillis, slot = slot, paid = false))
+
+    fun logSavedMeal(id: String, slot: MealSlot, atMillis: Long = nowMillis): Logged<List<MealEntry>> {
+        val meal = data.savedMeals.firstOrNull { it.id == id } ?: return Logged(null, "That meal is gone.")
+        val logged = meal.parts.map { logFood(it.foodId, it.portions, slot, atMillis) }
+        return Logged(logged.mapNotNull { it.record }, rewards = logged.flatMap { it.rewards })
+    }
+
+    fun repeatDay(from: LocalDate, to: LocalDate = today): Logged<List<MealEntry>> {
+        val source = FoodRules.onDay(data, from)
+        if (source.isEmpty()) return Logged(null, "Nothing was logged that day.")
+        val at = if (to == today) nowMillis else noonOf(to)
+        val logged = source.map { logAgain(it, atMillis = at) }
+        return Logged(logged.mapNotNull { it.record }, rewards = logged.flatMap { it.rewards })
+    }
+
+    private fun keep(draft: MealEntry): Logged<MealEntry> {
+        val pays = HealRules.participationPays(draft.atMillis, nowMillis, HealRules.participationPaidOn(data, draft.day))
+        val rewards = if (pays) pay(HealKind.PARTICIPATION, draft.id) else null
+        val entry = draft.copy(paid = rewards != null)
+        update { it.copy(meals = it.meals + entry) }
+        return Logged(entry, rewards = rewards.orEmpty())
+    }
+
+    fun updateMeal(id: String, portions: Double, slot: MealSlot): Logged<MealEntry> {
+        val old = data.meals.firstOrNull { it.id == id } ?: return Logged(null, "That entry is gone.")
+        if (portions !in FoodRules.PORTIONS) return Logged(null, "Say how many portions.")
+        val next = old.copy(portions = portions, slot = slot)
+        update { d -> d.copy(meals = d.meals.map { if (it.id == id) next else it }) }
+        return Logged(next)
+    }
+
+    fun deleteMeal(id: String) = update { d -> d.copy(meals = d.meals.filterNot { it.id == id }) }
+
+    fun setMealLabel(slot: MealSlot, label: String) = settings {
+        val clean = Names.tidy(label, FoodRules.LABEL_MAX)
+        it.copy(mealLabels = if (clean.isBlank() || clean == slot.label) it.mealLabels - slot else it.mealLabels + (slot to clean))
+    }
+
+    fun setFoodTarget(nutrient: Nutrient, value: Double?) = settings {
+        it.copy(foodTargets = if (value == null || value !in FoodRules.FIGURE || value == 0.0) it.foodTargets - nutrient else it.foodTargets + (nutrient to value))
+    }
 
     fun deleteReadingDay(group: app.pokeplan.heal.ReadingGroup, day: kotlinx.datetime.LocalDate) = update { d ->
         if (group == app.pokeplan.heal.ReadingGroup.STEPS) d.copy(steps = d.steps.filterNot { it.day == day })
@@ -520,6 +610,8 @@ object HealExport {
         HealKinds.SYMPTOMS -> d.copy(symptoms = emptyList())
         HealKinds.APPOINTMENTS -> d.copy(appointments = emptyList())
         HealKinds.NOTES -> d.copy(healthNotes = emptyList())
+        HealKinds.FOODS -> d.copy(foods = emptyList(), savedMeals = emptyList())
+        HealKinds.MEALS -> d.copy(meals = emptyList())
     }
 
 }

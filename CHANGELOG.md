@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.416.1
+## 0.417.1
 
 Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists what is still open). Not run on a phone.
 
@@ -13,6 +13,12 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 - **Reminders.** Adding or moving an event reschedules its reminder, and a late routine held by quiet hours is no longer dropped.
 - **Nothing comes or goes by itself.** A removed phone calendar no longer deletes linked events, and a finished one-time chore stays finished after 400 days.
 - **Screens.** The card statement form closes once paid, a refund link no longer sticks to the wrong account, and water and the launcher follow the day past midnight.
+
+## 0.417.0
+
+- **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.
+- **Meals from an AI file (REP-234).** Add only, with Undo.
+- The day's first drink or meal pays, once between them. Encrypted like the rest of Heal. Database migration 18. Not run on a phone.
 
 ## 0.416.0
 
