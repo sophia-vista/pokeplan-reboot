@@ -7,11 +7,11 @@ Clonix (a dark full-screen menu of large words), Aveon (a cream side panel of pl
 full-height photo), Orchid (a floating pill nav over a blurred colour background).
 
 **Take this**
-- Static: the four bottom tabs, each an icon and a label, the selected one filled (DESIGN_SYSTEM.md 5.5). Nothing nested.
+- Static: the four bottom tabs, each an icon and a label, the selected one filled (DESIGN_SYSTEM.md 6.7). Nothing nested.
 - Clonix's full-screen list of large words is close to our section menus: `MenuGrid`'s big cards with real item
   icons, one tap to a section, Back to return.
 - Breadcrumbs, made small: `SectionScaffold`'s title and Back, and the system back gesture, always.
-- Side Bar: on wide desktop and web windows (dev conveniences only; Android is the product) a labelled side rail can
+- Side Bar: on wide desktop windows (a dev convenience only; Android is the product) a labelled side rail can
   stand in for the bottom tabs (same four sections, same order). Phones keep the bottom tabs.
 - Announcement: one slim, dismissible line for something that really changed (What's new, tomorrow's spotlight
   type). One at a time, never stacked.
@@ -28,7 +28,7 @@ Antler and KARO (huge type).
 
 **Take this**
 - The picture carries the screen, with very little text (Dream Design Laboratory, Lando Norris). Ours: the buddy,
-  large and animated in its scene (`BuddyStage`), level and progress small in a corner.
+  large and animated in its scene (`BuddyStage`), name and level small in a corner.
 - Text in its own space beside or under the picture, never over it (Treize grammes). Over a scene, use a panel
   (`TextBox`) rather than bare text.
 - One headline, one line, one button (Dribbble). Ours: the title screen and each onboarding step: one question,

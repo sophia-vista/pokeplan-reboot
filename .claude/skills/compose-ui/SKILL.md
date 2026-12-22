@@ -5,7 +5,7 @@ description: How the PokéLife Compose UI and Android app are organised and what
 
 # Compose UI and Android app
 
-Moved verbatim from CLAUDE.md (13 November 2026 token trim). Also read `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` 5.1 and 12A and load `spacing-system` before laying out a screen.
+Also read `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` 5.1 and 12A and load `spacing-system` before laying out a screen.
 
 - `composeApp/`: the shared Compose UI (`app.pokeplan.ui`; `App()` is the entry; one package per module (`plan/`, `care/`, `heal/`, `mint/`, `base/`, `link/`, `world/`, `gear/`, `pokemon/`), shared screens in `screens/`, the theme and house components in `theme/`; `app-core` and `androidApp` are grouped the same way, see `docs/code-map.md`). The bottom tabs are Home / Modules / Pokémon / Me; a module with several sections opens on a menu of cards (`MenuGrid` in `screens/Menu.kt`), and sections that hold records (the Planner's views, the Pokémon tab, World's Journal, Me) are rows with counts (`MenuList`), never tab pills. `ScreenshotTest` renders screens to `composeApp/build/screenshots/*.png`; `jvmTest` skips it unless tests are named (`./gradlew :composeApp:jvmTest --tests "*ScreenshotTest.collection*"`, render the screens you changed) or `-Pscreenshots` renders them all (CI passes it).
 - `androidApp/`: the thin Android application (reminders through `reminders/SharedReminders.kt`, Glance widgets in `widgets/`, the database wiring in `LiveStore.kt`). Widgets and the app share one save; the app calls `GameStore.reload()` when it comes back to the front.

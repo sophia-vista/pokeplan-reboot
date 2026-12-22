@@ -10,12 +10,6 @@ already holds the rule and the entry only points to it.
 
 `claim.sh` looks for every word of four or more letters of the claim (the backlog id counts too) in the other unmerged branches. Two hits of different words, or a hit on the id, is a clash: exit 2 and nothing is claimed, unless FORCE=1.
 
-## `.claude/hooks/guard-read.sh`
-
-### guard-read.sh
-
-`guard-read.sh` is a PreToolUse hook for Read that blocks reading a text file over 32 KB in one go (no offset, limit or pages), so a stray read of a big doc cannot put 20K+ tokens into the context. It exits 2 to block and fails open: no python3, bad input, a missing file, an image or a PDF all let the read through. Passing offset or limit overrides it for one file.
-
 ## `.claude/hooks/session-start.sh`
 
 ### Android SDK level in session-start.sh
