@@ -63,6 +63,13 @@ object NoteFormat {
     }
 
     /** What the player gives an outside AI agent. */
+    fun prompt(choiceOnly: Boolean): String {
+        if (!choiceOnly) return PROMPT
+        return PROMPT.lines().filterNot { l -> listOf("truefalse", "typed", "matching").any { "\"type\": \"$it\"" in l } }.joinToString("\n")
+            .replace("\"answer\": [\"EC2\", \"Lambda\"]},", "\"answer\": [\"EC2\", \"Lambda\"]}")
+            .replace("Use only these four question types.", "Write every question as \"choice\" (multiple choice), with three or four choices.")
+    }
+
     val PROMPT = """
 Write one Markdown file for my notes app. Put a short reviewer first, then a quiz.
 Start with front matter:

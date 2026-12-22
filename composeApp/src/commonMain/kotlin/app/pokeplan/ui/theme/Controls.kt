@@ -169,7 +169,8 @@ fun PixelKey(
 }
 
 @Composable
-fun KeyLabel(text: String, look: KeyLook) = PixelLabel(text, look.ink, small = true, tinted = look.tinted)
+/** [lines] above 1 lets a long label wrap; the key then needs `fill = true` so it grows with it. */
+fun KeyLabel(text: String, look: KeyLook, lines: Int = 1) = PixelLabel(text, look.ink, small = true, tinted = look.tinted, maxLines = lines)
 
 fun Modifier.pixelPlate(face: Color = Color.Unspecified, edge: Color = Pixel.Border): Modifier =
     this.pixelFrame(if (face == Color.Unspecified) Pixel.Panel else face, edge)
