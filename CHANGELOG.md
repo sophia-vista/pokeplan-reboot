@@ -10,6 +10,7 @@ release always has the newest merge).
 Move to the 5.6 models. No new saved field, no migration; `RewardRules.VERSION` is unchanged. Not tried against the live API.
 
 - **Mint screenshot reading** uses the newer Sonnet, at the effort level set explicitly. If it declines, another model may answer the same request; a reading that is still declined is discarded, never previewed in part.
+- **The copied chat prompt** no longer says to send only the CSV and then ask for a row count and a sum.
 
 ## 0.381.1
 
