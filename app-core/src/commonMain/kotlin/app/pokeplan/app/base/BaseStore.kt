@@ -250,6 +250,8 @@ class BaseStore(
     /** The day a saved timestamp falls on, for showing an adjustment's date. */
     fun dayOf(atMillis: Long): LocalDate = atMillis.toLocalDateTime(zone).date
 
+    fun timeOf(atMillis: Long): String = atMillis.toLocalDateTime(zone).let { "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}" }
+
     fun setQuantity(id: String, milli: Long?, reason: String = ""): String? {
         if (data.supplies.none { it.id == id }) return "That supply is gone."
         (BaseRules.checkQuantity(milli) as? Check.Refused)?.let { return it.reason }
@@ -486,10 +488,10 @@ class BaseStore(
      * Puts ingredient lines on the restocking list as hand-written lines (4.4B), skipping any whose name is already on it. Returns how many were added;
      * creates nothing in PLAN or MINT and matches no supply.
      */
-    fun addToShopping(lines: List<String>): Int {
+    fun addToShopping(lines: List<String>, recipeId: String? = null): Int {
         val fresh = RecipeRules.newShoppingLines(lines, BaseRules.restockList(data).map { it.name })
         if (fresh.isEmpty()) return 0
-        val entries = fresh.map { RestockEntry(newId(), it, null, nowMillis) }
+        val entries = fresh.map { RestockEntry(newId(), it, null, nowMillis, recipeId) }
         update { it.copy(restock = it.restock + entries) }
         return entries.size
     }

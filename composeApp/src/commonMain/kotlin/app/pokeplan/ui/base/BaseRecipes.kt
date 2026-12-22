@@ -1,5 +1,13 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -55,6 +63,9 @@ internal class RecipesState(shared: String?) {
     var panel by mutableStateOf(if (shared != null) Panel.IMPORT else Panel.LIST)
     var link by mutableStateOf(shared.orEmpty())
     var auto by mutableStateOf(shared != null)
+
+    var cooking by mutableStateOf(false)
+    var picking by mutableStateOf(false)
 
     fun openImport() { link = ""; auto = false; panel = Panel.IMPORT }
 }
@@ -140,7 +151,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
             }
             if (openId == r.id) {
                 if (editId == r.id) RecipeEditor(model, r, isNew = false, onSaved = { editId = null }, onCancel = { editId = null })
-                else RecipeView(model, r, onEdit = { editId = r.id }, onClose = { onOpen(null) }, onDelete = { delete(r.id) })
+                else RecipeView(model, state, r, onEdit = { editId = r.id }, onDelete = { delete(r.id) })
             }
         }
     }
@@ -148,48 +159,72 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
 
 /** The cooking view: servings that scale the quantities on screen, the steps, and the way to Shopping. Nothing here changes the saved recipe. */
 @Composable
-private fun RecipeView(model: AppModel, r: Recipe, onEdit: () -> Unit, onClose: () -> Unit, onDelete: () -> Unit) {
+internal fun RowScope.RecipeFoot(state: RecipesState, r: Recipe) {
+    PixelButton("Cook", { state.cooking = true }, Modifier.weight(1f), accent, enabled = r.steps.isNotEmpty(), main = true)
+    PixelButton("Add to shopping", { state.picking = true }, Modifier.weight(1f), Pixel.InkSoft, enabled = r.ingredients.isNotEmpty())
+}
+
+@Composable
+internal fun RecipeBody(model: AppModel, r: Recipe) = RecipeView(model, remember { RecipesState(null) }, r, onEdit = {}, onDelete = {})
+
+@Composable
+private fun RecipeView(model: AppModel, state: RecipesState, r: Recipe, onEdit: () -> Unit, onDelete: () -> Unit) {
     var servings by remember(r.id, r.servings) { mutableStateOf(r.servings) }
-    var picking by remember(r.id) { mutableStateOf(false) }
-    var cooking by rememberSaveable(r.id) { mutableStateOf(false) }
+    var more by remember(r.id) { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     val lines = RecipeRules.scaled(r, servings)
-    if (cooking && r.steps.isNotEmpty()) { CookView(model, r, servings) { cooking = false }; return }
+    if (state.cooking && r.steps.isNotEmpty()) { CookView(model, r, servings) { state.cooking = false }; return }
+    if (state.picking) { ShoppingPicker(model, r.id, lines) { state.picking = false }; return }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
-        if (r.steps.isNotEmpty()) PixelButton("Cook", { cooking = true }, Modifier.fillMaxWidth(), accent, main = true)
         val base = r.servings
         val now = servings
-        if (base != null && now != null) FormGroup {
-            FormLabel("Servings")
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("−", { servings = (now - 1).coerceAtLeast(1) }, color = Pixel.InkSoft, enabled = now > 1, compact = true)
-                Text("$now", Modifier.padding(horizontal = Spacing.S), style = MaterialTheme.typography.titleMedium)
-                PixelButton("+", { servings = (now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX) }, color = Pixel.InkSoft, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
-                if (now != base) PixelButton("Back to $base", { servings = base }, color = Pixel.InkSoft, compact = true)
+        val total = RecipeRules.totalMinutes(r)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                if (total != null) Text(RecipeRules.minutesLabel(total), style = MaterialTheme.typography.bodyLarge)
+                val split = listOfNotNull(r.prepMinutes?.let { "$it to prepare" }, r.cookMinutes?.let { "$it to cook" })
+                if (split.size == 2) Text(split.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+            if (base != null && now != null) {
+                PixelButton("−", { servings = (now - 1).coerceAtLeast(1) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One serving less" }, Pixel.InkSoft, enabled = now > 1, compact = true)
+                Text("$now", Modifier.semantics { contentDescription = "Serves $now" }, style = MaterialTheme.typography.titleSmall)
+                PixelButton("+", { servings = (now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One serving more" }, Pixel.InkSoft, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
             }
         }
-        FormGroup(title = "Ingredients") {
-            if (lines.isEmpty()) Text("None yet. Tap Edit to add them.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            lines.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge) }
+        FormGroup(title = "You need") {
+            if (lines.isEmpty()) Text("No ingredients yet. Add them under More.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            val split = lines.map(RecipeRules::splitAmount)
+            val amounts = split.any { it.first.isNotEmpty() }
+            split.forEachIndexed { i, (amount, thing) ->
+                if (i > 0) Rule()
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (amounts) Text(amount, Modifier.width(96.dp * LocalDensity.current.fontScale), style = MaterialTheme.typography.titleSmall)
+                    Text(thing, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
         if (r.steps.isNotEmpty()) FormGroup(title = "Steps") {
-            r.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = MaterialTheme.typography.bodyLarge) }
+            r.steps.forEachIndexed { i, step ->
+                Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text("${i + 1}", style = MaterialTheme.typography.titleSmall)
+                    Text(step, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
         if (r.note.isNotBlank()) FormGroup(title = "Note") { Text(r.note, style = MaterialTheme.typography.bodyLarge) }
-        if (picking) ShoppingPicker(model, lines) { picking = false }
-        else if (lines.isNotEmpty()) PixelButton("Add ingredients to Shopping", { picking = true }, Modifier.fillMaxWidth(), accent)
-        if (r.source.isNotBlank()) PixelButton("Open the page (${RecipeRules.site(r.source).ifEmpty { "link" }})", { uri.openUri(r.source) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        Actions {
-            PixelButton("Close", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        FormDisclosure("More", more, { more = !more }) {
+            if (r.source.isNotBlank()) PixelButton("Open the page (${RecipeRules.site(r.source).ifEmpty { "link" }})", { uri.openUri(r.source) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            Actions {
+                PixelButton("Edit", onEdit, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
         }
     }
 }
 
 /** The ingredient lines as shown, all ticked; the player unticks what is already in the cupboard (4.4B). */
 @Composable
-private fun ShoppingPicker(model: AppModel, lines: List<String>, onDone: () -> Unit) {
+private fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String>, onDone: () -> Unit) {
     val home = model.base
     var ticked by remember(lines) { mutableStateOf(lines.indices.toSet()) }
     FormGroup(title = "Add to Shopping") {
@@ -198,7 +233,7 @@ private fun ShoppingPicker(model: AppModel, lines: List<String>, onDone: () -> U
             PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Add ${ticked.size}", {
                 val before = model.baseData
-                val added = home.addToShopping(lines.filterIndexed { i, _ -> i in ticked })
+                val added = home.addToShopping(lines.filterIndexed { i, _ -> i in ticked }, recipeId)
                 if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added") { home.restore(before) } }
                 else model.showFeedback("Those are already on the list.", app.pokeplan.ui.FeedbackKind.SAVED, sticky = false)
                 onDone()

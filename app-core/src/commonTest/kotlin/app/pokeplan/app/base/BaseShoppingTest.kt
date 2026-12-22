@@ -48,6 +48,13 @@ class BaseShoppingTest {
     }
 
     @Test
+    fun aLineRemembersTheRecipeThatWroteIt() {
+        val s = store()
+        s.addToShopping(listOf("2 cups soy sauce"), recipeId = "r1")
+        assertEquals("r1", s.data.restock.single().recipeId)
+    }
+
+    @Test
     fun anEmptyBasketPutsNothingAway() {
         val s = store()
         s.addRestock("Batteries")
