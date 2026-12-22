@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.392.0
+
+- **Samsung Modes and Routines can start things in PokéLife (REP-232).** A routine can open these app shortcuts: Start focus, Check in, Calm, Add expense, Heal, and the four there before. Start focus now starts a session with your last length, never Deep Focus. Not run on a phone, so which of them Routines lists is not known yet.
+
 ## 0.390.0
 
 - **Backups keep your Plan notes (REP-164).** A copy you save and the daily copy off the phone left them out. They are in now, always sealed. Older copies still restore and leave the notes on the phone alone. No schema migration. Not run on a phone.
