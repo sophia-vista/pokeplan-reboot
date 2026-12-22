@@ -203,6 +203,9 @@ data class HealData(
     val medications: List<Medication> = emptyList(),
     val doses: List<MedicationDose> = emptyList(),
     val periods: List<PeriodRecord> = emptyList(),
+    val symptoms: List<SymptomRecord> = emptyList(),
+    val appointments: List<Appointment> = emptyList(),
+    val healthNotes: List<HealthNote> = emptyList(),
     val workoutTemplates: List<WorkoutTemplate> = emptyList(),
 )
 
@@ -257,6 +260,33 @@ data class PeriodRecord(
     val periodDays: Int? = null,
 )
 
+@Serializable
+enum class Severity(val label: String) { MILD("Mild"), MEDIUM("Medium"), STRONG("Strong") }
+
+@Serializable
+data class SymptomRecord(
+    val id: String,
+    val name: String,
+    val startMillis: Long,
+    val day: LocalDate,
+    val severity: Severity? = null,
+    val endMillis: Long? = null,
+    val note: String = "",
+)
+
+@Serializable
+data class Appointment(
+    val id: String,
+    val name: String,
+    val day: LocalDate,
+    val time: LocalTime? = null,
+    val place: String = "",
+    val note: String = "",
+)
+
+@Serializable
+data class HealthNote(val id: String, val day: LocalDate, val text: String)
+
 enum class HealKinds(val fields: List<String>, val label: String) {
     ACTIVITY(listOf("activities", "workoutTemplates"), "Activity"),
     HYDRATION(listOf("hydration"), "Hydration"),
@@ -267,4 +297,7 @@ enum class HealKinds(val fields: List<String>, val label: String) {
     VITALS(listOf("vitals"), "Heart, oxygen, temperature, stress and sleep score"),
     MEDICATIONS(listOf("medications", "doses"), "Medications and doses"),
     PERIODS(listOf("periods"), "Period starts"),
+    SYMPTOMS(listOf("symptoms"), "Symptoms"),
+    APPOINTMENTS(listOf("appointments"), "Appointments"),
+    NOTES(listOf("healthNotes"), "Health notes"),
 }

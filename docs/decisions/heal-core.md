@@ -129,3 +129,17 @@ Overlapping nights are counted once, because a manual entry and an imported one 
 ### Reading tiles
 
 Readings are one tile per group and one line per day, with ranges for the day. Values are shown as read and never called good, bad, high or low (owner, 21 November 2026).
+
+## `heal-core/src/commonMain/kotlin/app/pokeplan/heal/HealData.kt`
+
+### Dose supply undo
+
+Whether logging a dose took one off the supply is stored, so Undo gives one back only then (owner, 12 December 2026). Doses logged before 0.376.0 hold null and keep the old rule: a taken dose gives one back.
+
+### Defaults on an older save
+
+Reminders and insights are on by default so an older save keeps them. Weight is the one Today line that starts off. Saved workouts live with the sealed state fields, not a record table, so they need no migration.
+
+### Heart rate and cycles
+
+Heart rate is kept as a range per day, not one entry per reading (owner, 21 November 2026); the single reading type stays for older saves and other providers. A period start is a date and nothing more: no flow, symptoms, prediction or reward (owner, 30 November 2026).

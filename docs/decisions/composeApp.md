@@ -2965,3 +2965,15 @@ The trap reel renders frames for a GIF and is slow, so the default gate skips it
 ### Patch fixtures and probe
 
 The fixture pair is made by the update tool scripts, so the test also proves script and applier agree on the format. The real APK case runs only when a probe variable points at release files, so CI never needs them.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Me.kt`
+
+### Saved section order
+
+The order of Me's sections is kept, so a section saved by number still names the same page. A second tap on the Me tab returns to the menu; the shell counts the taps so a restored place is not reset. Frame timings are filed under the section the player is in, so the diagnostics report names the slow screen.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Onboarding.kt`
+
+### Modules I use
+
+The owner's decision of 12 December 2026: Plan is always on, the rest as the player picks, and Settings changes it later.

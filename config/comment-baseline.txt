@@ -50,11 +50,9 @@
 1 composeApp/src/commonMain/kotlin/app/pokeplan/ui/pokemon/EvolutionTrial.kt
 9 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/BuddyStage.kt
 11 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Form.kt
-4 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Me.kt
 15 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt
 1 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleStage.kt
 5 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Modules.kt
-2 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Onboarding.kt
 9 composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Settings.kt
 10 composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/PixelTheme.kt
 7 composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/ThemeWidgets.kt
@@ -62,7 +60,6 @@
 22 composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/World.kt
 7 composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/WorldGameCorner.kt
 19 composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/WorldGames2.kt
-3 composeApp/src/jvmTest/kotlin/app/pokeplan/ui/BackChainTest.kt
 44 composeApp/src/jvmTest/kotlin/app/pokeplan/ui/ScreenshotTest.kt
 1 composeApp/src/jvmTest/kotlin/app/pokeplan/ui/TextCentreTest.kt
 7 data/src/commonMain/kotlin/app/pokeplan/data/DataStore.kt

@@ -10,9 +10,9 @@ Game rules stay owned by `docs/pokelife/` (it wins on any disagreement); these p
 | [app-core](app-core.md) | 241 |
 | [base-core](base-core.md) | 15 |
 | [care-core](care-core.md) | 19 |
-| [composeApp](composeApp.md) | 628 |
+| [composeApp](composeApp.md) | 630 |
 | [data](data.md) | 62 |
-| [heal-core](heal-core.md) | 28 |
+| [heal-core](heal-core.md) | 31 |
 | [integrations-core](integrations-core.md) | 35 |
 | [kit-core](kit-core.md) | 4 |
 | [link-core](link-core.md) | 61 |
