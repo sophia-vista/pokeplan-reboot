@@ -5,6 +5,20 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.381.3
+
+Design review of 22 December 2026, first batch (REP-155; `docs/archive/design-review-2026-12-22.md`). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.
+
+- **Wrapped text is as tight as the design says.** The Pokémon DP font files now centre their letters in a line one font size tall (`tools/fonts/centre_metrics.py`); the baseline shift that did this in the theme had stretched every wrapped line to about 1.4 times its size. `TextCentreTest` measures the distance.
+- **All-day events are readable on any calendar colour**: the letters are white or dark, whichever stands out.
+- **Mint says what is owed.** A card's or loan's balance reads "₱3,200.00 owed", never a plain figure beside money you have. An account row no longer says "checked never"; its own options still do.
+- **A task's list and details are one line of text**, not two columns side by side.
+- **No cut-off labels:** Shopping and Recipes in Base, Chapters in Link, Kecleon in the Town.
+- **Missing icons:** Favourites and Recent in Gear and Diagnostics in Settings show a real item (`ItemIconAssetsTest`).
+- **Help:** the answers about tasks that do not pay and about leaving a focus session say what the app does today.
+- **No middle dots between facts:** commas everywhere (`MiddleDotTest`).
+- **Home leaves out the Budget row** until Mint has an account.
+
 ## 0.381.2
 
 Move to the 5.6 models. No new saved field, no migration; `RewardRules.VERSION` is unchanged. Not tried against the live API.

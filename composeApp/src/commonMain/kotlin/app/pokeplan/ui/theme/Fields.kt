@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -98,7 +97,7 @@ fun PixelField(
         !enabled -> Pixel.Border.copy(alpha = 0.5f)
         else -> Pixel.Border
     }
-    val body = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off, baselineShift = androidx.compose.ui.text.style.BaselineShift(if (large) -0.08f else -0.12f))
+    val body = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off)
     val soft = MaterialTheme.typography.bodyMedium
     Column(modifier.semantics { if (error != null) error(error) }, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         if (label != null) Text(label, style = soft, color = if (error != null) Pixel.Danger else Pixel.InkSoft)
@@ -111,7 +110,7 @@ fun PixelField(
             singleLine = singleLine, minLines = minLines, maxLines = maxLines, interactionSource = interaction,
             decorationBox = { inner ->
                 Box(Modifier.defaultMinSize(minHeight = Spacing.Target).padding(horizontal = Spacing.M, vertical = Spacing.S), contentAlignment = Alignment.CenterStart) {
-                    Box(Modifier.offset(y = (-2.25).dp)) {
+                    Box {
                         if (prefix != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             Text(prefix, style = body.copy(color = Pixel.InkSoft))
                             Box { if (value.isEmpty() && placeholder != null) Text(placeholder, style = body.copy(color = Pixel.InkSoft)); inner() }
