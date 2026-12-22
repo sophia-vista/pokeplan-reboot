@@ -14,10 +14,12 @@ import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.integrations.completeChoreFromAgenda
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +51,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
@@ -98,7 +99,8 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             val shown = ordered.take(max)
             val more = ordered.size - shown.size
             if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
-            shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
+            // Rows touch: each is already a full touch target tall.
+            Column { shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } } }
             if (more > 0 && week) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else if (more > 0) PixelButton("Show $more more", { all = true }, color = Pixel.InkSoft, compact = true)
         }
@@ -149,7 +151,7 @@ internal fun OnThisDayCard(model: AppModel) {
     val all = remember(model.store.today, state) { onThisDayItems(model) }
     if (all.isEmpty()) return
     val (shown, more) = OnThisDay.shown(all)
-    TextBox {
+    HomeSection {
         Accordion("On this day", count = all.size, startOpen = false, memory = model.homeOpen) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 shown.forEachIndexed { i, it ->
@@ -187,19 +189,19 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
             .clickable(onClickLabel = "Open ${e.title}", role = Role.Button) { openAgendaEntry(model, e) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
-        ItemIcon(module.icon, size = Sizes.IconS, description = null)
-        Column(Modifier.weight(1f)) {
-            Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
-        }
-        Text(e.startMinute?.let { AppFormats.time(LocalTime(it / 60, it % 60)) } ?: "All day", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
-        // A task, routine or chore of today is ticked here; a bill opens in MINT, because paying needs an amount.
+        // A task, routine or chore of today is ticked here, at the start of its row; a bill opens in MINT, because paying needs an amount.
         if (canTick && tickable(e)) TickButton("Mark ${e.title} done", {
             when (e.kind) {
                 "task" -> e.id?.let(model::completeTask)
                 "routine" -> e.id?.let { completeRoutineFromHome(model, it, e.title) }
                 else -> completeChoreFromAgenda(model, e)
             }
-        }, ModuleAccent.valueOf(e.module).accent)
+        }, ModuleAccent.valueOf(e.module).accent, modifier = Modifier.bleedStart(Spacing.M))
+        else Box(Modifier.bleedStart(Spacing.M).size(Spacing.Target), contentAlignment = Alignment.Center) { ItemIcon(module.icon, size = Sizes.IconS, description = null) }
+        Column(Modifier.weight(1f)) {
+            Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
+        }
+        e.startMinute?.let { Text(AppFormats.time(LocalTime(it / 60, it % 60)), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End) }
     }
 }
