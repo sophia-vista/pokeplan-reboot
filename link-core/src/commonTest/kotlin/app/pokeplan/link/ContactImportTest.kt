@@ -63,4 +63,48 @@ class ContactImportTest {
         assertEquals("", old.sourceId)
         assertEquals(old, Json.decodeFromString(Person.serializer(), Json.encodeToString(Person.serializer(), old)))
     }
+
+    @Test
+    fun aNewPersonKeepsEveryNumberAndEmailOnce() {
+        val p = ContactImport.newPerson(card("k", "Ana", phones = listOf("0917 111", "0917111", "0922 222"), emails = listOf("a@x.com", "A@X.com", "b@x.com")), "1", 5)
+        assertEquals("0917 111", p.phone)
+        assertEquals(listOf("0922 222"), p.morePhones)
+        assertEquals("a@x.com", p.email)
+        assertEquals(listOf("b@x.com"), p.moreEmails)
+    }
+
+    @Test
+    fun changesStartWithLinksOwnValueAndHeldValuesAreNotAsked() {
+        val p = Person("1", "Ana", phone = "111", morePhones = listOf("222"), organization = "Choir")
+        val found = ContactImport.changes(p, card("k", "Ana", phones = listOf("222", "333"), emails = listOf("a@x.com"), org = "School"), hasBirthday = true)
+        assertEquals(
+            listOf(
+                ContactChange(ContactField.PHONE, "111", "333", extra = true),
+                ContactChange(ContactField.EMAIL, "", "a@x.com"),
+                ContactChange(ContactField.COMPANY, "Choir", "School"),
+            ),
+            found,
+        )
+        val next = ContactImport.apply(p, found.map { it to ContactImport.startingChoice(it) }, 9)
+        assertEquals(p.copy(email = "a@x.com", updatedMillis = 9), next, "only the blank is filled")
+    }
+
+    @Test
+    fun takingTheContactsNumberCanKeepTheOldOne() {
+        val p = Person("1", "Ana", phone = "111")
+        val change = ContactChange(ContactField.PHONE, "111", "333")
+        val swapped = ContactImport.apply(p, listOf(change to ChangeChoice(useTheirs = true)), 9)
+        assertEquals("333" to emptyList(), swapped.phone to swapped.morePhones)
+        val both = ContactImport.apply(p, listOf(change to ChangeChoice(useTheirs = true, keepOther = true)), 9)
+        assertEquals("333" to listOf("111"), both.phone to both.morePhones)
+        val beside = ContactImport.apply(p, listOf(change to ChangeChoice(keepOther = true)), 9)
+        assertEquals("111" to listOf("333"), beside.phone to beside.morePhones)
+    }
+
+    @Test
+    fun aPersonSavedBeforeSeveralNumbersStillLoads() {
+        val p = Json.decodeFromString(Person.serializer(), """{"id":"1","name":"Ana","phone":"111"}""")
+        assertEquals(listOf("111"), p.phones)
+        assertEquals(emptyList(), p.morePhones)
+    }
 }

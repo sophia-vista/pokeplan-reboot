@@ -572,4 +572,16 @@ class HealStoreTest {
         s.heal.unmarkPeriodStart(day)
         assertTrue(s.heal.data.periods.isEmpty())
     }
+
+    @Test
+    fun thePeriodLengthIsKeptWithinItsBoundsAndCanBeTakenBack() {
+        val s = setup()
+        val day = s.heal.today
+        s.heal.markPeriodStart(day)
+        s.heal.setPeriodDays(day, 40)
+        assertEquals(14, s.heal.data.periods.single().periodDays)
+        s.heal.setPeriodDays(day, null)
+        assertNull(s.heal.data.periods.single().periodDays)
+        assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
+    }
 }

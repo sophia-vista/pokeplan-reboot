@@ -88,6 +88,35 @@ class LinkStoreTest {
     }
 
     @Test
+    fun aSecondImportWritesOnlyThePickedChanges() {
+        val s = setup()
+        s.link.importContacts(listOf(app.pokeplan.link.ImportPick(card("k1", "Ana", "111", org = "Choir"))))
+        val again = card("k1", "Ana", "222", org = "School", b = app.pokeplan.link.ContactBirthday(3, 14))
+        val found = s.link.contactChanges(listOf(again)).single()
+        assertEquals(0, s.link.applyContactChanges(found, found.changes.map { app.pokeplan.link.ChangeChoice() }))
+        assertEquals("111" to "Choir", s.link.data.people.single().let { it.phone to it.organization })
+        val picks = found.changes.map { app.pokeplan.link.ChangeChoice(useTheirs = it.field != app.pokeplan.link.ContactField.COMPANY) }
+        assertEquals(2, s.link.applyContactChanges(found, picks, remindDays = 1))
+        assertEquals("222" to "Choir", s.link.data.people.single().let { it.phone to it.organization })
+        assertEquals(listOf(1), s.link.data.dates.map { it.remindDays })
+        assertTrue(s.spy.events.isEmpty())
+    }
+
+    @Test
+    fun phoneGroupsComeInOnlyWhenTickedAndReuseLinksOwn() {
+        val s = setup()
+        val own = assertNotNull(s.link.addGroup("Climbing").record)
+        val c = card("k1", "Ana").copy(groups = listOf("climbing", "Family"))
+        s.link.importContacts(listOf(app.pokeplan.link.ImportPick(card("k2", "Ben").copy(groups = listOf("Work")))))
+        assertEquals(listOf("Climbing"), s.link.data.settings.groups.map { it.name })
+        s.link.importContacts(listOf(app.pokeplan.link.ImportPick(c)), withGroups = true)
+        assertEquals(listOf("Climbing", "Family"), s.link.data.settings.groups.map { it.name })
+        val ana = s.link.data.people.first { it.name == "Ana" }
+        assertEquals(own.id, ana.groupIds.first())
+        assertEquals(2, ana.groupIds.size)
+    }
+
+    @Test
     fun importingMakesPeopleAndBirthdaysWithTheReminderChosenAndPaysNothing() {
         val s = setup()
         val result = s.link.importContacts(
@@ -706,6 +735,26 @@ class LinkStoreTest {
         s.link.addConnection(ana.id, cy.id, "Friend")
         s.link.erase(LinkKinds.PEOPLE)
         assertTrue(s.link.data.connections.isEmpty(), "erasing the people takes their connections")
+    }
+
+    @Test
+    fun aPersonsSetFollowsTheirCategoryUnlessPickedAndAnOlderCategorySetStillApplies() {
+        val kit = app.pokeplan.link.ProfileKit
+        val s = setup()
+        fun set(category: String, picked: String = "") = kit.setFor(s.link.data.settings, category, picked)
+        assertEquals("Work", set("Colleagues"))
+        assertEquals("", set("School"))
+        s.link.setQuestions("School", listOf("Nickname"))
+        assertEquals("School", set("School"), "a set the player made for School before is theirs still")
+        assertEquals(listOf("", "Family", "Friends", "Work", "School"), kit.setNames(s.link.data.settings))
+        assertEquals("Friends", set("School", "friends"))
+        assertEquals("", set("Family", "General"))
+        assertEquals("Family", set("Family", "A set since removed"))
+        val ana = assertNotNull(s.link.addPerson("Ana", category = "Family").record)
+        s.link.updateProfile(ana.id, app.pokeplan.link.Profile(answers = listOf(app.pokeplan.link.Answer("Hobby", "Chess"))))
+        s.link.pickQuestions(ana.id, "School")
+        val after = s.link.data.people.first { it.id == ana.id }
+        assertEquals("School" to "Chess", after.questionSet to after.profile.answers.single().answer)
     }
 
     @Test
