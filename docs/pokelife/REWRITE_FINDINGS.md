@@ -1,6 +1,43 @@
+# Rewrite state (temporary file: delete when the rewrite is merged)
+
+Paused on 22 December 2026: usage limit, resets 25 December 06:00 UTC. Not merged.
+
+- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK.
+- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, HEAL, MINT, GEAR, LAUNCHER, ASSETS_AND_AUDIO, docs/assets.md, NOTES_FORMAT.
+- **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE, BASE, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
+- **Last:** check links and headings, agreement between files, then one pull request.
+
+The old text of any file: `git show 67922999e:<path>`.
+
 # Findings to file (backlog REP ids to assign) and owner questions
 BUGS: (a) CONFIRMED notes missing from BackupBundle.KNOWN: saved/off-phone backups lose PLAN notes; (b) backup made without HEAL/MINT when they cannot open; (c) Erase device leaves *.corrupt-* db copies, onedrive-tokens.bin, maybe mint-capture-scope.sealed; (d) many LINK photos > 64MB restore limit; (e) LIVE_DOCUMENTS lacks integrations (untraced); (f) HEAL Connections wrong text "Imported records never earn anything", Huawei "saves nothing yet"; (g) LINK Quick fill offers only player-made categories -> no cards; (h) MINT due widget may draw account name for monthly credit bill (check)
 UX leftovers REP-148: X1 bill due date not on linked BASE chore/LINK person; X3 Home row opens section not record; never walked: Pokedex, PC, Mart, Quests, PLAN Calendar, Lists, Settings; Things tab row cuts words at largest text.
 NO REP: BASE record->LINK contact; several phones/emails; large archive paging; LINK export format.
 CROSS: economy.md memory row 0 egg pts + Snap action; kept-record row chapters+connections; Quick fill pays once per record; INTEGRATIONS OneDrive photos as files; DATA photo sweep >1 day. ECOSYSTEM: held items never used, every item grant names source; reward effort not many low-value tasks. LAUNCHER: buddy box next task, All apps/Widgets/Gear one row, Daily life panel. PLAN focus time from timestamps.
 QUESTIONS: seal BASE/LINK/rest of CARE?; backup before db upgrade?; Mint widgets show figures by default?; 16 vs 12; bitmap titles grow (REP-157)?; quick fill pay LINK/BASE/PLAN (REP-119)?; buddy top of Pokemon tab?; LINK person page scroll vs tabs?
+
+## Brief: rewrite PokéLife documents (repo /home/user/pokeplan-reboot)
+
+Read `docs/pokelife/README.md` first: it holds the ownership table and the five-part standard. Follow it exactly. Then read your source files IN FULL (in ranges), and rewrite them in place.
+
+What the owner wants: "concise, correct and updated info. limits in place but also allowed to think abstractly when needed (in case new features are desired)". The owner has said earlier sessions drifted from their vision by filling gaps with recommendations. So:
+
+1. **Never invent or decide.** Keep every live rule, limit, number, privacy or safety constraint and owner decision, stated once and briefly. If two statements conflict: newest owner-dated wins; an undated spec against the code: state what the code does under As built, and list the conflict in your report. Do not promote an idea to a rule or a rule to an idea.
+2. **Do not lose decided-but-unbuilt work.** It goes under "Decided, not built" with its REP number (one line each). If the source calls something specified/not built and it has no REP number, say so in your report.
+3. **Check against the code.** Before writing something under As built, confirm the claims that matter by grep/reading the code (Kotlin; `docs/code-map.md` tells you where). Skip trivia. Drop file names, class names and field lists unless a reader needs them; `docs/code-map.md` and the code hold those. Do not claim anything was seen on a phone.
+4. **Cut:** history, dates, version diaries, owner quotes, acceptance checklists that repeat rules, generic advice ("test edge cases"), implementation orders, reuse policies, cross-reference maps, text repeated from another file's topic. Before cutting text that belongs to another owner's topic, note in your report any rule in it the owning file might lack.
+5. **Ideas** holds only ideas and open questions already in the sources (short), plus at most one line naming which rules an extension could bend. Do not brainstorm new features.
+6. **Length:** about 2,500 words a file unless told otherwise. If truth needs more, go over rather than lose a rule.
+7. **Style:** plain English, short sentences, tables and lists, no em or en dashes, no emoji. Module names in capitals in documents (PLAN); on-screen names in bold (**Menu**). Link by file and heading, never by section number.
+
+Decided on 22 December 2026 for all modules (owned by DESIGN_SYSTEM.md; not built): a side menu opened by a **Menu** key (Today, the domains, Settings) replaces the "Sections" key; every today screen is in this order: lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon; module Settings holds options per domain plus imports and connections; reminders, Pokémon rewards switches, locks and data (export and erase) live only in Me. Backlog: REP-161, REP-162, REP-163. Domains: PLAN Tasks/Events/Notes; CARE Routines/Calm/Dream; HEAL Activity/Body/Records (goals sit next to what they measure); MINT Accounts/Activity/Plans; BASE Chores/Things/Notes; LINK People/Memories/Reminders. WORLD, GEAR and launcher structure is not decided in the review yet: describe as is.
+
+**Boundaries.** Edit only the files assigned to you. No code changes, no git commands that write, no Gradle, no commits, no other agents. Other agents are editing other documents at the same time. Never read `*.db` files or `kotlin-js-store/yarn.lock`.
+
+**When finished**, re-read your file once against the sources for lost rules and numbers. Final report, under 350 words, no restating of the document:
+- words before and after per file
+- conflicts found and how you resolved each
+- rules that belong in another file and may be missing there (give the exact rule)
+- decided-not-built items without a REP number
+- questions only the owner can answer (standalone, plain words)
+- anything you could not verify

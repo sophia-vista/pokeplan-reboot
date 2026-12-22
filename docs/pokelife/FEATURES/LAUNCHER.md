@@ -51,7 +51,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - Rooms and corridors are laid out from the game's own tiles, across all pages as one floor. A new floor comes each day; **New floor layout** gives another.
 - One Pokémon to a square. They walk round each other and swap places only when there is no other way. They do not see through walls, and nobody rests in a corridor or under a widget.
 - Guardians arrive and leave by the stairs.
-- **Traps are for show.** They follow the original game's timing, sound and pose. They cost nothing, wear off by themselves, and do not appear under Reduce motion.
+- **Traps are for show.** They follow the original game's timing, sound and pose. They stay hidden until stepped on, cost nothing, wear off by themselves, and do nothing under Reduce motion.
 
 | Trap | What happens |
 |---|---|
@@ -91,7 +91,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 
 A shelf that slides over the home page from the left. It holds shortcuts and small cards, and keeps no records except its own layout.
 
-- **Opens** by a drag from the left edge, the small handle, or any gesture given that job. The handle can be hidden only while a gesture still opens the panel. **Closes** by a drag back, a tap outside, the close key or Back. The page behind never changes. No slide under Reduce motion.
+- **Opens** by a drag from the left edge, the small handle, or any gesture given that job. The handle can be hidden only while a gesture still opens the panel. **Closes** by a drag back, a tap outside, the close key or Back. It covers at most 82% of the width, up to 360 dp. The page behind never changes. No slide under Reduce motion.
 
 | Part | Rule |
 |---|---|
@@ -120,7 +120,7 @@ These work with any launcher. They show what the module already knows, act throu
 
 ### Gestures
 
-Any of these can be given any job, or none. Every job also has a visible key or a menu line.
+Any of these can be given any job, or none. A gesture must never be the only way to do something that matters.
 
 | Gesture | Starts as |
 |---|---|
