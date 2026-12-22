@@ -3314,6 +3314,7 @@ class ScreenshotTest {
         }
         panelShot("launcher-panel-trip", app.pokeplan.ui.launcher.PanelMode.TRAVEL, configure = withTrip)
         panelShot("launcher-panel-trip-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { st -> app.pokeplan.ui.launcher.PanelStart(editing = true, configId = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.TRIP }.id) }, height = 2400, configure = withTrip)
+        panelShot("launcher-panel-list", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(editing = true) })
         panelShot("launcher-panel-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { app.pokeplan.ui.launcher.PanelStart(editing = true, configId = "c1") })
         panelShot("launcher-panel-layouts", app.pokeplan.ui.launcher.PanelMode.WORK, { app.pokeplan.ui.launcher.PanelStart(editing = true, layouts = true) }, height = 2300)
         panelShot("launcher-panel-add", app.pokeplan.ui.launcher.PanelMode.GAMING, { app.pokeplan.ui.launcher.PanelStart(editing = true, adding = true) }, height = 3600)
@@ -3385,7 +3386,8 @@ class ScreenshotTest {
         val store = started()
         listOf(1, 4, 7, 39, 52).forEach { store.grantPokemon(it, "test") }
         val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").withGridMode(true))
+        // A saved launcher from before the new look: it has the shortcuts widget these gestures move.
+        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages").withGridMode(true))
         val env = {
             app.pokeplan.ui.launcher.WidgetEnv(
                 model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, true,
@@ -3489,7 +3491,7 @@ class ScreenshotTest {
     fun launcherGridHop() {
         val store = started()
         val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs().withGridMode(true))
+        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").withGridMode(true))
         var wentTo = -1
         val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
             PixelTheme {

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
@@ -9,8 +10,6 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -101,7 +100,7 @@ internal fun PanelLayer(
         val panelWidth = minOf(maxWidth * 0.82f, 360.dp)
         val widthPx = with(LocalDensity.current) { panelWidth.toPx() }
         Box(
-            Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }.background(Color.Black.copy(alpha = 0.5f))
+            Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }.background(Color.Black.copy(alpha = 0.15f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close the side panel", onClick = onClose),
         )
         Box(
@@ -127,73 +126,171 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
     var editing by remember { mutableStateOf(start.editing) }
     var layoutsOpen by remember { mutableStateOf(start.layouts) }
     var adding by remember { mutableStateOf(start.adding) }
-    var configId by remember { mutableStateOf(start.configId) }
+    var partId by remember { mutableStateOf(start.configId) }
+    var actionsOpen by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf<Pair<String, PanelState>?>(null) }
     val edit: ((PanelState) -> PanelState) -> Unit = { f -> w.onPrefs(w.prefs.withPanel(f(w.prefs.panelState))) }
     val layout = w.prefs.panelState.layouts.firstOrNull { it.id == shown } ?: w.prefs.panelState.active
     val pe = PanelEnv(w, layout.id, editing, edit, onClose, w.onAllApps)
-    val pad = if (layout.density == PanelDensity.COMPACT) Spacing.S else Spacing.M
+    val part = partId?.let { layout.component(it) }
+    fun remove(c: PanelComponent) {
+        undo = (c.label.ifBlank { c.kind.label }) to w.prefs.panelState
+        edit { it.remove(layout.id, c.id) }
+        partId = null
+    }
+    // Back steps out of a page before it closes the panel.
+    BackHandler(enabled = part != null || actionsOpen || layoutsOpen || adding || editing) {
+        if (part != null) partId = null else if (adding) adding = false else if (actionsOpen) actionsOpen = false else if (layoutsOpen) layoutsOpen = false else editing = false
+    }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = pad, end = Spacing.XS, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).defaultMin().clickable(role = Role.Button, onClickLabel = "Choose a layout") { layoutsOpen = !layoutsOpen }.semantics(mergeDescendants = true) { heading(); contentDescription = "${layout.name}, layouts" },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-            ) {
-                PmdText(layout.name, pe.pixel)
-                Glyph(if (layoutsOpen) "chevron-up" else "chevron-down", Color.White, size = 24.dp)
-            }
-            PanelIcon("pencil", if (editing) "Done editing" else "Edit the panel", selected = editing) { editing = !editing; if (!editing) { adding = false; configId = null } }
-            PanelIcon("close", "Close the side panel", onClick = onClose)
-        }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = pad, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(if (layout.density == PanelDensity.COMPACT) Spacing.XS else Spacing.S)) {
-            if (layoutsOpen) {
-                LayoutSwitcher(pe, onPick = { id ->
-                    val (day, iso, minute) = pe.clock()
-                    edit { it.pick(id, day, iso, minute) }
-                    shown = id; configId = null; layoutsOpen = false
-                })
-                if (editing) LayoutManager(pe, onShown = { shown = it })
-            }
-            val components = layout.components.filter { editing || (it.visibility != PanelVisibility.HIDDEN && (it.visibility != PanelVisibility.RELEVANT || panelHasContent(it, pe))) }
-            if (editing) {
-                PmdText("Press and hold a grip, then drag. Or use the arrows.", pe.pixel, alpha = 0.7f, maxLines = 3)
-                components.forEach { c ->
-                    androidx.compose.runtime.key(c.id) {
-                        EditableTile(c, pe, configId == c.id, onConfig = { configId = if (configId == c.id) null else c.id }, onRemove = {
-                            undo = (c.label.ifBlank { c.kind.label }) to w.prefs.panelState
-                            edit { it.remove(layout.id, c.id) }
-                            if (configId == c.id) configId = null
-                        })
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides Color.Transparent) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.BoxX, end = Spacing.XS, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+                if (part != null || actionsOpen) {
+                    PanelText(pe, "Back") { if (part != null) partId = null else actionsOpen = false }
+                    Box(Modifier.weight(1f).padding(start = Spacing.M).semantics { heading() }) { PmdText(part?.let { it.label.ifBlank { it.kind.label } } ?: "Quick actions", pe.pixel) }
+                } else {
+                    Row(
+                        Modifier.weight(1f).height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Choose a layout") { layoutsOpen = !layoutsOpen; adding = false }
+                            .semantics(mergeDescendants = true) { heading(); contentDescription = if (layoutsOpen) "Layouts" else "${layout.name}, layouts" },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        PmdText(if (layoutsOpen) "Layouts" else layout.name, pe.pixel)
+                        Glyph(if (layoutsOpen) "chevron-up" else "chevron-down", Color.White, size = 24.dp)
+                    }
+                    PanelText(pe, if (editing || layoutsOpen) "Done" else "Edit") {
+                        if (layoutsOpen) layoutsOpen = false else editing = !editing
+                        adding = false
                     }
                 }
-            } else {
-                if (components.isEmpty()) PmdText("Nothing here yet. Press the pencil to add something.", pe.pixel, alpha = 0.8f, maxLines = 3)
-                PanelRows.pack(components).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
-                        row.forEach { c -> androidx.compose.runtime.key(c.id) { Box(Modifier.weight(1f)) { PanelTile(c, pe) } } }
-                        if (row.size == 1 && row[0].size == PanelSize.HALF) Spacer(Modifier.weight(1f))
+                PanelIcon("close", "Close the side panel", onClick = onClose)
+            }
+            PmdRule(pe.pixel, Modifier.padding(horizontal = Spacing.BoxX))
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Spacing.S)) {
+                when {
+                    part != null -> PartPage(part, pe, onRemove = { remove(part) })
+                    actionsOpen -> layout.components.filter { it.kind == PanelKind.ACTION }.forEach { c ->
+                        PanelLine(pe, c.label.ifBlank { PanelTarget.of(c.arg)?.label ?: c.kind.label }, "") { partId = c.id }
                     }
+                    layoutsOpen -> LayoutsPage(pe, onShown = { shown = it })
+                    editing && adding -> AddPicker(pe, onAdded = { id, needsChoice -> adding = false; if (needsChoice) partId = id }, onCancel = { adding = false })
+                    editing -> EditList(pe, onPart = { partId = it }, onActions = { actionsOpen = true }, onAdd = { adding = true })
+                    else -> PanelParts(pe)
                 }
+                Spacer(Modifier.height(Spacing.L))
             }
-            if (editing) {
-                if (adding) AddPicker(pe, onAdded = { id, needsChoice -> adding = false; if (needsChoice) configId = id }, onCancel = { adding = false })
-                else PanelChip(pe, if (layout.components.size >= PanelState.MAX_COMPONENTS) "This layout is full" else "Add something", modifier = Modifier.fillMaxWidth()) {
-                    if (layout.components.size < PanelState.MAX_COMPONENTS) adding = true
+            undo?.let { (name, before) ->
+                Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.12f)).padding(horizontal = Spacing.BoxX, vertical = Spacing.XS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Box(Modifier.weight(1f)) { PmdText("Removed $name", pe.pixel, maxLines = 2) }
+                    PanelChip(pe, "Undo") { w.onPrefs(w.prefs.withPanel(before)); undo = null }
                 }
-            }
-            Spacer(Modifier.height(Spacing.L))
-        }
-        undo?.let { (name, before) ->
-            Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.12f)).padding(horizontal = pad, vertical = Spacing.XS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Box(Modifier.weight(1f)) { PmdText("Removed $name", pe.pixel, maxLines = 2) }
-                PanelChip(pe, "Undo") { w.onPrefs(w.prefs.withPanel(before)); undo = null }
             }
         }
     }
 }
 
-private fun Modifier.defaultMin(): Modifier = this.then(Modifier.height(Spacing.Target))
+/** The resting panel: the quick actions as one row of icons, then each part as plain lines under its heading. */
+@Composable
+private fun PanelParts(pe: PanelEnv) {
+    val components = pe.layout.components.filter { it.visibility != PanelVisibility.HIDDEN && (it.visibility != PanelVisibility.RELEVANT || panelHasContent(it, pe)) }
+    if (components.isEmpty()) {
+        PmdText("Nothing here yet. Press Edit to add something.", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M), alpha = 0.8f, maxLines = 3)
+        return
+    }
+    val actions = components.filter { it.kind == PanelKind.ACTION }
+    if (actions.isNotEmpty()) {
+        IconRow(actions.mapNotNull { shortcutOf(it.kind, it.arg, it.label, pe) }, pe)
+        PmdRule(pe.pixel, Modifier.padding(horizontal = Spacing.BoxX))
+    }
+    PanelRows.pack(components.filter { it.kind != PanelKind.ACTION }).forEach { row ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            row.forEach { c -> androidx.compose.runtime.key(c.id) { Box(Modifier.weight(1f)) { PanelTile(c, pe) } } }
+            if (row.size == 1 && row[0].size == PanelSize.HALF) Spacer(Modifier.weight(1f))
+        }
+        PmdRule(pe.pixel, Modifier.padding(horizontal = Spacing.BoxX))
+    }
+}
+
+/** One line for each part: hold and drag to move it, tap it for its options. */
+@Composable
+private fun EditList(pe: PanelEnv, onPart: (String) -> Unit, onActions: () -> Unit, onAdd: () -> Unit) {
+    val units = PanelUnits.of(pe.layout.components)
+    units.forEach { unit ->
+        val c = unit.first()
+        val actions = c.kind == PanelKind.ACTION
+        androidx.compose.runtime.key(c.id) {
+            val name = if (actions) "Quick actions" else c.label.ifBlank { if (c.kind == PanelKind.APP) PanelRole.of(c.arg)?.label ?: c.kind.label else c.kind.label }
+            val value = when {
+                actions -> "${unit.size}"
+                c.visibility == PanelVisibility.HIDDEN -> "Off"
+                c.kind == PanelKind.GROUP -> "${c.items.size}"
+                else -> ""
+            }
+            DragLine(pe, name, value, onMove = { by -> pe.edit { it.moveUnit(pe.layoutId, c.id, by) } }) { if (actions) onActions() else onPart(c.id) }
+        }
+    }
+    val full = pe.layout.components.size >= PanelState.MAX_COMPONENTS
+    Box(Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M)) {
+        PanelChip(pe, if (full) "This layout is full" else "Add a part", modifier = Modifier.fillMaxWidth()) { if (!full) onAdd() }
+    }
+    PmdText("Hold a line and drag to move it. Tap it for its options.", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX), alpha = 0.7f, maxLines = 3)
+}
+
+@Composable
+private fun DragLine(pe: PanelEnv, name: String, value: String, onMove: (Int) -> Unit, onClick: () -> Unit) {
+    var height by remember { mutableIntStateOf(0) }
+    var drag by remember { mutableFloatStateOf(0f) }
+    var held by remember { mutableStateOf(false) }
+    val move by rememberUpdatedState(onMove)
+    Box(
+        Modifier.fillMaxWidth().onSizeChanged { height = it.height }.graphicsLayer { translationY = drag }
+            .background(if (held) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+            .pointerInput(Unit) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { held = true; drag = 0f }, onDragEnd = { held = false; drag = 0f }, onDragCancel = { held = false; drag = 0f },
+                ) { change, delta ->
+                    change.consume()
+                    drag += delta.y
+                    val step = height.toFloat().coerceAtLeast(1f)
+                    if (drag > step * 0.6f) { move(1); drag -= step } else if (drag < -step * 0.6f) { move(-1); drag += step }
+                }
+            },
+    ) { PanelLine(pe, name, value, grip = true, onClick = onClick) }
+}
+
+/** A part's options on their own page. */
+@Composable
+private fun PartPage(c: PanelComponent, pe: PanelEnv, onRemove: () -> Unit) {
+    PanelLine(pe, "Show", c.visibility.label) { pe.edit { it.setVisibility(pe.layoutId, c.id, PanelVisibility.entries[(c.visibility.ordinal + 1) % PanelVisibility.entries.size]) } }
+    if (c.kind.sizes.size > 1) PanelLine(pe, "Width", c.size.label) { pe.edit { it.cycleSize(pe.layoutId, c.id) } }
+    PanelLine(pe, "Move up", "") { pe.edit { s -> if (c.kind == PanelKind.ACTION) s.moveBy(pe.layoutId, c.id, -1) else s.moveUnit(pe.layoutId, c.id, -1) } }
+    PanelLine(pe, "Move down", "") { pe.edit { s -> if (c.kind == PanelKind.ACTION) s.moveBy(pe.layoutId, c.id, 1) else s.moveUnit(pe.layoutId, c.id, 1) } }
+    PanelEditor(c, pe)
+    PanelLine(pe, "Remove", "", tint = Pixel.Yellow, onClick = onRemove)
+}
+
+/** A line of the panel: its name, its value on the right, a rule under it. */
+@Composable
+internal fun PanelLine(pe: PanelEnv, name: String, value: String, grip: Boolean = false, tint: Color? = null, chevron: Boolean = true, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.BoxX)) {
+        Row(
+            Modifier.fillMaxWidth().height(Spacing.Target + Spacing.S).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = if (value.isEmpty()) name else "$name, $value" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            if (grip) Glyph("drag-and-drop", Color.White.copy(alpha = 0.6f), size = 20.dp)
+            Box(Modifier.weight(1f)) { PmdText(name, pe.pixel, tint = tint) }
+            if (value.isNotEmpty()) PmdText(value, pe.pixel, alpha = 0.75f)
+            if (chevron && tint == null) Glyph("chevron-right", Color.White.copy(alpha = 0.6f), size = 20.dp)
+        }
+        PmdRule(pe.pixel)
+    }
+}
+
+/** A word that does something, as the header's Edit and Done. */
+@Composable
+private fun PanelText(pe: PanelEnv, text: String, onClick: () -> Unit) {
+    Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.S), contentAlignment = Alignment.Center) { PmdText(text, pe.pixel) }
+}
 
 @Composable
 internal fun PanelIcon(glyph: String, description: String, selected: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
@@ -202,55 +299,6 @@ internal fun PanelIcon(glyph: String, description: String, selected: Boolean = f
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Glyph(glyph, Color.White.copy(alpha = if (enabled) 1f else 0.35f), size = 24.dp) }
-}
-
-/** One component while editing: its tile, then the grip, arrows, size, settings and remove controls, and its editor when open. */
-@Composable
-private fun EditableTile(c: PanelComponent, pe: PanelEnv, configOpen: Boolean, onConfig: () -> Unit, onRemove: () -> Unit) {
-    var height by remember { mutableIntStateOf(0) }
-    var drag by remember { mutableFloatStateOf(0f) }
-    var held by remember { mutableStateOf(false) }
-    val edit by rememberUpdatedState(pe.edit)
-    val layoutId by rememberUpdatedState(pe.layoutId)
-    val at = pe.layout.components.indexOfFirst { it.id == c.id }
-    val last = pe.layout.components.lastIndex
-    Column(
-        Modifier.fillMaxWidth().onSizeChanged { height = it.height }.graphicsLayer { translationY = drag; alpha = if (c.visibility == PanelVisibility.HIDDEN) 0.5f else 1f; if (held) { scaleX = 1.02f; scaleY = 1.02f } },
-        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Box(Modifier.weight(1f)) { PanelTile(c, pe) }
-            if (c.size == PanelSize.HALF) Spacer(Modifier.weight(1f))
-        }
-        // Six keys do not fit one row of a narrow panel: they wrap, so none is squeezed under its 48 dp target.
-        @OptIn(ExperimentalLayoutApi::class)
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Box(
-                Modifier.size(Spacing.Target).background(if (held) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
-                    .semantics { contentDescription = "Reorder ${c.label.ifBlank { c.kind.label }}. Press and hold, then drag." }
-                    .pointerInput(c.id) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { held = true; drag = 0f },
-                            onDragEnd = { held = false; drag = 0f },
-                            onDragCancel = { held = false; drag = 0f },
-                        ) { change, delta ->
-                            change.consume()
-                            drag += delta.y
-                            val step = height.toFloat().coerceAtLeast(1f)
-                            if (drag > step * 0.6f) { edit { it.moveBy(layoutId, c.id, 1) }; drag -= step }
-                            else if (drag < -step * 0.6f) { edit { it.moveBy(layoutId, c.id, -1) }; drag += step }
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) { Glyph("drag-and-drop", Color.White, size = 24.dp) }
-            PanelIcon("chevron-up", "Move up", enabled = at > 0) { pe.edit { it.moveBy(pe.layoutId, c.id, -1) } }
-            PanelIcon("chevron-down", "Move down", enabled = at in 0 until last) { pe.edit { it.moveBy(pe.layoutId, c.id, 1) } }
-            if (c.kind.sizes.size > 1) PanelChip(pe, c.size.label) { pe.edit { it.cycleSize(pe.layoutId, c.id) } }
-            PanelIcon("sliders", "Settings for ${c.label.ifBlank { c.kind.label }}", selected = configOpen, onClick = onConfig)
-            PanelIcon("trash", "Remove ${c.label.ifBlank { c.kind.label }}", onClick = onRemove)
-        }
-        if (configOpen) PanelEditor(c, pe)
-    }
 }
 
 @Composable
