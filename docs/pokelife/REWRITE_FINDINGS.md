@@ -2,9 +2,9 @@
 
 Paused on 22 December 2026: usage limit, resets 25 December 06:00 UTC. Not merged.
 
-- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER.
-- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, HEAL, MINT, NOTES_FORMAT.
-- **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE, BASE, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
+- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER, HEAL, BASE.
+- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT.
+- **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
 - **Last:** check links and headings, agreement between files, then one pull request.
 
 The old text of any file: `git show 67922999e:<path>`.
@@ -18,6 +18,8 @@ ASSETS: REP-015 cites policy sections 8 and 10, gone. No REP: shared asset looku
 ASSET QUESTIONS: may life modules show Mystery Dungeon backgrounds, sleeping Zz and reaction marks?; art for species after 649 with no Mystery Dungeon sprite?; resize the 13 Black/White species?
 GEAR/LAUNCHER: guide says 18 tools, code has 21. REP-028/042 stale (Timer accepts 1:30:00). INTEGRATIONS lacks: Locket reader limits, lock-screen camera limits, crash log holds no private text. ECOSYSTEM: a helper serves one tool and is nowhere else; only suitable species. No REP: remove old launcher list layout; GEAR rate history; pokelife://gear links; rows marked "no backlog number" in both files.
 GEAR/LAUNCHER QUESTIONS: keep seven shelf chips?; move date sums to Everyday sums?; finds in game towns?; launcher default Meadow with 24 Pokemon, or a PokeLife town with fewer?
+HEAL/BASE: economy.md "records read in" has no 3 a day cap in code (once per family per day). ECOSYSTEM record kept = LifeWeight.QUICK (check 1 or 2 points). HEAL links to INTEGRATIONS headings "Reading Huawei Health on the phone" and "Shared reminder and notification architecture": check they exist. BASE regrouping (REP-156) IS built: fix DESIGN_SYSTEM, IMPLEMENTATION_GUIDE and backlog if they say otherwise. D12: REP-060 says barcode decided, REP-147 says open. No REP: LINK person as BASE service provider. Possible bug: Home shows water as zero with a target and nothing logged (Home.kt:321, HomeToday.kt:44).
+HEAL/BASE QUESTIONS: one water target instead of two?; Body keeps its Overview page?; Remind me stays on each medicine and chore, with only the general switches in Me?
 QUESTIONS: seal BASE/LINK/rest of CARE?; backup before db upgrade?; Mint widgets show figures by default?; 16 vs 12; bitmap titles grow (REP-157)?; quick fill pay LINK/BASE/PLAN (REP-119)?; buddy top of Pokemon tab?; LINK person page scroll vs tabs?
 
 ## Brief: rewrite PokéLife documents (repo /home/user/pokeplan-reboot)

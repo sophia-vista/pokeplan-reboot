@@ -12,7 +12,7 @@ It is a personal log. It is not a clinical system, a coach, a diagnosis, a treat
 
 - **Missing is never zero.** Not recorded, unavailable, permission refused, out of date and a real zero are different states and read differently.
 - **The source is always kept:** typed by the player, imported from a named app, worked out from other records, or estimated. An imported record keeps its source, the app that wrote it, its own id, time, unit and import time. Measured, provider-calculated and estimated values are told apart.
-- The unit entered is stored; a conversion never overwrites it. Totals and charts are worked out from records and never replace them.
+- The unit entered is stored; a conversion never overwrites it. A change of time zone keeps the original moment. Totals and charts are worked out from records and never replace them.
 - **No judgement.** No diagnosis, no grade, no health score, no pass or fail for a day, no shame, no moral words about food, sleep or weight. One reading is never treated as an assessment.
 - Quick logging asks only for what it needs. Every single delete offers Undo.
 - A finished night is a record. A night whose end is still to come is refused.
@@ -95,7 +95,7 @@ Records is a limited private reference, not a clinical file.
 - Editing, renaming or pausing keeps the log. Deleting the record deletes its log.
 
 **Symptoms, appointments and notes** (not built)
-- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable, and never enter CARE, WORLD or rewards.
+- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter CARE or WORLD.
 
 ### Goals
 
@@ -111,7 +111,7 @@ HEAL states facts about the player's own records. It never recommends.
 - **A fact is one sentence:** the metric, the fact, the period and how much data stands behind it, with its source. "Hydration reached your target on 4 of the last 7 days (3 days not logged)."
 - Never said: good, bad, better, worse, improved, on track, behind, only, just, should, try, aim, healthy, a streak, a score, "failed", or any cause. No red, green or arrow.
 - A day with nothing logged is left out of averages and named as not logged. A typed zero counts as a record.
-- At most one fact per view, picked by a fixed order. A goal's sentence follows the view's own. A neutral prompt about the data is allowed ("No drink logged for 10 days"), after 7 days, or 14 for weight, and only where something was logged before.
+- At most one fact per view, picked by a fixed order. A goal's sentence shows when the view's own has too little to say. A neutral prompt about the data is allowed ("No drink logged for 10 days"), after 7 days, or 14 for weight, and only where something was logged before.
 - Below the minimum, nothing is shown, not even a placeholder:
 
 | Fact | Minimum (starting values) |
@@ -153,7 +153,7 @@ HEAL states facts about the player's own records. It never recommends.
 
 **What it may not do**
 - Read, keep, count or log anything from another app. Other apps' notifications are dropped before a field is read.
-- Run in the background or stay on: it turns itself off when a read ends, and there is a key to turn it off. It is never hidden from a banking app's checks.
+- Stay on: the screen reader turns itself off when a read ends, and there is a key to turn it off. (The notification reader stays on until the player turns it off.) Neither is ever hidden from a banking app's checks.
 - Type, log in, take credentials, send anything anywhere, or get around security. No root, no account or region change.
 - Guess. A page without words or times gives no record.
 - Save captures. They stay in memory; a debugging copy has every digit hidden.
@@ -186,6 +186,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - **Steps are the one count that pays by amount,** because they are movement and not a reading of the body.
 - Paid: an activity of 10 minutes or more that ended within the last 12 hours, the day's first drink, today's steps, and reading a new kind of record in, once a day per kind.
 - A workout read from Huawei Health pays like one logged by hand if it ended within 8 days and is not flagged as a repeat. A Health Connect workout never pays as a workout. The same session never pays twice, and older history never pays.
+- Drinks and meals pay at most once a day, so that rewards never push the player to log more.
 - Any other record typed by the player pays the flat "record kept" reward once, the same whatever it says. For a dose, "taken" and "skipped" pay the same. Templates and period starts pay nothing.
 - The buddy may react to a finished activity or a find. It never comments on weight, food, sleep or readings.
 
@@ -196,7 +197,6 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - No account, cloud, sync, advertising, profiling or telemetry. Nothing goes to anyone, except what a provider the player connected strictly needs, explained first.
 - No measurement, meal, sleep, body, medicine, symptom, appointment or goal value reaches WORLD, the launcher, the reward service or another module. A reward event carries an opaque id, the module, a reference, a broad kind and times.
 - The player can export everything or one kind, and erase one record, one kind, one app's imports or all of HEAL. Erasing HEAL leaves Pokémon, Poké, the Bag and other modules alone.
-- An export the player makes is readable by design.
 - Any future sync or sharing of health data needs an explicit decision by the owner.
 
 ### Outside HEAL
@@ -211,10 +211,12 @@ Checked in the code at 0.389.0.
 - **Today:** the lead's scene, today's lines and Quick actions, the Poké Radar, then the party. The first-drink egg meter shows under the lines.
 - **Workouts** are logged after they are done. There is no live session, no built-in exercise library and no personal records.
 - **Two drink targets exist:** a daily target in Settings, which the Water page and its reminders use, and a "Drinks a day" goal in Goals.
+- **Charts:** a day's drinks or workouts are drawn as one block each. Weight adds a thin line, the average of the last 7 days' weigh-ins.
 - **Settings** also holds the reward switch, water reminders, export and erase. The Huawei reading reminder sits in Connections.
 - **Health Connect** reads workouts, sleep (start and end), weight, body fat and drinks, for the last 7 or 30 days. It asks for no write, background or history permission. It does not read steps, heart rate, blood oxygen, temperature, stress, heart rate variability, calories, sleep stages, nutrition, medicines or symptoms.
 - **Huawei Health** has three reads: new only, everything, and Browse. Each page is reported as Read, Can't open, No record model or Not supported. Sleep stages and activity rings have no record model. Two imported copies of one event from different apps are not matched to each other.
 - Deleting a record and reading it again does not pay twice for steps or kinds; HEAL keeps those marks for 45 days.
+- A file the player exports is plain and readable, not sealed.
 - On a phone without the key, a sealed HEAL opens empty and the old rows are kept aside, still sealed.
 - Health Connect has not been tried on a real phone. What the Huawei Watch Fit 4 Pro supplies has not been fully checked.
 

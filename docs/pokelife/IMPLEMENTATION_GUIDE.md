@@ -25,7 +25,7 @@ Everything here is built and covered by automated tests to some degree. **The on
 | CARE | Routines, calm tools, journal and diary card, dreamers | Its own Settings (REP-162) |
 | HEAL | Activity, body, medication log, Health Connect and Huawei Health reading | Symptoms, illnesses, nutrition, period |
 | MINT | Accounts, transactions, budgets, bills, pay-later plans, statement and alert import | No live bank connection exists or is claimed |
-| BASE | Chores, things, upkeep, notes, projects, the room | Its three domains (REP-156) |
+| BASE | Chores, things, upkeep, notes, projects, the room | The room as the scene of its today screen (REP-163) |
 | LINK | People, memories and eras, dates and follow-ups, contacts, OneDrive links | See `MODULES/LINK.md` |
 | WORLD | Expeditions, jobs, town, two story arcs | More regions and systems |
 | GEAR | 21 tools | Which tools to drop or merge (REP-028) |
