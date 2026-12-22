@@ -81,6 +81,7 @@ import app.pokeplan.plan.Task
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.careStore
+import app.pokeplan.careReadable
 import app.pokeplan.mint.summary
 import app.pokeplan.mintStore
 import app.pokeplan.widgetStore
@@ -132,7 +133,7 @@ private fun TickButton(description: String, done: Boolean = false, onClick: Acti
 }
 
 suspend fun updateWidgets(context: Context) =
-    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
+    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
 
 private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidget>) {
     val manager = GlanceAppWidgetManager(context)
@@ -600,6 +601,66 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
                         if (done) TickButton("${r.title}, done today", done = true)
                         else TickButton("Done: ${r.title}", onClick = actionRunCallback<CompleteRoutineAction>(actionParametersOf(RoutineIdKey to r.id)))
                     }
+                }
+            }
+        }
+    }
+}
+
+
+internal val MoodLevelKey = ActionParameters.Key<Int>("moodLevel")
+
+/** One tap saves today's mood word. A day that already has one is left as it is. */
+class SetMoodAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val level = parameters[MoodLevelKey] ?: return
+        // Without the phone's key nothing is written: the widget then offers only to open the app.
+        if (careReadable(context)) {
+            val care = careStore(context)
+            if (care.diaryToday()?.mood == null) care.setMood(level)
+        }
+        updateWidgets(context)
+    }
+}
+
+private data class MoodState(val started: Boolean, val readable: Boolean, val saved: Boolean)
+
+/** The five mood words. It never shows which one was chosen: the home screen is for anyone to see. */
+class CareMoodWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) =
+        provideFresh(context, id, { load(context) }) { MoodContent(context, it) }
+
+    private fun load(context: Context): MoodState {
+        val game = widgetStore(context)
+        val readable = careReadable(context)
+        return MoodState(game.data.onboarded, readable, readable && careStore(context, game).diaryToday()?.mood != null)
+    }
+}
+
+class CareMoodWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CareMoodWidget()
+}
+
+@Composable
+private fun MoodContent(context: Context, state: MoodState) {
+    val open = openApp(context, Place.CARE.name)
+    Column(GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp).padding(12.dp).clickable(open), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                !state.started -> "Open PokéLife to start"
+                !state.readable -> "Open PokéLife to check in"
+                state.saved -> "Saved today"
+                else -> "How is today?"
+            },
+            style = TextStyle(color = ColorProvider(ink), fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        )
+        if (state.started && state.readable && !state.saved) Row(GlanceModifier.fillMaxWidth().padding(top = 8.dp)) {
+            listOf("Rough", "Low", "Okay", "Good", "Great").forEachIndexed { i, word ->
+                Box(GlanceModifier.defaultWeight().padding(horizontal = 2.dp)) {
+                    Box(
+                        GlanceModifier.fillMaxWidth().height(40.dp).pill().clickable(actionRunCallback<SetMoodAction>(actionParametersOf(MoodLevelKey to i + 1))),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(word, style = TextStyle(color = ColorProvider(green), fontSize = 12.sp), maxLines = 1) }
                 }
             }
         }

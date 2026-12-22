@@ -136,6 +136,8 @@ data class CareSettings(
     val urges: List<String> = emptyList(),
     /** A vibration as each breath turns, for a break with eyes closed. */
     val breathVibrate: Boolean = false,
+    /** When to remind to check in, once a day; null is off. */
+    val checkInAt: LocalTime? = null,
 )
 
 object CareRules {

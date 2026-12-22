@@ -5,6 +5,7 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.GlanceId
 import app.pokeplan.AndroidTestBase
+import app.pokeplan.careStore
 import app.pokeplan.plan.TaskState
 import app.pokeplan.reminders.AppAlerts
 import app.pokeplan.widgetStore
@@ -54,6 +55,18 @@ class WidgetSaveTest : AndroidTestBase() {
         assertEquals(session.startedAtMillis, back.startedAtMillis)
         AppAlerts.rescheduleFromSave(context)
         assertEquals(listOf(end), focusEndAlarms(), "and its end alarm is set again from the save")
+    }
+
+    private fun moodOnTheWidget(level: Int) = runBlocking {
+        SetMoodAction().onAction(context, object : GlanceId {}, actionParametersOf(MoodLevelKey to level))
+    }
+
+    @Test fun aMoodTapIsSavedOnceAndNeverWrittenOver() {
+        widgetStore(context)
+        moodOnTheWidget(4)
+        moodOnTheWidget(1)
+        processDeath()
+        assertEquals(4, careStore(context).diaryToday()?.mood)
     }
 
     private fun focusEndAlarms(): List<Long> = shadowOf(alarmManager).scheduledAlarms

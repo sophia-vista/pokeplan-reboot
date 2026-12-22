@@ -13,10 +13,14 @@ import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.Storage
 fun saveStorage(context: Context): Storage = LiveStore.storage(context, "save", "save.json")
 
-fun careStorage(context: Context): Storage {
+/** False when CARE is sealed and this phone's key cannot be used: nothing of it can then be read or written. */
+fun careReadable(context: Context): Boolean {
     val s = LiveStore.get(context)
-    return if (s != null && s.careTables.isSealed() && s.careCipher == null) MemoryStorage() else LiveStore.storage(context, "care", "care.json")
+    return s == null || !s.careTables.isSealed() || s.careCipher != null
 }
+
+fun careStorage(context: Context): Storage =
+    if (careReadable(context)) LiveStore.storage(context, "care", "care.json") else MemoryStorage()
 
 fun careStore(context: Context, world: GameStore = widgetStore(context)): CareStore =
     CareStore(
