@@ -157,7 +157,9 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
                     }
                     statementPay?.let { amount ->
                         PayForm(model, "statement-" + a.id, a.currency, amount, amount, "Paying a statement is a transfer to the card, never spending.", problem) { minor, source, day ->
-                            mint.payStatement(a.id, minor, source, day, statementId = c.statementId).note()
+                            val out = mint.payStatement(a.id, minor, source, day, statementId = c.statementId)
+                            // Closes on success: a filled form left open invites a second payment.
+                            if (out.record != null) { statementPay = null; model.say("Paid."); model.haptic(); null } else out.note()
                         }
                         PixelButton("Not now", { statementPay = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     }
