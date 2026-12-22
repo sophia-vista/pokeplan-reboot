@@ -79,6 +79,8 @@ object Pixel {
     val Gray = Color(0xFF9AA1B5)
     val Violet: Color get() = if (dark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
     val Pink = Color(0xFFEC4899)
+    /** A marked first day on HEAL's period calendar, as drawn (`care-heal-more`); white figures read on it. */
+    val Rose = Color(0xFF9B4F49)
     val Teal: Color get() = if (dark) Color(0xFF2DB5A8) else Color(0xFF0F766E)
     val Amber = Color(0xFFF59E0B)
     val Night = Color(0xFF101C3C)
@@ -159,6 +161,7 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         },
         shapes = androidx.compose.material3.Shapes(extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(2.dp), medium = RoundedCornerShape(2.dp)),
         typography = Typography(
+            headlineLarge = style(display, 36, 36, FontWeight.Bold),
             headlineMedium = style(display, 24, 24, FontWeight.Bold),
             titleLarge = style(display, 24, 24, FontWeight.Bold),
             titleMedium = style(display, 18, 18, FontWeight.Bold),

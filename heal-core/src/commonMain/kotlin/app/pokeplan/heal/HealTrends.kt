@@ -237,7 +237,7 @@ object HealTrends {
      */
     fun cycles(data: HealData, limit: Int = 12): List<Cycle>? {
         if (!data.settings.showInsights) return null
-        val done = data.periods.filter { it.cycleDays != null }.sortedBy { it.day }.map { Cycle(it.day, it.cycleDays!!) }
+        val done = HealRules.cycleStarts(data.periods).filter { it.cycleDays != null }.map { Cycle(it.day, it.cycleDays!!) }
         return done.takeLast(limit).takeIf { it.size >= 2 }
     }
 

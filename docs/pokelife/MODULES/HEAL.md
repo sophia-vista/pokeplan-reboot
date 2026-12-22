@@ -49,7 +49,7 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Records** opens on today's medicines by time of day (Morning before 12:00, Afternoon to 17:00, then Evening), each with a tick, then those taken as needed, then all medicines.
 - Not built (REP-194): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 - Not built (REP-040): **Records** also holds visits, and symptoms and notes, below the medicines.
-- Not built (REP-213): **a metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot.
+- **A metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot. A reading from the watch is never typed, so its foot reads the watch instead.
 
 ### Activity
 
@@ -82,7 +82,8 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 
 **Period**
 - Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. Marking the days is not built (REP-214): today only the first day is kept.
-- **Its page is a calendar** with the days tapped, and **Started today** at the foot (not built, REP-213).
+- **Its page is a calendar** of two months: a tap marks or unmarks a first day, with Undo, and **Started today** is at the foot. A day still to come cannot be marked.
+- A length is the days to the next marked start, unless a source gives its own. A gap outside 15 to 90 days is no length.
 - No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
 - Period starts never enter Today, facts in words, CARE, WORLD or rewards.
 
@@ -222,13 +223,13 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 **Small parts the rules above do not name**
 
-- **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock. Kept, as one line with the time on a tap. The box goes (REP-223).
+- **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock. It is one line with the time on a tap.
 - **Weight unit** in Settings, kg or lb. It moves to Me (REP-221).
 - **Drinks to add** are fixed at 150, 250, 330 and 500 ml. Choosing them is not built (REP-221).
 
 Checked in the code at 0.389.0.
 
-- **Places:** the side menu has Today, Activity, Body, Records and Settings. Connections opens from Settings and from Today's read key. Body is one list; a line opens Water, Sleep, Measures, one reading or the period history. Activity's weekly goals open from the figure beside "This week", and the longer chart is behind "Longer view".
+- **Places:** the side menu has Today, Activity, Body, Records and Settings. Connections opens from Settings and from Today's read key. Body is one list; a line opens Water, Sleep, Measures, one reading's page or the period calendar. The Period line is there before the first start. Activity's weekly goals open from the figure beside "This week", and the longer chart is behind "Longer view".
 - **Today:** the lead's scene, today's lines with their keys, the read key, the Poké Radar, then the party. The first-drink egg meter shows under the lines.
 - **Workouts** are logged after they are done. There is no live session, no built-in exercise library and no personal records.
 - **One drink target,** a daily amount, which the Water page and its reminders use.
@@ -245,7 +246,6 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| A metric's own page and the period calendar | REP-213 |
 | The days a period lasts | REP-214 |
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
