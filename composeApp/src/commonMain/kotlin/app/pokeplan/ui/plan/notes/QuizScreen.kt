@@ -85,7 +85,7 @@ private fun Run(model: AppModel, store: NotesStore, id: String, questions: List<
     var session by remember { mutableStateOf(QuizSession.start(questions, settings)) }
     val question = session.current
     if (question == null) {
-        LaunchedEffect(Unit) { model.rewarded(store.quizFinished(session.questions.size)) }
+        LaunchedEffect(Unit) { model.rewarded(store.quizFinished(note.id, session.questions.size)) }
         Column {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("${session.right} of ${session.questions.size} right", style = MaterialTheme.typography.titleMedium)

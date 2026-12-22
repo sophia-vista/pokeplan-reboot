@@ -85,6 +85,75 @@ object Quizzes {
         return QuizRead.Ok(Quiz(root.string("title").orEmpty(), out))
     }
 
+    /** Why [question] cannot be saved, or null when it can. */
+    fun problem(question: Question): String? = question(json(question)).exceptionOrNull()?.message
+
+    /**
+     * [body] with question number [at] (counted over every quiz block) changed to [question], or taken out when that is null.
+     * An [at] past the last one adds it to the last quiz block, or to a new one at the end. Everything else in the note, unknown
+     * fields of a quiz included, stays as it is. Null when the quiz cannot be read, the question is not valid, or there is no room.
+     */
+    fun edited(body: String, at: Int, question: Question?): String? {
+        if (question != null && problem(question) != null) return null
+        val blocks = MarkdownBlocks.parse(body).toMutableList()
+        val quizzes = blocks.indices.filter { blocks[it].kind == BlockKind.QUIZ }
+        val total = when (val all = of(body)) { null -> 0; is QuizRead.Bad -> return null; is QuizRead.Ok -> all.quiz.questions.size }
+        if (at < 0 || (question == null && at >= total)) return null
+        if (at >= total) {
+            requireNotNull(question)
+            val last = quizzes.lastOrNull()
+            if (last == null) {
+                val quiz = block(JsonObject(mapOf("questions" to JsonArray(listOf(json(question))))))
+                return if (body.isBlank()) quiz else body.trimEnd('\n') + "\n\n" + quiz
+            }
+            val root = Json.parseToJsonElement(blocks[last].text) as JsonObject
+            val list = root["questions"] as JsonArray
+            if (list.size >= MAX_QUESTIONS) return null
+            blocks[last] = rebuilt(root, list + json(question))
+            return MarkdownBlocks.write(blocks)
+        }
+        var left = at
+        for (i in quizzes) {
+            val root = Json.parseToJsonElement(blocks[i].text) as JsonObject
+            val list = (root["questions"] as JsonArray).toMutableList()
+            if (left >= list.size) { left -= list.size; continue }
+            if (question == null) list.removeAt(left)
+            else list[left] = JsonObject((list[left] as JsonObject).filterKeys { it !in FIELDS } + json(question))
+            if (list.isEmpty()) blocks.removeAt(i) else blocks[i] = rebuilt(root, list)
+            return MarkdownBlocks.write(blocks)
+        }
+        return null
+    }
+
+    private val FIELDS = setOf("type", "q", "choices", "answer", "pairs", "explain")
+
+    private fun rebuilt(root: JsonObject, list: List<JsonElement>) = block(JsonObject(root + ("questions" to JsonArray(list)))).let { MarkdownBlocks.parse(it).single() }
+
+    /** A quiz block with one question on each line, so the file stays readable. */
+    private fun block(root: JsonObject): String = buildString {
+        append("```quiz\n{")
+        root.filterKeys { it != "questions" }.forEach { (k, v) -> append(JsonPrimitive(k)).append(": ").append(v).append(", ") }
+        append("\"questions\": [\n")
+        append((root["questions"] as JsonArray).joinToString(",\n") { "  $it" })
+        append("\n]}\n```")
+    }
+
+    private fun json(question: Question): JsonObject = buildMap<String, JsonElement> {
+        fun texts(l: Collection<String>) = JsonArray(l.map(::JsonPrimitive))
+        put("type", JsonPrimitive(when (question) { is Question.Choice -> "choice"; is Question.TrueFalse -> "truefalse"; is Question.Typed -> "typed"; is Question.Matching -> "matching" }))
+        put("q", JsonPrimitive(question.q))
+        when (question) {
+            is Question.Choice -> {
+                put("choices", texts(question.choices))
+                put("answer", question.answers.singleOrNull()?.let(::JsonPrimitive) ?: texts(question.choices.filter { it in question.answers }))
+            }
+            is Question.TrueFalse -> put("answer", JsonPrimitive(question.answer))
+            is Question.Typed -> put("answer", texts(question.accepted))
+            is Question.Matching -> put("pairs", JsonArray(question.pairs.map { texts(listOf(it.first, it.second)) }))
+        }
+        if (question.explain.isNotBlank()) put("explain", JsonPrimitive(question.explain))
+    }.let(::JsonObject)
+
     private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
     private fun JsonElement?.strings(): List<String> = when (this) {

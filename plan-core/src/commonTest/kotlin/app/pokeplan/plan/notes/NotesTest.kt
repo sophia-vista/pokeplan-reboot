@@ -63,4 +63,61 @@ class NotesTest {
         val quiz = assertIs<QuizRead.Ok>(Quizzes.parse(asked.substringAfter("```quiz").substringBefore("```"))).quiz
         assertTrue(quiz.questions.all { it is Question.Choice })
     }
+
+    private val twoQuizzes = "Intro\n```quiz\n{\"title\": \"T\", \"level\": 3, \"questions\": [{\"type\": \"truefalse\", \"q\": \"A\", \"answer\": true, \"tag\": \"x\"}]}\n```\nMiddle  \n```quiz\n{\"questions\": [{\"type\": \"typed\", \"q\": \"B\", \"answer\": \"b\"}, {\"type\": \"typed\", \"q\": \"C\", \"answer\": \"c\"}]}\n```\nEnd"
+
+    private fun questions(body: String) = (Quizzes.of(body) as QuizRead.Ok).quiz.questions
+
+    @Test
+    fun aQuestionIsChangedInItsOwnBlockAndTheRestStays() {
+        val changed = Quizzes.edited(twoQuizzes, 0, Question.TrueFalse("A2", false, "why"))!!
+        assertEquals(listOf("A2", "B", "C"), questions(changed).map { it.q })
+        assertTrue("\"level\"" in changed && "\"tag\"" in changed && changed.startsWith("Intro\n") && "\nMiddle  \n" in changed && changed.endsWith("\nEnd"))
+        assertEquals(twoQuizzes.substringAfter("Middle"), changed.substringAfter("Middle"))
+    }
+
+    @Test
+    fun everyKindOfQuestionIsReadBackTheSame() {
+        val all = listOf(
+            Question.Choice("One \"right\"?", listOf("a", "b", "c"), setOf("b"), "because"), Question.Choice("Two?", listOf("a", "b", "c"), setOf("a", "c")),
+            Question.TrueFalse("T?", false), Question.Typed("Type?", listOf("x", "y")), Question.Matching("Match", listOf("a" to "1", "b" to "2")),
+        )
+        val body = all.foldIndexed("Text") { i, b, q -> Quizzes.edited(b, i, q)!! }
+        assertEquals(all, questions(body))
+        assertTrue(body.startsWith("Text\n\n```quiz"))
+    }
+
+    @Test
+    fun deletingTheLastQuestionTakesTheBlockAway() {
+        val one = Quizzes.edited(twoQuizzes, 0, null)!!
+        assertEquals(listOf("B", "C"), questions(one).map { it.q })
+        assertTrue("\"title\"" !in one)
+        assertEquals("Hi", Quizzes.edited("Hi\n```quiz\n{\"questions\": [{\"type\": \"typed\", \"q\": \"B\", \"answer\": \"b\"}]}\n```", 0, null))
+        assertEquals(null, Quizzes.edited(twoQuizzes, 3, null))
+    }
+
+    @Test
+    fun aQuestionThatCannotBeAnsweredIsNotSaved() {
+        assertTrue(Quizzes.problem(Question.Choice("Q", listOf("a", "b"), emptySet())) != null)
+        assertTrue(Quizzes.problem(Question.Choice("Q", listOf("a"), setOf("a"))) != null)
+        assertTrue(Quizzes.problem(Question.Typed(" ", listOf("a"))) != null)
+        assertEquals(null, Quizzes.edited(twoQuizzes, 0, Question.Typed("Q", listOf(" "))))
+    }
+
+    @Test
+    fun aNoteWithoutATypeIsAReviewerOnlyWithAQuizOrHiddenAnswer() {
+        assertEquals(NoteType.PLAIN, Note("a", body = "- [ ] milk").shownType)
+        assertEquals(NoteType.REVIEWER, Note("a", body = twoQuizzes).shownType)
+        assertEquals(NoteType.REVIEWER, Note("a", body = "<details><summary>Q</summary>\nA\n</details>").shownType)
+        assertEquals(NoteType.REFERENCE, Note("a", body = twoQuizzes, type = NoteType.REFERENCE).shownType)
+        assertEquals(1 to 2, Note("a", body = "- [x] a\n- [ ] b\nc").ticks)
+    }
+
+    @Test
+    fun aTypeTravelsInTheFile() {
+        val file = NoteFormat.write(Note("a", "T", "x", type = NoteType.CHECKLIST))
+        assertEquals(NoteType.CHECKLIST, (NoteFormat.read("t.md", file) as NoteFormat.Read.Ok).note.type)
+        assertTrue("type:" !in NoteFormat.write(Note("a", "T", "x")))
+        assertEquals(null, (NoteFormat.read("t.md", "---\ntype: something\n---\nx") as NoteFormat.Read.Ok).note.type)
+    }
 }

@@ -29,6 +29,7 @@ object NoteFormat {
                         "folder" -> note = note.copy(folder = value)
                         "tags" -> note = note.copy(tags = value.removeSurrounding("[", "]").split(',').map { it.trim() }.filter { it.isNotEmpty() })
                         "id" -> note = note.copy(id = value)
+                        "type" -> note = note.copy(type = NoteType.entries.firstOrNull { it.label.equals(value, true) })
                     }
                 }
                 body = body.substring(end + 4).trimStart('\n')
@@ -46,6 +47,7 @@ object NoteFormat {
         line("title", note.title)
         line("folder", note.folder)
         line("tags", note.tags.joinToString(", "))
+        line("type", note.type?.label.orEmpty().lowercase())
         append("---\n\n")
         append(note.body)
         append('\n')
