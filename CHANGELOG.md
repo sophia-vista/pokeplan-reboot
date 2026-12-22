@@ -15,6 +15,11 @@ release always has the newest merge).
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 - **Adding and tidying, rebuilt (REP-212).** A new task is one line: the date, time and list it understood are marked and written out under it. From before shows one task at a time. A repeat has a page of its own with Ends and Counts from, and can count from the day you finish it. The Focus start page shows your lead and the egg on a path. Suggest times is in the calendar's menu.
 
+## 0.406.0
+
+- **More of CARE (REP-189, REP-190, REP-213, REP-228).** A routine can have steps, gone through one by one, with a timer only where you set one. The routine editor is one page. A breathing break and a skill each take the whole page. Trends in Me open on a month coloured by mood. Dream is now Mist Rise Forest, and the hot spring, visitors and Care Play are in Calm. No schema migration. Not run on a phone.
+
+
 ## 0.405.0
 - LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.
 - LINK's four pages have Mystery Dungeon scenes with your LINK lead (LINK's part of REP-191).

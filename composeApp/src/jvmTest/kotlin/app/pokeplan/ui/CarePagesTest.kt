@@ -14,6 +14,7 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.care.Emotion
+import app.pokeplan.care.RoutineStep
 import app.pokeplan.ui.care.CarePage
 import app.pokeplan.ui.care.CareSection
 import app.pokeplan.ui.screens.Module
@@ -98,5 +99,51 @@ class CarePagesTest {
         val m = model().also { it.careSection = CareSection.DREAM; it.carePage = CarePage.Write(it.care.today) }
         val restored = model().also { it.restoreNav(m.navCode()) }
         assertEquals(CarePage.Write(), restored.carePage)
+    }
+
+    @Test
+    fun aRoutinesStepsAreGoneThroughOneByOneAndTheLastOneTicksIt() {
+        val m = model()
+        val routine = m.care.addRoutine("Wind down", steps = listOf(RoutineStep("Dim the lights"), RoutineStep("Stretch", 5)))
+        m.carePage = CarePage.Steps(routine.id)
+        screen(m) {
+            assertTrue(has("Dim the lights") && !has("Start timer"), "a timer only on the steps that have one")
+            click("Next")
+            assertTrue(has("Stretch") && has("5:00") && has("Start timer"))
+            assertTrue(!m.care.data.routines.single().doneOn(m.care.today))
+            click("Done")
+            assertTrue(m.care.data.routines.single().doneOn(m.care.today))
+            assertNull(m.carePage)
+        }
+    }
+
+    @Test
+    fun theRoutineEditorSavesItsDaysAndKeepsTheTick() {
+        val m = model()
+        val routine = m.care.addRoutine("Stretch")
+        m.care.completeRoutine(routine.id)
+        m.careSection = CareSection.ROUTINES
+        m.carePage = CarePage.Edit(routine.id)
+        screen(m) {
+            click("Monday")
+            click("Add a step")
+            click("Save")
+            val saved = m.care.data.routines.single()
+            assertEquals(setOf(kotlinx.datetime.DayOfWeek.MONDAY), saved.days)
+            assertTrue(saved.steps.isEmpty(), "a step left blank is not kept")
+            assertTrue(saved.doneOn(m.care.today))
+            assertNull(m.carePage)
+        }
+    }
+
+    @Test
+    fun aRunningBreakHidesTheRestAndEndingItBringsCalmBack() {
+        val m = model().also { it.careSection = CareSection.CALM }
+        screen(m) {
+            click("Start")
+            assertTrue(has("Breathe in") && has("End") && !has("How long"))
+            click("End")
+            assertTrue(has("How long") && m.calmBreakStartedAt == null)
+        }
     }
 }

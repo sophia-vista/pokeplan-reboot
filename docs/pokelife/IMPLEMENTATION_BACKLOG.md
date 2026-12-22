@@ -37,8 +37,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home, no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout". PLAN is done | Built with REP-177, one module at a time, with pictures for the owner |
 | REP-180 | **A switch to plain letters for long text** (notes, journal, memories, recipes). Pixel letters stay the default | - |
 | REP-182 | **A cut-short focus session pays candy for the minutes done,** from 5 minutes. The egg is still lost | A rewards rule change: simulation and a new rules version |
-| REP-189 | **Steps in a routine,** gone through one by one, with a timer only where chosen | Stored steps for a routine (ask first) |
-| REP-190 | **Dream gets Mist Rise Forest as its scene. The hot spring moves to Calm,** with the visitors and Care Play | Built with REP-156's two CARE ways |
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns. PLAN's is built | How BASE's place and its decorated room go together |
 | REP-193 | **Gentle ideas in HEAL,** tied only to a target the player set, with a switch | Exact wording, reviewed by the owner |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
@@ -56,7 +54,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
-| REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-211 |
+| REP-213 | **HEAL's other screens:** a metric's own page, the period calendar | REP-211 |
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
 | REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
@@ -71,7 +69,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-225 | **The camera's new look.** Rules in `MODULES/GEAR.md`, "Composition camera" | - |
 | REP-226 | **The Backups page, and one key to save a file.** Every saved file asks for a passphrase, so it opens on any phone; Save a copy without one goes. Older files still restore. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | - |
 | REP-227 | **Calendar widget:** dots only where they mean something. Rule in `FEATURES/LAUNCHER.md`. Also seen on the phone: today's number is hard to read on red | The rest of the widget's look: the owner did not pick the drawing |
-| REP-228 | **CARE's routine editor in the shared form style,** with seven day keys in one row. Rule in `MODULES/CARE.md`. The steps in it wait for REP-189 | REP-211 |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-232 | **AI files for BASE, edits:** change open shopping lines and chores. Adding is built | - |

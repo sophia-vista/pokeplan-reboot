@@ -77,16 +77,23 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
+/**
+ * CARE's two places. Dream is Mist Rise Forest with the lead asleep and nobody else; the hot spring, visitors and Care
+ * Play are Calm's (CARE.md, "The scenes"). [VISITORS] is Calm's page of visitors in full.
+ */
+internal enum class CareStage { DREAM, CALM, VISITORS }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors: Boolean = false, days: @Composable () -> Unit = {}) {
+internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: CareStage, days: @Composable () -> Unit = {}) {
     val care = model.care
     androidx.compose.runtime.LaunchedEffect(care.today) { care.arrive() }
     val buddy = model.store.careBuddy ?: model.data.player.buddy
+    val dream = stage == CareStage.DREAM
     val all = model.careData.visitors
-    val meadow = Visitors.meadow(all)
+    val meadow = if (dream) emptyList() else Visitors.meadow(all)
     val waiting = Visitors.queue(all).size
-    val reunion = model.careData.reunion
+    val reunion = if (dream) null else model.careData.reunion
     var panel by remember { mutableStateOf<String?>(null) }
     var line by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf<Int?>(null) }
@@ -109,17 +116,23 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors:
     }
 
     val pixel = springPixel()
-    val spots = listOf(0.17f to 0.70f, 0.83f to 0.70f, 0.30f to 0.97f, 0.70f to 0.97f)
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
-        SceneImage(CARE_SPRING, Modifier.matchParentSize(), DREAM_DARKNESS, scale = pixel, drop = 40)
+    // Feet in art pixels: in the shallow spring at its sides, and on the open ground before the stump.
+    val spots = listOf(190 to 232, 314 to 232, 198 to 282, 306 to 282)
+    val sceneWidth = if (dream) MIST_WIDTH else SPRING_WIDTH
+    val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - CALM_DROP
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = if (dream) 380.dp else 340.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
+        if (dream) SceneImage(MIST_RISE, Modifier.matchParentSize(), DREAM_DARKNESS, scale = pixel, drop = MIST_DROP)
+        else SpringScene(Modifier.matchParentSize(), pixel)
+        val art = with(androidx.compose.ui.platform.LocalDensity.current) { pixel.toDp() }
         @Composable
-        fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Float, y: Float, size: Int, cosmetic: String? = null) {
-            val w = this@BoxWithConstraints.maxWidth
-            val h = this@BoxWithConstraints.minHeight
-            val asleep = awake != key
+        fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Int, y: Int, size: Int, cosmetic: String? = null) {
+            val left = this@BoxWithConstraints.maxWidth / 2 + art * (x - sceneWidth / 2)
+            val floor = this@BoxWithConstraints.minHeight - art * (bottom - y)
+            // In Dream the lead sleeps until it is touched; at the spring everyone is awake.
+            val asleep = dream && awake != key
             AnimatedSprite(
                 id, shiny, if (asleep) "$name, asleep" else name,
-                Modifier.align(Alignment.TopStart).padding(start = w * x - (size / 2).dp, top = h * y - size.dp)
+                Modifier.align(Alignment.TopStart).padding(start = (left - (size / 2).dp).coerceAtLeast(0.dp), top = (floor - size.dp).coerceAtLeast(0.dp))
                     .combinedClickable(
                         onClickLabel = "Hear $name", onLongClickLabel = "Details of $name",
                         onClick = { tap(key, speciesId) }, onLongClick = { panel = key },
@@ -131,21 +144,21 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors:
             )
             if (asleep && !calm) StatusIcon(
                 StatusKind.SLEEP, pixel,
-                Modifier.align(Alignment.TopStart).padding(start = w * x + (size / 10).dp, top = h * y - (size * 0.62f).dp - 30.dp), loop = true, animate = true,
+                Modifier.align(Alignment.TopStart).padding(start = left + (size / 10).dp, top = (floor - (size * 0.62f).dp - 30.dp).coerceAtLeast(0.dp)), loop = true, animate = true,
             )
         }
-        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, 0.5f, 0.90f, 144, cosmetic = CosmeticForms.artKey(buddy))
+        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 272 else 262, 120, cosmetic = CosmeticForms.artKey(buddy))
         meadow.zip(spots).forEach { (v, p) ->
             Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72)
         }
-        Text(
+        if (!dream) Text(
             if (waiting == 0) "No one waiting" else "$waiting waiting",
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
             modifier = Modifier.align(Alignment.TopStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
                 .semantics { contentDescription = if (waiting == 0) "No visitors waiting" else "$waiting visitors waiting for a place" },
         )
         val points = model.store.careEggMeter()
-        Text(
+        if (!dream) Text(
             "Care Egg $points/${app.pokeplan.core.reward.RewardEngine.CARE_EGG_METER_SIZE}",
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS),
@@ -174,7 +187,7 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors:
         val speciesId = visitor?.speciesId ?: owned?.speciesId
         if (speciesId != null) {
             val action: Pair<String, () -> Unit>? = when {
-                visitor == null -> "Spend time" to { timeWith = key; panel = null }
+                visitor == null -> if (dream) null else "Spend time" to { timeWith = key; panel = null }
                 visit?.speciesId == visitor.speciesId -> null
                 model.care.canVisit(visitor) -> "Visit" to {
                     if (model.care.startVisit(visitor.speciesId) != null) { playing = null; line = null; panel = null; model.haptic(); model.cry(visitor.speciesId) } else line = "Not now."
@@ -185,7 +198,8 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors:
             PokemonPlayPanel(model, key, Dex.species(speciesId).name, owned?.nickname, visitor?.let { it.progress to Visitors.FRIEND_PROGRESS }, { panel = null }, action)
         }
     }
-    if (!visitors) {
+    if (dream) { days(); return }
+    if (stage == CareStage.CALM) {
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Spend time with them", role = Role.Button) { model.carePage = CarePage.Visitors }.heightIn(min = Spacing.Target),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
@@ -195,12 +209,11 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors:
             app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
         HorizontalDivider(color = Pixel.Border)
-        // Time with a Pokémon asked for from the scene still opens here.
+        // Care Play asked for from the scene opens here.
         timeWith?.let { chosen ->
             androidx.compose.runtime.key(chosen) { PlayView(model, chosen.ifEmpty { null }) }
             PixelButton("Close", { timeWith = null }, color = Pixel.InkSoft, compact = true)
         }
-        days()
         return
     }
     val chosen = timeWith
@@ -214,7 +227,13 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, visitors:
 }
 
 private const val AWAKE_MS = 2_500L
-private const val DREAM_DARKNESS = 0.4f
+private const val DREAM_DARKNESS = 0.25f
+private const val MIST_RISE = "fa-mist-rise-forest"
+private const val MIST_WIDTH = 456
+private const val MIST_HEIGHT = 312
+private const val MIST_DROP = 30
+private const val SPRING_WIDTH = 504
+private const val SPRING_HEIGHT = 408
 
 @Composable
 private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> Unit, say: (String?) -> Unit) {
