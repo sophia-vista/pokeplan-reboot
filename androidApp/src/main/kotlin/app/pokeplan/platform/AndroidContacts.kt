@@ -35,7 +35,6 @@ class AndroidContacts(private val activity: ComponentActivity) : ContactSource {
         val groups = LinkedHashSet<String>()
     }
 
-    /** The player's own contact groups by row id. The phone's automatic and starred groups are left out. */
     private fun groupTitles(): Map<String, String> = activity.contentResolver.query(
         ContactsContract.Groups.CONTENT_URI,
         arrayOf(ContactsContract.Groups._ID, ContactsContract.Groups.TITLE, ContactsContract.Groups.AUTO_ADD, ContactsContract.Groups.FAVORITES),

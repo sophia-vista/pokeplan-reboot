@@ -70,10 +70,6 @@ import kotlinx.coroutines.withContext
 private const val VIEWER_CACHE_BYTES = 64L * 1024 * 1024
 private const val ZOOM_STEP = 1.5f
 
-/**
- * The one place the viewer is drawn: put it once at the app root. It shows whatever [PhotoViewerController.open] was last asked for,
- * as a full-screen dialog over the module's own screen, so Back leaves the module exactly as it was.
- */
 @Composable
 fun PhotoViewerHost(model: AppModel) {
     val state = model.photoViewer.session ?: return
@@ -104,16 +100,11 @@ private fun extensionOf(item: MediaItem, bytes: ByteArray): String = when {
 
 private fun fitOf(item: MediaItem, state: PhotoViewerState): ImageFitMode = item.fitMode ?: state.fit
 
-/**
- * The full-screen viewer for one [PhotoViewerState]. Back, a centred counter and a details key on top; the picture, which swipes,
- * pinches, double-taps and pans; one row of icon keys and a quiet caption below. Tapping the picture hides the bars.
- */
 @Composable
 internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, share: ((ByteArray, String) -> String)?) {
     val config = state.config
     val light = config.backdrop == ViewerBackdrop.LIGHT
     val scope = rememberCoroutineScope()
-    // The cache lives only as long as the viewer, so closing it releases every decoded picture.
     val cache = remember(state) { BitmapCache(VIEWER_CACHE_BYTES) }
     val zooms = remember(state) { HashMap<String, ZoomState>() }
     fun zoomOf(item: MediaItem) = zooms.getOrPut(item.id) { ZoomState() }
@@ -126,7 +117,6 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
     }
     val viewport = remember { mutableStateOf(Offset.Zero) }
     val item = state.current
-    // The Zoom keys are the accessible alternative to pinching and double tapping; they zoom about the centre.
     fun stepZoom(it: MediaItem, factor: Float) {
         val bitmap = cache[it.id] ?: return
         val (vw, vh) = viewport.value.let { v -> v.x to v.y }
@@ -256,7 +246,6 @@ private fun ZoomableImage(bitmap: ImageBitmap, item: MediaItem, state: PhotoView
             Modifier.fillMaxSize()
                 .pointerInput(item.id, fit, turns, vw, vh, config.allowZoom) {
                     if (!config.allowZoom) return@pointerInput
-                    // A pinch always zooms; a single finger pans only once zoomed in, so at scale 1 the drag reaches the pager and turns the page.
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
                         do {
@@ -283,7 +272,6 @@ private fun ZoomableImage(bitmap: ImageBitmap, item: MediaItem, state: PhotoView
                 .graphicsLayer { scaleX = zoom.scale; scaleY = zoom.scale; translationX = zoom.tx; translationY = zoom.ty },
             contentAlignment = Alignment.Center,
         ) {
-            // A quarter turn draws the picture in a box with the sides swapped and turns that box, so Fit and Fill still fit the screen.
             Image(
                 bitmap, description,
                 Modifier.requiredSize(boxW, boxH).graphicsLayer { rotationZ = turns * 90f },

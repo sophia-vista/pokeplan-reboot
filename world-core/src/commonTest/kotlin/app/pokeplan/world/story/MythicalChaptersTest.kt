@@ -8,14 +8,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The seven follow-up Mythical introductions (`docs/world-story-rewrite.md`).
- *
- * They are optional, self-contained episodes that belong to no region, like the opening, so these
- * checks pin the contract the story archive and the save rely on: the catalog holds them, each one
- * is sound, its last scene sets its join flag, and the single [MythicalChapters.recruits] table is
- * the only place the episode key, the join flag and the joining species are written down.
- */
 class MythicalChaptersTest {
     private val titles = listOf(
         "The Wrong Door", "The Perfect Run", "One More Try", "A Little Wish", "The Unnoticed Path", "The Long Way Around", "A Dream with Teeth",
@@ -48,7 +40,6 @@ class MythicalChaptersTest {
             assertEquals(emptyList(), ep.scenes.flatMap { it.problems() }, recruit.key)
             assertTrue(ep.scenes.map { it.id }.distinct().size == ep.scenes.size, recruit.key)
         }
-        // The opening is still chapter 1 and is never counted as a follow-up.
         assertEquals("intro:1", StoryCatalog.intro().key)
         assertTrue(StoryCatalog.mythical(1) == null)
         assertEquals(episodes.map { it.key }, StoryCatalog.all().filter { it.layer == null && it.chapter >= 2 }.map { it.key })
@@ -60,7 +51,6 @@ class MythicalChaptersTest {
             val ep = assertNotNull(StoryCatalog.mythical(recruit.chapter), recruit.key)
             val last = ep.scenes.last()
             val joined = SceneState.finalOf(last, SceneState.start(last).flags).flags
-            // The joining is a character decision in the closing scene, exactly like Mew's.
             assertTrue(recruit.joinFlag in joined, "${recruit.key}: the last scene does not set ${recruit.joinFlag}")
             assertEquals(1, ep.scenes.flatMap { it.events }.count { it == SceneEvent.Flag(recruit.joinFlag) }, "${recruit.key}: the join flag is set once")
             assertTrue(ep.scenes.flatMap { it.events }.none { it is SceneEvent.TakeItem }, "${recruit.key}: a story scene must not take an item")
@@ -88,7 +78,6 @@ class MythicalChaptersTest {
 
     @Test
     fun theFollowUpsDoNotDisturbTheRegionalCampaignsOrTheirSpecials() {
-        // A layerless follow-up is not a regional chapter and not a layer's "after the story" episode.
         for (layer in WorldLayer.entries) {
             assertTrue(StoryCatalog.chaptersOf(layer).none { it.layer == null }, layer.id)
             assertTrue(StoryCatalog.specialsOf(layer).none { it.layer == null }, layer.id)
@@ -97,7 +86,6 @@ class MythicalChaptersTest {
         assertEquals(emptyList(), StoryCatalog.specialsOf(WorldLayer.KANTO))
         assertEquals(listOf(101, 102, 103, 104, 105), StoryCatalog.specialsOf(WorldLayer.RESCUE).map { it.chapter })
         assertEquals(listOf(101, 102, 103, 104, 105, 106), StoryCatalog.specialsOf(WorldLayer.EXPLORERS).map { it.chapter })
-        // Every scene id in the whole catalog is unique, and no two episodes share a key.
         val scenes = StoryCatalog.all().flatMap { it.scenes }
         assertEquals(scenes.size, scenes.map { it.id }.distinct().size, "a scene id is used twice")
         assertEquals(StoryCatalog.all().size, StoryCatalog.all().map { it.key }.distinct().size, "an episode key is used twice")

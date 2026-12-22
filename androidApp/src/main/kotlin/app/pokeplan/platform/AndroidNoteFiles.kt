@@ -15,7 +15,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** Note files in and out (`FEATURES/NOTES_FORMAT.md`). Only names and sizes are looked at here; nothing is logged. */
 class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
     private var waiting: ((List<NoteFile>, String?) -> Unit)? = null
 
@@ -60,7 +59,6 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
         private const val MAX_FILES = 500
         private val ENDINGS = listOf(".md", ".markdown", ".txt", ".json")
 
-        /** The note files a Share brought: a file, or plain text as one note. */
         fun shared(context: Context, intent: Intent): Pair<List<NoteFile>, String?> {
             @Suppress("DEPRECATION")
             val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
@@ -71,7 +69,6 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
         }
 
         fun read(context: Context, uri: Uri): Pair<List<NoteFile>, String?> = try {
-            // Only another app's content: a file path could point at this app's own private files.
             require(uri.scheme == "content")
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "Shared note.md"

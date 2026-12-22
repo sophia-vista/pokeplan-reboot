@@ -94,7 +94,7 @@ class DatePatternTest {
         assertTrue(DatePattern.monthFirst("MM/dd/yyyy"))
         assertFalse(DatePattern.monthFirst("MMM d, yyyy"))
         assertFalse(DatePattern.monthFirst("dd/MM/yyyy"))
-        assertTrue(DatePattern.monthFirst("yyyy-MM-dd")) // harmless: a year-first date is read on its own path
+        assertTrue(DatePattern.monthFirst("yyyy-MM-dd"))
         assertFalse(DatePattern.monthFirst("d MMM yyyy"))
     }
 

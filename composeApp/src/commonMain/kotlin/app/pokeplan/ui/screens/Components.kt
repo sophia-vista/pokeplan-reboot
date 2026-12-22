@@ -117,7 +117,6 @@ private const val UNDO_TICK_MILLIS = 100L
 
 internal val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-/** The three date looks every module uses; all follow the date format in Me → Settings → General (`AppFormats`). */
 fun LocalDate.dayMonth(): String = app.pokeplan.ui.AppFormats.dayMonth(this)
 
 fun LocalDate.short(): String = app.pokeplan.ui.AppFormats.dateShort(this)

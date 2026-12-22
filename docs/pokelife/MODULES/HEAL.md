@@ -87,7 +87,7 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
 - Period starts never enter Today, facts in words, CARE, WORLD or rewards.
 
-**Nutrition** (not built). It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
+**Nutrition.** It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
 - Meals are breakfast, lunch, dinner and snacks, with labels the player can change. Foods have a portion and a unit. The player can save foods and meals and make a recipe of saved foods.
 - Fast: recent and frequent foods first, one tap each at the last portion; then search; then add a food. The meal is guessed from the time of day. Repeating a meal is one action. Drinks are logged on the same screen.
 - Accurate: every value shows its source (checked database, provider, estimate, typed by you). The per-serving basis is never rounded. An unknown nutrient reads "unknown", and a meal with one says its total is incomplete.
@@ -250,10 +250,8 @@ Checked in the code at 0.389.0.
 | The common order for the today screen | REP-163 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
-| Nutrition as described under Body, including a barcode lookup after a review of licence, coverage and credit | REP-060, REP-147 |
+| Barcode lookup (Scan) and the Philippine food tables, after a review of licence, coverage and credit | REP-060, REP-147 |
 | Checking which metrics the watch really supplies | REP-046 |
-
-The nutrition records need a new sealed table, so the owner approves that migration first.
 
 ## Ideas
 

@@ -45,8 +45,6 @@ def extra():
 
 
 def ducks():
-    # The confusion ducks: four 32 x 16 frames under the flames (the game's manpu atlas, `SYSTEM/manpu_ma.sma`, lists them as one
-    # animation of four 32 x 16 rectangles). Each sits in the middle of a 32 x 32 cell so the ring is centred on the head.
     sheet = Image.open(os.path.join(DIR, 'sheet.png')).convert('RGBA')
     bg = sheet.getpixel((sheet.width - 1, 0))
     strip = Image.new('RGBA', (32 * 4, 32), (0, 0, 0, 0))

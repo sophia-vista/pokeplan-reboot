@@ -198,7 +198,6 @@ class HealTablesTest {
         heal.logActivity(ActivityType.WALK, 30, note = "park")
         heal.logMeasurement(MeasureType.WEIGHT, 70.0, "kg")
         val exported = obj(HealExport.json(heal.data, setOf(HealKinds.ACTIVITY)))
-        // Activity also carries the saved workout templates (HEAL.md 4.3A), which live in the state row, not in a table.
         assertEquals(setOf("format", "activities", "workoutTemplates"), exported.keys)
         assertEquals(1, (exported["activities"] as JsonArray).size)
         assertEquals(obj(s.healTables.readKind("activities").let { """{"a":$it}""" })["a"], exported["activities"] , "the table family and the export agree")

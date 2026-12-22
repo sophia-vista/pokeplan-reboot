@@ -51,7 +51,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toInstant
 
-/** A row of Home: a lead, the words and whatever trails them, with no frame (DESIGN_SYSTEM, "Frames and page layout"). */
 @Composable
 internal fun OpenRow(
     onClick: (() -> Unit)?, onClickLabel: String?, lead: @Composable () -> Unit, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit,
@@ -68,7 +67,6 @@ internal fun OpenRow(
     }
 }
 
-/** A closed section of Home under the module rows: a thin line, then the section, open on the page. */
 @Composable
 internal fun HomeSection(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
@@ -77,12 +75,10 @@ internal fun HomeSection(content: @Composable () -> Unit) {
     }
 }
 
-/** One module on Home: how urgent it is, the next step it names, and where the row goes. */
 private data class ModuleConcern(
     val module: Module,
     val severity: Int,
     val step: String,
-    // Last, so a trailing lambda at a call site is the target.
     val onOpen: () -> Unit = {},
 )
 
@@ -101,12 +97,10 @@ internal fun placeOf(module: Module): Place = when (module) {
     Module.WORLD -> Place.WORLD
 }
 
-/** Modules as open rows under Today: those that need attention, then the rest behind a closed "All quiet". */
 @Composable
 internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
     val live = liveLines(model)
     val locked = model.data.settings.lockedModules
-    // Built in the canonical order, then a stable sort puts the modules with something due first.
     val rows = listOf(
         Module.PLAN to { planConcern(model, go) },
         Module.MINT to { mintConcern(model, go) },
@@ -116,7 +110,6 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
         Module.LINK to { linkConcern(model, go) },
         Module.WORLD to { worldConcern(model, go) },
     ).filter { model.uses(it.first) }.map { (module, concern) ->
-        // A locked module's records are never read for its row.
         val isLocked = module.name in locked || (module == Module.MINT && model.mintData.settings.gate)
         val own = if (isLocked) null else concern()
         val row = HomeOpportunities.rowOf(own?.severity ?: 0, own?.step.orEmpty(), live[module]?.firstOrNull(), isLocked)
@@ -275,7 +268,6 @@ private fun worldConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     return ModuleConcern(Module.WORLD, 1, line) { go(Place.WORLD); model.worldSection = WorldSection.TEAMS }
 }
 
-/** "Exploring Tiny Woods", "Gathering at Tiny Woods", "Battling the Kanto battle teams, 3 of 8 beaten". */
 private fun tripLine(world: app.pokeplan.world.WorldData, trip: app.pokeplan.world.Expedition): String {
     val job = trip.job
     val place = app.pokeplan.world.Pursuits.place(world, trip.dungeonId)?.name
@@ -289,11 +281,6 @@ private fun tripLine(world: app.pokeplan.world.WorldData, trip: app.pokeplan.wor
     }
 }
 
-/**
- * The save-derived facts behind the module cards' live lines, gathered once here so the selection in
- * [HomeOpportunities] is pure and testable without a store, a clock or a device. Each module's lines
- * go on that module's card; there is no separate strip.
- */
 @Composable
 private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
     val store = model.store
@@ -327,7 +314,6 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
     return HomeOpportunities.byModule(live)
 }
 
-/** Pulls a lead left by its own inner padding, so what is drawn lines up with the titles. */
 internal fun Modifier.bleedStart(by: Dp) = layout { measurable, constraints ->
     val px = by.roundToPx()
     val placed = measurable.measure(constraints)

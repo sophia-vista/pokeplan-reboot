@@ -1,4 +1,3 @@
--- HEAL's saved foods, saved meals and meals eaten (REP-060). Sealed like every other heal table.
 CREATE TABLE heal_food (
     key TEXT NOT NULL PRIMARY KEY,
     position INTEGER NOT NULL,

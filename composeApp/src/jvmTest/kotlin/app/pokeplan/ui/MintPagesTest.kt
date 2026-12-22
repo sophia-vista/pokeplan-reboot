@@ -22,7 +22,6 @@ import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The keys at the foot of Mint's pages open their forms, and the add form's rows open their fields. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintPagesTest {
     private class Page(val scene: ImageComposeScene) {

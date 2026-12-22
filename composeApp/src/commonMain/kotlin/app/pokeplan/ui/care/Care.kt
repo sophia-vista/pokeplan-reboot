@@ -159,7 +159,6 @@ enum class CareSection(val label: String, val icon: String) {
 internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     val section = model.careSection
     val page = model.carePage
-    // A page inside a place (a skill's guide, Care Play) closes first; then a CARE page; the place's Back leaves Care.
     val up = rememberUpSlot()
     val leave = {
         when {
@@ -173,7 +172,6 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             when (page) {
-                // Dream keeps its own name (CARE.md); the other sections stay under Care.
                 null -> if (section == CareSection.DREAM) section.label else Module.CARE.label
                 is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
                 is CarePage.Steps -> "Steps"
@@ -184,7 +182,6 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 CarePage.Visitors -> "Visitors"
             },
             mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header,
-            // Nothing to confirm on Check in (it saves by itself): Done only closes the page.
             trailing = { if (page is CarePage.CheckIn) PixelButton("Done", { model.carePage = page.from }, color = Pixel.InkSoft, compact = true) else CareMenuKey(model) },
         )
         UpProvider(up) {
@@ -196,7 +193,6 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Edit -> androidx.compose.runtime.key(page.id) { RoutinePage(model, page) }
                 is CarePage.Steps -> androidx.compose.runtime.key(page.id) { RoutineStepsPage(model, page) }
                 is CarePage.Skill -> Skills.byId(page.id)?.let { skill -> SkillPage(model, skill) { model.carePage = page.from } }
-                // A running break takes the whole page: the scene, the breath, the count, what is left and End.
                 null -> if (section == CareSection.CALM && model.calmBreakStartedAt != null) BreathPage(model)
                 else ScreenSwitch(section) { shown -> SectionPage(model, shown, openPokemon) }
             }
@@ -206,7 +202,6 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
 
 @Composable
 private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (String) -> Unit) {
-    // Journal search sits behind the pull-down at the top of the page (DESIGN_SYSTEM 12B), live only on Dream.
     val scroll = rememberScrollState()
     var journalQuery by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { journalQuery.isNotBlank() }, onClose = { journalQuery = "" })
@@ -288,7 +283,6 @@ private fun CalmView(model: AppModel, openPokemon: (String) -> Unit) {
 private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
     val data = model.data
-    // The scene comes first even before CARE has a lead of its own: the buddy stands in, as in Dream.
     val buddy = store.careBuddy ?: data.player.buddy ?: return
     BuddyStage(
         buddy = buddy, scene = CARE_SPRING, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
@@ -325,7 +319,6 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
             Text(routine.title, style = MaterialTheme.typography.bodyLarge)
             val state = if (done) (if (isToday && !onToday) "Done today" else "Done") else if (skipped) "Skipped" else null
             Text(
-                // Today's rows name only the state and the time: every one of them is for today.
                 if (onToday) listOfNotNull(state, routine.time?.let { clock(it) }).joinToString(", ").ifEmpty { "Any time" }
                 else listOfNotNull(state, routine.time?.let { clock(it) }, routineDays(routine.days)).joinToString(", "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -352,7 +345,6 @@ private fun RoutinesView(model: AppModel) {
     val shownDay = if (yesterday) care.today.minus(DatePeriod(days = 1)) else care.today
     val (archived, active) = data.routines.partition { it.archived }
     SectionGroup {
-        // With none yet the form is already here; after that one key opens it.
         if (active.isEmpty()) FirstRoutineForm(model)
         else PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
 
@@ -450,9 +442,7 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
                 }
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
             }
-            // Other records tied to this entry (REP-121). Only the ids are stored, and they show this entry as "Journal entry" and its date, never its text.
             FormGroup { LinkedRecordsSection(model, RecordRef(RecordRef.JOURNAL, e.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)) }
-            // A memory started from this entry carries its day only, never its text (REP-121).
             if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
                 "Make it a memory",
                 { startMemory(model, RecordRef(RecordRef.JOURNAL, e.id), journalMemoryPreset(e.day)) },
@@ -472,7 +462,6 @@ internal val moodNames = listOf("Rough", "Low", "Okay", "Good", "Great")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoodKeys(chosen: Int?, key: Color = ModuleAccent.CARE.accent, onPick: (Int?) -> Unit) {
-    // Five on one row, each as wide as its word needs, so the scale reads left to right.
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         moodNames.forEachIndexed { i, name ->
             val level = i + 1

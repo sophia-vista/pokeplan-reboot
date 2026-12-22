@@ -21,11 +21,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
-/**
- * Settings → Diagnostics: records how smoothly the app runs (frame times per screen, freezes and where they happened, memory,
- * start-up, why earlier runs ended) so a slow phone can be looked into. It keeps numbers and code locations only, on this phone,
- * and shares nothing until the player taps Share.
- */
 @Composable
 internal fun DiagnosticsSettings(model: AppModel) {
     val recorder = Diagnostics.recorder

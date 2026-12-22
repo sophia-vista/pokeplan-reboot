@@ -8,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the records say when read together (MINT.md 9, P3 insights). */
 class InsightsTest {
     private val today = LocalDate(2026, 11, 27)
 

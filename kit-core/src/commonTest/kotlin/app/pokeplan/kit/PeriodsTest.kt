@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PeriodsTest {
-    // 2026-11-28 is a Saturday.
     private val saturday = LocalDate(2026, 11, 28)
 
     @Test fun weekStartsOnMondayByDefault() = assertEquals(LocalDate(2026, 11, 23), Periods.weekStartOf(saturday))

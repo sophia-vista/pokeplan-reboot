@@ -244,7 +244,6 @@ internal fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
 @Composable
 private fun WellnessPlace(model: AppModel) {
     val tab = model.healWellnessTab
-    // Food has pages of its own, so it says itself where Back goes.
     if (tab != 0 && tab != 5) UpTo { model.healWellnessTab = 0; model.healReadingGroup = null; model.healPeriodOpen = false; model.healAdd = false }
     when (tab) {
         1 -> { LaunchedEffect(Unit) { model.healAdd = false }; HydrationView(model) }

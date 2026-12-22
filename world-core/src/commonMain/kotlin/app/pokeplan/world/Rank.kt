@@ -30,7 +30,6 @@ enum class ExplorerRank(val label: String, val points: Int, val teamSlots: Int) 
 object PmdArt {
     const val POKE_COIN = "pmd2-072"
 
-    /** The Mystery Dungeon picture for an item shown on the Town pages, or the item's own icon where the sheet has no match (owner, 23 November 2026). The five flavour berries follow the floor's own pictures (`floor-items.tsv`). */
     fun town(itemId: String): String = when (itemId) {
         "berry-spicy" -> "pmd2-023"
         "berry-sweet" -> "pmd2-026"

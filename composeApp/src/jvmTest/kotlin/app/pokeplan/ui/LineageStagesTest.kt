@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The Evolution box shows the whole line, first form to last, from any member of it. */
 class LineageStagesTest {
     private fun id(name: String) = Dex.species.first { it.name == name }.id
 

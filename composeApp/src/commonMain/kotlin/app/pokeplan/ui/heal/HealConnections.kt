@@ -58,7 +58,6 @@ internal fun HealConnectionsView(model: AppModel) {
     LaunchedEffect(health, settings.healthKinds) { health?.granted { granted = it } }
 
     SectionGroup {
-    // Screen reading first: it is the main way Huawei Health data gets in. Health Connect follows, folded away until it is used (owner, 8 December 2026).
     model.huawei?.let { HuaweiProbeBox(model, it) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

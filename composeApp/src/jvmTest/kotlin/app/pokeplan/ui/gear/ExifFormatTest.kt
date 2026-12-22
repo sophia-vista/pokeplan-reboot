@@ -23,7 +23,7 @@ class ExifFormatTest {
     @Test
     fun impossibleDatesAreRefused() {
         assertNull(ExifFormat.toExifDate("2026-13-01 10:00"))
-        assertNull(ExifFormat.toExifDate("2026-02-29 10:00")) // 2026 is not a leap year
+        assertNull(ExifFormat.toExifDate("2026-02-29 10:00"))
         assertNull(ExifFormat.toExifDate("2026-04-31 10:00"))
         assertNull(ExifFormat.toExifDate("2026-11-30 24:00"))
         assertNull(ExifFormat.toExifDate("2026-11-30 10:60"))

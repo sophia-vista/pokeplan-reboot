@@ -66,7 +66,6 @@ data class PlayerState(
         return members.firstOrNull { it.id == chosen } ?: members.firstOrNull()
     }
 
-    /** This player with [id] leading [partyId]'s party. */
     fun withLead(partyId: String, id: String?): PlayerState = when (partyId) {
         PartyIds.PLAN -> copy(planLeadId = id)
         PartyIds.CARE -> copy(careLeadId = id)
@@ -130,7 +129,6 @@ sealed interface Reward {
 data class Outcome(
     val state: PlayerState,
     val rewards: List<Reward>,
-    /** Exp. Candy the party's perks added, already inside [rewards]. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val helped: Int = 0,
 )
@@ -211,7 +209,6 @@ data class HealEvent(
     val ref: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val module: String = MODULE,
-    /** When it happened, for a record read in later; null means [nowMillis]. A time only, never a value. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val doneAtMillis: Long? = null,
 ) {
@@ -234,7 +231,6 @@ data class MintEvent(
     val ref: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val module: String = MODULE,
-    /** One row of a statement import. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val bulk: Boolean = false,
 ) {
@@ -283,11 +279,6 @@ data class LinkEvent(
     companion object { const val MODULE = "link"; const val POLICY = 1 }
 }
 
-/**
- * A module record that earns nothing else (owner, 12 December 2026, review question 4A; Bible principle 11 "reward every
- * action"): a diary card or journal entry, a HEAL value, a MINT income, budget or bill, a BASE record created, a LINK person,
- * note or date, a GEAR tool used. The event carries the module and an opaque id only: never a figure, a name or a word.
- */
 @Serializable
 enum class KeptModule {
     @SerialName("care") CARE,
@@ -296,7 +287,6 @@ enum class KeptModule {
     @SerialName("home") BASE,
     @SerialName("link") LINK,
     @SerialName("gear") GEAR,
-    /** PLAN notes and quizzes, once a day each (`MODULES/PLAN.md` 9A). */
     @SerialName("plan") PLAN,
 }
 
@@ -333,7 +323,6 @@ object DropTable {
     }
 }
 
-/** The buddy's small find (owner, 8 December 2026, REP-128): a chance of one extra berry on a paid event, with no daily limit and nothing stored. */
 object BuddyFind {
     const val PERCENT = 3
 
@@ -419,7 +408,6 @@ object RewardEngine {
     const val DROP_PER_TIER_PERCENT = 2
 
     const val EGG_METER_SIZE = 5
-    /** One task can fill the meter more than once; points beyond this many eggs wait for the next task. */
     const val MAX_TASK_EGGS = 2
 
     const val FOCUS_CANDY_PERCENT = 50
@@ -434,7 +422,6 @@ object RewardEngine {
 
     const val PICKED_BONUS = 1.10
 
-    /** Playing with a Pokémon is not a life action, so it keeps its single point. */
     const val PLAY_POINTS = 1
 
     val CARE_CANDIES: Map<CareKind, Int> = mapOf(CareKind.ROUTINE to 3, CareKind.CALM_BREAK to 4, CareKind.SKILL to 4, CareKind.WEEKLY_RHYTHM to 15, CareKind.PLAY to 1)
@@ -455,8 +442,6 @@ object RewardEngine {
     val HEAL_EGG_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 0, HealKind.PARTICIPATION to 1, HealKind.STEPS to 0, HealKind.IMPORT to 0)
     const val HEAL_EGG_METER_SIZE = 4
 
-    // Every paid module action gives at least 1 trainer point (owner, 12 December 2026: 5A).
-
     val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1)
 
     val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 2, MintKind.REVIEW to 3, MintKind.LOGGED to 0)
@@ -468,7 +453,6 @@ object RewardEngine {
     val HOME_EGG_POINTS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 0, BaseKind.MAINTENANCE to 2)
     const val HOME_EGG_METER_SIZE = 5
 
-    /** A new memory pays by how much it holds (LINK 9.6): every memory pays something, a fuller one pays more. *(tune)* */
     val LINK_CANDIES: Map<LinkMoment, Int> = mapOf(
         LinkMoment.FOLLOW_UP to 2, LinkMoment.MEMORY to 1, LinkMoment.MEMORY_RICH to 2, LinkMoment.MEMORY_VIVID to 3,
     )
@@ -661,7 +645,6 @@ object RewardEngine {
         return Outcome(next, listOf(Reward.Hatched(p, fromTask = true)) + newRewards)
     }
 
-    /** A Pokémon joins its party (or the PC): the lead when there was none, the Pokédex entry, and the first-of-its-kind bonus. The same for every module. */
     fun join(state: PlayerState, p: OwnedPokemon, fromTask: Boolean): Outcome {
         val known = state.caught + state.pokemon.map { it.speciesId }
         val lead = state.lead(p.partyId)?.id ?: p.id.takeIf { p.inParty }
@@ -672,7 +655,6 @@ object RewardEngine {
         )
     }
 
-    /** The egg a module's meter hatches, by the same rule in every module (`POKEMON_ECOSYSTEM.md` 10.1A). */
     fun moduleEgg(state: PlayerState, module: LifeModule, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
         val known = state.caught + state.pokemon.map { it.speciesId }
         var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
@@ -807,7 +789,6 @@ object RewardEngine {
             if (option.speciesId !in chosen) chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
         }
         if (chosen.isEmpty()) return null
-        // Shiny rolls are a fixed property of the rare action: a streak, or how often the player showed up, never changes a reward.
         val rolls = MINT_OUTBREAK_ROLLS[e.kind] ?: 1
         return Outbreak(id, Region.MINT, chosen.values.toList(), rolls, e.nowMillis)
     }
@@ -863,7 +844,6 @@ object RewardEngine {
         return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards + Reward.Coins(MODULE_POKE), helped), ModuleDrops.Module.BASE, rng)
     }
 
-    /** A record kept (4A): a small flat reward, the same everywhere: [KEPT_CANDIES] Rare Candy, [KEPT_POKE] Poké and [KEPT_POINTS] trainer point (5A), nothing else. */
     fun kept(state: PlayerState): Outcome {
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, KEPT_CANDIES)
         return Outcome(state.copy(inventory = bag, coins = state.coins + overflow + KEPT_POKE, trainerPoints = state.trainerPoints + KEPT_POINTS), listOf(Reward.Candies(CandyType.RARE, KEPT_CANDIES), Reward.Coins(KEPT_POKE)))

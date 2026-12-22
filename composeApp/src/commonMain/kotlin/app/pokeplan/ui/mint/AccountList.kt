@@ -54,13 +54,11 @@ private fun groupsOf(active: List<AccountBalance>): List<AccountGroup> =
 internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean = false, setOpen: (String?) -> Unit) {
     val mint = model.mint
     val data = model.mintData
-    // The ledger is re-walked on every local state change (opening a row, Arrange); remember it until the records change.
     val balances = remember(data.accounts, data.transactions) { MintRules.balances(data) }
     val active = balances.filter { it.account.status == AccountStatus.ACTIVE }
     val rest = balances.filter { it.account.status != AccountStatus.ACTIVE }
     if (active.isEmpty() && rest.isEmpty()) return
     var arranging by remember { mutableStateOf(startArranging) }
-    // Have first, then owe; each keeps the player's own groups, and arranging moves within one side.
     val sides = listOf(false, true).map { owed -> groupsOf(active.filter { it.account.type.liability == owed }) }
     val headed = active.any { it.account.group.isNotBlank() }
     val mode = arranging && balances.size >= 2
@@ -152,11 +150,9 @@ private fun AccountRow(
         app.pokeplan.ui.ItemIcon(accountIcon(a.type), size = 28.dp, description = null)
         Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            // The player's own colour for the account stays beside its name.
             Box(Modifier.size(10.dp).background(accountColor(a.card)))
             Text(a.name, style = MaterialTheme.typography.bodyLarge)
         }
-        // A card with a limit says when it is due and how much it may hold; its used part is the bar under the row.
         val due = if (a.type.liability && a.limitMinor > 0) mint.cardObligationsWithin(60).firstOrNull { it.first.id == a.id }?.second?.dueDay else null
         val cardLine = if (a.type.liability && a.limitMinor > 0) listOfNotNull(due?.let { "Due " + it.short() }, "limit " + mint.show(a.limitMinor, a.currency)).joinToString(", ") else null
         val meta = listOfNotNull(
@@ -167,7 +163,6 @@ private fun AccountRow(
         ).joinToString(", ")
         Text(meta, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         val fresh = mint.accountFreshness(a.id)
-        // "Checked never" is said in the account's own options, beside the key that fixes it, not on every row.
         val seen = buildList {
             fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
             fresh?.lastChecked?.let { add("checked " + agoText(it, model.store.today)) }

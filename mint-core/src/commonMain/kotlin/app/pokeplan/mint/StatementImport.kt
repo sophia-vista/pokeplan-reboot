@@ -76,14 +76,12 @@ object StatementImport {
 
     fun guess(header: List<String>): Columns {
         val words = header.map { h -> h.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() } }
-        // A keyword is whole words ("id" is not in "paid"); a long one may be the start of a word ("withdraw" in "withdrawal").
         fun has(col: List<String>, key: String): Boolean {
             val k = key.split(' ')
             fun same(w: String, p: String) = if (p.length <= 3) w == p else w.startsWith(p)
             return (0..col.size - k.size).any { i -> k.indices.all { j -> same(col[i + j], k[j]) } }
         }
         val taken = HashSet<Int>()
-        // Stronger keywords first, an exact header before one that only contains it, and never a column twice.
         fun find(vararg keys: String, not: List<String> = emptyList()): Int? {
             val free = header.indices.filter { it !in taken && not.none { n -> has(words[it], n) } }
             val at = keys.firstNotNullOfOrNull { k -> free.firstOrNull { words[it] == k.split(' ') } }
@@ -111,10 +109,6 @@ object StatementImport {
 
     private val clockTime = Regex("(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(?:\\s*([AaPp])\\.?[Mm]\\.?)?")
 
-    /**
-     * The time of day written in a cell, in seconds from midnight: "14:32", "14:32:10", "2026-11-05T14:32:10", "2:32 PM". A time zone
-     * suffix is ignored (the time is read as the phone's own). Null when the cell holds no clock time.
-     */
     fun parseTime(text: String): Int? {
         val m = clockTime.find(text.trim()) ?: return null
         var hour = m.groupValues[1].toIntOrNull() ?: return null
@@ -192,7 +186,6 @@ object StatementImport {
     data class Row(
         val line: Int, val state: RowState, val day: LocalDate? = null, val signedMinor: Long = 0, val description: String = "", val reference: String = "",
         val fingerprint: String = "", val problem: String = "", val categoryId: String? = null, val categoryName: String = "",
-        /** The time of day the file gave, in seconds from midnight; null when it gave none (the record is saved at noon). */
         val secondOfDay: Int? = null,
     ) {
         val type: TxType get() = if (signedMinor < 0) TxType.EXPENSE else TxType.INCOME
@@ -201,7 +194,6 @@ object StatementImport {
     }
 
     data class Preview(val account: FinancialAccount, val columns: Columns, val order: DateOrder, val rows: List<Row>) {
-        /** Rows whose file named a category that no open category of the right kind matches; they come in uncategorised. */
         val unmatchedCategories: Int get() = rows.count { it.state != RowState.PROBLEM && it.categoryName.isNotEmpty() && it.categoryId == null }
         val new: Int get() = rows.count { it.state == RowState.NEW }
         val duplicates: Int get() = rows.count { it.state == RowState.DUPLICATE }
@@ -217,7 +209,6 @@ object StatementImport {
         val body = table.drop(1)
         val known = data.transactions.mapNotNull { it.fingerprint }.toHashSet()
         val own = data.transactions.filter { (it.accountId == account.id || it.toAccountId == account.id) && it.status != TxStatus.VOIDED }.groupBy { it.day }
-        // Same account, day, amount and direction; a transfer is money in on its destination and out on its source.
         fun looksLike(t: Transaction, signed: Long): Boolean {
             val amount = kotlin.math.abs(signed)
             return when {
@@ -264,11 +255,6 @@ object StatementImport {
         return Preview(account, columns, order, rows)
     }
 
-    /**
-     * The text the player copies into a chat assistant together with screenshots of a statement. One sign rule for every account type
-     * (money leaving or owed is negative), so a card or pay-later statement never needs "charges are plus". The player's own category
-     * names are listed so the assistant picks from them; a name that matches none comes in uncategorised, nothing is created.
-     */
     fun prompt(account: FinancialAccount, expenseCategories: List<String>, incomeCategories: List<String>): String {
         val owed = account.type.liability
         fun list(names: List<String>) = if (names.isEmpty()) "(none yet: leave the category empty)" else names.joinToString(", ")
@@ -291,17 +277,12 @@ object StatementImport {
         }
     }
 
-    /**
-     * The prompt for the in-app AI reader (REP-137): the same rules as [prompt], but there is no chat to ask, so a missing
-     * year is taken from [today] and the reply must be the CSV alone.
-     */
     fun agentPrompt(account: FinancialAccount, expenseCategories: List<String>, incomeCategories: List<String>, today: LocalDate): String =
         prompt(account, expenseCategories, incomeCategories)
             .replace("If the year is not shown, ask me instead of guessing.", "If the year is not shown, use the year of today's date ($today), or the year before when that would put the date after today.")
             .substringBefore("\nAfter the CSV, on its own line")
             .trimEnd() + "\n\nReply with the CSV only: the header line, then the rows. No code fence, no row count, no other text."
 
-    /** The CSV inside an assistant reply: from the `date,description,amount` header to the first blank line, code fences removed. Null when there is none. */
     fun csvFromReply(reply: String): String? {
         val lines = reply.lines().map { it.trimEnd('\r') }.filter { !it.trimStart().startsWith("```") }
         val start = lines.indexOfFirst { it.trim().lowercase().startsWith("date,description,amount") }

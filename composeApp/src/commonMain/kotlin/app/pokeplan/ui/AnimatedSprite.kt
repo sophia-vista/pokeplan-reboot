@@ -46,7 +46,6 @@ internal fun pixelScale(boxPx: Float, a: Animation): Int {
 private var animations: Map<Int, Animation>? = null
 private val sheets = BitmapCache(CacheBudget.SPRITE_SHEETS)
 
-/** A sheet table: `id, frames, width, height, comma separated frame times, shiny`. */
 private suspend fun table(dir: String, file: String): Map<Int, Animation> = withContext(Dispatchers.Default) {
     orNull {
         Res.readBytes("files/$dir/$file").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
@@ -56,10 +55,6 @@ private suspend fun table(dir: String, file: String): Map<Int, Animation> = with
     } ?: emptyMap()
 }
 
-/**
- * Every form's animation, read once: the Mystery Dungeon style sprite (assets/pmd) where SpriteCollab has one, else the
- * Black/White animation (assets/animated).
- */
 private val tablesLock = Mutex()
 
 internal suspend fun animations(): Map<Int, Animation> {
@@ -69,18 +64,12 @@ internal suspend fun animations(): Map<Int, Animation> {
     }
 }
 
-/** A head on an idle sheet: [dx2] is twice its distance right of the sheet's centre (so a half pixel stays whole), [up] its distance above the sheet's bottom edge. */
 internal data class HeadPoint(val dx2: Int, val up: Int)
 
-/** A form's heads on the sheets the launcher shows: facing the camera, to the side (facing right) and away; a sheet the form lacks has none. */
 internal data class HeadPoints(val front: HeadPoint?, val side: HeadPoint?, val away: HeadPoint?)
 
 private var headPoints: Map<Int, HeadPoints>? = null
 
-/**
- * Where each Mystery Dungeon form's head is on its idle sheets (`assets/pmd/heads.tsv`, from SpriteCollab's offset images by
- * `tools/sprites/fetch_heads.py`). A form without a row has no head point and its bubbles keep a height guess.
- */
 internal suspend fun headPoints(): Map<Int, HeadPoints> {
     headPoints?.let { return it }
     val read = withContext(Dispatchers.Default) {
@@ -115,10 +104,8 @@ enum class SpriteAction(internal val folder: String?, internal val plays: Int, i
     IDLE(null, 0), SLEEP("sleep", 0), HOP("hop", 1),
     EAT("eat", 3, stand = HOP),
     WALK_DOWN("walk-down", 0), WALK_SIDE("walk-side", 0), WALK_UP("walk-up", 0),
-    /** SpriteCollab's down-right and up-right rows (the left ones are these mirrored); a form without them walks the straight row. */
     WALK_DIAG_DOWN("walk-diag-down", 0, stand = WALK_DOWN), WALK_DIAG_UP("walk-diag-up", 0, stand = WALK_UP),
     IDLE_SIDE("idle-side", 0), IDLE_UP("idle-up", 0),
-    /** The game's animation 6 (SpriteCollab's Hurt, two frames: 2 and 8 ticks), facing down and sideways (right); a Pokémon facing away shows the front one. */
     HURT("hurt", 1, stand = HOP), HURT_SIDE("hurt-side", 1, stand = HOP),
     ROTATE("rotate", 2, stand = HOP), WAKE("wake", 1, stand = HOP), POSE("pose", 1, stand = HOP), DEEP_BREATH("deep-breath", 1),
 }
@@ -138,10 +125,8 @@ internal fun loadedAnimations(): Map<Int, Animation>? = animations
 
 internal fun loadedSheet(name: String): ImageBitmap? = sheets[name]
 
-/** Sheets being decoded now, so several sprites asking for the same one share a single read. Main-thread only, like the cache. */
 private val decoding = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
 
-/** A sheet by [Animation.sheetName], decoded once, off the UI dispatcher. */
 internal suspend fun sheet(name: String): ImageBitmap? {
     sheets[name]?.let { return it }
     decoding[name]?.let { return it.await() }
@@ -174,7 +159,6 @@ fun AnimatedSprite(
     val variants by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
     val variantArt = variants
     if (cosmetic != null && (variantArt == null || cosmetic in variantArt)) {
-        // A variant is a still: the species' own animation would show the plain form.
         Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
@@ -208,8 +192,6 @@ fun AnimatedSprite(
     val a = special?.animation ?: idle
     val image = special?.sheet ?: idleImage
     var frame by remember(formId) { mutableIntStateOf(0) }
-    // A stopped Activity keeps its composition: without this gate every visible sprite would keep waking the CPU at
-    // its frame rate with the screen off. Coming back to the front restarts the animation from its first frame.
     val foreground = rememberInForeground()
     LaunchedEffect(a, animate, actionKey, foreground) {
         val oneOff = special != null && action.plays > 0

@@ -48,10 +48,6 @@ PARAMS = {0x90: 0, 0x91: 1, 0x92: 1, 0x93: 2, 0x94: 3, 0x95: 0, 0x98: 0, 0x99: 0
           0xF8: 2}
 
 
-# The sounds the dungeon plays when a trap springs (written for comparison only; the launcher plays Red Rescue Team's own, `tools/sprites/rescue_trap_sfx.py`). A sound id is a song of a sequence file: ids 769 and up are
-# `SOUND/SE/trap.sed` (the sequence file's first entry is not a song, so id 769 is the first), played on bank `SOUND/SWD/003.swd`; ids 3072 and up are
-# `SOUND/SE/state.sed` (status changes) on bank 002. The ids come from the game's `TRAP_ANIMATION_INFO` and `EFFECT_ANIMATION_INFO` tables
-# (tools/sprites/extract_sky_effects.py). The bank of each sequence file is the byte at offset 0x0E of its header, `SOUND/SWD/<byte>.swd`.
 TRAP_SOUNDS = {"trap-slumber": 769, "trap-spin": 770, "trap-gust": 771, "trap-poison": 793, "trap-slow": 3101}
 SOUND_FILES = ((769, "SOUND/SE/trap.sed", "SOUND/SWD/003.swd"), (3073, "SOUND/SE/state.sed", "SOUND/SWD/002.swd"))
 

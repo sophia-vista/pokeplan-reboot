@@ -15,11 +15,6 @@ import app.pokeplan.app.platform.LocketReading
 import app.pokeplan.app.platform.LocketRun
 import app.pokeplan.app.platform.LocketState
 
-/**
- * The Locket Photo Dater's phone side (GEAR 5.23, stage 1). It finds the Locket app by its name, opens it, and after a pause asks [LocketService]
- * to read whichever Locket screen is showing. It switches the service on by itself only where this app already holds the secure-settings
- * permission (as Heal's Huawei reader does); otherwise it opens Accessibility settings.
- */
 class AndroidLocketProbe(private val activity: ComponentActivity) : LocketProbe {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var deadline = 0L
@@ -29,7 +24,6 @@ class AndroidLocketProbe(private val activity: ComponentActivity) : LocketProbe 
     private val accessLauncher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> accessWaiting?.invoke(ok); accessWaiting = null }
     private val photoPermission get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
 
-    /** The installed app called Locket: its name and package. Looked up once per run of the app. */
     private fun locket(): Pair<String, String>? {
         if (looked) return found
         looked = true

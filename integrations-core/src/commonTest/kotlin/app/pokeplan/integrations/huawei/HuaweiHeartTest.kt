@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The Heart card's pages, written from the owner's screenshots of 30 November 2026 (Day page, All data list). */
 class HuaweiHeartTest {
     private val utc = TimeZone.UTC
     private val now = LocalDateTime(2026, 11, 30, 23, 50).toInstant(utc).toEpochMilliseconds()

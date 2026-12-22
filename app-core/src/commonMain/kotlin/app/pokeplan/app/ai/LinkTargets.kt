@@ -20,7 +20,6 @@ import app.pokeplan.link.Memory
 import app.pokeplan.link.PartialDate
 import kotlinx.datetime.LocalDate
 
-/** What shared text or an AI file can add to Link: a memory, a date and a follow-up (`FEATURES/AI_FORMAT.md`). */
 fun linkTargets(store: () -> LinkStore): List<AiTarget> = listOf(MemoryTarget(store), DateTarget(store), FollowUpTarget(store))
 
 private fun personField(store: () -> LinkStore) = AiField("person", "Person", AiKind.CHOICE, choices = {
@@ -69,7 +68,6 @@ private class MemoryTarget(private val store: () -> LinkStore) : AiTarget {
     override fun add(values: Map<String, String>): AiAdded {
         val m = parse(values)
         val link = store()
-        // The same save the memory form uses, so a new memory pays as one typed by hand.
         val out = link.saveMemory(null, m.title, m.date, m.note, personIds = m.personIds)
         val made = out.record ?: throw AiRefused(out.refused ?: "That memory was not saved.")
         return AiAdded(made.title, undo = {
@@ -136,7 +134,6 @@ private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
         val v = clean(values)
         val f = FollowUp("", v.getValue("title"), v["person"], day(v["day"]))
         require(LinkRules.checkFollowUp(f))
-        // Only an open one counts: the same thing may be followed up again once the last one is done.
         val there = store().openFollowUps().any { same(it.title, f.title) && it.due == f.due && it.personId == f.personId }
         if (there) throw AiRefused("That to do is already there.")
         return f
@@ -159,13 +156,11 @@ private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
     }
 }
 
-/** Open to dos an AI file may change: title, day and done (REP-236). One that became a PLAN task is PLAN's to change. */
 private class FollowUpEdits(private val store: () -> LinkStore) : AiEdits {
     override val key = "linkTodos"
 
     private fun editable(): List<FollowUp> = store().let { s -> s.data.followUps.filter { it.status == FollowUpStatus.OPEN && s.planTask(it.id) == null } }
 
-    /** [text] with every person's name, preferred name and first name replaced by their code. */
     private fun coded(text: String): String {
         val names = store().data.people.flatMap { p ->
             listOf(p.name, p.preferred, p.name.substringBefore(' '), p.preferred.substringBefore(' ')).map { it.trim() to p.id }
@@ -244,7 +239,6 @@ private class FollowUpEdits(private val store: () -> LinkStore) : AiEdits {
             })
         }
         return AiChange(saved.title, AiOutcome.CHANGED, undo = {
-            // A to do the player touched since is theirs now.
             val untouched = store().data.followUps.firstOrNull { it.id == c.old.id } == saved
             if (untouched) store().updateFollowUp(c.old)
             untouched

@@ -5,6 +5,12 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.415.0
+
+- **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.
+- **Meals from an AI file (REP-234).** Add only, with Undo.
+- The day's first drink or meal pays, once between them. Encrypted like the rest of Heal. Database migration 18. Not run on a phone.
+
 ## 0.414.0
 
 - **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.

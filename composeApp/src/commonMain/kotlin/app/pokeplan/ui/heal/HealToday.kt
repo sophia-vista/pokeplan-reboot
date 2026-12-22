@@ -36,7 +36,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.pageFrame
 
-/** A page whose content scrolls above one or two keys at the foot (DESIGN_SYSTEM "Frames and page layout"). */
 @Composable
 internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
@@ -49,17 +48,12 @@ internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Comp
     }
 }
 
-/** Opens [section] with its add form showing: what a key on a Today line or Body's Add does. */
 internal fun AppModel.openHealForm(section: HealSection, tab: Int = 0) {
     healWellnessTab = tab
     healAdd = true
     healSection = section
 }
 
-/**
- * Today's one box (HEAL.md "Today"): a line per shown metric with its state and the one key that logs it, then reading a provider in.
- * A missing value reads "Not logged", never zero.
- */
 @Composable
 internal fun TodayList(model: AppModel) {
     val data = model.healData
@@ -80,7 +74,6 @@ internal fun TodayList(model: AppModel) {
             }
         }
     }
-    // Screen reading is the main route to Huawei Health data; Health Connect is the fallback (owner, 8 December 2026).
     if (model.health != null || model.huawei != null) PixelButton(
         if (model.huawei != null) "Read Huawei Health" else "Import from Health Connect",
         { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,

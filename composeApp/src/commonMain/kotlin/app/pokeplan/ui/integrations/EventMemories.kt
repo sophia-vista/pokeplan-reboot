@@ -37,18 +37,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** What "Save as Memory" starts a memory with: the event's title, its day, its location as the place and the people tied to it. The player can change all of it. */
 internal data class EventMemoryDraft(val title: String, val day: LocalDate, val personIds: List<String>, val place: String = "")
 
-/** Memories can be linked unless LINK is locked (a locked module shows nothing of itself elsewhere). */
 internal fun linkMemoriesAvailable(model: AppModel): Boolean = Module.LINK.name !in model.data.settings.lockedModules && model.linkReady
 
-/**
- * An event's memories (REP-088, LINK.md 3.4 and 6.3): the memories attached to it, **Save as Memory** once the event has started (a
- * memory form already filled from the event), and **Attach a memory** for one the player already keeps. Only the memory's id is
- * stored, in the integration document under [key]; the memory and the event stay independent, and a key detaches explicitly
- * (with Undo). Shows nothing when there is nothing to show or do.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventMemoryLinks(model: AppModel, key: String, snapshot: SourceSnapshot?, draft: EventMemoryDraft?) {
@@ -94,15 +86,10 @@ internal fun EventMemoryLinks(model: AppModel, key: String, snapshot: SourceSnap
     }
 }
 
-/** The days a memory's page offers to attach a PLAN event from: the last 90 days and the next 30. */
 private const val PAST_DAYS = 90
 private const val AHEAD_DAYS = 30
 private const val EVENTS_OFFERED = 20
 
-/**
- * On a memory's page (REP-088): the PLAN events it is attached to (a key detaches one, with Undo) and **Attach to an event** for a
- * PLAN event near it. The event is never edited; the link lives only in the integration document.
- */
 @Composable
 internal fun MemoryEventLinks(model: AppModel, memoryId: String) {
     if (!linkMemoriesAvailable(model)) return

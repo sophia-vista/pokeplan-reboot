@@ -16,7 +16,6 @@ data class CalendarEvent(
     val allDay: Boolean = false,
     val private: Boolean = false,
     val color: Long? = null,
-    /** What the provider holds for a phone-calendar event (empty for PLAN's own and overlays); shown read-only (PLAN 8.5). */
     val location: String = "",
     val description: String = "",
 ) {

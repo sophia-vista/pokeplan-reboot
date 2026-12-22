@@ -54,7 +54,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun CareTrendsView(model: AppModel) = app.pokeplan.ui.theme.ModuleTone(ModuleAccent.CARE) { TrendsView(model) }
 
-/** A month coloured by mood, then one line each for routines, calm, journal, and feelings and urges (CARE.md). */
 @Composable
 private fun TrendsView(model: AppModel) {
     val care = model.care
@@ -135,7 +134,6 @@ private fun Legend() {
     }
 }
 
-/** One line of Trends: it says the figure while closed and opens what is behind it. The figure sits under the title, so it is never cut. */
 @Composable
 private fun Line(icon: String, title: String, summary: String, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -168,7 +166,6 @@ private fun Figure(label: String, value: String) {
     }
 }
 
-/** One feeling or urge, week by week for eight weeks. */
 @Composable
 private fun OverTime(model: AppModel) {
     val care = model.care

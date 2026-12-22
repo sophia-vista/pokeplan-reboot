@@ -77,7 +77,6 @@ class PerksTest {
 
     @Test
     fun abilityPerksOnlyApplyInTheirContext() {
-        // Early Bird is a flat candy perk: no reward may depend on the hour or on a first task of the day.
         val earlyBird = strong(Ids.PIKACHU).let { it.withAbility("Early Bird") }
         val plain = Perks.total(strong(Ids.PIKACHU))
         val flat = 5.0 * FriendshipRules.perkMultiplier(255)

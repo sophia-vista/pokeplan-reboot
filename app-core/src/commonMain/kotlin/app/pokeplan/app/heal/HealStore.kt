@@ -67,7 +67,6 @@ import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
 
-/** One Huawei Health read in memory: the records it gives, what adding them would do, and what each page gave ([HuaweiSourceReport]). */
 data class HuaweiPreview(val read: ProviderRead, val plan: HealImportPlan, val report: List<HuaweiSourceReport>)
 
 class HealStore(
@@ -105,7 +104,6 @@ class HealStore(
     private fun pay(kind: HealKind, recordId: String, eventKey: String = recordId, doneAtMillis: Long? = null): List<Reward>? =
         if (!data.settings.fieldResearch) null else world.heal(HealEvent("heal:${kind.name.lowercase()}:$eventKey", kind, nowMillis, recordId, doneAtMillis = doneAtMillis))
 
-    /** The small flat "record kept" reward for a record the player typed in (never an import, never one that already paid a HealEvent). */
     private fun kept(kind: String, recordId: String): List<Reward> =
         if (!data.settings.fieldResearch) emptyList() else world.kept(KeptEvent("heal:$kind:$recordId", KeptModule.HEAL, nowMillis)).orEmpty()
 
@@ -132,7 +130,6 @@ class HealStore(
 
     fun deleteActivity(id: String) = update { d -> d.copy(activities = d.activities.filterNot { it.id == id }) }
 
-    /** Saves a workout as a template. Pays nothing and is not a "record kept" (it never calls [pay]); a name is needed and there is a cap. */
     fun saveTemplate(name: String, type: ActivityType, minutes: Int, exercises: List<ExerciseLine>): Logged<WorkoutTemplate> {
         val label = Names.tidy(name, HealRules.EXERCISE_NAME_MAX)
         if (label.isEmpty()) return Logged(null, "Give the template a name.")
@@ -202,13 +199,11 @@ class HealStore(
 
     fun deleteSteps(id: String) = update { d -> d.copy(steps = d.steps.filterNot { it.id == id }) }
     fun deleteVital(id: String) = update { d -> d.copy(vitals = d.vitals.filterNot { it.id == id }) }
-    /** Marks the first day of a cycle by hand. Once per day, never a day still to come, and it pays nothing (HEAL.md "Period"). */
     fun markPeriodStart(day: LocalDate) {
         if (day > today || data.periods.any { it.day == day }) return
         update { it.copy(periods = it.periods + PeriodRecord(newId(), day, source = SourceKind.MANUAL)) }
     }
 
-    /** How many days the period starting on [day] lasted; null takes the answer back. */
     fun setPeriodDays(day: LocalDate, days: Int?) = update { d ->
         d.copy(periods = d.periods.map { if (it.day == day) it.copy(periodDays = days?.coerceIn(HealRules.PERIOD_DAYS)) else it })
     }
@@ -217,7 +212,6 @@ class HealStore(
 
     fun deletePeriod(id: String) = update { d -> d.copy(periods = d.periods.filterNot { it.id == id }) }
 
-    /** Adds or replaces a symptom (by id; a blank id is new). Records pay nothing (HEAL.md "Symptoms, appointments and notes"). */
     fun saveSymptom(s: SymptomRecord): Logged<SymptomRecord> {
         val name = Names.tidy(s.name, HealRules.SYMPTOM_NAME_MAX)
         if (name.isBlank()) return Logged(null, "Say what it is.")
@@ -250,7 +244,6 @@ class HealStore(
 
     fun deleteHealthNote(id: String) = update { d -> d.copy(healthNotes = d.healthNotes.filterNot { it.id == id }) }
 
-    /** Adds or changes a saved food (a blank id is new). A recipe's figures come from its parts. Saved foods pay nothing. */
     fun saveFood(f: Food): Logged<Food> {
         val name = Names.tidy(f.name, FoodRules.NAME_MAX)
         if (name.isBlank()) return Logged(null, "Give the food a name.")
@@ -265,7 +258,6 @@ class HealStore(
         return Logged(next)
     }
 
-    /** Takes a food off the list. Days already logged keep their own copy. */
     fun deleteFood(id: String) = update { d ->
         d.copy(
             foods = d.foods.filterNot { it.id == id },
@@ -285,14 +277,12 @@ class HealStore(
 
     fun deleteSavedMeal(id: String) = update { d -> d.copy(savedMeals = d.savedMeals.filterNot { it.id == id }) }
 
-    /** Logs one food eaten. The day's first drink or meal pays, once, whatever it is. */
     fun logFood(foodId: String, portions: Double, slot: MealSlot, atMillis: Long = nowMillis): Logged<MealEntry> {
         val food = data.foods.firstOrNull { it.id == foodId } ?: return Logged(null, "That food is gone.")
         if (portions !in FoodRules.PORTIONS) return Logged(null, "Say how many portions.")
         return keep(MealEntry(newId(), dayOf(atMillis), atMillis, slot, food.id, food.name, food.serving, portions, food.nutrients))
     }
 
-    /** The same entry again, now, with the figures it had: one tap on a recent food, and Repeat yesterday. */
     fun logAgain(source: MealEntry, slot: MealSlot = source.slot, atMillis: Long = nowMillis): Logged<MealEntry> =
         keep(source.copy(id = newId(), day = dayOf(atMillis), atMillis = atMillis, slot = slot, paid = false))
 
@@ -302,7 +292,6 @@ class HealStore(
         return Logged(logged.mapNotNull { it.record }, rewards = logged.flatMap { it.rewards })
     }
 
-    /** Every entry of [from], again on [to], each in its own meal. */
     fun repeatDay(from: LocalDate, to: LocalDate = today): Logged<List<MealEntry>> {
         val source = FoodRules.onDay(data, from)
         if (source.isEmpty()) return Logged(null, "Nothing was logged that day.")
@@ -319,7 +308,6 @@ class HealStore(
         return Logged(entry, rewards = rewards.orEmpty())
     }
 
-    /** A change of portion or meal; the figures and the payment mark stay. */
     fun updateMeal(id: String, portions: Double, slot: MealSlot): Logged<MealEntry> {
         val old = data.meals.firstOrNull { it.id == id } ?: return Logged(null, "That entry is gone.")
         if (portions !in FoodRules.PORTIONS) return Logged(null, "Say how many portions.")
@@ -339,13 +327,10 @@ class HealStore(
         it.copy(foodTargets = if (value == null || value !in FoodRules.FIGURE || value == 0.0) it.foodTargets - nutrient else it.foodTargets + (nutrient to value))
     }
 
-    /** Deletes a day of a reading group (every reading of its types on that day), or that day's steps. */
     fun deleteReadingDay(group: app.pokeplan.heal.ReadingGroup, day: kotlinx.datetime.LocalDate) = update { d ->
         if (group == app.pokeplan.heal.ReadingGroup.STEPS) d.copy(steps = d.steps.filterNot { it.day == day })
         else d.copy(vitals = d.vitals.filterNot { it.type in group.types && it.day == day })
     }
-
-    // --- goals (optional; a new goal pays only the flat record-kept reward, 4A; never punish) -----------------------------------------------------------------------
 
     fun addGoal(kind: GoalKind, target: Int): HealGoal? {
         if (!HealRules.goalTargetOk(kind, target)) return null
@@ -359,8 +344,6 @@ class HealStore(
         update { d -> d.copy(goals = d.goals.map { if (it.id == id) it.copy(status = status) else it }) }
 
     fun deleteGoal(id: String) = update { d -> d.copy(goals = d.goals.filterNot { it.id == id }) }
-
-    // --- medications and supplements (section 8.1): private reference, optional adherence, never a reward ----------------
 
     fun addMedication(
         name: String,
@@ -407,7 +390,6 @@ class HealStore(
 
     fun deleteMedication(id: String) = update { d -> d.copy(medications = d.medications.filterNot { it.id == id }, doses = d.doses.filterNot { it.medicationId == id }) }
 
-    /** Records one adherence entry for a scheduled (or as-needed) dose. A new entry pays only the flat record-kept reward (4A) and changes no other record. */
     fun logDose(medicationId: String, day: LocalDate, time: LocalTime, status: DoseStatus, atMillis: Long = nowMillis): Logged<MedicationDose> {
         val m = data.medications.firstOrNull { it.id == medicationId } ?: return Logged(null, "That medication is gone.")
         if (data.doses.any { it.medicationId == medicationId && it.day == day && it.time == time }) return Logged(null, "That dose is already logged.")
@@ -424,7 +406,6 @@ class HealStore(
         return Logged(dose, rewards = kept("dose", dose.id))
     }
 
-    /** Removes one adherence entry (Undo): giving its supply back only if logging it took one off (7A). */
     fun deleteDose(id: String) {
         val dose = data.doses.firstOrNull { it.id == id } ?: return
         val giveBack = dose.countedSupply ?: (dose.status == DoseStatus.TAKEN)
@@ -437,7 +418,6 @@ class HealStore(
         }
     }
 
-    /** The player typed a new supply count (a refill, or a correction). HEAL never suggests one. */
     fun refillMedication(id: String, supplyLeft: Int): Logged<Medication> {
         val m = data.medications.firstOrNull { it.id == id } ?: return Logged(null, "That medication is gone.")
         if (supplyLeft !in 0..HealRules.MEDICATION_SUPPLY_MAX) return Logged(null, "That supply looks wrong.")
@@ -450,7 +430,6 @@ class HealStore(
 
     fun setFieldResearch(on: Boolean) = settings { it.copy(fieldResearch = on) }
 
-    /** The one switch for HEAL's plain-fact lines (HEAL.md 2.4A). Only the choice is stored; no record changes. */
     fun setShowInsights(on: Boolean) = settings { it.copy(showInsights = on) }
 
     fun setReminders(on: Boolean) = settings { it.copy(reminders = on) }
@@ -461,13 +440,11 @@ class HealStore(
 
     fun setShowMeasurementsOnToday(on: Boolean) = settings { it.copy(showMeasurementsOnToday = on) }
 
-    /** Turns one Today line on or off (HEAL.md 2.2A). Only the choice is stored, inside the sealed Heal document; no record changes. */
     fun setTodayMetric(metric: TodayMetric, on: Boolean) = settings {
         if (metric == TodayMetric.WEIGHT) it.copy(showMeasurementsOnToday = on)
         else it.copy(todayHidden = if (on) it.todayHidden - metric else it.todayHidden + metric)
     }
 
-    /** Repeat-last (HEAL.md 2.2A): a new record like the newest one, now, through the ordinary log call so the same checks and caps apply. */
     fun repeatActivity(source: ActivityRecord? = HealRules.lastActivity(data)): Logged<ActivityRecord> =
         source?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters, exercises = it.exercises, templateId = it.templateId) } ?: Logged(null, "Nothing to repeat.")
 
@@ -527,10 +504,6 @@ class HealStore(
         return if (marks == data.settings.paidMarks) data else data.copy(settings = data.settings.copy(paidMarks = marks))
     }
 
-    /**
-     * The preview of a Huawei Health read (HEAL.md 22B): its records, the import preview, and the per-page report of what was read and what is simply
-     * not supported (INTEGRATIONS_AND_PRIVACY.md 5.2.2). The report is the capability table before any walk, and the walk's own outcomes after one.
-     */
     fun previewHuawei(seen: HuaweiSeen): HuaweiPreview {
         val read = readHuawei(seen)
         val plan = previewImport(read)
@@ -545,7 +518,6 @@ class HealStore(
         return ProviderRead(records, from, nowMillis)
     }
 
-    /** What HEAL already holds from Huawei Health, so the next read skips what has nothing new (`HuaweiWalk.Known`). */
     fun huaweiKnown(): HuaweiWalk.Known {
         val d = data
         fun huawei(p: app.pokeplan.heal.Provenance?) = p?.provider == HealImport.PROVIDER_HUAWEI_SCREEN
@@ -553,7 +525,6 @@ class HealStore(
             today = dayOf(nowMillis),
             newestWorkoutStart = d.activities.filter { huawei(it.provenance) }.maxOfOrNull { it.startMillis },
             nightDays = d.sleep.map { dayOf(it.endMillis) }.toSet(),
-            // The newest day of each All data list: only the rows that list gives (ranges, lengths, steps), not the single value the Health page shows for today.
             newestDay = app.pokeplan.heal.ReadingGroup.entries.mapNotNull { g ->
                 val types = when (g) {
                     app.pokeplan.heal.ReadingGroup.HEART -> setOf(app.pokeplan.heal.VitalType.HEART_RATE_LOW, app.pokeplan.heal.VitalType.HEART_RATE_HIGH)
@@ -568,7 +539,6 @@ class HealStore(
         )
     }
 
-    /** Huawei Health was just read: the reading reminder counts from now. */
     fun markHuaweiRead() = settings { it.copy(huaweiLastReadMillis = nowMillis) }
 
     fun setHuaweiReminder(everyDays: Int?, at: LocalTime) = settings { it.copy(huaweiEveryDays = everyDays?.coerceIn(1, 7), huaweiRemindAt = at) }
@@ -598,10 +568,6 @@ class HealStore(
     companion object {
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-        /**
-         * HEAL has one water target (HEAL.md "Water"). An active "Drinks a day" goal fills the target only while it is empty, and is
-         * archived in the same step, so clearing the target later never fills it again. Nothing is deleted.
-         */
         private fun adoptDrinkGoal(d: HealData): HealData {
             if (d.settings.hydrationTargetMl != null) return d
             val goal = d.goals.firstOrNull { it.kind == GoalKind.DAILY_HYDRATION && it.status == GoalStatus.ACTIVE && it.target in WATER_TARGET_ML } ?: return d

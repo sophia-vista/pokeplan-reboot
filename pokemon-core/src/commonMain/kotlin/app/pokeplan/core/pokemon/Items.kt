@@ -42,7 +42,6 @@ object Items {
 
     fun megaStoneForm(id: String) = Dex.form(id.removePrefix("mega-stone-"))
 
-    /** Every Mega form the form dex counts, as the stone that shows it (Mega, Primal and Mega Rayquaza). */
     val megaStones: List<String> by lazy {
         Dex.forms.filter { it.kind == FormKind.MEGA }.map { megaStone(it.identifier) }.sorted()
     }

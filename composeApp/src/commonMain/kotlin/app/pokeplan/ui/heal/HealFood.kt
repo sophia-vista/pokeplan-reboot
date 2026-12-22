@@ -37,7 +37,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.math.roundToInt
 
-/** Which of Food's pages is open. */
 internal sealed interface FoodScreen {
     data object Day : FoodScreen
     data object Add : FoodScreen
@@ -47,7 +46,6 @@ internal sealed interface FoodScreen {
     data class NameMeal(val slot: MealSlot) : FoodScreen
 }
 
-/** A figure as it reads: whole when it is whole, otherwise one decimal. The stored value is never changed. */
 internal fun figure(value: Double): String {
     val tenths = (value * 10).roundToInt()
     return if (tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"
@@ -66,7 +64,6 @@ private fun entryText(e: MealEntry): String {
     return listOf(e.name, serving).filter { it.isNotBlank() }.joinToString(", ")
 }
 
-/** Food in Body (HEAL.md "Nutrition"): the day by meal with its totals, and adding what was eaten. */
 @Composable
 internal fun FoodView(model: AppModel, start: FoodScreen = FoodScreen.Day) {
     val today = model.store.today
@@ -85,7 +82,6 @@ internal fun FoodView(model: AppModel, start: FoodScreen = FoodScreen.Day) {
     }
 }
 
-/** When what is added now is filed: this moment for today, noon for an earlier day. */
 private fun momentOn(model: AppModel, day: LocalDate): Long =
     if (day == model.store.today) model.store.nowMillis
     else kotlinx.datetime.LocalDateTime(day, kotlinx.datetime.LocalTime(12, 0)).let { with(TimeZone.currentSystemDefault()) { it.toInstant().toEpochMilliseconds() } }
@@ -134,7 +130,6 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
     }
 }
 
-/** The day's figures. One with an unknown part says so, and shows the player's own target only where they set one. */
 @Composable
 private fun Totals(model: AppModel, entries: List<MealEntry>) {
     val total = FoodRules.total(entries.map { it.total })
@@ -166,7 +161,6 @@ private fun SlotChoice(model: AppModel, slot: MealSlot, onSlot: (MealSlot) -> Un
     }
 }
 
-/** Recent, saved meals and saved foods, one tap each; the search covers all three. */
 @Composable
 private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot: (MealSlot) -> Unit, open: (FoodScreen) -> Unit, onDone: () -> Unit) {
     val data = model.healData
@@ -245,7 +239,6 @@ private fun FoodRow(title: String, kcal: Double?, onOpen: (() -> Unit)?, onAdd: 
     HorizontalDivider(color = Pixel.Border)
 }
 
-/** Half, one, two or any other number of servings, with what that holds. */
 @Composable
 private fun PortionChoice(portions: Double?, typed: String, onTyped: (String) -> Unit, onPick: (Double) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -330,7 +323,6 @@ private fun EntryPage(model: AppModel, id: String, onDone: () -> Unit) {
     }
 }
 
-/** A food typed by the player, or a recipe of foods already saved. An empty figure stays unknown. */
 @Composable
 private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
     var name by remember { mutableStateOf(food?.name.orEmpty()) }

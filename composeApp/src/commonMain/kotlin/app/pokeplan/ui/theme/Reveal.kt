@@ -21,10 +21,6 @@ import app.pokeplan.ui.screens.LocalReduceMotion
 const val REVEAL_IN_MS = 220
 const val REVEAL_OUT_MS = 160
 
-/**
- * What a tap opens under its row (an accordion, a folded field, a picker): its height glides, so what is below moves instead of jumping
- * (DESIGN_SYSTEM 12C.3). Instant under Reduce motion. [gap] is the space above the content; it moves with it, so the parent adds none.
- */
 @Composable
 fun Reveal(open: Boolean, modifier: Modifier = Modifier, gap: Dp = Spacing.S, content: @Composable ColumnScope.() -> Unit) {
     val calm = LocalReduceMotion.current

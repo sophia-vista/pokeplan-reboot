@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** What a page's structured data gave: everything of a [Recipe] except its id and times of saving. */
 data class ImportedRecipe(
     val name: String,
     val category: String = "",
@@ -25,19 +24,12 @@ data class ImportedRecipe(
 }
 
 sealed interface PageRecipe {
-    /** The page declares a recipe. */
     data class Found(val recipe: ImportedRecipe) : PageRecipe
 
-    /** The page has no recipe the phone can read; [title] is the page's own title, for saving the link alone. */
     data class None(val title: String?) : PageRecipe
 }
 
-/**
- * Reads the recipe a web page declares (`MODULES/BASE.md` 4.4B): schema.org `Recipe` structured data in `application/ld+json`, found as an object, a
- * list or inside `@graph`. Pure text in, a recipe out; the page is neither kept nor guessed at.
- */
 object RecipeImport {
-    /** The most of a page that is read (bytes of text, as characters); the fetcher stops at the same figure. */
     const val PAGE_MAX_CHARS = 3_000_000
 
     private val json = Json { isLenient = true; ignoreUnknownKeys = true }
@@ -102,7 +94,6 @@ object RecipeImport {
 
     private fun text(e: JsonElement?): String? = (e as? JsonPrimitive)?.contentOrNull
 
-    /** A list of strings from a string, a list of strings or a list of objects with a name; anything else is nothing. */
     private fun strings(e: JsonElement?): List<String> = when (e) {
         is JsonPrimitive -> listOfNotNull(e.contentOrNull)
         is JsonArray -> e.flatMap { strings(it) }
@@ -120,7 +111,6 @@ object RecipeImport {
         else -> emptyList()
     }
 
-    /** A step written as paragraphs or lines is several steps; a sentence is one. */
     private fun splitSteps(raw: String): List<String> {
         val broken = decode(raw).replace(Regex("""<\s*(?:br|/p|/li|/div)\b[^>]*>""", RegexOption.IGNORE_CASE), "\n")
         return broken.lines().map { clean(it) }.filter { it.isNotEmpty() }
@@ -156,8 +146,6 @@ object RecipeImport {
         return raw?.let { Names.tidy(clean(it), RecipeRules.NAME_MAX) }?.takeIf { it.isNotEmpty() }
     }
 
-    // ---- text ----
-
     private val TAG = Regex("""<[^>]*>""")
     private val ENTITY = Regex("""&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]*);""")
     private val NAMED = mapOf(
@@ -166,7 +154,6 @@ object RecipeImport {
         "eacute" to "é", "egrave" to "è", "agrave" to "à", "ccedil" to "ç", "ntilde" to "ñ", "times" to "×", "bull" to "•",
     )
 
-    /** A value as plain text: tags removed, entities decoded (twice over, as pages often double-escape), white space collapsed. */
     fun clean(raw: String): String {
         val once = decode(raw)
         val unescaped = if ('&' in once) decode(once) else once

@@ -11,21 +11,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
-/**
- * Pixel dissolve and wipe (owner, 4 December 2026, "more of a pixel wipe/dissolve"): a screen or a box appears and goes
- * behind an edge of small square blocks, like a console transition, instead of sliding. The edge moves smoothly (eased, 240 ms). Drawn in code from the content itself
- * (blocks are cut out of it), so nothing here is art. Callers show no transition at all under Reduce motion.
- */
 object PixelMotion {
     const val CELL_DP = 6
     const val MS = 240
 
     private val bayer = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
-    /**
-     * When a block comes in, 0 to 1. [mode]: [DISSOLVE] a scattered checker; [CIRCLE] a circle of blocks that grows from the
-     * middle; [WIPE_BACK] a sweep from the left edge to the right. The dither blurs each edge so it reads as pixels, not a line.
-     */
     fun threshold(col: Int, row: Int, cols: Int, rows: Int, mode: Int): Float {
         val dither = (bayer[(row and 3) * 4 + (col and 3)] + 0.5f) / 16f
         return when (mode) {
@@ -47,15 +38,10 @@ object PixelMotion {
     const val CIRCLE = 1
     const val WIPE_BACK = -1
 
-    /** An entering page shows the blocks whose time has come; an exiting one keeps the others, so the two never overlap or leave a gap. */
     fun shown(threshold: Float, progress: Float, exiting: Boolean): Boolean =
         if (exiting) threshold >= 1f - progress else threshold < progress
 }
 
-/**
- * [progress] is read while drawing, so a running transition never recomposes the content. The blocks' order is worked out once per size and
- * neighbours in a row are cut out as one strip, so a frame costs a few hundred strips and not thousands of blocks.
- */
 fun Modifier.pixelDissolve(progress: () -> Float, mode: Int = PixelMotion.DISSOLVE, exiting: Boolean = false): Modifier =
     graphicsLayer { compositingStrategy = if (exiting || progress() < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
         .drawWithCache {

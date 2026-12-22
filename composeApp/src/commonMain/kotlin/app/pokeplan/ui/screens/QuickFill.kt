@@ -56,11 +56,6 @@ import app.pokeplan.ui.theme.TextBox
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * Where Quick fill gets its cards and how an answer is saved (REP-119, `DESIGN_SYSTEM.md` 12D). Each module builds its
- * own cards from its own records (`MintFill`, `LinkFill`, `BaseFill`, `PlanFill`) and an answer goes through the same
- * store call a hand edit uses. A locked, gated or still-opening module gives no cards. CARE and HEAL give none.
- */
 object QuickFillSources {
     private fun open(model: AppModel, module: Module): Boolean {
         if (module.name in model.data.settings.lockedModules) return false
@@ -73,7 +68,6 @@ object QuickFillSources {
         }
     }
 
-    /** The cards of [only] (one module) or of every module, in the modules' rainbow order. */
     fun cards(model: AppModel, only: Module? = null): List<FillCard> = buildList {
         fun add(module: Module, build: () -> List<FillCard>) { if ((only == null || only == module) && open(model, module)) addAll(build()) }
         add(Module.PLAN) { PlanFill.cards(model.data.tasks, model.store.today) }
@@ -82,11 +76,9 @@ object QuickFillSources {
         add(Module.LINK) { LinkFill.cards(model.linkData) }
     }
 
-    /** How many cards each module could ask now; Home shows only these counts, never a name or an amount (6a). */
     fun counts(model: AppModel): Map<Module, Int> =
         cards(model).groupingBy { Module.valueOf(it.module) }.eachCount()
 
-    /** Saves [answer] (a choice key, or the typed text) for [card]; null when saved, else what to tell the player. */
     fun save(model: AppModel, card: FillCard, answer: String): String? {
         val record = card.id.split(":").getOrNull(1) ?: return "That card is out of date."
         return when (Module.valueOf(card.module)) {
@@ -111,7 +103,6 @@ object QuickFillSources {
         }
     }
 
-    /** Puts a saved answer back to empty (the deck's Undo). A paid record-logged event stays paid and never pays twice. */
     fun revert(model: AppModel, card: FillCard) {
         val record = card.id.split(":").getOrNull(1) ?: return
         when (Module.valueOf(card.module)) {
@@ -124,14 +115,8 @@ object QuickFillSources {
     }
 }
 
-/** How far a card is dragged before letting go counts as an answer. */
 private val REACH = 96.dp
 
-/**
- * The deck, full screen. A swipe right saves the suggestion (or what is typed), a swipe left puts the card off; the
- * visible keys and the card's screen-reader actions do the same, so no swipe is ever the only way (12A). Under Reduce
- * motion the card snaps back instead of sliding and tilting.
- */
 @Composable
 fun QuickFillScreen(model: AppModel, only: Module?, onClose: () -> Unit) {
     var deck by remember { mutableStateOf(FillDeck.of(QuickFillSources.cards(model, only))) }
@@ -250,7 +235,6 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
     }
 }
 
-/** The key on a module's own home that opens its cards; nothing when it has none (never a zero). */
 @Composable
 fun QuickFillEntry(model: AppModel, module: Module) {
     val n = QuickFillSources.cards(model, module).size
@@ -267,7 +251,6 @@ fun QuickFillEntry(model: AppModel, module: Module) {
     }
 }
 
-/** Home's one row for it: the count only, so no name or amount shows on Home; the cards open in their own screen. */
 @Composable
 fun QuickFillHomeCard(model: AppModel) {
     val counts = QuickFillSources.counts(model)

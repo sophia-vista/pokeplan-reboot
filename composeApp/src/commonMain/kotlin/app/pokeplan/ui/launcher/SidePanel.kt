@@ -59,7 +59,6 @@ import kotlinx.datetime.toLocalDateTime
 
 internal class PanelStart(val layoutId: String? = null, val editing: Boolean = false, val layouts: Boolean = false, val adding: Boolean = false, val configId: String? = null)
 
-/** What every tile and editor of the side panel needs: the launcher's widget environment, the layout being shown and the ways to change it. */
 internal class PanelEnv(
     val w: WidgetEnv, val layoutId: String, val editing: Boolean,
     val edit: ((PanelState) -> PanelState) -> Unit,
@@ -72,27 +71,20 @@ internal class PanelEnv(
     val state: PanelState get() = w.prefs.panelState
     val layout: PanelLayout get() = state.layouts.firstOrNull { it.id == layoutId } ?: state.active
 
-    /** Events and open tasks today: what the Agenda card would list. */
     fun todayCount(): Int {
         val today = model.store.today
         return model.store.todayTasks().count { it.state == TaskState.OPEN } + model.data.events.sumOf { it.occurrences(today, today).size } + w.today.device.count { it.isOn(today) }
     }
 
-    /** The moment as the schedule reads it: epoch day, ISO weekday, minute of the day. */
     fun clock(): Triple<Long, Int, Int> {
         val at = Instant.fromEpochMilliseconds(model.store.nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
         return Triple(at.date.toEpochDays().toLong(), at.date.dayOfWeek.ordinal + 1, at.hour * 60 + at.minute)
     }
 }
 
-/**
- * The side panel over the launcher (`FEATURES/LAUNCHER.md` 8.5). [progress] is 0 (closed) to 1 (open); the launcher moves it with the edge drag,
- * the handle and the gesture job, and this layer draws the dimmed page, the sliding panel and everything in it. Nothing is composed while closed.
- */
 @Composable
 internal fun PanelLayer(
     w: WidgetEnv, progress: Animatable<Float, AnimationVector1D>, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, onClose: () -> Unit,
-    /** Where the panel starts: the screenshots open it already editing, with a layout, a settings box or the picker showing. */
     start: PanelStart = PanelStart(),
 ) {
     val visible by remember { derivedStateOf { progress.value > 0.001f } }
@@ -204,7 +196,6 @@ internal fun PanelIcon(glyph: String, description: String, selected: Boolean = f
     ) { Glyph(glyph, Color.White.copy(alpha = if (enabled) 1f else 0.35f), size = 24.dp) }
 }
 
-/** One component while editing: its tile, then the grip, arrows, size, settings and remove controls, and its editor when open. */
 @Composable
 private fun EditableTile(c: PanelComponent, pe: PanelEnv, configOpen: Boolean, onConfig: () -> Unit, onRemove: () -> Unit) {
     var height by remember { mutableIntStateOf(0) }
@@ -222,7 +213,6 @@ private fun EditableTile(c: PanelComponent, pe: PanelEnv, configOpen: Boolean, o
             Box(Modifier.weight(1f)) { PanelTile(c, pe) }
             if (c.size == PanelSize.HALF) Spacer(Modifier.weight(1f))
         }
-        // Six keys do not fit one row of a narrow panel: they wrap, so none is squeezed under its 48 dp target.
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Box(

@@ -18,7 +18,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The two-way link list (REP-121): one pair is one link from either end, bounded, never to itself, and pruning never trusts a locked module. */
 class RecordLinksTest {
     private val memory = RecordRef(RecordRef.MEMORY, "m1")
     private val journal = RecordRef(RecordRef.JOURNAL, "j1")
@@ -68,11 +67,9 @@ class RecordLinksTest {
     @Test fun aLockedOrOpeningModuleIsNeverPrunedAgainstButAnOpenOneDropsWhatIsGone() {
         val store = IntegrationStore(MemoryStorage())
         store.linkRecords(memory, journal); store.linkRecords(memory, bill); store.linkRecords(event, chore)
-        // CARE and MINT are locked (left out of the readable map): their links stay although the module "reads as empty".
         store.prune(setOf("series-1"), emptySet(), readable = mapOf(RecordRef.MEMORY to { id: String -> id == "m1" }, RecordRef.CHORE to { _: String -> false }))
         assertEquals(setOf(journal, bill), store.linksOf(memory).toSet(), "links into locked modules are kept")
         assertTrue(store.linksOf(chore).isEmpty(), "a chore that is gone from an open BASE drops its link")
-        // A deleted memory in an open LINK drops its links; a deleted PLAN event drops its own.
         store.prune(setOf("series-1"), emptySet(), readable = mapOf(RecordRef.MEMORY to { _: String -> false }))
         assertTrue(store.data.links.isEmpty())
     }
@@ -97,7 +94,6 @@ class RecordLinksTest {
         val store = IntegrationStore(MemoryStorage())
         store.linkRecords(memory, journal); store.linkRecords(bill, event)
         val text = IntegrationStore.json.encodeToString(IntegrationData.serializer(), store.data)
-        // Only module names and opaque ids are in the document: no title, amount, note or journal text can be.
         assertTrue(text.contains("\"j1\"") && text.contains("\"b1\""))
         assertFalse(text.contains("amount", ignoreCase = true) || text.contains("minor", ignoreCase = true))
     }

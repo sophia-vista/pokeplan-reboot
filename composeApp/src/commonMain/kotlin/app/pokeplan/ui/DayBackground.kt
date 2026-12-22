@@ -26,8 +26,6 @@ fun DayBackground(hour: Int, minute: Int, modifier: Modifier = Modifier, dark: B
         Canvas(modifier.fillMaxSize()) { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top, bottom))) }
         return
     }
-    // Built once per size and palette step (and cached), not inside a draw pass: a whole-screen dither is thousands of
-    // drawRect calls and would otherwise be redone whenever the Canvas happens to redraw.
     BoxWithConstraints(modifier.fillMaxSize()) {
         val cols = (constraints.maxWidth / cell).toInt() + 1
         val rows = (constraints.maxHeight / cell).toInt() + 1

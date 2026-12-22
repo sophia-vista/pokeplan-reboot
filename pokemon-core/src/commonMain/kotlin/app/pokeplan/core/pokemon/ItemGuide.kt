@@ -1,24 +1,17 @@
 package app.pokeplan.core.pokemon
 
-/** How an item is put to use, so the Bag can say what to do with it instead of leaving a row with no key. */
 enum class ItemUseKind {
-    /** Used on one Pokémon at once (vitamins, berries, mints, caps, capsules, patches, Tera Shards). */
     USE,
 
-    /** Given to a Pokémon to hold. */
     HOLD,
 
-    /** Exp. Candy: fed to a Pokémon toward its next level. */
     FEED,
 
-    /** Spent by an evolution; used from the Pokémon's own page when it can evolve. */
     EVOLVE,
 
-    /** Picked when a focus session starts. */
     FOCUS,
 }
 
-/** [how] is one short line in the Bag's own words. */
 data class ItemGuide(val kind: ItemUseKind, val how: String)
 
 object ItemGuides {

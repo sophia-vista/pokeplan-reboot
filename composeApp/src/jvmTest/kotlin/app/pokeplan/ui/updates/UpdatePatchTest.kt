@@ -11,8 +11,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UpdatePatchTest {
-    // The fixture pair is made by tools/update/make_fixture.py with tools/update/make_patch.py, so this test also proves
-    // the script and the applier still agree on the format.
     private fun resource(name: String): ByteArray =
         javaClass.getResourceAsStream("/update/$name")?.readBytes() ?: error("missing test resource /update/$name")
 
@@ -48,7 +46,6 @@ class UpdatePatchTest {
         assertNull(parseUpdatePatch(patch.copyOf(patch.size / 2), old.size.toLong()))
         assertNull(parseUpdatePatch(ByteArray(0), old.size.toLong()))
         assertNull(parseUpdatePatch(patch.copyOf().also { it[0] = 'X'.code.toByte() }, old.size.toLong()))
-        // A copy that runs past the installed APK is not applied.
         assertNull(parseUpdatePatch(patch, old.size.toLong() / 2))
     }
 
@@ -62,11 +59,9 @@ class UpdatePatchTest {
             readInstalled = { _, _ -> null },
             write = { bytes, offset, length -> out.write(bytes, offset, length) },
         )
-        // The first op may be a literal; a copy somewhere in the stream must fail.
         assertTrue(!ok || out.size() < new.size)
     }
 
-    /** Only runs when a probe points at two real release APKs and their patch, so CI never needs the 120 MB files. */
     @Test
     fun aRealReleaseApkIsRebuiltWhenAsked() {
         val base = System.getenv("POKELIFE_PATCH_PROBE") ?: return

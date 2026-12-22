@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 
-/** Reads every picked picture off the UI thread; a picture that cannot be read does not lose the others. */
 private fun readAll(activity: ComponentActivity, uris: List<Uri>, limit: Int, done: (List<ByteArray>?, String?) -> Unit) {
     if (uris.isEmpty()) return done(null, null)
     Thread {
@@ -22,7 +21,6 @@ private fun readAll(activity: ComponentActivity, uris: List<Uri>, limit: Int, do
     }.start()
 }
 
-/** Several photos at once from Android's photo picker (the system gallery), no storage permission. */
 class AndroidGalleryPhotos(private val activity: ComponentActivity) : PhotoBatchChooser {
     private var waiting: ((List<ByteArray>?, String?) -> Unit)? = null
     private var limit = MAX_PICK
@@ -44,10 +42,6 @@ class AndroidGalleryPhotos(private val activity: ComponentActivity) : PhotoBatch
     private companion object { const val MAX_PICK = 20 }
 }
 
-/**
- * Several photos at once from the system file picker (OpenMultipleDocuments): any documents provider the phone has,
- * including a cloud app's folder such as Google Drive, with no account or sign-in inside PokéLife.
- */
 class AndroidFilePhotos(private val activity: ComponentActivity) : PhotoBatchChooser {
     private var waiting: ((List<ByteArray>?, String?) -> Unit)? = null
     private var limit = MAX_PICK

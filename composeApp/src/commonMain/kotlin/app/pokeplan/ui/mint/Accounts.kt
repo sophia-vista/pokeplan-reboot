@@ -257,7 +257,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var name by remember(a.id) { mutableStateOf(a.name) }
     var type by remember(a.id) { mutableStateOf(a.type) }
     var currency by remember(a.id) { mutableStateOf(a.currency) }
-    var opening by remember(a.id) { mutableStateOf<String?>(null) } // null until typed
+    var opening by remember(a.id) { mutableStateOf<String?>(null) }
     var statementDay by remember(a.id) { mutableStateOf(if (a.statementDay > 0) a.statementDay.toString() else "") }
     var dueDay by remember(a.id) { mutableStateOf(if (a.dueDay > 0) a.dueDay.toString() else "") }
     var annualApr by remember(a.id) { mutableStateOf(percentText(a.annualAprBasisPoints)) }
@@ -389,10 +389,6 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     }
 }
 
-/**
- * Updating a balance from the account itself (MINT.md 4.4, 5.8): type what the bank app shows, compare it with Mint,
- * and record the reconciliation — with the reason an adjustment needs — without leaving the account.
- */
 @Composable
 private fun QuickBalance(model: AppModel, a: FinancialAccount) {
     val mint = model.mint
@@ -463,7 +459,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
     var adding by remember(account.id) { mutableStateOf(false) }
     var statementDay by remember(account.id) { mutableStateOf(today) }
     var statementBalance by remember(account.id) { mutableStateOf("") }
-    var cycleBalance by remember(account.id) { mutableStateOf<Long?>(null) } // the card's cycle taken while hidden
+    var cycleBalance by remember(account.id) { mutableStateOf<Long?>(null) }
     var minimumPayment by remember(account.id) { mutableStateOf("") }
     var dueDay by remember(account.id) { mutableStateOf(today.plus(DatePeriod(days = 14))) }
     var message by remember(account.id) { mutableStateOf<String?>(null) }
@@ -536,7 +532,6 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
 private fun ReceiveMoney(model: AppModel, a: FinancialAccount, problem: (String?) -> Unit) {
     val hide = model.mintData.settings.hideValues
     val bitmap = remember(a.receiveQr) { if (a.receiveQr.isEmpty()) null else runCatching { Base64.decode(a.receiveQr).decodeToImageBitmap() }.getOrNull() }
-    // The QR opens in the shared viewer: light field, hard edges, full brightness while it is up, and Share.
     val openFull = {
         model.photoViewer.open(
             listOf(MediaItem("receive-${a.id}", MediaSources.base64(a.receiveQr), title = "${a.name} QR code")),
