@@ -80,27 +80,24 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 2. Between boxes: 16 everywhere, or 12? Both are in use today.
 3. How should layout mistakes be caught before the owner sees them?
 
-**Step 3, Pokémon**
-4. Which art should species after number 649 use when no Mystery Dungeon sprite exists?
-
 **Step 4, life modules**
-5. HEAL: one water target in place of two? Does Body keep its Overview page?
-6. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
-7. LINK: is a person's page one long page, or tabs?
-8. MINT: should the home-screen widgets show figures unless told not to, as they do now?
-9. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
+4. HEAL: one water target in place of two? Does Body keep its Overview page?
+5. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
+6. LINK: is a person's page one long page, or tabs?
+7. MINT: should the home-screen widgets show figures unless told not to, as they do now?
+8. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
 
 **Step 5, WORLD**
-10. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
-11. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
-12. Does WORLD need a Settings page for so few options?
+9. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
+10. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
+11. Does WORLD need a Settings page for so few options?
 
 **Step 6, GEAR**
-13. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
+12. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
 
 **Step 7, launcher**
-14. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
-15. Should finds appear in game towns?
+13. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
+14. Should finds appear in game towns?
 
 **Step 8, the rest**
-16. Should the app take a backup by itself before it upgrades its database?
+15. Should the app take a backup by itself before it upgrades its database?

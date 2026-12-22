@@ -6,6 +6,10 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 
 ## Rules
 
+### The goal of collecting
+
+**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get.
+
 ### What always holds
 
 1. **One collection.** Every Pokémon exists once. Parties, teams and helpers point to it and never copy it.
@@ -101,7 +105,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Growing a Pokémon
 
 - Each Pokémon has its own species, form, level (1 to 100), nature, ability, gender, IVs, EVs, moves, held item, friendship, shininess, nickname and origin.
-- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. **Super Candy** evolves. A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
+- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, milestones, and shops at a high price (not built, REP-048). **Super Candy** evolves. A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
 - **WORLD trips** give experience to each Pokémon on the team, in full and not shared out. One that joins later gets none for floors already climbed. This is separate from WORLD's own rank.
 - **Friendship** never falls.
 - **Evolution** keeps the same Pokémon, with its level, name and history. It asks first and can be stopped with nothing used. An Everstone prevents it. Every evolution can be reached alone and offline: trades use a Link Cord, and special conditions are met with the phone, the party, an item or a trial in WORLD.
@@ -180,7 +184,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 
 - WORLD's own legendary quests and Guardians are not part of this change.
 - Ultra Beasts and Paradox Pokémon can be met both in the life modules and on trips to those places in WORLD.
-- **Every special Pokémon can be obtained as a shiny,** WORLD's own legendaries included, and one ordinary result never closes the chance for good. How is open.
+- **Every special Pokémon can be obtained as a shiny,** WORLD's own legendaries included, and one ordinary result never closes the chance. Its way can be done again after it is owned, each meeting has a new shiny chance, and only a shiny joins then.
 - The general quests go, and quests already started stop with them. Pokémon already earned stay. Every special Pokémon needs a way before its quest is removed.
 
 ### Trainer rank and quests
@@ -223,6 +227,7 @@ Checked in the code at 0.389.0.
 |---|---|
 | The other twelve ways of finding Pokémon | REP-156 |
 | Lures that work everywhere | REP-171 |
+| A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 | Whether each module finds a similar number of Pokémon, measured | REP-068 |
 | Outbreaks for the rare actions of the other modules, and one shared choice screen | REP-069 |
@@ -259,7 +264,6 @@ A module's place may use real art from any Pokémon game. Amity Square, the Sinn
 
 - How many decorations a chore, a purchase or a gift from Mom brings, and at what price (REP-053).
 - Should shiny charms and party help count in an outbreak (REP-069)?
-- Where is a true Rare Candy won (REP-048)?
 - Should Arceus, Silvally, Burmy and Mothim change form as in the games, not at random (REP-136)?
 
 **Where a new idea usually meets a rule:** one place for each Pokémon, one Bag, nothing expires, rewards never read contents, and real art. Bending one is allowed in a proposal that says which one and why.
