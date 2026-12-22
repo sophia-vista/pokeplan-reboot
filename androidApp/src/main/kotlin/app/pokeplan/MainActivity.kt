@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,13 +163,19 @@ class MainActivity : ComponentActivity() {
                     val link = remember { linkStorage(this@MainActivity) }
                     val integrations = remember { integrationsStorage(this@MainActivity) }
                     val notes = remember { notesStorage(this@MainActivity) }
-                    App(
-                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
-                        cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
-                    )
+                    CompositionLocalProvider(app.pokeplan.ui.base.LocalShareText provides ::shareText) {
+                        App(
+                            storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
+                            cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun shareText(text: String) {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
     }
 
     private fun rememberedDark(): Boolean? =

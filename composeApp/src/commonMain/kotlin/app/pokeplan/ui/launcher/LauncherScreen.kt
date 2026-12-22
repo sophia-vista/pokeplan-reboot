@@ -1,5 +1,11 @@
 package app.pokeplan.ui.launcher
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import app.pokeplan.ui.theme.DialogueShape
 
 import app.pokeplan.ui.theme.PixelShape
@@ -156,6 +162,7 @@ interface LauncherHost {
     fun pickDocument(onPicked: (uri: String, name: String) -> Unit) {}
     val canPickDocument: Boolean get() = false
     fun expandNotifications() {}
+    fun dockApps(): List<String?> = emptyList()
 }
 
 private val rowShape = DialogueShape
@@ -314,12 +321,31 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     goToPage = { i -> scope.launch { if (data.settings.reduceMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
                 )
                 val widthPx0 = maxWidth.value * LocalDensity.current.density
+                val topDensity = LocalDensity.current.density
                 val topInset = with(LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing.getTop(this).toDp() }
-                val avoidRects = remember(prefs.gridMode, prefs.gridWidgets, order, maxWidth, maxHeight, topInset) { if (!prefs.gridMode) emptyList() else {
+                var clockHeight by remember { mutableStateOf(0.dp) }
+                var appHeight by remember { mutableStateOf(0.dp) }
+                val list = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
+                val bandRects = buildList {
+                    if (prefs.clockBand && clockHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(left.toFloat(), 0f, left + 1f, clockHeight / maxHeight))
+                    if (prefs.appBand && appHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(left.toFloat(), 1f - appHeight / maxHeight, left + 1f, 1f))
+                }
+                val boxWidth = maxWidth
+                val boxHeight = maxHeight
+                val listRects = if (prefs.gridMode) emptyList() else list.values.map { r ->
+                    val w = boxWidth.value * topDensity
+                    val h = boxHeight.value * topDensity
+                    androidx.compose.ui.geometry.Rect(left + r.left / w, r.top / h, left + r.right / w, r.bottom / h)
+                }
+                val gridRects = remember(prefs.gridMode, prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand) { if (!prefs.gridMode) emptyList() else {
                     val inset = Spacing.Page - CELL_GAP
                     val column = (maxWidth - inset * 2) / WidgetGrid.COLUMNS
                     order.flatMapIndexed { i, pg ->
-                        val top = topInset + if (pg == WidgetPage.HOME) Spacing.L else Spacing.XXL
+                        val top = when {
+                            pg != WidgetPage.HOME -> topInset + Spacing.XXL
+                            prefs.clockBand -> clockHeight + Spacing.L
+                            else -> topInset + Spacing.L
+                        }
                         WidgetGrid.onPage(prefs.gridWidgets, pg).map { w ->
                             androidx.compose.ui.geometry.Rect(
                                 i + (inset + column * w.col) / maxWidth, (top + WidgetGrid.ROW_DP.dp * w.row) / maxHeight,
@@ -328,6 +354,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                         }
                     }
                 } }
+                val avoidRects = bandRects + gridRects + listRects
                 LaunchedEffect(pageNudge) {
                     if (pageNudge == 0) return@LaunchedEffect
                     val to = if (page.value.roundToInt() >= right) -left.toFloat() else page.value.roundToInt() + 1f
@@ -389,18 +416,29 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     ),
                 ) {
                     Town(
-                        model, prefs.scene, active && prefs.walking && !saver, onMenu = { menuMon = it }, size = prefs.townSize, activity = prefs.activity, mood = mood, chirps = prefs.chirps && !saver, weather = when (prefs.weather) { Weather.LIVE -> forecast?.let { WeatherCodes.town(it.code) } ?: Weather.CLEAR; Weather.GUARDIAN -> guardianWeather(shownGuardian(model.data.player.pokemon, model.data.player.moduleGuardians.values, model.data.player.buddy?.id, rotation)); else -> prefs.weather }, screens = pageCount, home = left, avoid = avoidRects, tapper = tapper, interactive = atHome, gather = gather, rotation = rotation, layoutRoll = prefs.layoutRollOn(model.store.today.toEpochDays().toLong()),
+                        model, prefs.sceneAt(model.store.now.hour), active && prefs.walking && !saver, onMenu = { menuMon = it }, size = prefs.townSize, activity = prefs.activity, mood = mood, chirps = prefs.chirps && !saver, weather = when (prefs.weather) { Weather.LIVE -> forecast?.let { WeatherCodes.town(it.code) } ?: Weather.CLEAR; Weather.GUARDIAN -> guardianWeather(shownGuardian(model.data.player.pokemon, model.data.player.moduleGuardians.values, model.data.player.buddy?.id, rotation)); else -> prefs.weather }, screens = pageCount, home = left, avoid = avoidRects, tapper = tapper, interactive = atHome, gather = gather, rotation = rotation, layoutRoll = prefs.layoutRollOn(model.store.today.toEpochDays().toLong()),
                         modifier = Modifier.layout { measurable, constraints ->
                             val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth * pageCount, constraints.maxHeight))
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place((-(page.value + left) * constraints.maxWidth).roundToInt(), 0) }
                         },
                     )
                     Box(Modifier.fillMaxSize().graphicsLayer { translationX = -page.value * widthPx0 }) {
-                        if (prefs.gridMode) GridHomePage(env, when {
+                        val note = when {
                             !data.onboarded -> "Open PokéLife to meet your first Pokémon" to { host.openApp(Place.HOME) }
                             !isDefault -> "Make PokéLife your home app" to host::openBaseSettings
                             else -> null
-                        }) else HomePage(env, isDefault)
+                        }
+                        Column(Modifier.fillMaxSize()) {
+                            val measured = LocalDensity.current
+                            if (prefs.clockBand) ClockBand(env, Modifier.onSizeChanged { clockHeight = with(measured) { it.height.toDp() } })
+                            Box(Modifier.weight(1f)) {
+                                androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides bandColor(prefs.shade)) {
+                                    if (prefs.gridMode) GridHomePage(env, note, underClock = prefs.clockBand, overApps = prefs.appBand)
+                                    else HomePage(env, isDefault, underClock = prefs.clockBand, overApps = prefs.appBand, onPlaced = { key, rect -> if (rect == null) list.remove(key) else list[key] = rect })
+                                }
+                            }
+                            if (prefs.appBand) AppBand(env, Modifier.onSizeChanged { appHeight = with(measured) { it.height.toDp() } })
+                        }
                     }
                     for (k in visibleSides) {
                         androidx.compose.runtime.key(k) { Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) { if (prefs.gridMode) GridSidePage(env, order[left + k]) else TodayPage(env) } }
@@ -502,7 +540,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     )
                 }
                 LauncherPage(widgetsOpen, calm) { WidgetsPage(prefs, onPrefs, host, pixel, onClose = { widgetsOpen = false }) }
-                LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
+                LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, calm, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
                 LauncherPage(placeOpen, calm) { PlacePage(prefs, onPrefs, host, pixel, onClose = { placeOpen = false }) }
                 LauncherPage(pickingTown, calm) { TownPicker(prefs.scene, onPick = { onPrefs(prefs.withScene(it)); pickingTown = false }, onClose = { pickingTown = false }) }
                 removing?.let { slot ->
@@ -515,11 +553,17 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
 }
 
 @Composable
-private fun HomePage(env: WidgetEnv, isDefault: Boolean) {
+private fun HomePage(env: WidgetEnv, isDefault: Boolean, underClock: Boolean, overApps: Boolean, onPlaced: (String, androidx.compose.ui.geometry.Rect?) -> Unit) {
     val data = env.model.data
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    @Composable
+    fun Placed(slot: WidgetSlot) {
+        val key = "${slot.kind} ${slot.arg}"
+        androidx.compose.runtime.DisposableEffect(key) { onDispose { onPlaced(key, null) } }
+        Box(Modifier.onGloballyPositioned { onPlaced(key, it.boundsInRoot()) }) { LauncherWidget(slot, env) }
+    }
+    Column(Modifier.fillMaxSize().homeInsets(underClock, overApps).padding(vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (env.editing) EditToolbar(env, Modifier.padding(horizontal = Spacing.Page))
-        env.prefs.widgetsIn(WidgetArea.HOME_TOP).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { LauncherWidget(slot, env) } }
+        env.prefs.widgetsIn(WidgetArea.HOME_TOP).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { Placed(slot) } }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 val note = when {
@@ -528,10 +572,18 @@ private fun HomePage(env: WidgetEnv, isDefault: Boolean) {
                     else -> null
                 }
                 if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = Spacing.Page), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
-                env.prefs.widgetsIn(WidgetArea.HOME_BOTTOM).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { LauncherWidget(slot, env) } }
+                env.prefs.widgetsIn(WidgetArea.HOME_BOTTOM).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { Placed(slot) } }
             }
         }
     }
+}
+
+@Composable
+internal fun Modifier.homeInsets(underClock: Boolean, overApps: Boolean): Modifier {
+    var sides = androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+    if (!underClock) sides += androidx.compose.foundation.layout.WindowInsetsSides.Top
+    if (!overApps) sides += androidx.compose.foundation.layout.WindowInsetsSides.Bottom
+    return windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(sides))
 }
 
 /**
@@ -547,22 +599,24 @@ internal object PinnedAppRow {
     val LabelGap = Spacing.M
 
     /** A row's height for this pixel scale: [Icon] and [Pad] always, [LabelGap] and the name's line only when [labelled]. */
-    fun height(pixel: Int, density: Float, labelled: Boolean): androidx.compose.ui.unit.Dp =
-        Icon + Pad * 2 + if (labelled) LabelGap + (app.pokeplan.ui.theme.PmdFont.LINE * pixel / density).dp else 0.dp
+    fun icon(big: Boolean) = if (big) 52.dp else Icon
+
+    fun height(pixel: Int, density: Float, labelled: Boolean, big: Boolean = false): androidx.compose.ui.unit.Dp =
+        icon(big) + Pad * 2 + if (labelled) LabelGap + (app.pokeplan.ui.theme.PmdFont.LINE * pixel / density).dp else 0.dp
 }
 
 /** A pinned app on the home page: its logo (or the game item chosen for it) over its name; tap opens it, press and hold manages it. */@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun PinnedApp(app: LauncherApp, item: String?, host: LauncherHost, pixel: Int, modifier: Modifier, onHold: () -> Unit, showLabel: Boolean = true) {
+internal fun PinnedApp(app: LauncherApp, item: String?, host: LauncherHost, pixel: Int, modifier: Modifier, onHold: () -> Unit, showLabel: Boolean = true, big: Boolean = false) {
     val ui = LocalUiSound.current
     val density = LocalDensity.current.density
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
-        modifier.pressScale(source).defaultMinSize(minHeight = PinnedAppRow.height(pixel, density, showLabel)).focusRing(rowShape, Color.White).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = { ui(Sfx.LONG_PRESS); onHold() }, onClick = { ui(Sfx.CONFIRM); host.open(app.key) })
+        modifier.pressScale(source).defaultMinSize(minHeight = PinnedAppRow.height(pixel, density, showLabel, big)).focusRing(rowShape, Color.White).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = { ui(Sfx.LONG_PRESS); onHold() }, onClick = { ui(Sfx.CONFIRM); host.open(app.key) })
             .semantics(mergeDescendants = true) {}.padding(vertical = Spacing.S),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        if (item != null) ItemIcon(item, size = 40.dp, description = null) else AppIcon(host, app.key, 40.dp)
+        if (item != null) ItemIcon(item, size = PinnedAppRow.icon(big), description = null) else AppIcon(host, app.key, PinnedAppRow.icon(big))
         if (showLabel) Box(Modifier.padding(top = Spacing.M).padding(horizontal = (1 * pixel / density).dp)) { PmdText(app.label, pixel) }
     }
 }
@@ -870,17 +924,39 @@ internal fun LauncherSettings(
                     }
                 }
             }
-            Section("Town", "map") {
-                PmdMenuLine("Scene: ${((TownScenes.all + TownMaps.all).firstOrNull { it.first == prefs.scene } ?: TownScenes.all.first()).second}", pixel, icon = "pa-layout", onClick = onTown)
+            fun sceneName(scene: String) = ((TownScenes.all + TownMaps.all).firstOrNull { it.first == scene } ?: TownScenes.all.first()).second
+            LookPreview(model, prefs, pixel)
+            Section("Look and feel", "map") {
+                PmdMenuLine("Scene: ${sceneName(prefs.scene)}", pixel, icon = "pa-layout", onClick = onTown)
                 PmdChoiceLine("Pokémon in the town", "${prefs.townSize}", pixel, icon = "pa-heart") {
                     choose("Pokémon in the town", listOf(8, 16, 24).map { ChoiceOption(it, "$it Pokémon") }, prefs.townSize) { onPrefs(prefs.copy(townSize = it)) }
                 }
-                PmdToggleLine("Pokémon walk about", prefs.walking, pixel, icon = "pa-zap") { onPrefs(prefs.withWalking(it)) }
-                if (prefs.walking) PmdVolume("How lively", "pa-sliders", prefs.activity * 10, pixel, min = 1, valueText = { TownBehavior.activityLabel(it) }, onChange = { v -> onPrefs(prefs.withActivity(v / 10)) }, onDone = {})
-                PmdToggleLine("Pokémon chirp", prefs.chirps, pixel, icon = "pa-heart") { onPrefs(prefs.withChirps(it)) }
+                PmdChoiceLine("Movement", prefs.movement.label, pixel, icon = "pa-zap") {
+                    choose("Movement", Movement.entries.map { ChoiceOption(it, it.label) }, prefs.movement) { onPrefs(prefs.withMovement(it)) }
+                }
                 PmdChoiceLine("Weather", prefs.weather.label, pixel, icon = "pa-cloud") {
                     choose("Weather over the town", Weather.entries.map { ChoiceOption(it, it.label, WEATHER_NOTES[it].orEmpty()) }, prefs.weather) { onPrefs(prefs.copy(weather = it)) }
                 }
+                PmdToggleLine("Clock band at the top", prefs.clockBand, pixel, icon = "pa-clock") { onPrefs(prefs.copy(clockBand = it)) }
+                PmdToggleLine("Four apps at the bottom", prefs.appBand, pixel, icon = "pa-layout") { onPrefs(prefs.copy(appBand = it)) }
+                PmdChoiceLine("Bands", prefs.shade.label, pixel, icon = "pa-sliders") {
+                    choose("How dark the bands are", BandShade.entries.map { ChoiceOption(it, it.label) }, prefs.shade) { onPrefs(prefs.copy(shade = it)) }
+                }
+                PmdChoiceLine("Clock", prefs.clockStyle.label, pixel, icon = "pa-clock") {
+                    choose("Clock style", ClockStyle.entries.map { ChoiceOption(it, it.label) }, prefs.clockStyle) { onPrefs(prefs.copy(clockStyle = it)) }
+                }
+                PmdToggleLine("App names", prefs.appNames, pixel, icon = "pa-eye") { onPrefs(prefs.copy(appNames = it)) }
+                PmdChoiceLine("Icons", if (prefs.bigIcons) "Large" else "Normal", pixel, icon = "pa-grid-2x2-2") {
+                    choose("Icon size", listOf(ChoiceOption(false, "Normal"), ChoiceOption(true, "Large")), prefs.bigIcons) { onPrefs(prefs.copy(bigIcons = it)) }
+                }
+                DayPart.entries.forEach { part ->
+                    val chosen = prefs.dayScenes[part]
+                    PmdChoiceLine("${part.label} scene", chosen?.let { sceneName(it) } ?: "Same", pixel, icon = "pa-layout") {
+                        val options = listOf(ChoiceOption<String?>(null, "Same as the scene")) + (TownScenes.scenes + TownMaps.all + TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { ChoiceOption<String?>(it.first, it.second) }
+                        choose("${part.label} scene", options, chosen) { onPrefs(prefs.withDayScene(part, it)) }
+                    }
+                }
+                PmdToggleLine("Pokémon chirp", prefs.chirps, pixel, icon = "pa-heart") { onPrefs(prefs.withChirps(it)) }
                 if (TownScenes.isDungeon(prefs.scene)) PmdMenuLine("New floor layout", pixel, icon = "pa-reload") { model.effect(Sfx.STAIRS_DOWN); onPrefs(prefs.withNewLayout(model.store.today.toEpochDays().toLong())) }
             }
             Section("Home screen", "home") {
@@ -939,40 +1015,19 @@ private val WEATHER_NOTES = mapOf(
 )
 
 @Composable
-private fun PmdVolume(
-    label: String, icon: String, value: Int, pixel: Int, onChange: (Int) -> Unit, onDone: () -> Unit,
-    min: Int = 0,
-    valueText: (Int) -> String = { "$it of 10" },
-) {
-    val density = LocalDensity.current.density
-    val pad = pmdRowPad(pixel, density)
-    val level = (value / 10).coerceIn(0, 10)
-    var width by remember { mutableStateOf(1f) }
-    fun set(x: Float) {
-        val block = (x / width * 10).toInt().coerceIn(0, 9)
-        onChange(maxOf(min, if (block == 0 && level == 1) 0 else block + 1) * 10)
-    }
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = pad), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((3 * pixel / density).dp)) {
-                if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), Color.White, size = 24.dp) else
-                app.pokeplan.ui.ItemIcon(icon, size = (9 * pixel / density).dp.coerceAtLeast(24.dp), description = null)
-                PmdText(label, pixel)
-            }
-            PmdText(valueText(level), pixel)
+private fun LookPreview(model: AppModel, prefs: LauncherPrefs, pixel: Int) {
+    Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clipToBounds().semantics { contentDescription = "Preview of the town" }) {
+        Town(
+            model, prefs.sceneAt(model.store.now.hour), prefs.walking, onMenu = {}, modifier = Modifier.fillMaxSize(), size = prefs.townSize,
+            weather = prefs.weather.takeUnless { it == Weather.LIVE || it == Weather.GUARDIAN } ?: Weather.CLEAR, activity = prefs.activity,
+            interactive = false, reactions = false, collects = false,
+        )
+        if (prefs.clockBand) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(bandColor(prefs.shade)).padding(Spacing.L)) {
+            PmdText(app.pokeplan.ui.AppFormats.time(model.store.now.hour, model.store.now.minute), if (prefs.clockStyle == ClockStyle.LARGE) pixel * 2 else pixel)
         }
-        Row(
-            Modifier.fillMaxWidth().height(Spacing.Target).padding(horizontal = pad).onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
-                .pointerInput(level) { detectTapGestures { set(it.x); onDone() } }
-                .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = onDone, onDragCancel = onDone) { change, _ -> change.consume(); set(change.position.x) } }
-                .semantics {
-                    contentDescription = "$label ${valueText(level)}"
-                    progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(level.toFloat(), 0f..10f, 9)
-                    setProgress { target -> onChange(target.toInt().coerceIn(min, 10) * 10); true }
-                },
-            horizontalArrangement = Arrangement.spacedBy((pixel / density).dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            repeat(10) { i -> Box(Modifier.weight(1f).height((5 * pixel / density).dp).background(if (i < level) Pixel.Red else Color.White.copy(alpha = 0.25f))) }
-        }
+        if (prefs.appBand) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Spacing.Target + Spacing.L).background(bandColor(prefs.shade)))
     }
 }
+
+private val PREVIEW_HEIGHT = 240.dp
+

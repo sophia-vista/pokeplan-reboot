@@ -1948,6 +1948,7 @@ class ScreenshotTest {
     private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, content: (@Composable (AppModel) -> Unit)? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
+        store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(2).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
         val model = AppModel(store)
         val home = model.base
         val today = model.store.today
@@ -1987,8 +1988,31 @@ class ScreenshotTest {
         }
     }
 
+    @Composable
+    private fun RecordPreview(model: AppModel, kind: String) {
+        val data = model.baseData
+        val fridge = data.assets.first()
+        androidx.compose.runtime.remember(kind) {
+            if (kind == "item") {
+                model.base.addWarranty(fridge.id, "Coolco", expiryDay = model.store.today.plus(20, DateTimeUnit.DAY))
+                model.base.logMaintenance("Changed the seal", assetId = fridge.id, cost = "450", day = model.store.today.plus(-9, DateTimeUnit.DAY))
+            }
+            if (kind == "recipe") model.base.addRecipe(app.pokeplan.base.Recipe("", "Chicken adobo", servings = 4, prepMinutes = 10, cookMinutes = 45, ingredients = listOf("1 kg chicken", "1/2 cup soy sauce", "6 cloves garlic", "3 bay leaves", "salt to taste"), steps = listOf("Mix chicken, soy sauce and garlic. Rest for 30 minutes.", "Brown the chicken.")))
+        }
+        when (kind) {
+            "chore" -> app.pokeplan.ui.base.ChorePage(model, app.pokeplan.base.BaseRules.views(data, model.store.today).first { it.chore.title == "Wash the towels" }, {}) {}
+            "supply" -> app.pokeplan.ui.base.SupplyPage(model, model.baseData.supplies.first { it.name == "Dish soap" }, {}) {}
+            "item" -> app.pokeplan.ui.base.ItemPage(model, model.baseData.assets.first(), {}) {}
+            else -> app.pokeplan.ui.base.RecipeBody(model, model.baseData.recipes.first { it.name == "Chicken adobo" })
+        }
+    }
+
     @Test
     fun basePages() {
+        listOf("chore", "supply", "item", "recipe").forEach { kind ->
+            basePage("base-record-$kind", null, height = 1500) { model -> RecordPreview(model, kind) }
+        }
+        basePage("base-record-shopping", app.pokeplan.ui.base.BaseSection.SHOPPING, height = 1500)
         basePage("base-new-putaway", null, height = 900) { model ->
             model.baseData.supplies.first { it.name == "Dish soap" }.let { model.base.setInBasket("s:${it.id}", true) }
             app.pokeplan.ui.base.ShoppingPage(model, androidx.compose.runtime.remember { app.pokeplan.ui.base.ShoppingState().apply { asking = true } })
@@ -3369,6 +3393,7 @@ class ScreenshotTest {
         }
         panelShot("launcher-panel-trip", app.pokeplan.ui.launcher.PanelMode.TRAVEL, configure = withTrip)
         panelShot("launcher-panel-trip-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { st -> app.pokeplan.ui.launcher.PanelStart(editing = true, configId = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.TRIP }.id) }, height = 2400, configure = withTrip)
+        panelShot("launcher-panel-list", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(editing = true) })
         panelShot("launcher-panel-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { app.pokeplan.ui.launcher.PanelStart(editing = true, configId = "c1") })
         panelShot("launcher-panel-layouts", app.pokeplan.ui.launcher.PanelMode.WORK, { app.pokeplan.ui.launcher.PanelStart(editing = true, layouts = true) }, height = 2300)
         panelShot("launcher-panel-add", app.pokeplan.ui.launcher.PanelMode.GAMING, { app.pokeplan.ui.launcher.PanelStart(editing = true, adding = true) }, height = 3600)
@@ -3440,7 +3465,7 @@ class ScreenshotTest {
         val store = started()
         listOf(1, 4, 7, 39, 52).forEach { store.grantPokemon(it, "test") }
         val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").withGridMode(true))
+        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages").withGridMode(true))
         val env = {
             app.pokeplan.ui.launcher.WidgetEnv(
                 model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, true,
@@ -3544,7 +3569,7 @@ class ScreenshotTest {
     fun launcherGridHop() {
         val store = started()
         val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs().withGridMode(true))
+        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").withGridMode(true))
         var wentTo = -1
         val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
             PixelTheme {
@@ -3619,7 +3644,7 @@ class ScreenshotTest {
         }
         val days = listOf("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04").mapIndexed { n, d -> app.pokeplan.ui.launcher.DayForecast(d, listOf(61, 3, 0, 71, 95)[n], 31.0 - n, 25.0) }
         val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, 0L)
-        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, {}, {}) } }
+        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, {}, {}) } }
         render("launcher-widgets") { PixelTheme { app.pokeplan.ui.launcher.WidgetsPage(app.pokeplan.ui.launcher.LauncherPrefs(), {}, fakeHost, 2, {}) } }
         render("launcher-editing") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.TodayPage(env(AppModel(planned), app.pokeplan.ui.launcher.LauncherPrefs().resizeWidget(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.CALENDAR), app.pokeplan.ui.launcher.WidgetSize.SMALL), editing = true)) } } }
         val moody = app.pokeplan.ui.launcher.BuddyMood().also { m -> m.meet(phone.data.player.pokemon.last(), app.pokeplan.ui.Emotion.SURPRISED, app.pokeplan.ui.Emotion.HAPPY) }
