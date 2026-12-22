@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.418.0
+
+- **More of CARE (REP-161, REP-162, REP-233, REP-036, REP-030).** CARE has a Settings page in its menu. An AI file can change routines, from an export with its own tick. Grounding (5-4-3-2-1) and a body scan join the walks in Calm and pay like other skills. A breathing break can vibrate on each breath. The first routine form offers four starter names, and each routine has a month view of the days done. A daily check-in reminder (off at first, set in Me) and a mood widget for the home screen. No schema migration. The widget, the vibration and the notification have not run on a phone.
+
 ## 0.417.0
 
 - **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.

@@ -2,6 +2,7 @@ package app.pokeplan.app.care
 
 import app.pokeplan.care.CareData
 import app.pokeplan.care.CareSettings
+import app.pokeplan.care.DiaryCard
 import app.pokeplan.care.Routine
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -75,6 +76,20 @@ class CareRemindersTest {
         game.startFocus(25, deepFocus = false)
         val r = CareReminders.upcoming(CareData(routines = listOf(water)), game.data, clock.nowMillis(), utc)
         assertEquals(at(monday, 10, 15), r.first().atMillis)
+    }
+
+    @Test
+    fun theCheckInComesDailyUntilTheDayIsLoggedAndHasItsOwnSwitch() {
+        val care = CareData(settings = CareSettings(reminders = false, checkInAt = LocalTime(20, 0)))
+        val r = CareReminders.upcoming(care, app, now, utc)
+        assertEquals(listOf(at(monday, 20), at(monday.plusDays(1), 20), at(monday.plusDays(2), 20)), r.map { it.atMillis })
+        assertTrue(r.all { it.routineId == CareReminders.CHECK_IN && it.title == "Check in" })
+
+        val logged = care.copy(diary = listOf(DiaryCard("d", monday, now, mood = 3)))
+        assertEquals(2, CareReminders.upcoming(logged, app, now, utc).size)
+        assertFalse(CareReminders.stillWanted(logged, app, CareReminders.CHECK_IN, monday))
+        assertTrue(CareReminders.stillWanted(logged, app, CareReminders.CHECK_IN, monday.plusDays(1)))
+        assertEquals(emptyList(), CareReminders.upcoming(CareData(), app, now, utc), "off until the player sets a time")
     }
 
     private fun LocalDate.plusDays(n: Int) = LocalDate.fromEpochDays(toEpochDays() + n)

@@ -68,6 +68,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
     var handledReset by rememberSaveable { mutableStateOf(resetSignal) }
     LaunchedEffect(resetSignal) { if (resetSignal != handledReset) { handledReset = resetSignal; section = null } }
     LaunchedEffect(Unit) { if (model.updates != null && !model.updateChecked) model.checkForUpdate() }
+    LaunchedEffect(model.meRequest) { model.meRequest?.let { section = MeSection.valueOf(it); model.meRequest = null } }
     val data = model.data
     SideEffect { app.pokeplan.app.diag.Diagnostics.screen(section?.let { "Me > ${it.label}" } ?: "Me") }
     ScreenSwitch(section, depth = { if (it == null) 0 else if (parentOf(it) != null) 2 else 1 }) { current ->
