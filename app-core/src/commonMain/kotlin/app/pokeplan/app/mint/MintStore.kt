@@ -108,6 +108,10 @@ class MintStore(
         return rewards
     }
 
+    /** The logging reward, or the flat one for a payment that does not earn it (an older date). */
+    private fun payOrKeep(tx: Transaction): List<app.pokeplan.core.reward.Reward> =
+        payForLog(tx).ifEmpty { keep(tx.type.name.lowercase(), tx.id) }
+
     /** The flat "record kept" reward for a manual record that earns nothing else today; once per record id. */
     private fun keep(kind: String, recordId: String): List<app.pokeplan.core.reward.Reward> =
         if (!data.settings.progression) emptyList()
@@ -317,8 +321,7 @@ class MintStore(
             iou = iou)
         (MintRules.checkTransaction(data, tx) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(transactions = it.transactions + tx) }
-        val paid = payForLog(tx)
-        return Logged(tx, rewards = paid.ifEmpty { keep(tx.type.name.lowercase(), tx.id) })
+        return Logged(tx, rewards = payOrKeep(tx))
     }
 
     /** Why a refund of [refundOf] cannot be saved, or null; [exceptId] is the refund being edited, not counted twice. */
@@ -550,11 +553,13 @@ class MintStore(
 
     /**
      * Quick fill (REP-119, `DESIGN_SYSTEM.md` 12D): sets [categoryId] on one record and pays the flat record-logged event
-     * once for that record (its id is remembered, so undoing and filling again never pays twice).
+     * once for that record (its id is remembered, so undoing and filling again never pays twice). A record that already
+     * paid when it was typed or imported pays nothing here.
      */
     fun fillCategory(id: String, categoryId: String): Logged<Transaction> {
         if (categorise(setOf(id), categoryId) == 0) return Logged(null, "That record or category has changed. Skip this one.")
-        val rewards = pay(MintKind.LOGGED, "fill:$id").orEmpty()
+        val paid = data.transactions.any { it.id == id && it.paid }
+        val rewards = if (paid) emptyList() else pay(MintKind.LOGGED, "fill:$id").orEmpty()
         return Logged(data.transactions.firstOrNull { it.id == id }, null, rewards)
     }
 
@@ -592,7 +597,7 @@ class MintStore(
         (checkPlanTransfer(data, tx, to.id) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val fees = planFees(tx, day)
         update { it.copy(transactions = it.transactions + tx + fees) }
-        return Logged(tx, rewards = payForLog(tx))
+        return Logged(tx, rewards = payOrKeep(tx))
     }
 
     /** Records the open cycle's statement from the card's own figures; the minimum is the player's, as the lender's. */
@@ -841,7 +846,7 @@ class MintStore(
         val full = bill.expectedMinor
         val payment = BillPayment(newId(), bill.id, dueDay, SettleStatus.PAID.takeIf { bill.estimate || full == null || paidMinor >= full } ?: SettleStatus.PARTIAL, paidMinor, paidDay, tx.id, nowMillis)
         update { d -> d.copy(transactions = d.transactions + tx, billPayments = d.billPayments.filterNot { it.billId == billId && it.dueDay == dueDay } + payment) }
-        return Logged(tx, rewards = payForLog(tx))
+        return Logged(tx, rewards = payOrKeep(tx))
     }
 
     fun unsettle(billId: String, dueDay: LocalDate) = update { d -> d.copy(billPayments = d.billPayments.filterNot { it.billId == billId && it.dueDay == dueDay }) }
@@ -881,7 +886,7 @@ class MintStore(
             Installments.generate(totalMinor, count, every, first, fee), nowMillis, feeRule = fee,
         )
         update { it.copy(transactions = it.transactions + tx.copy(planId = planId), plans = it.plans + plan) }
-        return Logged(plan, rewards = payForLog(tx))
+        return Logged(plan, rewards = payOrKeep(tx))
     }
 
     fun addExistingPlan(accountId: String, name: String, rows: List<app.pokeplan.mint.Installment>, addToStartingBalance: Boolean = true, feeKind: FeeKind = FeeKind.FEE): Logged<InstallmentPlan> {
@@ -916,7 +921,7 @@ class MintStore(
         val after = Installments.view(data.copy(transactions = data.transactions + tx), plan, today)
         val fees = after.installments.filter { it.paidMinor > 0 && it.feeMinor > 0 && !it.feeRecorded }.map { feeRecord(plan, it.no, it.feeMinor, day, plan.feeKind) }
         update { it.copy(transactions = it.transactions + tx + fees) }
-        return Logged(tx, rewards = payForLog(tx))
+        return Logged(tx, rewards = payOrKeep(tx))
     }
 
     fun openBills(accountId: String): List<MonthlyBill> = MonthlyBills.open(data, accountId, today)
@@ -944,7 +949,7 @@ class MintStore(
         (checkPlanTransfer(data, tx, to.id) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val fees = planFees(tx, day)
         update { it.copy(transactions = it.transactions + tx + fees) }
-        return Logged(tx, rewards = payForLog(tx))
+        return Logged(tx, rewards = payOrKeep(tx))
     }
 
     /** The installment fees a plan payment [tx] makes due, billed with it. */
