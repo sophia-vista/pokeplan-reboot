@@ -1,0 +1,149 @@
+package app.pokeplan.ui.link
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import app.pokeplan.kit.Calendars
+import app.pokeplan.link.DateKind
+import app.pokeplan.link.FollowUp
+import app.pokeplan.link.FollowUpStatus
+import app.pokeplan.link.LinkRules
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.screens.DateField
+import app.pokeplan.ui.screens.FormBox
+import app.pokeplan.ui.screens.FormGroup
+import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.FormStack
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.RecordRow
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelField
+import app.pokeplan.ui.theme.TickButton
+import kotlinx.datetime.LocalDate
+
+/** "Ana, due since Sun 20 Dec", or "Benny, no day". */
+internal fun todoLine(data: app.pokeplan.link.LinkData, f: FollowUp, today: LocalDate): String {
+    val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
+    val due = dueText(f, today) ?: "No day"
+    return if (who == null) due else "$who, ${due.replaceFirstChar { it.lowercase() }}"
+}
+
+/**
+ * Reminders as one list (REP-201): what is to do first, then every date under the month it next falls in, then what is finished behind one
+ * line. A jump opens one record, the finished list, or the form for a new one.
+ */
+@Composable
+internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
+    val jump = remember { takeJump(LinkSection.REMINDERS) }
+    val link = model.link
+    val data = model.linkData
+    val today = model.store.today
+    val accent = ModuleAccent.LINK.accent
+    var openTodo by remember { mutableStateOf(jump?.id?.takeIf { jump.tab != REMINDERS_DATES }) }
+    var openDate by remember { mutableStateOf(jump?.id?.takeIf { jump.tab == REMINDERS_DATES }) }
+    var showDone by remember { mutableStateOf(jump?.tab == REMINDERS_DONE) }
+    var addingTodo by rememberSaveable { mutableStateOf(jump?.tab == REMINDERS_ADD_TODO) }
+    var addingDate by rememberSaveable { mutableStateOf(false) }
+    val adding = addingTodo || addingDate
+    val foot: (@Composable RowScope.() -> Unit)? = if (adding) null else { {
+        PixelButton("To do", { addingTodo = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Add date", { addingDate = true }, Modifier.weight(1f), accent, compact = true, main = true)
+    } }
+    SectionScaffold(
+        LinkSection.REMINDERS.label, null, onBack = { model.linkSection = null }, icon = LinkSection.REMINDERS.icon, color = Module.LINK.look.header,
+        trailing = { LinkMenuKey(model) }, foot = foot,
+    ) {
+        if (addingTodo) { TodoForm(model) { addingTodo = false }; return@SectionScaffold }
+        if (addingDate) { FormBox { DateForm(model, null, onDone = { addingDate = false }) }; PixelButton("Close", { addingDate = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true); return@SectionScaffold }
+        LinkScene(model, LinkPlaceArt.REMINDERS, openPokemon)
+
+        val open = link.openFollowUps()
+        val months = LinkRules.reminderMonths(data, today)
+        if (open.isEmpty() && months.isEmpty()) Text("Nothing to do and no dates yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (open.isNotEmpty()) LinkColumn {
+            Heading("To do")
+            open.forEach { f ->
+                val task = planTask(model, f)
+                RecordRow(
+                    f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today), LinkRules.lastMetLine(data, f.personId)).joinToString(", "),
+                    lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
+                    onClick = { openTodo = if (openTodo == f.id) null else f.id }, onClickLabel = if (openTodo == f.id) "Hide options" else "Show options",
+                )
+                if (openTodo == f.id) FollowUpOptions(model, f) { openTodo = null }
+                Rule()
+            }
+        }
+        months.forEach { (month, dates) ->
+            LinkColumn {
+                Heading(
+                    if (month == null) "Passed and archived"
+                    else Calendars.monthName(month.second) + if (month.first == today.year) "" else " ${month.first}",
+                )
+                dates.forEach { (d, u) ->
+                    val day = u?.day ?: LinkRules.observed(d.month, d.day, d.year ?: today.year)
+                    val years = u?.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "Turns $n" else "${d.kind.label}, $n years" }
+                    val who = LinkRules.dateWho(data, d)?.takeIf { it !in LinkRules.dateTitle(data, d) }
+                    RecordRow(
+                        LinkRules.dateTitle(data, d), listOfNotNull(who, years ?: if (d.annual) "Every year" else null).joinToString(", "),
+                        lead = {
+                            Column(Modifier.widthIn(min = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+                                Text(weekdayShort(day), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                            }
+                        },
+                        trail = { Text(d.remindDays?.takeIf { u != null }?.let(::remindLabel) ?: "Off", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
+                        onClick = { openDate = if (openDate == d.id) null else d.id }, onClickLabel = if (openDate == d.id) "Close the date" else "Open the date",
+                    )
+                    if (openDate == d.id) Column(Modifier.padding(bottom = app.pokeplan.ui.theme.Spacing.S)) { DateForm(model, d, onDone = { openDate = null }) }
+                    Rule()
+                }
+            }
+        }
+        val done = link.followUpHistory()
+        if (done.isNotEmpty()) LinkColumn {
+            LinkLine("Done", "${done.size}") { showDone = !showDone }
+            if (showDone) done.take(60).forEach { f ->
+                RecordRow(
+                    f.title, listOfNotNull(f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }, closedLine(f, today)).joinToString(", "),
+                    trail = { if (f.status != FollowUpStatus.OPEN && planTask(model, f) == null) PixelButton("Reopen", { link.reopen(f.id) }, color = Pixel.InkSoft, compact = true) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodoForm(model: AppModel, onDone: () -> Unit) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var due by remember { mutableStateOf<LocalDate?>(null) }
+    val accent = ModuleAccent.LINK.accent
+    FormBox {
+        FormStack {
+            FormGroup {
+                PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
+            }
+            FormSave("Add", { if (model.link.addFollowUp(title, null, due).record != null) { model.haptic(); onDone() } }, accent, enabled = title.isNotBlank())
+            PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+}

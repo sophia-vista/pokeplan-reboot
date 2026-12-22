@@ -19,9 +19,6 @@ object LinkRules {
 
     const val DATES_SOON_DAYS = 30
 
-    /** How far ahead the Reminders dashboard looks (*tune*). */
-    const val UPCOMING_DAYS = 60
-
     /**
      * The main categories (Colleagues added, owner's Sprint list, 28 November 2026). The player no longer makes new ones; a category a person
      * already carries from before, as a word of their own, stays on them and is still offered ([categories]).
@@ -78,7 +75,7 @@ object LinkRules {
     }
 
     fun checkFollowUp(f: FollowUp): Check {
-        (checkName(f.title, "follow-up") as? Check.Refused)?.let { return it }
+        (checkName(f.title, "to do") as? Check.Refused)?.let { return it }
         if (f.note.length > NOTE_MAX) return Check.Refused("That note is too long.")
         return Check.Ok
     }
@@ -380,19 +377,53 @@ object LinkRules {
         archivedIds(data).let { gone -> data.dates.filterNot { dateQuiet(it, gone) } }.mapNotNull { next(it, today) }.filter { it.daysAway <= withinDays }.sortedWith(compareBy<Upcoming> { it.daysAway }.thenBy { it.date.title.lowercase() })
 
     /**
-     * The dashboard: the next dates and the open follow-ups that have a day, together, soonest first (a late follow-up first of all).
-     * A follow-up made a Plan task is PLAN's to show and is left out. [remind] names the reminder setting in words, or is null when there is none.
+     * When a person was last met, short, for the People list (`MODULES/LINK.md`, "People"): "Met Aug" this year, "Met Dec 2025" last year,
+     * "Met 2023" before that. A date, never a count of days.
      */
-    fun upcomingAll(data: LinkData, today: LocalDate, withinDays: Int = UPCOMING_DAYS): List<UpcomingItem> {
-        val dates = upcoming(data, today, withinDays).map { u ->
-            UpcomingItem(true, u.date.id, u.date.title, dateWho(data, u.date), u.day, u.daysAway, u.date.remindDays?.let { if (it == 0) "reminds that day" else "reminds $it ${if (it == 1) "day" else "days"} before" })
+    fun metShort(data: LinkData, personId: String, today: LocalDate): String? = metUpOf(data, personId)?.let { day ->
+        val month = Calendars.monthName(day.monthNumber, short = true)
+        when {
+            day.year >= today.year -> "Met $month"
+            day.year == today.year - 1 -> "Met $month ${day.year}"
+            else -> "Met ${day.year}"
         }
+    }
+
+    /** "A year ago, with Ana and Ben": what an "On this day" memory says under its title. */
+    fun onThisDayLine(data: LinkData, m: Memory, today: LocalDate): String {
+        val years = m.date.year?.let { today.year - it } ?: 0
+        val ago = if (years == 1) "A year ago" else "$years years ago"
+        val who = peopleNames(data, m.personIds)
+        return if (who.isEmpty()) ago else "$ago, with $who"
+    }
+
+    /** "Ana", "Ana and Ben", "Ana, Ben and Cy"; empty when the ids name nobody. */
+    fun peopleNames(data: LinkData, ids: List<String>): String {
+        val names = ids.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
+        return if (names.size < 2) names.firstOrNull().orEmpty() else names.dropLast(1).joinToString(", ") + " and " + names.last()
+    }
+
+    /** A date's own title, except one left as its kind ("Birthday"), which takes the person's name: "Ana's birthday". */
+    fun dateTitle(data: LinkData, d: ImportantDate): String {
+        val who = dateWho(data, d)
+        return if (who != null && d.title == d.kind.label) "$who's ${d.title.lowercase()}" else d.title
+    }
+
+    /** The timeline under month headings, in the order given. A memory with no month is under its year, one with no year last. */
+    fun monthGroups(memories: List<Memory>): List<Pair<Pair<Int?, Int?>, List<Memory>>> =
+        memories.groupBy { it.date.year to (if (it.date.year == null) null else it.date.month) }.toList()
+
+    /**
+     * The dates on the Reminders page (`MODULES/LINK.md`, "Reminders"), by the month they next fall in. The last group, under a null month,
+     * holds what is not coming up: passed one-time dates, then the dates of archived people, which stay there so they can still be opened.
+     */
+    fun reminderMonths(data: LinkData, today: LocalDate): List<Pair<Pair<Int, Int>?, List<Pair<ImportantDate, Upcoming?>>>> {
         val gone = archivedIds(data)
-        val follow = data.followUps.filter { it.status == FollowUpStatus.OPEN && !it.converted && it.due != null && it.personId !in gone && today.daysUntil(it.due) <= withinDays }.map { f ->
-            val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
-            UpcomingItem(false, f.id, f.title, who, f.due!!, today.daysUntil(f.due), if (f.remind) "reminds that day" else null)
-        }
-        return (dates + follow).sortedWith(compareBy<UpcomingItem> { it.daysAway }.thenBy { it.title.lowercase() })
+        val (quiet, live) = allDates(data, today).partition { dateQuiet(it.first, gone) }
+        val (coming, passed) = live.partition { it.second != null }
+        val months = coming.groupBy { (_, u) -> u!!.day.year to u.day.monthNumber }.map { (month, dates) -> (month as Pair<Int, Int>?) to dates }
+        val rest = passed + quiet.map { it.first to null }
+        return if (rest.isEmpty()) months else months + (null to rest)
     }
 
     fun allDates(data: LinkData, today: LocalDate): List<Pair<ImportantDate, Upcoming?>> {

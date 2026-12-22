@@ -92,8 +92,10 @@ fun BuddyStage(
     /** Set to put the scene and the buddy on one pixel grid of this many screen pixels; [drop] is [SceneImage]'s. */
     pixel: Int? = null,
     drop: Int = 0,
+    /** A page's own stage height, over the three usual ones. */
+    height: androidx.compose.ui.unit.Dp? = null,
 ) {
-    val stageHeight = if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
+    val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
     val feet = if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }

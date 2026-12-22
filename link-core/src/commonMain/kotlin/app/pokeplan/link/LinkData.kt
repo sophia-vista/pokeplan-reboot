@@ -188,7 +188,7 @@ data class LinkData(
 enum class LinkKinds(val label: String) {
     PEOPLE("People and their notes"),
     DATES("Important dates"),
-    FOLLOW_UPS("Follow-ups"),
+    FOLLOW_UPS("To dos"),
     MEMORIES("Memories and eras"),
 }
 
@@ -198,7 +198,7 @@ enum class LinkKinds(val label: String) {
  */
 enum class HitKind(val label: String, val plural: String) {
     PERSON("Person", "People"), NOTE("Note", "Notes"), MEMORY("Memory", "Memories"), ERA("Chapter", "Chapters"),
-    PHOTO("Photo caption", "Photo captions"), DATE("Date", "Dates"), FOLLOW_UP("Follow-up", "Follow-ups"),
+    PHOTO("Photo caption", "Photo captions"), DATE("Date", "Dates"), FOLLOW_UP("To do", "To dos"),
     CONNECTION("Connection", "Connections"),
 }
 
@@ -230,9 +230,6 @@ data class SearchFilter(
 }
 
 data class Upcoming(val date: ImportantDate, val day: LocalDate, val daysAway: Int, val years: Int?)
-
-/** One row of the Reminders "Upcoming" list (`MODULES/LINK.md` 2.4): a date or an open follow-up, with its day, who it is about and its reminder setting. */
-data class UpcomingItem(val isDate: Boolean, val id: String, val title: String, val who: String?, val day: LocalDate, val daysAway: Int, val remind: String?)
 
 /**
  * Narrows the Memories timeline (owner's Sprint list, 28 November 2026; search added 29 November 2026): words to find (in a memory's

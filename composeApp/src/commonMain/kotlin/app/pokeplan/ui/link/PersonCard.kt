@@ -1,6 +1,5 @@
 package app.pokeplan.ui.link
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,36 +42,19 @@ import kotlin.random.Random
 
 private val tint: Color @Composable get() = ModuleAccent.LINK.accent
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The head of a person's page: the portrait (tap it to change the picture), the name, and what they are to the player. */
 @Composable
-internal fun PersonCard(p: Person, groupNames: List<String>, onPicture: () -> Unit) {
-    TextBox {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Avatar(p.avatar, 88.dp, "Change the picture", onPicture)
-                PixelButton(if (p.avatar == 0) "Choose" else "Change", onPicture, color = Pixel.InkSoft, compact = true)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text(LinkRules.displayName(p), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-                if (p.preferred.isNotBlank() && !p.preferred.equals(p.name, ignoreCase = true)) Text(p.name, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                val work = listOf(p.role, p.organization).filter { it.isNotBlank() }.joinToString(", ")
-                if (work.isNotBlank()) Text(work, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                val tags = listOfNotNull(
-                    "Me".takeIf { p.isMe }, p.category.takeIf { it.isNotBlank() && !it.equals("Me", ignoreCase = true) },
-                    groupNames.joinToString(", ").takeIf { it.isNotBlank() }, "Pinned".takeIf { p.favorite },
-                )
-                if (tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { tags.forEach { Tag(it) } }
-            }
+internal fun PersonHeading(p: Person, groupNames: List<String>, onPicture: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        Avatar(p.avatar, 88.dp, "Change the picture", onPicture)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Text(p.name, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+            if (p.preferred.isNotBlank() && !p.preferred.equals(p.name, ignoreCase = true)) Text("Called ${p.preferred}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            val about = (listOf("Me".takeIf { p.isMe }, p.category.takeIf { !it.equals("Me", ignoreCase = true) }, p.role, p.organization) + groupNames + "Pinned".takeIf { p.favorite })
+                .filterNot { it.isNullOrBlank() }.joinToString(", ")
+            if (about.isNotBlank()) Text(about, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
-}
-
-@Composable
-private fun Tag(text: String) {
-    Text(
-        text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink,
-        modifier = Modifier.background(tint.copy(alpha = 0.22f), PixelShape).border(2.dp, tint, PixelShape).padding(horizontal = Spacing.S, vertical = Spacing.XS),
-    )
 }
 
 @Composable
@@ -157,18 +139,13 @@ internal fun SafariPanel(model: AppModel, p: Person) {
     }
 }
 
+/** A person in a list: portrait, name, what they are, and when they were last met. No box. */
 @Composable
-internal fun PersonTile(p: Person, subtitle: String, trail: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(tint.copy(alpha = 0.10f), PixelShape).border(2.dp, Pixel.Outline, PixelShape)
-            .clickable(role = Role.Button, onClickLabel = "Open their screen", onClick = onClick).padding(Spacing.S),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-    ) {
-        Avatar(p.avatar, 48.dp, "Picture")
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(LinkRules.displayName(p) + if (p.favorite) " ★" else "", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 1)
-            if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
-        }
-        trail?.invoke()
-    }
+internal fun PersonTile(p: Person, subtitle: String, met: String = "", onClick: () -> Unit) {
+    app.pokeplan.ui.screens.RecordRow(
+        LinkRules.displayName(p) + if (p.favorite) " \u2605" else "", subtitle,
+        lead = { Avatar(p.avatar, 48.dp, "Picture") },
+        trail = { if (met.isNotEmpty()) Text(met, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
+        onClick = onClick, onClickLabel = "Open their screen",
+    )
 }
