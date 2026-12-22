@@ -13,7 +13,7 @@ release always has the newest merge).
 - Plan says where task reminders are switched on.
 - **Camera:** in 1:1 the view no longer runs on past the square, so what you see is what is saved.
 - **Notes, rebuilt (REP-184, 185, 186).** The list is rows with search and folders on top. Reading and writing are one page: tap the text to write. A note can be Plain, a Reviewer, a Checklist or a Reference, and only a Reviewer has Study. Quiz questions can be changed, added and deleted in the app. "Cards side by side" and "Open ready to type" are gone.
-- **Each note pays once, and each note's quiz once a day (REP-187).** Before, all notes together paid once a day. Rules version 45. No schema migration.
+- **Each note pays once, and each note's quiz once a day (REP-187).** Before, all notes together paid once a day. Uxie's quest still counts any day you write, in an old note too. Rules version 45. No schema migration.
 - **A Menu key in every module (REP-161).** It opens a side menu with Today, the module's places and Settings, and replaces the Sections key. A person in Link switches between their pages with a row of keys.
 
 ## 0.389.0

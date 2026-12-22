@@ -187,7 +187,7 @@ object Quests {
                 val done = data.series.flatMap { it.completions } + tasks
                 (done.filter { it >= sinceDay } + daysWith(state, data, zone) { it.startsWith("care:routine:") }).toSet().size
             }
-            RequirementKind.NOTE_DAYS -> daysWith(state, data, zone) { it.startsWith("plan:kept:") }.size
+            RequirementKind.NOTE_DAYS -> (data.noteDays.filter { it >= sinceDay } + daysWith(state, data, zone) { it.startsWith("plan:kept:") }).toSet().size
             RequirementKind.ACTIVE_DAYS -> data.activeDays.count { it >= sinceDay }
         }
     }

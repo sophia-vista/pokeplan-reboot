@@ -166,6 +166,25 @@ class EqualModulesTest {
     }
 
     @Test
+    fun addingToAnOldNoteCountsItsDayForUxieAndPaysNothing() {
+        val s = store()
+        val notes = app.pokeplan.app.notes.NotesStore(MemoryStorage(), s, { millis }, { "2026-12-22" })
+        notes.write(app.pokeplan.plan.notes.Note("n", body = "Twenty characters and some more"))
+        val state = QuestState(millis)
+        val need = Quests.get("uxie")!!.requirements[1]
+        assertEquals(1, Quests.current(need, state, s.data, utc), "a paid note and its writing are one day")
+        millis += 24 * 3_600_000L
+        val before = s.data.player
+        assertTrue(notes.write(notes.note("n")!!.let { it.copy(body = it.body + " and a word") }).isEmpty())
+        assertEquals(2, Quests.current(need, state, s.data, utc))
+        assertEquals(before, s.data.player)
+        millis += 24 * 3_600_000L
+        notes.write(notes.note("n")!!.copy(body = "Less"))
+        notes.import(app.pokeplan.plan.notes.Note("", body = "An imported note with many words"), replace = false)
+        assertEquals(2, Quests.current(need, state, s.data, utc), "removing words and importing are not writing")
+    }
+
+    @Test
     fun deletingAFinishedTaskTakesNoQuestProgressAway() {
         val s = store()
         val state = QuestState(millis)

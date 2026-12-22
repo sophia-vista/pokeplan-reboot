@@ -47,6 +47,7 @@ class NotesStore(
         val written = minOf(REWARD_CHARS, before + added)
         val saved = note.copy(written = written, id = id, title = note.title.take(Note.MAX_TITLE), body = note.body.take(Note.MAX_BODY), createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now())
         document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id } + saved) }
+        if (added > 0) world.wrote(now())
         return if (before < REWARD_CHARS && written >= REWARD_CHARS) pay("plan:note:$id") else emptyList()
     }
 

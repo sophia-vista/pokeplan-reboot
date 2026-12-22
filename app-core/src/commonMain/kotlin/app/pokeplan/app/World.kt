@@ -18,6 +18,9 @@ data class SafariDay(val visited: Boolean)
  */
 interface KeptWorld {
     fun kept(event: KeptEvent): List<Reward>? = null
+
+    /** Something was written in a note at [nowMillis]: pays nothing, only counts the day for a quest. Carries no note id. */
+    fun wrote(nowMillis: Long) {}
 }
 
 /** What CARE asks of the rest of the app: pay an event, and the friends, berries and luck a visit uses. */

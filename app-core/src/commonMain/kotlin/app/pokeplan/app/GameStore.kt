@@ -475,6 +475,12 @@ class GameStore(
         return paid
     }
 
+    override fun wrote(nowMillis: Long) {
+        val day = LifeLedger.gameDay(nowMillis, zone)
+        if (!data.onboarded || !earns(LifeModule.PLAN) || day in data.noteDays) return
+        update { it.copy(noteDays = it.noteDays + day) }
+    }
+
     override fun safari(event: SafariEvent): List<Reward>? {
         if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
         val outcome = RewardEngine.safariVisit(data.player, event, newId(), rng) ?: return null

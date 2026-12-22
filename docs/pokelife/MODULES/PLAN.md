@@ -228,6 +228,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 - Goals are gone from every screen. Saved ones stay in the save and its backups; an old link to one shows its name and opens nothing. Old habits and frequency targets were turned into repeating tasks, paying nothing.
 - A session is at most 180 minutes. At most three allowed apps. Suggest times offers at most six at once. A checklist resets never, every day or every week.
 - Calendar sync and direct editing were tested against a stand-in only. Untested on a real phone: whole-day repeats with skipped days, how Google treats edited single days, and a calendar account that is removed and added again (additions then show as kept and cannot be re-attached).
+- **Uxie's quest** counts any day something is written in a note, new or old, or a quiz is finished. Adding to a note that has paid counts and pays nothing.
 - **Notes settings:** Sort by, which is also in the list's Menu.
 - **A note's page** still shows some Markdown signs: `_italic_`, `~~strike~~`, links, inline code, `>`, `---` and tables. A hidden answer turned back into a normal line keeps its answer below. Unsaved text of a quiz question is kept until the app closes.
 - Note import takes files up to 5 MB and 500 files in a `.zip`.
