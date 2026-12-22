@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +56,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 
-private enum class Step { GREETING, NAME, CONFIRM_NAME, STARTER, CONFIRM_STARTER, MODULES, FAREWELL }
+private enum class Step { GREETING, NAME, CONFIRM_NAME, STARTER, MODULES, FAREWELL }
 
 private val greeting = listOf(
     "Hello there! Welcome to the world of PokéLife!",
@@ -76,19 +78,20 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
             Step.NAME -> { line = greeting.lastIndex; step = Step.GREETING }
             Step.CONFIRM_NAME -> step = Step.NAME
             Step.STARTER -> step = Step.NAME
-            Step.CONFIRM_STARTER -> step = Step.STARTER
-            Step.MODULES -> step = Step.CONFIRM_STARTER
+            Step.MODULES -> step = Step.STARTER
             Step.FAREWELL -> step = Step.MODULES
         }
     }
 
+    // All the starters on one screen, with its own prompt and key, so it does not share the dialogue layout below.
+    if (step == Step.STARTER) {
+        StarterPicker("Now, ${name.trim()}, choose your first partner.", starter, { starter = it }) { step = Step.MODULES }
+        return
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.Page, vertical = Spacing.M), verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            when (step) {
-                Step.STARTER -> StarterPicker(starter) { starter = it }
-                Step.CONFIRM_STARTER -> Sprite(Dex.defaultForm(starter).id, false, Dex.species(starter).name, size = 240.dp)
-                else -> NpcPortrait("oak", size = 280.dp)
-            }
+            NpcPortrait("oak", size = 280.dp)
         }
 
         when (step) {
@@ -113,14 +116,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
                 Dialogue("So your name is ${name.trim()}. Is that right?") {}
                 YesNo(onYes = { line = 0; step = Step.STARTER }, onNo = { step = Step.NAME })
             }
-            Step.STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Dialogue("Now, ${name.trim()}, choose your first partner.") {}
-                PixelButton("Choose ${Dex.species(starter).name}", { step = Step.CONFIRM_STARTER }, Modifier.fillMaxWidth(), Pixel.Green)
-            }
-            Step.CONFIRM_STARTER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Dialogue("So, you want ${Dex.species(starter).name}? It will be yours.") {}
-                YesNo(onYes = { step = Step.MODULES }, onNo = { step = Step.STARTER })
-            }
+            Step.STARTER -> {}
             // "Modules I use" (owner, 12 December 2026, review question 9A): Plan always, the rest as the player picks; Settings changes it later.
             Step.MODULES -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("Which parts of your life shall we look after? Plan is always here. You can change this later in Settings.") {}
@@ -150,25 +146,42 @@ private fun YesNo(onYes: () -> Unit, onNo: () -> Unit) {
     }
 }
 
+private const val STARTERS_ACROSS = 6
+
+/** The first partner: every starter at once, the chosen one large below them, and one key that takes it. It scrolls only when the text is very large. */
 @Composable
-private fun StarterPicker(selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Sprite(Dex.defaultForm(selected).id, false, Dex.species(selected).name, size = 128.dp)
-        Text(Dex.species(selected).name, style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        GameStore.starterGroups.forEach { (game, ids) ->
-            Text(game, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                ids.forEach { id ->
-                    val chosen = id == selected
-                    Box(
-                        Modifier.background(if (chosen) Pixel.Yellow else Pixel.Panel, PixelShape)
-                            .selectable(selected = chosen, role = Role.RadioButton) { onSelect(id) }
-                            .padding(Spacing.XS),
-                    ) { Sprite(Dex.defaultForm(id).id, false, Dex.species(id).name, size = Sizes.SpriteS) }
+private fun StarterPicker(prompt: String, selected: Int, onSelect: (Int) -> Unit, onChoose: () -> Unit) {
+    val name = Dex.species(selected).name
+    val region = GameStore.starterGroups.first { selected in it.second }.first
+    val types = Dex.defaultForm(selected).types.joinToString(" and ") { it.label }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.M),
+        verticalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        TextBox { Text(prompt, style = MaterialTheme.typography.bodyLarge) }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            GameStore.starters.chunked(STARTERS_ACROSS).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    row.forEach { id ->
+                        val chosen = id == selected
+                        Box(
+                            Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).background(if (chosen) Pixel.Yellow else Pixel.Panel, PixelShape)
+                                .selectable(selected = chosen, role = Role.RadioButton) { onSelect(id) }
+                                .padding(vertical = Spacing.XS),
+                            contentAlignment = Alignment.Center,
+                        ) { Sprite(Dex.defaultForm(id).id, false, Dex.species(id).name, size = Sizes.SpriteS) }
+                    }
+                    repeat(STARTERS_ACROSS - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
+        TextBox {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Sprite(Dex.defaultForm(selected).id, false, name, size = 96.dp)
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text("$region, $types", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                PixelButton("Choose $name", onChoose, Modifier.fillMaxWidth(), Pixel.Blue, main = true)
+            }
         }
     }
 }

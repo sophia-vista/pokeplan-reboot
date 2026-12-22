@@ -5,10 +5,22 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.414.0
+## 0.415.0
 
 - **WORLD's pages are new (REP-203, REP-218).** Today shows a team walking in its place, what waits for you and the free teams. The Map has the chosen place under it, and sending is one page with a team picked from pictures. The Town is Pokémon Square with its places to tap. Kecleon is one shop. The Journal is a diary by day. All ten games share one frame, going back counts what was done, and Voltorb Flip keeps your best score (a new saved field, no migration). Story scenes fill the screen. Not run on a phone.
 - **Finishing Rescue Team now pays what it promised (REP-167):** 5 more floors in 100 turn up a Pokémon, in every region.
+
+## 0.413.0
+
+- **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
+- **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.
+
+## 0.412.1
+
+- **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
+- **Older-dated bill and card payments pay the small record reward,** like other older records.
+- **Rest days quiet every module's reminders,** except medicine reminders. A skipped reminder is not sent later.
+- **Quests show from Trainer rank,** where the mythical quests start. Legendary quests stay locked until their rank. Rules version unchanged, no schema migration. Not run on a phone.
 
 ## 0.412.0
 
