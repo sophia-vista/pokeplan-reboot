@@ -112,7 +112,7 @@ private class DateTarget(private val store: () -> LinkStore) : AiTarget {
 private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
     override val id = "link.followup"
     override val module = "LINK"
-    override val label = "Follow-up"
+    override val label = "To do"
     override val textField = "title"
     override val fields = listOf(
         AiField("title", "Title", required = true),
@@ -126,7 +126,7 @@ private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
         require(LinkRules.checkFollowUp(f))
         // Only an open one counts: the same thing may be followed up again once the last one is done.
         val there = store().openFollowUps().any { same(it.title, f.title) && it.due == f.due && it.personId == f.personId }
-        if (there) throw AiRefused("That follow-up is already there.")
+        if (there) throw AiRefused("That to do is already there.")
         return f
     }
 
@@ -137,7 +137,7 @@ private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
     override fun add(values: Map<String, String>): AiAdded {
         val f = parse(values)
         val out = store().addFollowUp(f.title, f.personId, f.due)
-        val made = out.record ?: throw AiRefused(out.refused ?: "That follow-up was not saved.")
+        val made = out.record ?: throw AiRefused(out.refused ?: "That to do was not saved.")
         return AiAdded(made.title, undo = {
             val s = store()
             val untouched = s.data.followUps.any { it == made } && s.planTask(made.id) == null
