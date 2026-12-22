@@ -81,7 +81,7 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - Skin temperature says it is not core temperature. Its comparison is with the player's own average for the window shown, never a medical baseline.
 
 **Period**
-- Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. Marking the days is not built (REP-214): today only the first day is kept.
+- Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. The player sets the days with a stepper (1 to 14) under the calendar or on a start's row, and the calendar shades them. Unset stays unset: no usual length is assumed.
 - **Its page is a calendar** of two months: a tap marks or unmarks a first day, with Undo, and **Started today** is at the foot. A day still to come cannot be marked.
 - A length is the days to the next marked start, unless a source gives its own. A gap outside 15 to 90 days is no length.
 - No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
@@ -122,7 +122,7 @@ Records is a limited private reference, not a clinical file.
 
 HEAL states facts about the player's own records.
 
-- **Gentle ideas** (not built, REP-193): a small suggestion tied only to a target the player set, such as "One more glass reaches your target". One switch turns them off. No target, no idea. Never medical, never about weight, food, sleep or a reading, and never a judgement.
+- **Gentle ideas:** a small suggestion tied only to a target the player set, on today's page: "One more glass reaches your target." ("N more glasses reach" when more than 250 ml is left) and "N more active minutes reaches your target." for the week's minutes goal. Gone once reached. One switch in Settings turns them off. No target, no idea. Never medical, never about weight, food, sleep or a reading, and never a judgement.
 
 - **A fact is one sentence:** the metric, the fact, the period and how much data stands behind it, with its source. "Hydration reached your target on 4 of the last 7 days (3 days not logged)."
 - Never said: good, bad, better, worse, improved, on track, behind, only, just, should, try, aim, healthy, a streak, a score, "failed", or any cause. No red, green or arrow.
@@ -246,10 +246,8 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| The days a period lasts | REP-214 |
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
-| Gentle ideas tied to the player's own target | REP-193 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
 | Symptoms, appointments and health notes; one searchable health history | REP-040 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |

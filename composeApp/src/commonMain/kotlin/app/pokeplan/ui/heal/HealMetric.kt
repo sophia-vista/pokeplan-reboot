@@ -68,6 +68,7 @@ internal fun PeriodPage(model: AppModel) {
     val data = model.healData
     val today = model.store.today
     val starts = data.periods.mapTo(HashSet()) { it.day }
+    val inside = HealRules.periodDaysMarked(data.periods)
     var back by remember { mutableStateOf(0) }
     fun toggle(day: LocalDate) {
         val before = model.healData
@@ -90,12 +91,13 @@ internal fun PeriodPage(model: AppModel) {
         val first = LocalDate(today.year, today.month, 1)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Weekdays(model)
-            listOf(back + 1, back).forEach { ago -> Month(model, first.minus(DatePeriod(months = ago)), starts, ::toggle) }
+            listOf(back + 1, back).forEach { ago -> Month(model, first.minus(DatePeriod(months = ago)), starts, inside, ::toggle) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Earlier months", { back += 2 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 if (back > 0) PixelButton("Later months", { back -= 2 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
+        latest?.let { PeriodDaysRow(model, it) }
         CycleChart(model)
         if (data.periods.isNotEmpty()) Accordion("All starts", summary = "${starts.size} ${if (starts.size == 1) "start" else "starts"}") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { PeriodStartsList(model) }
@@ -115,7 +117,7 @@ private fun Weekdays(model: AppModel) {
 }
 
 @Composable
-private fun Month(model: AppModel, first: LocalDate, starts: Set<LocalDate>, toggle: (LocalDate) -> Unit) {
+private fun Month(model: AppModel, first: LocalDate, starts: Set<LocalDate>, inside: Set<LocalDate>, toggle: (LocalDate) -> Unit) {
     val today = model.store.today
     val weekStart = model.data.settings.weekStart
     val length = first.plus(DatePeriod(months = 1)).toEpochDays() - first.toEpochDays()
@@ -129,12 +131,13 @@ private fun Month(model: AppModel, first: LocalDate, starts: Set<LocalDate>, tog
                 week.forEach { day ->
                     if (day == null) Box(Modifier.weight(1f)) else {
                         val marked = day in starts
+                        val within = !marked && day in inside && day <= today
                         val open = day <= today
                         Box(
                             Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target)
-                                .background(if (marked) Pixel.Rose else Pixel.Panel)
+                                .background(if (marked) Pixel.Rose else if (within) Pixel.Rose.copy(alpha = 0.3f) else Pixel.Panel)
                                 .clickable(enabled = open, role = Role.Button) { toggle(day) }
-                                .semantics { contentDescription = day.short() + if (marked) ", first day" else ""; selected = marked },
+                                .semantics { contentDescription = day.short() + if (marked) ", first day" else if (within) ", period day" else ""; selected = marked },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -150,6 +153,23 @@ private fun Month(model: AppModel, first: LocalDate, starts: Set<LocalDate>, tog
     }
 }
 
+/** How many days the period that began on [start] lasted, as a stepper. Unset until the player says. */
+@Composable
+private fun PeriodDaysRow(model: AppModel, start: LocalDate) {
+    val days = HealRules.cycleStarts(model.healData.periods).firstOrNull { it.day == start }?.periodDays
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text(
+            days?.let { "Lasted $it ${if (it == 1) "day" else "days"}" } ?: "Days it lasted",
+            Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+        )
+        PixelButton(
+            "Less", { model.heal.setPeriodDays(start, days?.takeIf { it > 1 }?.minus(1)) },
+            color = Pixel.InkSoft, enabled = days != null, compact = true,
+        )
+        PixelButton("More", { model.heal.setPeriodDays(start, (days ?: 0) + 1) }, color = Pixel.Tone, enabled = (days ?: 0) < HealRules.PERIOD_DAYS.last, compact = true)
+    }
+}
+
 /** Every first day, newest first, with the cycle's length once the next has started. Dates only; a wrong one is removed, with Undo. */
 @Composable
 private fun PeriodStartsList(model: AppModel) {
@@ -162,6 +182,7 @@ private fun PeriodStartsList(model: AppModel) {
                 Text(p.day.short(), style = MaterialTheme.typography.bodyLarge)
                 Text(p.cycleDays?.let { "Cycle of $it days" } ?: "Length not known", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
+            if (open == p.day) PeriodDaysRow(model, p.day)
             if (open == p.day) RowKeys(null) {
                 val before = model.healData
                 model.heal.unmarkPeriodStart(p.day)
