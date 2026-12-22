@@ -99,5 +99,15 @@ class HealTodayTest {
         assertEquals(twenty, HealRules.nextDueDose(taken, today)?.second)
         assertNull(HealRules.nextDueDose(HealData(), today))
     }
-}
 
+    @Test
+    fun aCycleGetsItsLengthOnceTheNextStartsAndOnlyWithinTheAcceptedRange() {
+        fun start(ago: Int, id: String = "p$ago", length: Int? = null) = PeriodRecord(id, LocalDate.fromEpochDays(today.toEpochDays() - ago), length)
+        val starts = HealRules.cycleStarts(listOf(start(0), start(29), start(200), start(29, "again"), start(60, length = 30)))
+        // 200 days ago to 60 days ago is no cycle; the provider's own 30 stays; 29 is worked out; the running one has none.
+        assertEquals(listOf(null, 30, 29, null), starts.map { it.cycleDays })
+        assertEquals(1, HealRules.cycleDay(listOf(start(0)), today))
+        assertEquals(30, HealRules.cycleDay(listOf(start(29), start(60)), today))
+        assertNull(HealRules.cycleDay(emptyList(), today))
+    }
+}

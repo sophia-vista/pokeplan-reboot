@@ -559,4 +559,17 @@ class HealStoreTest {
         assertEquals(ActivityType.RUN to 25, again.type to again.minutes)
         assertEquals(3, s.heal.data.activities.size)
     }
+
+    @Test
+    fun aPeriodStartMarkedByHandIsKeptOncePerDayNeverAheadAndPaysNothing() {
+        val s = setup()
+        val day = s.heal.today
+        s.heal.markPeriodStart(day)
+        s.heal.markPeriodStart(day)
+        s.heal.markPeriodStart(LocalDate.fromEpochDays(day.toEpochDays() + 1))
+        assertEquals(listOf(day), s.heal.data.periods.map { it.day })
+        assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
+        s.heal.unmarkPeriodStart(day)
+        assertTrue(s.heal.data.periods.isEmpty())
+    }
 }

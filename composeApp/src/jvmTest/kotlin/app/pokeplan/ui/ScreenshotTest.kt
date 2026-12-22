@@ -1812,6 +1812,18 @@ class ScreenshotTest {
         heal("heal-list-records-$tone", app.pokeplan.ui.heal.HealSection.RECORDS, height = h, fontScale = scale, dark = dark)
     }
 
+    /** REP-213: a metric's own page for each kind, and the period calendar. */
+    @Test
+    fun healMetricPages() = listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("large", false, 1.3f)).forEach { (tone, dark, scale) ->
+        val w = app.pokeplan.ui.heal.HealSection.WELLNESS
+        val h = if (scale > 1f) 1500 else 1200
+        heal("heal-page-water-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 1)
+        heal("heal-page-sleep-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 4)
+        heal("heal-page-measures-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, weightOn = true, wellness = 2)
+        heal("heal-page-steps-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 3, group = app.pokeplan.heal.ReadingGroup.STEPS)
+        heal("heal-page-period-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 3, period = true)
+    }
+
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
     @Test
     fun healFirstUse() = listOf(false, true).forEach { dark ->
