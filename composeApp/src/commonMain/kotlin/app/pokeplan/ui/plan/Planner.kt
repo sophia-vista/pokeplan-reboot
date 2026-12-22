@@ -306,7 +306,7 @@ internal fun TaskGroup(
         }
         val shape = PixelShape
         val reduce = LocalReduceMotion.current
-        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(durationMillis = 160, easing = LinearEasing))
+        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.theme.REVEAL_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
         Column(Modifier.fillMaxWidth().then(steps).background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape).clip(shape)) {
             tasks.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = Spacing.M), color = Pixel.Border)
@@ -528,7 +528,7 @@ internal fun TaskCard(
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(task.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
+                    Text(task.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
                     RankTag(task.rank)
                 }
                 val line = if (task.isOpen) taskMeta(task, day, repeatsMarker(store, task)) else ""
@@ -613,7 +613,7 @@ private fun dayWord(day: LocalDate, today: LocalDate): String = PlanDays.presets
 @Composable
 private fun ScheduleRow(label: String, value: String, openLabel: String?, onOpen: (String?) -> Unit, content: @Composable () -> Unit) {
     val open = openLabel == label
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
                 .clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Change") { onOpen(if (open) null else label) }
@@ -624,7 +624,7 @@ private fun ScheduleRow(label: String, value: String, openLabel: String?, onOpen
             Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.End)
             Glyph(if (open) "chevron-up" else "chevron-down", Pixel.InkSoft, size = 20.dp)
         }
-        if (open) content()
+        app.pokeplan.ui.theme.Reveal(open) { content() }
     }
 }
 

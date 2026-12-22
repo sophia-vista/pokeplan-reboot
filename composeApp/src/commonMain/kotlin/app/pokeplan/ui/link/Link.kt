@@ -349,14 +349,16 @@ private fun LinkOverview(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
-            // Two by two, so no label is cut off on a narrow phone.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), compact = true)
-                PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Date", { go(model, LinkSection.REMINDERS, tab = REMINDERS_DATES) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Follow-up", { go(model, LinkSection.REMINDERS, tab = 0) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            app.pokeplan.ui.theme.KeyStack {
+                // Two by two, so no label is cut off on a narrow phone.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), compact = true)
+                    PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Date", { go(model, LinkSection.REMINDERS, tab = REMINDERS_DATES) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Follow-up", { go(model, LinkSection.REMINDERS, tab = 0) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                }
             }
         }
     }

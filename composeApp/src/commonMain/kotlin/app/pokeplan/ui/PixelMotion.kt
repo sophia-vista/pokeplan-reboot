@@ -1,7 +1,7 @@
 package app.pokeplan.ui
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.BlendMode
@@ -13,12 +13,12 @@ import kotlin.math.ceil
 
 /**
  * Pixel dissolve and wipe (owner, 4 December 2026, "more of a pixel wipe/dissolve"): a screen or a box appears and goes
- * in coarse square blocks, like a console transition, instead of sliding or fading. Drawn in code from the content itself
+ * behind an edge of small square blocks, like a console transition, instead of sliding. The edge moves smoothly (eased, 240 ms). Drawn in code from the content itself
  * (blocks are cut out of it), so nothing here is art. Callers show no transition at all under Reduce motion.
  */
 object PixelMotion {
-    const val CELL_DP = 8
-    const val MS = 160
+    const val CELL_DP = 6
+    const val MS = 240
 
     private val bayer = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
@@ -52,20 +52,32 @@ object PixelMotion {
         if (exiting) threshold >= 1f - progress else threshold < progress
 }
 
-/** [progress] is read while drawing, so a running transition never recomposes the content. */
+/**
+ * [progress] is read while drawing, so a running transition never recomposes the content. The blocks' order is worked out once per size and
+ * neighbours in a row are cut out as one strip, so a frame costs a few hundred strips and not thousands of blocks.
+ */
 fun Modifier.pixelDissolve(progress: () -> Float, mode: Int = PixelMotion.DISSOLVE, exiting: Boolean = false): Modifier =
     graphicsLayer { compositingStrategy = if (exiting || progress() < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-        .drawWithContent {
-            drawContent()
-            val p = progress()
-            if (p >= 1f && !exiting) return@drawWithContent
+        .drawWithCache {
             val cell = PixelMotion.CELL_DP.dp.toPx()
             val cols = ceil(size.width / cell).toInt()
             val rows = ceil(size.height / cell).toInt()
-            // Smaller blocks mean thousands of them, so the hidden ones go into one path and are cut out with a single draw.
+            var order: FloatArray? = null
             val hidden = Path()
-            for (r in 0 until rows) for (c in 0 until cols) {
-                if (!PixelMotion.shown(PixelMotion.threshold(c, r, cols, rows, mode), p, exiting)) hidden.addRect(Rect(c * cell, r * cell, (c + 1) * cell, (r + 1) * cell))
+            onDrawWithContent {
+                drawContent()
+                val p = progress()
+                if (p >= 1f && !exiting) return@onDrawWithContent
+                val times = order ?: FloatArray(cols * rows) { PixelMotion.threshold(it % cols, it / cols, cols, rows, mode) }.also { order = it }
+                hidden.rewind()
+                for (r in 0 until rows) {
+                    var from = -1
+                    for (c in 0..cols) {
+                        val cut = c < cols && !PixelMotion.shown(times[r * cols + c], p, exiting)
+                        if (cut && from < 0) from = c
+                        if (!cut && from >= 0) { hidden.addRect(Rect(from * cell, r * cell, c * cell, (r + 1) * cell)); from = -1 }
+                    }
+                }
+                drawPath(hidden, Color.Black, blendMode = BlendMode.Clear)
             }
-            drawPath(hidden, Color.Black, blendMode = BlendMode.Clear)
         }

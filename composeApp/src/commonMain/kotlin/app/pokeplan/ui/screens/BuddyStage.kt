@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -169,14 +170,18 @@ fun BuddyStage(
         if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).padding(bottom = feet).size(spriteSize))
 
         Column(
-            Modifier.align(Alignment.BottomStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.6f))
+            Modifier.align(Alignment.BottomStart).then(if (compact) Modifier.fillMaxWidth(PLATE_SHARE).wrapContentWidth(Alignment.Start) else Modifier).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.6f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onClick = onOpen)
                 .defaultMinSize(minHeight = Spacing.Target)
                 .padding(horizontal = Spacing.M, vertical = Spacing.S)
                 .semantics(mergeDescendants = true) { contentDescription = "${buddy.nickname}, level ${buddy.level}, ${(progress * 100).toInt()} percent to the next level" },
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("${buddy.nickname}  Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White)
+            // Short stage: the level goes under the name, so a long name stays beside the Pokémon and not over it.
+            if (compact) {
+                Text(buddy.nickname, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
+            } else Text("${buddy.nickname}  Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White)
         }
 
         AnimatedVisibility(reaction != null && face == null, Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp), enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
@@ -191,6 +196,9 @@ fun BuddyStage(
         }
     }
 }
+
+/** How much of the short stage the name plate may take: the Pokémon stands in the middle. */
+private const val PLATE_SHARE = 0.38f
 
 private fun BuddyEvent.emotion() = when (this) {
     BuddyEvent.DONE -> Emotion.HAPPY

@@ -45,6 +45,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -288,7 +289,7 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         modifier.fillMaxSize().clipToBounds(),
         transitionSpec = {
             val step = depth(targetState).compareTo(depth(initialState))
-            // Going deeper opens a pixel circle from the middle, coming back sweeps across, a sideways move dissolves.
+            // Going deeper opens a pixel circle from the middle, coming back sweeps across, a sideways move cross-fades.
             mode[0] = when { step > 0 -> app.pokeplan.ui.PixelMotion.CIRCLE; step < 0 -> app.pokeplan.ui.PixelMotion.WIPE_BACK; else -> app.pokeplan.ui.PixelMotion.DISSOLVE }
             // The pages dissolve themselves in pixel blocks (below); the container adds no slide or fade, only keeps both pages for the length of the move.
             EnterTransition.None togetherWith ExitTransition.None using null
@@ -296,14 +297,21 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         label = "screen",
     ) { page ->
         // Pixel wipe, circle or dissolve (owner, 4 December 2026): the new page comes in, and the old one goes, in coarse blocks. Still under Reduce motion.
-        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(app.pokeplan.ui.PixelMotion.MS, easing = androidx.compose.animation.core.LinearEasing) }, label = "pixels") {
+        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(app.pokeplan.ui.PixelMotion.MS, easing = app.pokeplan.ui.Ease.Glide) }, label = "pixels") {
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
         }
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
         val active = app.pokeplan.ui.theme.LocalPageActive.current && !exiting
         saved.SaveableStateProvider(page.toString()) {
           CompositionLocalProvider(app.pokeplan.ui.theme.LocalPageActive provides active) {
-            Box(if (progress != null) Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting) else Modifier.fillMaxSize()) {
+            Box(
+                when {
+                    progress == null -> Modifier.fillMaxSize()
+                    // A sideways move has no direction to sweep, and a whole page of scattered blocks flickers: it cross-fades.
+                    mode[0] == app.pokeplan.ui.PixelMotion.DISSOLVE -> Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }
+                    else -> Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting)
+                },
+            ) {
                 content(page)
             }
           }
