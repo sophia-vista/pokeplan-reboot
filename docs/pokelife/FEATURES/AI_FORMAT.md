@@ -1,6 +1,28 @@
 # AI answer files
 
-The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built for PLAN tasks (REP-195): Plan's Settings copies the prompt and exports the tasks, and a file shared to PokéLife is applied at once. Its results stay until closed. Other modules are REP-232 to 236. Not checked on a phone.
+The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built (REP-195), not checked on a phone. Plan's Settings copies the prompt and exports the tasks. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
+
+## What it can do
+
+**Built**
+- Add and edit tasks (PLAN)
+- Add notes, reviewers and quizzes (PLAN, through `NOTES_FORMAT.md`)
+- Add routines (CARE)
+- Add water, weight, sleep and activity (HEAL)
+- Add expenses, income and bills (MINT)
+- Add shopping items, chores and supplies (BASE)
+- Import recipes from a link (BASE)
+- Add memories, dates and follow-ups (LINK)
+
+**Planned**
+- Add and edit events (PLAN)
+- Edit routines (CARE, REP-233)
+- Edit shopping items and chores (BASE, REP-232)
+- Edit follow-ups (LINK, REP-236)
+- Add meals (HEAL, after meal storage exists, REP-234)
+- Add transfers (MINT, REP-235)
+
+**Never through an AI file:** deleting anything, journal entries, Diary Cards and medicines.
 
 ## A file
 
@@ -21,8 +43,28 @@ The one format for adding and changing records through an AI app. The rules are 
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
 - An unknown `op`, `to` or field leaves that item out, with the reason. The other items are still applied.
-- An item that was not applied is listed with the reason until the results are closed.
+- An item that cannot be added is listed with the reason, and can be filled in by hand on the same screen. Money, health and `done` start unticked.
 - Limits: 100 items and 200,000 characters in a file.
+
+## Other kinds, add only
+
+`*` is needed. A choice (account, category, person) takes the name the player uses, or is picked on the phone.
+
+| `to` | Fields |
+|---|---|
+| `care.routine` | `name`*, `days` (`weekdays`, `mon, thu`; left out is every day), `time` |
+| `heal.water` | `amount`* (ml), `drink`, `date`, `time` |
+| `heal.weight` | `value`*, `unit` (`kg`, `lb`), `date`, `time` |
+| `heal.sleep` | `asleep`*, `woke`* (times), `date` (day woken), `note` |
+| `heal.activity` | `type`* (`WALK`, `RUN`, `CYCLE`, `SWIM`, `STRENGTH`, `STRETCH`, `OTHER`), `minutes`*, `km`, `date`, `time` (ended), `note` |
+| `mint.expense`, `mint.income` | `amount`*, `account`*, `category`, `payee`, `note`, `date` |
+| `mint.bill` | `payee`*, `amount`, `account`, `category`, `date` (due), `repeats` (`ONCE`, `WEEKLY`, `MONTHLY`, `SEMI_MONTHLY`, `SEMI_ANNUAL`, `YEARLY`) |
+| `base.shopping` | `name`* |
+| `base.chore` | `name`*, `day`, `repeat` (`once`, `daily`, `weekly`, `monthly`, `yearly`) |
+| `base.supply` | `name`*, `quantity`, `unit` |
+| `link.memory` | `title`*, `text`, `date`, `person` |
+| `link.date` | `title`*, `date`*, `person` |
+| `link.followup` | `title`*, `day`, `person` |
 
 ## `plan.task`
 
@@ -31,7 +73,7 @@ The one format for adding and changing records through an AI app. The rules are 
 | `title` | Text, up to 200 characters. Needed to add |
 | `notes` | Text |
 | `rank` | `E`, `D`, `C`, `B` or `A`. `C` if left out |
-| `list` | A list's code from the export. Left out, the task goes to no list |
+| `list` | A list's code from the export, or its name. Left out, the task goes to no list |
 | `planned` | Date, `2027-01-04` |
 | `time` | `09:30`. Needs `planned` |
 | `evening` | `true` or `false`. Needs `planned` |

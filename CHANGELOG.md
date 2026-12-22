@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.394.0
+
+- **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add.
+- **AI files reach every module.** They add tasks, routines, water, weight, sleep, activity, expenses, income, bills, shopping, chores, supplies, memories, dates and follow-ups. No schema migration. Not run on a phone.
+
 ## 0.392.0
 
 - **Add and change Plan tasks with an AI app (REP-195).** Plan's Settings copies a prompt and exports your open tasks. Share the file the AI makes to PokéLife: tasks are added or changed at once, each with Undo, and a mark as done waits for your yes. No schema migration. Not run on a phone.

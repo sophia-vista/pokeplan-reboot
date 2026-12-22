@@ -356,7 +356,6 @@ internal enum class RepeatKind(val label: String) {
 internal fun repeatsMarker(store: GameStore, task: Task): String? =
     store.seriesOf(task)?.recurrence?.let { "repeats " + it.repeat.words(it.start) }
 
-private const val QUICK_ADD_SHARED_MAX = 200
 
 @Composable
 private fun DuplicateButton(model: AppModel, task: Task) {
@@ -383,13 +382,6 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
         if (model.addTaskRequested) {
             focus.requestFocus()
             model.addTaskRequested = false
-        }
-    }
-    LaunchedEffect(model.sharedText) {
-        model.sharedText?.let { shared ->
-            text = Names.tidy(shared, QUICK_ADD_SHARED_MAX)
-            focus.requestFocus()
-            model.sharedText = null
         }
     }
     var more by rememberSaveable { mutableStateOf(optionsOpen) }
