@@ -34,6 +34,12 @@ fun baseStorage(context: Context): Storage = LiveStore.storage(context, "home", 
 fun linkStorage(context: Context): Storage = LiveStore.storage(context, "link", "link.json")
 
 /** The PLAN and LINK integration's own document: people in events and what LINK shows in the calendar. */
+/** Notes are only ever in the sealed database document; with no database or no key they are locked, never written to a plain file. */
+fun notesStorage(context: Context): Storage? {
+    val s = LiveStore.get(context)
+    return if (s?.notesCipher != null) DatabaseStorage(s.live, "notes") else null
+}
+
 fun integrationsStorage(context: Context): Storage = LiveStore.storage(context, "integrations", "integrations.json")
 
 fun mintStorage(context: Context): Storage {

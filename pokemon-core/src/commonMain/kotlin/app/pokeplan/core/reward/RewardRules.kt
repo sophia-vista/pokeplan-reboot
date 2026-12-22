@@ -1,5 +1,5 @@
 package app.pokeplan.core.reward
 
 object RewardRules {
-    const val VERSION: Int = 42
+    const val VERSION: Int = 43
 }

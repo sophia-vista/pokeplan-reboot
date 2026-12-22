@@ -12,6 +12,8 @@ interface RowCipher {
     }
 }
 
+class NotesLockedException : IllegalStateException("Notes are sealed with a key this phone does not have")
+
 class MintLockedException : IllegalStateException("Mint's records are sealed with a key this phone does not have")
 
 class HealLockedException : IllegalStateException("Heal's records are sealed with a key this phone does not have")

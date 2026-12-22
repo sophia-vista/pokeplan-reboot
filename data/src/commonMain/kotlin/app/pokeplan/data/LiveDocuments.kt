@@ -29,6 +29,7 @@ class LiveDocuments(private val store: DataStore) {
         name == BASE && inTables(name) -> store.baseTables.read()
         name == LINK && inTables(name) -> store.linkTables.read()
         planSplit(name) -> store.transaction { assembleSave() }
+        name == NOTES -> q.liveRead(name).executeAsOneOrNull()?.let { if (RowCipher.isSealed(it)) store.notesCipher?.open(it) ?: throw NotesLockedException() else it }
         else -> q.liveRead(name).executeAsOneOrNull()
     }
 
@@ -59,6 +60,7 @@ class LiveDocuments(private val store: DataStore) {
                 store.planTables.write(plan)
                 q.liveWrite(name, JSON.encodeToString(JsonObject.serializer(), rest), nowMillis)
             }
+            name == NOTES -> store.transaction { q.liveWrite(name, (store.notesCipher ?: throw NotesLockedException()).seal(json), nowMillis) }
             else -> store.transaction { q.liveWrite(name, json, nowMillis) }
         }
     }
@@ -180,6 +182,7 @@ class LiveDocuments(private val store: DataStore) {
 
     private fun asideText(name: String, json: String): String = when {
         name == MINT -> store.mintCipher!!.seal(json)
+        name == NOTES -> (store.notesCipher ?: throw NotesLockedException()).seal(json)
         name == CARE && store.careTables.isSealed() -> (store.careCipher ?: throw CareLockedException()).seal(json)
         name == HEAL && store.healTables.isSealed() -> (store.healCipher ?: throw HealLockedException()).seal(json)
         else -> json
@@ -189,6 +192,7 @@ class LiveDocuments(private val store: DataStore) {
         MINT -> store.mintCipher
         HEAL -> store.healCipher
         CARE -> store.careCipher
+        NOTES -> store.notesCipher
         else -> null
     }
 
@@ -211,11 +215,13 @@ class LiveDocuments(private val store: DataStore) {
     }
 
     fun replaceAll(docs: Map<String, String>, nowMillis: Long): List<String> {
-        val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK).filter { it !in docs && read(it) != null }.toMutableList()
+        val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES).filter { it !in docs && (if (it == NOTES) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null) }.toMutableList()
         store.transaction {
             for ((name, json0) in docs) {
-                read(name)?.let { keepAside(name, it, nowMillis) }
-                val json = if ((name == MINT || name == HEAL || name == CARE) && RowCipher.isSealed(json0)) {
+                // Notes are kept aside as they are stored, so a copy this phone cannot open is kept too.
+                if (name == NOTES) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
+                else read(name)?.let { keepAside(name, it, nowMillis) }
+                val json = if ((name == MINT || name == HEAL || name == CARE || name == NOTES) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
                 write(name, if (pokemonSplit(name)) normalizer?.invoke(json, nowMillis) ?: json else json, nowMillis)
@@ -250,6 +256,7 @@ class LiveDocuments(private val store: DataStore) {
         const val BASE = "home"
         const val LINK = "link"
         const val INTEGRATIONS = "integrations"
+        const val NOTES = "notes"
         const val META_LIVE = "live_store"
         const val META_LIVE_AT = "live_store_since"
         const val LIVE_DATABASE = "database"

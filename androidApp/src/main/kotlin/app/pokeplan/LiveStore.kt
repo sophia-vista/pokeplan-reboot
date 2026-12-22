@@ -11,6 +11,7 @@ import app.pokeplan.data.KeystoreBackupKey
 import app.pokeplan.data.KeystoreCareKey
 import app.pokeplan.data.KeystoreHealKey
 import app.pokeplan.data.KeystoreMintKey
+import app.pokeplan.data.KeystoreNotesKey
 import app.pokeplan.data.LiveBackup
 import app.pokeplan.data.LiveDocuments
 import app.pokeplan.data.NewerSchemaException
@@ -222,6 +223,7 @@ object LiveStore {
         if (s.mintCipher == null) runCatching { s.mintCipher = KeystoreMintKey.cipher() }.onFailure { Log.w(TAG, "no Mint key this run: ${it.javaClass.simpleName}") }
         if (s.healCipher == null) runCatching { s.healCipher = KeystoreHealKey.cipher() }.onFailure { Log.w(TAG, "no Heal key this run: ${it.javaClass.simpleName}") }
         if (s.careCipher == null) runCatching { s.careCipher = KeystoreCareKey.cipher() }.onFailure { Log.w(TAG, "no Care key this run: ${it.javaClass.simpleName}") }
+        if (s.notesCipher == null) runCatching { s.notesCipher = KeystoreNotesKey.cipher() }.onFailure { Log.w(TAG, "no Notes key this run: ${it.javaClass.simpleName}") }
     }
 
     private fun looksCorrupt(t: Throwable): Boolean = generateSequence(t) { it.cause }.any {
