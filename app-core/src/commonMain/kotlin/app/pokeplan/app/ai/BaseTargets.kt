@@ -12,7 +12,6 @@ import app.pokeplan.kit.Check
 import app.pokeplan.kit.Names
 import kotlinx.datetime.LocalDate
 
-/** BASE's kinds: a shopping line, a chore and a supply. [store] is only opened when one of them is used. */
 fun baseTargets(store: () -> BaseStore): List<AiTarget> = listOf(Shopping(store), ChoreTarget(store), SupplyTarget(store))
 
 private fun Map<String, String>.text(key: String): String = this[key]?.trim().orEmpty()
@@ -34,7 +33,6 @@ private class Shopping(private val store: () -> BaseStore) : AiTarget {
 
     private fun name(values: Map<String, String>): String {
         val name = values.text("name")
-        // The store would cut a long line short, so it is refused here.
         must(BaseRules.checkTitle(name, "item"))
         if (Names.isTaken(name, BaseRules.restockList(store().data).map { it.name })) throw AiRefused("That is already on the shopping list.")
         return name
@@ -79,7 +77,6 @@ private class ChoreTarget(private val store: () -> BaseStore) : AiTarget {
         }
         val recurrence = Recurrence(kind)
         val home = store()
-        // The first day the store would give it: a repeating chore with no day starts today.
         val due = day ?: if (kind != RepeatKind.ONCE) home.today else null
         must(BaseRules.checkChore(Chore("", name, recurrence = recurrence, firstDue = due)))
         val duplicate = home.data.chores.any {
@@ -138,7 +135,6 @@ private class SupplyTarget(private val store: () -> BaseStore) : AiTarget {
         val made = result.record ?: throw AiRefused(result.refused ?: "That supply could not be added.")
         val detail = made.quantityMilli?.let { "${Quantity.format(it)} ${made.unit}".trim() } ?: made.unit
         return AiAdded(made.name, detail, undo = {
-            // Deleting a supply also drops its stock history and shopping line, so either one blocks the undo.
             val untouched = made in home.data.supplies && home.data.adjustments.none { it.supplyId == made.id } && home.data.restock.none { it.supplyId == made.id }
             if (untouched) home.deleteSupply(made.id)
             untouched

@@ -62,13 +62,11 @@ class RecurringReminderTest {
         fun open() = store.data.tasks.filter { it.title == "Water the plants" && it.isOpen }
         store.tick()
         assertEquals(listOf(task.id), open().map { it.id })
-        // Finished two days late: the next is three days after that day, not after the planned one.
         clock.advanceDays(2)
         store.completeTask(task.id)
         clock.advanceMinutes(1)
         store.tick()
         assertEquals(listOf(store.today.plus(3, kotlinx.datetime.DateTimeUnit.DAY)), open().map { it.planned })
-        // Deleting the waiting copy sets the one after it.
         val waiting = open().single()
         store.deleteTask(waiting.id)
         store.tick()

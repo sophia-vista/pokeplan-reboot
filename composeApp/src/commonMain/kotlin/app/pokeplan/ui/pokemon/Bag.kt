@@ -44,7 +44,6 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
-/** The Bag: every item says what it is for, and its key opens the list of Pokémon it can go to. */
 @Composable
 internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
@@ -85,7 +84,6 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
 private const val SHOWN = 30
 private const val SEARCH_FROM = 8
 
-/** Every Pokémon the item can go to, wherever it is: the Plan party first, then the other parties, then the rest. */
 @Composable
 internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit, close: () -> Unit) {
     val store = model.store
@@ -144,7 +142,6 @@ internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit,
     }
 }
 
-/** What stands at the right end of a Pokémon's row: how far the candy went, or whether it can evolve now. */
 @Composable
 private fun Trail(model: AppModel, id: String, kind: ItemUseKind, p: OwnedPokemon) {
     if (kind != ItemUseKind.EVOLVE) return

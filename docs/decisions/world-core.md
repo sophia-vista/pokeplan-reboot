@@ -253,3 +253,85 @@ The simulated player picks the deepest dungeon that can be started and where the
 ### WorldEconomySimulator job filter
 
 The simulated player only accepts jobs the team can do: an Escort needs enough Pokémon and a Defeat enough power, because a job that cannot be done would sit in one of the three job slots for ever.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/GameCorner.kt`
+
+### Minigames pay nothing
+
+Game Corner games only credit extra expedition time and pay nothing. Repeated rounds within an hour ease off to a floor. A Voltorb Flip board starts with one card face up so no round begins with a blind guess.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/GameCornerGames.kt`
+
+### Game Corner design
+
+Each game is seeded, has no failure worse than a low score and ends with 0 to 5 points. Any five letter Pokémon name is a fair Word Guess, while answers are limited to pictured ones. The slide puzzle is shuffled by legal moves so it is always solvable.
+
+### Ball Merge animation data
+
+The slides and spawned fields of a board are for animation only and change no rule.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/KecleonShop.kt`
+
+### Form items shelf
+
+Mega stones and form items are always on their own shelf, because the rotating catalogue would take months to cycle through them.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/Pursuits.kt`
+
+### Fight time
+
+A fight takes as long as a floor of an average dungeon. At 900 a strong team cleared a whole ladder in an hour (economy report, 18 December 2026).
+
+### Gathering floor time
+
+Gathering uses the dungeon floor time and speed ups so that an hour of it is paced like an hour of Exploring. Battling keeps its own base.
+
+### Stone rarity
+
+Evolution stones are a rare draw, because equal odds would out earn Exploring against the Kecleon Shop price of 400 Poké (economy report, 18 December 2026). Deeper sites bring more items per haul so the hardest places are not the worst to work.
+
+### Hauls are recomputed
+
+Hauls are deterministic for a team, trip and index, so they are recomputed rather than stored.
+
+### Ladder order and rematches
+
+Saved progress counts Kanto teams from the first, so Kanto keeps its order while other ladders are sorted by rising strength. A beaten ladder is fought again from the first team for a sixth of the Poké and no bonus.
+
+### No humans in World
+
+Opposing teams are Pokémon only and named after one of their own.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/Rank.kt`
+
+### Town item pictures
+
+Town pages use the Mystery Dungeon item pictures (owner, 23 November 2026), and the flavour berries match the floor pictures in floor-items.tsv.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/RegionalForms.kt`
+
+### Regional forms
+
+A regional form belongs to the World layer of its home region, and Hisui is its own layer although its Pokédex is merged into Sinnoh.
+
+### White-Striped Basculin
+
+PokeAPI files White-Striped Basculin as a plain alternate form, so it is listed by hand as Hisuian. Without it Basculegion could not be obtained.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/story/MythicalChapters.kt`
+
+### Mythical recruits table
+
+MythicalRecruit is the one table that both the story archive and the save read, so episode key, join flag and species cannot drift apart. A replay grants nothing, and joining is never a gate on a reward.
+
+## `world-core/src/commonTest/kotlin/app/pokeplan/world/Phase2Test.kt`
+
+### Retired save fields
+
+Saves that still hold worldVersion and shopCandies load because the JSON reader ignores unknown keys.
+
+## `world-core/src/commonTest/kotlin/app/pokeplan/world/ReachabilityTest.kt`
+
+### Collection must be reachable
+
+Every species needs a route through a module egg, a World find of its home layer or evolution. A species with none is a bug.

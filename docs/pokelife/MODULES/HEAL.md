@@ -48,7 +48,7 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
 - **Records** opens on today's medicines by time of day (Morning before 12:00, Afternoon to 17:00, then Evening), each with a tick, then those taken as needed, then all medicines.
 - Not built (REP-194): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
-- Not built (REP-040): **Records** also holds visits, and symptoms and notes, below the medicines.
+- **Records** also holds visits, symptoms and notes below the medicines, with one search over all of them.
 - **A metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot. A reading from the watch is never typed, so its foot reads the watch instead.
 
 ### Activity
@@ -81,7 +81,7 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - Skin temperature says it is not core temperature. Its comparison is with the player's own average for the window shown, never a medical baseline.
 
 **Period**
-- Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. Marking the days is not built (REP-214): today only the first day is kept.
+- Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. The player sets the days with a stepper (1 to 14) under the calendar or on a start's row, and the calendar shades them. Unset stays unset: no usual length is assumed.
 - **Its page is a calendar** of two months: a tap marks or unmarks a first day, with Undo, and **Started today** is at the foot. A day still to come cannot be marked.
 - A length is the days to the next marked start, unless a source gives its own. A gap outside 15 to 90 days is no length.
 - No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
@@ -107,9 +107,9 @@ Records is a limited private reference, not a clinical file.
 - Dose log: one entry per medication, day and time, "taken" or "skipped", with Undo. It is optional and is never a target, a streak or a score. "Taken" lowers the player's own count by one; Undo returns one only if that entry took one. "Skipped" changes no count.
 - Editing, renaming or pausing keeps the log. Deleting the record deletes its log.
 
-**Symptoms, appointments and notes** (not built)
+**Symptoms, appointments and notes**
 - A symptom is added on one page: what (names used before are keys), how strong if wanted (mild, medium, strong), when it started and ended, and a note.
-- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter CARE or WORLD.
+- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter Today, CARE or WORLD, never pay and set no reminder.
 
 ### Goals
 
@@ -122,7 +122,7 @@ Records is a limited private reference, not a clinical file.
 
 HEAL states facts about the player's own records.
 
-- **Gentle ideas** (not built, REP-193): a small suggestion tied only to a target the player set, such as "One more glass reaches your target". One switch turns them off. No target, no idea. Never medical, never about weight, food, sleep or a reading, and never a judgement.
+- **Gentle ideas:** a small suggestion tied only to a target the player set, on today's page: "One more glass reaches your target." ("N more glasses reach" when more than 250 ml is left) and "N more active minutes reaches your target." for the week's minutes goal. Gone once reached. One switch in Settings turns them off. No target, no idea. Never medical, never about weight, food, sleep or a reading, and never a judgement.
 
 - **A fact is one sentence:** the metric, the fact, the period and how much data stands behind it, with its source. "Hydration reached your target on 4 of the last 7 days (3 days not logged)."
 - Never said: good, bad, better, worse, improved, on track, behind, only, just, should, try, aim, healthy, a streak, a score, "failed", or any cause. No red, green or arrow.
@@ -246,12 +246,9 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| The days a period lasts | REP-214 |
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
-| Gentle ideas tied to the player's own target | REP-193 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
-| Symptoms, appointments and health notes; one searchable health history | REP-040 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
 | Nutrition as described under Body, including a barcode lookup after a review of licence, coverage and credit | REP-060, REP-147 |
 | Checking which metrics the watch really supplies | REP-046 |

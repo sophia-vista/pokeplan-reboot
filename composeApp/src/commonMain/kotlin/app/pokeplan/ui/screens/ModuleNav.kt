@@ -59,11 +59,9 @@ val LocalFocusTab = staticCompositionLocalOf { true }
 
 private const val TODAY = "TODAY"
 
-/**
- * The one Menu key, an icon, at the right end of a module's header: Today, the module's [sections], then a line and Settings
- * (the entry keyed "SETTINGS") when the module has one. [current] is the key of the place the player is in, null for
- * Today; [onPlace] gets the chosen key, null for Today. The menu opens from this key only, never by an edge swipe.
- */
+
+
+
 @Composable
 internal fun ModuleMenuKey(
     model: AppModel, module: Module, sections: List<MenuEntry>, current: String?,
@@ -85,7 +83,6 @@ internal fun ModuleMenuKey(
     }
 }
 
-/** A plain panel from the bottom over a dimmed page: no frame and no Close key. Back or a tap on the page above closes it. */
 @Composable
 fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {

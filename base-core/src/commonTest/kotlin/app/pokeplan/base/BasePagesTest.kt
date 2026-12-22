@@ -37,6 +37,14 @@ class BasePagesTest {
     }
 
     @Test
+    fun anIngredientLineSplitsIntoItsAmountAndTheThing() {
+        assertEquals("1 1/2 cups" to "rice", RecipeRules.splitAmount("1 1/2 cups rice"))
+        assertEquals("1 kg" to "chicken", RecipeRules.splitAmount("1 kg chicken"))
+        assertEquals("3" to "bay leaves", RecipeRules.splitAmount("3 bay leaves"))
+        assertEquals("" to "salt to taste", RecipeRules.splitAmount("salt to taste"))
+    }
+
+    @Test
     fun aCookingTimerTakesTheMinutesAStepNames() {
         assertEquals(20, RecipeRules.stepMinutes("Simmer for 20 minutes."))
         assertEquals(45, RecipeRules.stepMinutes("Bake 45 min at 180"))

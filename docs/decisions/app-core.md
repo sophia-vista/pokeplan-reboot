@@ -150,6 +150,10 @@ A launcher that crashes at start is restarted by Android at once, so more than t
 
 A crash log holds the time, version and the exception types and where they were thrown, but never the exception message, because a message can carry what the player wrote or saved. This is the same rule as the rest of the app's logs.
 
+### CrashLog app frames
+
+A crash log keeps the app's own frames as well as the top ones. The top frames say where it died and the app's frames say who asked. The first out of memory log ended inside the JSON writer, 40 frames away from the caller.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/ExactInput.kt`
 
 ### ExactInput.parseMinuteOfDay
@@ -165,6 +169,10 @@ parseDurationSeconds reads a bare number in bareUnit (minutes for an estimate, s
 ### FormDex.caught
 
 Saves from before the form dex know only the species. A species caught then, with no form on record and none owned now, counts as having its default form.
+
+### FormDex owned cache
+
+The last computed result is kept and matched by the owned list's reference. It is read and written without a lock on purpose: the worst outcome of the race is one extra scan.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/GameStore.kt`
 
@@ -340,6 +348,14 @@ Places.guardiansToModules migrates a save from before Guardians were per module 
 
 `World.visitorLuck()` is Care's Visitor luck as a percentage (a Double such as 5.0 means 5%), summed from the lead and party of Care's party; it is 0.0 for a store without a game.
 
+### World.kept
+
+A record that earns nothing else pays a small flat reward, once. The id names the record so the same record can never pay twice (owner, 12 December 2026).
+
+### World.noteWritten
+
+Writing a note pays nothing. It only counts the day for a quest, and the event carries no note id.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/base/BaseReminders.kt`
 
 ### BaseReminderKind keys
@@ -412,6 +428,10 @@ Today's one-tap mood (1 to 5) lives on today's diary card and keeps whatever els
 
 Every Care save that comes in passes through `CareStore.tidy`: visitors of an old save get an id and their warm days become progress, so nothing earned is lost when the visitor model changed.
 
+### CareStore days and pays
+
+Once a day game rules turn over at 4:00 while records keep their calendar date. The reward id for a kept record never carries text or a mood. A check in pays by day, not by card, so clearing and filling it again pays nothing more.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/diag/Diagnostics.kt`
 
 ### Diagnostics and PerfTally
@@ -419,6 +439,10 @@ Every Care save that comes in passes through `CareStore.tidy`: visitors of an ol
 `Diagnostics` and `PerfTally` are pure and not thread safe; the platform recorder (`AndroidPerfRecorder`) wraps them in a lock. They hold numbers and code locations only, never player text or exception messages.
 
 `PerfText.frames` and `CrashLog.format` keep the app's own frames: the top 8 frames plus every `app.pokeplan` frame.
+
+### Diagnostics content
+
+Performance diagnostics hold names and numbers only, never a title, note, amount, health value or person. With no recorder installed every call does nothing.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/gear/GearTimers.kt`
 
@@ -439,6 +463,18 @@ A running Gear timer stores the wall-clock time it ends at, so it survives the a
 ### HealStore.eraseAll
 
 `HealStore.eraseAll` erases all of Heal's records but keeps its settings and what Field Research paid. `resetAll` is the separate full-device reset that also clears the settings.
+
+### HealStore.pay rules
+
+A typed record pays the flat record kept reward once, never for an import or for one that already paid a Heal event. Templates and period marks pay nothing, and medication records are private reference that never earn a reward beyond that flat one. Undoing a dose gives supply back only if logging it took one off. Heal never suggests a supply count.
+
+### HealStore.huaweiKnown
+
+The newest day already held is taken only from rows that the All data lists give (ranges, lengths, steps), not from the single value the Health page shows for today.
+
+### HealStore water target
+
+Heal has one water target. An active drinks a day goal fills it only while it is empty and is archived in the same step, so clearing the target later never fills it again.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/link/LinkReminders.kt`
 
@@ -463,6 +499,22 @@ A follow-up handed to Plan cannot ask for a LINK reminder, because Plan is its o
 ### LinkStore.eraseAll
 
 Erasing all LINK records keeps its settings and what Postcard Trail already paid; only resetAll (the full-device reset) also clears settings.
+
+### LinkStore memory rewards
+
+A new record pays the flat reward once, with an id holding only the kind and a random record id. A new memory pays once by how much it holds. Editing, importing or saving it again never pays.
+
+### LinkStore anniversaries
+
+A couple's anniversary is one shared record. When two people become partners, anniversaries on the same day merge (the older one wins, with its year and reminder) and a lone one becomes shared. Different days are left for the player to settle.
+
+### LinkStore.saveMemory
+
+A memory and every staged photo change are one write, so a refusal leaves the archive unchanged and Cancel is just not calling it. Photos of other memories are never touched, and a photo can only tag people the memory names. A kept photo stored as a file has empty data here because it was checked when added.
+
+### LinkStore.repair
+
+Repair never deletes a photo: photos whose memory is gone move into Recovered photos memories in one write. Erasing is final, so photo files no longer referenced go at once instead of after the usual grace.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/mint/MintReminders.kt`
 
@@ -536,6 +588,22 @@ Erasing the accounts kind also removes the transactions and reconciliations that
 
 Erasing all Mint records keeps its settings and what Ledger Research already paid; categories come back as the starting set so a fresh start can record an expense at once.
 
+### MintStore captured alerts
+
+A captured alert is only ever a pending proposal: it never posts by itself and never pays. An alert that no account claims waits for the player instead of being dropped. Removing captured records affects only pending ones.
+
+### MintStore pending skips and import pay
+
+A skipped pending record is kept as voided so the same days are not estimated again and a captured one is not proposed again. An imported file pays the flat record logged reward once per saved row in one save. The old status is read before the update because the update applies at once.
+
+### MintStore balance checks
+
+A plan purchase and schedule can be deleted together only when nothing has been recorded on them. A quick balance check records nothing. A reported balance of zero is valid, and a manual adjustment must say why, stored as its note, so the history stays readable.
+
+### MintStore.quickFill
+
+Filling a category pays the record logged event once per record, remembered by id so undoing and refilling never pays twice. A record that already paid pays nothing.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/Nudges.kt`
 
 ### Nudges.nextAt search window
@@ -608,6 +676,14 @@ HealthSource.revoke takes back every permission the app holds in Health Connect,
 
 HuaweiReaderState.canSwitchItself is true only when screen reading can be turned on for a single read without opening Android's settings, which needs WRITE_SECURE_SETTINGS granted over adb; otherwise the player turns it on by hand in Accessibility settings.
 
+### AiKeyStore secrecy
+
+The AI reader key is deliberately kept outside the Mint data. It is sealed on the phone, is never in a backup, record or log, and leaves the phone only as the request header to the provider the player chose.
+
+### HuaweiReader browsing
+
+Reading Huawei Health turns screen reading on only for the read and off afterwards. Browse yourself mode only captures what the player opens, never taps, scrolls or goes back, and switches itself off after 20 minutes (owner, 1 December 2026).
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Motion.kt`
 
 ### PhoneState.exactAlarms
@@ -662,6 +738,10 @@ The Barometer tool was removed on 29 November 2026 (`docs/pokelife/MODULES/GEAR.
 
 HABIT_DAYS counts the distinct days a repeating task was finished: the days recorded on a series (`Series.completions`, which also holds the days of frequency-target habits migrated from older saves) together with the completion days of its done task instances.
 
+### Quests other modules
+
+Things done outside Plan can meet a quest line, with the matching module counting double, so every way of living can earn every legend. Progress counts paid actions from the day book, so deleting a finished task takes nothing away. Live records are also read for what was done before the day book existed.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/reminders/ReminderAdapters.kt`
 
 ### Bill, household and connection reminder snooze
@@ -683,6 +763,10 @@ MINT, BASE and LINK reminders offer one snooze, until tomorrow morning, because 
 ### ReminderCoordinator.deliveredKey
 
 A reminder counts as gone off by its id together with the time it was asked for (`id@atMillis`), so the next occurrence of a source that reuses one id is still owed.
+
+### Rest days
+
+A rest day is quiet in every module. Only medicine reminders still ring.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/reminders/ReminderPolicy.kt`
 
@@ -732,6 +816,14 @@ The memory follows the disk: when a save throws, the document and every listener
 
 A `SerializationException` is an `IllegalArgumentException`, and so is a failing `require` in a rule on a decoded value, so catching `IllegalArgumentException` covers both a damaged save and one the rules reject.
 
+### SavedDocument.catchUp never waits
+
+The catch up runs on the main thread twice a second, so it never waits for the store lock and takes none when nothing was written. A report on 12 December 2026 showed freezes of 1 to 4 seconds from waiting here. Skipping unchanged documents avoids a full read and compare on resume.
+
+### Write behind retries
+
+A queued write is visible to other stores in the process until it is on disk. A failing write is retried because the screen already shows the change and the loss would only appear after a restart. A lasting failure goes into the diagnostics report without content and raises the failed signal.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/storage/Storage.kt`
 
 ### Storage.saved full phone
@@ -767,6 +859,10 @@ The platform lock is one re-entrant lock for the whole process on the JVM and An
 ### SharedDocuments.unsaved
 
 `SharedDocuments.unsaved` holds the newest document of a key whose storage could not keep it (a full phone). Every store on the key reads it instead of the older one on the disk, so none writes the older one back over changes that live only in memory. The next save that fits clears it.
+
+### Write behind queue
+
+There is one write queue slot per file, shared by every store on it, so the newest text wins and stores cannot overwrite each other with older text. All of it is used under the store lock. A restore drops queued and unsaved text so the next read sees the disk. Encoding is lazy to keep it off the calling thread.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/world/WorldActions.kt`
 
@@ -849,3 +945,169 @@ FileStorage moves a temporary file over the save with an atomic move; where the 
 ### SaveFixtureTest 0.123.0 save fixtures
 
 The real saves written by version 0.123.0 (REP-003) are committed under app-core/src/jvmTest/resources/fixtures/0.123.0 so the next storage layer can be tested against them: every one must still load unchanged, without being set aside as damaged, and keep what it holds. To write fixtures again, only when adding a new baseline in a new folder named after the version that wrote them, run POKEPLAN_WRITE_FIXTURES=1 ./gradlew :app-core:jvmTest --tests "*SaveFixtureTest*".
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/DexLocations.kt`
+
+### DexLocations
+
+The Dex location box is a view over rules that already exist (egg lists, wild lists, rescue missions and legend quests). It never reads the player's save, so it can say where to look for a species that has only been seen.
+
+### Module regions and methods
+
+Every species is in exactly one module region and no evolution line is split between regions. Only Plan hatches eggs. Every other module has its own method, and rarity still applies because each one rolls within its own region's list.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/PcSpares.kt`
+
+### PcSpares.spares
+
+Spare copies are grouped by species and form, and also by gender where the line evolves by gender, so the only female is never a spare. The best copy (level, then IVs, then first caught) is kept. Shiny, starred, item holding and untransferable ones are never spares. Pokemon in a party, team or helper place count as copies but are never offered.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/AiAnswers.kt`
+
+### AiAnswers untrusted input
+
+An answer file is untrusted. Preview writes nothing and apply does only what the player ticked. It can add records and change open tasks, never delete or set a reward. What is exported holds codes for lists and people, so names of the player's own stay on the phone.
+
+### AiAnswers ticks and later edits
+
+Money, health and marking done start unticked. A task the player has touched since the export is left alone, and completing has its own Undo window. A failure never carries the exception message because it can hold the record's own words.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/AiTarget.kt`
+
+### AiTarget
+
+A target only offers fixed values to the AI prompt, never a name from the player's records. It writes through the module store's own functions so rewards and limits match a record typed by hand, never logs a value, and writes nothing until the player ticks a change.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/BaseTargets.kt`
+
+### BaseTargets limits and Undo
+
+A line the store would silently shorten is refused instead. Undo of a supply is blocked once it has stock history or a shopping line, because deleting the supply would drop both.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/CareTargets.kt`
+
+### CareTargets scope
+
+Care accepts routines only. The journal, Diary Card and other sealed records are never written from shared text. Undo leaves a routine alone once it was ticked, skipped or edited.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/HealTargets.kt`
+
+### HealTargets sealed data
+
+Files and shared text can add only water, weight, sleep and activity to Heal, never medicines, symptoms or appointments. Heal is sealed, so nothing here logs and no refusal or exception quotes a value.
+
+### HealTargets day rules
+
+A record with no time gets now for today and noon for an earlier day, as manual entry does. A bedtime later in the day than the waking time belongs to the evening before. An activity is filed under the day it started.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/MintTargets.kt`
+
+### MintTargets parsing
+
+Mint is sealed, so no refusal carries an amount, name or account. Text the store would shorten is refused. Amounts must be plain digits or groups of three, because Money.parse alone would drop signs and letters, and an ambiguous lone comma is refused.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/diag/PerfText.kt`
+
+### PerfText.clean
+
+Every string in the shareable report is cleaned so no stray text can ride along. Only code locations are kept, never a message: the top frames and then the app's own frames, because the framework frames between them filled the line and cut off the useful part in the first report.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/heal/HealReminders.kt`
+
+### HealReminders stale day
+
+A reminder for a day already over (held to the morning by quiet hours) is dropped.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/integrations/PlanCalendarSync.kt`
+
+### PlanCalendarSync scope and Undo
+
+The sync is off until the player turns it on and picks a calendar. Undo is offered only when the sync changed or removed something in Plan, not for events brought in. Turning it off can remove only events the app itself put in the calendar. Direct edits of other events keep no Plan copy and never touch the sync links.
+
+### PlanCalendarSync.sync ordering
+
+Turning the sync back on for the same calendar resumes its links so nothing is copied twice. Notes of an event the calendar deleted are marked as kept before events change, so pruning leaves them. An event that did not land locally must not stay linked, or the next pass would treat it as deleted here and delete it in the calendar.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/integrations/PlanPeople.kt`
+
+### PlanPeople separation
+
+Plan and Link stay separate: this document holds only opaque ids and neither module's data is read. One link covers every repeat of a series. Nothing in it is a reward input, and linking never edits or deletes either record.
+
+### PlanPeople pruning
+
+An enrichment is deleted only on the player's own tap. A module that is locked, keyless or still opening is left out of pruning so its links are kept, and a phone calendar key is never dropped. The old references field stays only so older documents still read.
+
+### PlanPeople calendar payments
+
+Bills in the Plan calendar are off until the player turns them on, because Mint is a sealed module.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/life/LifeLedger.kt`
+
+### LifeEvent privacy and days
+
+A life event carries no title, name, amount, health value or note text. Days are kept for two years. The game day turns at 4:00 (owner, 22 December 2026) while records keep their calendar date. A bulk imported row does not count and does not mark the day active.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/notes/NotesStore.kt`
+
+### NotesStore privacy and pay
+
+Notes are sealed by storage and nothing logs a word of one. Copying old goals into a note and importing notes pay nothing. A finished quiz pays once a day per note, ignoring the score and keeping nothing about the run.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/ExifWorkshop.kt`
+
+### ExifWorkshop
+
+The photo editor saves a copy and never changes the original. It uses no network and remembers no file name.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/ImageWorkshop.kt`
+
+### ImageWorkshop memory
+
+Pictures are held as handles and decoded one at a time, never larger than asked, so many large photos are never in memory together. No network and no storage permission.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/LocketProbe.kt`
+
+### LocketProbe privacy
+
+The screen reading is limited to the Locket app, runs only when asked, and keeps what it read in memory until cleared. Nothing is logged, stored or sent. The feature is temporary.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/MediaWorkshop.kt`
+
+### MediaWorkshop commands
+
+The ffmpeg command is a list of arguments built from typed options, with placeholders for the input and output files, so no text a person types is ever part of a command. Nothing uses the network.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/MessageCapture.kt`
+
+### MessageCapture switch
+
+Turning alert reading off disables the Android components, so Android never binds the listener or wakes the receiver and nothing is read.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/storage/StoreWrites.kt`
+
+### StoreWrites ordering
+
+One queue keeps a single write order across all documents, so a tap never waits for encoding, fsync, backup or sealing. Call flush before reading what was saved. A restore runs on the writer thread under the store lock so nothing lands in between, and a timed out one that never started never will, so the caller can say nothing changed.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/world/WorldAlerts.kt`
+
+### WorldAlerts settlement
+
+Settlement depends only on elapsed time, so an alarm at the next floor's instant pays exactly what polling would. The alarm and returning to the foreground are the only triggers needed.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/world/WorldDigest.kt`
+
+### WorldDigest
+
+The World overview states each fact once: section rows keep only their own local detail and nothing repeats a count shown elsewhere.
+
+## `app-core/src/commonTest/kotlin/app/pokeplan/app/mint/MintFeesAndInterestTest.kt`
+
+### Daily interest precision
+
+The expected figure guards a past bug in which the quotient was divided twice and gave 238 instead of 16,438.36 a day.
+
+## Events list
+
+- A timed event that ends at midnight is not listed on the next day.

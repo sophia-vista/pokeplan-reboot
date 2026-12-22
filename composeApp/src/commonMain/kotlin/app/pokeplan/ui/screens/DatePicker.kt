@@ -45,9 +45,7 @@ fun PixelDateField(
     value: LocalDate?, today: LocalDate, accent: Color, onChange: (LocalDate?) -> Unit, modifier: Modifier = Modifier,
     presets: List<Pair<String, Int>> = listOf("Today" to 0, "Tomorrow" to 1), noneLabel: String? = null, max: LocalDate? = null, min: LocalDate? = null,
     weekStart: DayOfWeek = DayOfWeek.MONDAY, initiallyOpen: Boolean = false, typed: Boolean = true, pickLabel: String = "Pick a date",
-    /** A task's day keys add *This evening* after Today: today, in the evening, at no time. */
     onEvening: (() -> Unit)? = null, evening: Boolean = false, noneSelected: Boolean = value == null,
-    /** False when a key of the caller's opened it: only the typed field and the month grid, which stay open. */
     keys: Boolean = true,
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }

@@ -963,7 +963,6 @@ class GameStore(
         val link = task.link?.takeIf { task.ownedElsewhere }
         if (link != null) return completeLinked(task, link)
         val c = TaskRules.complete(task, nowMillis, zone)
-        // One reward choice for every task (REP-187), read when it is ticked; whatever the task kept from before is not used.
         val done = c.task.copy(reward = data.settings.defaultReward)
         val pending = PendingCompletion(task, done, c.pays, c.tier, c.onTime, c.focusedOnIt, c.finalAtMillis)
         update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) done else it }, pending = d.pending + pending) }
@@ -1056,7 +1055,6 @@ class GameStore(
                         val was = s.recurrence
                         if (s.template.seriesId != id || was == null) s else {
                             var next = was.copy(repeat = repeat, mode = mode ?: was.mode, end = end ?: was.end)
-                            // A change of what it counts from starts over from the copy on screen.
                             if (next.mode != was.mode) (task.planned ?: today).let { next = next.copy(start = it, skipped = setOf(it)) }
                             s.copy(recurrence = next)
                         }
@@ -1173,7 +1171,6 @@ class GameStore(
         })
     }
 
-    /** Moves a repeat that counts from the day finished on to its next date, once its copy is closed. */
     private fun advanceRepeats() {
         if (data.series.none { it.recurrence?.mode == RepeatMode.AFTER_COMPLETION }) return
         val moved = data.series.map { s ->

@@ -50,9 +50,7 @@ internal fun rememberScene(name: String): ImageBitmap? {
 @Composable
 fun SceneImage(
     name: String, modifier: Modifier = Modifier, darkness: Float = 0f, crisp: Boolean = false,
-    /** Screen pixels for one art pixel, so a scene and the sprites on it share a grid; [drop] art pixels are cut off the bottom. */
     scale: Int? = null, drop: Int = 0,
-    /** The share of the art kept, from its top: a place can leave out what stands low in its picture. */
     keep: Float = 1f,
 ) {
     val image = rememberScene(name)

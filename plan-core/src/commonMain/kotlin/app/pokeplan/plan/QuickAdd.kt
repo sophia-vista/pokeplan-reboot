@@ -121,12 +121,10 @@ object QuickAdd {
         result.estimateMinutes?.let { add(if (it % 60 == 0) "${it / 60} h" else if (it > 60) "${it / 60} h ${it % 60} min" else "$it min") }
     }
 
-    /** What kind of thing a stretch of the typed line was read as, so the line can mark it. */
     enum class Kind { WHEN, LIST, OTHER }
 
     data class Mark(val from: Int, val until: Int, val kind: Kind)
 
-    /** The stretches of [input] that [parse] takes out of the title, in order; neighbours of one kind are one mark. */
     fun marks(input: String, today: LocalDate): List<Mark> {
         val kinds = read(input, today).second
         val out = mutableListOf<Mark>()

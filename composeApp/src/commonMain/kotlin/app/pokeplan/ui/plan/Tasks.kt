@@ -75,7 +75,6 @@ enum class TasksView(val label: String) { TODAY("Today"), UPCOMING("Upcoming"), 
 
 private const val SHOWN = 60
 
-/** How far ahead the strip on Upcoming reaches. */
 private const val STRIP_DAYS = 7
 
 private val filterSaver = listSaver<TaskFilter, String>(
@@ -85,10 +84,8 @@ private val filterSaver = listSaver<TaskFilter, String>(
     },
 )
 
-/**
- * The Tasks page (PLAN.md, "Tasks: the views"): the list first, four tabs under the header and **Add a task** at the foot. Search,
- * Filter, lists, Select and the other keys of this page are in the Menu.
- */
+
+
 @Composable
 internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> Unit)?, startAdding: Boolean = false) {
     val store = model.store
@@ -110,12 +107,10 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
 
     val scroll = key(view) { rememberScrollState() }
     val reveal = rememberPullReveal(scroll, keepOpen = { filter.isNarrowed }, onClose = { filter = TaskFilter(); filtering = false })
-    // A search or filter in use stays on screen, also on the way back from a task.
     LaunchedEffect(filter.isNarrowed) { if (filter.isNarrowed) reveal.show() }
 
     fun go(to: TasksView) {
         model.tasksView = to
-        // The list filter belongs to All and Done; leaving them drops it so a hidden filter never stays on.
         if (to == TasksView.TODAY || to == TasksView.UPCOMING) filter = filter.copy(listId = null)
     }
     fun searchable() { if (model.tasksView != TasksView.DONE) model.tasksView = TasksView.ALL; reveal.show() }
@@ -123,7 +118,6 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
     val today = if (view == TasksView.TODAY) store.openTodayTasks() else emptyList()
     val late = TaskViews.overdue(today, store.now)
     val movable = late.filter { it.due == null }
-    // What this page adds to the menu, under the places.
     val menu: @Composable (close: () -> Unit) -> Unit = { close ->
         fun pick(action: () -> Unit) { close(); action() }
         MenuLine("Search") { pick { searchable() } }
@@ -147,7 +141,6 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
         }
     }
 
-    // From before is a page of its own, one task at a time; Back returns to the list.
     if (reviewing) {
         FromBeforePage(model) { reviewing = false }
         return
@@ -160,14 +153,12 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
             PixelButton("Add a task", { model.addTaskRequested = true; adding = true }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
         },
     ) {
-        // Back closes what is open on the page first: selecting, then the search.
         if (selecting || reveal.open) UpTo {
             if (selecting) { selecting = false; ticked = emptySet() } else reveal.close()
         }
         Column(Modifier.fillMaxSize()) {
             PageTabs(TasksView.entries, view, { it.label }, ::go)
             val coming = if (view == TasksView.UPCOMING) TaskViews.upcoming(live, store.now) else emptyList()
-            // Where each coming day starts in the scrolled column, for the strip to jump to.
             val tops = remember { mutableStateMapOf<LocalDate, Int>() }
             if (view == TasksView.UPCOMING) {
                 val scope = rememberCoroutineScope()
@@ -247,7 +238,6 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                         else TaskGroup(null, found.take(SHOWN), card = rows)
                     }
                 }
-                // The saved and undo bars sit over the bottom of the page: room under the last row lets it scroll clear of them.
                 val inset = app.pokeplan.ui.LocalOverlayInset.current
                 if (inset > 0.dp) Spacer(Modifier.height(inset))
             }
@@ -265,13 +255,11 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
     }
 }
 
-/** A group and the gap under it. */
 @Composable
 private fun Group(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.L)) { content() }
 }
 
-/** Today: what was left behind, the day and the evening, then what is done, folded. */
 @Composable
 private fun TodayTasks(model: AppModel, tasks: List<Task>, late: Set<Task>, rows: @Composable (Task, LocalDate?) -> Unit) {
     val store = model.store
@@ -289,7 +277,6 @@ private fun TodayTasks(model: AppModel, tasks: List<Task>, late: Set<Task>, rows
     }
 }
 
-/** The next seven days; a tap brings that day, or the next one with tasks, to the top. */
 @Composable
 private fun WeekStrip(today: LocalDate, chosen: Int, onChoose: (Int) -> Unit) {
     val accent = Pixel.Tone

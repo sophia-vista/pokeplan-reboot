@@ -16,10 +16,6 @@ import app.pokeplan.mint.CaptureScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * The phone side of MINT's capture (MINT.md 10.4, INTEGRATIONS_AND_PRIVACY.md 7.3): the two Android permissions it needs,
- * the two components that are switched on only with it, and the sealed box the proposals wait in.
- */
 class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCapture {
     private var pending: ((Boolean) -> Unit)? = null
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -59,7 +55,6 @@ class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCa
     }
 
     override fun watch(notifications: Boolean, messages: Boolean, scope: CaptureScope) {
-        // What the accounts allow is written first, so the listener checks the same list the player is looking at.
         MintCaptureScopeBox.write(activity, scope)
         enable(MintNotificationService::class.java, notifications)
         enable(MintSmsReceiver::class.java, messages)
@@ -70,7 +65,6 @@ class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCa
 
     override suspend fun take(): List<CaptureCandidate> = withContext(Dispatchers.IO) {
         val waiting = MintCaptureBox.take(activity)
-        // The player is looking at the box now: the "a transaction is waiting" notification has done its job.
         if (waiting.isNotEmpty()) MintAlertNotification.cancel(activity)
         waiting
     }

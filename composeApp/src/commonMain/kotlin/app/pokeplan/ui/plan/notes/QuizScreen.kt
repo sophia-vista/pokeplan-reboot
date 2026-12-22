@@ -51,7 +51,6 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.theme.Spacing
 
-/** One run of a note's quiz: a question at a time, and an overview to jump from. A run lives here only: leaving forgets it. */
 @Composable
 internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview: Boolean) {
     val body = store.note(id)?.body.orEmpty()
@@ -60,7 +59,6 @@ internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview
     val settings = store.data.settings
     var session by remember(id) { mutableStateOf(QuizSession.start(questions, settings)) }
     var run by remember(id) { mutableStateOf(0) }
-    // Typed or picked but not checked yet, so moving to another question loses nothing.
     var drafts by remember(id) { mutableStateOf(mapOf<Int, Response>()) }
     fun go(to: Int) { session = session.goTo(to); model.notesAt = NotesAt.Quizzing(id) }
     fun list() { model.notesAt = NotesAt.Quizzing(id, overview = true) }
@@ -135,7 +133,6 @@ internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview
                     given == null -> "Skip"
                     else -> "Next"
                 }
-                // The full colour only once there is an answer, so Check keeps it until then.
                 val on = { if (!last) go(at + 1) else if (session.finished || session.unanswered > 0) list() else finish() }
                 if (given == null) PixelButton(name, on, Modifier.weight(1f), Pixel.InkSoft) else PixelButton(name, on, Modifier.weight(1f), main = true)
             }
@@ -146,7 +143,6 @@ internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview
                 Text("Question ${at + 1} of ${session.questions.size}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelBar(session.answers.size / session.questions.size.toFloat(), Modifier.fillMaxWidth(), Pixel.Blue)
                 Text(question.q, style = MaterialTheme.typography.titleMedium)
-                // Choice and true-or-false keep their rows once marked; the others give way to the answer in words.
                 val rows = question is Question.Choice || question is Question.TrueFalse
                 if (!marked || rows) Ask(question, if (marked) given else drafts[at] ?: given, marked, { drafts = drafts + (at to it) }) { r ->
                     session = session.answer(r)
@@ -172,7 +168,6 @@ internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview
 
 private const val NUMBERS_IN_ROW = 6
 
-/** Right or wrong where that may be shown already, else null. */
 private fun QuizSession.mark(i: Int): Boolean? = if (marked(i)) isRight(i) else null
 
 private fun QuizSession.state(i: Int, started: Boolean): String = when {
@@ -183,7 +178,6 @@ private fun QuizSession.state(i: Int, started: Boolean): String = when {
     else -> "Not answered"
 }
 
-/** One question's number, to jump to it. Filled once answered; a tick or a cross says how it went, so colour is never the only sign. */
 @Composable
 private fun NumberKey(i: Int, state: String, right: Boolean?, answered: Boolean, here: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val tone = when {
@@ -208,7 +202,6 @@ private fun words(given: Response?): String = when (given) {
     else -> ""
 }
 
-/** The same questions as cards to turn, with the same way to move about. */
 @Composable
 internal fun CardsScreen(model: AppModel, store: NotesStore, id: String, overview: Boolean) {
     val body = store.note(id)?.body.orEmpty()
@@ -252,7 +245,6 @@ internal fun CardsScreen(model: AppModel, store: NotesStore, id: String, overvie
     }
 }
 
-/** One question in an overview: its number and words, where it stands in words and a sign, and a tap to go there. */
 @Composable
 private fun OverviewRow(i: Int, words: String, state: String?, right: Boolean?, here: Boolean, lines: List<String>, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().semantics { selected = here }.clickable(role = Role.Button, onClickLabel = "Go to this question", onClick = onClick)) {
@@ -268,7 +260,6 @@ private fun OverviewRow(i: Int, words: String, state: String?, right: Boolean?, 
     }
 }
 
-/** [given] is the answer or the draft of one. Once [marked] the rows show what was right and what was picked, and take no more taps. */
 @Composable
 private fun Ask(question: Question, given: Response?, marked: Boolean, draft: (Response) -> Unit, answer: (Response) -> Unit) {
     when (question) {
@@ -304,10 +295,6 @@ private fun Ask(question: Question, given: Response?, marked: Boolean, draft: (R
 
 private const val ANSWER_LINES = 12
 
-/**
- * One lettered choice, left-aligned and as tall as its words. Before the answer ([right] is null) a picked row is filled; after it
- * the right one is green with a tick and a wrong pick red with a cross, so colour is never the only sign.
- */
 @Composable
 private fun AnswerRow(letter: String, text: String, picked: Boolean, right: Boolean?, onClick: () -> Unit) {
     val tone = when {

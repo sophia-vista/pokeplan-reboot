@@ -43,7 +43,7 @@ class HealTablesTest {
 
     private fun countWrites(s: DataStore) {
         s.driver.execute(null, "CREATE TABLE write_log(t TEXT NOT NULL)", 0)
-        for (t in listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_state")) {
+        for (t in listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_symptom", "heal_appointment", "heal_note", "heal_state")) {
             s.driver.execute(null, "CREATE TRIGGER log_ins_$t AFTER INSERT ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
             s.driver.execute(null, "CREATE TRIGGER log_del_$t AFTER DELETE ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
         }
@@ -160,7 +160,7 @@ class HealTablesTest {
         assertNull(s.live.read("heal"))
     }
 
-    private val KINDS = listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period")
+    private val KINDS = listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_symptom", "heal_appointment", "heal_note")
 
     @Test
     fun theBackupSnapshotCarriesHealAndARestoreOfAnOlderBackupLeavesItAlone() {
@@ -186,7 +186,7 @@ class HealTablesTest {
         val text = BackupBundle.encode(docs, DataStore.SCHEMA_VERSION, 7)
         val staged = BackupBundle.stage(text, DataStore.SCHEMA_VERSION)
         assertTrue(staged is BackupBundle.Staged.Ready && staged.documents.keys == setOf("save", "heal"))
-        assertEquals(17, DataStore.SCHEMA_VERSION)
+        assertEquals(18, DataStore.SCHEMA_VERSION)
         val bad = BackupBundle.encode(mapOf("save" to "{}"), 7, 7).replace("\"save\"", "\"health\"")
         assertTrue(BackupBundle.stage(bad, 7) is BackupBundle.Staged.Refused)
     }
@@ -198,7 +198,6 @@ class HealTablesTest {
         heal.logActivity(ActivityType.WALK, 30, note = "park")
         heal.logMeasurement(MeasureType.WEIGHT, 70.0, "kg")
         val exported = obj(HealExport.json(heal.data, setOf(HealKinds.ACTIVITY)))
-        // Activity also carries the saved workout templates (HEAL.md 4.3A), which live in the state row, not in a table.
         assertEquals(setOf("format", "activities", "workoutTemplates"), exported.keys)
         assertEquals(1, (exported["activities"] as JsonArray).size)
         assertEquals(obj(s.healTables.readKind("activities").let { """{"a":$it}""" })["a"], exported["activities"] , "the table family and the export agree")

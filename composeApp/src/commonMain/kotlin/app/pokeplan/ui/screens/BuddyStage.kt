@@ -96,12 +96,10 @@ fun BuddyStage(
     height: androidx.compose.ui.unit.Dp? = null,
     /** The name and level in the corner; a page with a scene of its own leaves it off, so the place is seen whole. */
     plate: Boolean = true,
-    /** [SceneImage]'s share of the art kept. */
     keep: Float = 1f,
 ) {
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
-    // A cut picture stands its lead low, on the ground that is left of it.
     val low = keep < 1f
     val feet = if (low) 6.dp else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }

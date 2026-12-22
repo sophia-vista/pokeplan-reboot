@@ -74,7 +74,6 @@ private fun Repeat.withEvery(n: Int): Repeat = when (this) {
     is Repeat.Yearly -> copy(every = n)
 }
 
-/** The longest interval each unit takes (PLAN "Tasks: repeats"). */
 private val Repeat.most: Int get() = when (this) {
     is Repeat.Daily -> 365
     is Repeat.Weekly -> 52
@@ -86,7 +85,6 @@ private val KIND_KEYS = listOf(
     RepeatKind.DAILY to "Day", RepeatKind.WEEKLY to "Week", RepeatKind.MONTHLY to "Month", RepeatKind.YEARLY to "Year",
 )
 
-/** Which unit key is on. Weekdays is a week with five days picked. */
 private val Repeat?.unitKind: RepeatKind? get() = when (this) {
     null -> null
     is Repeat.Daily -> RepeatKind.DAILY
@@ -95,7 +93,6 @@ private val Repeat?.unitKind: RepeatKind? get() = when (this) {
     is Repeat.Yearly -> RepeatKind.YEARLY
 }
 
-/** The repeat in one sentence, as the top of the repeat page says it. */
 internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
     if (repeat == null) return "Does not repeat"
     val rule = (repeat as? Repeat.Monthly)?.rule
@@ -113,10 +110,6 @@ internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
     return (repeat.words(start) + on).replaceFirstChar { it.uppercase() }
 }
 
-/**
- * The repeat controls shared by the quick add (set before the task is made) and the repeat page: a key for the unit, how
- * many of them between two repeats, all seven weekdays on one line, then the saved repeats.
- */
 @Composable
 internal fun RepeatEditor(
     repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, store: GameStore? = null, onPreset: () -> Unit = {}, keepKey: Boolean = true, onChange: (Repeat?) -> Unit,
@@ -135,14 +128,12 @@ internal fun RepeatEditor(
     if (store != null) SavedRepeats(store, repeat, start, onPreset, keepKey, onChange)
 }
 
-/** A choice as drawn: dark words on a plain key, filled with the module's colour when it is the one. */
 @Composable
 private fun ChoiceKey(label: String, on: Boolean, modifier: Modifier = Modifier, role: Role = Role.RadioButton, onClick: () -> Unit) {
     if (on) TabButton(label, true, onClick, modifier, role = role, horizontal = 0.dp)
     else TabButton(label, false, onClick, modifier, key = Pixel.InkSoft, role = role, horizontal = 0.dp)
 }
 
-/** One less, the number itself (typed for a long interval), one more. */
 @Composable
 private fun EveryRow(repeat: Repeat, onChange: (Repeat?) -> Unit) {
     val max = repeat.most
@@ -192,7 +183,6 @@ private fun MonthDay(monthly: Repeat.Monthly, onChange: (Repeat?) -> Unit) {
     }
 }
 
-/** The saved repeats (PLAN 5.1A): a key each, then Save this repeat or Forget this repeat for the one on screen. */
 @Composable
 private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, onPreset: () -> Unit, keepKey: Boolean, onChange: (Repeat?) -> Unit) {
     val all = store.data.repeatPresets
@@ -208,7 +198,6 @@ private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, on
     if (keepKey) KeepRepeat(store, repeat, start)
 }
 
-/** Save this repeat, or Forget this repeat for one already saved. */
 @Composable
 internal fun KeepRepeat(store: GameStore, repeat: Repeat?, start: LocalDate) {
     val all = store.data.repeatPresets
@@ -217,15 +206,12 @@ internal fun KeepRepeat(store: GameStore, repeat: Repeat?, start: LocalDate) {
     else if (repeat != null && all.size < RepeatPresets.MAX) PixelButton("Save this repeat", { store.saveRepeatPreset(repeat, start) }, color = Pixel.InkSoft, compact = true)
 }
 
-/** The next [count] days [repeat] falls on from today, keeping what the task's series already skips and where it ends. */
 internal fun nextDays(repeat: Repeat, series: Recurrence?, start: LocalDate, today: LocalDate, weekStart: DayOfWeek, count: Int = 3): List<LocalDate> {
     val rule = series?.copy(repeat = repeat, skipped = series.skipped - series.start) ?: Recurrence(repeat, start)
     val from = maxOf(today, rule.start)
-    // Ten-yearly is the longest interval, so three of them lie inside this.
     return rule.copy(mode = RepeatMode.FIXED).occurrences(from, from.plus(DatePeriod(years = 31)), weekStart).take(count)
 }
 
-/** The task's repeat on a page of its own: said in words, set with a few keys, with the next days listed. Saved by Save. */
 @Composable
 internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
     val store = model.store
@@ -244,7 +230,6 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
                 ChoiceKey(FROM_PLANNED, !after, Modifier.weight(1f)) { mode = RepeatMode.FIXED; sheet = null }
                 ChoiceKey(FROM_DONE, after, Modifier.weight(1f)) {
                     mode = RepeatMode.AFTER_COMPLETION
-                    // Counting from the day finished has no number of times to count.
                     if (end is RepeatEnd.After) end = RepeatEnd.Never
                     sheet = null
                 }
@@ -292,7 +277,6 @@ private fun endWords(end: RepeatEnd): String = when (end) {
     is RepeatEnd.After -> if (end.count == 1) "After 1 time" else "After ${end.count} times"
 }
 
-/** Never, on a day, or (counting from the planned day) after a number of times. */
 @Composable
 private fun EndChoices(end: RepeatEnd, afterCompletion: Boolean, start: LocalDate, today: LocalDate, weekStart: DayOfWeek, onChange: (RepeatEnd) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

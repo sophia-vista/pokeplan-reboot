@@ -28,7 +28,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The Tasks page and a task's page (REP-181). */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TasksPageTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }

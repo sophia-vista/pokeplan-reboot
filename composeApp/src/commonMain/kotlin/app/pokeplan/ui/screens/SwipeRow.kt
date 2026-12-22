@@ -30,15 +30,8 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
 import kotlin.math.roundToInt
 
-/** How far a row is dragged left before letting go counts as the action. */
 private val REACH = 96.dp
 
-/**
- * A row that a swipe to the left acts on (delete, with an Undo from the caller), so a list row needs no trailing key
- * for it. The swipe is never the only way (DESIGN_SYSTEM 12A): the row also offers [swipeLabel] as a screen-reader
- * action, and the caller keeps a visible key for the same action inside the row's own page. Under Reduce motion the
- * row snaps back instead of sliding.
- */
 @Composable
 fun SwipeRow(onSwipe: () -> Unit, swipeLabel: String, reduceMotion: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val reach = with(LocalDensity.current) { REACH.toPx() }

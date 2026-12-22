@@ -13,7 +13,6 @@ import app.pokeplan.app.platform.LocketReading
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-/** Where the running service and the readings are kept: in memory only, never written anywhere (GEAR 5.23). */
 internal object LocketLink {
     @Volatile var service: LocketService? = null
     private val kept = ArrayList<LocketReading>()
@@ -23,11 +22,6 @@ internal object LocketLink {
     private const val MAX_READINGS = 4
 }
 
-/**
- * The Locket Photo Dater's eyes and hands (GEAR 5.23). It reads the screen of one named app, only when the tool asks, and nothing else: its
- * events are narrowed to this app's own package until a reading or a run starts, and a reading of any other app is refused before any of it is looked at.
- * The copy loop ([LocketRunner]) lives here so it carries on while Locket is in front of PokéLife.
- */
 class LocketService : AccessibilityService() {
     internal val runner by lazy { LocketRunner(this) }
 
@@ -49,23 +43,19 @@ class LocketService : AccessibilityService() {
 
     val canGesture: Boolean get() = serviceInfo?.capabilities?.and(AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES) == AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES
 
-    /** The phone's Back, used once to get out of a menu Locket left open. */
     internal fun back(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
 
     fun turnOff() { runner.stop(); runCatching { disableSelf() } }
 
-    /** Limits the events this service receives to [pkg], or to this app's own package when null. */
     internal fun narrow(pkg: String?) {
         runCatching { serviceInfo = serviceInfo?.also { it.packageNames = arrayOf(pkg ?: packageName) } }
     }
 
-    /** A probe reading: the screen showing now if it is [pkg]'s (kept for the tool's list), null when another app is showing. Runs on the main thread. */
     fun read(pkg: String): LocketReading? {
         narrow(pkg)
         try { return snapshot(pkg)?.also { LocketLink.add(it) } } finally { narrow(null) }
     }
 
-    /** The screen showing now if it is [pkg]'s, not kept anywhere. Another app's screen is refused before any of it is looked at. */
     internal fun snapshot(pkg: String): LocketReading? {
         val root = rootInActiveWindow?.takeIf { it.packageName?.toString() == pkg } ?: return null
         val nodes = ArrayList<LocketNode>()
@@ -87,7 +77,6 @@ class LocketService : AccessibilityService() {
         for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, depth + 1, out) }
     }
 
-    /** The photo screen's share button: the unlabelled tappable furthest right in the top fifth of the screen. */
     internal suspend fun tapShare(pkg: String): Boolean {
         val root = rootInActiveWindow?.takeIf { it.packageName?.toString() == pkg } ?: return false
         val dm = resources.displayMetrics
@@ -105,7 +94,6 @@ class LocketService : AccessibilityService() {
         return best?.let { click(it) } ?: false
     }
 
-    /** Taps the button labelled [label] (its text or its description) on the screen showing, looking for the nearest tappable around the label. */
     internal suspend fun tapLabel(pkg: String, label: String): Boolean {
         val root = rootInActiveWindow?.takeIf { it.packageName?.toString() == pkg } ?: return false
         val hit = root.findAccessibilityNodeInfosByText(label).orEmpty().firstOrNull { it.isVisibleToUser } ?: return false
@@ -120,7 +108,6 @@ class LocketService : AccessibilityService() {
         return gesture(box.exactCenterX(), box.exactCenterY(), box.exactCenterX(), box.exactCenterY(), 60)
     }
 
-    /** One swipe across the photo, from its [fromFraction] of the screen's width to [toFraction], at a bit under half the screen's height. */
     internal suspend fun swipe(fromFraction: Float, toFraction: Float): Boolean {
         val dm = resources.displayMetrics
         val y = dm.heightPixels * 0.42f

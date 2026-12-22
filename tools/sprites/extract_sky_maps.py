@@ -64,7 +64,6 @@ def main():
                          sum(1 for b in bpas if b)))
             print(name, base.size, flush=True)
         except (ValueError, KeyError, IndexError) as e:
-            # Only the ROM's own placeholder entries are skipped: real data that fails to decode is a bug and stops the run.
             if not entry_is_empty(level, get):
                 raise
             skipped.append((name, repr(e)))
@@ -73,7 +72,6 @@ def main():
         f.write("name\tbpl\tbpc\tbma\twidth\theight\tlayers\tbpa_slots\n")
         for r in rows:
             f.write("\t".join(map(str, r)) + "\n")
-    # The known skips are listed beside the maps, so a placeholder can never hide among them unnoticed.
     with open(out / "skipped.tsv", "w", encoding="utf-8") as f:
         f.write("name\treason\n")
         for name, reason in skipped:

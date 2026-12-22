@@ -109,7 +109,6 @@ fun ScreenHeader(
     trailing: @Composable () -> Unit = {},
     /** The module's own icon beside the back key: where its identity lands when a card opens the module. */
     mark: (@Composable () -> Unit)? = null,
-    /** A straight bottom edge, for a header that a picture touches: the stepped corners would leave slivers of paper. */
     flatBottom: Boolean = false,
 ) {
     val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = !flatBottom)
@@ -140,7 +139,6 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     GlyphKey("chevron-left", "Back", onBack, modifier)
 }
 
-/** A header key that is its icon alone: Back and Menu, the same size. A screen reader hears [name]. */
 @Composable
 fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp) { look ->

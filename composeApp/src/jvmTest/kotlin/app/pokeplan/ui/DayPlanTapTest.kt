@@ -33,7 +33,6 @@ class DayPlanTapTest {
         fun shot(name: String) = File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         fun tap(x: Float, y: Float) { scene.sendPointerEvent(PointerEventType.Press, Offset(x, y)); settle(2); scene.sendPointerEvent(PointerEventType.Release, Offset(x, y)); settle() }
         settle()
-        // Open "To plan" at the foot, then take the task and an hour.
         tap(270f, 2370f)
         shot("daytap-0")
         tap(165f, 2346f)

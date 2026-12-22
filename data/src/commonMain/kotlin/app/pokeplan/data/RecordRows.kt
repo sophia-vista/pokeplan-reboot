@@ -16,7 +16,6 @@ internal class RecordRows(private val store: DataStore, private val chunk: Int =
         return if (codec == null) rows else rows.map { Row(it.key, it.position, it.day, codec.open(it.json)) }
     }
 
-    /** [known] is what the table holds, in the form [records] would give it (opened), when the caller already has it: nothing is read or opened then. */
     fun diffRecords(table: String, wanted: List<Row>, codec: Codec? = null, known: Map<String, Row>? = null) {
         val have = known ?: records(table, codec).associateBy { it.key }
         val keys = wanted.map { it.key }.toSet()
@@ -46,11 +45,6 @@ internal class RecordRows(private val store: DataStore, private val chunk: Int =
         for ((key, json) in wanted) if (have[key] != json) store.driver.execute(null, "INSERT OR REPLACE INTO $table(key, json) VALUES (?, ?)", 2) { bindString(0, key); bindString(1, codec?.seal?.invoke(json) ?: json) }
     }
 
-    /**
-     * A row's json that is too long to come back in one piece. Android reads a query through a 2 MB window and fails on a row larger
-     * than that ("Row too big to fit into CursorWindow"), which a LINK `photos` row reaches once the pictures add up; so it is read in
-     * [chunk]-character slices (`substr`), each of which fits, and put back together. Read only: the stored row is never changed.
-     */
     private fun bigText(table: String, key: String): String {
         val text = StringBuilder()
         var from = 1
@@ -67,7 +61,6 @@ internal class RecordRows(private val store: DataStore, private val chunk: Int =
     }
 
     companion object {
-        /** Characters of a row read in one go; at 4 bytes a character that is still under half of Android's 2 MB window. */
         const val CHUNK = 250_000
     }
 }

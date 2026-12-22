@@ -584,16 +584,13 @@ class AppModel(
 
     private var planSectionState: PlanSection? by mutableStateOf(null)
 
-    /** Going anywhere in PLAN leaves an open task page. */
     var planSection: PlanSection?
         get() = planSectionState
         set(value) { planSectionState = value; openTaskId = null }
 
-    /** The task whose page is open over [planSection]; Back returns to that place. */
     var openTaskId: String? by mutableStateOf(null)
         private set
 
-    /** Whether the open task may be moved up and down among its list (it was opened from All, unfiltered). */
     var openTaskReorder: Boolean = false
         private set
 
@@ -603,7 +600,6 @@ class AppModel(
 
     var tasksView: app.pokeplan.ui.plan.TasksView by mutableStateOf(app.pokeplan.ui.plan.TasksView.TODAY)
 
-    /** The Events tab the player used last; kept while the app runs (no stored setting holds it). */
     var eventsView: app.pokeplan.ui.plan.EventsView
         get() = data.settings.eventsView.let { name -> app.pokeplan.ui.plan.EventsView.entries.firstOrNull { it.name == name } } ?: app.pokeplan.ui.plan.EventsView.LIST
         set(value) { if (value != eventsView) store.changeSettings { it.copy(eventsView = value.name) } }

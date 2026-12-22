@@ -48,7 +48,6 @@ object OutstandingReview {
         return moveTo(task, dayOf(choice, now.date, weekStart), now)
     }
 
-    /** The task moved to [day] (null: no day at all), the same way for a named choice and a picked date. */
     fun moveTo(task: Task, day: LocalDate?, now: LocalDateTime): Task {
         if (day == null) return task.copy(planned = null, plannedTime = null, due = null, evening = false)
         val due = task.due?.let { d ->

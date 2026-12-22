@@ -29,12 +29,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Notes (REP-184): one page to read and write, rows in the list, and the rest in the Menu. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class NotesPageTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
 
-    /** Markdown the page does not know, kept to the byte. */
     private val body = "Plain words\n> a quote\n| a | b |\n|---|---|\n```js\nlet x = 1\n```\n- [ ] Watch\n<details><summary>Who patches?</summary>\nThe customer.\n</details>\n~~old~~ [link](x)\n"
 
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Tester", 25); it.markRewardsSeen() }, noteFiles = null, notesStorage = MemoryStorage()).also {
@@ -191,7 +189,6 @@ class NotesPageTest {
         assertEquals(quiz, m.note().body)
     }
 
-    /** Three true-or-false questions, all true, in their own order. */
     private fun quizzing(showAnswers: Boolean = true) = model().also { m ->
         val three = (1..3).joinToString(",") { "{\"type\":\"truefalse\",\"q\":\"Q$it\",\"answer\":true}" }
         m.notes!!.import(Note("n1", "Cloud", "```quiz\n{\"questions\":[$three]}\n```", "Work"), replace = true)

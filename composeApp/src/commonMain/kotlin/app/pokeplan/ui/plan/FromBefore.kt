@@ -40,10 +40,6 @@ import app.pokeplan.ui.theme.title
 import app.pokeplan.ui.titleCased
 import kotlinx.datetime.plus
 
-/**
- * From before (PLAN 3.5C): what was left unfinished, one task at a time and one tap each. Nothing is scolded, and every
- * answer but *Leave it* can be undone.
- */
 @Composable
 internal fun FromBeforePage(model: AppModel, close: () -> Unit) {
     val store = model.store
@@ -85,7 +81,6 @@ internal fun FromBeforePage(model: AppModel, close: () -> Unit) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("$at of $total", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                // One segment for each task, filled up to the one shown. The words above say the same.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     repeat(total) { i -> Box(Modifier.weight(1f).height(Spacing.S).background(if (i < at) Pixel.Tone else Pixel.Border)) }
                 }

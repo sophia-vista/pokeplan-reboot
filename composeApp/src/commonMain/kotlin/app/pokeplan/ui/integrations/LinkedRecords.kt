@@ -52,11 +52,6 @@ private fun PartialDate.asDay(): LocalDate? =
 
 private fun AppModel.locked(module: Module) = module.name in data.settings.lockedModules
 
-/**
- * The link layer's only view of the modules (REP-121): each module hands over an id, a label other screens may show and a day, and
- * whether it can be read right now (open, not locked, and for MINT not behind its gate). A journal entry's label is "Journal entry"
- * and nothing else; a bill's is its name; no amount and no journal text is ever in an entry.
- */
 internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf(
     RecordRef.MEMORY to LinkSource({ !model.locked(Module.LINK) && model.linkReady }, {
         model.link.memories().map { LinkEntry(it.id, model.link.memoryLabel(it), it.date.asDay()) }
@@ -68,7 +63,6 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         }
         own + phone
     }, exists = { EventKeys.isDevice(it) }),
-    // An older save's goal: a link made to it still shows its name, but none is offered and it opens nothing (PLAN 9).
     RecordRef.GOAL to LinkSource({ !model.locked(Module.PLAN) }, {
         model.data.goals.map { LinkEntry(it.id, it.title, archived = true) }
     }),
@@ -79,7 +73,6 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         val next = MintRules.upcoming(model.mintData, model.store.today, 366).groupBy { it.bill.id }.mapValues { (_, o) -> o.minOf { it.dueDay } }
         model.mintData.bills.map { LinkEntry(it.id, it.name, next[it.id], archived = it.status == PlanStatus.ARCHIVED) }
     }),
-    // A HEAL activity is a link end by id only (REP-122): its label is "Activity" and its day, never its kind, length, distance or note.
     RecordRef.ACTIVITY to LinkSource({ !model.locked(Module.HEAL) && model.healReady }, {
         model.healData.activities.map { LinkEntry(it.id, "Activity", it.day) }
     }),
@@ -89,18 +82,8 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
     }),
 ))
 
-/**
- * Opens a linked record in the module that owns it, on the record itself where its screen can show one (REP-122): a memory, a chore, a
- * journal entry, a bill and a PLAN event open at the record. The module's own lock still applies, and this
- * reads and shows nothing of the record. A phone-calendar event opens the calendar on the day it was last seen.
- */
 internal fun openRecord(model: AppModel, ref: RecordRef, from: RecordRef? = null) = jump(model, from) { openRecordHere(model, ref) }
 
-/**
- * Goes somewhere else in the app and remembers where from (REP-127): Back on the screen it lands on returns to the start, once. The start
- * is [from] reopened when it is a record, else the screen it was on (the tab, the module and its section). The tab is switched too, so a tap on
- * Home arrives in the module instead of changing it behind Home.
- */
 internal fun jump(model: AppModel, from: RecordRef?, navigate: () -> Unit) {
     val tab = model.currentTab
     val code = model.navCode(); val mint = model.mintSection; val heal = model.healSection; val person = model.linkPersonId
@@ -150,14 +133,8 @@ private fun labelText(label: RecordLabel, ref: RecordRef): String = when (label)
     is RecordLabel.Unavailable -> label.name
 }
 
-/**
- * Every record tied to [self] (REP-121; INTEGRATIONS_AND_PRIVACY 8.1A): a chip to open each and a key to detach it (with Undo), and
- * "Link a …" pickers for the modules in [offer]. A record of a locked module shows only its generic name and opens nothing;
- * a journal entry shows "Journal entry" and its date, never its text. Only ids are stored, nothing pays, and neither record changes.
- */
 @Composable
 internal fun LinkedRecordsSection(model: AppModel, self: RecordRef, offer: List<String>, snapshot: SourceSnapshot? = null, title: String = "Linked", editable: Boolean = true) {
-    // The link document opens on its own; LINK opens too (unless locked) so memories can be offered and named.
     val linkLocked = model.locked(Module.LINK)
     LaunchedEffect(linkLocked) { model.openIntegrations(); if (!linkLocked) model.openModule(Module.LINK) }
     if (!model.integrationsReady) return
@@ -174,8 +151,6 @@ internal fun LinkedRecordsSection(model: AppModel, self: RecordRef, offer: List<
         val label = dir.label(ref)
         val text = labelText(label, ref)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            // The key grows with a long title (fill) instead of clipping the second line, and a label that already names its kind
-            // ("Journal entry · 12/08") is not given the kind a second time.
             val kind = noun(ref.module).replaceFirstChar { it.uppercase() }
             val shown = if (text.startsWith(kind, ignoreCase = true)) text else "$kind: $text"
             PixelKey(

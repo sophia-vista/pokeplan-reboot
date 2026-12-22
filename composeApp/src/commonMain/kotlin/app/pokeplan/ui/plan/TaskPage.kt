@@ -67,16 +67,13 @@ import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.title
 import kotlinx.datetime.LocalTime
 
-/** The settings of a task, a line each; a tap opens the line's editor. */
 internal enum class TaskSetting(val label: String) {
     PLANNED("Planned"), DEADLINE("Deadline"), REMINDER("Reminder"), REPEAT("Repeat"), LIST("List"),
     TIME("Time needed"), DIFFICULTY("Difficulty"),
 }
 
-/**
- * One page for a task (PLAN.md, "Tasks: a task"): title and note, a line for each setting, the steps, **Focus on this** at the foot,
- * and More for the rare actions. A finished, skipped or archived task shows its words and steps, with the way back at the foot.
- */
+
+
 @Composable
 internal fun TaskPage(model: AppModel, id: String, onFocus: ((Task) -> Unit)?, startEditing: TaskSetting? = null, startMore: Boolean = false) =
     app.pokeplan.ui.theme.ModuleTone(ModuleAccent.PLAN) {
@@ -105,11 +102,9 @@ private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?
             else -> null
         },
     ) {
-        // Closing the page goes to the list it was opened from, also after a jump from another module.
         UpTo(model::closeTask)
         Column(Modifier.fillMaxWidth()) {
             TitleAndNote(model, task)
-            // Whose record it is, where it is not PLAN's own.
             if (task.ownedElsewhere) Text("From Base", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (open) SettingLines(model, task) { editing = it }
             Steps(model, task)
@@ -121,7 +116,6 @@ private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?
     if (more) NavSheet("More", { more = false }) { MoreActions(model, task) { more = false } }
 }
 
-/** A line of writing on the page itself: no box, its hint while empty. */
 @Composable
 internal fun PlainField(
     value: String, onChange: (String) -> Unit, hint: String, style: TextStyle, modifier: Modifier = Modifier,
@@ -132,7 +126,6 @@ internal fun PlainField(
         enabled = enabled, singleLine = singleLine, textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        // The field is taller than one line, so its text is centred in it, level with a check square beside it.
         decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Text(hint, style = style, color = Pixel.InkSoft); inner() } },
     )
 }
@@ -164,7 +157,6 @@ private fun TitleAndNote(model: AppModel, task: Task) {
     }
     DisposableEffect(task.id) { onDispose { commit() } }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        // Ticking right after typing keeps the last words.
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M)) { commit() }
         PlainField(title, { title = it.replace("\n", " ") }, "Title", MaterialTheme.typography.titleMedium, Modifier.weight(1f).offset(x = -Spacing.M), enabled = open)
     }
@@ -176,7 +168,6 @@ private fun TitleAndNote(model: AppModel, task: Task) {
     if (saved) Text("Saved", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
 }
 
-/** What a setting's line says is set; empty reads as the placeholder. */
 internal fun settingValue(model: AppModel, task: Task, setting: TaskSetting): String {
     val store = model.store
     return when (setting) {
@@ -223,7 +214,7 @@ private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
         }
         TaskSetting.DEADLINE -> DeadlineField(model, task)
         TaskSetting.REMINDER -> RemindMe(model, task)
-        TaskSetting.REPEAT -> {} // A page of its own.
+        TaskSetting.REPEAT -> {}
         TaskSetting.LIST -> PixelDropdown(
             listOf<String?>(null) + store.activeLists.map { it.id }, task.listId,
             { id -> if (id == null) "No list" else store.activeLists.firstOrNull { it.id == id }?.name ?: "" },
@@ -237,7 +228,6 @@ private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
     }
 }
 
-/** The steps, one level deep: tick, tap the words to change them, and one line to add the next. */
 @Composable
 private fun Steps(model: AppModel, task: Task) {
     val store = model.store

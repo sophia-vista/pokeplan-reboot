@@ -14,7 +14,6 @@ import app.pokeplan.ui.AppModel
 internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon?, event: BuddyEventNow?, resting: Boolean = false,
     /** A page with a place of its own (REP-191): its scene, how tall it stands, and one scene pixel per whole screen pixel step. */
     scene: String = module.look.scene, height: Dp? = null,
-    /** [app.pokeplan.ui.SceneImage]'s share of the art kept. A cut picture is scaled to fit, not on the whole-pixel grid. */
     keep: Float = 1f, openPokemon: (String) -> Unit) {
     val pokemon = lead ?: return
     val store = model.store

@@ -73,14 +73,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.screens.short
 
-/** "09:00 to 10:00", or "All day". */
 private fun timeText(allDay: Boolean, startMinute: Int, minutes: Int): String {
     if (allDay) return "All day"
     val end = (startMinute + minutes) % (24 * 60)
     return "${clock(LocalTime(startMinute / 60, startMinute % 60))} to ${clock(LocalTime(end / 60, end % 60))}"
 }
 
-/** A day, or the first and last of several, in words. */
 internal fun daysText(first: LocalDate, last: LocalDate): String =
     if (last > first) "${first.short()} to ${last.short()}" else first.long()
 
@@ -89,7 +87,6 @@ private fun reminderText(minutes: Int?): String = if (minutes == null) "None" el
 private fun peopleText(model: AppModel, ids: List<String>): String =
     ids.mapNotNull { id -> model.linkData.people.firstOrNull { it.id == id }?.let { app.pokeplan.link.LinkRules.displayName(it) } }.joinToString(", ")
 
-/** The colours as squares on the setting's own line. */
 @Composable
 private fun ColorLine(selected: Long?, pick: (Long) -> Unit) {
     val labelWidth = 100.dp * LocalDensity.current.fontScale
@@ -105,7 +102,6 @@ private fun ColorLine(selected: Long?, pick: (Long) -> Unit) {
 private fun companionName(party: List<app.pokeplan.core.pokemon.OwnedPokemon>, id: String?): String =
     party.firstOrNull { it.id == id }?.nickname ?: "None"
 
-/** The form for a new event. Nothing is kept until Save; Back leaves it. */
 @Composable
 internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Unit, today: LocalDate = draft.day, party: List<app.pokeplan.core.pokemon.OwnedPokemon> = emptyList(), model: AppModel? = null, startOpen: String? = null) {
     val at = LocalTime(draft.start / 60, draft.start % 60)
@@ -155,10 +151,6 @@ internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Uni
     }
 }
 
-/**
- * The page of one of PLAN's own events. A change is kept as it is made, words as they are typed, so Back never loses any of it;
- * Save writes what is still on its way and closes.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> Unit, close: () -> Unit) {

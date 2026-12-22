@@ -42,7 +42,6 @@ private const val TREE_W = 16
 private const val TREE_H = 32
 private const val SCALE = 3
 
-/** "7 h 59 min", "45 min": the time until the berries, which only ever counts down to ripe (`MODULES/BASE.md` 9.6). */
 internal fun plotTimeLeft(millis: Long): String {
     val minutes = ((millis + 59_999) / 60_000).toInt()
     val h = minutes / 60
@@ -75,7 +74,6 @@ internal fun BerryPlotsView(model: AppModel) {
     }
 }
 
-/** The berry plots as one line on Today, with Pick for what is ripe. Tapping the line shows the trees. */
 @Composable
 internal fun BerryLine(model: AppModel) {
     var open by remember { mutableStateOf(false) }
@@ -137,7 +135,6 @@ private fun PlotCell(plot: Plot, index: Int, now: Long, modifier: Modifier, onGa
     }
 }
 
-/** A growing tree is one 16 x 32 frame of the Emerald sheet (frames 0 and 1 the tall tree, 2 and 3 flowering, 4 and 5 berries); the dirt pile and the sprout are their own 16 x 16 pictures. */
 private fun DrawScope.drawPlot(stage: PlotStage, sheet: ImageBitmap?, dirt: ImageBitmap?, sprout: ImageBitmap?) {
     val px = size.width / TREE_W
     fun draw(image: ImageBitmap?, srcX: Int, srcW: Int, srcH: Int) {

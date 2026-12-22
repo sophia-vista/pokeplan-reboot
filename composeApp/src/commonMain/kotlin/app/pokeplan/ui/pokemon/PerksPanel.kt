@@ -268,8 +268,6 @@ fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Perks")
-            // Two groups, because they apply in different places: its own perks work wherever it is, a party's assist share
-            // only while it sits in that module's party (POKEMON_ECOSYSTEM 2.2.1).
             val own = buildList {
                 type.forEach { (b, v) -> if (v > 0) add(b.label() to pct(v)) }
                 ability?.bucket?.let { if (ability.percent > 0) add("${it.label()}, ${p.ability}${ability.condition.label()?.let { c -> ", on $c" } ?: ""}" to pct(ability.percent)) }
@@ -294,7 +292,6 @@ fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
             }
 
             val held = p.heldItem
-            // A plain row, not a box inside the box: the held item is one more line of the perks.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (held != null) ItemIcon(held, size = Sizes.Icon) else ItemIcon("seal-bag", size = Sizes.Icon, description = null)
                 Text(if (held != null) "Holding ${Items.name(held)}" else "Holds nothing", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

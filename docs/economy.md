@@ -62,11 +62,11 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 |---|---|
 | **Expense, transfer or bill paid,** typed and dated today | 1 candy · 10 Poké · 2 pts · lead +1 · Gimmighoul coins +1 |
 | **Each imported row,** income and old dates too | The same, but one import brings at most one Gimmighoul-coin Pokémon |
-| **Quick fill card** that gives a record its category | The same, once for each record filled. A typed record that already paid can pay again here |
+| **Quick fill card** that gives a record its category | The same, once for each record filled. A record that already paid when typed or imported pays nothing here |
 | **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · an outbreak |
 | **Weekly review,** once a week | 5 candy · 10 Poké · 6 pts · lead +1 · egg meter +3 · 1 Nature Mint · an outbreak |
 | **Income, refund, fee, adjustment, older record; a budget, savings target, bill, account or balance set up** | The flat record reward |
-| **A bill, plan or card payment with an older date** | Nothing |
+| **A bill, plan or card payment with an older date** | The flat record reward |
 
 **Outbreak:** choose one of three different Pokémon, caught at once. After a balance check: 60% Uncommon, 30% Rare, 10% Super Rare, with 2 shiny rolls. After a review: 70% Rare, 30% Super Rare, with 3. At most five wait; a sixth drops the oldest.
 

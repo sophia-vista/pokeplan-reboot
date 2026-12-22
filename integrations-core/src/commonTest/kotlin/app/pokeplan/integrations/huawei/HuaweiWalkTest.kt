@@ -11,7 +11,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The Huawei Health walk's plan: which cards, in page order, and when the Exercise records list is far enough (INTEGRATIONS_AND_PRIVACY.md 5.2.2). */
 class HuaweiWalkTest {
     private val utc = TimeZone.UTC
     private fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int) = LocalDateTime(y, mo, d, h, mi).toInstant(utc).toEpochMilliseconds()
@@ -97,7 +96,6 @@ class HuaweiWalkTest {
         val today = LocalDate(2026, 11, 14)
         val known = HuaweiWalk.Known(today = today, nightDays = setOf(today), newestDay = mapOf(ReadingGroup.SPO2 to today, ReadingGroup.SKIN_TEMPERATURE to today), newestWeightDay = today)
         fun card(t: String) = HuaweiWalk.cardFor(t)!!
-        // Scan.NEW keeps the shortcuts; Scan.ALL never skips a card and never stops a list at a saved row.
         assertTrue(HuaweiWalk.skipCard(card("Sleep"), known, HuaweiWalk.Scan.NEW))
         assertFalse(HuaweiWalk.skipCard(card("Sleep"), known, HuaweiWalk.Scan.ALL))
         assertFalse(HuaweiWalk.skipCard(card("Weight"), known, HuaweiWalk.Scan.ALL))
@@ -106,7 +104,6 @@ class HuaweiWalkTest {
         assertTrue(HuaweiWalk.stopAllData(saved, card("SpO2"), known, HuaweiWalk.Scan.NEW, now, utc), "a saved row ends a new-only read")
         assertFalse(HuaweiWalk.stopAllData(saved, card("SpO2"), known, HuaweiWalk.Scan.ALL, now, utc), "everything is read again")
         assertFalse(HuaweiWalk.stopExercise(page("November 12"), known, HuaweiWalk.Scan.ALL, now, utc), "the whole Exercise list is read")
-        // The all read gives every page more room and the Sleep list a month of days one by one.
         assertTrue(HuaweiWalk.pageScrolls(card("Exercise records"), HuaweiWalk.Scan.ALL) > HuaweiWalk.pageScrolls(card("Exercise records"), HuaweiWalk.Scan.NEW))
         assertTrue(HuaweiWalk.pageScrolls(card("Heart"), HuaweiWalk.Scan.ALL) > HuaweiWalk.pageScrolls(card("Heart"), HuaweiWalk.Scan.NEW))
         assertTrue(HuaweiWalk.allDataBudget(card("Sleep"), HuaweiWalk.Scan.ALL) > HuaweiWalk.allDataBudget(card("Sleep"), HuaweiWalk.Scan.NEW))

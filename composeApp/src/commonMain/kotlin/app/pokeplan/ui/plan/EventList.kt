@@ -52,13 +52,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
-/** The four views of Events, in tab order. */
 enum class EventsView(val label: String) { LIST("List"), DAY("Day"), WEEK("Week"), MONTH("Month") }
 
-/** How many days the List looks ahead at first, and how many "Show later" adds. */
 internal const val LIST_STEP_DAYS = 60
 
-/** Which source an entry comes from, so every row can say it in words. */
 internal fun sourceOf(e: CalendarEvent, google: Set<Long>): EntrySource = when {
     e.isOwn -> EntrySource.EVENT
     e.isDevice -> if (e.calendarId in google) EntrySource.GOOGLE else EntrySource.PHONE
@@ -68,13 +65,11 @@ internal fun sourceOf(e: CalendarEvent, google: Set<Long>): EntrySource = when {
     else -> EntrySource.PHONE
 }
 
-/** The phone calendars that are Google ones, so their events are named as such. */
 @Composable
 internal fun googleCalendars(model: AppModel): Set<Long> = remember(model.calendars, model.calendarRevision) {
     model.calendars?.calendars()?.filter { it.google }?.map { it.id }?.toSet().orEmpty()
 }
 
-/** One row of the List view or of a month's chosen day. [rank] orders a day: whole days, then by the clock, then what has no time. */
 internal class AgendaEntry(
     val key: String, val day: LocalDate, val rank: Int, val title: String, val detail: String, val color: Color,
     val taskId: String? = null, val eventId: String? = null,
@@ -83,7 +78,6 @@ internal class AgendaEntry(
 private const val ALL_DAY_RANK = -1
 private const val NO_TIME_RANK = 24 * 60
 
-/** What an event says on the day [day]: its hours or its days, in words, then where it comes from. */
 internal fun eventDetail(e: CalendarEvent, day: LocalDate, source: EntrySource): String {
     val time = when {
         e.allDay -> if (e.lastDay > day) "All day, to ${e.lastDay.short()}" else "All day"
@@ -111,22 +105,15 @@ private fun taskEntry(t: Task, day: LocalDate, deadline: Boolean, color: Color):
     return AgendaEntry("task:${t.id}:$deadline", day, rank, t.title, "$words, task", color, taskId = t.id)
 }
 
-/**
- * Everything on the days [from] to [to], by day and then by the clock. An event of several days is listed once, on its first day
- * (or on [from] when it has already begun), and says how long it lasts. A task is listed on its planned day, and again on its
- * deadline's day when that is another one.
- */
 internal fun agendaEntries(
     events: List<CalendarEvent>, tasks: List<Task>, from: LocalDate, to: LocalDate, google: Set<Long>,
     taskColor: (Task) -> Color, eventColor: (CalendarEvent) -> Color,
-    /** The people tied to an event, by its id. */
     who: (String) -> String? = { null },
 ): List<AgendaEntry> {
     val found = mutableListOf<AgendaEntry>()
     events.distinctBy { it.id to it.start }.forEach { e ->
         val last = if (e.allDay) e.lastDay else e.end.date
         if (e.start.date > to || last < from) return@forEach
-        // A timed event that ends at midnight has no time left on the next day.
         if (!e.allDay && e.start.date < from && e.end.date == from && e.end.time == LocalTime(0, 0)) return@forEach
         val day = maxOf(e.start.date, from)
         val rank = if (e.allDay || e.start.date < day) ALL_DAY_RANK else e.start.hour * 60 + e.start.minute
@@ -144,7 +131,6 @@ internal fun agendaEntries(
     return found.sortedWith(compareBy<AgendaEntry>({ it.day }, { it.rank }).thenBy { it.title.lowercase() })
 }
 
-/** A plain row: a square of the entry's colour, its title, then its time and source in words. */
 @Composable
 internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
     val opens = entry.taskId != null || entry.eventId != null
@@ -163,7 +149,6 @@ internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
     }
 }
 
-/** The List view: everything coming up, day by day. Days with nothing on them are not there. */
 @Composable
 internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (AgendaEntry) -> Unit, later: () -> Unit) {
     val dateWidth = 48.dp * LocalDensity.current.fontScale
@@ -178,7 +163,6 @@ internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (Agen
                     val ink = if (day == today) Pixel.Tone else Pixel.Ink
                     Text(dayNames[day.dayOfWeek.ordinal], Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text("${day.day}", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ink)
-                    // Past this month the day number alone would not say when.
                     if (day.month != today.month || day.year != today.year) Text(
                         day.dayMonth().filter { it.isLetter() }.take(3), Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center,

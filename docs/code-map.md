@@ -367,6 +367,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | HEAL Activity, records, forms, settings | `heal/Heal.kt` |
 | HEAL Today list and footed pages | `heal/HealToday.kt` |
 | HEAL metric page top and period calendar | `heal/HealMetric.kt` |
+| HEAL visits, symptoms and notes | `heal/HealRecords.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
@@ -375,7 +376,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
 | MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
-| BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
+| BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/RecordPages.kt` (a chore, a supply, an item), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
 | LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |

@@ -146,7 +146,6 @@ private data class PlanRoute(val section: PlanSection?, val task: String?)
 
 @Composable
 private fun PlanScreen(model: AppModel, focusTab: Boolean, openPokemon: (String) -> Unit) {
-    // A task's own page is one level over the section it was opened from, so that page keeps its scroll and folds while it is away.
     ScreenSwitch(PlanRoute(model.planSection, model.openTaskId), depth = { (if (it.section == null) 0 else 1) + (if (it.task == null) 0 else 1) }) { route ->
         val task = route.task
         if (task == null) PlanPage(model, route.section, focusTab, openPokemon)
@@ -203,11 +202,9 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            // Sky Blue Plains, cut above its tree: the mountains and the hill (REP-191).
             ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = 208.dp, keep = 166f / 336f)
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
             app.pokeplan.ui.plan.PlanToday(model, focusTab)
-            // The Today box is the page's one frame; what follows sits open under it.
             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) {
                 QuickFillEntry(model, Module.PLAN)
                 app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN)

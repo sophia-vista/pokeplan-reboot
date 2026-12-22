@@ -11,42 +11,14 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.test.fail
 
-/**
- * Real pixel comparison for [ScreenshotTest].
- *
- * Reference images are committed at `composeApp/src/jvmTest/resources/screenshots/<name>.png`; every render also
- * writes its PNG to `composeApp/build/screenshots/<name>.png` as before. This is a golden regression gate, not the
- * old "something was drawn" smoke check:
- *
- * - `UPDATE_SCREENSHOTS=1` writes (or refreshes) the baseline for every render and passes. Baselines are only ever
- *   written in that mode, so an ordinary run can never silently accept a changed screen.
- * - With no baseline on disk yet, the render passes and the name is collected for one summary line at the end of the
- *   run. While the UI is still being edited in this branch that is the expected state; once the baselines are
- *   committed, a missing baseline is a failure (the committed PNGs are the acceptance set).
- * - With a baseline, the two images are decoded once and compared pixel by pixel. A pixel counts as differing when
- *   any of its red, green, blue or alpha channels differs by more than [CHANNEL_TOLERANCE] (0-255). That tolerance
- *   absorbs anti-aliasing and font-rasterisation noise without hiding a real change. More than
- *   [MAX_DIFFERING_FRACTION] of the image differing fails the render; the failure names the differing percentage,
- *   the first differing region's bounding box and where the actual, expected and diff images were written.
- *
- * The comparison is same-environment by design: baselines are regenerated only on a reviewed visual change
- * (`UPDATE_SCREENSHOTS=1`, then inspect the PNG diffs in the commit). See `ARCHITECTURE/TEST_STRATEGY.md` section 12.
- */
 object ScreenshotCompare {
     private val baselineDir = File("src/jvmTest/resources/screenshots")
     private val outputDir = File("build/screenshots")
 
-    /** A differing pixel is one whose red, green, blue or alpha channel differs by more than this (0-255). */
     const val CHANNEL_TOLERANCE = 8
 
-    /** Up to this fraction of the image may differ through anti-aliasing/font noise; more is a regression. */
     const val MAX_DIFFERING_FRACTION = 0.002
 
-    /**
-     * The reviewed acceptance set: the screens whose pixels are compared on every run. The remaining renders stay
-     * smoke renders (they still write their PNG) so the comparison can grow screen by screen without committing 151
-     * full-size baselines at once. Add a name here together with its reviewed baseline.
-     */
     val GOLDEN = setOf(
         "onboarding",
         "home",
@@ -83,7 +55,6 @@ object ScreenshotCompare {
         )
     }
 
-    /** Compares one rendered PNG with its committed baseline, or writes it in update mode. */
     fun compare(name: String, png: ByteArray) {
         if (name !in GOLDEN) return
         val baseline = File(baselineDir, "$name.png")
@@ -94,8 +65,6 @@ object ScreenshotCompare {
             return
         }
         if (!baseline.exists()) {
-            // Drawn but not compared yet: a screen joins the golden set when its first baseline is reviewed and
-            // committed. The shutdown summary names every such render, so the set cannot be forgotten silently.
             synchronized(this) { missing += name }
             return
         }
@@ -198,7 +167,6 @@ object ScreenshotCompare {
                 }
             }
         }
-        // A byte difference with no pixel difference (e.g. a different PNG encoder) is not a visual change.
         if (first < 0) return Diff(0, 0.0, Region(0, 0, 0, 0), "none", IntArray(0))
         val pixels = IntArray(count)
         var i = 0
@@ -208,7 +176,6 @@ object ScreenshotCompare {
         return Diff(count.toLong(), count.toDouble() / total, region, bounds, pixels)
     }
 
-    /** The connected component of differing pixels that contains [first]: a flood fill over differing pixels only. */
     private fun connectedRegion(mask: BooleanArray, width: Int, height: Int, first: Int): Region {
         val queue = ArrayDeque<Int>()
         mask[first] = false
@@ -237,10 +204,10 @@ object ScreenshotCompare {
         val marked = actual.rgba.copyOf()
         for (p in diff.differingPixels) {
             val o = p * 4
-            marked[o] = 0xFF.toByte() // R
-            marked[o + 1] = 0x00 // G
-            marked[o + 2] = 0xFF.toByte() // B
-            marked[o + 3] = 0xFF.toByte() // A
+            marked[o] = 0xFF.toByte()
+            marked[o + 1] = 0x00
+            marked[o + 2] = 0xFF.toByte()
+            marked[o + 3] = 0xFF.toByte()
         }
         val info = ImageInfo(actual.width, actual.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
         val png = Image.makeRaster(info, marked, actual.width * 4).encodeToData(EncodedImageFormat.PNG)?.bytes

@@ -88,7 +88,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
-/** The overlays answer at most 62 days at a time, so a longer stretch is asked for in pieces. */
 private fun overlays(model: AppModel, from: LocalDate, to: LocalDate): List<CalendarEvent> {
     val found = mutableListOf<CalendarEvent>()
     var start = from
@@ -106,10 +105,6 @@ private fun occurrenceOf(events: List<PlanEvent>, id: String): PlanEvent? {
     return series.occurrences(date, date).firstOrNull { it.id == id }
 }
 
-/**
- * The Events page (PLAN "Events: the calendar"): the header, the four tabs, the chosen view and one key at the foot. A new or
- * opened event takes the page over as a form, and Back returns to the view.
- */
 @Composable
 internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Unit, startWeek: Boolean = false, startView: EventsView? = null) {
     app.pokeplan.ui.integrations.OpenLinkForEventRows(model)
@@ -122,9 +117,7 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     var listDays by remember { mutableStateOf(LIST_STEP_DAYS) }
     var picked by remember { mutableStateOf<String?>(null) }
     var planOpen by remember { mutableStateOf(false) }
-    // Suggest times, from the Menu: its proposals take the place of the To plan list until they are closed.
     var suggesting by remember { mutableStateOf(false) }
-    // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
     val started = remember { model.startRequest as? StartEvent }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
     var draftFrom by remember { mutableStateOf(started?.from) }
@@ -136,7 +129,6 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
         view = next; model.eventsView = next
         picked = null; planOpen = false; suggesting = false
     }
-    // An event opened from a link or the agenda (REP-122): the Day view steps to its next day and the event opens.
     val wantedEvent = remember { model.openRequest?.takeIf { it.module == RecordRef.EVENT }?.id }
     LaunchedEffect(wantedEvent) {
         if (wantedEvent == null) return@LaunchedEffect
@@ -165,7 +157,6 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     LaunchedEffect(source, shownCalendars, from, to, model.calendarRevision) {
         deviceEvents = if (source == null || shownCalendars.isEmpty()) emptyList()
         else withContext(Dispatchers.Default) { source.events(shownCalendars, from, to) }.let { model.hideSynced(it) }
-        // Notes on an event that has left the calendar are kept and marked, never deleted (PLAN 8.4).
         if (source != null && shownCalendars.isNotEmpty()) withContext(Dispatchers.Default) { model.noteDeviceEvents(deviceEvents, from..to, shownCalendars) }
     }
     val own = model.data.events
@@ -189,7 +180,6 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     fun openEntry(entry: AgendaEntry) {
         val task = entry.taskId
         if (task != null) {
-            // A task opens on its day with its time controls; the task page belongs to Tasks.
             show(EventsView.DAY); offset = today.daysUntil(entry.day); picked = task
         } else entry.eventId?.let(::openEvent)
     }
@@ -230,7 +220,6 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
         when { draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null, onBack = onBack,
         icon = null, color = ModuleAccent.PLAN.header, scroll = false,
         trailing = {
-            // What the page itself offers in the Menu: keys that have no room on it.
             if (!form) PlanMenuKey(model, if (barShown || view == EventsView.DAY) ({ close ->
                 if (barShown) MenuLine("Add an event") { close(); newEvent(days.first(), firstHour) }
                 if (view == EventsView.DAY) {
@@ -271,7 +260,6 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                             EventsView.WEEK -> WeekHead(days, today, weekOffset, narrow, { weekOffset = it }) { day -> show(EventsView.DAY); offset = today.daysUntil(day) }
                             else -> {}
                         }
-                        // Each view keeps its own place in its own scroll.
                         key(view) {
                             Column(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { grid.viewport = it }.verticalScroll(rememberScrollState())) {
                                 Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -329,7 +317,6 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                                 }, ModuleAccent.PLAN.accent, Modifier.weight(1f))
                             }
                         }
-                        // The saved and undo bars sit over the bottom of the page: the foot stays clear of them.
                         if (inset > 0.dp) Spacer(Modifier.height(inset))
                     }
                     grid.drag?.let { drag -> Carried(drag, grid) }
@@ -363,7 +350,6 @@ private fun Carried(d: Drag, grid: Grid) {
     )
 }
 
-/** A part pinned to the foot of the page, ruled off from the hours by a line in the module's colour. */
 @Composable
 private fun FootPanel(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Pixel.Panel)) {
@@ -372,7 +358,6 @@ private fun FootPanel(content: @Composable () -> Unit) {
     }
 }
 
-/** The task picked from the hours or from To plan: where it is, and the keys that move or resize it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PickedBar(model: AppModel, task: Task, days: List<LocalDate>, close: () -> Unit) {
@@ -402,7 +387,6 @@ private fun PickedBar(model: AppModel, task: Task, days: List<LocalDate>, close:
     }
 }
 
-/** The tasks with no time, waiting at the foot. Tapped or pulled up, they are listed, to drag onto an hour or to tap and then an hour. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ToPlanBar(
@@ -431,7 +415,6 @@ private fun ToPlanBar(
             Text(if (open) "Close" else "Open", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Glyph(if (open) "chevron-down" else "chevron-up", Pixel.InkSoft, size = 16.dp)
         }
-        // The list stops short of the hours, so there is always somewhere to drop a task.
         if (open) Column(
             Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())
                 .padding(start = Spacing.Page, end = Spacing.Page, bottom = Spacing.M),

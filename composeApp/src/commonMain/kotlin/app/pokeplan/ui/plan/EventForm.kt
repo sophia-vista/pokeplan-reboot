@@ -34,7 +34,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Reveal
 import app.pokeplan.ui.theme.Spacing
 
-/** An event's page in the shared form style: the fields scroll, and Save (when there is one) stays at the foot. */
 @Composable
 internal fun EventFormPage(save: (() -> Unit)?, canSave: Boolean = true, saveLabel: String = "Save", content: @Composable ColumnScope.() -> Unit) {
     val inset = LocalOverlayInset.current
@@ -47,7 +46,6 @@ internal fun EventFormPage(save: (() -> Unit)?, canSave: Boolean = true, saveLab
     }
 }
 
-/** The title, large at the top of the form, written straight onto the page over a line in the module's colour. */
 @Composable
 internal fun EventTitleField(value: String, change: (String) -> Unit) {
     val style = MaterialTheme.typography.titleLarge.copy(color = Pixel.Ink)
@@ -67,7 +65,6 @@ internal fun EventTitleField(value: String, change: (String) -> Unit) {
     )
 }
 
-/** One setting: its line, and under it (once the line is tapped) the control that changes it. */
 @Composable
 internal fun EventLine(
     label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add",

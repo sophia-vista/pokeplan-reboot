@@ -230,6 +230,10 @@ The stat icons (flame, shield, fist, ...) are kept for the buddy's type-flavoure
 
 EXTRA in cut_status.py reads the second status sheet, which has icons of other sizes: name to (cell size, the box of each frame on the sheet).
 
+### Confusion ducks frames
+
+The confusion ducks are four 32 by 16 frames from the game's manpu atlas (SYSTEM/manpu_ma.sma), each centred in a 32 by 32 cell so the ring sits on the head.
+
 ## `tools/sprites/cut_weather.py`
 
 ### Rain sheet grid
@@ -354,6 +358,10 @@ The offset table of a .sed file ends at its first zero entry.
 
 A sound-effect file (.sed) holds many sounds and a song file (.smd) holds one, so the output file name carries the index of the sound.
 
+### Trap sound ids
+
+These Sky trap sounds are written only for comparison; the launcher plays Red Rescue Team's. Ids from 769 are songs in SOUND/SE/trap.sed (the first entry is not a song) on bank 003, and ids from 3072 are state.sed on bank 002. A sequence file names its bank in the byte at offset 0x0E of its header.
+
 ## `tools/sprites/extract_sky_effects.py`
 
 ### Town trap effects
@@ -389,6 +397,10 @@ Entries starting with S99 in the Explorers of Sky map list are the seizure warni
 ### Palette PNG for maps
 
 Maps with at most 256 colours are stored as palette PNGs, which is lossless and a third of the size.
+
+### Only placeholders may be skipped
+
+Only the ROM's own placeholder entries are skipped, and they are listed beside the maps. Real data that fails to decode stops the run, so a bug cannot hide among the known skips.
 
 ## `tools/sprites/fetch.py`
 
@@ -557,6 +569,10 @@ A shiny is a recolour of the same frames, so it is cut the same way and used onl
 ### PMD shiny portrait strip
 
 The shiny portrait strip keeps its own faces: the app picks a face by its place in whichever strip it draws, and reads the shiny strip's list from the fifth column of portraits.tsv when it differs from the regular one.
+
+### Hurt pose rows
+
+Hurt uses the game's animation 6 and keeps only the down and side rows; the away row is left out because it cost about 8 MB for a pose a few frames long.
 
 ## `tools/sprites/fetch_pmd_new.py`
 
@@ -749,3 +765,21 @@ SHEETS maps a weather sheet name to (frame width, frame height, columns, rows, f
 ### match_sheets.py
 
 tools/weather/match_sheets.py finds which of the game's weather layers each of the snow and blizzard sheets is, by comparing the shape of every opaque pixel of a frame with the same-sized window of every tile-animation frame of the layers decoded by tools/weather/decode_bg.py. It prints, for frames 0 and 5 of each sheet, the layer, animation frame and offset of the exact match.
+
+## `tools/reel/trap_gifs.sh`
+
+### Trap reel
+
+The script renders the real town code with one kind of trap on every other floor square (TrapReelTest) and turns the frames into GIFs under build/trap-reel-gifs. An argument lists trap kinds; with none, all eight run.
+
+## `tools/sprites/fetch_heads.py`
+
+### Head positions
+
+Offsets are stored as twice the distance right of the sheet centre, so half pixels stay whole, plus the distance up from the bottom. Heads are kept only for sheets we cut, since a few forms lack a side or up idle row.
+
+## `tools/ui-check/device-accessibility.sh`
+
+### What the device pass covers
+
+JVM tests cannot prove TalkBack's spoken order, a real font scale, a large screen or reduced motion, so this script drives what adb can and prints the rest as a checklist. It needs an installed debug APK and never installs, clears or changes app data.

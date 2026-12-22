@@ -91,7 +91,6 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
     val session = model.data.focus
     var sheet by remember { mutableStateOf<FocusSheet?>(null) }
     val setting = session == null && model.data.focusBreakEndsAt == null
-    // What the start page has no room for is in the Menu (PLAN "Tasks: Focus").
     val menu: (@Composable (close: () -> Unit) -> Unit)? = if (!setting) null else ({ close ->
         fun open(to: FocusSheet) { close(); sheet = to }
         if (model.appLauncher != null) MenuLine("Allowed apps") { open(FocusSheet.APPS) }
@@ -111,9 +110,7 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
     }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) },
-            // The setup page's scene starts right under the header.
             flatBottom = session == null && model.data.focusBreakEndsAt == null && model.planSection != app.pokeplan.ui.screens.PlanSection.FOCUS)
-        // Focus is a view of the tasks domain; its pill to the list sits under the header.
         if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) androidx.compose.foundation.layout.Box(Modifier.pageFrame()) { app.pokeplan.ui.screens.TaskDomainPills(model, true) }
         if (session == null && model.data.focusBreakEndsAt != null) Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
@@ -150,7 +147,6 @@ private fun Ends(model: AppModel, openPokemon: ((String) -> Unit)?) {
                 PixelButton("OK", { model.store.dismissFocusEnd() }, Modifier.fillMaxWidth())
             }
         }
-        // PLAN 6.3A: one gentle offer after a hatch; a Magic Guard hatch was a failed session and offers none.
         if (!end.guarded) PixelButton("Take a ${FocusRules.BREAK_MILLIS / 60_000} min break", { model.store.startFocusBreak() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
@@ -212,7 +208,6 @@ private fun FailedBox(model: AppModel, reason: FailReason?) {
 
 private enum class FocusSheet { APPS, RECENT, RULES }
 
-/** The lengths on the start page's one row; the rest, and a typed one, are behind *Other*. */
 private val MAIN_LENGTHS = listOf(15, 25, 45, 60)
 private val MORE_LENGTHS = listOf(FocusRules.RETRY_MINUTES, 10, 90)
 
@@ -228,8 +223,6 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     val everyOpen = planTasks(model).filter { it.isOpen }
     val chosen = taskId?.let { id -> everyOpen.firstOrNull { it.id == id } }
 
-    // A slow, small wobble so the egg feels alive while you set up (still when Reduce motion is on). The value is read
-    // in graphicsLayer (draw), so the setup screen does not recompose every frame.
     val tilt = if (model.data.settings.reduceMotion) null else rememberInfiniteTransition().animateFloat(
         -2.5f, 2.5f, infiniteRepeatable(tween(1_800, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
@@ -237,11 +230,8 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         Modifier.weight(1f).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The scene runs from edge to edge; everything under it keeps the page's margin.
         BoxWithConstraints(Modifier.fillMaxWidth().height(232.dp)) {
             app.pokeplan.ui.SceneImage("route", Modifier.matchParentSize())
-            // The PLAN lead waits beside the egg, both standing on the path. The picture is scaled by its width, so
-            // the height of the path above its bottom edge grows with the width (row 340 of the 753 by 500 art).
             val onPath = maxWidth * (160f / 753f)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = onPath), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
@@ -252,7 +242,6 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         }
         Column(Modifier.fillMaxWidth().pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.M), horizontalAlignment = Alignment.CenterHorizontally) {
         top()
-        // Twice the pixel font's own size, so it stays sharp.
         val large = MaterialTheme.typography.headlineMedium
         Text(clock(minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
         if (minutes >= FocusRules.RETRY_MINUTES) Text("Hatches a Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -291,7 +280,6 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     }
 }
 
-/** Nothing, one of today's tasks, or any open task by search and list. */
 @Composable
 private fun TaskPicker(model: AppModel, everyOpen: List<app.pokeplan.plan.Task>, taskId: String?, choose: (String?) -> Unit) {
     val tasks = model.store.todayTasks().filter { it.id !in model.data.pending.map { p -> p.original.id } }
@@ -365,8 +353,6 @@ fun FocusWatch(model: AppModel) {
         store.focusEvent(FocusEvent.Returned)
     }
 
-    // Deep Focus: moving the phone ends the session. The accelerometer runs only while the app is in front; a locked
-    // screen is not a movement and must not fail the session.
     val foreground = rememberInForeground()
     if (session.deepFocus && model.motion != null) {
         DisposableEffect(session.id, foreground) {
@@ -386,7 +372,6 @@ private fun RunningView(model: AppModel) {
     val paused = session.phase is Phase.Paused
     val away = session.phase is Phase.Away
 
-    // Read in graphicsLayer (draw) instead of composition, and leave the transition out entirely while it must not move.
     val angle = if (model.data.settings.reduceMotion || paused) null else rememberInfiniteTransition().animateFloat(
         initialValue = -5f, targetValue = 5f,
         animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse),
@@ -469,7 +454,6 @@ private fun AllowedApps(model: AppModel, launcher: app.pokeplan.app.platform.App
 
 private const val MAX_ALLOWED_APPS = 3
 
-/** A flat oval of shade under something standing on the ground, in steps like the art around it. */
 private fun Modifier.groundShadow(width: Dp): Modifier = drawBehind {
     val step = 2.dp.toPx()
     val rows = 4

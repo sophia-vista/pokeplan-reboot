@@ -9,14 +9,12 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** GEAR 5.24: the guide catalogue and the camera maths that do not need a camera. */
 class CompositionGuidesTest {
     private val aspects = listOf(0.75f, 0.5625f, 1f, 1.3333f, 1.7778f)
     private val slack = 0.0015f
 
     private fun inside(v: Float) = v >= -slack && v <= 1f + slack
 
-    /** A guide's numbers to four places, so 1 - (1 - x) matches x despite float rounding. */
     private fun snap(guides: List<Guide>): List<String> = guides.map { g ->
         fun f(v: Float) = (kotlin.math.round(v * 10_000f) / 10_000f).toString()
         when (g) {
@@ -112,7 +110,6 @@ class CompositionGuidesTest {
             val end = curve.last()
             assertTrue(abs(end.first - mark.cx) < 0.06f && abs(end.second - mark.cy) < 0.06f, "the curve ends at the eye (orientation $o)")
         }
-        // The four orientations put the eye in four different corners of the frame's middle.
         assertEquals(4, (0 until 4).map { o -> spiral.guides(o).filterIsInstance<Guide.Mark>().single().let { it.cx to it.cy } }.toSet().size)
     }
 
@@ -122,7 +119,6 @@ class CompositionGuidesTest {
         for (a in aspects) {
             val lines = t.guides(0, a).filterIsInstance<Guide.Line>()
             assertEquals(3, lines.size)
-            // On screen the frame is 'a' wide and 1 tall.
             val dx = a; val dy = 1f
             lines.drop(1).forEach { l ->
                 val px = (l.x2 - l.x1) * a; val py = l.y2 - l.y1
@@ -139,7 +135,6 @@ class CompositionGuidesTest {
         val dashed = g.filterIsInstance<Guide.Line>().filter { !it.faint }
         assertEquals(3, rings.size)
         assertEquals(3, dashed.size)
-        // The first link leaves the top ring below its centre and arrives above the lower-left ring's centre.
         assertTrue(dashed[0].y1 > rings[0].cy && dashed[0].y2 < rings[1].cy)
     }
 
@@ -172,7 +167,6 @@ class CompositionGuidesTest {
         assertEquals(listOf("1x", "2x", "3x"), ZoomChips.build(1f, 3.4f, 1f).map { it.label })
         assertEquals("1x", ZoomChips.build(1f, 1f, 1f).single().label)
         assertTrue(ZoomChips.build(2f, 1f, 1f).isEmpty())
-        // Between two steps the current zoom gets a chip of its own, and that one is selected.
         val between = ZoomChips.build(0.5f, 5f, 2.7f)
         assertEquals(listOf(".5", "1x", "2x", "2.7x", "3x", "5x"), between.map { it.label })
         assertEquals(listOf("2.7x"), between.filter { it.selected }.map { it.label })
@@ -194,11 +188,9 @@ class CompositionGuidesTest {
         val tenth = CameraLevel.rollDegrees(floatArrayOf(-1.70f, 9.65f, 0f))!!
         assertEquals(10f, tenth, 0.2f)
         assertEquals(-10f, CameraLevel.rollDegrees(floatArrayOf(1.70f, 9.65f, 0f))!!, 0.2f)
-        // Held sideways: judged against its own horizon, so straight on its side is level.
         assertEquals(0f, CameraLevel.rollDegrees(floatArrayOf(9.8f, 0f, 0f))!!, 0.01f)
         assertEquals(0f, CameraLevel.rollDegrees(floatArrayOf(-9.8f, 0f, 0f))!!, 0.01f)
         assertEquals(0f, CameraLevel.rollDegrees(floatArrayOf(0f, -9.8f, 0f))!!, 0.01f)
-        // Lying flat: no horizon.
         assertNull(CameraLevel.rollDegrees(floatArrayOf(0.1f, 0.1f, 9.8f)))
         assertNull(CameraLevel.rollDegrees(floatArrayOf(1f)))
         assertTrue(CameraLevel.isLevel(0.9f)); assertTrue(CameraLevel.isLevel(-1f)); assertFalse(CameraLevel.isLevel(1.2f))
@@ -230,7 +222,6 @@ class CompositionGuidesTest {
             sc.guideIds.forEach { assertTrue(CompositionGuides.byId(it) != null, "${sc.id} names $it") }
             assertEquals(sc.guideIds.size, sc.guideIds.toSet().size, "${sc.id} has no repeats")
             val filter = GuideFilter.entries.single { it.sceneId == sc.id }
-            // Scene order, not catalogue order, and a favourite does not reorder a preset.
             assertEquals(sc.guideIds, CompositionGuides.strip(filter, listOf("odds", "thirds")).map { it.id })
         }
         assertTrue(CompositionGuides.scene("selfie")!!.front)
@@ -241,14 +232,14 @@ class CompositionGuidesTest {
     @Test
     fun theHeldOrientationHasHysteresisAndMapsToSurfaceRotations() {
         assertEquals(0, DeviceTurns.fromDegrees(10, 0))
-        assertEquals(0, DeviceTurns.fromDegrees(50, 0)) // 50 degrees: still inside the 55 of hysteresis
+        assertEquals(0, DeviceTurns.fromDegrees(50, 0))
         assertEquals(1, DeviceTurns.fromDegrees(60, 0))
-        assertEquals(1, DeviceTurns.fromDegrees(40, 1)) // coming back stays until 55 away from 90
+        assertEquals(1, DeviceTurns.fromDegrees(40, 1))
         assertEquals(1, DeviceTurns.fromDegrees(100, 1))
         assertEquals(2, DeviceTurns.fromDegrees(190, 1))
         assertEquals(3, DeviceTurns.fromDegrees(270, 2))
         assertEquals(0, DeviceTurns.fromDegrees(350, 3))
-        assertEquals(2, DeviceTurns.fromDegrees(-1, 2)) // unknown (flat): keep what it was
+        assertEquals(2, DeviceTurns.fromDegrees(-1, 2))
         assertEquals(listOf(0, 3, 2, 1), (0..3).map { DeviceTurns.surfaceRotation(it) })
         assertEquals(1, DeviceTurns.relativeToDisplay(3, 2))
         assertTrue(DeviceTurns.photoPortrait(true, 0)); assertFalse(DeviceTurns.photoPortrait(true, 1)); assertTrue(DeviceTurns.photoPortrait(true, 2))
@@ -258,24 +249,20 @@ class CompositionGuidesTest {
     @Test
     fun turningTheWindowMapKeepsPointsInsideAndIsAProperRotation() {
         for (q in 0..3) {
-            // A point and its image: the centre stays put, and turning four times is the identity.
             val (cx, cy) = DeviceTurns.point(0.5f, 0.5f, q)
             assertEquals(0.5f, cx, 1e-5f); assertEquals(0.5f, cy, 1e-5f)
             var p = 0.2f to 0.7f
             repeat(4) { p = DeviceTurns.point(p.first, p.second, q.coerceAtLeast(1)) }
             assertEquals(0.2f, p.first, 1e-4f); assertEquals(0.7f, p.second, 1e-4f)
         }
-        // Held a quarter turn clockwise, the photo's top edge is the window's left edge, and the photo's left edge the window's bottom.
         assertEquals(0f, DeviceTurns.point(0.3f, 0f, 1).first, 1e-5f)
         assertEquals(1f, DeviceTurns.point(0f, 0.4f, 1).second, 1e-5f)
-        // The horizon, a horizontal line across the photo, is a vertical line at two thirds of the way across when held sideways.
         val horizon = CompositionGuides.byId("horizon")!!.guides(0, 4f / 3f).filterIsInstance<Guide.Line>().filter { !it.faint && it.y1 == it.y2 }
         assertTrue(horizon.isNotEmpty())
         val turned = DeviceTurns.onWindow(horizon, 1).filterIsInstance<Guide.Line>()
         turned.forEach { assertEquals(it.x1, it.x2, 1e-5f, "the horizon is vertical in a sideways window") }
         assertEquals(CompositionGuides.byId("horizon")!!.guides(0, 4f / 3f).size, DeviceTurns.onWindow(CompositionGuides.byId("horizon")!!.guides(0, 4f / 3f), 3).size)
         assertEquals(snap(horizon), snap(DeviceTurns.onWindow(horizon, 0)))
-        // Every guide stays inside the frame after turning, for every quarter.
         CompositionGuides.all.forEach { t ->
             for (q in 1..3) DeviceTurns.onWindow(t.guides(0, 4f / 3f), q).forEach { g ->
                 when (g) {
@@ -304,12 +291,12 @@ class CompositionGuidesTest {
         val watch = LevelWatch()
         assertFalse(watch.update(8f))
         assertTrue(watch.update(0.5f))
-        assertFalse(watch.update(0.2f)) // still level: no second tick
-        assertFalse(watch.update(1.2f)) // wobbling just outside the level band: still inside the hysteresis
-        assertFalse(watch.update(0.8f)) // and back in without having left properly: no second tick
-        assertFalse(watch.update(3f))   // left
-        assertTrue(watch.update(0.9f))  // came back: one more tick
-        assertFalse(watch.update(null)) // no horizon (flat): resets
+        assertFalse(watch.update(0.2f))
+        assertFalse(watch.update(1.2f))
+        assertFalse(watch.update(0.8f))
+        assertFalse(watch.update(3f))
+        assertTrue(watch.update(0.9f))
+        assertFalse(watch.update(null))
         assertTrue(watch.update(0f))
     }
 }

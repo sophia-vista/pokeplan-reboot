@@ -149,7 +149,6 @@ val allScreenshots = providers.gradleProperty("screenshots").isPresent
 val namedTests = gradle.startParameter.taskRequests.flatMap { it.args }.any { it == "--tests" || it.startsWith("--tests=") }
 tasks.withType<Test>().configureEach {
     if (name == "jvmTest" && !allScreenshots && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
-    // the trap reel renders about 80 seconds of frames: run it by name (`--tests app.pokeplan.ui.launcher.TrapReelTest`)
     if (name == "jvmTest" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
     systemProperty("trapReel.only", providers.gradleProperty("trapReel.only").getOrElse(""))
 }

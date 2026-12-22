@@ -9,7 +9,6 @@ import kotlinx.datetime.plus
 object TaskViews {
     val EVENING_START = LocalTime(18, 0)
 
-    /** How a deadline that names only a day is stored. */
     private val NO_TIME = LocalTime(23, 59)
 
     private fun open(tasks: List<Task>) = tasks.filter { it.isOpen }

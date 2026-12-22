@@ -122,7 +122,6 @@ import app.pokeplan.ui.screens.short
 
 internal val HourHeight = 64.dp
 
-/** The column of the hours, as wide as "08:00" needs at the player's text size. */
 internal val LabelWidth: androidx.compose.ui.unit.Dp
     @Composable get() = 54.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
 
@@ -156,7 +155,6 @@ internal class Drag(val item: GridItem, val resize: Boolean, val grabMinutes: In
     var pointer by mutableStateOf(pointer)
 }
 
-/** Keeps an open event form across process death: primitives only (no ids of records, no lists). */
 internal val DraftSaver: androidx.compose.runtime.saveable.Saver<Draft?, Any> = androidx.compose.runtime.saveable.Saver(
     save = { d ->
         if (d == null) emptyList<Any>()
@@ -177,7 +175,6 @@ internal data class Draft(
     val title: String, val day: LocalDate, val start: Int, val minutes: Int,
     val allDay: Boolean = false, val lastDay: LocalDate = day, val color: Long? = null, val repeat: EventRepeat? = null,
     val companion: String? = null,
-    /** LINK people tied to the new event (opaque ids; the integration keeps them, not PLAN). */
     val people: List<String> = emptyList(),
     val description: String = "", val location: String = "", val reminder: Int? = null,
 ) {
@@ -201,7 +198,6 @@ internal class Anchor {
 internal class Grid {
     var coords: LayoutCoordinates? = null
     var page: LayoutCoordinates? = null
-    /** The part of the hours that is on screen: nothing is dropped on an hour hidden under the foot or above the head. */
     var viewport: LayoutCoordinates? = null
     var days: List<LocalDate> = emptyList()
     var firstMinute = 0
@@ -300,13 +296,11 @@ private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boo
     ) { DayCellText(day, ink) }
 }
 
-/** The mark of a day with plans: a small square under the number, inside the cell's own margin, so it never moves the text. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.dot(color: Color) {
     val side = 4.dp.toPx()
     drawRect(color, Offset((size.width - side) / 2, size.height - side - 2.dp.toPx()), androidx.compose.ui.geometry.Size(side, side))
 }
 
-/** The weekday over its number, the same in every strip of days. */
 @Composable
 internal fun ColumnScope.DayCellText(day: LocalDate, ink: Color) {
     Text(dayNames[day.dayOfWeek.ordinal], style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, softWrap = false)
@@ -314,7 +308,6 @@ internal fun ColumnScope.DayCellText(day: LocalDate, ink: Color) {
     Text("${day.day}", style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, softWrap = false)
 }
 
-/** The week strip above the Day view's hours. A sideways swipe (or the Menu) moves by a week. */
 @Composable
 internal fun DayHead(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.DayOfWeek, busy: (LocalDate) -> Boolean, open: (Int) -> Unit) {
     val first = today.daysUntil(Periods.weekStartOf(today.plus(DatePeriod(days = offset)), weekStart))
@@ -329,7 +322,6 @@ internal fun DayHead(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.
             }
         },
     ) {
-        // Away from this week the numbers alone would not say which one it is.
         val from = today.plus(DatePeriod(days = first))
         if (Periods.weekStartOf(today, weekStart) != from) Row(
             Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.S),
@@ -348,7 +340,6 @@ internal fun DayHead(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.
     }
 }
 
-/** The Week view's days, its range in words and the keys that move it. */
 @Composable
 internal fun WeekHead(days: List<LocalDate>, today: LocalDate, offset: Int, narrow: Boolean, move: (Int) -> Unit, open: (LocalDate) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
@@ -405,7 +396,6 @@ internal val BarHeight: androidx.compose.ui.unit.Dp
 
 internal val BarGap = Spacing.XS
 
-/** An event of whole days: a band of its colour with a solid edge, like the blocks among the hours. [small] is Month's, a solid bar. */
 @Composable
 internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, source: String? = null) {
     val color = eventColor(e)
@@ -427,8 +417,6 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
             e.shownTitle, Modifier.padding(start = Spacing.S), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = Pixel.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        // With room for it, the bar says where the event comes from; a narrow one says it to a screen reader.
-        // The title is measured first, so a long one is never cut short to make room for the source.
         if (source != null) Text(source, Modifier.weight(1f).padding(horizontal = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -471,7 +459,6 @@ internal fun Hours(
     own: Map<String, PlanEvent>,
         grid: Grid,
     drop: (Drag) -> Unit,
-    /** An empty hour can be tapped with nothing picked too, to add an event there. */
     addAt: Boolean,
     onHour: (LocalDate, Int) -> Unit,
 ) {
@@ -663,7 +650,6 @@ private fun TimelineBlock(
 private fun EventBlock(
     block: DayTimeline.EventBlock,
     source: EntrySource,
-    /** The people tied to it, named in place of its source. */
     with: String?,
     compact: Boolean,
     wide: Boolean,

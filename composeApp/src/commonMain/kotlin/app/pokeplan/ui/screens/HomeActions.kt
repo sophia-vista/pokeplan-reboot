@@ -29,7 +29,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 
-/** A block of Home the player can switch off in Settings. Saved by name in `Settings.hiddenHomeBlocks`. */
 enum class HomeBlock(val label: String) { ON_THIS_DAY("On this day"), QUICK_FILL("Quick fill"), MINI_QUESTS("Mini-quests"), RECENT("Recently") }
 
 internal fun addTaskFromHome(model: AppModel) {
@@ -37,7 +36,6 @@ internal fun addTaskFromHome(model: AppModel) {
     model.addTaskRequested = true
 }
 
-/** Home's two keys, pinned above the tabs where a thumb reaches: the one everyday action, and everything else in a sheet. */
 @Composable
 internal fun HomeActionBar(model: AppModel, go: (Place) -> Unit) {
     var more by remember { mutableStateOf(false) }

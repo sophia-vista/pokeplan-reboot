@@ -64,7 +64,6 @@ data class Task(
     val nudge: LocalDateTime? = null,
     /** Place in its list when the player has ordered it by hand (smaller first); null until then (PLAN.md 4.8). */
     val manualOrder: Int? = null,
-    /** Set when the task is ticked, from the one choice in Plan settings; on an open task it means nothing. */
     val reward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
 ) {
     init {

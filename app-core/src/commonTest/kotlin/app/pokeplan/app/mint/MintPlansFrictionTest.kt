@@ -21,7 +21,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The friction fixes on pay-later purchases and installment schedules (MINT.md 5.6A, 5.6C). */
 class MintPlansFrictionTest {
 
     private val utc = TimeZone.UTC

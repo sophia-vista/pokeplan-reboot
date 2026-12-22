@@ -15,6 +15,34 @@ release always has the newest merge).
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 - **Adding and tidying, rebuilt (REP-212).** A new task is one line: the date, time and list it understood are marked and written out under it. From before shows one task at a time. A repeat has a page of its own with Ends and Counts from, and can count from the day you finish it. The Focus start page shows your lead and the egg on a path. Suggest times is in the calendar's menu.
 
+## 0.415.0
+
+- **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.
+- **Base's pages open on a scene (REP-194):** the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping and the guild's dining hall for Recipes, each with Base's lead.
+
+## 0.414.0
+
+- **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.
+
+## 0.413.0
+
+- **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
+- **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.
+
+## 0.412.1
+
+- **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
+- **Older-dated bill and card payments pay the small record reward,** like other older records.
+- **Rest days quiet every module's reminders,** except medicine reminders. A skipped reminder is not sent later.
+- **Quests show from Trainer rank,** where the mythical quests start. Legendary quests stay locked until their rank. Rules version unchanged, no schema migration. Not run on a phone.
+
+## 0.412.0
+
+- **A period's length (REP-214).** A stepper under the calendar, or on a start's row, says how many days a period lasted (1 to 14), and the calendar shades them. No prediction.
+- **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
+- **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
+
+
 ## 0.411.0
 
 - **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.

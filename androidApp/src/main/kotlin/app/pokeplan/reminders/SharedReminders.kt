@@ -80,11 +80,11 @@ object SharedReminders {
                 MintReminderAdapter({ mint.data }, { game.data }, { mint.today }),
                 BaseReminderAdapter({ home.data }, { game.data }, { home.today }) { id -> home.complete(id).record != null },
                 LinkReminderAdapter({ link.data }, { game.data }, { link.today }) { id -> link.complete(id).record != null },
-                // Quiet hours can hold a late routine's reminder to the next morning; Done then ticks the day it was for (yesterday is still tickable).
                 CareReminderAdapter({ care.data }, { game.data }) { id, day ->
                     if (care.data.routines.any { it.id == id && !it.doneOn(day) }) { care.completeRoutine(id, day); care.data.routines.any { it.id == id && it.doneOn(day) } } else false
                 },
             ),
+            restDays = { game.data.restDays },
         )
         val focus = ReminderPolicy.focusWindow(game.data.focus)
         return Live(coordinator, game.data.settings.quietHours, focus)
@@ -92,13 +92,8 @@ object SharedReminders {
 
     private fun repo(context: Context): ReminderRepository? = LiveStore.get(context)?.reminders
 
-    /** Plans every reminder again and sets the alarms; the one call the app, the boot receiver and every fired alarm make. */
     fun reschedule(context: Context) = reschedule(context, null)
 
-    /**
-     * [known] is the plan the caller already built (a fired alarm), so a fire does not read and decrypt every module twice.
-     * [force] is for a reboot or a clock change, when the alarms the phone held are gone even though their times did not move.
-     */
     @Synchronized
     private fun reschedule(context: Context, known: Live?, force: Boolean = false) {
         val app = context.applicationContext
@@ -231,11 +226,9 @@ object SharedReminders {
         return if (e.allDay) "All day" else "Starts at " + app.pokeplan.kit.ClockText.format(e.start.hour, e.start.minute, data.settings.clock12Hour)
     }
 
-    /** Plans again after a reboot or a clock/time-zone change: the alarms are gone even if their times did not move. */
     @Synchronized
     fun rescheduleAfterReboot(context: Context) = reschedule(context, null, force = true)
 
-    /** A button was tapped (or an old notification's action arrived through a shim): route it to the owner, then plan again. */
     suspend fun act(context: Context, request: ReminderRequest, key: String) {
         val now = System.currentTimeMillis()
         val live = live(context)

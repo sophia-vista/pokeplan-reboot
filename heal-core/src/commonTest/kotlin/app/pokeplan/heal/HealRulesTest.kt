@@ -154,4 +154,27 @@ class HealRulesTest {
         assertFalse(HealRules.medicationLowSupply(medication(supply = 4, refill = 3)))
         assertFalse(HealRules.medicationLowSupply(medication(supply = 1, refill = 3, status = MedicationStatus.STOPPED)))
     }
+
+    @Test
+    fun aGentleIdeaNeedsATargetAndGoesOnceItIsReached() {
+        assertEquals(emptyList(), HealRules.gentleIdeas(HealData(), day))
+        val goal = HealGoal("g", GoalKind.WEEKLY_ACTIVE_MINUTES, 40, day)
+        val data = HealData(goals = listOf(goal), settings = HealSettings(hydrationTargetMl = 1000), activities = listOf(activity(30)))
+        assertEquals(listOf("4 more glasses reach your target.", "10 more active minutes reaches your target."), HealRules.gentleIdeas(data, day))
+        val nearly = data.copy(hydration = listOf(HydrationEntry("h", now, day, 750)), activities = listOf(activity(40)))
+        assertEquals(listOf("One more glass reaches your target."), HealRules.gentleIdeas(nearly, day))
+        assertEquals(emptyList(), HealRules.gentleIdeas(data.copy(settings = data.settings.copy(gentleIdeas = false)), day))
+    }
+
+    @Test
+    fun thePeriodDaysArePaintedOnlyForTheLengthThePlayerSet() {
+        val unset = PeriodRecord("a", LocalDate(2026, 10, 1))
+        val set = PeriodRecord("b", LocalDate(2026, 10, 30), periodDays = 3)
+        assertEquals(
+            setOf(LocalDate(2026, 10, 1), LocalDate(2026, 10, 30), LocalDate(2026, 10, 31), LocalDate(2026, 11, 1)),
+            HealRules.periodDaysMarked(listOf(unset, set)),
+        )
+        val merged = HealRules.cycleStarts(listOf(PeriodRecord("c", LocalDate(2026, 10, 30), cycleDays = 28), set)).single()
+        assertEquals(28 to 3, merged.cycleDays to merged.periodDays)
+    }
 }

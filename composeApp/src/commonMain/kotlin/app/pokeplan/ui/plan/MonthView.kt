@@ -95,7 +95,6 @@ private const val MIN_LANES = 2
 internal val MonthTextStyle: TextStyle
     @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
 
-/** The Month view: the month and its keys, the grid of colour bars, then the chosen day's entries named in rows. */
 @Composable
 internal fun MonthView(
     model: AppModel, month: MonthGrid, tasks: List<Task>, events: List<CalendarEvent>,
@@ -208,7 +207,6 @@ private fun MonthWeek(
 private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Unit) {
     val shape = PixelShape
     val own = item.event?.isOpenable == true
-    // A bar of colour, not a title cut to a few letters; the chosen day names it below (REP-158).
     Box(
         modifier.height(MonthBarHeight)
             .then(if (own) Modifier.clickable(role = Role.Button, onClickLabel = "${if (item.event?.isOwn == true) "Edit" else "Open"} ${item.title}") { pick(item.id) } else Modifier)

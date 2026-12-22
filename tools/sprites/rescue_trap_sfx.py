@@ -17,7 +17,6 @@ SOURCE = ROOT / "assets" / "pmd-sfx"
 OUT = ROOT / "assets" / "sfx"
 PEAK = 0.7
 MAX_GAIN = 4.0
-# file name -> (song id, where the game plays it)
 SOUNDS = {
     "trap-spring": (348, "TryTriggerTrap"),
     "blown-away": (419, "BlowAwayTarget"),

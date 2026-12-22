@@ -20,10 +20,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 
 
-/**
- * LINK's Today under its scene (`MODULES/LINK.md`, "Today screen"): a memory from this day with its picture, what is coming up, then the
- * keys Memory, Person and To do. What was added lately follows. With nothing to show, one quiet line says so.
- */
 @Composable
 internal fun LinkToday(model: AppModel) {
     val data = model.linkData

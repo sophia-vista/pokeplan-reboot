@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
-/** Which apps and banks the MINT listener may read (MINT.md 10.4): the sealed scope file it checks before reading any field. */
 @RunWith(RobolectricTestRunner::class)
 class MintCaptureScopeBoxTest : AndroidTestBase() {
     private fun file() = File(context.filesDir, "mint-capture-scope.sealed")

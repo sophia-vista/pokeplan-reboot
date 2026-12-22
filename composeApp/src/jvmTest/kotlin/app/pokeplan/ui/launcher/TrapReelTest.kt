@@ -13,13 +13,8 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/**
- * The trap reel: frames of the real launcher town in a dungeon scene with one kind of trap laid on every other floor square, so the Pokémon spring it
- * within seconds. Frames go to build/trap-reel/<trap>/ for a GIF (scratch script, ffmpeg). Run by name only; the default gate skips it (build.gradle.kts).
- */
 class TrapReelTest {
     private val clock = object : Clock {
-        // midday, so the town is not dimmed for night
         override fun nowMillis() = 1_797_336_000_000L
     }
 

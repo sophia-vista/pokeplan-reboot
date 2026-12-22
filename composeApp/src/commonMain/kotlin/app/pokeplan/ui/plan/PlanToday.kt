@@ -29,16 +29,10 @@ import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
-/** At most this many of today's tasks sit on the module home; the rest are one "All tasks" tap away. */
 private const val TODAY_ROWS = 3
 
-/** At most this many pinned notes show under them. */
 private const val PINNED_ROWS = 2
 
-/**
- * PLAN's today screen below its scene (PLAN "Today screen"): today's tasks in one box, pinned notes, then **Add task** and
- * **Focus**.
- */
 @Composable
 internal fun PlanToday(model: AppModel, focusTab: Boolean) {
     val store = model.store
@@ -46,9 +40,7 @@ internal fun PlanToday(model: AppModel, focusTab: Boolean) {
     val done = store.doneToday()
     val late = TaskViews.overdue(tasks, store.now).toSet()
     var adding by rememberSaveable { mutableStateOf(false) }
-    // A shortcut or a Home card asks for the add sheet from outside.
     LaunchedEffect(model.addTaskRequested) { if (model.addTaskRequested) adding = true }
-    // The task picked for you, else the first one that is not from before, leads the box.
     val next = tasks.firstOrNull { it.id == model.data.pickedTaskId } ?: tasks.firstOrNull { it !in late && !TaskViews.isEvening(it) }
     val rows = listOfNotNull(next) + tasks.filter { it.id != next?.id }
 
@@ -90,7 +82,6 @@ private fun TodayRow(model: AppModel, task: Task, late: Boolean) {
     }
 }
 
-/** Up to two pinned notes by name, and nothing when none is pinned. Notes are read from their sealed store only for this. */
 @Composable
 private fun PinnedNotes(model: AppModel) {
     LaunchedEffect(Unit) { model.openNotes() }

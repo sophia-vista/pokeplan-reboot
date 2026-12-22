@@ -27,10 +27,8 @@ import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.focusRing
 
-/**
- * One row of underlined tabs under a page's header: the selected one has its words and a bar in the page's accent. Each tab takes
- * room for its own word, so a long one is not cut at large text.
- */
+
+
 @Composable
 internal fun <T> PageTabs(tabs: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val accent = Pixel.Tone

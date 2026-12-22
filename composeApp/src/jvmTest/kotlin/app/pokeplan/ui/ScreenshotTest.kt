@@ -219,7 +219,6 @@ class ScreenshotTest {
         }
     }
 
-    /** The Tasks page on each tab, a task's page, its More and two of its editors (REP-181), light, dark and at large text. */
     @Test
     fun taskPages() {
         val store = started()
@@ -244,7 +243,6 @@ class ScreenshotTest {
         store.addTask("Pay the rent", due = kotlinx.datetime.LocalDateTime(day(3), kotlinx.datetime.LocalTime(23, 59)))
         store.addTask("Plan the weekend", app.pokeplan.plan.Rank.D)
         val mail = store.addTask("Reply to mail", planned = today, listId = work.id)
-        // Set as finished outright: a completion just made is still waiting out its Undo and is not listed yet.
         store.updateTask(mail.copy(state = app.pokeplan.plan.TaskState.DONE, completedAtMillis = store.startOfTodayMillis + 1))
         val bread = store.addTask("Buy bread", planned = today, listId = home.id)
         store.updateTask(bread.copy(state = app.pokeplan.plan.TaskState.DONE, completedAtMillis = store.startOfTodayMillis + 2))
@@ -275,7 +273,6 @@ class ScreenshotTest {
         }
     }
 
-    /** A task's repeat controls on their own, for the composed shots that show them beside other things. */
     @androidx.compose.runtime.Composable
     private fun RepeatOf(model: AppModel, id: String) {
         val task = model.data.tasks.first { it.id == id }
@@ -283,11 +280,9 @@ class ScreenshotTest {
         app.pokeplan.ui.plan.RepeatEditor(rule?.repeat, rule?.start ?: model.store.today, model.data.settings.weekStart, model.store) {}
     }
 
-    /** The plan forms (REP-212): quick add, From before, the repeat page and the Focus start page. */
     @Test
     fun planForms() {
         val store = started()
-        // A lead in the PLAN party, so the Focus scene shows one.
         store.data.player.buddyId?.let { check(store.setInParty(it, true)) }
         val today = store.today
         fun day(ahead: Int) = today.plus(kotlinx.datetime.DatePeriod(days = ahead))
@@ -1806,6 +1801,9 @@ class ScreenshotTest {
             ).record
             if (med != null) heal.logDose(med.id, model.store.today, kotlinx.datetime.LocalTime(8, 0), app.pokeplan.heal.DoseStatus.TAKEN)
             heal.addMedication("Vitamin D", startDay = model.store.today, supplyLeft = 5)
+            heal.saveAppointment(app.pokeplan.heal.Appointment("", "Dental cleaning", model.store.today, kotlinx.datetime.LocalTime(14, 30), "Smile Clinic"))
+            heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, model.store.today, app.pokeplan.heal.Severity.MILD))
+            heal.saveHealthNote(app.pokeplan.heal.HealthNote("", model.store.today, "Slept better with the window open"))
             if (section == app.pokeplan.ui.heal.HealSection.WELLNESS && wellness == 2) {
                 val t = clock.millis
                 val p = "huawei-screen"; val app_ = "com.huawei.health"
@@ -1827,6 +1825,7 @@ class ScreenshotTest {
             store.markRewardsSeen()
         }
         if (charts) seedHealCharts(model)
+        if (period) model.healData.periods.maxByOrNull { it.day }?.let { model.heal.setPeriodDays(it.day, 5) }
         model.module = app.pokeplan.ui.screens.Module.HEAL
         model.healSection = if (sleep) app.pokeplan.ui.heal.HealSection.WELLNESS else section
         model.healWellnessTab = if (sleep) 4 else wellness
@@ -1937,6 +1936,19 @@ class ScreenshotTest {
     fun healMenuDark() = heal("heal-menu-dark", null, height = 2400, healParty = 3, dark = true)
 
     @Test
+    fun healSymptomForm() {
+        val store = storeWithTeam()
+        val model = AppModel(store)
+        model.heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, store.today, app.pokeplan.heal.Severity.MILD))
+        render("heal-symptom-form", height = 1700) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.heal.RecordFormPage(model, app.pokeplan.ui.heal.RecordForm.Symptom(model.healData.symptoms.single())) {} } }
+        }
+    }
+
+    @Test
+    fun healRecordsBelowTheMedicines() = heal("heal-records-all", app.pokeplan.ui.heal.HealSection.RECORDS, height = 2200)
+
+    @Test
     fun healReadings() = heal("heal-readings", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, wellness = 3)
 
     @Test
@@ -1997,6 +2009,7 @@ class ScreenshotTest {
     private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, content: (@Composable (AppModel) -> Unit)? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
+        store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(2).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
         val model = AppModel(store)
         val home = model.base
         val today = model.store.today
@@ -2036,8 +2049,31 @@ class ScreenshotTest {
         }
     }
 
+    @Composable
+    private fun RecordPreview(model: AppModel, kind: String) {
+        val data = model.baseData
+        val fridge = data.assets.first()
+        androidx.compose.runtime.remember(kind) {
+            if (kind == "item") {
+                model.base.addWarranty(fridge.id, "Coolco", expiryDay = model.store.today.plus(20, DateTimeUnit.DAY))
+                model.base.logMaintenance("Changed the seal", assetId = fridge.id, cost = "450", day = model.store.today.plus(-9, DateTimeUnit.DAY))
+            }
+            if (kind == "recipe") model.base.addRecipe(app.pokeplan.base.Recipe("", "Chicken adobo", servings = 4, prepMinutes = 10, cookMinutes = 45, ingredients = listOf("1 kg chicken", "1/2 cup soy sauce", "6 cloves garlic", "3 bay leaves", "salt to taste"), steps = listOf("Mix chicken, soy sauce and garlic. Rest for 30 minutes.", "Brown the chicken.")))
+        }
+        when (kind) {
+            "chore" -> app.pokeplan.ui.base.ChorePage(model, app.pokeplan.base.BaseRules.views(data, model.store.today).first { it.chore.title == "Wash the towels" }, {}) {}
+            "supply" -> app.pokeplan.ui.base.SupplyPage(model, model.baseData.supplies.first { it.name == "Dish soap" }, {}) {}
+            "item" -> app.pokeplan.ui.base.ItemPage(model, model.baseData.assets.first(), {}) {}
+            else -> app.pokeplan.ui.base.RecipeBody(model, model.baseData.recipes.first { it.name == "Chicken adobo" })
+        }
+    }
+
     @Test
     fun basePages() {
+        listOf("chore", "supply", "item", "recipe").forEach { kind ->
+            basePage("base-record-$kind", null, height = 1500) { model -> RecordPreview(model, kind) }
+        }
+        basePage("base-record-shopping", app.pokeplan.ui.base.BaseSection.SHOPPING, height = 1500)
         basePage("base-new-putaway", null, height = 900) { model ->
             model.baseData.supplies.first { it.name == "Dish soap" }.let { model.base.setInBasket("s:${it.id}", true) }
             app.pokeplan.ui.base.ShoppingPage(model, androidx.compose.runtime.remember { app.pokeplan.ui.base.ShoppingState().apply { asking = true } })
@@ -3048,7 +3084,6 @@ class ScreenshotTest {
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
     }
 
-    /** A task with everything set and long words, on its page, at normal and very large text. */
     @Test
     fun taskPageLong() {
         val store = started()
@@ -3846,7 +3881,6 @@ class ScreenshotTest {
         }
     }
 
-    /** The four Events views and the event form, in both palettes and at large text (REP-183). */
     @Test
     fun planEventsViews() {
         val model = plannerDayModel()
@@ -3867,7 +3901,6 @@ class ScreenshotTest {
                     PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = view) } } }
                 }
             }
-            // The To plan bar, pulled open with a tap.
             render("events-toplan-$mode", height = 1200, fontScale = scale, interact = { scene -> tapAt(scene, 270f, 1170f) }) {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = app.pokeplan.ui.plan.EventsView.DAY) } } }
             }

@@ -58,7 +58,6 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/** The keys under the quick add line; one is open at a time. */
 private enum class QuickPanel(val label: String) { DATE("Date"), REPEAT("Repeat"), LIST("List"), MORE("More") }
 
 @Composable
@@ -71,7 +70,6 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
     var noDate by remember { mutableStateOf(false) }
     var evening by remember { mutableStateOf(false) }
     var repeat by remember { mutableStateOf<Repeat?>(null) }
-    // The day a monthly repeat was derived from; while it stands untouched the repeat follows the task's date.
     var repeatAnchor by remember { mutableStateOf<LocalDate?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(model.addTaskRequested) {
@@ -160,7 +158,6 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
                 QuickPanel.DATE -> PixelDateField(
                     day, today, Pixel.Tone,
                     { picked ->
-                        // The key that is already down lifts again, back to what the line says.
                         day = if (picked == day && !evening) null else picked
                         if (picked == null) { day = null; noDate = !noDate } else noDate = false
                         evening = false
@@ -214,7 +211,6 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
     if (boxed) TextBox { body() } else body()
 }
 
-/** What Add would save, in words: the day, the time, the deadline, the list and the rest. Empty while there is nothing to say. */
 private fun understoodLine(model: AppModel, parsed: QuickAdd.Result, day: LocalDate?, noDate: Boolean, evening: Boolean, listId: String?, repeat: Repeat?): String {
     val today = model.store.today
     fun words(d: LocalDate) = when (d) {

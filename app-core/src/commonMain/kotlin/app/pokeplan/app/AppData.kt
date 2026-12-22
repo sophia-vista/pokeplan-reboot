@@ -279,10 +279,8 @@ data class Settings(
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,
     val worldScroll: Boolean = true,
-    /** What every finished task pays most in (REP-187). The name is from when it was only the default for new tasks. */
     val defaultReward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
     val calendarHintDismissed: Boolean = false,
-    /** The Events tab last used, by name, so Events opens on it (REP-183). Empty is the first. */
     val eventsView: String = "",
 ) {
     val effectsLevel: Float get() = if (sound) effectsVolume / 100f else 0f

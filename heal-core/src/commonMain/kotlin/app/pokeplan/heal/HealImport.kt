@@ -58,7 +58,6 @@ sealed interface Imported {
         override val kind: HealthKind? get() = null
         override val family get() = HealKindOf.VITALS
     }
-    /** The first day of a cycle ([day]) and, once the next cycle began, how many days it lasted. [atMillis] is noon of [day], never later than the read. */
     data class Period(override val provider: String, override val app: String, override val id: String, val day: LocalDate, val cycleDays: Int?, val atMillis: Long) : Imported {
         override val kind: HealthKind? get() = null
         override val family get() = HealKindOf.PERIODS
@@ -114,7 +113,6 @@ object HealImport {
         is Imported.Vital -> if (r.type == VitalType.HEART_RATE) null
             else data.vitals.firstOrNull { it.provenance?.provider == r.provider && it.provenance.externalId == r.id }?.takeIf { stored ->
                 when (r.type) {
-                    // A day's range only ever widens: a later read that saw less of the day must not narrow it.
                     VitalType.HEART_RATE_LOW, VitalType.SPO2_LOW, VitalType.SKIN_TEMPERATURE_LOW -> r.value < stored.value
                     VitalType.HEART_RATE_HIGH, VitalType.SPO2_HIGH, VitalType.SKIN_TEMPERATURE_HIGH -> r.value > stored.value
                     else -> r.atMillis > stored.atMillis && r.value != stored.value

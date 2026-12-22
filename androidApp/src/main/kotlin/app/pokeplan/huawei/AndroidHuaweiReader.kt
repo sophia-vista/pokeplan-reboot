@@ -51,7 +51,6 @@ class AndroidHuaweiReader(private val activity: ComponentActivity) : HuaweiReade
 
     override fun finishBrowsing() { HuaweiCapture.screen?.finishBrowsing() }
 
-    /** Runs [use] with the screen service, switching it on first when this app may; the service is bound a moment after the setting changes, so wait for it (up to about 3 seconds). */
     private fun withService(done: (String?) -> Unit, use: (HuaweiScreenService) -> Unit) {
         HuaweiCapture.screen?.let { return use(it) }
         if (!canSwitch() || !switchOn()) return done("Turn on screen reading first") // copy-ok: result

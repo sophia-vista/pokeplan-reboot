@@ -26,7 +26,6 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The Events tabs and the List view (PLAN "Events: the calendar", REP-183). */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class EventsViewTest {
     private val today = LocalDate(2026, 3, 2)
@@ -73,7 +72,6 @@ class EventsViewTest {
         fun settle(n: Int = 30) = repeat(n) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
         try {
             settle()
-            // The third of the four tabs, under the header.
             val tab = Offset(312f, 135f)
             scene.sendPointerEvent(PointerEventType.Press, tab); settle(2)
             scene.sendPointerEvent(PointerEventType.Release, tab); settle()
