@@ -1,5 +1,18 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.core.pokemon.CosmeticForms
+import kotlin.math.roundToInt
+import kotlin.math.ceil
+import app.pokeplan.ui.theme.Sizes
+import app.pokeplan.ui.rememberScene
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.AnimatedSprite
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -182,5 +195,48 @@ internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () 
             Text("$value >", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         HorizontalDivider(color = Pixel.Border)
+    }
+}
+
+/**
+ * The place at the head of a page under Mint, cut from a real map, with the lead standing in it beside whoever lives there.
+ * [left] and [top] are the corner of the cut in the map's own pixels. The feet are dp from the middle and the top edge.
+ */
+internal enum class MintPlaceScene(
+    val map: String, val left: Int, val top: Int,
+    val resident: Int, val residentName: String, val residentX: Int, val residentY: Int,
+    val leadX: Int, val leadY: Int,
+) {
+    ACTIVITY("world:pokemon-square", 193, 206, 352, "Kecleon", 0, 66, 0, 127),
+    ACCOUNTS("fa-treasure-sea", 230, 88, 90, "Shellder", 113, 121, 58, 112),
+    PLANS("fa-stratos-lookout", 133, 180, 178, "Xatu", 91, 98, 0, 95),
+}
+
+private val SCENE_HEIGHT = 135.dp
+private val SCENE_SPRITE = 96.dp
+/** Half of 320 dp in map pixels. */
+private const val SCENE_HALF_WIDTH = 107
+
+@Composable
+internal fun MintScene(model: AppModel, place: MintPlaceScene) {
+    val image = rememberScene(place.map)
+    // One map pixel is a dp and a half, held to whole screen pixels so the map and the sprites share a grid.
+    val pixel = (LocalDensity.current.density * 1.5f).roundToInt().coerceAtLeast(1)
+    val animate = !model.data.settings.reduceMotion
+    Box(Modifier.fillMaxWidth().height(SCENE_HEIGHT).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
+        Canvas(Modifier.matchParentSize()) {
+            val map = image ?: return@Canvas
+            val width = ceil(size.width / pixel).toInt().coerceAtMost(map.width)
+            val height = ceil(size.height / pixel).toInt().coerceAtMost(map.height)
+            // The cut was chosen on a 320 by 135 dp head; a wider one grows evenly on both sides.
+            val x = (place.left + SCENE_HALF_WIDTH - width / 2).coerceIn(0, map.width - width)
+            val y = place.top.coerceIn(0, map.height - height)
+            drawImage(map, IntOffset(x, y), IntSize(width, height), IntOffset.Zero, IntSize(width * pixel, height * pixel), filterQuality = FilterQuality.None)
+        }
+        fun Modifier.feet(x: Int, y: Int) = align(Alignment.TopCenter).offset(x.dp, y.dp - SCENE_SPRITE)
+        AnimatedSprite(place.resident, false, place.residentName, Modifier.feet(place.residentX, place.residentY), SCENE_SPRITE, animate, ground = 0.dp, fixedScale = pixel)
+        model.data.player.mintLead?.let { lead ->
+            AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.feet(place.leadX, place.leadY), SCENE_SPRITE, animate, ground = 0.dp, fixedScale = pixel, cosmetic = CosmeticForms.artKey(lead))
+        }
     }
 }

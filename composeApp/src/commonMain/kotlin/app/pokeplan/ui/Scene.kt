@@ -41,6 +41,7 @@ internal fun rememberScene(name: String): ImageBitmap? {
     val path = when {
         app.pokeplan.ui.launcher.FriendAreas.isArea(name) -> app.pokeplan.ui.launcher.FriendAreas.file(name)
         name.startsWith("map:") -> "files/maps/${name.removePrefix("map:")}.png"
+        name.startsWith("world:") -> "files/world/${name.removePrefix("world:")}.png"
         else -> "files/scenes/$name.png"
     }
     return rememberCachedImage(scenes, name) { orNull { Res.readBytes(path).decodeToImageBitmap() } }
