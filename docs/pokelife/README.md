@@ -10,6 +10,7 @@ This README is orientation only; it specifies nothing.
 
 Proposals that change no rule until the owner agrees. Each ends in numbered questions.
 
+- `PRODUCT_AUDIT.md`: what the code does, what the documents promise and the proposed target, with logic gaps, scope, rules and 15 questions (REP-159).
 - `REWARDS_LONG_TERM_EFFORT.md`: what could reward goals, milestones, weekly effort and sustained use without grinding (REP-063).
 
 ## How it relates to the repository's older documents
