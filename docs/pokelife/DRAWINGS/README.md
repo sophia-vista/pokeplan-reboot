@@ -32,7 +32,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | REP-198, REP-219 | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | REP-200 | `base/BaseRoom.kt` | The present decorations no longer fit |
-| `link`, `link-more` | REP-201, REP-217 | `link/` | No count or bar on the slambook (C in `link-more`) |
+| `link`, `link-more` | Built (`link`), REP-217 | `link/` | No count or bar on the slambook (C in `link-more`) |
 | `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |
 | `gear-launcher` | REP-205 (A to C), REP-206 (D, E) | `gear/`, `launcher/` | - |
 | `camera` | REP-225 | `gear/GearCamera.kt` | - |

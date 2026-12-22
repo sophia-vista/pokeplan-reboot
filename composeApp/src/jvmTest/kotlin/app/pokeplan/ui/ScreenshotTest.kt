@@ -1512,8 +1512,8 @@ class ScreenshotTest {
 
     @Test
     fun sideMenu() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
-        val open: (ImageComposeScene) -> Unit = { scene -> tapAt(scene, 488f, 52f) }
-        for (module in listOf(app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
+        val open: (ImageComposeScene) -> Unit = { scene -> tapClock = frameNanos; tapAt(scene, 488f, 52f); frameNanos = tapClock }
+        for (module in listOf(app.pokeplan.ui.screens.Module.PLAN, app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
             meStore("side-menu-${module.name.lowercase()}-$tone", prepare = { it.module = module }, fontScale = scale, dark = dark, interact = open) { model ->
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
             }

@@ -9,6 +9,10 @@ release always has the newest merge).
 - LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.
 - LINK's four pages have Mystery Dungeon scenes with your LINK lead (LINK's part of REP-191).
 
+## 0.400.1
+
+- **The side menu has a new look and slides in and out (REP-161).** A flat panel with the module's colour band, a line icon on each row and Settings at the foot. No motion under Reduce motion. Not run on a phone.
+
 ## 0.400.0
 
 - **Heal's pages are lists (REP-161, REP-192).** Each line on Today has its own key, Body is one list, Activity shows the week by day with Again on each activity, and Records shows today's medicines by time of day. The menu is Today, Activity, Body, Records and Settings.
