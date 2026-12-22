@@ -106,6 +106,8 @@ internal fun BroadcastReceiver.doAsync(block: suspend () -> Unit) {
         try {
             block()
         } finally {
+            // Saves are written on another thread; the process may be killed as soon as the receiver finishes.
+            app.pokeplan.app.storage.StoreWrites.flush()
             pending.finish()
         }
     }
