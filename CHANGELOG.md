@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.387.0
+
+- The Notes and quiz settings are in Plan settings now, not in the Notes menu.
+
 ## 0.386.0
 
 - Notes has a Settings page (More): sort order, one or several cards to a row, whether a plain note opens ready to type, questions per quiz run, shuffling, showing answers as you go or at the end, and asking an AI for multiple choice only.
