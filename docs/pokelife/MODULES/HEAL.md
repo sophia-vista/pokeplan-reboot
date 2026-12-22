@@ -48,7 +48,7 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
 - **Records** opens on today's medicines by time of day (Morning before 12:00, Afternoon to 17:00, then Evening), each with a tick, then those taken as needed, then all medicines.
 - Not built (REP-194): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
-- Not built (REP-040): **Records** also holds visits, and symptoms and notes, below the medicines.
+- **Records** also holds visits, symptoms and notes below the medicines, with one search over all of them.
 - **A metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot. A reading from the watch is never typed, so its foot reads the watch instead.
 
 ### Activity
@@ -107,9 +107,9 @@ Records is a limited private reference, not a clinical file.
 - Dose log: one entry per medication, day and time, "taken" or "skipped", with Undo. It is optional and is never a target, a streak or a score. "Taken" lowers the player's own count by one; Undo returns one only if that entry took one. "Skipped" changes no count.
 - Editing, renaming or pausing keeps the log. Deleting the record deletes its log.
 
-**Symptoms, appointments and notes** (not built)
+**Symptoms, appointments and notes**
 - A symptom is added on one page: what (names used before are keys), how strong if wanted (mild, medium, strong), when it started and ended, and a note.
-- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter CARE or WORLD.
+- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter Today, CARE or WORLD, never pay and set no reminder.
 
 ### Goals
 
@@ -249,7 +249,6 @@ Checked in the code at 0.389.0.
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
-| Symptoms, appointments and health notes; one searchable health history | REP-040 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
 | Nutrition as described under Body, including a barcode lookup after a review of licence, coverage and credit | REP-060, REP-147 |
 | Checking which metrics the watch really supplies | REP-046 |

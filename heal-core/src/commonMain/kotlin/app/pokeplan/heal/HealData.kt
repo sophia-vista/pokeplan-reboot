@@ -220,6 +220,9 @@ data class HealData(
     val medications: List<Medication> = emptyList(),
     val doses: List<MedicationDose> = emptyList(),
     val periods: List<PeriodRecord> = emptyList(),
+    val symptoms: List<SymptomRecord> = emptyList(),
+    val appointments: List<Appointment> = emptyList(),
+    val healthNotes: List<HealthNote> = emptyList(),
     /** Saved workouts. Not a record table: it is kept with the sealed state fields, so no migration. */
     val workoutTemplates: List<WorkoutTemplate> = emptyList(),
 )
@@ -282,6 +285,35 @@ data class PeriodRecord(
     val periodDays: Int? = null,
 )
 
+@Serializable
+enum class Severity(val label: String) { MILD("Mild"), MEDIUM("Medium"), STRONG("Strong") }
+
+/** A symptom the player wrote down (HEAL.md "Symptoms, appointments and notes"). Private: it never pays and never leaves HEAL. */
+@Serializable
+data class SymptomRecord(
+    val id: String,
+    val name: String,
+    val startMillis: Long,
+    val day: LocalDate,
+    val severity: Severity? = null,
+    val endMillis: Long? = null,
+    val note: String = "",
+)
+
+/** A visit: what, when, where and a note. HEAL never reminds about it or reads anything into it. */
+@Serializable
+data class Appointment(
+    val id: String,
+    val name: String,
+    val day: LocalDate,
+    val time: LocalTime? = null,
+    val place: String = "",
+    val note: String = "",
+)
+
+@Serializable
+data class HealthNote(val id: String, val day: LocalDate, val text: String)
+
 enum class HealKinds(val fields: List<String>, val label: String) {
     ACTIVITY(listOf("activities", "workoutTemplates"), "Activity"),
     HYDRATION(listOf("hydration"), "Hydration"),
@@ -292,4 +324,7 @@ enum class HealKinds(val fields: List<String>, val label: String) {
     VITALS(listOf("vitals"), "Heart, oxygen, temperature, stress and sleep score"),
     MEDICATIONS(listOf("medications", "doses"), "Medications and doses"),
     PERIODS(listOf("periods"), "Period starts"),
+    SYMPTOMS(listOf("symptoms"), "Symptoms"),
+    APPOINTMENTS(listOf("appointments"), "Appointments"),
+    NOTES(listOf("healthNotes"), "Health notes"),
 }
