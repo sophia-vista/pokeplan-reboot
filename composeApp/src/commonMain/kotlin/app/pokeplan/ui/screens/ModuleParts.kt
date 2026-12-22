@@ -42,8 +42,8 @@ internal fun Confirm(text: String, confirm: String, keep: String = "Keep it", on
 }
 
 @Composable
-internal fun Rule() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border.copy(alpha = 0.6f)))
+internal fun Rule(color: Color = Pixel.Border) {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
 }
 
 @Composable

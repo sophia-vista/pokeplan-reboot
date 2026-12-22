@@ -107,7 +107,7 @@ Things holds four views: `Stock | Shopping | Items`.
 - This is a recipe book with a shopping shortcut. It is not meal planning, a pantry matcher or nutrition.
 
 **Importing a recipe**
-- The player pastes a link and taps **Get recipe**, or shares a page to **Recipe (PokéLife)**. Nothing is fetched at any other time, and no recipe is refreshed.
+- The player pastes a link and taps **Get recipe**, or shares a page to PokéLife and picks **Recipe**. Nothing is fetched at any other time, and no recipe is refreshed.
 - One request goes to that site only: no cookies, no account, a generic app name, nothing about the player or the household. An http link is fetched as https. A link with a name or password in it is refused. At most 3 MB and 15 seconds.
 - Only the recipe that the page declares is read. A page without one is not guessed at; the player may save the link alone. The page is not logged or kept, and pictures are not downloaded.
 - What was read fills an ordinary form to check first. **Save** keeps it, **Cancel** keeps nothing.

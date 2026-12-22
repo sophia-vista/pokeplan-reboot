@@ -5,9 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.396.0
+## 0.397.0
 
 - **Home projects and home notes left Base (REP-199).** Write household notes in Plan's Notes. Projects and notes already saved are deleted the first time the app starts, only after a daily backup holding them has been written. Recipes now has its own place in Base's menu. No schema migration. Not run on a phone.
+
+## 0.396.0
+
+- **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add. Each module shows in its own colour.
+- **AI files reach every module.** They add tasks, routines, water, weight, sleep, activity, expenses, income, bills, shopping, chores, supplies, memories, dates and follow-ups. No schema migration. Not run on a phone.
+
+## 0.395.0
+
+- **The Mint widgets hide their amounts until tapped (REP-197).** Tap the figures to see them for 5 seconds. With Hide amounts on they stay hidden. No schema migration. Not run on a phone.
+- **Searching Mint's Activity by digits no longer finds a hidden amount (REP-229).**
 
 ## 0.393.0
 
