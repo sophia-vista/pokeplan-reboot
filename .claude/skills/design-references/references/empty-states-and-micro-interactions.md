@@ -9,8 +9,8 @@ Ethan+ AI ("Nothing at this address."), Sruthi (tic-tac-toe), Ente (a game), UPC
 
 **Take this**
 - Retro, Playful, Light and Minimal are our register; Illustrative only with real sprites and item icons.
-- Kobbe's shape: one small real sprite or item icon, a short title, one line, at most one action. Ours: `EmptyState`
-  ("The PC is empty", then what fills it).
+- Kobbe's shape: one small real sprite or item icon, a short title, one action. Ours: `EmptyState`
+  ("The PC is empty" and the button that fills it).
 - Speak in the game's own terms (WithUPI, Tribe AI): the party, the PC, the Bag, an egg. Say what still works, e.g.
   that progress is kept on the device while offline, and never blame the person.
 - Every list has an empty, a loading and an error state (DESIGN_SYSTEM.md 6.10).

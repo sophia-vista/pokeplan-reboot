@@ -47,7 +47,7 @@ From a Game UX audit skill ([claudskills.com/skills/game-ux](https://claudskills
 
 **Quick greps for an audit (signals, not rules)**
 - `Color(0x` in `composeApp/src/commonMain` outside `theme/` and the art files (`Scene.kt`, `DayBackground.kt`, `world/`): a hard-coded UI colour.
-- Bare `N.dp` outside `theme/` (about 340 today): spacing that skips `Spacing`; judge each, a size of a drawn pixel is fine, a gap is not.
+- Bare `N.dp` outside `theme/`: spacing that skips `Spacing`; judge each, a size of a drawn pixel is fine, a gap is not.
 - A clickable with no `semantics`/`contentDescription` and no 48 dp target.
 
 ## Audit order (diagnose before editing)
@@ -56,4 +56,4 @@ Sweep in this order, because fixing hierarchy changes what counts as a spacing p
 - **P1:** off-scale values, ambiguous group spacing, grey on colour, several primary actions.
 - **P2:** missing polish, default-looking parts.
 
-Finish with a verdict per screen (polished, good, needs work, poor) and the count of P0 and P1. Report each finding as: lens, severity, place (`file:line` or screen), rule number above, what it is now, the fix. Fix structural findings first, then re-check on a real screenshot in both palettes (CLAUDE.md design rules).
+Finish with a verdict per screen (polished, good, needs work, poor) and the count of P0 and P1. Report each finding as: lens, severity, place (`file:line` or screen), rule number above, what it is now, the fix. Fix structural findings first, then re-check on a real screenshot in both palettes (`compose-ui` skill).
