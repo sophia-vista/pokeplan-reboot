@@ -34,20 +34,20 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 
 - **The Secret Base room is the picture at the top. Tapping it opens the full room** (not built). The room is not in the menu.
 - Below it, only what needs attention, in this order: chores due or overdue, upkeep that is overdue or coming up, supplies running low, warranties ending soon. Each row opens its record. It is not a list of everything and not a chart page.
-- **Quick actions** add a chore, a supply, a shopping line from one title.
+- The keys **Chore** and **Shopping** open the add form and the shopping list.
 - One search covers every BASE record, says what kind each result is, opens it, and works offline.
 
 ### How the pages look
 
-Not built (REP-198).
+Built (REP-198), except the scenes.
 
 - **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
 - **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
-- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. The bar changes no colour and passes no judgement.
+- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. It fills from the day the chore or upkeep was last done, or added, to its due day, and is full from then on. A record with no due day has no bar. The bar changes no colour and passes no judgement. Upkeep sits in its item's area; without one, under Everywhere.
 - **Stock** has minus and plus keys on every row and opens the shopping list.
-- **Shopping** is a list to tick, grouped by area. **Put away** adds what was bought to the stock.
+- **Shopping** is a list to tick, grouped by area. A tick puts a line in the basket, which is remembered until it is put away. **Put away** asks on one screen how much to add to each ticked supply, starting at 1, and offers Undo. A ticked line with no supply is simply cleared.
 - **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
-- Each page has a scene: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
+- Each page has a scene (not built, REP-191): inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
 **One record's page** (not built, REP-219)
 
@@ -63,7 +63,7 @@ An area is an optional label such as Kitchen or Storage, never a required step, 
 
 ### Chores
 
-Chores holds two views: `Chores | Upkeep`.
+Chores is one list of chores and upkeep. What was done, what is paused and what is archived sit behind **Done before**.
 
 **Chores**
 - Only a title is needed. Optional: instructions, area, category, minutes, a first date, a repeat and a reminder.
@@ -82,7 +82,7 @@ Chores holds two views: `Chores | Upkeep`.
 
 ### Things
 
-Things holds four views: `Stock | Shopping | Items`.
+Stock and Shopping are pages of their own. Things holds items and their warranties.
 
 **Stock**
 - Only a name is needed. Optional: quantity, unit, low point, area, category and notes.
@@ -91,7 +91,7 @@ Things holds four views: `Stock | Shopping | Items`.
 
 **Shopping**
 - The list is low supplies plus lines added by hand, grouped by area. One thing to buy appears once.
-- **Bought** updates the linked supply, asking for the amount if it was unknown, with Undo. A low supply leaves the list only with a new quantity.
+- **Put away** adds the asked amount to the supply (an unknown quantity becomes that amount) and takes the line off the list. A supply still low after that stays listed.
 - **Copy the list as text** copies names only, and sends nothing anywhere.
 
 **Items**
@@ -202,11 +202,10 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 Checked in the code at 0.389.0.
 
-- **The regrouping is built.** The menu (behind the **Menu** key) lists Chores, Things, Recipes and Settings, with the views named above.
-- **Home projects and home notes are gone (REP-199).** Ones already saved are erased at a start, only after a backup holding them has been written.
-- **Today:** the whole room, with **Arrange** and the berry plots, sits at the top. Tapping the picture does nothing outside Arrange. Below are what needs a look, Quick actions, the Secret Base visitor, and the party. Upkeep shows from 14 days ahead and warranties from 30.
+- **The new pages are built (REP-198)** without their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
+- **Today:** the whole room with **Arrange**, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, the Secret Base visitor and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
-- Chores show as Due, Later and History. A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
+- A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
 - Search leaves out what is archived and one-time upkeep that is finished.
 - Chore entries are kept for 400 days and the last 300 stock changes are kept. A supply shows its last five.
 - The first **Remind me** on a chore turns BASE reminders on. The other kinds offer theirs once reminders are on.
@@ -221,7 +220,7 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | One record's page: shopping, supply, item, chore, recipe | REP-219 |
-| The pages as described above | REP-198 |
+| A scene on each of BASE's pages | REP-191 |
 | The house in place of the room and decorations | REP-200 |
 | A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |

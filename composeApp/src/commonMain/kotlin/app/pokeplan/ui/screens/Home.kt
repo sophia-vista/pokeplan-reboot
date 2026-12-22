@@ -455,7 +455,7 @@ private fun baseConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     }.joinToString(" and ")
     val openSection = {
         go(Place.BASE)
-        model.baseSection = if (chores.isNotEmpty()) BaseSection.CHORES else BaseSection.MAINTENANCE
+        model.baseSection = BaseSection.CHORES
     }
     return when {
         overdue > 0 -> ModuleConcern(Module.BASE, 3, null, parts + if (overdue == total) " overdue" else " due", "Open", ModuleAccent.BASE.accent) { openSection() }

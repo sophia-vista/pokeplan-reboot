@@ -70,7 +70,7 @@ class BaseStore(
 
     fun sync() = document.sync()
 
-    private fun update(change: (BaseData) -> BaseData) = document.update(change)
+    private fun update(change: (BaseData) -> BaseData) = document.update { BaseRules.pruneBasket(change(it)) }
 
     fun restore(snapshot: BaseData) = update { snapshot }
 
@@ -315,6 +315,33 @@ class BaseStore(
         return null
     }
 
+    /** Ticks a shopping line into the basket, or takes it out. [key] is [BaseRules.basketKey]. */
+    fun setInBasket(key: String, on: Boolean) = update { d -> d.copy(basket = if (on) (d.basket - key) + key else d.basket - key) }
+
+    /**
+     * Puts the basket away. Each ticked supply gains its amount in [amounts] (keyed by [BaseRules.basketKey], 1 when absent; an unknown quantity
+     * becomes that amount) and its hand-written line is removed; a line with no supply is just removed. A supply still low stays listed by the low rule.
+     * Nothing changes when any amount is refused. Null says it worked; undoing it is the caller's snapshot restore.
+     */
+    fun putAway(amounts: Map<String, Long> = emptyMap()): String? {
+        val lines = BaseRules.restockList(data).filter { BaseRules.basketKey(it) in data.basket }
+        if (lines.isEmpty()) return "Nothing is in the basket."
+        val counted = lines.mapNotNull { line ->
+            val s = line.supply ?: return@mapNotNull null
+            val add = amounts[BaseRules.basketKey(line)] ?: ONE
+            if (add <= 0) return@mapNotNull null
+            val after = (s.quantityMilli ?: 0) + add
+            (BaseRules.checkQuantity(after) as? Check.Refused)?.let { return it.reason }
+            s.id to after
+        }
+        counted.forEach { (id, after) -> changeQuantity(id, after, BaseRules.REASON_BOUGHT) }
+        val entries = lines.mapNotNull { it.entry?.id }.toSet()
+        val supplies = lines.mapNotNull { it.supply?.id }.toSet()
+        val keys = lines.map(BaseRules::basketKey).toSet()
+        update { d -> d.copy(restock = d.restock.filterNot { it.id in entries || it.supplyId in supplies }, basket = d.basket - keys) }
+        return null
+    }
+
     fun addAsset(name: String, category: String = "", brand: String = "", model: String = "", serial: String = "", purchaseDay: LocalDate? = null, areaId: String? = null, notes: String = ""): Logged<Asset> {
         (BaseRules.checkTitle(name, "item") as? Check.Refused)?.let { return Logged(null, it.reason) }
         val a = Asset(newId(), name.trim(), Names.tidy(category, BaseRules.TITLE_MAX), Names.tidy(brand, BaseRules.TITLE_MAX), Names.tidy(model, BaseRules.TITLE_MAX), Names.tidy(serial, BaseRules.TITLE_MAX), purchaseDay, areaId, Names.tidy(notes, BaseRules.NOTE_MAX), createdMillis = nowMillis, updatedMillis = nowMillis)
@@ -507,6 +534,9 @@ class BaseStore(
 
     companion object {
         const val MAX_LEAD_DAYS = 14
+
+        /** One unit, in thousandths. */
+        const val ONE = 1000L
         const val MAX_WARRANTY_LEAD_DAYS = 90
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -525,7 +555,7 @@ object BaseExport {
     private val fields: Map<BaseKinds, List<String>> = mapOf(
         BaseKinds.AREAS to listOf("areas"),
         BaseKinds.CHORES to listOf("chores", "entries"),
-        BaseKinds.SUPPLIES to listOf("supplies", "adjustments", "restock"),
+        BaseKinds.SUPPLIES to listOf("supplies", "adjustments", "restock", "basket"),
         BaseKinds.ASSETS to listOf("assets", "schedules", "maintenance", "warranties"),
         BaseKinds.ROOM to listOf("room"),
         BaseKinds.PLOTS to listOf("plots"),
@@ -544,7 +574,7 @@ object BaseExport {
             assets = d.assets.map { it.copy(areaId = null) },
         )
         BaseKinds.CHORES -> d.copy(chores = emptyList(), entries = emptyList())
-        BaseKinds.SUPPLIES -> d.copy(supplies = emptyList(), adjustments = emptyList(), restock = emptyList())
+        BaseKinds.SUPPLIES -> d.copy(supplies = emptyList(), adjustments = emptyList(), restock = emptyList(), basket = emptyList())
         BaseKinds.ASSETS -> d.copy(
             assets = emptyList(), schedules = emptyList(), maintenance = emptyList(), warranties = emptyList(),
         )

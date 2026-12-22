@@ -1905,6 +1905,54 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.HABITAT_EGG)
     }
 
+    private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false) {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val home = model.base
+        val today = model.store.today
+        val daily = app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.DAILY)
+        val weekly = app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.WEEKLY)
+        val kitchen = home.data.areas.first { it.name == "Kitchen" }.id
+        val bath = home.data.areas.first { it.name == "Bathroom" }.id
+        home.addChore("Wash the dishes", daily, today, areaId = kitchen)
+        home.addChore("Wipe the shelves", weekly, today.plus(6, DateTimeUnit.DAY), areaId = kitchen)
+        home.addChore("Scrub the shower", weekly, today.plus(2, DateTimeUnit.DAY), areaId = bath)
+        val towels = home.addChore("Wash the towels", weekly, today, areaId = bath).record!!
+        home.complete(towels.id)
+        home.addChore("Take out the bins", weekly, today.plus(-3, DateTimeUnit.DAY))
+        val fridge = home.addAsset("Fridge", brand = "Coolco", areaId = kitchen).record!!
+        home.addSchedule("Clean the filter", today.plus(-2, DateTimeUnit.DAY), app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.MONTHLY), assetId = fridge.id)
+        home.addSupply("Rice", "kg", 4500, 2000, areaId = kitchen)
+        home.addSupply("Eggs", "pieces", 2000, 2000, areaId = kitchen)
+        home.addSupply("Milk", "cartons", 3000, 1000, areaId = kitchen)
+        home.addSupply("Dish soap", "bottles", 1000, 1000)
+        home.addSupply("Batteries", "pieces", 8000, 2000)
+        home.addRestock("Tomatoes")
+        home.addRestock("Bread")
+        home.setInBasket(app.pokeplan.base.BaseRules.basketKey(app.pokeplan.base.BaseRules.restockList(home.data).first { it.name == "Bread" }), true)
+        listOf(Triple("Sinigang", 45, 4), Triple("Chicken curry", 50, 4), Triple("Garlic rice", 15, 2), Triple("Banana cake", 60, 8)).forEach { (title, minutes, serves) ->
+            home.addRecipe(app.pokeplan.base.Recipe("", title, servings = serves, cookMinutes = minutes, ingredients = listOf("2 cups rice"), steps = listOf("Cook for $minutes minutes.")))
+        }
+        store.markRewardsSeen()
+        model.module = app.pokeplan.ui.screens.Module.BASE
+        model.baseSection = section
+        render(name, fontScale = fontScale, height = height, width = 540) {
+            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = false) {} } }
+        }
+    }
+
+    @Test
+    fun basePages() {
+        val sections = listOf(null, app.pokeplan.ui.base.BaseSection.CHORES, app.pokeplan.ui.base.BaseSection.STOCK, app.pokeplan.ui.base.BaseSection.SHOPPING, app.pokeplan.ui.base.BaseSection.RECIPES)
+        sections.forEachIndexed { i, section ->
+            val name = section?.name?.lowercase() ?: "today"
+            basePage("base-new-$i-$name", section, height = 1500)
+            basePage("base-new-$i-$name-dark", section, height = 1500, dark = true)
+            basePage("base-new-$i-$name-large", section, height = 1900, fontScale = 1.3f)
+        }
+    }
+
     private fun household(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1500, homeParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, width: Int = 540, interact: (ImageComposeScene) -> Unit = {}) {
         val store = storeWithTeam()
         store.markRewardsSeen()
@@ -2010,7 +2058,7 @@ class ScreenshotTest {
     fun baseExampleChips() = listOf(false, true).forEach { dark ->
         val d = if (dark) "dark" else "light"
         household("base-examples-chores-$d", app.pokeplan.ui.base.BaseSection.CHORES, height = 1100, empty = true, dark = dark, width = 480)
-        household("base-examples-maintenance-$d", app.pokeplan.ui.base.BaseSection.MAINTENANCE, height = 1100, empty = true, dark = dark, width = 480)
+        household("base-examples-stock-$d", app.pokeplan.ui.base.BaseSection.STOCK, height = 1100, empty = true, dark = dark, width = 480)
     }
 
     @Test

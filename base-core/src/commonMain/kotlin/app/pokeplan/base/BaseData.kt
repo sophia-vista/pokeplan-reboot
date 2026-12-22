@@ -222,6 +222,8 @@ data class BaseData(
     val plots: List<Plot> = emptyList(),
     val projects: List<Project> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
+    /** Shopping lines ticked into the basket and not yet put away, as [BaseRules.basketKey] keys. */
+    val basket: List<String> = emptyList(),
 )
 
 enum class BaseKinds(val label: String) {

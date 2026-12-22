@@ -274,6 +274,54 @@ object BaseRules {
         }
     }
 
+    /** A shopping line's name in the basket: its supply when it has one, so a low supply keeps its tick when a line is written for it. */
+    fun basketKey(line: RestockLine): String = line.supply?.let { "s:${it.id}" } ?: "e:${line.entry?.id}"
+
+    /** The data with the basket holding only lines that are still on the shopping list. */
+    fun pruneBasket(data: BaseData): BaseData {
+        if (data.basket.isEmpty()) return data
+        val listed = restockList(data).map(::basketKey).toSet()
+        val kept = data.basket.filter { it in listed }
+        return if (kept.size == data.basket.size) data else data.copy(basket = kept)
+    }
+
+    /** How full the due bar is: from [from] (last done, or added) to [due], and full from then on (`MODULES/BASE.md`, "How the pages look"). */
+    fun dueFraction(from: LocalDate, due: LocalDate, today: LocalDate): Float {
+        val span = from.daysUntil(due)
+        if (today >= due || span <= 0) return 1f
+        return (from.daysUntil(today).toFloat() / span).coerceIn(0f, 1f)
+    }
+
+    /** One row of the Chores list: a chore or an upkeep schedule, never both. */
+    data class PageRow(val chore: ChoreView? = null, val upkeep: ScheduleView? = null) {
+        val id: String get() = chore?.chore?.id ?: upkeep!!.schedule.id
+        val title: String get() = chore?.chore?.title ?: upkeep!!.schedule.title
+        val due: LocalDate? get() = chore?.dueDay ?: upkeep?.schedule?.nextDue
+    }
+
+    /**
+     * Chores and upkeep in one list under their area, in the player's area order, [EVERYWHERE] last. Upkeep sits in its item's area.
+     * Paused and archived records are not listed, nor is a one-time chore finished before today.
+     */
+    fun choresPage(data: BaseData, today: LocalDate): List<Pair<String, List<PageRow>>> {
+        val chores = views(data, today).filter { v ->
+            val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
+            v.state != ChoreState.PAUSED && v.state != ChoreState.ARCHIVED &&
+                !(finished && v.chore.recurrence.kind == RepeatKind.ONCE && v.entry?.day != today)
+        }.map { PageRow(chore = it) }
+        val upkeep = schedules(data, today).filter { it.schedule.status == RecordStatus.ACTIVE }.map { PageRow(upkeep = it) }
+        val names = data.areas.associate { it.id to it.name }
+        fun area(row: PageRow): String {
+            val id = row.chore?.chore?.areaId ?: row.upkeep?.schedule?.assetId?.let { a -> data.assets.firstOrNull { it.id == a }?.areaId }
+            return names[id] ?: EVERYWHERE
+        }
+        val rows = (chores + upkeep).sortedWith(compareBy<PageRow> { it.due ?: LocalDate(9999, 12, 31) }.thenBy { it.title.lowercase() })
+        val grouped = rows.groupBy(::area)
+        return (data.areas.map { it.name } + EVERYWHERE).distinct().mapNotNull { name -> grouped[name]?.let { name to it } }
+    }
+
+    const val EVERYWHERE = "Everywhere"
+
     fun scheduleView(s: MaintenanceSchedule, today: LocalDate): ScheduleView {
         val days = today.daysUntil(s.nextDue)
         val state = when {
