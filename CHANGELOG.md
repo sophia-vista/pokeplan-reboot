@@ -5,12 +5,18 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.411.1
+## 0.412.1
 
 - **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
 - **Older-dated bill and card payments pay the small record reward,** like other older records.
 - **Rest days quiet every module's reminders,** except medicine reminders. A skipped reminder is not sent later.
 - **Quests show from Trainer rank,** where the mythical quests start. Legendary quests stay locked until their rank. Rules version unchanged, no schema migration. Not run on a phone.
+
+## 0.412.0
+
+- **A period's length (REP-214).** A stepper under the calendar, or on a start's row, says how many days a period lasted (1 to 14), and the calendar shades them. No prediction.
+- **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
+- **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
 
 ## 0.411.0
 
