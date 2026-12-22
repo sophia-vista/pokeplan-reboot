@@ -673,4 +673,12 @@ class LinkRulesTest {
         assertEquals(3, out.dates.first { it.id == "year" }.remindDays, "it keeps the reminder of the one deleted")
         assertEquals(out, LinkRules.withOneBirthday(out), "a second pass changes nothing")
     }
+
+    @Test
+    fun anEventRowNamesTwoPeopleByFirstNameAndCountsTheRest() {
+        val data = LinkData(people = listOf(Person("a", "Ana Reyes"), Person("b", "Benito Cruz", preferred = "Ben"), Person("c", "Cy"), Person("d", "Dee")))
+        assertEquals("with Ana", LinkRules.withLine(data, listOf("a")))
+        assertEquals("with Ana, Ben and 2 more", LinkRules.withLine(data, listOf("a", "b", "c", "d")))
+        assertEquals(null, LinkRules.withLine(data, listOf("gone")))
+    }
 }

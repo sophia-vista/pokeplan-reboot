@@ -91,8 +91,11 @@ object AiAnswers {
                     target.check(p.values)
                     val added = target.add(p.values)
                     AiChange(added.title, AiOutcome.ADDED, added.detail, target.module, added.undo)
-                } else {
+                } else if (p.to == PLAN_TASK) {
                     update(store, p.change!!, complete).copy(module = "PLAN")
+                } else {
+                    val target = targets.first { it.id == p.to }
+                    target.edits!!.apply(p.change!!).copy(module = target.module)
                 }
             } catch (e: AiRefused) {
                 AiChange(p.title, AiOutcome.LEFT_OUT, e.why, module)
@@ -102,20 +105,24 @@ object AiAnswers {
             }
         }
 
-    /** Open tasks the player may hand to an AI app, with the prompt. Lists are codes only: their names stay on the phone. */
-    fun export(store: GameStore, about: String): String = buildJsonObject {
+    /**
+     * What the player picked to hand to an AI app, with the prompt: open tasks, and the records of [others]. Lists and people are
+     * codes only: their names stay on the phone.
+     */
+    fun export(store: GameStore, about: String, tasks: Boolean = true, others: List<AiEdits> = emptyList()): String = buildJsonObject {
         put("pokelife", 1)
         put("about", about)
         put("today", store.today.toString())
         put("lists", buildJsonArray { store.data.lists.filter { !it.archived }.forEach { l -> add(buildJsonObject { put("code", l.id) }) } })
         put("tasks", buildJsonArray {
-            store.data.tasks.filter { editable(it) }.forEach { t ->
+            store.data.tasks.filter { tasks && editable(it) }.forEach { t ->
                 add(buildJsonObject {
                     put("id", t.id)
                     FIELDS.forEach { f -> current(t, f).takeIf { it != JsonNull }?.let { put(f, it) } }
                 })
             }
         })
+        others.forEach { put(it.key, it.export()) }
     }.toString()
 
     /** What to paste into an AI app. Names of the player's own (accounts, people, lists) are not in it. */
@@ -132,6 +139,10 @@ object AiAnswers {
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
         appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
         appendLine("\"done\": true in the fields of such a change marks the task done.")
+        if (targets.any { it.edits != null }) {
+            appendLine("A to do in my export under linkTodos changes the same way, with \"to\":\"link.followup\": title, day and done only.")
+            appendLine("A code in braces, such as {a1}, stands for a person. Keep it as it is.")
+        }
     }.trim()
 
     private fun refused(why: String) = listOf(AiProposal("Nothing can be added", "", problem = why))
@@ -164,7 +175,7 @@ object AiAnswers {
             to = string(item["to"]).orEmpty()
             val target = targets.firstOrNull { it.id == to } ?: throw AiRefused("PokéLife cannot take \"${to.take(40)}\".")
             if (name == "An item") name = target.label
-            val done = fields["done"]?.let { if (to != PLAN_TASK || bool(it) != true || string(item["op"]) != "update") throw AiRefused("Only a task you already have can be marked done.") else true } ?: false
+            val done = fields["done"]?.let { if ((to != PLAN_TASK && target.edits == null) || bool(it) != true || string(item["op"]) != "update") throw AiRefused("Only a task you already have can be marked done.") else true } ?: false
             when (string(item["op"])) {
                 "add" -> {
                     val values = fields.filterKeys { it != "done" }.filterValues { it != JsonNull }
@@ -178,7 +189,10 @@ object AiAnswers {
                     AiProposal(name, to, detail, sensitive = target.sensitive, values = clean)
                 }
                 "update" -> {
-                    if (to != PLAN_TASK) throw AiRefused("Only a task can be changed.")
+                    if (to != PLAN_TASK) {
+                        val edit = (target.edits ?: throw AiRefused("Only a task or a Link to do can be changed.")).propose(item)
+                        return AiProposal(edit.title, to, edit.detail, sensitive = done, change = item, asksDone = done)
+                    }
                     val (task, next) = proposed(store, item)
                     val detail = (fields.keys - "done").joinToString(", ") { "$it: ${show(current(next, it))}" }
                     AiProposal(task.title, to, listOfNotNull(detail.ifEmpty { null }, "mark done".takeIf { done }).joinToString(", "), sensitive = done, change = item, asksDone = done)
