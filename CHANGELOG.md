@@ -5,11 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.381.1
+## 0.381.2
 
 Move to the 5.6 models. No new saved field, no migration; `RewardRules.VERSION` is unchanged. Not tried against the live API.
 
 - **Mint screenshot reading** uses the newer Sonnet, at the effort level set explicitly. If it declines, another model may answer the same request; a reading that is still declined is discarded, never previewed in part.
+
+## 0.381.1
+
+Owner decision, 22 December 2026 (PLAN). Spec only, no code; no saved field, no migration, and `RewardRules.VERSION` is unchanged.
+
+- **PLAN: tracked days, countdowns and Notes are specified** (`MODULES/PLAN.md` 8.6 and 9A; backlog REP-151 to REP-154). PLAN's three areas are tasks, events and notes; general and study notes are PLAN's (`MODULES/BASE.md` and `PRODUCT_BIBLE.md` say so). Not built yet.
 
 ## 0.381.0
 
