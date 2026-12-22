@@ -1,6 +1,7 @@
 package app.pokeplan.ui.plan
 
 import app.pokeplan.ui.integrations.StartEvent
+import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.kit.Periods
@@ -379,7 +380,7 @@ internal fun AllDayRow(model: AppModel, plans: List<DayTimeline.Plan>, picked: S
         )
         if (plans.size == 1) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BarGap)) {
-                plans.single().allDay.forEach { e -> AllDayBar(e, e.id == picked, pick, Modifier.fillMaxWidth(), source = sourceOf(e, google).label) }
+                plans.single().allDay.forEach { e -> AllDayBar(e, e.id == picked, pick, Modifier.fillMaxWidth(), source = eventWith(model, e.id) ?: sourceOf(e, google).label) }
             }
         } else {
             val spans = plans.flatMap { it.allDay }.distinctBy { it.id }.map { DaySpan(it, it.start.date, it.lastDay) }
@@ -391,6 +392,7 @@ internal fun AllDayRow(model: AppModel, plans: List<DayTimeline.Plan>, picked: S
                     AllDayBar(
                         b.item, b.item.id == picked, pick,
                         Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp),
+                        source = eventWith(model, b.item.id),
                     )
                 }
             }
@@ -555,7 +557,7 @@ internal fun Hours(
                     val height = (HourHeight * ((b.endMinute - b.startMinute) / 60f)).coerceAtLeast(28.dp)
                     val mine = own[b.event.id]?.takeIf { b.event.isOwn }
                     EventBlock(
-                        b, sourceOf(b.event, google), compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
+                        b, sourceOf(b.event, google), eventWith(model, b.event.id), compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
                         Modifier
                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
                             .width(laneWidth)
@@ -661,6 +663,8 @@ private fun TimelineBlock(
 private fun EventBlock(
     block: DayTimeline.EventBlock,
     source: EntrySource,
+    /** The people tied to it, named in place of its source. */
+    with: String?,
     compact: Boolean,
     wide: Boolean,
     own: PlanEvent?,
@@ -683,7 +687,7 @@ private fun EventBlock(
             .blockLook(color, fill = if (own != null) 0.18f else 0.12f, accent = if (own != null) 1f else 0.7f, selected)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${source.label}: ${e.shownTitle}, ${clock(start)} to ${clock(end)}" +
-                    (own?.repeat?.let { ", repeats ${it.label.lowercase()}" } ?: "")
+                    (own?.repeat?.let { ", repeats ${it.label.lowercase()}" } ?: "") + with?.let { ", $it" }.orEmpty()
             }
             .let {
                 if (own == null) { if (e.isDevice) it.clickable(role = Role.Button, onClickLabel = "Open ${e.shownTitle}", onClick = onClick) else it }
@@ -708,7 +712,7 @@ private fun EventBlock(
         } else {
             Column {
                 BlockTitle(e.shownTitle, ink, lines = if (minutes >= 90) 2 else 1, TextDecoration.None)
-                if (minutes >= 45) BlockTime(start, block.endMinute, source.label)
+                if (minutes >= 45) BlockTime(start, block.endMinute, with ?: source.label)
             }
         }
         if (selected) {

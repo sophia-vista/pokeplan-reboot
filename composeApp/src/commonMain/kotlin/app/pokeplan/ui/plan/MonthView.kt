@@ -134,6 +134,7 @@ internal fun MonthView(
         val entries = agendaEntries(
             events.filter { it.isOn(chosen) }, planned, chosen, chosen, google,
             { t -> lists.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: tone }, ::eventColor,
+            { app.pokeplan.ui.integrations.eventWith(model, it) },
         )
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -75,6 +75,29 @@ internal fun BerryPlotsView(model: AppModel) {
     }
 }
 
+/** The berry plots as one line on Today, with Pick for what is ripe. Tapping the line shows the trees. */
+@Composable
+internal fun BerryLine(model: AppModel) {
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { model.base.plots() }
+    val plots = model.baseData.plots
+    if (plots.isEmpty()) return
+    val ripe = plots.filter { Plots.ripe(it, model.now) }
+    val growing = plots.size - ripe.size
+    app.pokeplan.ui.screens.RecordRow(
+        "Berries", listOfNotNull("${ripe.size} ripe".takeIf { ripe.isNotEmpty() }, "$growing growing".takeIf { growing > 0 }).joinToString(", "),
+        lead = { app.pokeplan.ui.ItemIcon(Items.berry((ripe.firstOrNull() ?: plots.first()).flavor), size = Spacing.XXL, description = null) },
+        trail = {
+            if (ripe.isNotEmpty()) app.pokeplan.ui.theme.PixelButton("Pick", {
+                val picked = ripe.sumOf { (model.base.gatherPlot(it.id) as? Plots.Gathered.Done)?.count ?: 0 }
+                if (picked > 0) { model.haptic(); model.say(if (picked == 1) "Gathered 1 berry." else "Gathered $picked berries.") }
+            }, color = Pixel.InkSoft, compact = true)
+        },
+        onClick = { open = !open }, onClickLabel = if (open) "Hide the berry plots" else "Show the berry plots",
+    )
+    if (open) BerryPlotsView(model)
+}
+
 @Composable
 internal fun BerryPlotsPanel(plots: List<Plot>, now: Long, note: String?, onGather: (String) -> Unit) {
     TextBox(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.M, vertical = Spacing.M)) {

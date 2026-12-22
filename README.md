@@ -12,8 +12,8 @@ A fun productivity, growth and self-improvement app for Pokémon lovers. Finish 
 |---|---|
 | **Plan** (PokéPlan) | A planner with a focus timer at its centre: Focus (eggs, Deep Focus), tasks with reminders and lists, events, and notes with quizzes. |
 | **Heal** | Movement, water, sleep and medicine records, sealed on the phone; reads Health Connect where allowed. |
-| **Mint** | Money in exact whole units: accounts, bills, budgets, goals and statement import, sealed on the phone. |
-| **Base** | Household upkeep: areas, chores and schedules, supplies, assets and maintenance, warranties and notes. |
+| **Mint** | Money in exact whole units: accounts, bills, budgets, savings targets and statement import, sealed on the phone. |
+| **Base** | Household upkeep: areas, chores and schedules, supplies, belongings and their upkeep, warranties and recipes. |
 | **Link** | People and dates: follow-ups, birthdays and keeping in touch, with no figures in rewards. |
 | **Care** | Gentle self-care: routines, calm breaks, a daily diary card, skills, a journal and trends. Private by design: what you write never earns anything. |
 | **World** | A Pokémon Mystery Dungeon style adventure. Send expedition teams into dungeons; they climb floors on their own, offline too, and bring back items, treasure and Pokémon to recruit. Five regions (the Mystery Dungeon home world, Kanto, Johto, Hoenn, Sinnoh) with a story told as scenes. |
@@ -25,7 +25,7 @@ Rules of the game are written down: [`docs/design.md`](docs/design.md) (the rule
 
 ## How it is built
 
-A Kotlin Multiplatform rewrite (Android, desktop and web), local-only. Compose Multiplatform draws one UI for all targets in a Game Boy Advance and Mystery Dungeon style; the art is real game art only (nothing is hand-drawn or generated).
+A Kotlin Multiplatform rewrite (Android, with a desktop build for development), local-only. Compose Multiplatform draws one UI for both in a Game Boy Advance and Mystery Dungeon style; the art is real game art only (nothing is hand-drawn or generated).
 
 | Folder | Role |
 |---|---|
@@ -38,7 +38,7 @@ A Kotlin Multiplatform rewrite (Android, desktop and web), local-only. Compose M
 | `assets/`, `tools/` | The game art and the scripts that fetch it. |
 | `legacy-android/` | The original Java app, the reference for the old rules. No longer developed. |
 
-The modules stay independent: one reward owner per real-world action, and Care and World never reach into Plan's internals. The save is local only (no accounts or servers): `GameStore` applies every action to one `AppData`, which the database splits into per-module tables on Android (JSON files on desktop and web). Older saves load unchanged (new fields always have defaults).
+The modules stay independent: one reward owner per real-world action, and Care and World never reach into Plan's internals. The save is local only (no accounts or servers): `GameStore` applies every action to one `AppData`, which the database splits into per-module tables. Older saves load unchanged (new fields always have defaults).
 
 ## Building
 

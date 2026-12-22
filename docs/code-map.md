@@ -186,7 +186,7 @@ Package `app.pokeplan.base`. Rules for BASE.
 
 | Looking for | Where |
 |---|---|
-| Areas, chores, supplies, assets, upkeep, warranties, projects, settings, `BaseData` | `BaseData.kt` |
+| Areas, chores, supplies, assets, upkeep, warranties, recipes, settings, `BaseData` | `BaseData.kt` |
 | Chore schedules, quantities, due states, search, what pays | `BaseRules.kt` (`Schedules`, `Quantity`) |
 | Recipes, scaling, shopping lines | `Recipes.kt` (`RecipeRules`) |
 | Reading a recipe from a web page | `RecipeImport.kt` |
@@ -320,7 +320,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Each module's list of sections | The `...Section` enum in its main file, such as `MintSection` |
 | Menus, section pages with Back, page transitions | `screens/Menu.kt` (`MenuGrid`, `SectionScaffold`, `ScreenSwitch`) |
 | Lead Pokémon scene of a module | `screens/ModuleStage.kt` (`ModuleLeadStage`) |
-| Home | `screens/Home.kt`, `HomeToday.kt`, `HomeAgenda.kt`, `HomeActions.kt`, `HomeOpportunities.kt` |
+| Home | `screens/Home.kt`, `HomeToday.kt`, `HomeAgenda.kt`, `HomeModules.kt` (module rows), `HomeActions.kt`, `HomeOpportunities.kt` |
 | Me, app settings, backups, privacy, help | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt` |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
 | Onboarding, tutorials, quests | `screens/Onboarding.kt`, `screens/Tutorials.kt`, `screens/Quests.kt` |
@@ -366,6 +366,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |
 | HEAL Activity, records, forms, settings | `heal/Heal.kt` |
 | HEAL Today list and footed pages | `heal/HealToday.kt` |
+| HEAL metric page top and period calendar | `heal/HealMetric.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
@@ -374,7 +375,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
 | MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
-| BASE | `base/Base.kt` (chores, things, upkeep, notes), `base/BaseProjects.kt`, `base/BaseRecipes.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
+| BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
 | LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |

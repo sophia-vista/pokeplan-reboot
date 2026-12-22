@@ -112,6 +112,7 @@ private fun occurrenceOf(events: List<PlanEvent>, id: String): PlanEvent? {
  */
 @Composable
 internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Unit, startWeek: Boolean = false, startView: EventsView? = null) {
+    app.pokeplan.ui.integrations.OpenLinkForEventRows(model)
     val store = model.store
     var view by remember { mutableStateOf(startView ?: if (startWeek) EventsView.WEEK else model.eventsView) }
     var offset by remember { mutableStateOf(0) }
@@ -282,7 +283,7 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                                             val entries = agendaEntries(
                                                 shownEvents, tasks, from, to, google,
                                                 { t -> lists.firstOrNull { it.id == t.listId }?.let { androidx.compose.ui.graphics.Color(it.color) } ?: tone },
-                                                ::eventColor,
+                                                ::eventColor, { app.pokeplan.ui.integrations.eventWith(model, it) },
                                             )
                                             EventList(entries, today, ::openEntry) { listDays += LIST_STEP_DAYS }
                                         }

@@ -119,6 +119,8 @@ private fun taskEntry(t: Task, day: LocalDate, deadline: Boolean, color: Color):
 internal fun agendaEntries(
     events: List<CalendarEvent>, tasks: List<Task>, from: LocalDate, to: LocalDate, google: Set<Long>,
     taskColor: (Task) -> Color, eventColor: (CalendarEvent) -> Color,
+    /** The people tied to an event, by its id. */
+    who: (String) -> String? = { null },
 ): List<AgendaEntry> {
     val found = mutableListOf<AgendaEntry>()
     events.distinctBy { it.id to it.start }.forEach { e ->
@@ -129,7 +131,7 @@ internal fun agendaEntries(
         val day = maxOf(e.start.date, from)
         val rank = if (e.allDay || e.start.date < day) ALL_DAY_RANK else e.start.hour * 60 + e.start.minute
         found += AgendaEntry(
-            "event:${e.id}", day, rank, e.shownTitle, eventDetail(e, day, sourceOf(e, google)), eventColor(e),
+            "event:${e.id}", day, rank, e.shownTitle, eventDetail(e, day, sourceOf(e, google)) + who(e.id)?.let { ", $it" }.orEmpty(), eventColor(e),
             eventId = e.id.takeIf { e.isOpenable },
         )
     }
