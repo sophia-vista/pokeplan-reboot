@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-173.**
+- One row per item. Ids are never reused. **Next free id: REP-174.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -27,7 +27,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-169 | **Named places.** The player saves places. The app notices arriving and leaving, in the background too. For tracked days, reminders at a place, Pokémon from places, and a place on a memory, event or expense. No route or history | A design note first: battery, permission, and how places bring Pokémon |
 | REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT and CARE are encrypted in it and PLAN's notes are missing | REP-164. Then the owner says whether the folder is enough or the app should send it to the cloud itself |
 | REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures" | How many finds, where rare and special ones come from, and the odds: a simulation first |
-| REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. What happens to quests in progress |
+| REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner, and how a shiny one is reached. Started quests simply stop |
+| REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

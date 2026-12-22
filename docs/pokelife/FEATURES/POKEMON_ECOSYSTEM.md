@@ -94,6 +94,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **The buddy** adds the help of its type at that same quarter in every module. It has a 3% chance *(tune)* to find one extra berry when something pays. It can be swapped at any time. It is never required and has no care meter.
 - **A Guardian** adds its own help on top of the cap, up to 15%, more as it levels.
 - Help never makes high IVs or a wanted nature more likely. It may raise shiny and egg luck, inside the cap. What was fixed when a focus session began does not change with the party.
+- **Any Pokémon can be the buddy,** legendary and mythical ones included. Not built (REP-173).
 - An empty party costs nothing but its help.
 - **The buddy appears** on Home, in the launcher and in WORLD's story. Module pages show their own lead. Outside WORLD it never speaks unasked, and never comments on health, money or anything private.
 
@@ -110,7 +111,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
-- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A granted legendary gets one normal roll.
+- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
 - **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.
@@ -178,7 +179,9 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 | **Big milestones** | A sure one after a long-term mark, such as a finished region | To be chosen |
 
 - WORLD's own legendary quests and Guardians are not part of this change.
-- The general quests go. Every special Pokémon needs a way before its quest is removed.
+- Ultra Beasts and Paradox Pokémon can be met both in the life modules and on trips to those places in WORLD.
+- **Every special Pokémon can be obtained as a shiny,** WORLD's own legendaries included, and one ordinary result never closes the chance for good. How is open.
+- The general quests go, and quests already started stop with them. Pokémon already earned stay. Every special Pokémon needs a way before its quest is removed.
 
 ### Trainer rank and quests
 
@@ -250,7 +253,7 @@ Checked in the code at 0.389.0.
 | GEAR | Tools drawn as Pokétch apps |
 | WORLD, Me | Friend Areas. The games' Trainer Card |
 
-A module's place uses art from the main games; Mystery Dungeon places stay in WORLD. Amity Square, the Sinnoh Underground, Join Avenue and the Resort Area exist only in 3D.
+A module's place may use real art from any Pokémon game. Amity Square, the Sinnoh Underground, Join Avenue and the Resort Area exist only in 3D.
 
 **Open questions**
 

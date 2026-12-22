@@ -184,7 +184,7 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 - It opens once the card holds 3 *(tune)* of six details: a way to reach them, an organization or role, a category or tag, a date, a note, a memory.
 - A visit is free, asks first, and catches one Pokémon directly. One visit per person a day, with no daily total. A species not caught yet is six times as likely.
 - It pays the Pokémon and any new-species candy, nothing else. It has its own switch and is off when LINK's rewards are off.
-- A Safari backdrop would use mainline game art, not Mystery Dungeon places.
+- A Safari backdrop uses real game art, from any Pokémon game.
 
 Pokémon art stays with the today scene, the party, chosen pictures and these moments. Contacts are never presented as Pokémon.
 
