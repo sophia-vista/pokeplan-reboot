@@ -26,12 +26,6 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Performance diagnostics for the phone: frame timings per screen, freezes of the main thread (with where it was stuck),
- * memory pressure, start-up time, timed work and why the previous run ended. It keeps a small report in memory, saves it so a
- * run that was killed can still be read at the next start, and hands it to Settings → Diagnostics to share.
- * It records numbers and code locations only, never text from the player's data.
- */
 class AndroidPerfRecorder private constructor(private val app: Application) : PerfRecorder, Application.ActivityLifecycleCallbacks, ComponentCallbacks2 {
     private val lock = Any()
     private val tally = PerfTally()
@@ -61,13 +55,11 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
 
     private fun init() {
         val current = File(dir, CURRENT)
-        // All file work runs on the diag-io thread, in order, so the saved run is read before the first flush replaces it and the main thread never waits on the disk.
         io.execute {
             runCatching {
                 dir.mkdirs()
                 val saved = File(dir, CURRENT).takeIf { it.exists() }?.readText()
                 val lastScreenRun = File(dir, LAST_SCREEN_RUN)
-                // A widget or reminder can start the process without any screen; such a run must not push out the last run that drew frames.
                 if (saved != null && " frames, avg " in saved) lastScreenRun.writeText(saved)
                 previous = lastScreenRun.takeIf { it.exists() }?.readText()
             }
@@ -79,8 +71,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
             note("start", "process", sinceStart, "app object created ${sinceStart} ms after the process began")
         }
     }
-
-    // --- PerfRecorder -----------------------------------------------------------------------------------------------
 
     override fun screen(name: String) { if (enabled) synchronized(lock) { tally.screen(name) } }
 
@@ -107,8 +97,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
 
     private fun crash(): String? = CrashGuard.log(app).takeUnless { it.startsWith("No crash log") }
 
-    // --- Saving ---------------------------------------------------------------------------------------------------
-
     private fun flushSoon() { if (SystemClock.elapsedRealtime() - lastFlush > FLUSH_EVERY_MILLIS) flush() }
 
     private fun flush() {
@@ -122,8 +110,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
             }
         }
     }
-
-    // --- Frames and the activity lifecycle -------------------------------------------------------------------------
 
     override fun onActivityStarted(activity: Activity) {
         if (!enabled) return
@@ -158,9 +144,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
     override fun onActivityDestroyed(activity: Activity) {}
 
-    // --- Main-thread freezes -------------------------------------------------------------------------------------
-
-    /** While the app is on screen, a helper thread asks the main thread to answer every half second; a late answer is a freeze, and the stack taken while it waited says where. */
     private fun watch() {
         if (!watching.compareAndSet(false, true)) return
         val main = Handler(Looper.getMainLooper())
@@ -173,7 +156,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
                 main.post { answered.set(true) }
                 try { Thread.sleep(PROBE_MILLIS) } catch (_: InterruptedException) { return@Thread }
                 if (!answered.get()) {
-                    // Blocked at least a probe long: sample where it is stuck now and until it answers; the report keeps the first sample and the last one inside the app.
                     val first = stack(mainThread)
                     var last = first
                     while (!answered.get() && watching.get() && SystemClock.uptimeMillis() - asked < GIVE_UP_MILLIS) {
@@ -190,8 +172,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
     }
 
     private fun stack(t: Thread): String = PerfText.frames(t.stackTrace.map { "${it.className}.${it.methodName}(${it.fileName}:${it.lineNumber})" })
-
-    // --- Memory --------------------------------------------------------------------------------------------------
 
     private fun memory(why: String) {
         val rt = Runtime.getRuntime()
@@ -214,8 +194,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
         else -> "running and memory is a little tight"
     }
 
-    // --- The device -----------------------------------------------------------------------------------------------
-
     private fun header(): List<String> = buildList {
         val info = runCatching { app.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
         add("app: ${info?.versionName ?: "unknown"} (${app.packageName})")
@@ -232,7 +210,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
         addAll(exits())
     }
 
-    /** Why recent earlier runs of the app ended (Android 11 and newer): a freeze answered with "ANR", a kill for memory, a crash. */
     private fun exits(): List<String> {
         if (Build.VERSION.SDK_INT < 30) return emptyList()
         return runCatching {
@@ -258,8 +235,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
                     16 -> "app was updated"
                     else -> "reason ${e.reason}"
                 }
-                // The system's own note is kept for a freeze, where it names the cause of the wait (no player text is in it). For a
-                // crash only the exception class names in it are kept, never its message (a 0.376.0 report had crashes and no log).
                 val note = when (e.reason) {
                     ApplicationExitInfo.REASON_ANR -> e.description?.let { " | " + PerfText.clean(it, 160) }.orEmpty()
                     ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_INITIALIZATION_FAILURE ->
@@ -274,7 +249,6 @@ class AndroidPerfRecorder private constructor(private val app: Application) : Pe
     companion object {
         private val EXCEPTION_NAME = Regex("""\b(?:[a-z][a-z0-9_]*\.)+[A-Z][A-Za-z0-9_$]*(?:Exception|Error)\b""")
 
-        /** The exception class names in a system note, at most three, and nothing else from it. */
         internal fun exceptionNames(description: String?): List<String> =
             description?.let { EXCEPTION_NAME.findAll(it).map { m -> m.value }.distinct().take(3).toList() }.orEmpty()
 

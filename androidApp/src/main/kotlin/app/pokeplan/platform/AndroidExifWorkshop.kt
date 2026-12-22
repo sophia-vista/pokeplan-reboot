@@ -16,11 +16,6 @@ import app.pokeplan.app.platform.PickedImage
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * The Photo EXIF Editor's phone side (GEAR 5.21). The photo comes from the system file picker, is copied to the cache, edited there
- * with `androidx.exifinterface` and saved as a new picture through MediaStore (Android 10 and newer, no permission). The original is
- * never changed, the copy is read back so the screen can say what it still carries, and nothing leaves the phone.
- */
 class AndroidExifWorkshop(private val activity: ComponentActivity) : ExifWorkshop {
     private var waiting: ((PickedImage?, String?) -> Unit)? = null
     private val counter = AtomicLong()
@@ -135,7 +130,6 @@ class AndroidExifWorkshop(private val activity: ComponentActivity) : ExifWorksho
         const val STALE_MS = 60 * 60 * 1000L
         val WRITABLE = mapOf("image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp")
 
-        /** Every location detail. */
         val GPS = listOf(
             ExifInterface.TAG_GPS_LATITUDE, ExifInterface.TAG_GPS_LATITUDE_REF, ExifInterface.TAG_GPS_LONGITUDE, ExifInterface.TAG_GPS_LONGITUDE_REF,
             ExifInterface.TAG_GPS_ALTITUDE, ExifInterface.TAG_GPS_ALTITUDE_REF, ExifInterface.TAG_GPS_TIMESTAMP, ExifInterface.TAG_GPS_DATESTAMP,
@@ -147,7 +141,6 @@ class AndroidExifWorkshop(private val activity: ComponentActivity) : ExifWorksho
             ExifInterface.TAG_GPS_SATELLITES, ExifInterface.TAG_GPS_DIFFERENTIAL, ExifInterface.TAG_GPS_VERSION_ID,
         )
 
-        /** The camera, date, owner, lens, settings and note details the editor knows of; the picture's size and turn are kept so it still shows upright. */
         val ALL = listOf(
             ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL, ExifInterface.TAG_SOFTWARE, ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL,
             ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_OFFSET_TIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_DIGITIZED,

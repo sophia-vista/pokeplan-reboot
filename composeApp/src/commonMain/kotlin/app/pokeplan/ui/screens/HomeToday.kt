@@ -1,10 +1,6 @@
 package app.pokeplan.ui.screens
 
 
-/**
- * What each module has going on today, gathered once by Home so the "Today" card is pure and testable (owner, 4 December 2026).
- * A null fact means "this module has nothing to say" (locked, still opening, switched off), so its row is left out.
- */
 data class TodayFacts(
     val tasksDone: Int = 0, val tasksOpen: Int? = null,
     val eventsToday: Int? = null,
@@ -20,11 +16,9 @@ data class TodayFacts(
     val teamsOut: Int? = null, val jobsReady: Int? = null,
 )
 
-/** One line of the Today card. [fraction] draws a progress bar; null means a plain count line. */
 data class TodayRow(val module: Module, val label: String, val value: String, val fraction: Float? = null, val done: Boolean = false)
 
 object HomeToday {
-    /** The rows in the modules' rainbow order. Rows with nothing to show are dropped, never shown as zero. */
     fun rows(f: TodayFacts): List<TodayRow> = buildList {
         f.tasksOpen?.let { open ->
             val total = f.tasksDone + open
@@ -44,7 +38,6 @@ object HomeToday {
         val ml = f.waterMl
         val target = f.waterTargetMl
         if (target != null && target > 0) {
-            // Missing is never zero (HEAL.md): nothing logged says so; a logged zero is a zero.
             add(if (ml == null) TodayRow(Module.HEAL, "Water", "Not logged today")
             else TodayRow(Module.HEAL, "Water", "${litres(ml)} of ${litres(target)}", (ml.toFloat() / target).coerceIn(0f, 1f), ml >= target))
         } else if (ml != null && ml > 0) add(TodayRow(Module.HEAL, "Water", litres(ml)))

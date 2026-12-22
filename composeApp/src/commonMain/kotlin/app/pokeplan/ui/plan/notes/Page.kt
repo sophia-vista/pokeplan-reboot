@@ -26,11 +26,9 @@ import app.pokeplan.ui.theme.ModuleTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.ScreenHeader
 
-/** Notes takes the whole screen, over the app's tabs: its own bar, plain paper, no dialogue boxes (owner, 22 December 2026). */
 @Composable
 fun NotesFullScreen(model: AppModel) {
     ModuleTone(ModuleAccent.PLAN) {
-        // The click that does nothing keeps touches from reaching the page underneath.
         Box(Modifier.fillMaxSize().background(Pixel.Paper).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
             NotesView(model)
             Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
@@ -41,7 +39,6 @@ fun NotesFullScreen(model: AppModel) {
     }
 }
 
-/** A full page: the app's header, a body that fills the rest, and an optional foot under it. */
 @Composable
 internal fun NotePage(
     title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, subtitle: String? = null, body: @Composable ColumnScope.() -> Unit,

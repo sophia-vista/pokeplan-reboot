@@ -16,13 +16,11 @@ permissions:
 
 concurrency:
   group: latest-apk
-  # Never cancel a publish half way: the latest release is deleted and then created again.
   cancel-in-progress: false
 
 jobs:
   apk:
     name: Build and publish the APK
-    # A manual run on another branch must not replace what the phone updates to.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30

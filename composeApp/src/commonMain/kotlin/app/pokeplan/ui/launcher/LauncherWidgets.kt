@@ -69,7 +69,6 @@ internal class TodayState(today: LocalDate) {
     var permissionAnswers by mutableIntStateOf(0)
     private var today = today
 
-    /** The launcher outlives midnight: when the day turns, show the new day and its month. */
     fun follow(now: LocalDate) {
         if (now == today) return
         today = now

@@ -28,7 +28,6 @@ private fun Chips(content: @Composable () -> Unit) {
     androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
 }
 
-/** The layouts: pick one to show it. */
 @Composable
 internal fun LayoutSwitcher(pe: PanelEnv, onPick: (String) -> Unit) {
     PmdBox(pe.pixel, Modifier.fillMaxWidth(), compact = true) {
@@ -42,7 +41,6 @@ internal fun LayoutSwitcher(pe: PanelEnv, onPick: (String) -> Unit) {
 
 private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-/** Editing the layout being shown: its name, density, mode and schedule; copies, new layouts from presets, and deletion. */
 @Composable
 internal fun LayoutManager(pe: PanelEnv, onShown: (String) -> Unit) {
     val layout = pe.layout
@@ -98,7 +96,6 @@ private fun TimeStepper(pe: PanelEnv, label: String, minute: Int, onChange: (Int
     }
 }
 
-/** The settings of one component: its name, when it shows, and what it points at. */
 @Composable
 internal fun PanelEditor(c: PanelComponent, pe: PanelEnv) {
     PanelCard(pe) {
@@ -148,7 +145,6 @@ private fun TripEditor(c: PanelComponent, pe: PanelEnv) {
     val t = PanelTrip.decode(c.arg)
     var zoneQuery by remember(c.id) { mutableStateOf("") }
     var curQuery by remember(c.id) { mutableStateOf("") }
-    // The text fields keep what was typed, spaces included; the saved copy is trimmed.
     var name by remember(c.id) { mutableStateOf(t.name) }
     var language by remember(c.id) { mutableStateOf(t.language) }
     var start by remember(c.id) { mutableStateOf(t.start) }

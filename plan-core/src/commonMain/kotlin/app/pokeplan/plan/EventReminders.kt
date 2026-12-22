@@ -7,14 +7,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 
-/** One reminder for one occurrence of a PLAN event. [eventId] is the series id; [day] is the occurrence's start day. */
 data class DueEventReminder(val eventId: String, val title: String, val atMillis: Long, val day: LocalDate)
 
-/**
- * Reminders for PLAN events (PLAN 8.2): an event may ask to be remembered some minutes before it starts, and every occurrence of
- * a repeating event does. Quiet hours move a reminder to when they end, and one that would then fall after the start is dropped
- * (a reminder for something already begun helps nobody). An all-day event counts from 09:00.
- */
 object EventReminders {
     const val HORIZON_DAYS = 14
     val ALL_DAY_TIME = LocalTime(9, 0)
@@ -45,7 +39,6 @@ object EventReminders {
         }.sortedWith(compareBy({ it.atMillis }, { it.eventId })).toList()
     }
 
-    /** Whether the reminder for [day] of [eventId] still stands: the event exists, asks for a reminder and still happens that day. */
     fun stillWanted(events: List<PlanEvent>, eventId: String, day: LocalDate): Boolean {
         val e = events.firstOrNull { it.id == eventId } ?: return false
         return e.reminderMinutes != null && day in e.startDates(day, day)

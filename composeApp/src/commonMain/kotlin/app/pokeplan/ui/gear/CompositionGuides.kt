@@ -11,13 +11,6 @@ import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/*
- * GEAR 5.24 Composition Camera: the guide catalogue and its geometry. Pure data and maths, no drawing and no camera, so the
- * rules (every shape inside the frame, thirds at 1/3, phi at 0.382, orientation cycles that return to the start) run under JVM test.
- * Coordinates are 0..1 of the visible frame, x to the right and y down; a Ring's radius is a fraction of the frame's shorter side.
- */
-
-/** One thing drawn over the live view. [faint] marks context lines (the thirds under a point guide) so the guide itself stands out. */
 sealed interface Guide {
     data class Line(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val faint: Boolean = false) : Guide
     data class Ring(val cx: Float, val cy: Float, val r: Float) : Guide
@@ -30,7 +23,6 @@ sealed interface Guide {
 
 enum class GuideGroup(val label: String) { GRIDS("Grids"), POINTS("Points"), LINES("Lines and space") }
 
-/** What the strip filters by: everything, the favourites, a scene (GEAR 5.24A.8), or one group. [sceneId] is set for the scene chips. */
 enum class GuideFilter(val label: String, val sceneId: String? = null) {
     ALL("All"), FAVOURITES("Favourites"),
     FOOD("Food", "food"), PORTRAIT("Portrait", "portrait"), STREET("Street", "street"), LANDSCAPE("Landscape", "landscape"),
@@ -38,27 +30,21 @@ enum class GuideFilter(val label: String, val sceneId: String? = null) {
     GRIDS("Grids"), POINTS("Points"), LINES("Lines and space"),
 }
 
-/** A scene: a few guides in a chosen order for one kind of picture; the first one is selected on choosing the scene. */
 class GuideScene(val id: String, val name: String, val guideIds: List<String>, val front: Boolean = false)
 
-/** A template: a name, a group, how many orientations it cycles through, a tip, and an optional suggested zoom. */
 class GuideTemplate(
     val id: String,
     val name: String,
     val group: GuideGroup,
     val orientations: Int,
     val tip: String,
-    /** The guide in words, for the info sheet and for screen readers. */
     val description: String,
     val suggestedZoom: Float? = null,
-    /** The level line starts on with this template (Horizon). */
     val levelByDefault: Boolean = false,
     private val build: (orientation: Int, aspect: Float) -> List<Guide>,
 ) {
-    /** The shapes for [orientation] (wrapped into range) in a frame [aspect] wide for every 1 tall. */
     fun guides(orientation: Int = 0, aspect: Float = 0.75f): List<Guide> = build(orientation.mod(orientations), aspect)
 
-    /** The next orientation, wrapping to the first. */
     fun next(orientation: Int): Int = (orientation.mod(orientations) + 1) % orientations
 }
 
@@ -68,7 +54,6 @@ object CompositionGuides {
     private const val THIRD = 1f / 3f
 
     val all: List<GuideTemplate> = listOf(
-        // Grids
         GuideTemplate("thirds", "Thirds", GuideGroup.GRIDS, 1,
             "Put the subject on a crossing, not in the middle.",
             "A grid of two lines across and two down, with a dot where they cross.",
@@ -115,7 +100,6 @@ object CompositionGuides {
             "A finer grid for crowded scenes and busy tables: line subjects up on the lines and keep the spaces between calm.",
             "A grid of four lines across and four down, a fifth of the frame apart.",
         ) { _, _ -> listOf(0.2f, 0.4f, 0.6f, 0.8f).flatMap { v -> listOf(Guide.Line(v, 0f, v, 1f), Guide.Line(0f, v, 1f, v)) } },
-        // Points
         GuideTemplate("point-1", "1 point", GuideGroup.POINTS, 4,
             "One clear subject on a power point, with room around it. Tap the guide again to move it to the next corner.",
             "One dashed circle on a point where two thirds lines cross, with the thirds grid faint behind it.",
@@ -183,7 +167,6 @@ object CompositionGuides {
             val out = xs.flatMap { x -> ys.map { y -> Guide.Ring(x, y, 0.05f) } }.filter { !(it.cx == 0.8f && it.cy == 0.6f) } + Guide.Ring(0.8f, 0.6f, 0.11f)
             if (o == 1) mirrorX(out) else out
         },
-        // Lines and space
         GuideTemplate("leading-lines", "Leading lines", GuideGroup.LINES, 4,
             "Roads, rails, table edges: let them point at the subject. Tap again to move the point they run to.",
             "Five lines running in from the edges toward one point on a thirds crossing.",
@@ -260,7 +243,6 @@ object CompositionGuides {
         },
     )
 
-    /** The scenes (GEAR 5.24A.8): presets that pick a few guides, in order, for one kind of picture. */
     val scenes: List<GuideScene> = listOf(
         GuideScene("food", "Food", listOf("flat-lay", "triangle-2", "point-2", "negative-space", "diagonals")),
         GuideScene("portrait", "Portrait", listOf("eye-line", "thirds", "lead-room", "center", "negative-space")),
@@ -277,7 +259,6 @@ object CompositionGuides {
 
     fun byId(id: String): GuideTemplate? = index[id]
 
-    /** The strip for [filter]: favourites first (in the order they were starred), then the rest in catalogue order. */
     fun strip(filter: GuideFilter, favourites: List<String>): List<GuideTemplate> {
         val starred = favourites.mapNotNull { index[it] }.distinct()
         val rest = all.filter { it !in starred }
@@ -292,8 +273,6 @@ object CompositionGuides {
             else -> ordered
         }
     }
-
-    // --- builders -------------------------------------------------------------------------------------------------------
 
     private fun grid(a: Float, b: Float): List<Guide> =
         listOf(Guide.Line(a, 0f, a, 1f), Guide.Line(b, 0f, b, 1f), Guide.Line(0f, a, 1f, a), Guide.Line(0f, b, 1f, b)) +
@@ -313,10 +292,8 @@ object CompositionGuides {
         )
     }
 
-    /** The long diagonal and a perpendicular to it from each of the other two corners (true right angles for this frame shape). */
     private fun goldenTriangle(orientation: Int, aspect: Float): List<Guide> {
         val a = if (aspect > 0f) aspect else 1f
-        // Work in a frame 'a' wide and 1 tall so the right angles are right on screen, then scale x back to 0..1.
         fun foot(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: Float): Pair<Float, Float> {
             val dx = bx - ax; val dy = by - ay
             val t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)
@@ -328,7 +305,6 @@ object CompositionGuides {
         return if (orientation == 1) mirrorX(out) else out
     }
 
-    /** Orientation bit 0 mirrors a guide left to right, bit 1 top to bottom. */
     private fun mirrored(guides: List<Guide>, orientation: Int): List<Guide> {
         var out = guides
         if (orientation and 1 == 1) out = mirrorX(out)
@@ -341,25 +317,19 @@ object CompositionGuides {
         return mirrored(listOf(Guide.Curve(spiralParts().first), Guide.Mark(eye.first, eye.second)), orientation)
     }
 
-    /** Eight lines from a small circle in the middle to the four corners and the four edge middles. */
     private fun radial(): List<Guide> {
         val ends = listOf(0f to 0f, 0.5f to 0f, 1f to 0f, 1f to 0.5f, 1f to 1f, 0.5f to 1f, 0f to 1f, 0f to 0.5f)
         return ends.map { (ex, ey) -> Guide.Line(0.5f + (ex - 0.5f) * 0.16f, 0.5f + (ey - 0.5f) * 0.16f, ex, ey) } + Guide.Ring(0.5f, 0.5f, 0.05f)
     }
 
-    /**
-     * The golden spiral stretched to the frame: a square-ish slab is cut from the frame at 0.618 of its width, then 0.618 of the
-     * height from the top of what is left, then from the right, then the bottom, and so on, with a quarter ellipse in each slab.
-     * Returns the curve and the lines of the cuts (the golden rectangles).
-     */
     private fun spiralParts(): Pair<List<Pair<Float, Float>>, List<Guide>> {
         val pts = ArrayList<Pair<Float, Float>>()
         val cuts = ArrayList<Guide>()
         var x0 = 0f; var y0 = 0f; var x1 = 1f; var y1 = 1f
         for (step in 0 until 9) {
             val w = x1 - x0; val h = y1 - y0
-            val side = step % 4 // 0 left, 1 top, 2 right, 3 bottom
-            val slab: FloatArray // a, b, c, d = left, right, top, bottom of the slab
+            val side = step % 4
+            val slab: FloatArray
             val cx: Float; val cy: Float; val sx: Float; val sy: Float; val ex: Float; val ey: Float
             when (side) {
                 0 -> { val xs = x0 + PHI * w; cuts += Guide.Line(xs, y0, xs, y1); slab = floatArrayOf(x0, xs, y0, y1); cx = xs; cy = y1; sx = x0; sy = y1; ex = xs; ey = y0; x0 = xs }
@@ -376,7 +346,7 @@ object CompositionGuides {
             while (sweep < -PI) sweep += (2 * PI).toFloat()
             val n = 14
             for (i in 0..n) {
-                if (step > 0 && i == 0) continue // the previous arc ended here
+                if (step > 0 && i == 0) continue
                 val t = a0 + sweep * i / n
                 pts += (cx + rx * cos(t)) to (cy + ry * sin(t))
             }
@@ -385,7 +355,6 @@ object CompositionGuides {
         return pts to cuts
     }
 
-    /** Where the spiral winds to: the middle of the rectangle left after the same cuts the spiral makes. */
     internal fun spiralEye(): Pair<Float, Float> {
         var x0 = 0f; var y0 = 0f; var x1 = 1f; var y1 = 1f
         for (step in 0 until 12) {
@@ -403,10 +372,9 @@ object CompositionGuides {
             x to y
         }
 
-    /** A dashed line between two rings, from edge to edge, true to the frame's [aspect] so a gap of one radius looks like one radius. */
     private fun link(a: Guide.Ring, b: Guide.Ring, aspect: Float): Guide {
         val asp = if (aspect > 0f) aspect else 1f
-        val unit = min(asp, 1f) // a ring's radius is a fraction of the shorter side, which is 'asp' wide when the frame is tall
+        val unit = min(asp, 1f)
         val ax = a.cx * asp; val bx = b.cx * asp
         val dx = bx - ax; val dy = b.cy - a.cy
         val len = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-4f)
@@ -440,7 +408,6 @@ object CompositionGuides {
     }
 }
 
-/** The picture shapes. In a portrait frame the long side is up; [frameAspect] gives width over height. */
 enum class PhotoShape(val label: String, val long: Int, val short: Int) {
     R4_3("4:3", 4, 3), R16_9("16:9", 16, 9), R1_1("1:1", 1, 1);
 
@@ -455,7 +422,6 @@ enum class CameraFlash(val label: String) {
     fun next(): CameraFlash = entries[(ordinal + 1) % entries.size]
 }
 
-/** The zoom chips: .5, 1, 2, 3, 5 and 10 times, only those the camera can reach, plus the current zoom when it sits between them. */
 object ZoomChips {
     class Chip(val ratio: Float, val label: String, val selected: Boolean)
 
@@ -464,11 +430,9 @@ object ZoomChips {
     fun build(min: Float, max: Float, current: Float): List<Chip> {
         if (max < min || max <= 0f) return emptyList()
         val reach = steps.filter { it >= min - 0.05f && it <= max + 0.001f }.toMutableList()
-        // A wide lens that stops short of 0.5 (0.6 is common) still gets its own chip, at the camera's own widest zoom.
         if (min < 0.95f && reach.none { abs(it - min) < 0.05f }) reach += round(min * 10f) / 10f
         reach.sort()
         val ratios = if (reach.none { abs(it - current) < 0.05f } && current in min..max) (reach + current).sorted() else reach
-        // The chip nearest the current zoom is the selected one.
         val nearest = ratios.minByOrNull { abs(it - current) }
         return ratios.map { Chip(it, label(it), it == nearest) }
     }
@@ -483,22 +447,16 @@ object ZoomChips {
         return if (tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"
     }
 
-    /** A suggested zoom made to fit the camera: null when the camera cannot reach it. */
     fun suggest(zoom: Float?, min: Float, max: Float): Float? = zoom?.takeIf { it >= min - 0.001f && it <= max + 0.001f }
 }
 
-/** The level line: how far the phone is rolled from upright (or from sideways), and whether that is level. */
 object CameraLevel {
     const val LEVEL_WITHIN = 1f
 
-    /**
-     * The roll in degrees, clockwise positive, from the accelerometer's gravity reading, whichever way up the phone is held:
-     * the angle is folded into -45..45 so a phone held sideways is judged against its own horizon.
-     */
     fun rollDegrees(g: FloatArray): Float? {
         if (g.size < 3) return null
         val x = g[0]; val y = g[1]
-        if (sqrt(x * x + y * y) < 2f) return null // lying flat: no horizon to hold
+        if (sqrt(x * x + y * y) < 2f) return null
         val theta = atan2(-x.toDouble(), y.toDouble()) * 180.0 / PI
         val folded = ((theta + 45.0) - floor((theta + 45.0) / 90.0) * 90.0) - 45.0
         return folded.toFloat()
@@ -507,28 +465,20 @@ object CameraLevel {
     fun isLevel(roll: Float): Boolean = abs(roll) <= LEVEL_WITHIN
 }
 
-/** The shape of the saved photo inside the preview: kept apart so the rule (what you see is what is saved) can be tested. */
 object FrameFit {
-    /** The largest frame of [aspect] (width over height) that fits in a box [boxW] by [boxH]; returns width to height. */
     fun fit(boxW: Float, boxH: Float, aspect: Float): Pair<Float, Float> {
         if (boxW <= 0f || boxH <= 0f || aspect <= 0f) return 0f to 0f
         val w = min(boxW, boxH * aspect)
         return w to w / aspect
     }
 
-    /** The exposure index the camera is asked for when the person drags the sun to [level] (-1..1) inside its [lowest]..[highest] range. */
     fun exposureIndex(level: Float, lowest: Int, highest: Int): Int {
         val l = level.coerceIn(-1f, 1f)
         return if (l >= 0f) round(l * max(highest, 0)).toInt() else round(-l * min(lowest, 0)).toInt()
     }
 }
 
-/** GEAR 5.24A.1: how the phone is held, and what that does to the guide. `q` is clockwise quarter turns of the phone from upright (0 to 3). */
 object DeviceTurns {
-    /**
-     * The held orientation for the orientation sensor's [degrees] (clockwise from upright; negative means unknown). It stays at [current]
-     * until the phone is more than 55 degrees from that quarter (45 plus 10 of hysteresis), so a phone near a boundary does not flip back and forth.
-     */
     fun fromDegrees(degrees: Int, current: Int): Int {
         val cur = current.mod(4)
         if (degrees < 0) return cur
@@ -536,16 +486,12 @@ object DeviceTurns {
         return if (abs(diff) <= 55) cur else ((degrees + 45) / 90) % 4
     }
 
-    /** The value of `Surface.ROTATION_*` for a still capture of a phone held [q] turns clockwise (the numbers are 0 to 3, as in Android). */
     fun surfaceRotation(q: Int): Int = (4 - q.mod(4)) % 4
 
-    /** Turns relative to a screen that is itself turned [displayTurns] counter-clockwise from the phone's natural upright. */
     fun relativeToDisplay(q: Int, displayTurns: Int): Int = (q + displayTurns).mod(4)
 
-    /** Whether the saved photo is a portrait picture when the window is [windowPortrait] and the phone is held [q] turns round. */
     fun photoPortrait(windowPortrait: Boolean, q: Int): Boolean = windowPortrait xor (q.mod(2) == 1)
 
-    /** A point of the saved photo's frame, as a point of the window: the phone turned clockwise puts the photo's top on the window's left. */
     fun point(x: Float, y: Float, q: Int): Pair<Float, Float> = when (q.mod(4)) {
         0 -> x to y
         1 -> y to (1 - x)
@@ -553,7 +499,6 @@ object DeviceTurns {
         else -> (1 - y) to x
     }
 
-    /** [guides] (built for the saved photo's frame) laid onto the window for [q]. Rings keep their size: the shorter side is the same. */
     fun onWindow(guides: List<Guide>, q: Int): List<Guide> {
         if (q.mod(4) == 0) return guides
         fun p(x: Float, y: Float) = point(x, y, q)
@@ -570,15 +515,12 @@ object DeviceTurns {
         }
     }
 
-    /** The angle, in degrees clockwise on the screen, to draw the level line at: a vertical line when held sideways, tilted against the [roll]. */
     fun levelLineAngle(roll: Float, q: Int): Float = 90f * (q.mod(2)) - roll
 }
 
-/** The level tick (GEAR 5.24A.2): fires once on entering level, and not again until the roll has gone past [LEAVE] and come back. */
 class LevelWatch {
     private var inside = false
 
-    /** True exactly when [roll] has just become level. */
     fun update(roll: Float?): Boolean {
         if (roll == null) { inside = false; return false }
         val a = abs(roll)

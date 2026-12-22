@@ -444,7 +444,6 @@ class GameStore(
 
     override fun link(event: LinkEvent): List<Reward>? {
         if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
-        // A follow-up turned into a task pays through PLAN: not again while the task stands, nor after a paid one is deleted.
         if (event.kind == LinkMoment.FOLLOW_UP && data.tasks.any { it.link?.kind == LinkKind.LINK_FOLLOW_UP && it.link?.ref == event.ref && (it.state != TaskState.DELETED || it.paid) }) return null
         val outcome = RewardEngine.link(data.player, event, rng)
         val life = LifeEvent(
@@ -1087,7 +1086,6 @@ class GameStore(
         val task = data.tasks.firstOrNull { it.id == taskId } ?: return false
         val series = seriesOf(task)?.takeIf { it.recurrence != null } ?: return false
         val id = series.template.seriesId ?: return false
-        // A step that already paid stays paid, so ticking it again pays nothing.
         fun Task.withEdits(): Task = copy(
             title = task.title, notes = task.notes, rank = task.rank, listId = task.listId, plannedTime = task.plannedTime,
             estimateMinutes = task.estimateMinutes, evening = task.evening, icon = task.icon, reminders = task.reminders,
@@ -1356,13 +1354,11 @@ class GameStore(
     private fun settleFocus(): FocusResult? {
         val session = data.focus ?: return null
         val used = session.emergencyPausesUsed
-        // Pauses from a session started on an earlier game day do not come out of today's.
         val startedToday = Streaks.streakDay(session.startedAtMillis.toLocalDateTime(zone)) == streakDay
         if (startedToday && used > emergencyPausesToday()) update { it.copy(emergencyPausesDay = streakDay, emergencyPausesUsed = used) }
         return when (val phase = session.phase) {
             is Phase.Completed -> {
                 val minutes = (session.durationMillis / 60_000L).toInt()
-                // A session settled later (the app was closed) belongs to the day it finished.
                 val doneAt = phase.at
                 val doneDay = Streaks.streakDay(doneAt.toLocalDateTime(zone)).toEpochDays()
                 val event: EffortEvent = session.toEffortEvent(newId(), nowMillis, doneDay.toLong()).let { it.copy(region = it.region.open) }

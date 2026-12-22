@@ -13,9 +13,7 @@ object PickForMe {
     }
 }
 
-/** [record] is the module record that is the very thing the quest asks for: making it ticks the quest, and tapping the quest opens it. */
 data class MiniQuest(val id: String, val text: String, val kind: Kind = Kind.PLAIN, val record: Record? = null) {
-    /** A module by name and the kinds of its paid actions that meet the quest. */
     data class Record(val module: String, val kinds: Set<String>)
 
     enum class Kind { PLAIN, AVOIDED_TASK }
@@ -65,7 +63,6 @@ object MiniQuests {
         MiniQuest("smile", "Do something that makes you smile"),
     )
 
-    /** The day's three. A quest that belongs to a module in [hidden] keeps its words but loses its record: it is ticked by hand. */
     fun forDay(date: LocalDate, rerolled: Boolean = false, hidden: Set<String> = emptySet()): List<MiniQuest> {
         val first = pick(date, 0, emptySet())
         val day = if (rerolled) pick(date, 17, first.map { it.id }.toSet()) else first

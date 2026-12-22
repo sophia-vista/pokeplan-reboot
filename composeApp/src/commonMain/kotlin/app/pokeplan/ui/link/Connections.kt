@@ -34,11 +34,6 @@ import app.pokeplan.ui.theme.Spacing
 private val accent get() = ModuleAccent.LINK.accent
 private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
-/**
- * A person's connections (REP-084, LINK.md 2.2): the people the player recorded as family, friends, colleagues or in their own word.
- * Each row opens that person's profile; **Change** edits the word or removes the connection (with Undo). The same record shows on the
- * other person's profile. Nothing here is inferred, counted or scored.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PersonConnections(model: AppModel, p: Person) {
@@ -110,7 +105,6 @@ private fun ConnectionEditor(model: AppModel, c: PersonConnection, otherName: St
     }
 }
 
-/** The connection's word: the player's own, with a few common ones to tap. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LabelField(label: String, onChange: (String) -> Unit) {

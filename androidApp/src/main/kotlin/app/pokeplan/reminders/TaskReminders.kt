@@ -23,7 +23,6 @@ object TaskReminders {
 
     fun notificationId(taskId: String) = taskId.hashCode()
 
-    /** An event's reminder is one per occurrence. */
     fun eventNotificationId(eventId: String, occurrence: String) = (eventId + "@" + occurrence).hashCode()
 
     fun show(context: Context, task: Task, nowMillis: Long, request: ReminderRequest) {
@@ -49,7 +48,6 @@ object TaskReminders {
         notifySafely(context, id, notification)
     }
 
-    /** A reminder for a PLAN event (PLAN 8.2): its title and when it starts, with Snooze keys; there is nothing to mark done. */
     fun showEvent(context: Context, request: ReminderRequest, title: String, body: String) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(Channels.TASK_REMINDERS, "Task reminders", NotificationManager.IMPORTANCE_HIGH).withGameSound(context))

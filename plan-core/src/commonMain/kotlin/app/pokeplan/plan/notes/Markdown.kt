@@ -2,10 +2,6 @@ package app.pokeplan.plan.notes
 
 enum class BlockKind { TEXT, HEADING, BULLET, NUMBER, CHECK, REVEAL, QUIZ, RAW }
 
-/**
- * One editable piece of a note. A line block is [prefix] + [text]; a reveal, quiz or unknown block keeps the lines it was read
- * from in [raw], so reading and writing a note changes nothing that was not edited.
- */
 data class Block(
     val kind: BlockKind,
     val text: String = "",
@@ -25,7 +21,6 @@ data class Block(
     fun withAnswer(value: String): Block = copy(answer = value, raw = null)
     fun toggled(): Block = if (kind != BlockKind.CHECK) this else copy(prefix = if (done) prefix.replace("[x]", "[ ]").replace("[X]", "[ ]") else prefix.replace("[ ]", "[x]"))
 
-    /** The same words as another kind of line; quiz and unknown blocks are left alone. */
     fun becomes(to: BlockKind, level: Int = 2): Block {
         if (kind == BlockKind.QUIZ || kind == BlockKind.RAW) return this
         val prefix = when (to) {
@@ -101,7 +96,6 @@ object MarkdownBlocks {
     fun write(blocks: List<Block>): String = blocks.joinToString("\n") { it.markdown() }
 }
 
-/** Bold (`**`) and italic (`*`) in one line: the marks to hide and the words they style. */
 object Inline {
     data class Span(val start: Int, val end: Int, val bold: Boolean)
     data class Styled(val spans: List<Span>, val marks: List<IntRange>)
@@ -123,7 +117,6 @@ object Inline {
         return Styled(spans, marks)
     }
 
-    /** The text without its marks. */
     fun plain(text: String): String {
         val hidden = read(text).marks
         return text.filterIndexed { i, _ -> hidden.none { i in it } }

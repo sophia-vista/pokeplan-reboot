@@ -2,25 +2,12 @@ package app.pokeplan.world.story
 
 import app.pokeplan.world.story.Expression.*
 
-/**
- * The seven follow-up Mythical introductions from docs/world-story-rewrite.md: short, self-contained
- * optional adventures that belong to no region, the way the opening ([IntroMewChapter]) does.
- *
- * [MythicalRecruit] is the single table that the story archive and the save both read, so the
- * episode key, the join flag and the species can never drift apart. Finishing an episode sets its
- * join flag; the save then hands that Pokémon to the collection once (a replay grants nothing).
- * Joining is a character decision recorded by the flag, never a gate on a reward.
- */
 data class MythicalRecruit(
-    /** The episode's chapter number in the layerless opening story. */
     val chapter: Int,
-    /** The episode key the runtime records in `WorldData.episodesDone`, e.g. "intro:2". */
     val key: String,
     val name: String,
     val title: String,
-    /** The species that joins when the episode is finished (the default form's id). */
     val speciesId: Int,
-    /** Set by the episode's last scene, the way `IntroMewChapter.MEW_JOINED` is. */
     val joinFlag: String,
     val summary: String,
 )
@@ -36,10 +23,6 @@ object MythicalChapters {
     const val SHAYMIN_JOINED = "mythical-shaymin-joined"
     const val DARKRAI_JOINED = "mythical-darkrai-joined"
 
-    /**
-     * Every follow-up episode, in the order the brief introduces them. One row per Mythical; the
-     * archive lists [all] and the save reads this table to make a finished episode's Pokémon join.
-     */
     val recruits: List<MythicalRecruit> = listOf(
         MythicalRecruit(2, "intro:2", "Hoopa", "The Wrong Door", 720, HOOPA_JOINED,
             "Hoopa opens seven doors and forgets which one holds its favourite thing"),
@@ -85,8 +68,6 @@ object MythicalChapters {
     private val sunflora = npc("sunflora", "Sunflora", 192)
     private val darkrai = npc("darkrai", "Darkrai", 491)
     private val spoink = npc("spoink", "Spoink", 325)
-
-    // ------------------------------------------------------------------ Hoopa
 
     private fun hoopa() = episode(recruits[0], listOf(
         stage("mythical-hoopa-1", "Seven doors on a Tuesday", StoryPlaces.SQUARE_TOWN, listOf(buddy, hoopa, pelly)) {
@@ -240,8 +221,6 @@ object MythicalChapters {
         },
     ))
 
-    // ------------------------------------------------------------------ Victini
-
     private fun victini() = episode(recruits[1], listOf(
         stage("mythical-victini-1", "A race, apparently", StoryPlaces.WILD_PLAINS, listOf(buddy, victini)) {
             show(BUDDY, 3.2f, 3.2f)
@@ -341,8 +320,6 @@ object MythicalChapters {
             flag(VICTINI_JOINED)
         },
     ))
-
-    // ------------------------------------------------------------------ Celebi
 
     private fun celebi() = episode(recruits[2], listOf(
         dungeon("mythical-celebi-1", "The same afternoon, three times", "tiny-woods", listOf(buddy, budew, celebi)) {
@@ -447,8 +424,6 @@ object MythicalChapters {
             flag(CELEBI_JOINED)
         },
     ))
-
-    // ------------------------------------------------------------------ Jirachi
 
     private fun jirachi() = episode(recruits[3], listOf(
         dialogue("mythical-jirachi-1", "A wish without a name", StoryPlaces.QUIET_STARS, listOf(buddy, jirachi)) {
@@ -559,8 +534,6 @@ object MythicalChapters {
         },
     ))
 
-    // ------------------------------------------------------------------ Marshadow
-
     private fun marshadow() = episode(recruits[4], listOf(
         dialogue("mythical-marshadow-1", "The note without a sender", StoryPlaces.SQUARE_VILLAGE, listOf(buddy, pelly)) {
             narr("A note is pinned to the request board in writing so small the pair have to lean in to read it.")
@@ -669,8 +642,6 @@ object MythicalChapters {
             flag(MARSHADOW_JOINED)
         },
     ))
-
-    // ------------------------------------------------------------------ Shaymin
 
     private fun shaymin() = episode(recruits[5], listOf(
         stage("mythical-shaymin-1", "A patch that stopped growing", StoryPlaces.OVERGROWN_FOREST, listOf(buddy, shaymin)) {
@@ -792,8 +763,6 @@ object MythicalChapters {
             flag(SHAYMIN_JOINED)
         },
     ))
-
-    // ------------------------------------------------------------------ Darkrai
 
     private fun darkrai() = episode(recruits[6], listOf(
         stage("mythical-darkrai-1", "The dream in the square", StoryPlaces.SQUARE_TOWN, listOf(buddy, pelly, persian, sentret)) {

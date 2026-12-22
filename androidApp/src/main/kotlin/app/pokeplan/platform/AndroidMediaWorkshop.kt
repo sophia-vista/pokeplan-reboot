@@ -20,17 +20,10 @@ import com.arthenica.ffmpegkit.ReturnCode
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * The Media Converter's phone side (GEAR 5.22): FFmpeg through the maintained FFmpegKit "min" build (LGPL-3.0, no external codecs).
- * The picked file is read through ffmpeg's own file-descriptor protocol, so nothing is copied first; the result is written to the
- * cache and then moved into MediaStore (Android 10 and newer, no permission). Nothing leaves the phone and no file name is remembered.
- * Only [FFmpegKit], [FFprobeKit] and [FFmpegKitConfig] are used; the library's other classes are never touched.
- */
 class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorkshop {
     private var waiting: ((PickedImage?, String?) -> Unit)? = null
     private val counter = AtomicLong()
 
-    /** Loading the native libraries fails on a phone the build does not cover (32-bit ARM); that is reported, not crashed on. */
     override val available: Boolean by lazy {
         try {
             FFmpegKitConfig.enableRedirection()
@@ -64,7 +57,6 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
         if (!available) null else {
             val path = readable(handle) ?: return null
             val info = FFprobeKit.getMediaInformation(path).mediaInformation ?: return null
-            // Cover art in an audio file is a one-frame "video" stream with no frame rate; a real picture has one.
             val video = info.streams.firstOrNull { it.type == "video" && (rate(it.averageFrameRate) ?: rate(it.realFrameRate)) != null }
             val audio = info.streams.firstOrNull { it.type == "audio" }
             MediaInfo(
@@ -83,7 +75,6 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
         null
     }
 
-    /** "30000/1001" or "25/1" as a number; null for "0/0". */
     private fun rate(text: String?): Double? {
         val parts = text?.split('/') ?: return null
         val a = parts.getOrNull(0)?.toDoubleOrNull() ?: return null
@@ -97,15 +88,12 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
         encoderNames?.let { return it }
         if (!available) return emptySet()
         val session = FFmpegKit.executeWithArguments(arrayOf("-hide_banner", "-encoders"))
-        // Lines look like " V....D h264_mediacodec    H.264 Android MediaCodec encoder": flags, then the name.
         val names = session.allLogsAsString.orEmpty().lineSequence()
             .mapNotNull { Regex("^\\s*[VAS][A-Z.]{5}\\s+(\\S+)").find(it)?.groupValues?.get(1) }
             .toSet()
-        // Log output is at the error level, which hides this listing: fall back to the session's own output.
         val found = if (names.isNotEmpty()) names else session.output.orEmpty().lineSequence()
             .mapNotNull { Regex("^\\s*[VAS][A-Z.]{5}\\s+(\\S+)").find(it)?.groupValues?.get(1) }
             .toSet()
-        // If the listing could not be read, fall back to the software encoders this build is known to carry (read from the library on 30 November 2026).
         val result = found.ifEmpty { setOf("mpeg4", "aac", "ac3", "flac", "pcm_s16le", "mjpeg", "gif") }
         encoderNames = result
         return result
@@ -142,7 +130,6 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
         return object : MediaJob { override fun cancel() { FFmpegKit.cancel(session.sessionId) } }
     }
 
-    /** A plain-words reason from the encoder's last message; the message itself is kept as the detail. */
     private fun reasonFor(last: String?): String {
         val m = last.orEmpty().lowercase()
         return when {

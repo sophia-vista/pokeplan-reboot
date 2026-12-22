@@ -43,11 +43,6 @@ object HatchRules {
         return if (usable) variant!! else Dex.defaultForm(species.id)
     }
 
-    /**
-     * Each region's pools by rarity, worked out once: the rarity of an entry point and its form depend only on the Dex, and a pool was being rebuilt
-     * from every species on each call (LINK asks per person and per slot, so a screen of people took seconds on a phone; a diagnostics report showed
-     * the main thread 5 s in here). The order inside a pool is the Dex order, as before.
-     */
     private val pools: Map<Region, Lazy<Map<Rarity, List<HatchOption>>>> = Region.entries.associateWith { region ->
         lazy {
             val byRarity = entryPoints.getValue(region).groupBy { rarity(it.id) }
@@ -73,7 +68,6 @@ object HatchRules {
         return withVariant(options.last(), rng)
     }
 
-    /** A species with separate-encounter variants (Pumpkaboo's sizes) may hatch as one; others draw nothing. */
     private fun withVariant(option: HatchOption, rng: Random): HatchOption {
         val base = Dex.form(option.formIdentifier) ?: return option
         val variant = FormRoutes.rollVariant(option.speciesId, base, rng)

@@ -23,7 +23,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** MINT.md, Hide amounts: an edit form over a saved record shows no figure, and an untouched save keeps the stored ones. */
 @OptIn(ExperimentalComposeUiApi::class)
 class HiddenAmountTest {
     private val clock = object : Clock { override fun nowMillis() = 1_794_000_000_000L }
@@ -57,7 +56,6 @@ class HiddenAmountTest {
             settle()
         }
 
-        /** The text fields, in screen order. */
         fun fields() = nodes().filter { it.config.contains(SemanticsActions.SetText) }
         fun type(field: SemanticsNode, text: String) { field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text)); settle() }
         fun close() = scene.close()
@@ -92,7 +90,6 @@ class HiddenAmountTest {
         assertEquals(1_234_567, after.amountMinor)
         assertEquals(spent.splits, after.splits)
 
-        // The control: revealed, the same form does hold the figures, so the check above can fail.
         mint.setHideValues(false)
         openEdit(model, "Shop") { screen ->
             val shown = screen.everything().replace(",", "")

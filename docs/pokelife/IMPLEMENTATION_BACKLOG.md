@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-240.**
+- One row per item. Ids are never reused. **Next free id: REP-252.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -205,6 +205,18 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-019 | Split `RewardEngine` (about 900 lines) by kind of reward | REP-018 | T4.33 |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
+| REP-240 | The launcher town's tap handler has an empty `if` branch for a sleeping Pokémon | `ui/launcher/Town.kt`: guard the other branches instead | - |
+| REP-241 | The town composable takes a test-only `floorEdit` parameter for the trap reel | `ui/launcher/Town.kt`: give the test its own seam | - |
+| REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |
+| REP-243 | The bold game font draws a broken degree sign, so bold temperatures need a wrapper | `ui/theme/DegreeSign.kt`: fix or replace the glyph | - |
+| REP-244 | In the Pokédex, a swipe up anywhere in the list can close open filters | `ui/pokemon/Pokedex.kt`: pass the lazy list's own scroll state to the pull reveal | - |
+| REP-245 | HEAL and CARE's opened-row cache can miss a rewrite of the same length | `data/HealTables.kt`: add the sum of row ids, as PlanTables does | - |
+| REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
+| REP-247 | `MintStore.record` returns the record from before it is marked paid | Return the stored record; `ai/MintTargets.kt` then reads it directly | - |
+| REP-248 | On Android 8 and 9 a sideways photo stays sideways | `AndroidImageWorkshop.kt`: read the EXIF orientation and rotate | - |
+| REP-249 | Huawei Health heart and wellbeing controls are tapped at screen positions taken from one phone | `HuaweiScreenService.kt`: find the control on screen and check the page changed | - |
+| REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
+| REP-251 | The sprite source commit is copied into four fetch scripts | `tools/sprites/`: define it once | - |
 
 ## Waiting on the owner
 

@@ -223,7 +223,6 @@ class MainActivity : ComponentActivity() {
         val ask = upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.activeDays.isNotEmpty()
         val s = data.settings
         val nudges = listOf(s.streakReminder, s.streakReminderHour, s.weeklyRecap, s.quietHours)
-        // Events carry their own reminders, so adding or moving one has to reschedule too.
         val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges, data.events).hashCode()
         val buddy = data.player.buddy
         val widgetSignature = listOf(

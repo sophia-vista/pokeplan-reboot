@@ -7,7 +7,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The card month a credit line's statement and due days make (MINT.md 5.6B, 5.6D). */
 class CardCyclesTest {
     private fun account(id: String, type: AccountType = AccountType.CREDIT_CARD, opening: Long = 0, statementDay: Int = 15, dueDay: Int = 5) =
         FinancialAccount(id, id, type, "PHP", opening, LocalDate(2026, 1, 1), statementDay = statementDay, dueDay = dueDay)
@@ -25,7 +24,7 @@ class CardCyclesTest {
             accounts = listOf(card),
             transactions = listOf(
                 tx("p1", TxType.EXPENSE, 100_000, "card", LocalDate(2026, 11, 3)),
-                tx("p2", TxType.EXPENSE, 50_000, "card", LocalDate(2026, 11, 20)), // after the close, so in the next cycle
+                tx("p2", TxType.EXPENSE, 50_000, "card", LocalDate(2026, 11, 20)),
             ),
         )
         val today = LocalDate(2026, 11, 25)
@@ -108,15 +107,12 @@ class CardCyclesTest {
 
     @Test
     fun aCycleBeforeTheAccountWasAddedIsNotAStatement() {
-        // The account was added on 20 November with an opening balance already owed; its statement day is the 28th and
-        // its due day the 5th. Nothing closed in October because the account did not exist then.
         val card = FinancialAccount("card", "card", AccountType.PAY_LATER, "PHP", 500_000, LocalDate(2026, 11, 20), statementDay = 28, dueDay = 5)
         val data = MintData(accounts = listOf(card))
         val today = LocalDate(2026, 11, 27)
         val cycle = CardCycles.current(data, card, today)
         assertNull(cycle, "no statement has closed since the account was added")
         assertTrue(CardCycles.dueWithin(data, today, 30).isEmpty(), "so nothing is shown as overdue")
-        // Once a statement closes on the 28th, the cycle is real: due on the 5th of December.
         val later = LocalDate(2026, 12, 1)
         val first = assertNotNull(CardCycles.current(data, card, later))
         assertEquals(LocalDate(2026, 11, 28), first.statementDay)

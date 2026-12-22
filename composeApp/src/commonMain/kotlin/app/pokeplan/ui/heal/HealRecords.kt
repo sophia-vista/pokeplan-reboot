@@ -33,20 +33,14 @@ import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 
-/** A symptom or a note is about something that has happened. */
 private val PAST = listOf("Today" to 0, "Yesterday" to -1)
 
-/** The record a form is open on; a null record is a new one. */
 internal sealed interface RecordForm {
     data class Symptom(val record: SymptomRecord?) : RecordForm
     data class Visit(val record: Appointment?) : RecordForm
     data class Note(val record: HealthNote?) : RecordForm
 }
 
-/**
- * Visits, symptoms and notes, below the medicines (HEAL.md "Symptoms, appointments and notes"). A line opens it to change it;
- * [query] is the page's one search. Private: nothing here pays, reaches Today or leaves HEAL.
- */
 @Composable
 internal fun OtherRecords(model: AppModel, query: String, onForm: (RecordForm) -> Unit) {
     val data = model.healData
@@ -86,7 +80,6 @@ private fun RecordLine(name: String, detail: String, onOpen: () -> Unit) {
     HorizontalDivider(color = Pixel.Border)
 }
 
-/** One page for one record: the fields, Save, and Delete (with Undo) for a kept one. */
 @Composable
 internal fun RecordFormPage(model: AppModel, form: RecordForm, onDone: () -> Unit) {
     var refused by remember(form) { mutableStateOf<String?>(null) }

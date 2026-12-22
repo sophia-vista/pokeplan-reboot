@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# The phone half of the UI quality gates (docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md 12, 13 and 20).
-#
-# The JVM gates prove what a semantics tree and a rendered PNG can prove; they cannot prove TalkBack's spoken order,
-# a real font-scale setting, a real large screen or real reduced-motion behaviour. This script drives the parts of the
-# device pass that adb can drive and prints the rest as a checklist. It never installs, clears or changes app data.
-#
-# Usage:
-#   tools/ui-check/device-accessibility.sh                # print the checklist and the attached device
-#   tools/ui-check/device-accessibility.sh font 1.3       # set the system font scale and print what to check
-#   tools/ui-check/device-accessibility.sh font 1.0       # restore it
-#   tools/ui-check/device-accessibility.sh talkback on    # enable TalkBack (if the APK/component is present)
-#   tools/ui-check/device-accessibility.sh talkback off
-#   tools/ui-check/device-accessibility.sh shot home       # pull a screenshot to build/ui-check/home.png
-#
-# The app must already be installed (./gradlew :androidApp:assembleDebug, then install the debug APK).
 set -euo pipefail
 ADB="${ADB:-adb}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

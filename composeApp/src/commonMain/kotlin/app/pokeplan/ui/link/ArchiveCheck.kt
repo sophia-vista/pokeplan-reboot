@@ -20,7 +20,6 @@ import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
-/** What a check found, in plain words, one line per kind of problem; nothing in it names a record. */
 internal fun integrityLines(r: IntegrityReport): List<String> = listOfNotNull(
     r.missingPeople.takeIf { it > 0 }?.let { "$it ${if (it == 1) "link points" else "links point"} at a person who is gone." },
     r.missingChapters.takeIf { it > 0 }?.let { "$it ${if (it == 1) "link points" else "links point"} at a chapter that is gone." },
@@ -29,11 +28,6 @@ internal fun integrityLines(r: IntegrityReport): List<String> = listOfNotNull(
     r.duplicateIds.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record shares" else "records share"} an id with another. Nothing is changed for that." },
 )
 
-/**
- * LINK's archive check (owner's Sprint list, 28 November 2026): finds references to people, chapters, memories and groups that are no
- * longer there, and fixes them without deleting a photo (an orphan photo moves to a "Recovered photos" memory). Runs only when asked,
- * counts only, and **Fix** has Undo.
- */
 @Composable
 internal fun ArchiveCheckBox(model: AppModel) {
     var report by remember { mutableStateOf<IntegrityReport?>(null) }

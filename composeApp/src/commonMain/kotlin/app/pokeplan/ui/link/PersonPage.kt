@@ -43,15 +43,12 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
-/** The pages a person's lines open. A null page is the person's own. */
 private enum class PersonSub(val title: String) {
     LIKES("answers"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
 }
 
-/** The number a jump carries: 1 is what is written about them, 2 their notes, 3 what is to do. */
 private fun subOf(tab: Int): PersonSub? = when (tab) { 1 -> PersonSub.LIKES; 2 -> PersonSub.NOTES; 3 -> PersonSub.TODO; else -> null }
 
-/** A person on one page of lines, without boxes or tabs (REP-201): who they are, the three keys, then one line for each thing kept. */
 @Composable
 internal fun PersonScreen(model: AppModel, personId: String) {
     val p = model.linkData.people.firstOrNull { it.id == personId }
@@ -126,7 +123,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     var keepFollowUps by remember(p.id) { mutableStateOf(true) }
     val dates = LinkRules.datesOf(data, p.id)
     if (asking) {
-        val nd = dates.count { it.partnerId == null } // a shared anniversary stays with the partner
+        val nd = dates.count { it.partnerId == null }
         val nf = data.followUps.count { it.personId == p.id }
         Text("Delete ${LinkRules.displayName(p)} and their notes?", style = MaterialTheme.typography.bodyLarge)
         if (data.connections.any { it.involves(p.id) }) Text("Their connections go; nobody else changes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
@@ -239,7 +236,6 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
             app.pokeplan.ui.integrations.PersonTimeline(model, p.id)
             Actions {
                 PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                // A PLAN event with this person already tied to it; a person is not a link end, so nothing else is linked (REP-122).
                 if (canStart(model, Module.PLAN)) PixelButton(
                     "Plan a catch-up", { startEvent(model, null, catchUpTitle(LinkRules.displayName(p).substringBefore(' ')), today, listOf(p.id), allDay = false) },
                     Modifier.weight(1f), Pixel.InkSoft, compact = true,

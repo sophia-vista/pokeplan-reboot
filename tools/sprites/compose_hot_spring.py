@@ -39,13 +39,12 @@ def cell(col, row):
     return cells[row * W + col] & 0x3FF
 
 
-# Columns of the scene, left to right, as (column of the town's map) per row band. 20 x 13 metatiles.
 POOL = [2] + [3, 4] * 2 + [7]
-SCENE = [[cell(16, r)] * 20 for r in (0, 1)]                                   # cliff
-for r in (2, 3, 4, 6):                                                        # the pool between the trees
+SCENE = [[cell(16, r)] * 20 for r in (0, 1)]
+for r in (2, 3, 4, 6):
     trees, sand = [cell(18, r + 1), cell(19, r + 1)], [cell(4, 7)] * 5
     SCENE.append(sand + trees + [cell(c, r) for c in POOL] + trees + sand)
-for r in range(7):                                                            # sand, with the two sand baths
+for r in range(7):
     row = [cell(4, 7)] * 20
     if r in (1, 2):
         row[4] = row[15] = cell(3, 7 + r)

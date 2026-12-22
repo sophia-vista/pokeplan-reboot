@@ -202,8 +202,6 @@ class LinkTablesTest {
         assertNull(back["notes"], "an empty list of records is not stored")
     }
 
-    // --- Photo bytes as files (MODULES/LINK.md 3.3A) -------------------------------------------------------------
-
     private class FakeFiles : PhotoFiles {
         val bytes = mutableMapOf<String, ByteArray>()
         val written = mutableMapOf<String, Long>()

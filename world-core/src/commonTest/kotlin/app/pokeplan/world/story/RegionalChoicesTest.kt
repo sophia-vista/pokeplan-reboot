@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Johto, Hoenn and Sinnoh each have one small choice in a quiet scene and a callback in their last chapter (REP-037). */
 class RegionalChoicesTest {
     private val choices = mapOf(
         "johto-2-union" to ("johto-close" to "johto-lead"),

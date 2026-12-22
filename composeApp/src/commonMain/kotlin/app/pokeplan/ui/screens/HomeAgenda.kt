@@ -57,11 +57,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
-/**
- * The day agenda under Today (REP-121 part 3, DESIGN_SYSTEM 12C; a week view from REP-122): what is on across PLAN, LINK, MINT and BASE, all-day
- * first and then by time. A day shows at most six rows and the week at most four a day, then a count. It is built by the same gather as the
- * calendar's bill and chore overlays. A row shows a title and a time, never an amount; a locked module adds nothing.
- */
 @Composable
 internal fun rememberAgendaAhead(model: AppModel): Map<kotlinx.datetime.LocalDate, List<AgendaEntry>> {
     val today = model.store.today
@@ -69,7 +64,6 @@ internal fun rememberAgendaAhead(model: AppModel): Map<kotlinx.datetime.LocalDat
     return remember(today, state) { agendaRange(model, today, today.plus(6, DateTimeUnit.DAY)) }
 }
 
-/** The agenda part of the merged Today card (owner, 7 December 2026): rendered inside TodayCard's box, no box of its own. */
 @Composable
 internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDate, List<AgendaEntry>>) {
     OpenLinkForEventRows(model)
@@ -96,18 +90,15 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
         else if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         byDay.forEach { (day, entries) ->
             if (entries.isEmpty()) return@forEach
-            // What can be ticked comes first, so the row limit never hides it behind an event.
             val ordered = DayAgenda.ordered(entries).let { list -> if (day == today) list.sortedBy { if (tickable(it)) 0 else 1 } else list }
             val max = if (week) WEEK_ROWS else if (all) ordered.size else DayAgenda.SHOWN
             val shown = ordered.take(max)
             val more = ordered.size - shown.size
             if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
-            // Rows touch: each is already a full touch target tall.
             Column { shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } } }
             if (more > 0 && week) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else if (more > 0) PixelButton("Show $more more", { all = true }, color = Pixel.InkSoft, compact = true)
         }
-        // Once, until the first thing is ever finished: the box is the way to finish it.
         if (offset == 0 && !week && model.data.tasks.none { it.completedAtMillis != null } && byDay.values.any { list -> list.any(::tickable) })
             Text("Tap a box to finish it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (!others) PixelButton("Other days", { others = true }, color = Pixel.InkSoft, compact = true)
@@ -120,10 +111,8 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
 
 private const val WEEK_ROWS = 4
 
-/** What Home can finish in place. A bill is not here: paying it needs an amount, which Home never shows. */
 private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine") && e.id != null)
 
-/** Today as Home shows it: every task still open for today, overdue ones too, and the routines not done yet. The calendar keeps its own list. */
 internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<AgendaEntry> {
     val off = model.data.settings.lockedModules + model.data.settings.hiddenModules
     val tasks = if (Module.PLAN.name in off) emptyList() else model.store.openTodayTasks().map {
@@ -135,7 +124,6 @@ internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<Agenda
     return entries.filter { it.kind != "task" } + tasks + routines
 }
 
-/** A routine finished from Home: CARE's own completion, with the same feel and Undo as in CARE. */
 internal fun completeRoutineFromHome(model: AppModel, id: String, title: String) {
     if (!model.careReady) return
     model.confirmFeel(Sfx.SELECT)
@@ -143,11 +131,6 @@ internal fun completeRoutineFromHome(model: AppModel, id: String, title: String)
     model.offerUndo("Done: $title") { model.care.undoRoutine(id) }
 }
 
-/**
- * "On this day" (REP-122): what the player kept on today's date in earlier years, from LINK, CARE and PLAN, by title and year only. A memory
- * shows its own title and never its note; a journal entry shows "Journal entry" and never its text. Nothing when nothing matches or the
- * modules are locked; never on a widget or the launcher.
- */
 @Composable
 internal fun OnThisDayCard(model: AppModel) {
     val state = listOf(model.data, model.linkData, model.careData, model.integrationData)
@@ -192,7 +175,6 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
             .clickable(onClickLabel = "Open ${e.title}", role = Role.Button) { openAgendaEntry(model, e) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
-        // A task, routine or chore of today is ticked here, at the start of its row; a bill opens in MINT, because paying needs an amount.
         if (canTick && tickable(e)) TickButton("Mark ${e.title} done", {
             when (e.kind) {
                 "task" -> e.id?.let(model::completeTask)

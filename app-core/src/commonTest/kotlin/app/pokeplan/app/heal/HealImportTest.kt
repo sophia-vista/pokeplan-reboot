@@ -138,10 +138,8 @@ class HealImportTest {
         heal.importFromProvider(read(period(null)))
         assertEquals(listOf(day), heal.data.periods.map { it.day }); assertNull(heal.data.periods.single().cycleDays)
         assertTrue(spy.events.isEmpty(), "a period start pays nothing, not even the import mark")
-        // The next cycle started: the same start now has its length, in place.
         heal.importFromProvider(read(period(31)))
         assertEquals(31, heal.data.periods.single().cycleDays); assertEquals(1, heal.data.periods.size)
-        // A length that cannot be a cycle is rejected, and the stored one stays.
         heal.importFromProvider(read(Imported.Period("huawei-screen", "com.huawei.health", "period:2026-10-01", kotlinx.datetime.LocalDate(2026, 10, 1), 400, now - hour)))
         assertEquals(1, heal.data.periods.size)
         assertTrue(spy.events.isEmpty())

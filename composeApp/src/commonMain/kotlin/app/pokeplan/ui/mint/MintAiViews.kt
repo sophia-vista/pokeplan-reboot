@@ -33,10 +33,8 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.coroutines.launch
 
-/** What the reader sends and where, in the words used before every send and in Settings (INTEGRATIONS_AND_PRIVACY.md 12.2). */
 internal const val AI_SENDS = "Sent to Anthropic (api.anthropic.com), with your own API key: the screenshots you choose, the account's name, currency and type, and your category names. Nothing else from Mint is sent, and nothing is kept by PokéLife. Anthropic's API terms apply to what is sent, so crop out card numbers and anything else you don't want shared."
 
-/** Mint → Settings: the opt-in switch and the sealed API key of the AI screenshot reader (REP-137). Hidden where the phone has no key store. */
 @Composable
 internal fun AiReaderSettings(model: AppModel) {
     val vault = model.aiKeys ?: return
@@ -66,10 +64,6 @@ internal fun AiReaderSettings(model: AppModel) {
     }
 }
 
-/**
- * Mint → Import: pick screenshots, confirm what is sent, get a CSV back into the same preview as a pasted one (REP-137).
- * Reads nothing until the player has seen the confirmation for this send; a row is only saved after the usual preview.
- */
 @Composable
 internal fun AiReadBox(model: AppModel, account: FinancialAccount, onCsv: (csv: String, label: String) -> Unit, onNote: (String?) -> Unit) {
     val vault = model.aiKeys ?: return
