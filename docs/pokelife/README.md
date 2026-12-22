@@ -10,7 +10,8 @@ This README is orientation only; it specifies nothing.
 
 Proposals that change no rule until the owner agrees. Each ends in numbered questions.
 
-- `PRODUCT_AUDIT.md`: what the code does, what the documents promise and the proposed target, with logic gaps, scope, rules and 15 questions (REP-159).
+- `REVIEW.md`: **the review in progress** (REP-160): its order, what the owner has said, what was found, and the standard every document is rewritten to.
+- `PRODUCT_AUDIT.md`: the audit of 22 December 2026 (REP-159). Closed; background for the review.
 - `REWARDS_LONG_TERM_EFFORT.md`: what could reward goals, milestones, weekly effort and sustained use without grinding (REP-063).
 
 ## How it relates to the repository's older documents

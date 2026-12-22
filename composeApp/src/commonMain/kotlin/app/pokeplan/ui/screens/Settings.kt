@@ -631,7 +631,7 @@ private fun UpdatesCard(model: AppModel) {
 }
 
 @Composable
-private fun SettingsGroup(title: String, glyph: String? = null, content: @Composable () -> Unit) {
+internal fun SettingsGroup(title: String, glyph: String? = null, content: @Composable () -> Unit) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -679,6 +679,7 @@ internal fun PlanSettings(model: AppModel) {
     app.pokeplan.ui.integrations.CalendarSyncCard(model)
     app.pokeplan.ui.integrations.LinkInCalendarCard(model)
     app.pokeplan.ui.integrations.AgendaInCalendarCard(model)
+    app.pokeplan.ui.plan.notes.NotesSettingsGroups(model)
 }
 
 @Composable

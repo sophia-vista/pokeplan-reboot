@@ -5,6 +5,22 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.388.0
+
+The six life modules follow one set of rules (REP-159). Rules version 44. No schema migration. Not run on a phone.
+
+- **A new way to find Pokémon in each module:** Mystery Gift in Plan, Honey Tree in Care, Poké Radar in Heal, Gimmighoul coins in Mint, a Secret Base visitor in Base, Pokémon Snap in Link. A box above each party shows who is waiting or how close the next one is, and Home says when someone can be met.
+- A paid action in any module makes the day active, and the day turns at 4:00 everywhere.
+- Trainer points outside Plan follow effort. One big task can hatch two Task Eggs.
+- A statement import pays candy for each row and brings at most one Pokémon.
+- Legendary quests can be earned outside Plan. Egg warmth replaces the Streak keeper perk.
+- Settings has a Pokémon rewards switch for each module.
+- Goals are gone from Plan. Saved goals are kept, and Plan settings can copy them to a note.
+
+## 0.387.0
+
+- The Notes and quiz settings are in Plan settings now, not in the Notes menu.
+
 ## 0.386.0
 
 - Notes has a Settings page (More): sort order, one or several cards to a row, whether a plain note opens ready to type, questions per quiz run, shuffling, showing answers as you go or at the end, and asking an AI for multiple choice only.

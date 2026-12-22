@@ -5,7 +5,7 @@ Written 16 December 2026 from a read of `composeApp/.../ui` (App.kt, Modules.kt,
 ## Screen tree
 - **Home tab** (`screens/Home.kt`): Today card, module cards, Quick actions. Shortcuts open Planner, Quick fill and Gear directly.
 - **Modules tab** (`screens/Modules.kt`): a menu, then one module at a time. Each module opens a section menu, then its sections.
-  - PLAN: Tasks, Calendar, Focus, Goals, Settings. CARE, HEAL, MINT, BASE, LINK, WORLD: each with its own section enum and a Back handler that goes section, then module menu.
+  - PLAN: Tasks (with Focus), Events, Notes, Settings. CARE, HEAL, MINT, BASE, LINK, WORLD: each with its own section enum and a Back handler that goes section, then module menu.
   - GEAR is a full-screen overlay (`model.gearOpen`) opened from the Modules header; it uses `SectionScaffold`, so its Back key and the system Back both close it, tool first.
   - Quick fill is the same kind of overlay.
 - **Pokémon tab** (`pokemon/Collection.kt`): Party, PC, Pokédex, Bag, Mart, Quests. A detail page closes before its section.

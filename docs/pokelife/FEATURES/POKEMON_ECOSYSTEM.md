@@ -394,37 +394,37 @@ The acquisition identity of each module is in the matrix of section 10.1; each m
 ### 10.0 Reward cadence and the loop of each module
 
 1. **A frequent action pays about as often as a Plan focus egg or a Care visitor** (an egg per finished session; about 1.35 visitors a day). Every module with an acquisition (PLAN, CARE, HEAL, MINT, BASE, LINK) has one such everyday action whose reward reaches the Egg meter often enough that an active day finds at least one Pokémon. These actions carry **no daily limit**, and since 0.301.0 neither does any other reward count (owner, 2 December 2026: "incentivize actually using the app; no issues with farming, productivity app"): farming is the player's own responsibility, and only quality minimums, one-record-pays-once guards and safety rules limit a payment. MINT's is logging a purchase, a payment or a transfer (a flat reward, never based on an amount: MINT.md 16.2).
-2. **A rarer action pays better, not just more**: a reconciled account, a weekly review, a finished goal opens an **outbreak** (built for MINT, `MINT.md` 16.2A): a choice among three Pokémon of the module's region, drawn from better rarities than an egg gives, each **caught directly (no egg)**, with fixed extra **shiny rolls** set by the action. The other modules adopt it for their own rare actions (backlog REP-069).
+2. **A rarer action pays better, not just more**: a reconciled account, a weekly review opens an **outbreak** (built for MINT, `MINT.md` 16.2A): a choice among three Pokémon of the module's region, drawn from better rarities than an egg gives, each **caught directly (no egg)**, with fixed extra **shiny rolls** set by the action. The other modules adopt it for their own rare actions (backlog REP-069).
 3. **Every module has a clear Pokémon influence and a gameplay loop of its own**, as Plan has one: a daycare-style egg that hatches over a cycle, filled by a Forest-style focus timer. What each other module's loop is, and what its Pokémon changes in the module, is designed one module at a time (backlog REP-068 to REP-070); until then a module keeps the loop it has.
 4. The privacy contracts of each module (what an event may carry) do not change.
 5. **No attendance in the reward contract** (owner, 23 November 2026). No reward, rarity, roll or acquisition chance reads a streak, a consecutive-day count, the time of day, or whether an action is the first of the day; no reward is lost, reduced or revoked when a streak, habit run or run of weekly reviews resets. A streak is a display of history, never a reward input, and a missed day takes away nothing already earned.
 
 ### 10.1 Acquisition identity matrix
 
-**One method per feature (owner, 22 December 2026; REP-156).** Each feature of a life module gets Pokémon in its own way, taken from the games where there is one with real art. "Do something in real life, get a Pokémon." The methods replace the Care, Field, Ledger, Habitat and Postcard egg meters and the egg a Care visitor leaves. **Specified, not built:** a module keeps its current loop until its own method ships. Each method's loop, pace, odds and scene are agreed with the owner in a short design note before it is built.
+**One method per feature (owner, 22 December 2026; REP-156).** Each feature of a life module gets Pokémon in its own way, taken from the games where there is one with real art. "Do something in real life, get a Pokémon." The methods replace the Care, Field, Ledger, Habitat and Postcard egg meters and the egg a Care visitor leaves. **The first method of each module is built (0.388.0, 10.1A)**; the other features keep their egg meter until their own method ships. Each method's loop, pace, odds and scene are agreed with the owner in a short design note before it is built.
 
 | Module (domains) | Feature | Method | State |
 |---|---|---|---|
 | PLAN (tasks, events, notes) | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
-| PLAN | Countdowns and one-off events | Mystery Gift: a gift waits on Calendar until opened, once each; repeating and device-calendar events give none | Specified |
+| PLAN | Countdowns and one-off events | Mystery Gift: a gift waits on Plan's page until opened, once each; repeating and device-calendar events give none | Built (0.388.0), one-off events; countdowns do not exist yet |
 | PLAN | Notes | Unown: writing a note finds a letter; the letters fill the Unown set | Specified |
-| CARE (routines, calm, dream) | Routines | Honey Tree: a routine spreads honey; a Pokémon is there later and waits | Specified |
+| CARE (routines, calm, dream) | Routines | Honey Tree: a routine spreads honey; a Pokémon is there later and waits | Built (0.388.0) |
 | CARE | Calm breaks and skills | Lavaridge hot spring: a Pokémon strolls in and joins after a few breaks | Specified |
 | CARE | Journal and Diary Card | Dream World: writing lets the player befriend a dreaming Pokémon | Specified |
 | HEAL (activity, body, records) | Steps | Safari Zone walk: steps walk the zone and Pokémon appear along the way | Specified |
-| HEAL | Workouts | Poké Radar: a patch of grass rustles; pick one to catch | Specified |
+| HEAL | Workouts | Poké Radar: a patch of grass rustles; pick one to catch | Built (0.388.0) |
 | HEAL | Sleep | Pokémon Sleep: one gathers by the bed for a logged night | Specified |
 | HEAL | Water | Fishing rod: a drink casts a line | Specified |
 | HEAL | Health records and medications | Pokémon Center: the nurse hands over an egg to care for | Specified |
-| MINT (accounts, activity, plans) | Logging a transaction | Gimmighoul coins: each record gives a coin; enough coins bring a Pokémon | Specified |
+| MINT (accounts, activity, plans) | Logging a transaction | Gimmighoul coins: each record gives a coin; enough coins bring a Pokémon | Built (0.388.0) |
 | MINT | Paying a bill | In-game trade: a trader makes an offer | Specified |
 | MINT | Reconciling and weekly review | Mass outbreak | Built (`MODULES/MINT.md` 16.2A) |
-| BASE (chores, things, notes) | Chores | Secret Base visitor dropping into the room | Specified |
+| BASE (chores, things, notes) | Chores | Secret Base visitor dropping into the room | Built (0.388.0) |
 | BASE | Upkeep | Rotom: a maintained appliance brings a Rotom form | Specified |
 | BASE | Stock and items | Rock digging (Emerald art): restocking breaks a rock that may hold a fossil | Specified |
 | BASE | Recipes | Pokéblocks: a recipe makes a block that attracts a Pokémon | Specified |
-| LINK (people, memories, dates) | Memories | Pokémon Snap: a memory lets the player photograph and keep one | Specified |
+| LINK (people, memories, dates) | Memories | Pokémon Snap: a memory lets the player photograph and keep one | Built (0.388.0) |
 | LINK | People | Friend Safari (`MODULES/LINK.md` 9.5) | Built |
 | LINK | Finished reminders and follow-ups | Delibird mail | Specified |
 | GEAR | None | No Pokémon, egg, XP, currency or item rewards; helpers are visual only | Unchanged |
@@ -435,12 +435,36 @@ Rules every method keeps:
 - Nothing expires and nothing is lost by waiting; no attendance input (10.0).
 - One record or occurrence pays once; undo, edit, import and restore never pay again.
 - No method reads record text, an amount, a balance or a health value (13).
-- Candy, Poké and trainer points stay as they are.
+- Candy and Poké stay as they are; trainer points follow the weights in 10.1A.
 - A normal active day should still find at least one Pokémon in a module the player uses (10.0); exact numbers come with each method's design note.
 - Eggs already waiting still hatch. Unfinished points on a retired meter are dropped. The First Pokémon egg (10.2.1) stays.
 - Real assets only; a method with no usable art is changed, not drawn.
 
 The WORLD row's rarer identities: **regional forms arrive as Finds of their home layer** (an Alolan form is found in Alola, a Galarian form in Galar, a Hisuian form in Hisui, a Paldean form in Paldea; recruiting the Find grants the form); **the three Galarian birds are Galar legend quests** (Galarian Articuno, Zapdos and Moltres, three clears each, no Guardian gate); and **Mega Stones are items**, always sold at the Kecleon Shop on their own shelf and sometimes found in silver and gold treasure boxes. Legendaries and mythicals never appear as ordinary floor Finds; quests and Guardians give them.
+
+### 10.1A One rule set for the six life modules (owner, 22 December 2026; REP-159; built 0.388.0)
+
+PLAN, CARE, HEAL, MINT, BASE and LINK are equal: the same day, the same weights, the same engine. PLAN came first in the code and is not a special case.
+
+- **Active day.** Any paid action in any life module makes the day active. A finished task counts for the day it was ticked. A statement import does not count.
+- **The game's day turns at 4:00** everywhere. A record keeps the calendar date its owner gave it.
+- **Weights.** Each action is quick, done or rare, and gives 2, 4 or 6 trainer points *(tune)*. PLAN's tasks and focus keep their own finer scale. A kept record gives 2, Care play 1. The actions of each weight are in `LifeWeight`.
+- **A method is one of three shapes:** *fill* (enough actions and a Pokémon is there), *wait* (it comes a little later) or *pick* (choose one of three).
+- **Waiting Pokémon never expire.** At most 5 wait in one module; progress beyond that is kept and pays out when one is met.
+- **One import brings at most one Pokémon**, however many rows it has. Every row still pays its candy.
+- **Rewards can be turned off per module** in Settings. Off means nothing is paid then or later. This is not the same as hiding a module, which keeps its rewards and reminders.
+- **Quests** count things done in any module, and only from when the quest is taken. Uxie is the exception: 15 focus sessions and notes on 5 days.
+
+| Module | Method | Shape | Needs *(tune)* |
+|---|---|---|---|
+| PLAN | Mystery Gift | wait | a one-off event seen before its day arrives |
+| CARE | Honey Tree | wait, 10 to 60 minutes | 3 routines |
+| HEAL | Poké Radar | pick | 2 activities |
+| MINT | Gimmighoul coins | fill | 4 logged records |
+| BASE | Secret Base visitor | fill | 5 chores |
+| LINK | Pokémon Snap | pick | 2 memories |
+
+The found Pokémon comes from the module's region and joins its party, or the PC when the party is full. An action that fills a method no longer fills that module's egg meter.
 
 ### 10.2 Module-specific acquisition rules
 
