@@ -83,7 +83,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var firstDue by remember { mutableStateOf<LocalDate?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
     var editName by remember { mutableStateOf("") }
-    var editAmount by remember { mutableStateOf("") }
+    var editAmount by remember { mutableStateOf<String?>(null) }
     var editFirst by remember { mutableStateOf<LocalDate?>(null) }
     var editFrequency by remember { mutableStateOf(Frequency.MONTHLY) }
     var editDay1 by remember { mutableStateOf("15") }
@@ -92,7 +92,8 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var editEstimate by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var openKey by remember { mutableStateOf<String?>(null) }
-    var partial by remember { mutableStateOf("") }
+    var partial by remember { mutableStateOf<String?>(null) } // null until typed; the row's own figure stands in
+    val hide = data.settings.hideValues
     var paidOn by remember { mutableStateOf<LocalDate?>(null) }
     var manage by remember { mutableStateOf(startManage) }
     var showSettled by remember { mutableStateOf(false) }
@@ -112,9 +113,9 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
         val b = data.bills.firstOrNull { it.id == wanted }
         if (o != null) {
             openKey = o.bill.id + o.dueDay
-            partial = (o.payment?.paidMinor ?: o.bill.expectedMinor.takeIf { o.bill.estimate })?.let { Money.plain(it, o.bill.currency) }.orEmpty()
+            partial = null
         } else if (b != null) {
-            manage = true; editId = b.id; editName = b.name; editAmount = b.expectedMinor?.let { Money.plain(it, b.currency) }.orEmpty(); editFirst = b.firstDue; editFrequency = b.frequency
+            manage = true; editId = b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency
             MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate
         }
     }
@@ -130,23 +131,27 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             upcoming.forEachIndexed { i, o ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val key = o.bill.id + o.dueDay
-                OccurrenceRow(model, o, openKey == key) { openKey = if (openKey == key) null else key; partial = (o.payment?.paidMinor ?: o.bill.expectedMinor.takeIf { o.bill.estimate })?.let { Money.plain(it, o.bill.currency) }.orEmpty(); paidOn = null }
+                OccurrenceRow(model, o, openKey == key) { openKey = if (openKey == key) null else key; partial = null; paidOn = null }
                 if (openKey == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     val full = o.remainingMinor ?: o.bill.expectedMinor
                     val inc = o.bill.income
                     val est = o.bill.estimate
                     val anyAmount = full == null || est
-                    if (est) DecimalField(partial, { partial = it }, 16, Modifier.fillMaxWidth(), label = (if (inc) "Amount received" else "Amount paid") + (o.bill.expectedMinor?.let { " (estimate ${mint.show(it, o.bill.currency)})" } ?: ""), large = true, prefix = o.bill.currency, placeholder = "0.00")
-                    else if (full == null) DecimalField(partial, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = "0.00")
-                    else DecimalField(partial, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Received so far" else "Paid so far", large = true, prefix = o.bill.currency, placeholder = "0.00")
+                    val prefill = o.payment?.paidMinor ?: o.bill.expectedMinor.takeIf { o.bill.estimate }
+                    val field = amountShown(partial, prefill, o.bill.currency, hide)
+                    val entered = amountEdited(partial, prefill, o.bill.currency, hide)
+                    val blank = if (hide && prefill != null) HIDDEN_AMOUNT else "0.00"
+                    if (est) DecimalField(field, { partial = it }, 16, Modifier.fillMaxWidth(), label = (if (inc) "Amount received" else "Amount paid") + (o.bill.expectedMinor?.let { " (estimate ${mint.show(it, o.bill.currency)})" } ?: ""), large = true, prefix = o.bill.currency, placeholder = blank)
+                    else if (full == null) DecimalField(field, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = blank)
+                    else DecimalField(field, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Received so far" else "Paid so far", large = true, prefix = o.bill.currency, placeholder = blank)
                     FieldLabel(if (inc) "Received on" else "Settled on")
                     PixelDateField(paidOn ?: defaultReceivedDay(o, today), today, ModuleAccent.MINT.accent, { paidOn = it }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (inc) "Received" else "Paid", {
-                            val paid = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
+                            val paid = if (anyAmount) entered else o.bill.expectedMinor
                             if (paid != null) { settle(o, SettleStatus.PAID, paid, if (inc) "Received" else "Paid"); model.effect(Sfx.CANDY) }
-                        }, Modifier.weight(1f), if (recordKey == key) Pixel.InkSoft else ModuleAccent.MINT.accent, enabled = !anyAmount || Money.parse(partial, o.bill.currency) != null, compact = true)
-                        if (full != null && !est) PixelButton(if (inc) "Part received" else "Part", { Money.parse(partial, o.bill.currency)?.let { settle(o, SettleStatus.PARTIAL, it, if (inc) "Part received" else "Part paid") } }, Modifier.weight(1f), Pixel.InkSoft, enabled = Money.parse(partial, o.bill.currency) != null, compact = true)
+                        }, Modifier.weight(1f), if (recordKey == key) Pixel.InkSoft else ModuleAccent.MINT.accent, enabled = !anyAmount || entered != null, compact = true)
+                        if (full != null && !est) PixelButton(if (inc) "Part received" else "Part", { entered?.let { settle(o, SettleStatus.PARTIAL, it, if (inc) "Part received" else "Part paid") } }, Modifier.weight(1f), Pixel.InkSoft, enabled = entered != null, compact = true)
                         PixelButton("Skip", { settle(o, SettleStatus.SKIPPED, 0, "Skipped") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         if (o.payment != null) PixelButton("Undo", { mint.unsettle(o.bill.id, o.dueDay); openKey = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
@@ -159,7 +164,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
                     )
                     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == o.bill.currency }
-                    val amountToRecord = if (anyAmount) Money.parse(partial, o.bill.currency) else o.bill.expectedMinor
+                    val amountToRecord = if (anyAmount) entered else o.bill.expectedMinor
                     if (accounts.isNotEmpty()) {
                         if (recordKey != key) PixelButton(if (inc) "Save as received" else "Save as paid", { recordKey = key; recordAccount = o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = amountToRecord != null, compact = true)
                         else {
@@ -191,13 +196,14 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 val p = o.payment
                 OccurrenceRow(model, o, openKey == key, paid = true) {
                     openKey = if (openKey == key) null else key
-                    partial = p?.takeIf { it.status != SettleStatus.SKIPPED }?.let { Money.plain(it.paidMinor, o.bill.currency) } ?: o.bill.expectedMinor?.let { Money.plain(it, o.bill.currency) }.orEmpty()
+                    partial = null
                     paidOn = p?.settledDay
                 }
                 if (openKey == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-                    val minor = Money.parse(partial, o.bill.currency)
+                    val prefill = p?.takeIf { it.status != SettleStatus.SKIPPED }?.paidMinor ?: o.bill.expectedMinor
+                    val minor = amountEdited(partial, prefill, o.bill.currency, hide)
                     val inc = o.bill.income
-                    DecimalField(partial, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = "0.00")
+                    DecimalField(amountShown(partial, prefill, o.bill.currency, hide), { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = if (hide && prefill != null) HIDDEN_AMOUNT else "0.00")
                     FieldLabel(if (inc) "Received on" else "Settled on")
                     PixelDateField(paidOn ?: today, today, ModuleAccent.MINT.accent, { paidOn = it }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -263,7 +269,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 MintLine(
                     trail = { Text(b.expectedMinor?.let { (if (b.estimate) "≈ " else "") + mint.show(it, b.currency) } ?: "varies", style = MaterialTheme.typography.titleSmall) },
-                    onClick = { editId = if (editId == b.id) null else b.id; editName = b.name; editAmount = b.expectedMinor?.let { Money.plain(it, b.currency) }.orEmpty(); editFirst = b.firstDue; editFrequency = b.frequency; MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate }, onClickLabel = "Edit",
+                    onClick = { editId = if (editId == b.id) null else b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency; MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate }, onClickLabel = "Edit",
                 ) {
                     Text(b.name, style = MaterialTheme.typography.bodyLarge)
                     Text("${if (b.income) "income, " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) ", ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -274,11 +280,13 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 }
                 if (editId == b.id) {
                     val scheduleOpen = data.billPayments.none { it.billId == b.id }
-                    val minor = if (editAmount.isBlank()) null else Money.parse(editAmount, b.currency)
+                    // Blank, typed by the player, means the amount varies.
+                    val typed = editAmount
+                    val minor = if (untouched(typed, hide)) b.expectedMinor else if (typed.isNullOrBlank()) null else Money.parse(typed, b.currency)
                     FormStack(Modifier.padding(bottom = Spacing.S)) {
                         PixelField(editName, { editName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                         DecimalField(
-                            editAmount, { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Amount", placeholder = "Varies",
+                            amountShown(editAmount, b.expectedMinor, b.currency, hide), { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Amount", placeholder = if (hide && b.expectedMinor != null) HIDDEN_AMOUNT else "Varies",
                             large = true, prefix = b.currency,
                         )
                         FormDivider()
@@ -301,7 +309,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                             "Changes apply from the next occurrence on. An occurrence already settled keeps what was paid, and its payment record stays.",
                             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                         )
-                        FormSave("Save", { if (mint.updateBill(b.copy(name = editName, expectedMinor = minor, firstDue = editFirst ?: b.firstDue, frequency = editFrequency, days = if (editFrequency == Frequency.SEMI_MONTHLY) listOf(editDay1.toIntOrNull() ?: 15, editDay2.toIntOrNull() ?: 30) else b.days, workday = editWorkday, estimate = editEstimate && b.income)).let { r -> message = r.refused; r.record != null }) editId = null }, ModuleAccent.MINT.accent, enabled = editName.isNotBlank() && (editAmount.isBlank() || minor != null))
+                        FormSave("Save", { if (mint.updateBill(b.copy(name = editName, expectedMinor = minor, firstDue = editFirst ?: b.firstDue, frequency = editFrequency, days = if (editFrequency == Frequency.SEMI_MONTHLY) listOf(editDay1.toIntOrNull() ?: 15, editDay2.toIntOrNull() ?: 30) else b.days, workday = editWorkday, estimate = editEstimate && b.income)).let { r -> message = r.refused; r.record != null }) editId = null }, ModuleAccent.MINT.accent, enabled = editName.isNotBlank() && (untouched(typed, hide) || typed.isNullOrBlank() || minor != null))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

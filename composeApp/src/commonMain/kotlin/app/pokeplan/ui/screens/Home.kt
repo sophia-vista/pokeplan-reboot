@@ -318,7 +318,7 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
         routinesDone = routines.count { it.doneOn(model.care.today) }, routinesTotal = if (careOn) routines.size else null,
         journalWritten = if (careOn) model.care.diaryToday() != null else null,
         dreamers = if (careOn && model.care.befriendsLeft() > 0) Visitors.meadow(model.careData.visitors).count { model.care.canVisit(it) } else null,
-        waterMl = if (healOn) HealRules.hydrationOn(model.healData, day) ?: 0 else null, waterTargetMl = if (healOn) model.healData.settings.hydrationTargetMl else null,
+        waterMl = if (healOn) HealRules.hydrationOn(model.healData, day) else null, waterTargetMl = if (healOn) model.healData.settings.hydrationTargetMl else null,
         followUps = if (linkOn) model.link.dueNow().size else null, dates = if (linkOn) model.link.upcoming(LINK_DATES_DAYS).size else null,
         safariVisits = if (linkOn && model.link.safariOn) model.linkData.people.count { p -> model.link.safariPool(p.id).isNotEmpty() && model.link.safariReady(p.id) && !model.link.safariToday(p.id).visited } else null,
         teamsOut = if (Module.WORLD.name in locked) 0 else world.teams.count { it.expedition != null }, jobsReady = if (Module.WORLD.name in locked) 0 else world.missions.count { it.done },

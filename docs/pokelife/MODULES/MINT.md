@@ -376,8 +376,7 @@ Checked against the code, not on a phone.
 - **Settings** still holds the rewards switch, bill reminders, export and erase. The lock is already in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise.
 - **Gimmighoul coins** need 4 steps. A balance check and a review still also fill the older egg meter (Ledger Research), and that meter still hatches eggs.
-- **The Mint due widget** shows an account's name on a monthly credit bill, which breaks the widget rule above.
-- **Hide amounts** has one gap: opening Edit fills in the plain amount.
+- **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits still finds a hidden amount.
 - **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
 - **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.

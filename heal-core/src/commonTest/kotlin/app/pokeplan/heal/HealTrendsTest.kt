@@ -70,7 +70,7 @@ class HealTrendsTest {
         fun v(d: Int, type: VitalType, x: Double) = VitalReading("v$d-$type", type, x, d.toLong(), ago(d))
         val data = HealData(vitals = (0..2).flatMap { listOf(v(it, VitalType.HEART_RATE_LOW, 52.0 + it), v(it, VitalType.HEART_RATE_HIGH, 120.0 + it)) })
         val t = assertNotNull(HealTrends.of(TrendView.HEART, data, today))
-        assertEquals("52\u2013120 bpm", t.valueLabel(t.values.last()!!).replace("52\u2013120", "52\u2013120"))
+        assertEquals("52 to 120 bpm", t.valueLabel(t.values.last()!!))
         assertEquals("Lowest 52 bpm, highest 122 bpm", t.caption)
     }
 

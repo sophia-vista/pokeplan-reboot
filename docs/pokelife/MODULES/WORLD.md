@@ -234,6 +234,8 @@ Each place says in one line what it does and what the next step costs. A silver 
 | **Berry Sort**, four flavours, six tubes | By moves |
 | **Sudoku**, one solution, three hearts | 5, less one for each mistake or hint, at least 1 if solved. Unsolved with over half filled: 1 |
 
+**Look** (not built, REP-224): all ten games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
+
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
 ### Exploration Rank and skills

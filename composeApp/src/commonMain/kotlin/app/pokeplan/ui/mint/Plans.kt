@@ -301,13 +301,14 @@ private fun PayForm(
 ) {
     val today = model.store.today
     val sources = model.mintData.accounts.filter { it.status == AccountStatus.ACTIVE && !it.type.liability && it.currency == cur }
-    var amount by remember(key, resetKey, defaultMinor) { mutableStateOf(Money.plain(defaultMinor, cur)) }
+    var amount by remember(key, resetKey, defaultMinor) { mutableStateOf<String?>(null) } // null until typed
+    val hide = model.mintData.settings.hideValues
     var from by remember(key) { mutableStateOf(sources.firstOrNull()?.id) }
     var payDay by remember(key) { mutableStateOf(today) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         DecimalField(
-            amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
-            large = true, prefix = cur, placeholder = "0.00",
+            amountShown(amount, defaultMinor, cur, hide), { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
+            large = true, prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
         )
         if (sources.isNotEmpty()) {
             PixelDropdown(sources.map { it.id }, from, { id -> sources.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) from = id }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay from")
@@ -316,10 +317,10 @@ private fun PayForm(
         PixelDateField(payDay, today, ModuleAccent.MINT.accent, { payDay = it ?: today }, max = today)
         if (caption != null) Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         FormSave("Pay", {
-            val m = Money.parse(amount, cur)
+            val m = amountEdited(amount, defaultMinor, cur, hide)
             val src = from
             onResult(if (m == null) "Check the amount." else if (src == null) "Choose where to pay from." else pay(m, src, payDay))
-        }, ModuleAccent.MINT.accent, enabled = amount.isNotBlank() && from != null)
+        }, ModuleAccent.MINT.accent, enabled = (untouched(amount, hide) || !amount.isNullOrBlank()) && from != null)
     }
 }
 
@@ -336,13 +337,14 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
     var action by remember(planId) { mutableStateOf<Pair<Int, String>?>(null) }
     var late by remember(planId) { mutableStateOf("") }
     var editDue by remember(planId) { mutableStateOf(today) }
-    var editPrincipal by remember(planId) { mutableStateOf("") }
-    var editFee by remember(planId) { mutableStateOf("") }
+    var editPrincipal by remember(planId) { mutableStateOf<String?>(null) }
+    var editFee by remember(planId) { mutableStateOf<String?>(null) }
     var refund by remember(planId) { mutableStateOf("") }
     var editName by remember(planId, v.plan.name) { mutableStateOf(v.plan.name) }
     var renaming by remember(planId) { mutableStateOf(false) }
     var editingPlan by remember(planId) { mutableStateOf(false) }
-    var editAmount by remember(planId, v.plan.totalMinor) { mutableStateOf(Money.plain(v.plan.totalMinor, cur)) }
+    var editAmount by remember(planId, v.plan.totalMinor) { mutableStateOf<String?>(null) }
+    val hide = data.settings.hideValues
     val editTerms = remember(planId, v.plan.totalMinor, v.plan.installments, v.plan.every, v.plan.feeRule) { termsFor(v.plan) }
     var asking by remember(planId) { mutableStateOf(false) }
     var deleting by remember(planId) { mutableStateOf(false) }
@@ -350,11 +352,11 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
         when {
             editingPlan -> {
-                DecimalField(editAmount, { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Purchase amount", prefix = cur)
-                InstallmentTerms(model, planAccount, editTerms, Money.parse(editAmount, cur), data.transactions.firstOrNull { it.id == v.plan.purchaseTxId }?.day ?: v.plan.startDay)
+                DecimalField(amountShown(editAmount, v.plan.totalMinor, cur, hide), { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Purchase amount", prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else null)
+                InstallmentTerms(model, planAccount, editTerms, amountEdited(editAmount, v.plan.totalMinor, cur, hide), data.transactions.firstOrNull { it.id == v.plan.purchaseTxId }?.day ?: v.plan.startDay)
                 Text("Only the schedule changes: the purchase stays one expense, and nothing already recorded is moved.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 FormSave("Save plan", {
-                    val total = Money.parse(editAmount, cur)
+                    val total = amountEdited(editAmount, v.plan.totalMinor, cur, hide)
                     val count = editTerms.count
                     val fee = editTerms.fee(cur)
                     refused = if (total == null) "Check the amount."
@@ -400,8 +402,8 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                     if (mint.installmentLockReason(planId, i.no) == null) PixelButton("Edit", {
                         action = if (action == i.no to "edit") null else i.no to "edit"
                         editDue = i.dueDay
-                        editPrincipal = Money.plain(i.principalMinor, cur)
-                        editFee = Money.plain(i.feeMinor, cur)
+                        editPrincipal = null
+                        editFee = null
                     }, color = Pixel.InkSoft, compact = true)
                 }
                 mint.installmentLockReason(planId, i.no)?.let { Text("Locked, $it", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
@@ -414,13 +416,13 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                     }, ModuleAccent.MINT.accent, enabled = late.isNotBlank())
                 }
                 if (action == i.no to "edit") {
-                    DecimalField(editPrincipal, { editPrincipal = it }, 16, Modifier.fillMaxWidth(), label = "Principal", prefix = cur)
+                    DecimalField(amountShown(editPrincipal, i.principalMinor, cur, hide), { editPrincipal = it }, 16, Modifier.fillMaxWidth(), label = "Principal", prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else null)
                     FieldLabel("Due")
                     PixelDateField(editDue, today, ModuleAccent.MINT.accent, { editDue = it ?: editDue }, presets = emptyList())
-                    DecimalField(editFee, { editFee = it }, 16, Modifier.fillMaxWidth(), label = "Fee")
+                    DecimalField(amountShown(editFee, i.feeMinor, cur, hide), { editFee = it }, 16, Modifier.fillMaxWidth(), label = "Fee", placeholder = if (hide) HIDDEN_AMOUNT else null)
                     FormSave("Save", {
-                        val principal = Money.parse(editPrincipal, cur)
-                        val m = Money.parse(editFee.ifBlank { "0" }, cur)
+                        val principal = amountEdited(editPrincipal, i.principalMinor, cur, hide)
+                        val m = if (untouched(editFee, hide)) i.feeMinor else Money.parse(editFee.orEmpty().ifBlank { "0" }, cur)
                         refused = if (principal == null) "Check the principal."
                         else if (m == null) "Check the fee."
                         else if (mint.updateInstallment(planId, i.no, editDue, principal, m)) null
@@ -500,16 +502,19 @@ internal class TermsState(count: String = "3", fee: String = "") {
     var every by mutableStateOf(PlanEvery.MONTH)
     var firstOverride by mutableStateOf<LocalDate?>(null)
     var choice by mutableStateOf(if (fee.isEmpty()) FeeChoice.NONE else FeeChoice.RATE)
-    var feeText by mutableStateOf(fee)
+    var typedFee by mutableStateOf<String?>(fee.ifEmpty { null })
+    /** The saved schedule's fee, when editing one: the field's figure until one is typed (HiddenAmount.kt). */
+    var storedFee: Long? = null
+    var hide = false
     var interest by mutableStateOf(false)
     val count: Int? get() = countText.toIntOrNull()?.takeIf { it in 1..Installments.MAX_COUNT }
     val kind: FeeKind get() = if (interest) FeeKind.INTEREST else FeeKind.FEE
     fun firstDue(a: FinancialAccount, date: LocalDate): LocalDate = firstOverride ?: MonthlyBills.firstDue(a, date, every)
     fun fee(cur: String): FeeRule? = when (choice) {
         FeeChoice.NONE -> FeeRule.None
-        FeeChoice.PER -> Money.parse(feeText, cur)?.let { FeeRule.PerInstallment(it) }
-        FeeChoice.TOTAL -> Money.parse(feeText, cur)?.let { FeeRule.Total(it) }
-        FeeChoice.RATE -> percentToBasisPoints(feeText)?.let { FeeRule.RatePerPeriod(it) }
+        FeeChoice.PER -> amountEdited(typedFee, storedFee, cur, hide)?.let { FeeRule.PerInstallment(it) }
+        FeeChoice.TOTAL -> amountEdited(typedFee, storedFee, cur, hide)?.let { FeeRule.Total(it) }
+        FeeChoice.RATE -> percentToBasisPoints(typedFee.orEmpty())?.let { FeeRule.RatePerPeriod(it) }
     }
 }
 
@@ -528,17 +533,17 @@ private fun termsFor(plan: InstallmentPlan): TermsState = TermsState(plan.instal
         FeeRule.None -> choice = FeeChoice.NONE
         is FeeRule.PerInstallment -> {
             choice = FeeChoice.PER
-            feeText = Money.plain(rule.minor, plan.currency)
+            storedFee = rule.minor
         }
         is FeeRule.Total -> {
             choice = FeeChoice.TOTAL
-            feeText = Money.plain(rule.minor, plan.currency)
+            storedFee = rule.minor
         }
         is FeeRule.RatePerPeriod -> {
             choice = FeeChoice.RATE
             val whole = rule.basisPoints / 100
             val fraction = (rule.basisPoints % 100).toString().padStart(2, '0')
-            feeText = "$whole.$fraction"
+            typedFee = "$whole.$fraction"
             interest = true
         }
     }
@@ -609,6 +614,7 @@ internal fun InstallmentTerms(model: AppModel, a: FinancialAccount, t: TermsStat
     val today = model.store.today
     val cur = a.currency
     val count = t.count
+    t.hide = model.mintData.settings.hideValues
     val fee = t.fee(cur)
     val firstDue = t.firstDue(a, date)
     val schedule = if (total != null && total > 0 && count != null && fee != null && Installments.checkRequest(a.type, total, count, fee) == app.pokeplan.kit.Check.Ok) Installments.generate(total, count, t.every, firstDue, fee) else null
@@ -622,8 +628,9 @@ internal fun InstallmentTerms(model: AppModel, a: FinancialAccount, t: TermsStat
         PixelDropdown(FeeChoice.entries.toList(), t.choice, { it?.label ?: "" }, { c -> if (c != null) t.choice = c }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Fee")
         if (t.choice != FeeChoice.NONE) {
             PixelField(
-                t.feeText, { t.feeText = if (t.choice == FeeChoice.RATE) it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(6) else money(it) }, Modifier.fillMaxWidth(),
+                if (t.choice == FeeChoice.RATE) t.typedFee.orEmpty() else amountShown(t.typedFee, t.storedFee, cur, t.hide), { t.typedFee = if (t.choice == FeeChoice.RATE) it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(6) else money(it) }, Modifier.fillMaxWidth(),
                 label = when (t.choice) { FeeChoice.PER -> "Fee on each installment"; FeeChoice.TOTAL -> "Total fee"; else -> "Percent each period" }, singleLine = true,
+                placeholder = if (t.hide && t.storedFee != null && t.choice != FeeChoice.RATE) HIDDEN_AMOUNT else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
             PixelChoice(listOf(false, true), t.interest, { if (it == true) "Interest" else "Fee" }, { if (it != null) t.interest = it }, label = "Charged as", key = ModuleAccent.MINT.accent)

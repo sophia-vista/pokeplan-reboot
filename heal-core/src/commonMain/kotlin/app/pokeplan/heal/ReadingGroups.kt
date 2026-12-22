@@ -37,7 +37,7 @@ object ReadingGroups {
             val v = list.filter { it.type in types }.map { it.value }
             if (v.isEmpty()) return null
             val lo = v.min(); val hi = v.max()
-            return if (lo == hi) HealRules.format(lo) + unit else HealRules.format(lo) + "–" + HealRules.format(hi) + unit
+            return if (lo == hi) HealRules.format(lo) + unit else HealRules.format(lo) + " to " + HealRules.format(hi) + unit
         }
         fun one(type: VitalType) = list.filter { it.type == type }.maxByOrNull { it.atMillis }?.value
         return when (group) {

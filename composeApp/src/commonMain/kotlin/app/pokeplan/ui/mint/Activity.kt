@@ -89,16 +89,20 @@ import app.pokeplan.ui.screens.short
 
 private val mainTypes = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER)
 private val quickTypes = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER, TxType.REFUND, TxType.FEE, TxType.ADJUSTMENT)
-private data class SplitDraft(val categoryId: String? = null, val amount: String = "")
+/** [amount] is what was typed (null until then); [stored] is the part's saved figure, null for a new part. */
+private data class SplitDraft(val categoryId: String? = null, val amount: String? = null, val stored: Long? = null) {
+    fun shown(currency: String, hide: Boolean): String = if (stored == null) amount.orEmpty() else amountShown(amount, stored, currency, hide)
+    fun minor(currency: String, hide: Boolean): Long? = if (stored == null) Money.parse(amount.orEmpty(), currency) else amountEdited(amount, stored, currency, hide)
+}
 
 @Composable
-private fun SplitFields(parts: List<SplitDraft>, currency: String, categories: List<Pair<String, String>>, onChange: (List<SplitDraft>) -> Unit) {
+private fun SplitFields(parts: List<SplitDraft>, currency: String, categories: List<Pair<String, String>>, hide: Boolean = false, onChange: (List<SplitDraft>) -> Unit) {
     parts.forEachIndexed { index, part ->
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             DecimalField(
-                part.amount, { value -> onChange(parts.toMutableList().also { it[index] = part.copy(amount = value) }) }, 16,
+                part.shown(currency, hide), { value -> onChange(parts.toMutableList().also { it[index] = part.copy(amount = value) }) }, 16,
                 Modifier.weight(1f), label = "Part ${index + 1}",
-                prefix = currency,
+                prefix = currency, placeholder = if (hide && part.stored != null) HIDDEN_AMOUNT else null,
             )
             PixelDropdown(
                 listOf<String?>(null) + categories.map { it.first }, part.categoryId,
@@ -126,7 +130,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val data = model.mintData
     val open = data.accounts.filter { it.status == AccountStatus.ACTIVE }
     var type by remember { mutableStateOf(model.mintStartType ?: TxType.EXPENSE) }
-    var amount by remember { mutableStateOf(startAmount) }
+    // A figure carried in ("Again", "Pay statement") is held aside while hidden: the field stays empty and Save takes it.
+    var held by remember { mutableStateOf(if (data.settings.hideValues) startAmount else "") }
+    var amount by remember { mutableStateOf(if (data.settings.hideValues) "" else startAmount) }
     // Quick capture: an ordinary expense starts on the account and category last used, not on the first one (5.3).
     val newest = remember(data) { data.transactions.sortedByDescending { it.atMillis } }
     val lastExpense = remember(newest) { newest.firstOrNull { it.type == TxType.EXPENSE && it.categoryId != null } }
@@ -181,13 +187,14 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     }
     val plansOwed = if (type == TxType.TRANSFER && to != null && Installments.allowedFor(to.type)) mint.planViews().filter { it.plan.accountId == to.id && it.next != null } else emptyList()
     val installmentMode = type == TxType.EXPENSE && inInstallments && from != null && Installments.allowedFor(from.type)
+    val entered = amount.ifBlank { held }
     fun save() {
-        val minor = Money.parse(amount, currency)
+        val minor = Money.parse(entered, currency)
         if (minor == null || minor <= 0) { amountError = "Type an amount above zero."; message = null; return }
         amountError = null
         val canSplitType = type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
         val splits = if (splitEnabled && !installmentMode && canSplitType) {
-            val parsed = splitParts.map { part -> part to Money.parse(part.amount, currency) }
+            val parsed = splitParts.map { part -> part to part.minor(currency, false) }
             if (parsed.any { it.second == null }) { message = "Check each split amount." to NoticeTone.WARNING; return }
             if (parsed.sumOf { it.second!! } != minor) { message = "Split amounts must add up to the transaction." to NoticeTone.WARNING; return }
             parsed.map { (part, amount) -> TransactionSplit(part.categoryId, amount!!) }
@@ -199,13 +206,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         if (installmentMode) {
             val refused = createPlanPurchase(mint, from!!, payee, minor, categoryId, day, terms)
             if (refused != null) message = refused to NoticeTone.WARNING
-            else { message = null; model.say("Saved."); payAt = null; amount = ""; payee = ""; note = ""; more = false; inInstallments = false; adding = false; model.haptic() }
+            else { message = null; model.say("Saved."); payAt = null; amount = ""; held = ""; payee = ""; note = ""; more = false; inInstallments = false; adding = false; model.haptic() }
             return
         }
         if (plansOwed.isNotEmpty() && from != null && to != null) {
             val out = mint.payPlans(to.id, minor, from.id, day, feeMinor = feeMinor)
             if (out.record == null) message = (out.refused ?: "Could not save. Try again.") to NoticeTone.WARNING
-            else { message = null; model.say("Saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); payAt = null; amount = ""; fee = ""; adding = false; model.haptic() }
+            else { message = null; model.say("Saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); payAt = null; amount = ""; held = ""; fee = ""; adding = false; model.haptic() }
             return
         }
         val isIou = type == TxType.INCOME && iou
@@ -218,12 +225,12 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             status = TxStatus.POSTED, iou = isIou,
         )
         if (out.record == null) message = (out.refused ?: "Could not save. Try again.") to NoticeTone.WARNING
-        else { message = null; model.say("Saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); payAt = null; amount = ""; fee = ""; payee = ""; note = ""; more = false; splitEnabled = false; iou = false; refundOfId = null; amountError = null; splitParts = listOf(SplitDraft(), SplitDraft()); adding = false; model.haptic() }
+        else { message = null; model.say("Saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); payAt = null; amount = ""; held = ""; fee = ""; payee = ""; note = ""; more = false; splitEnabled = false; iou = false; refundOfId = null; amountError = null; splitParts = listOf(SplitDraft(), SplitDraft()); adding = false; model.haptic() }
     }
     val installmentReady = !installmentMode || (terms.count != null && terms.fee(currency) != null)
-    val canSave = amount.isNotBlank() && installmentReady && !(type == TxType.INCOME && iou && payee.isBlank())
+    val canSave = entered.isNotBlank() && installmentReady && !(type == TxType.INCOME && iou && payee.isBlank())
     val saveHint = when {
-        amount.isBlank() -> "Type an amount to save."
+        entered.isBlank() -> "Type an amount to save."
         !installmentReady -> if (terms.count == null) "Choose 1 to ${Installments.MAX_COUNT} installments." else "Check the fee."
         type == TxType.INCOME && iou && payee.isBlank() -> "Say who paid it back."
         else -> null
@@ -307,7 +314,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         FormStack {
             DecimalField(
                 amount, { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
-                large = true, prefix = currency, placeholder = "0.00",
+                large = true, prefix = currency, placeholder = if (held.isNotBlank()) HIDDEN_AMOUNT else "0.00",
             )
             amountError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
             FormDivider()
@@ -376,7 +383,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         payee, { payee = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name (optional)", singleLine = true,
                         placeholder = Installments.DEFAULT_PURCHASE_NAME, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     )
-                    InstallmentTerms(model, from, terms, Money.parse(amount, currency), (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date)
+                    InstallmentTerms(model, from, terms, Money.parse(entered, currency), (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date)
                 }
             }
             // The common path is Amount, Account, Category (MINT.md 5.3): kind, date, payee and note sit under More, which opens by itself for anything but an expense.
@@ -536,7 +543,9 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     val planPurchase = mint.planOfPurchase(t.id) != null
     var editing by remember(t.id) { mutableStateOf(false) }
     var asking by remember(t.id) { mutableStateOf(false) }
-    var amount by remember(t.id) { mutableStateOf(Money.plain(t.amountMinor, t.currency)) }
+    val hide = model.mintData.settings.hideValues
+    // Null until typed: the stored figures are never copied into the fields, so Hide amounts holds (HiddenAmount.kt).
+    var amount by remember(t.id) { mutableStateOf<String?>(null) }
     var payee by remember(t.id) { mutableStateOf(t.payee) }
     var note by remember(t.id) { mutableStateOf(t.note) }
     var refused by remember(t.id) { mutableStateOf<String?>(null) }
@@ -544,15 +553,15 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     var categoryId by remember(t.id) { mutableStateOf(t.categoryId) }
     var splitEnabled by remember(t.id) { mutableStateOf(t.splits.isNotEmpty()) }
     var splitParts by remember(t.id) {
-        mutableStateOf(t.splits.map { SplitDraft(it.categoryId, Money.plain(it.amountMinor, t.currency)) }.ifEmpty { listOf(SplitDraft(), SplitDraft()) })
+        mutableStateOf(t.splits.map { SplitDraft(it.categoryId, stored = it.amountMinor) }.ifEmpty { listOf(SplitDraft(), SplitDraft()) })
     }
     var accountId by remember(t.id) { mutableStateOf(t.accountId) }
-    var fee by remember(t.id) { mutableStateOf(if (t.feeMinor > 0) Money.plain(t.feeMinor, t.currency) else "") }
+    var fee by remember(t.id) { mutableStateOf<String?>(null) }
     var moreTx by remember(t.id) { mutableStateOf(t.payee.isNotEmpty() || t.note.isNotEmpty()) }
     var amountError by remember(t.id) { mutableStateOf<String?>(null) }
     var feeError by remember(t.id) { mutableStateOf<String?>(null) }
     var refunding by remember(t.id) { mutableStateOf(false) }
-    var refundAmount by remember(t.id) { mutableStateOf("") }
+    var refundAmount by remember(t.id) { mutableStateOf<String?>(null) }
     // The kind can change on a plain record only (MINT.md 5.7): a transfer then also needs its second account.
     val canRetype = !planPurchase && remember(t.id, model.mintData) { mint.kindCanChange(t.id) }
     var kind by remember(t.id) { mutableStateOf(t.type) }
@@ -568,8 +577,8 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 if (planPurchase) Text("Change the purchase from its plan.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 else {
                     DecimalField(
-                        amount, { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
-                        large = true, prefix = t.currency, placeholder = "0.00",
+                        amountShown(amount, t.amountMinor, t.currency, hide), { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
+                        large = true, prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
                     )
                     amountError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                 }
@@ -588,8 +597,8 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             else PixelDropdown(targets.map { it.id }, toId?.takeIf { id -> targets.any { it.id == id } } ?: targets.first().id, { id -> targets.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) toId = id }, Modifier.fillMaxWidth(), key = accent, label = "To")
                         }
                         DecimalField(
-                            fee, { fee = it; feeError = null }, 16, Modifier.fillMaxWidth(), label = "Fee (optional)",
-                            prefix = t.currency, placeholder = "0.00",
+                            fee ?: if (hide || t.feeMinor <= 0) "" else Money.plain(t.feeMinor, t.currency), { fee = it; feeError = null }, 16, Modifier.fillMaxWidth(), label = "Fee (optional)",
+                            prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
                         )
                         feeError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                     }
@@ -606,7 +615,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         }
                         if (!splitEnabled || !canSplit) {
                             PixelDropdown(listOf<String?>(null) + pickable.map { it.id }, categoryId, { id -> pickable.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it }, Modifier.fillMaxWidth(), key = accent, label = "Category")
-                        } else SplitFields(splitParts, t.currency, pickable.map { it.id to it.name }) { splitParts = it }
+                        } else SplitFields(splitParts, t.currency, pickable.map { it.id to it.name }, hide) { splitParts = it }
                     }
                 }
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
@@ -617,8 +626,14 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }
                 }
                 FormSave("Save", {
-                    val minor = if (planPurchase) t.amountMinor else Money.parse(amount, t.currency)
-                    val feeMinor = if (kind == TxType.TRANSFER && fee.isNotBlank()) Money.parse(fee, t.currency) else 0L
+                    val minor = if (planPurchase) t.amountMinor else amountEdited(amount, t.amountMinor, t.currency, hide)
+                    val typedFee = fee
+                    val feeMinor = when {
+                        kind != TxType.TRANSFER -> 0L
+                        typedFee == null || (hide && typedFee.isBlank()) -> t.feeMinor
+                        typedFee.isBlank() -> 0L
+                        else -> Money.parse(typedFee, t.currency)
+                    }
                     amountError = if (minor == null) "Type an amount above zero." else null
                     feeError = if (feeMinor == null) "Check the fee." else null
                     refused = when {
@@ -630,7 +645,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         val checked = minor ?: return@FormSave
                         val checkedFee = feeMinor ?: return@FormSave
                         val splits = if (splitEnabled) {
-                            val parsed = splitParts.map { part -> part to Money.parse(part.amount, t.currency) }
+                            val parsed = splitParts.map { part -> part to part.minor(t.currency, hide) }
                             if (parsed.any { it.second == null }) { refused = "Check each split amount."; return@FormSave }
                             if (parsed.sumOf { it.second!! } != checked) { refused = "Split amounts must add up to the transaction."; return@FormSave }
                             parsed.map { (part, amount) -> TransactionSplit(part.categoryId, amount!!) }
@@ -643,7 +658,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             categoryId = categoryId.takeIf { splits.isEmpty() }, splits = splits,
                         )).let { if (it.record != null) { editing = false; model.say("Saved."); model.haptic(); onDone() } else refused = it.refused ?: "Could not save. Try again." }
                     }
-                }, ModuleAccent.MINT.accent, enabled = planPurchase || amount.isNotBlank())
+                }, ModuleAccent.MINT.accent, enabled = planPurchase || hide || amount?.isNotBlank() != false)
                 PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         } else if (asking) {
@@ -685,14 +700,17 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }
                 }
                 if (t.type == TxType.EXPENSE && t.status == TxStatus.POSTED) {
+                    // What is left to refund: the field's figure until one is typed.
+                    val refunded = model.mintData.transactions.filter { it.type == TxType.REFUND && it.refundOf == t.id }.sumOf { it.amountMinor }
+                    val rest = t.amountMinor - refunded
                     if (refunding) {
                         DecimalField(
-                            refundAmount, { refundAmount = it }, 16, Modifier.fillMaxWidth(),
-                            label = "Refund amount", prefix = t.currency,
+                            amountShown(refundAmount, rest, t.currency, hide), { refundAmount = it }, 16, Modifier.fillMaxWidth(),
+                            label = "Refund amount", prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else null,
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton("Save refund", {
-                                val minor = Money.parse(refundAmount, t.currency)
+                                val minor = amountEdited(refundAmount, rest, t.currency, hide)
                                 if (minor == null || minor <= 0) refused = "Check the amount."
                                 else {
                                     val out = mint.record(
@@ -706,10 +724,9 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             PixelButton("Cancel", { refunding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                     } else {
-                        val refunded = model.mintData.transactions.filter { it.type == TxType.REFUND && it.refundOf == t.id }.sumOf { it.amountMinor }
                         if (refunded < t.amountMinor) PixelButton(
                             "Refund" + if (refunded > 0) " the rest" else " this",
-                            { refunding = true; refundAmount = Money.plain(t.amountMinor - refunded, t.currency) },
+                            { refunding = true; refundAmount = null },
                             Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
                         )
                     }
@@ -721,7 +738,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         history.take(10).forEach { change ->
                             Text(
-                                change.kind.replaceFirstChar { it.uppercase() } + ", " + change.detail,
+                                change.kind.replaceFirstChar { it.uppercase() } + ", " + historyDetail(change, hide),
                                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                             )
                         }

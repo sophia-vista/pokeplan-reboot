@@ -42,6 +42,7 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.shortDate
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.degreeSafe
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
@@ -131,7 +132,7 @@ private fun CardFrame(title: String, value: String, caption: String, modifier: M
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(value, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(degreeSafe(value), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
             mini()
         }

@@ -70,6 +70,20 @@ class OverviewCountsTest {
     }
 
     @Test
+    fun theWorkedOutFigureIsDotsWhileAmountsAreHidden() {
+        val d = data().let { it.copy(settings = it.settings.copy(hideValues = true)) }
+        val lines = MintInsights.availableLines(d, "PHP", today, 14)
+        assertEquals("Available: " + Money.format(0, "PHP", hidden = true), lines[lines.size - 2])
+        assertEquals(emptyList(), lines.filter { line -> listOf("1,000", "695", "300.00", "5.00").any { it in line } })
+    }
+
+    @Test
+    fun aWidgetNamesABillButNeverAnAccount() {
+        val next = OverviewCounts.summary(data(), today).next
+        assertEquals(listOf("Internet", "Credit bill"), next.map { it.widgetName })
+    }
+
+    @Test
     fun aRecurringIncomeIsNeverTakenOffAvailableMoneyOrListedAsDue() {
         val salary = Bill("b2", "Salary", "PHP", Frequency.MONTHLY, LocalDate(2026, 11, 20), expectedMinor = 20_000, accountId = "bank", income = true)
         val d = data().let { it.copy(bills = it.bills + salary) }

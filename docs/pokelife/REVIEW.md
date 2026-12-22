@@ -86,8 +86,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 
 - **Shown only as "not available", because they need a phone:** most of the pictures, GIF, video and audio, photo details, compass, level, waypoints, sound meter, camera and Locket tools in GEAR, and parts of the QR, flashlight and network tools.
 - **Parts seen only on a phone:** the Android widgets, the quick tiles, the locks, the backup page, and the permission lines under Notifications.
-- **Shown, no answer yet:** the photo viewer, the QR code in full screen, evolution, a shiny hatching, launcher weather.
-- **Never pictured:** Quick fill, CARE's routine editor, Voltorb Flip, the quiz in the Game Corner.
+- **Shown, no answer yet:** the QR code in full screen.
 
 ## Open questions
 

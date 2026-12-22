@@ -153,6 +153,7 @@ Jobs: app list, gather, PokéLife, Gear, launcher settings, widgets, side panel,
 
 ### Weather, battery and permissions
 
+- **The forecast page** opens on the town under today's sky, with the temperature large, then the days as plain lines, when it was updated, and the place. Not built (REP-224).
 - The forecast uses a town the player types in, never the phone's location. It needs the network and falls back to the last forecast it had.
 - Battery saver stands the Pokémon still, stops animation, and slows the clock (every 10 seconds) and forecast (every two hours). Automatic does this at 20% while not charging, or when Android's own saver is on.
 - The launcher needs no runtime permission to work. A refused one never blocks it and is not asked for again and again.

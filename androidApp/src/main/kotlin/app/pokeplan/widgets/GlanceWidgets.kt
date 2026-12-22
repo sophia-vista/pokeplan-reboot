@@ -775,7 +775,7 @@ private fun MintDueContent(context: Context, state: MintState, header: Bitmap?) 
         LazyColumn {
             items(s.next, itemId = { (it.name + it.day).hashCode().toLong() }) { item ->
                 Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 1)
+                    Text(item.widgetName, GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 1)
                     Spacer(GlanceModifier.width(6.dp))
                     Text(
                         dueDay(state, item), style = TextStyle(color = ColorProvider(if (item.overdue) Color(0xFFB42332) else soft), fontSize = 12.sp),

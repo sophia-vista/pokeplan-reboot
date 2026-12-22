@@ -95,9 +95,9 @@ data class Trend(
         return listOf(1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0).map { it * scale }.first { it >= v - 1e-9 }
     }
 
-    /** The shown number for one day: a single value, or "52–131 bpm" for a range. */
+    /** The shown number for one day: a single value, or "52 to 131 bpm" for a range. */
     fun valueLabel(d: TrendDay): String =
-        if (d.low == d.high) label(d.high) else numberLabel(d.low) + "\u2013" + label(d.high)
+        if (d.low == d.high) label(d.high) else numberLabel(d.low) + " to " + label(d.high)
 
     /** A fact about the whole window, under the chart: an average of the days logged for a total, the readings for a line, the extremes for a range. Never a judgement. */
     val caption: String
