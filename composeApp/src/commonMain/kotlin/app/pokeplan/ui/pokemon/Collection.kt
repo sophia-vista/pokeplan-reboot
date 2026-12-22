@@ -425,7 +425,7 @@ private fun PcTile(
         Sprite(p.form.id, p.isShiny, "", size = 64.dp, cosmetic = CosmeticForms.artKey(p))
         Text(p.nickname, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
-            "Lv. ${p.level}" + (if (p.isShiny) " · Shiny" else "") + (if (favorite) " · Starred" else ""),
+            "Lv. ${p.level}" + (if (p.isShiny) ", Shiny" else "") + (if (favorite) ", Starred" else ""),
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         when {

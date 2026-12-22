@@ -52,7 +52,7 @@ internal val helpTopics = listOf(
         "Focus and eggs",
         listOf(
             HelpItem("How do I hatch an egg?", "Start a focus session in Modules, Plan, Focus, and stay in the app until it ends. A longer session gives better odds of a rarer egg."),
-            HelpItem("What happens if I leave the app?", "You have a 10 second grace period to come back. After that the egg is lost and the session does not count for your streak. You get emergency pauses for the times you really must leave; start one before you go."),
+            HelpItem("What happens if I leave the app?", "You have a 10 second grace period to come back. After that the egg is lost. You get emergency pauses for the times you really must leave; start one before you go."),
             HelpItem("What is Deep Focus?", "The phone has to stay still while the timer runs: picking it up or moving it fails the session. In return the egg odds go up one step."),
         ),
     ),
@@ -60,7 +60,7 @@ internal val helpTopics = listOf(
         "Tasks and rewards",
         listOf(
             HelpItem("What do the ranks E to A mean?", "How hard you find the task. You choose it. A harder rank pays more, and A pays the most. Urgency comes from the date, not the rank."),
-            HelpItem("Why did my task not pay?", "A task has to exist for a short while before it pays, longer for harder ranks, so a big task cannot be added and ticked in the same second. Finishing it sooner still completes it, just without a reward."),
+            HelpItem("Why did my task not pay?", "Each task pays once, so one you reopen and finish again pays nothing the second time. A repeating task pays from the day it is planned for, not before."),
             HelpItem("How do I plan my day by the hour?", "Open Plan, Calendar. Tasks without a time wait at the top: hold one and drag it onto an hour (with a mouse, just drag), or tap it and then tap an hour. Drag a task on the hours to move it, or its lower edge to change how long it takes; everything snaps to 15 minutes. Tap a task on the hours to nudge it, change its length or take its time away. Week shows seven days side by side, and you can drag tasks between them."),
             HelpItem("Can I add events that aren't tasks?", "Yes: Add event on Plan, Calendar. Name it, tap an hour (or use -15 and +15) and Add. Events are for appointments and blocks of time; they never pay and can't be ticked off. Drag and resize them like tasks, or tap one to rename it, change its length or delete it. They stay in PokéLife. With Me → Settings → Calendar sync on, the ones you make can also be kept in one chosen phone calendar; every other event stays read-only."),
             HelpItem("Do my phone's calendars show in my plan?", "Me, then Settings, then Calendars, lets you choose which of the phone's calendars show on Plan, Calendar. Their events are read-only: you can see them beside your tasks, but PokéLife never changes them and they never pay a reward. The only writes are the PLAN events you sync yourself under Me → Settings → Calendar sync, to the one calendar you pick there."),

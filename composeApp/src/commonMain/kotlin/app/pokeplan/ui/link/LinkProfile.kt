@@ -251,7 +251,7 @@ private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false)
             val pl = chart.of(b)
             val other = chart.maybe[b]
             val title = if (other != null) "${b.label} in ${pl.sign.label} or ${other.label}" else "${b.label} in ${pl.sign.label}"
-            Reading(title, listOfNotNull(if (other != null) "birth time decides" else fmt(pl.longitude), chart.house(b)?.let { "house $it" }).joinToString(" · "),
+            Reading(title, listOfNotNull(if (other != null) "birth time decides" else fmt(pl.longitude), chart.house(b)?.let { "house $it" }).joinToString(", "),
                 LoreWestern.body(b) + " " + LoreWestern.sign(pl.sign) + " " + LoreWestern.element(pl.sign.element) + " " + LoreWestern.modality(pl.sign.modality))
         }
         chart.rising?.let { r -> Reading("Rising in ${r.label}", fmt(chart.ascendant!!), LoreWestern.RISING + " " + LoreWestern.sign(r)) }
@@ -260,7 +260,7 @@ private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false)
         chart.placements.filter { it.body != Body.SUN && it.body != Body.MOON }.forEach { pl ->
             val other = chart.maybe[pl.body]
             val title = if (other != null) "${pl.body.label} in ${pl.sign.label} or ${other.label}" else "${pl.body.label} in ${pl.sign.label}"
-            val detail = listOfNotNull(fmt(pl.longitude), if (pl.retrograde) "retrograde" else null, chart.house(pl.body)?.let { "house $it" }).joinToString(" · ")
+            val detail = listOfNotNull(fmt(pl.longitude), if (pl.retrograde) "retrograde" else null, chart.house(pl.body)?.let { "house $it" }).joinToString(", ")
             Reading(title, detail, LoreWestern.body(pl.body) + " " + LoreWestern.sign(pl.sign) + if (pl.retrograde) " " + LoreWestern.RETROGRADE else "")
         }
         if (chart.aspects.isNotEmpty()) {
@@ -282,7 +282,7 @@ private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false)
             }
             if (b.hour == null) Text("Add a birth time for the hour pillar.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             val counts = b.elements
-            Reading(Element.entries.joinToString(" · ") { "${it.label} ${counts.getValue(it)}" }, "Five elements", LoreChinese.balance(counts))
+            Reading(Element.entries.joinToString(", ") { "${it.label} ${counts.getValue(it)}" }, "Five elements", LoreChinese.balance(counts))
         }
         ins.kua?.let { k ->
             Reading("Kua ${k.number}", if (k.east) "East group" else "West group", LoreChinese.kuaGroup(k.east) + " " + k.lucky.zip(LoreChinese.kuaDirections).joinToString(" ") { (d, w) -> "${d.label}: $w." })
@@ -365,5 +365,5 @@ private const val OTHER = "Other place"
 internal fun profileSummary(model: AppModel, p: Person): String {
     val ins = LinkInsights.of(model.linkData, p)
     val sun = ins.western?.of(Body.SUN)?.sign ?: ins.sunByDate
-    return listOfNotNull(sun?.label, ins.zodiac?.animal, p.profile.mbti.takeIf { it.isNotEmpty() }, p.profile.loveLanguages.firstOrNull()?.label).joinToString(" · ")
+    return listOfNotNull(sun?.label, ins.zodiac?.animal, p.profile.mbti.takeIf { it.isNotEmpty() }, p.profile.loveLanguages.firstOrNull()?.label).joinToString(", ")
 }

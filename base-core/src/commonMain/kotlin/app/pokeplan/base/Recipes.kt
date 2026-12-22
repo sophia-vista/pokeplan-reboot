@@ -101,7 +101,7 @@ object RecipeRules {
         r.servings?.let { "serves $it" },
         totalMinutes(r)?.let { minutesLabel(it) },
         site(r.source).takeIf { it.isNotEmpty() },
-    ).joinToString(" · ")
+    ).joinToString(", ")
 
     fun totalMinutes(r: Recipe): Int? = when {
         r.prepMinutes == null && r.cookMinutes == null -> null

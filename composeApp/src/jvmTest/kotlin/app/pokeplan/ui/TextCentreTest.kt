@@ -61,4 +61,25 @@ class TextCentreTest {
         measure("field", Pixel.Panel) { PixelField("Value", {}, Modifier.padding(0.dp)) }
         measure("field-text", Pixel.Panel) { PixelField("1000", {}, singleLine = true) }
     }
+
+    /** A wrapped line is one font size below the last (DESIGN_SYSTEM 5.5): a baseline shift or a font's own line gap once made it 1.4 times that. */
+    @Test
+    fun wrappedLinesSitOneFontSizeApart() {
+        val pitches = mutableMapOf<String, Float>()
+        val scene = ImageComposeScene(width = 400, height = 600, density = Density(1f, 1f)) {
+            PixelTheme {
+                val t = androidx.compose.material3.MaterialTheme.typography
+                androidx.compose.foundation.layout.Column {
+                    listOf("bodyLarge" to t.bodyLarge, "bodyMedium" to t.bodyMedium, "titleSmall" to t.titleSmall, "titleLarge" to t.titleLarge).forEach { (n, s) ->
+                        androidx.compose.material3.Text("one\ntwo\nthree", style = s, onTextLayout = { l -> pitches[n] = (l.getLineBaseline(2) - l.getLineBaseline(0)) / 2 / s.fontSize.value })
+                    }
+                }
+            }
+        }
+        var n = 0L
+        repeat(40) { scene.render(n); n += 50_000_000; Thread.sleep(15) }
+        scene.close()
+        kotlin.test.assertEquals(4, pitches.size)
+        pitches.forEach { (name, ratio) -> kotlin.test.assertTrue(ratio in 0.95f..1.08f, "$name: lines are $ratio font sizes apart") }
+    }
 }

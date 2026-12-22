@@ -133,9 +133,9 @@ internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit,
                 onClickLabel = "${bagAction(store, id)} ${Items.name(id)} on ${p.nickname}",
             ) {
                 Column {
-                    Text("${p.nickname} · Lv. ${p.level}", style = MaterialTheme.typography.bodyLarge)
+                    Text("${p.nickname}, Lv. ${p.level}", style = MaterialTheme.typography.bodyLarge)
                     val held = p.heldItem?.takeIf { kind == ItemUseKind.HOLD }?.let { "holds ${Items.name(it)}" }
-                    Text(listOfNotNull(where, held).joinToString(" · "), style = soft, color = Pixel.InkSoft)
+                    Text(listOfNotNull(where, held).joinToString(", "), style = soft, color = Pixel.InkSoft)
                 }
             }
         }

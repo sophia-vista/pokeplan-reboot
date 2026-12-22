@@ -553,7 +553,7 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
             .semantics { contentDescription = "All day: ${e.title}" }
             .padding(horizontal = if (small) 3.dp else Spacing.XS, vertical = if (small) 0.dp else 2.dp),
         style = if (small) MonthTextStyle else MaterialTheme.typography.bodyMedium,
-        color = Color.White,
+        color = app.pokeplan.ui.theme.onFill(eventColor(e)),
         maxLines = if (oneLine) 1 else 2,
         softWrap = !oneLine,
         overflow = TextOverflow.Clip,

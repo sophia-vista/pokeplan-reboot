@@ -12,7 +12,7 @@ internal fun ordinal(n: Int): String {
 internal fun dayLine(label: String, day: Int, today: LocalDate): String? {
     val next = MintRules.nextOnDay(day, today) ?: return null
     val away = today.daysUntil(next)
-    return "$label on the ${ordinal(day)} · " + when (away) { 0 -> "today"; 1 -> "tomorrow"; else -> "in $away days" }
+    return "$label on the ${ordinal(day)}, " + when (away) { 0 -> "today"; 1 -> "tomorrow"; else -> "in $away days" }
 }
 
 /** How long ago a day was, in few words, for freshness lines (MINT.md 4.4). */

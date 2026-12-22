@@ -210,7 +210,7 @@ class LinkRulesTest {
         assertEquals("m1", ramen[0].id)
         assertEquals("m2", ramen[2].id, "a caption opens the memory it belongs to")
         assertEquals("Rain on the bus", ramen[2].detail, "the caption's context is its memory's name")
-        assertEquals("14 Mar 2024 · Kichitora · Ana Cruz", ramen[0].detail)
+        assertEquals("14 Mar 2024, Kichitora, Ana Cruz", ramen[0].detail)
         assertEquals(listOf("m1", "m3"), LinkRules.search(data, "ana").filter { it.kind == HitKind.MEMORY }.map { it.id }, "a memory is found by who was there")
         assertEquals(listOf("m2"), LinkRules.search(data, "bus").map { it.id }, "an untitled memory is found by its note")
     }
@@ -290,7 +290,7 @@ class LinkRulesTest {
 
     @Test
     fun aTimelineRowNamesTheWeekdayOnlyForAFullExactDate() {
-        assertEquals("28 Nov 2026 · Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28)))
+        assertEquals("28 Nov 2026, Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28)))
         assertEquals("Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11)))
         assertEquals("Around 28 Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11, 28, approximate = true)))
         assertEquals("2026", LinkRules.timelineDateLine(PartialDate(2026)))
@@ -361,7 +361,7 @@ class LinkRulesTest {
         val byWord = LinkRules.search(data, "cousin")
         assertEquals(listOf(HitKind.CONNECTION), byWord.map { it.kind }, "a connection to a person who is gone is not offered")
         assertEquals("1", byWord.single().id)
-        assertEquals("Ana Cruz · Cousin · Ben Ong", byWord.single().title)
+        assertEquals("Ana Cruz, Cousin, Ben Ong", byWord.single().title)
         assertEquals(listOf("c"), LinkRules.search(data, "ben", SearchFilter(kinds = setOf(HitKind.CONNECTION))).map { "c" })
         assertEquals(listOf("1", "2"), byWord.single().personIds)
         assertTrue(LinkRules.search(data, "cousin", SearchFilter(personId = "2")).isNotEmpty(), "the person filter keeps both ends")

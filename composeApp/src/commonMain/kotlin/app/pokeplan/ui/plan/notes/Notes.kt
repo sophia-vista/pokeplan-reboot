@@ -138,7 +138,7 @@ private fun detail(n: Note): String {
     return listOfNotNull(
         "Pinned".takeIf { n.pinned }, n.folder.ifBlank { null }, n.tags.joinToString(", ") { "#$it" }.ifBlank { null },
         questions?.let { "$it questions" },
-    ).joinToString(" · ")
+    ).joinToString(", ")
 }
 
 /** One file at a time: a new note goes straight in; a known id asks; a broken file says why. */

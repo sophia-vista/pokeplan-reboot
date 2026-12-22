@@ -144,7 +144,7 @@ private fun peopleLine(data: LinkData, ids: List<String>): String =
 private fun memoryStats(data: LinkData, m: Memory): String {
     val people = when (m.personIds.size) { 0 -> null; 1 -> "1 person"; else -> "${m.personIds.size} people" }
     // A count and its noun stay together when the line wraps ("2 photos" never splits into "2" and "photos").
-    return listOfNotNull(m.place.trim().ifBlank { null }, people?.replace(' ', '\u00A0'), photoLine(data, m.id)?.replace(' ', '\u00A0')).joinToString(" · ")
+    return listOfNotNull(m.place.trim().ifBlank { null }, people?.replace(' ', '\u00A0'), photoLine(data, m.id)?.replace(' ', '\u00A0')).joinToString(", ")
 }
 
 /** "1 photo" or "N photos", or null when the memory has none. */
@@ -158,7 +158,7 @@ private fun eraLine(data: LinkData, era: Era): String {
     val count = LinkRules.memoriesInEra(data, era.id).size
     // The body font has no en dash, so the range reads with a hyphen.
     val range = LinkRules.eraRangeLabel(era).replace('–', '-')
-    return listOf(range, if (count == 1) "1 memory" else "$count memories").joinToString(" · ")
+    return listOf(range, if (count == 1) "1 memory" else "$count memories").joinToString(", ")
 }
 
 /** The MIME type a picture's first bytes say it is; the picker hands back PNG, JPEG or WebP. */
@@ -239,7 +239,7 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
         MediaItem(
             p.id, MediaSource { withContext(Dispatchers.Default) { model.linkPhotoBytes(p) } }, p.mime,
             title = memory?.let { link.memoryLabel(it) },
-            description = listOfNotNull(p.caption.ifBlank { null }, LinkRules.photoPeople(model.linkData, p).takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ").ifBlank { null },
+            description = listOfNotNull(p.caption.ifBlank { null }, LinkRules.photoPeople(model.linkData, p).takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(", ").ifBlank { null },
             dateLabel = memory?.takeIf { it.date.year != null }?.let { LinkRules.dateLabel(it.date) },
             rotation = p.rotation,
         )
@@ -263,7 +263,7 @@ private fun timelineDate(d: PartialDate): String {
     val date = if (year != null && month != null && day != null) runCatching { kotlinx.datetime.LocalDate(year, month, day) }.getOrNull() else null
     if (date == null) return LinkRules.timelineDateLine(d)
     val text = app.pokeplan.kit.DatePattern.format(date, app.pokeplan.kit.DatePattern.withoutWeekday(app.pokeplan.ui.AppFormats.datePattern))
-    return if (d.approximate) "Around $text" else listOfNotNull(text, LinkRules.weekdayLabel(d)).joinToString(" · ")
+    return if (d.approximate) "Around $text" else listOfNotNull(text, LinkRules.weekdayLabel(d)).joinToString(", ")
 }
 
 /** A plain square with the first letter of [text], the stand-in where there is no picture. */
@@ -572,13 +572,13 @@ internal fun MemoriesScreen(model: AppModel) {
                 PixelTitle("On this day")
                 onThisDay.forEach { m ->
                     RecordRow(
-                        link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), peopleLine(data, m.personIds)).filter { it.isNotBlank() }.joinToString(" · "),
+                        link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), peopleLine(data, m.personIds)).filter { it.isNotBlank() }.joinToString(", "),
                         onClick = { detailId = m.id }, onClickLabel = "Open the memory",
                     )
                 }
             }
         }
-        ModuleTabs(listOf("Timeline", "Chapters (your archive)", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
+        ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
         if (tab == 0 && memories.size > 1) PixelButton(if (reveal.open) "Hide search" else "Search and filter", { if (reveal.open) reveal.close() else reveal.show() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (tab == 0) {
             val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }

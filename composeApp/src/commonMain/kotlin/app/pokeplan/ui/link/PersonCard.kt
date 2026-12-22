@@ -55,7 +55,7 @@ internal fun PersonCard(p: Person, groupNames: List<String>, onPicture: () -> Un
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(LinkRules.displayName(p), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                 if (p.preferred.isNotBlank() && !p.preferred.equals(p.name, ignoreCase = true)) Text(p.name, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                val work = listOf(p.role, p.organization).filter { it.isNotBlank() }.joinToString(" · ")
+                val work = listOf(p.role, p.organization).filter { it.isNotBlank() }.joinToString(", ")
                 if (work.isNotBlank()) Text(work, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 val tags = listOfNotNull(
                     "Me".takeIf { p.isMe }, p.category.takeIf { it.isNotBlank() && !it.equals("Me", ignoreCase = true) },

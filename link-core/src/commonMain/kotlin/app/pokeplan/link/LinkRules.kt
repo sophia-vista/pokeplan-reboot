@@ -237,7 +237,7 @@ object LinkRules {
     }
 
     /** A timeline row's date line: the date as the player knows it, then the weekday when the date is a full one ("28 Nov 2026 · Saturday"). */
-    fun timelineDateLine(d: PartialDate): String = listOfNotNull(dateLabel(d), weekdayLabel(d)).joinToString(" · ")
+    fun timelineDateLine(d: PartialDate): String = listOfNotNull(dateLabel(d), weekdayLabel(d)).joinToString(", ")
 
     fun eraRangeLabel(e: Era): String {
         val start = e.start.known
@@ -574,7 +574,7 @@ object LinkRules {
         }
         // A connection is found by its word or either name; it opens the first person's profile, where the Connections section is (REP-084).
         if (wanted(HitKind.CONNECTION)) data.connections.filter { has(it.label, person(it.aId), person(it.bId)) && person(it.aId) != null && person(it.bId) != null }.forEach { c ->
-            hits += Hit(HitKind.CONNECTION, c.aId, "${person(c.aId)} · ${c.label} · ${person(c.bId)}", "", personIds = listOf(c.aId, c.bId))
+            hits += Hit(HitKind.CONNECTION, c.aId, "${person(c.aId)}, ${c.label}, ${person(c.bId)}", "", personIds = listOf(c.aId, c.bId))
         }
         val kept = hits.filter { h ->
             (filter.category == null || h.personIds.any { id -> data.people.firstOrNull { it.id == id }?.category.equals(filter.category, ignoreCase = true) }) &&
@@ -622,7 +622,7 @@ object LinkRules {
     /** The line that tells two memories apart in a list: its date, its place and who was there. */
     fun memoryContext(data: LinkData, m: Memory): String {
         val people = m.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }.joinToString(", ")
-        return listOf(if (m.date.year != null) dateLabel(m.date) else "", m.place, people).filter { it.isNotBlank() }.joinToString(" · ")
+        return listOf(if (m.date.year != null) dateLabel(m.date) else "", m.place, people).filter { it.isNotBlank() }.joinToString(", ")
     }
 
     /** Whether the archive holds anything at all, so LINK shows its search: a memory-only archive counts. */

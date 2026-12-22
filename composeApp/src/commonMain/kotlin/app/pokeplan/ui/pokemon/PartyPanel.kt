@@ -230,7 +230,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
             if (compact) Unit
             else if (role != null) Text(role, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = leadColor)
             else Text(
-                "Lv. ${p.level}" + if (p.isShiny) " · Shiny" else "", style = MaterialTheme.typography.labelMedium,
+                "Lv. ${p.level}" + if (p.isShiny) ", Shiny" else "", style = MaterialTheme.typography.labelMedium,
                 color = if (p.isShiny) Pixel.Warning else Pixel.InkSoft,
             )
         }

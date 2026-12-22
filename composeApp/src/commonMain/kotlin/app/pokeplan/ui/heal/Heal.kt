@@ -393,7 +393,7 @@ private fun ActivityView(model: AppModel) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Column(Modifier.weight(1f)) {
                         Text(t.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                     app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template") { model.heal.restore(before) } }, Pixel.InkSoft)
                 }
@@ -435,9 +435,9 @@ private fun ActivityView(model: AppModel) {
 @Composable
 private fun ActivityRow(a: ActivityRecord, onClick: () -> Unit) {
     HistoryRow(onClick = onClick, onClickLabel = "Show options") {
-        Text("${a.type.label} · ${HealRules.duration(a.minutes)}", style = MaterialTheme.typography.bodyLarge)
+        Text("${a.type.label}, ${HealRules.duration(a.minutes)}", style = MaterialTheme.typography.bodyLarge)
         val extra = listOfNotNull(a.distanceMeters?.let { HealRules.format(it / 1000.0) + " km" }, a.exercises.size.takeIf { it > 0 }?.let { if (it == 1) "1 exercise" else "$it exercises" }, a.note.takeIf { it.isNotBlank() }, a.provenance?.let { "imported" })
-        Text((listOf(a.day.short() + " " + clockText(a.startMillis.localTime())) + extra).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text((listOf(a.day.short() + " " + clockText(a.startMillis.localTime())) + extra).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -476,7 +476,7 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
                     if (e.sets != null && e.reps != null) "${e.sets} x ${e.reps}" else e.sets?.let { "$it sets" } ?: e.reps?.let { "$it reps" },
                     e.load?.let { HealRules.format(it) + " " + e.unit }, e.minutes?.let { HealRules.duration(it) },
                 )
-                Text(listOf(e.name).plus(parts.joinToString(" · ").takeIf { it.isNotEmpty() }).filterNotNull().joinToString(": "), style = MaterialTheme.typography.bodyMedium)
+                Text(listOf(e.name).plus(parts.joinToString(", ").takeIf { it.isNotEmpty() }).filterNotNull().joinToString(": "), style = MaterialTheme.typography.bodyMedium)
             }
             if (naming) {
                 PixelField(templateName, { templateName = it.take(HealRules.EXERCISE_NAME_MAX) }, Modifier.fillMaxWidth(), singleLine = true, label = "Template name")
@@ -593,7 +593,7 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
     var error by remember(d.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
     HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
-        Text(ml(d.ml) + d.drink.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+        Text(ml(d.ml) + d.drink.takeIf { it.isNotBlank() }?.let { ", $it" }.orEmpty(), style = MaterialTheme.typography.bodyLarge)
         Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink") { heal.restore(before) } }
@@ -817,7 +817,7 @@ private fun ReadingsView(model: AppModel) {
                         ItemIcon(g.icon, size = 32.dp, description = null)
                         Column(Modifier.weight(1f)) {
                             Text(g.label, style = MaterialTheme.typography.bodyLarge)
-                            if (latest != null) Text(latest.line + " \u00B7 " + latest.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            if (latest != null) Text(latest.line + ", " + latest.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         }
                     }
                     spark?.let { MiniTrend(it, Modifier.fillMaxWidth().height(40.dp)) }
@@ -1108,7 +1108,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
         if (m.instructions.isNotBlank()) Text(m.instructions, style = MaterialTheme.typography.bodyMedium)
         if (m.note.isNotBlank()) Text(m.note, style = MaterialTheme.typography.bodyMedium)
         Text(
-            "Started ${m.startDay}" + (m.endDay?.let { " · ends $it" } ?: "") + (m.refillAt?.let { " · warn at $it left" } ?: ""),
+            "Started ${m.startDay}" + (m.endDay?.let { ", ends $it" } ?: "") + (m.refillAt?.let { ", warn at $it left" } ?: ""),
             style = MaterialTheme.typography.bodyMedium,
         )
         if (m.times.isNotEmpty()) ToggleRow("Remind me", m.remind) { heal.setMedicationRemind(m.id, it) }
@@ -1153,7 +1153,7 @@ private fun MedicationLog(model: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(vertical = Spacing.XS)) {
                     Column(Modifier.weight(1f)) {
                         Text(data.medications.firstOrNull { it.id == d.medicationId }?.name ?: "Removed medication", style = MaterialTheme.typography.bodyMedium)
-                        Text("${d.day} ${clockText(d.time)} · ${d.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
+                        Text("${d.day} ${clockText(d.time)}, ${d.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
                     }
                     PixelButton("Delete", {
                         val before = model.healData

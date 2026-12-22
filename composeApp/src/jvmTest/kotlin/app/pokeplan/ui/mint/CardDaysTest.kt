@@ -14,9 +14,9 @@ class CardDaysTest {
     @Test
     fun dayLines() {
         val today = LocalDate(2026, 11, 15)
-        assertEquals("Statement on the 15th · today", dayLine("Statement", 15, today))
-        assertEquals("Due on the 16th · tomorrow", dayLine("Due", 16, today))
-        assertEquals("Statement on the 22nd · in 7 days", dayLine("Statement", 22, today))
+        assertEquals("Statement on the 15th, today", dayLine("Statement", 15, today))
+        assertEquals("Due on the 16th, tomorrow", dayLine("Due", 16, today))
+        assertEquals("Statement on the 22nd, in 7 days", dayLine("Statement", 22, today))
         assertEquals(null, dayLine("Due", 0, today))
         assertEquals("31", dayInput("45"))
     }

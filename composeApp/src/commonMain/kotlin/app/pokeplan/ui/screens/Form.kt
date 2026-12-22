@@ -67,12 +67,17 @@ fun <T> PixelChoice(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         if (label != null) FormLabel(label)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            options.forEach { option -> TabButton(text(option), option == selected, { onSelect(option) }, Modifier.weight(1f), key = key) }
+            options.forEach { option -> TabButton(text(option), option == selected, { onSelect(option) }, Modifier.weight(segmentWeight(text(option), options.size)), key = key, horizontal = segmentInset(options.size)) }
         }
     }
 }
 
 const val SEGMENT_LABEL_MAX = 9
+
+/** Two or three keys share a row evenly; from four on each takes room for its own word, so "Shopping" is not cut off beside "Note". */
+internal fun segmentWeight(label: String, count: Int): Float = if (count < 4) 1f else label.length + 3f
+
+internal fun segmentInset(count: Int) = if (count < 4) Spacing.M else Spacing.S
 
 @Composable
 fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

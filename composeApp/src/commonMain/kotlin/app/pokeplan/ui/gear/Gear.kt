@@ -113,12 +113,12 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 if (category == null) {
                     val starred = ToolCatalog.favorites(gear.favorites)
                     if (starred.isNotEmpty()) {
-                        SectionLabel("Favourites", icon = "star")
+                        SectionLabel("Favourites", icon = "star-piece")
                         MenuGrid(starred.map { entry(it) }) { key -> open = GearTool.valueOf(key) }
                     }
                     val recent = ToolCatalog.recents(gear.recents, gear.favorites)
                     if (recent.isNotEmpty()) {
-                        SectionLabel("Recent", icon = "clock")
+                        SectionLabel("Recent", icon = "timer-ball")
                         MenuGrid(recent.map { entry(it) }) { key -> open = GearTool.valueOf(key) }
                     }
                 }

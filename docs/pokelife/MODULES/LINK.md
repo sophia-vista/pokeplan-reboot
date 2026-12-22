@@ -417,7 +417,7 @@ Do not add permissions for call logs, SMS, notification access, accessibility sc
 
 ### 6.2 Microsoft OneDrive (optional read-only photo source; owner, 25 November 2026; built 0.247.0)
 
-*Search keys and tags (17 December 2026).* The Memories Timeline has a visible **Search and filter** key for its pull-down, the Chapters tab reads "Chapters (your archive)", and a person's tags are keys that open LINK's search on that tag.
+*Search keys and tags (17 December 2026).* The Memories Timeline has a visible **Search and filter** key for its pull-down, the Chapters tab reads "Chapters" (it was "Chapters (your archive)", which a phone cut off), and a person's tags are keys that open LINK's search on that tag.
 
 An optional photo source for the archive. The connection and the first photo flow are built on Android (0.247.0); desktop and web have no source and hide the place.
 

@@ -305,7 +305,7 @@ private fun AddToMemoryPanel(
                 visible.forEach { m ->
                     val people = m.personIds.mapNotNull { id -> link.data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
                     RecordRow(
-                        link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), people.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" · "),
+                        link.memoryLabel(m), listOf(LinkRules.dateLabel(m.date), people.joinToString(", ")).filter { it.isNotBlank() }.joinToString(", "),
                         trail = { Box(Modifier.semantics { stateDescription = if (m.id == memoryId) "Selected" else "Not selected" }) { PixelToggle(m.id == memoryId) } },
                         onClick = { memoryId = m.id; message = null },
                         onClickLabel = "Choose this memory",

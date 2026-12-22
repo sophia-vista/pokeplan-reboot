@@ -146,7 +146,7 @@ private fun noun(module: String) = when (module) {
 }
 
 private fun labelText(label: RecordLabel, ref: RecordRef): String = when (label) {
-    is RecordLabel.Found -> label.day?.let { "${label.text} · ${it.short()}" } ?: label.text
+    is RecordLabel.Found -> label.day?.let { "${label.text}, ${it.short()}" } ?: label.text
     RecordLabel.Missing -> "No longer in ${moduleOf(ref.module).label}"
     is RecordLabel.Unavailable -> label.name
 }
@@ -193,7 +193,7 @@ internal fun LinkedRecordsSection(model: AppModel, self: RecordRef, offer: List<
     if (editable && !full) pickers.forEach { (module, options) ->
         PixelDropdown(
             listOf<String?>(null) + options.map { it.id }, null,
-            { id -> if (id == null) "Link a ${noun(module)}" else options.firstOrNull { it.id == id }?.let { e -> e.day?.let { "${e.label} · ${it.short()}" } ?: e.label }.orEmpty() },
+            { id -> if (id == null) "Link a ${noun(module)}" else options.firstOrNull { it.id == id }?.let { e -> e.day?.let { "${e.label}, ${it.short()}" } ?: e.label }.orEmpty() },
             { id -> if (id != null) store.linkRecords(self, RecordRef(module, id), snapshot) }, Modifier.fillMaxWidth(), key = moduleOf(module).look.accent, label = noun(module).replaceFirstChar { it.uppercase() },
         )
     }

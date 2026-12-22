@@ -259,7 +259,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 
 private fun dateLine(u: app.pokeplan.link.Upcoming): String {
     val years = u.years?.let { n -> if (u.date.kind == DateKind.BIRTHDAY) "turns $n" else "$n years" }
-    return listOfNotNull(u.day.short(), LinkRules.inDays(u.daysAway), years).joinToString(" · ")
+    return listOfNotNull(u.day.short(), LinkRules.inDays(u.daysAway), years).joinToString(", ")
 }
 
 private fun planTask(model: AppModel, f: FollowUp): app.pokeplan.plan.Task? {
@@ -272,11 +272,11 @@ private fun planWord(t: app.pokeplan.plan.Task): String = when (t.state) { TaskS
 private fun dueText(f: FollowUp, today: LocalDate): String? = f.due?.let { if (it < today) "Due since ${it.short()}" else if (it == today) "Due today" else "Due ${it.short()}" }
 
 private fun closedLine(f: FollowUp, today: LocalDate): String =
-    "${if (f.status == FollowUpStatus.COMPLETED) "Done" else "Cancelled"} · ${(f.completedMillis?.let(::dayOf) ?: f.completedDay ?: today).short()}"
+    "${if (f.status == FollowUpStatus.COMPLETED) "Done" else "Cancelled"}, ${(f.completedMillis?.let(::dayOf) ?: f.completedDay ?: today).short()}"
 
 private fun followUpLine(data: app.pokeplan.link.LinkData, f: FollowUp, today: LocalDate): String {
     val who = f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }
-    return listOfNotNull(who, dueText(f, today), LinkRules.lastMetLine(data, f.personId)).joinToString(" · ")
+    return listOfNotNull(who, dueText(f, today), LinkRules.lastMetLine(data, f.personId)).joinToString(", ")
 }
 
 /** Side of the square that leads a memory or person on LINK's main page. */
@@ -312,7 +312,7 @@ private fun LinkOverview(model: AppModel) {
                 SectionLabel("Dates")
                 soon.take(4).forEach { u ->
                     val who = LinkRules.dateWho(data, u.date)
-                    RecordRow(u.date.title, listOfNotNull(who, dateLine(u)).joinToString(" · "), onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open dates")
+                    RecordRow(u.date.title, listOfNotNull(who, dateLine(u)).joinToString(", "), onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open dates")
                 }
             }
             if (onThisDay.isNotEmpty()) {
@@ -373,7 +373,7 @@ private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit
     if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     // Grouped by what each result is, with the context that tells two of them apart; each opens its exact record.
     hits.groupBy { it.kind }.forEach { (kind, group) ->
-        SectionLabel(if (group.size > HITS_PER_KIND) "${kind.plural} · ${group.size}" else kind.plural)
+        SectionLabel(if (group.size > HITS_PER_KIND) "${kind.plural}, ${group.size}" else kind.plural)
         group.take(HITS_PER_KIND).forEach { h ->
             RecordRow(h.title, h.detail, onClick = { openHit(model, h.kind, h.id); onDone() }, onClickLabel = "Open")
         }
@@ -487,7 +487,7 @@ private fun PeopleScreen(model: AppModel) {
                                     lastHeading = heading
                                 }
                             }
-                            val sub = listOfNotNull(p.category.takeIf { it.isNotBlank() }, p.organization.takeIf { it.isNotBlank() }).joinToString(" · ")
+                            val sub = listOfNotNull(p.category.takeIf { it.isNotBlank() }, p.organization.takeIf { it.isNotBlank() }).joinToString(", ")
                             val moveKeys: (@Composable () -> Unit)? = if (sort == Sort.MANUAL && !p.isMe) {
                                 {
                                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -752,7 +752,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
     notes.forEachIndexed { i, n ->
         if (i > 0) Rule()
         RecordRow(
-            n.text.lineSequence().first(), "${dayOf(n.atMillis).short()}${if (n.text.contains('\n')) " · …" else ""}",
+            n.text.lineSequence().first(), "${dayOf(n.atMillis).short()}${if (n.text.contains('\n')) ", …" else ""}",
             onClick = { editing = if (editing == n.id) null else n.id; draft = n.text }, onClickLabel = if (editing == n.id) "Close the note" else "Open the note",
         )
         if (editing == n.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
@@ -786,7 +786,7 @@ private fun PersonFollowUps(model: AppModel, p: Person) {
     open.forEach { f ->
         val task = planTask(model, f)
         RecordRow(
-            f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(" · "),
+            f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(", "),
             lead = { if (task == null) PixelIconButton("check", "Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
             onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
         )
@@ -879,8 +879,8 @@ private fun DatesView(model: AppModel, jump: LinkJump?) {
             all.forEachIndexed { i, (d, u) ->
                 if (i > 0) Rule()
                 val who = LinkRules.dateWho(data, d)
-                val line = if (u != null) dateLine(u) else "Passed · ${LinkRules.observed(d.month, d.day, d.year ?: today.year).short()}"
-                RecordRow(d.title, listOfNotNull(who, line).joinToString(" · "), onClick = { openId = if (openId == d.id) null else d.id }, onClickLabel = if (openId == d.id) "Close the date" else "Open the date")
+                val line = if (u != null) dateLine(u) else "Passed, ${LinkRules.observed(d.month, d.day, d.year ?: today.year).short()}"
+                RecordRow(d.title, listOfNotNull(who, line).joinToString(", "), onClick = { openId = if (openId == d.id) null else d.id }, onClickLabel = if (openId == d.id) "Close the date" else "Open the date")
                 if (openId == d.id) Column(Modifier.padding(bottom = Spacing.S)) { DateForm(model, d, onDone = { openId = null }) }
             }
         }
@@ -1002,7 +1002,7 @@ private fun UpcomingView(model: AppModel) {
             if (items.isEmpty()) PixelTitle("Nothing in the next ${LinkRules.UPCOMING_DAYS} days")
             items.forEachIndexed { i, it ->
                 if (i > 0) Rule()
-                val line = listOfNotNull(it.who, it.day.short(), LinkRules.inDays(it.daysAway).takeIf { _ -> it.daysAway >= 0 } ?: "Due since ${it.day.short()}", it.remind).distinct().joinToString(" · ")
+                val line = listOfNotNull(it.who, it.day.short(), LinkRules.inDays(it.daysAway).takeIf { _ -> it.daysAway >= 0 } ?: "Due since ${it.day.short()}", it.remind).distinct().joinToString(", ")
                 RecordRow(it.title, line, onClick = { go(model, LinkSection.REMINDERS, it.id, if (it.isDate) REMINDERS_DATES else 0) }, onClickLabel = if (it.isDate) "Open dates" else "Open follow-ups")
             }
         }
@@ -1035,8 +1035,8 @@ private fun FollowUpsView(model: AppModel, jump: LinkJump?) {
             rows.forEachIndexed { i, f ->
                 if (i > 0) Rule()
                 val task = planTask(model, f)
-                val detail = if (tab == 0) listOfNotNull(task?.let(::planWord), followUpLine(data, f, today).takeIf { it.isNotEmpty() }).joinToString(" · ")
-                else listOfNotNull(f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }, closedLine(f, today)).joinToString(" · ")
+                val detail = if (tab == 0) listOfNotNull(task?.let(::planWord), followUpLine(data, f, today).takeIf { it.isNotEmpty() }).joinToString(", ")
+                else listOfNotNull(f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }, closedLine(f, today)).joinToString(", ")
                 RecordRow(
                     f.title, detail,
                     lead = { if (f.status == FollowUpStatus.OPEN && task == null) PixelIconButton("check", "Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },

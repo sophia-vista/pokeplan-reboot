@@ -120,7 +120,7 @@ internal fun MemoryEventLinks(model: AppModel, memoryId: String) {
     FieldLabel("Calendar event")
     if (attached.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         attached.forEach { e ->
-            PixelButton("${e.title} · ${e.day.short()}  ×", {
+            PixelButton("${e.title}, ${e.day.short()}  ×", {
                 store.unlinkMemory(e.id, memoryId)
                 model.offerUndo("Detached from an event") { store.linkMemory(e.id, memoryId) }
             }, Modifier.fillMaxWidth().semantics { contentDescription = "Detach from ${e.title}" }, accent, compact = true)
@@ -128,7 +128,7 @@ internal fun MemoryEventLinks(model: AppModel, memoryId: String) {
     }
     if (options.isNotEmpty()) PixelDropdown(
         listOf<String?>(null) + options.map { it.id }, null,
-        { id -> if (id == null) "Attach to an event" else options.firstOrNull { it.id == id }?.let { "${it.title} · ${it.day.short()}" }.orEmpty() },
+        { id -> if (id == null) "Attach to an event" else options.firstOrNull { it.id == id }?.let { "${it.title}, ${it.day.short()}" }.orEmpty() },
         { id -> if (id != null) store.linkMemory(id, memoryId) }, Modifier.fillMaxWidth(), key = accent,
     )
 }

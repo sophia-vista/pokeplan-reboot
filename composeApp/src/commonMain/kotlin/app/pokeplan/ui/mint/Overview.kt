@@ -43,7 +43,7 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
     val b = MintRules.breakdown(data, cur, today)
     @Composable
     fun lines(rows: List<BreakdownLine>) = rows.forEach { l ->
-        val label = listOf(l.name, l.group.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · ") + if (l.counted) "" else " · not in total"
+        val label = listOf(l.name, l.group.takeIf { it.isNotBlank() }).filterNotNull().joinToString(", ") + if (l.counted) "" else ", not in total"
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().clickable(onClickLabel = "Show records of ${l.name}", role = androidx.compose.ui.semantics.Role.Button) { model.mintFilterAccount = l.accountId; model.mintSection = MintSection.ACTIVITY; onClose() }) {
             LabelValueRow(label, mint.show(l.balanceMinor, cur), soft = !l.counted)
         }

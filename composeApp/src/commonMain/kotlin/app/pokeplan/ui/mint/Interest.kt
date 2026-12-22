@@ -152,7 +152,7 @@ private fun UnplacedRow(model: AppModel, c: CaptureCandidate, settle: (String?) 
     val accounts = model.mintData.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == c.currency }
     HorizontalDivider(color = Pixel.Border)
     MintLine(trail = { Text((if (c.type == TxType.INCOME) "+" else "-") + mint.show(c.amountMinor, c.currency), style = MaterialTheme.typography.titleSmall) }) {
-        Text("${c.sourceLabel} \u00b7 No account", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text("${c.sourceLabel}, No account", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         Text(c.payee, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
     }
     Text("Which account is this from?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -169,7 +169,7 @@ private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amou
     val from = t.capturedFrom
     HorizontalDivider(color = Pixel.Border)
     MintLine(trail = { Text((if (t.type == TxType.INCOME) "+" else "-") + mint.show(t.amountMinor, t.currency), style = MaterialTheme.typography.titleSmall) }) {
-        Text(if (from != null) "$from \u00b7 $account" else account, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text(if (from != null) "$from, $account" else account, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         Text(if (from != null) t.payee.ifBlank { t.note } else t.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
     }
     if (adjusting) DecimalField(

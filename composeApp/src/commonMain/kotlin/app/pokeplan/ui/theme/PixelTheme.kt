@@ -138,7 +138,7 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
     val display = pixelFont()
     val body = bodyFont()
     fun style(font: FontFamily, size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color = Pixel.Ink) = TextStyle(
-        fontFamily = font, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color, baselineShift = androidx.compose.ui.text.style.BaselineShift(when (size) { 14 -> 0.5f; 16 -> 0.45f; 18 -> 0.37f; else -> 0.42f }),
+        fontFamily = font, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     )
     MaterialTheme(
