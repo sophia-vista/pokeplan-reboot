@@ -206,7 +206,18 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
         LinkColumn {
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
-            listOf("Phone" to p.phone, "Email" to p.email).filter { it.second.isNotBlank() }.forEach { (k, v) -> LinkLine(k, v); Rule() }
+            val severalPhones = p.phones.size > 1
+            p.phones.forEachIndexed { i, number ->
+                if (!severalPhones) LinkLine("Phone", number)
+                else RecordRow(number, if (i == 0) "Main number. Call and Message use it" else "Phone", trail = contact?.takeIf { i > 0 }?.let { c ->
+                    { PixelButton("Call", { c.call(number) }, color = Pixel.InkSoft, compact = true) }
+                })
+                Rule()
+            }
+            p.emails.forEachIndexed { i, address ->
+                if (p.emails.size == 1) LinkLine("Email", address) else RecordRow(address, if (i == 0) "Main email" else "Email")
+                Rule()
+            }
             if (p.address.isNotBlank()) {
                 val maps = LinkRules.mapsUrl(p.address)
                 RecordRow(p.address, "Address", onClick = maps?.let { url -> { uri.openUri(url) } }, onClickLabel = "Open the address in Google Maps"); Rule()

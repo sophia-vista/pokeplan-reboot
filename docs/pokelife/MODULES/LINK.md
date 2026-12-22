@@ -62,7 +62,7 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 |---|---|
 | Person | Only a name is needed. Everything else is optional: preferred name, phone, email, organization, role, address, category, groups, tags, pin |
 | Main category | At most one, from Family, Friends, Colleagues, Work, School, Services. The player cannot make new ones. A word already on an old record stays |
-| Groups | The player's own. A person can be in any number. The player renames, orders and deletes them; deleting a group deletes nobody |
+| Groups | The player's own, or brought in from the phone's contact groups when ticked. A person can be in any number. The player renames, orders and deletes them; deleting a group deletes nobody |
 | Sorting | By group (the start), by name, recently updated, or My order. Under By group each person appears once, under their first group, with "No group" last. My order is only the player's arrangement. Never rank by importance |
 | Pin | A convenience for finding someone, not a rating |
 | Duplicates | Possible matches are suggested. Nothing is merged silently |
@@ -148,7 +148,7 @@ One place for dates, follow-ups and what is coming.
 
 - The permission is asked for only when the player chooses to import, after saying what is read. Refusing it leaves everything else working.
 - The player picks who to import, nobody is picked beforehand, and matches are shown before anything is written.
-- Import fills empty fields and never overwrites what is there. Imported people remember their source, so importing again adds nobody twice.
+- Import never replaces what is there unless the player picks it on the changes page (see "As built"). Imported people remember their source, so importing again adds nobody twice.
 - No background sync, upload or lookup. Taking the permission away deletes nothing.
 - Never ask for call logs, messages, notifications, accessibility, location or social accounts for LINK.
 
@@ -222,7 +222,10 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 - Pages with a scene of their own leave the lead's name plate off.
 - **Reminders:** a to do has a day but no time. Its reminder choice appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
-- **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
+- **Contacts import** reads names, phones, emails, companies and birthdays, and keeps every number and email (one main, up to four others).
+- **A second import** shows what differs, person by person. A blank in LINK is filled unless unticked; where LINK already has a value it stays picked until the player picks the contact's. A further number or email is added only when ticked. A birthday LINK holds is left alone. Nothing is written without Save.
+- **Phone groups** come in only when the player ticks it on import (off at the start). A LINK group with the same name is reused; nobody is taken out of a group.
+- **Several numbers and emails.** Call, Message and Email use the main one. Others are under More, each number with its own Call key, and are added, removed or made main in the edit form.
 - **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
 - **Sealing.** LINK rows and photo files are not sealed. They rely on the app's private storage.
 
@@ -238,12 +241,11 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 | Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
-| Changed contacts | On a second import, let the player choose which value to keep when a field differs | REP-043 |
-| Contact groups, event people | Bring groups in from phone contacts; show linked people on the event's calendar row | REP-079 |
+| Event people | Show linked people's first names on the event's calendar row, in the app only and not while LINK is locked | REP-079 |
 | Search speed | A local search index for a large archive | REP-089 |
 | First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 
-Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, several phone numbers and emails per person, loading a very large archive in pages, and a description of the export format.
+Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, loading a very large archive in pages, and a description of the export format.
 
 ## Ideas
 

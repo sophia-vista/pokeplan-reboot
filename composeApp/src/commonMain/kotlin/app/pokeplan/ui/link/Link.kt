@@ -557,6 +557,8 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var preferred by rememberSaveable(p.id) { mutableStateOf(p.preferred) }
     var phone by rememberSaveable(p.id) { mutableStateOf(p.phone) }
     var email by rememberSaveable(p.id) { mutableStateOf(p.email) }
+    var morePhones by rememberSaveable(p.id) { mutableStateOf(ArrayList(p.morePhones)) }
+    var moreEmails by rememberSaveable(p.id) { mutableStateOf(ArrayList(p.moreEmails)) }
     var organization by rememberSaveable(p.id) { mutableStateOf(p.organization) }
     var role by rememberSaveable(p.id) { mutableStateOf(p.role) }
     var address by rememberSaveable(p.id) { mutableStateOf(p.address) }
@@ -570,10 +572,8 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     FormStack {
         FormGroup {
             PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(phone, { phone = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Phone", singleLine = true, keyboardOptions = phoneKeys)
-                PixelField(email, { email = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Email", singleLine = true, keyboardOptions = emailKeys)
-            }
+            SeveralFields("phone", "a phone", phone, morePhones, phoneKeys) { main, more -> phone = main; morePhones = ArrayList(more) }
+            SeveralFields("email", "an email", email, moreEmails, emailKeys) { main, more -> email = main; moreEmails = ArrayList(more) }
             val categoryList = LinkRules.categories(data)
             PixelDropdown(
                 listOf<String?>(null) + categoryList, if (category.isBlank()) null else (categoryList.firstOrNull { it.equals(category, ignoreCase = true) } ?: category),
@@ -608,11 +608,30 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
         }
         if (similar.isNotEmpty()) Text("This may be ${similar.joinToString(" or ") { LinkRules.displayName(it) }}, already in your list. Nothing is merged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
         FormSave("Save", {
-            val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, organization = organization, role = role, address = address, category = category, groupIds = groupIds, tags = LinkRules.tags(tags)))
+            val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, morePhones = morePhones, moreEmails = moreEmails, organization = organization, role = role, address = address, category = category, groupIds = groupIds, tags = LinkRules.tags(tags)))
             if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
         }, accent, enabled = name.isNotBlank())
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
+    }
+}
+
+/** The main number or address, the others with "Make main" and remove, and one key to add another (REP-043). */
+@Composable
+private fun SeveralFields(
+    what: String, aWhat: String, main: String, more: List<String>, keys: KeyboardOptions, onChange: (String, List<String>) -> Unit,
+) {
+    val title = what.replaceFirstChar { it.uppercase() }
+    PixelField(main, { onChange(it.take(LinkRules.FIELD_MAX), more) }, Modifier.fillMaxWidth(), label = if (more.isEmpty()) title else "$title, main", singleLine = true, keyboardOptions = keys)
+    more.forEachIndexed { i, value ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+            PixelField(value, { v -> onChange(main, more.toMutableList().also { it[i] = v.take(LinkRules.FIELD_MAX) }) }, Modifier.weight(1f), label = "Another $what", singleLine = true, keyboardOptions = keys)
+            PixelButton("Make main", { onChange(value, more.toMutableList().also { it[i] = main }) }, color = Pixel.InkSoft, enabled = value.isNotBlank(), compact = true)
+            PixelButton("Remove", { onChange(main, more.filterIndexed { j, _ -> j != i }) }, color = Pixel.InkSoft, compact = true)
+        }
+    }
+    if (main.isNotBlank() && more.size < LinkRules.MORE_MAX && more.all { it.isNotBlank() }) {
+        PixelButton("Add $aWhat", { onChange(main, more + "") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 

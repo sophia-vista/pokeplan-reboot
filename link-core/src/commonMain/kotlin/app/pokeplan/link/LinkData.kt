@@ -26,7 +26,13 @@ data class Person(
     val groupIds: List<String> = emptyList(),
     /** Put away (LINK.md 2.1): out of the People list and the pickers, its reminders stopped; its memories, dates and photos stay. Never the Me card. */
     val archived: Boolean = false,
-)
+    /** Further numbers and addresses (REP-043). [phone] and [email] stay the main ones: Call, Message and Email use them. */
+    val morePhones: List<String> = emptyList(),
+    val moreEmails: List<String> = emptyList(),
+) {
+    val phones: List<String> get() = (listOf(phone) + morePhones).filter { it.isNotBlank() }
+    val emails: List<String> get() = (listOf(email) + moreEmails).filter { it.isNotBlank() }
+}
 
 /** A named group of people the player makes (Family, Climbing club). Never a score or a ranking. */
 @Serializable

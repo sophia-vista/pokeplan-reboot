@@ -169,8 +169,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-089 | **Search speed** on a large archive: no index, no measurement | - | L7 |
 | REP-087 | **Home-screen widgets** for birthdays and important dates | REP-022 | L8 |
 | REP-086 | **A Pokémon team for each person,** up to six, gaining EXP slowly over time and through memories and milestones. Rules for placement are decided | The economy numbers, confirmed by the owner | L9 |
-| REP-043 | **Contacts.** A chooser for fields that changed on re-import (only empty fields are filled today), several phone numbers and emails, and an automated test of the contacts read. LINK's records are not sealed: see "Accepted, not built" | - | - |
-| REP-079 | Groups imported from the phone's contacts, and linked people shown on an event's row in the calendar | - | - |
+| REP-079 | Linked people shown on an event's row in the calendar (groups from phone contacts are built) | - | - |
 
 ### WORLD
 
