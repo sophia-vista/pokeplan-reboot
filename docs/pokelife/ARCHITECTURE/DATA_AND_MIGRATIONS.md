@@ -97,6 +97,7 @@ It does not own what a record means (the module files), what an action pays (`do
 ### Backup and restore
 
 - **Backup** is the whole data set at one moment. **Export** is a readable file for one module and is not a backup. **Restore** replaces what is here. **Merging** would be a separate feature with its own conflict rules, never what restore does.
+- **Before the database is upgraded, the app saves a backup by itself.** It keeps one, replaced at the next upgrade, with private parts sealed. Not built (REP-209).
 - A failed backup never harms an earlier one.
 - A restore checks the whole file first, shows its date and contents, and needs a confirmation. What it replaces is kept aside, and a failure changes nothing.
 - A module that is missing from a backup is left as it was, never wiped.
@@ -209,6 +210,7 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Decided, not built
 
+- REP-209: a backup right before a database upgrade, the last one kept.
 - REP-008: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
 - REP-170: the safety copy to the player's own cloud, with everything in it encrypted. Today only HEAL, MINT and CARE are, and the player picks a folder.
@@ -220,6 +222,5 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 ## Ideas
 
 - Decided: LINK with its photos and the rest of CARE will be sealed by the same method. BASE will not (REP-034).
-- Open question: should a backup be made right before each schema migration?
 - With REP-104: move WORLD teams and GEAR helpers into the shared Pokémon place table, and keep a history of each Pokémon's evolutions.
 - A new kind of record needs an owner module, a decision on sealing, a table and a place in backup, export and erase. An idea that needs sync, a second process or a shared copy bends **One authority for each kind of data** or **Local and offline** and has to say so.

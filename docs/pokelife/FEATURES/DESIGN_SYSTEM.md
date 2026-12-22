@@ -91,6 +91,13 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 **What's New.** After an update Home shows one card, "What's new in (version)", with one line per change and one **Got it** key. A version with no entry shows no card. It never covers the screen.
 
+### Me and first run
+
+Not built (REP-208).
+
+- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, minutes focused), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
+- **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
+
 ### Frames and page layout
 
 - **A module page has one framed box, its main one.** The other sections sit open on the page: a title, their content, and a thin line between sections.
@@ -302,6 +309,7 @@ A deck of cards that asks for what records are missing, one question about one r
 - Home shows one card with a count and module names, never a record's name or an amount. PLAN, MINT, BASE and LINK each show a card for their own deck. With nothing missing there is no card.
 - Nothing is guessed from a name. A card shows the record's title and one detail line only. A locked, sealed or still-opening module gives none.
 - An answer saves exactly as a hand edit would.
+- **Every module pays the same small reward for a finished card.** Not built (REP-119): only MINT pays today. The amount comes from a simulation.
 - At most 30 cards a module, 20 for PLAN.
 
 | Module | What it asks |
@@ -351,6 +359,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
 - **REP-180:** the switch to plain letters for long text.
 - **REP-178:** every change to a screen shows the owner pictures from before and after for a yes, and an automatic check fails on wrong gaps and sizes.
+- **REP-208:** Me on one page, and all starters on one screen.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas

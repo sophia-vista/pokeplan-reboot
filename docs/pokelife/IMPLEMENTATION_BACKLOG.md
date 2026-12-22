@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-207.**
+- One row per item. Ids are never reused. **Next free id: REP-210.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -62,6 +62,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
 | REP-205 | **GEAR's pages:** every tool on one page with a fitting Pokémon's portrait, tools without boxes, large keys, timers started with one tap | - |
 | REP-206 | **The launcher's look:** town square with 8 Pokémon at first, the town filling the screen, plain bands for clock, apps and widgets, a Look and feel group in its settings, the same three finds a day in towns | - |
+| REP-207 | **The Pokédex page:** three bars (every Pokémon, every form, every shiny form) and a grid with marks for normal and shiny. The buddy scene leaves the Pokémon tab | The tab's first page is open |
+| REP-208 | **Me on one page, and first run** with all 29 starters on one screen | - |
+| REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -74,7 +77,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-065 | **Less clutter.** PLAN's Today, a list and the task editor, and CARE's main screens, still need a pass: count the controls, then fold or cut. Every precise control stays reachable | REP-160 | B2 |
 | REP-056 | **First use of LINK.** Its first-use screens have not had the pass the other modules had: examples as placeholders, one next action, and a first record that takes a name and at most one more field | REP-160 | T2.23a |
 | REP-038 | **Search across every module, and capture from anywhere** (share sheet, quick-settings tiles). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
-| REP-119 | **Quick fill.** Built for four modules. Left: pay for LINK, BASE and PLAN cards, remembering cards put off between openings (stored data, ask first), and more card types (a LINK phone or email: today LINK offers a card only once the player has made their own groups, a BASE area, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
+| REP-119 | **Quick fill.** Built for four modules. Left: the same pay for LINK, BASE and PLAN cards as MINT (owner, 22 December 2026; amount from a simulation), remembering cards put off between openings (stored data, ask first), and more card types (a LINK phone or email: today LINK offers a card only once the player has made their own groups, a BASE area, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-157 | **Text size.** Titles and key labels are drawn in the bitmap font and do not grow with the phone's text size. Decided: everything grows | - | - |
 | REP-158 | The launcher's grid editor draws name chips over the widgets' own labels, and the Backups screen has never been seen with a real backup | - | - |
 | REP-148 | **Audit leftovers:** name the Pokémon that earned a reward at the moment it is paid, open the record itself from a Home row that names one, show a MINT bill's due date only where a record already names it, and walk the Pokédex, PC, Mart, Quests and PLAN's calendar, lists and settings with screenshots | REP-160 | - |
@@ -216,7 +219,7 @@ Each question stands alone. Nothing changes until it is answered.
 
 1. **REP-160.** Which screens look wrong to you? Screenshots start the design step.
 2. **REP-159.** The first round of equal-modules work left five pieces: an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
-3. **REP-119.** Filling a missing detail in LINK, BASE or PLAN through Quick fill pays nothing, while MINT pays. Should they pay too? And should a card you put off stay put off after the app closes?
+3. **REP-119.** Should a Quick fill card you put off stay put off after the app closes?
 4. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
 5. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
 6. **REP-030.** CARE's visitors lean toward certain types without telling you. Should the app show that, or drop it?

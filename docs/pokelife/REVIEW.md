@@ -17,9 +17,9 @@
 | 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Decided, not built |
 | 3. Pokémon | How real life brings Pokémon, rewards, party, buddy, collection, quests | Decided, not built |
 | 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | Done |
-| 5. WORLD | Expeditions, town, story, places | Waiting |
-| 6. GEAR | Tools and shelves | Waiting |
-| 7. Launcher | Launcher, widgets, quick tiles | Waiting |
+| 5. WORLD | Expeditions, town, story, places | Main pages done |
+| 6. GEAR | Tools and shelves | Main pages done |
+| 7. Launcher | Launcher, widgets, quick tiles | Main pages done |
 | 8. The rest | Notifications and reminders, imports and connections, backups and privacy, first run, search and Quick fill, the Me tab, sound | Waiting |
 
 Step 8 is Claude's list of what might be overlooked. The owner may add to it or drop from it.
@@ -95,4 +95,4 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 
 **Step 8, the rest**
 5. GEAR: should date sums move from World clock to Everyday sums?
-6. Should the app take a backup by itself before it upgrades its database?
+6. What should the Pokémon tab's first page and a Pokémon's own page look like? The first drawings were not chosen.

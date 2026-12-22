@@ -143,6 +143,8 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - Legendaries count toward a region, so a complete region needs its quests. They are marked "Earned by quest".
 - An entry says where a species is found. It never reads the save to say so.
 - The games' own regions belong to WORLD.
+- **The Pokédex page** (not built, REP-207) opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
+- The buddy scene leaves the top of the Pokémon tab (REP-207). Open: what the tab's first page and a Pokémon's own page look like.
 
 ### The PC and extra Pokémon
 
@@ -235,6 +237,7 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | The other twelve ways of finding Pokémon | REP-156 |
+| The Pokédex page with three bars and a grid, no buddy scene on the Pokémon tab | REP-207 |
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
