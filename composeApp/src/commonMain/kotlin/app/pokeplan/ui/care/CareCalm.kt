@@ -3,7 +3,6 @@ package app.pokeplan.ui.care
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -31,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pokeplan.care.CareRules
+import app.pokeplan.care.Visitors
+import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
@@ -46,14 +47,13 @@ import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelShape
-import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
-import app.pokeplan.ui.theme.pageFrame
 
 private const val BREATHE_IN_MILLIS = 4_000
 private const val BREATH_MILLIS = 10_000
+/** Art pixels below a running break's scene: the top of the spring shows. */
+private const val BREATH_DROP = 150
 
 /** Calm before a break: the hot spring with its visitors, how long, and Start. */
 @Composable
@@ -104,10 +104,19 @@ internal fun BreathPage(model: AppModel) {
     val count = 1 + (if (inhale) into else into - BREATHE_IN_MILLIS) / 1000
     val left = (seconds - (elapsed / 1000).toInt()).coerceAtLeast(0)
     val pixel = springPixel()
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxWidth().pageFrame(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Box(Modifier.fillMaxWidth().weight(1f).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
-                SpringScene(Modifier.matchParentSize(), pixel)
+    Column(Modifier.fillMaxSize().background(Pixel.Hush)) {
+        Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                // Higher up the spring than on Calm, so its rocks frame the water; two visitors keep the player company.
+                SpringScene(Modifier.matchParentSize(), pixel, drop = BREATH_DROP)
+                Visitors.meadow(model.careData.visitors).take(2).forEachIndexed { i, v ->
+                    val name = Dex.species(v.speciesId).name
+                    AnimatedSprite(
+                        Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, name,
+                        Modifier.align(if (i == 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = Spacing.XXL),
+                        size = 72.dp, animate = !reduce, fixedScale = pixel,
+                    )
+                }
                 if (buddy != null) {
                     AnimatedSprite(
                         buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.Center),
@@ -119,10 +128,10 @@ internal fun BreathPage(model: AppModel) {
                 }
             }
             val words = if (inhale) "Breathe in" else "Breathe out"
-            Text(words, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Text("$count", style = MaterialTheme.typography.displaySmall, color = Pixel.Ink)
-            BreathBar(into, still = reduce)
-            Text(if (left >= 60) "${left / 60} min ${left % 60} s left" else "$left s left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(words, style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text("$count", style = MaterialTheme.typography.displaySmall, color = Color.White)
+            Box(Modifier.padding(horizontal = Spacing.Page)) { BreathBar(into, still = reduce) }
+            Text(if (left >= 60) "${left / 60} min ${left % 60} s left" else "$left s left", style = MaterialTheme.typography.bodyMedium, color = Pixel.HushInk)
         }
         PageFoot { PixelButton("End", { finish((elapsed / 1000).toInt()) }, Modifier.weight(1f), Pixel.InkSoft) }
     }
@@ -136,10 +145,10 @@ private fun BreathBar(into: Int, still: Boolean) {
             val target = if (into < from) 0f else if (still) (if (into < to) 1f else 0f) else ((into - from + 1000f) / (to - from)).coerceAtMost(1f)
             val filled by animateFloatAsState(target, tween(if (still) 0 else 1000, easing = androidx.compose.animation.core.LinearEasing))
             Column(Modifier.weight((to - from).toFloat()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Box(Modifier.fillMaxWidth().height(8.dp).background(Pixel.Border)) {
-                    Box(Modifier.fillMaxWidth(filled).height(8.dp).background(ModuleAccent.CARE.accent))
+                Box(Modifier.fillMaxWidth().height(8.dp).background(Pixel.HushInk.copy(alpha = 0.3f))) {
+                    Box(Modifier.fillMaxWidth(filled).height(8.dp).background(Pixel.HushFill))
                 }
-                Text(label, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+                Text(label, style = MaterialTheme.typography.labelMedium, color = Pixel.HushInk)
             }
         }
     }

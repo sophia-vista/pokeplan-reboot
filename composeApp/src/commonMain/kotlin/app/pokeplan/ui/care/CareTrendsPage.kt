@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +46,6 @@ import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -63,16 +63,14 @@ private fun TrendsView(model: AppModel) {
     val month = care.month(care.today.plus(DatePeriod(months = -back)))
     val name = month.first.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.first.year
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                     PixelIconButton("chevron-left", "Earlier month", { back++ }, Pixel.InkSoft)
                     Text(name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     PixelIconButton("chevron-right", "Later month", { back-- }, Pixel.InkSoft, enabled = back > 0)
                 }
                 MoodMonth(month)
                 Legend()
-            }
         }
         val days = month.routineDaysPlanned
         Line("oaks-parcel", "Routines", if (days == 0) "Nothing planned" else "Done on ${month.routineDaysDone} of ${count(days, "day")}") {
@@ -141,7 +139,7 @@ private fun Legend() {
 @Composable
 private fun Line(icon: String, title: String, summary: String, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    TextBox {
+    Column {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Spacing.Target).focusRing(PixelShape)
@@ -157,6 +155,7 @@ private fun Line(icon: String, title: String, summary: String, content: @Composa
                 Glyph(if (open) "chevron-up" else "chevron-down", Pixel.InkSoft, size = Spacing.L)
             }
             if (open) content()
+            HorizontalDivider(color = Pixel.Border)
         }
     }
 }

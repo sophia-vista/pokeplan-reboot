@@ -3027,6 +3027,10 @@ class ScreenshotTest {
             shot("edit", 1100) { app.pokeplan.ui.care.RoutinePage(model, app.pokeplan.ui.care.CarePage.Edit(routine.id)) }
             shot("step") { app.pokeplan.ui.care.RoutineStepsPage(model, app.pokeplan.ui.care.CarePage.Steps(routine.id)) }
             shot("skill") { app.pokeplan.ui.care.SkillPage(model, app.pokeplan.care.Skills.byId("stop")!!) {} }
+            care.arrive()
+            render("care2-skillstep-$tone$suffix", fontScale = scale, height = 800 * 3 / 2, interact = { scene -> tap(scene, 270f, 1150f); tap(scene, 360f, 1150f) }) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.care.SkillPage(model, app.pokeplan.care.Skills.all.first { it.name == "Non-judgemental stance" }) {} } }
+            }
             model.calmBreakSeconds = 120
             model.calmBreakStartedAt = model.now - 21_000
             shot("breath") { app.pokeplan.ui.care.BreathPage(model) }

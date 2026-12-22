@@ -72,6 +72,10 @@ object Pixel {
     /** The five mood colours of CARE's month, Rough to Great, and the ink on the first four; the day's number and spoken name carry the same fact. */
     val MoodScale: List<Color> = listOf(Color(0xFF9AA0A6), Color(0xFF6FA8DC), Color(0xFFB7E1B0), Color(0xFF5DBB63), Color(0xFF1F7A4D))
     val MoodInk: Color = Color(0xFF15171F)
+    /** A breathing break's page, the same in light and dark: a deep green, its soft words and the part being breathed. */
+    val Hush: Color = Color(0xFF12352A)
+    val HushInk: Color = Color(0xFFC4D6CD)
+    val HushFill: Color = Color(0xFF8FD3BC)
     val Warning: Color get() = if (dark) Color(0xFFD99A1E) else Color(0xFF946000)
     val Danger: Color get() = if (dark) Color(0xFFEC6A75) else Color(0xFFB42332)
     val Chrome = Color(0xFF2B3050)

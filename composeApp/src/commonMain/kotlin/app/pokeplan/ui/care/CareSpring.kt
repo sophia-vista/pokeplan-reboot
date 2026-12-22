@@ -19,7 +19,7 @@ private const val CALM_SPRING = "map:sky-p02p01a"
 internal const val CALM_DROP = 100
 
 @Composable
-internal fun SpringScene(modifier: Modifier, pixel: Int, darkness: Float = 0f) = SceneImage(CALM_SPRING, modifier, darkness, scale = pixel, drop = CALM_DROP)
+internal fun SpringScene(modifier: Modifier, pixel: Int, drop: Int = CALM_DROP) = SceneImage(CALM_SPRING, modifier, scale = pixel, drop = drop)
 
 /** Screen pixels for one art pixel on CARE's stages: a scene and every Pokémon on it use the same. */
 @Composable
