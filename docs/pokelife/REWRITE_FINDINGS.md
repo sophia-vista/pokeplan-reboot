@@ -2,8 +2,8 @@
 
 Paused on 22 December 2026: usage limit, resets 25 December 06:00 UTC. Not merged.
 
-- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER, HEAL, BASE, WORLD, IMPLEMENTATION_BACKLOG.
-- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT, docs/code-map.md.
+- **Rewritten and reported by the writer:** PRODUCT_BIBLE, README, IMPLEMENTATION_GUIDE, DESIGN_SYSTEM, INTEGRATIONS_AND_PRIVACY, DATA_AND_MIGRATIONS, TEST_STRATEGY, LINK, ASSETS_AND_AUDIO, docs/assets.md, GEAR, LAUNCHER, HEAL, BASE, WORLD, IMPLEMENTATION_BACKLOG, docs/code-map.md.
+- **Rewritten, but the writer was cut off before its report. Compare with the old text for lost rules:** PLAN, MINT, NOTES_FORMAT.
 - **Not rewritten:** POKEMON_ECOSYSTEM (needs the heading "What every module promises"; fold in POKEMON_PLACES_IDEAS and REWARDS_LONG_TERM_EFFORT), docs/design.md, docs/economy.md, CARE.
 - **Last:** check links and headings, agreement between files, then one pull request.
 
@@ -25,6 +25,9 @@ WORLD to economy.md: WRONG "chapters 3 to 6 need 3, 4, 5 and 7 dungeons": mainli
 STORY DOCS: engine.md live (last "Not built" line stale); regional-storylines.md live; story-rewrite.md mostly finished, archive after question 1. Its scripts not in the code: Kanto Viridian Forest, old laboratory; Johto Burned Tower, quiet lake, Whirl Islands; Hoenn Petalburg Woods, Mt. Chimney, meteor's echo; Sinnoh all compared scenes. The code has its own scenes for these chapters.
 WORLD QUESTIONS: is the current Kanto to Sinnoh story final, or do the brief's scenes replace it?; are four places plus Game Corner, with Finds and Skills inside Town, right?; Finds on the first screen?; Gather and Battle inside Expeditions or their own places?; jobs under Explore or beside sending a team?; keep a Settings page for one switch?; time away 24 hours instead of 12?
 BACKLOG: next free id REP-164; bugs above still need rows. Its 19 questions are under "Waiting on the owner". MINT: rollover IS built. PLAN: unticked checklist items logged at a reset is NOT built (REP-058). Move the REP-063 answers before deleting REWARDS_LONG_TERM_EFFORT. No REP: CARE routines in PLAN's agenda; MINT statement as the other side of a reconciliation; MINT saved import column mappings. The parallel-sessions skill says pick the first backlog item: building now waits for the owner.
+CODE MAP, rules to add elsewhere: a record has at most 12 links (INTEGRATIONS); damaged database copies are deleted after 30 days, the newest set stays (DATA); MINT keeps the newest 500 record-history entries (MINT).
+DECISION PAGES to delete (code gone): plan-core GoalRules.reopenMilestone, Goal.hallOfFameParty; composeApp Goal target date, Milestone untick keeps paid, RewardBox drawn on Home only (and its mention in Recently lists only seen rewards), QrFullScreen (2), Numeric date style is ISO, Person screen tabs in two rows, Navigation transition timing, Journal draft is not saved (contradicted by Journal draft persistence); app-core HEAL_DAILY_CAP, MINT_CAPS, BASE_CAPS, LINK_CAPS, CareStore.completeRoutine; care-core Routine.paysOn; base-core BaseRules.chorePays; pokemon-core friendshipTasksToday, HEAL_TRAINER_POINTS, MINT_TRAINER_POINTS. Read each before deleting: only some bodies were read.
+DECISION PAGES filed under the wrong file: composeApp BackupAccess, Calendars, DeviceGate, FileSaver, Integrations, Motion, Torch, gear/Capabilities, gear/Sensors are in app-core platform/; Mint.kt qrFilter is in Accounts, payAt in Activity, recordKey and recordAccount in Bills; app-core migratePoke and migrateRoles are in AppDataMigrations.
 QUESTIONS: seal BASE/LINK/rest of CARE?; backup before db upgrade?; Mint widgets show figures by default?; 16 vs 12; bitmap titles grow (REP-157)?; quick fill pay LINK/BASE/PLAN (REP-119)?; buddy top of Pokemon tab?; LINK person page scroll vs tabs?
 
 ## Brief: rewrite PokéLife documents (repo /home/user/pokeplan-reboot)
