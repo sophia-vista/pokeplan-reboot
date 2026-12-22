@@ -169,7 +169,7 @@ private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean, 
 
 /** PLAN's menu: its three domains (owner, 22 December 2026), tasks (with Focus), events and notes. */
 @Composable
-internal fun PlanMenuKey(model: AppModel) {
+internal fun PlanMenuKey(model: AppModel, page: (@Composable (close: () -> Unit) -> Unit)? = null) {
     val open = planTasks(model).count { it.isOpen }
     val tint = ModuleAccent.PLAN.accent
     val sections = listOf(
@@ -179,7 +179,7 @@ internal fun PlanMenuKey(model: AppModel) {
         MenuEntry(PlanSection.SETTINGS.name, PlanSection.SETTINGS.icon, PlanSection.SETTINGS.label, tint = app.pokeplan.ui.theme.Pixel.InkSoft),
     )
     val current = model.planSection.let { if (it == PlanSection.FOCUS) PlanSection.TASKS else it }
-    ModuleMenuKey(model, Module.PLAN, sections, current?.name) { key -> model.planSection = key?.let(PlanSection::valueOf) }
+    ModuleMenuKey(model, Module.PLAN, sections, current?.name, page) { key -> model.planSection = key?.let(PlanSection::valueOf) }
 }
 
 @Composable

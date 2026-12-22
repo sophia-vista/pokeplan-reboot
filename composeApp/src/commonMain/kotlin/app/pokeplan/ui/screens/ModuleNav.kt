@@ -71,7 +71,12 @@ private const val TODAY = "TODAY"
  * Today; [onPlace] gets the chosen key, null for Today. The menu opens from this key only, never by an edge swipe.
  */
 @Composable
-internal fun ModuleMenuKey(model: AppModel, module: Module, sections: List<MenuEntry>, current: String?, onPlace: (String?) -> Unit) {
+internal fun ModuleMenuKey(
+    model: AppModel, module: Module, sections: List<MenuEntry>, current: String?,
+    /** What only the page now shown offers, under the places; the lambda it gets closes the menu. */
+    page: (@Composable (close: () -> Unit) -> Unit)? = null,
+    onPlace: (String?) -> Unit,
+) {
     var show by remember { mutableStateOf(false) }
     PixelKey({ show = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("Menu", look) }
     if (show) SideMenu(module.label, { show = false }) {
@@ -81,6 +86,10 @@ internal fun ModuleMenuKey(model: AppModel, module: Module, sections: List<MenuE
             // Choosing a place is moving on: a waiting "back to where the jump started" lapses.
             model.recordReturn = null
             onPlace(key.takeIf { it != TODAY })
+        }
+        if (page != null) {
+            FormDivider()
+            page { show = false }
         }
     }
 }

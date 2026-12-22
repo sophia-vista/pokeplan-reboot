@@ -39,10 +39,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-181 | **Tasks page with the list first, and one page for a task.** Rules in `MODULES/PLAN.md`, "Tasks: the views" and "Tasks: a task". **Half built:** `wip/tasks-REP-181.patch`, not reviewed | - |
 | REP-182 | **A cut-short focus session pays candy for the minutes done,** from 5 minutes. The egg is still lost | A rewards rule change: simulation and a new rules version |
 | REP-183 | **Events: four tabs, a new List view, the day's hours first,** tasks without a time in a bar at the foot. Rules in `MODULES/PLAN.md`, "Events: the calendar". Also: dates and times there use an en dash, which app text must not. **Half built:** `wip/events-REP-183.patch`, not reviewed | - |
-| REP-184 | **Notes: rows with search and folders on top,** in place of the grid of cards. One page to read and write, with one row of format signs. The header buttons cut the title to "Not..." today. **Half built:** `wip/notes-REP-184.patch`, not reviewed | - |
-| REP-185 | **Quiz questions changed, added and deleted in the app,** all kinds | - |
-| REP-186 | **Note types:** Plain, Reviewer, Checklist, Reference. Only a Reviewer has Study and quizzes | Notes with a quiz or hidden answers today become Reviewers. A stored field (ask first) |
-| REP-187 | **One reward choice for all tasks, in Plan settings. A note pays once each, a quiz once a day each,** with no overall limit | A rewards rule change: simulation and a new rules version |
+| REP-187 | **One reward choice for all tasks, in Plan settings.** (Pay for each note and quiz is built.) | A rewards rule change: simulation and a new rules version |
 | REP-188 | **CARE's pages:** a calmer Today, Dream opening on the days, Check in with one tap for each feeling, one mood flow. Rules in `MODULES/CARE.md` | - |
 | REP-189 | **Steps in a routine,** gone through one by one, with a timer only where chosen | Stored steps for a routine (ask first) |
 | REP-190 | **Dream gets Mist Rise Forest as its scene. The hot spring moves to Calm,** with the visitors and Care Play | Built with REP-156's two CARE ways |

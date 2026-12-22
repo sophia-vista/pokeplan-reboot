@@ -159,12 +159,12 @@ Neither is written to the phone calendar. Tracking days pays nothing; a countdow
 Notes is to replace the owner's other notes app: quick notes, study reviewers, reference.
 
 - **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
-- **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. Not built (REP-186).
+- **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. A note without a chosen type is a Reviewer when it has a quiz or a hidden answer, else Plain.
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
 - **Files are first-class.** Import `.md`, `.txt`, a `.json` quiz or a `.zip`, by picker or Android Share. A known note asks Replace or Keep both. Export one note as `.md` or all as a `.zip`. The format is in `FEATURES/NOTES_FORMAT.md`.
 - **No AI call.** Outside agents write files; the app reads, shows, quizzes and gives them back. **Copy format for AI** copies the format for them.
-- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu (not built, REP-184: today a grid of cards). **Reading and writing are one page** with no Edit key: a tap on the text starts writing, while check boxes and hidden answers still react to their own tap. All formats sit in one row of small signs above the keyboard, with none behind a second tap. A Reviewer has a **Study** key (not built, REP-184).
-- **Quiz questions are changed, added and deleted in the app,** in every kind: one or more right answers, true or false, typed, matching. Files still import as before. Not built (REP-185).
+- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu. **Reading and writing are one page** with no Edit key: a tap on the text starts writing, while check boxes and hidden answers still react to their own tap. All formats sit in one row of small signs above the keyboard, with none behind a second tap. A Reviewer has a **Study** key.
+- **Quiz questions are changed, added and deleted in the app,** in every kind: one or more right answers, true or false, typed, matching. Files still import as before.
 - **Quiz:** one question at a time, lettered answers, the right one marked and explained, then the score and the missed ones again. The same questions work as flashcards. **No result is ever kept.**
 - Archive, and a Trash that is emptied only by the player.
 - A check line in a note is not a task. A link shows another record and never copies it. HEAL and MINT data is never copied into a note.
@@ -204,7 +204,7 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 - **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
 - **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks (not built, REP-187: today each task has its own). The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
 - **Event companion:** a Pokémon of the PLAN party can go along to a timed event and gains exp when it ends, once per occurrence, with no tap. It must have been set, and the event last edited, before that end, and it must be in the party then and able to gain exp. Whole-day events pay nothing. With the app closed, the last two days are still paid.
-- **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. Not built (REP-187: today each pays once a day in all). Import, restore and undo never pay.
+- **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. A note from before this rule pays once when 20 more characters are typed in it. Import, restore and undo never pay.
 - Planning, editing, sorting and viewing never pay.
 
 ### Privacy
@@ -221,7 +221,6 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 - **Events:** a colour of their own. A repeat ends on a day or never.
 - **Repeats:** a monthly task can fall on the last day of the month.
 - **Day view:** a placed task can be made shorter or longer, or lose its time.
-- **Notes settings:** besides Sort by, Cards side by side and Open ready to type. Both go (REP-221).
 
 Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
@@ -229,6 +228,8 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 - Goals are gone from every screen. Saved ones stay in the save and its backups; an old link to one shows its name and opens nothing. Old habits and frequency targets were turned into repeating tasks, paying nothing.
 - A session is at most 180 minutes. At most three allowed apps. Suggest times offers at most six at once. A checklist resets never, every day or every week.
 - Calendar sync and direct editing were tested against a stand-in only. Untested on a real phone: whole-day repeats with skipped days, how Google treats edited single days, and a calendar account that is removed and added again (additions then show as kept and cannot be re-attached).
+- **Notes settings:** Sort by, which is also in the list's Menu.
+- **A note's page** still shows some Markdown signs: `_italic_`, `~~strike~~`, links, inline code, `>`, `---` and tables. A hidden answer turned back into a normal line keeps its answer below. Unsaved text of a quiz question is kept until the app closes.
 - Note import takes files up to 5 MB and 500 files in a `.zip`.
 
 ## Decided, not built
@@ -239,10 +240,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Tasks page with the list first, and one page for a task | REP-181 |
 | Part pay for a cut-short focus session | REP-182 |
 | Events: tabs, a List view, hours first, the To plan bar | REP-183 |
-| Notes: rows with search and folders on top, one page to read and write | REP-184 |
-| Quiz questions edited in the app | REP-185 |
-| Note types | REP-186 |
-| One reward choice for all tasks; notes and quizzes that pay each | REP-187 |
+| One reward choice for all tasks | REP-187 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |

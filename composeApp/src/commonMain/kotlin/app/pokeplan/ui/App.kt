@@ -458,6 +458,8 @@ class AppModel(
     var deletedTask: Task? by mutableStateOf(null)
 
     val quickAddDrafts = mutableMapOf<String, String>()
+    /** Quiz questions typed and not yet saved, by note and question; in memory only, as note text is never written unsealed. */
+    val questionDrafts = mutableMapOf<String, Any>()
 
     var undoItem: app.pokeplan.ui.screens.UndoItem? by mutableStateOf(null)
 

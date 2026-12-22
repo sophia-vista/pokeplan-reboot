@@ -1,19 +1,19 @@
 package app.pokeplan.ui.plan.notes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,16 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.pokeplan.app.notes.NotesStore
 import app.pokeplan.app.platform.NoteFile
 import app.pokeplan.core.reward.Reward
-import androidx.compose.foundation.layout.fillMaxSize
 import app.pokeplan.plan.ListKind
 import app.pokeplan.plan.notes.BlockKind
 import app.pokeplan.plan.notes.Inline
@@ -44,11 +41,33 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.BackHandler
 import app.pokeplan.ui.FeedbackKind
 import app.pokeplan.ui.screens.NavSheet
-import app.pokeplan.ui.screens.FormLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.key
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.kit.plural
+import app.pokeplan.plan.notes.NoteSort
+import app.pokeplan.plan.notes.NoteType
+import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.screens.FormLabel
+import app.pokeplan.ui.screens.PageFoot
+import app.pokeplan.ui.screens.PlanMenuKey
+import app.pokeplan.ui.theme.KeyLabel
+import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.DialogueShape
+import app.pokeplan.ui.theme.focusRing
+import app.pokeplan.ui.theme.PixelKey
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -59,6 +78,8 @@ sealed interface NotesAt {
     data class Editing(val id: String) : NotesAt
     data class Quizzing(val id: String) : NotesAt
     data class Cards(val id: String) : NotesAt
+    data class Questions(val id: String) : NotesAt
+    data class Asking(val id: String, val at: Int) : NotesAt
 }
 
 private enum class NotesShelf(val label: String) { NOTES("Notes"), ARCHIVE("Archive"), TRASH("Trash") }
@@ -73,130 +94,180 @@ fun NotesView(model: AppModel) {
     val store = model.notes
     if (store == null) {
         BackHandler { model.planSection = null }
-        if (model.notesLocked) NotePage("Notes", { model.planSection = null }) { Text("Notes are locked on this run. Restart the phone.", Modifier.padding(Spacing.L)) }
+        if (model.notesLocked) NotePage("Notes", { model.planSection = null }) { Text("Notes are locked on this run. Restart the phone.", Modifier.padding(Spacing.Page)) }
         return
     }
-    BackHandler { model.notesBack(store) }
+    // Held here, so the folder and the search are still set on the way back from a note.
+    val list = remember { ListState() }
+    val back = { if (model.notesAt == NotesAt.Listing && list.shelf != NotesShelf.NOTES) list.shelf = NotesShelf.NOTES else model.notesBack() }
+    BackHandler { back() }
     if (model.incomingNotes.isNotEmpty()) return ImportBox(model, store)
     when (val at = model.notesAt) {
-        NotesAt.Listing -> NoteList(model, store)
-        is NotesAt.Reading -> NoteReader(model, store, at.id)
-        is NotesAt.Editing -> NoteEditor(model, store, at.id)
+        NotesAt.Listing -> NoteList(model, store, list, back)
+        is NotesAt.Reading -> key(at.id) { NoteScreen(model, store, at.id, fresh = false) }
+        is NotesAt.Editing -> key(at.id) { NoteScreen(model, store, at.id, fresh = true) }
         is NotesAt.Quizzing -> QuizScreen(model, store, at.id, cards = false)
         is NotesAt.Cards -> QuizScreen(model, store, at.id, cards = true)
+        is NotesAt.Questions -> QuestionList(model, at.id)
+        is NotesAt.Asking -> key(at) { QuestionPage(model, store, at.id, at.at) }
     }
 }
 
+private class ListState {
+    var query by mutableStateOf("")
+    var folder by mutableStateOf<String?>(null)
+    var shelf by mutableStateOf(NotesShelf.NOTES)
+    var type by mutableStateOf<NoteType?>(null)
+}
+
 @Composable
-private fun NoteList(model: AppModel, store: NotesStore) {
-    var query by remember { mutableStateOf("") }
-    var searching by remember { mutableStateOf(false) }
-    var folder by remember { mutableStateOf<String?>(null) }
-    var shelf by remember { mutableStateOf(NotesShelf.NOTES) }
-    var sheet by remember { mutableStateOf<ListSheet?>(null) }
-    var asking by remember { mutableStateOf<ListSheet?>(null) }
+private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: () -> Unit) {
+    var exporting by remember { mutableStateOf(false) }
+    var emptying by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val data = model.notesData
-    val shown = data.listed(query, folder, archived = shelf == NotesShelf.ARCHIVE, trashed = shelf == NotesShelf.TRASH)
+    val shelf = list.shelf
+    val folders = data.folders
+    val folder = list.folder?.takeIf { shelf == NotesShelf.NOTES && it in folders }
+    val type = list.type
+    val shown = data.listed(list.query, folder, archived = shelf == NotesShelf.ARCHIVE, trashed = shelf == NotesShelf.TRASH).filter { type == null || it.shownType == type }
     val checklists = model.data.lists.filter { it.kind == ListKind.CHECKLIST && !it.archived }
     NotePage(
-        folder ?: if (shelf == NotesShelf.NOTES) "Notes" else shelf.label,
-        onBack = { model.planSection = null },
-        actions = { app.pokeplan.ui.screens.PlanMenuKey(model) },
-        floating = {
-            if (shelf != NotesShelf.TRASH) PixelButton("+ New", { model.notesAt = NotesAt.Editing(model.newNoteId()) }, Modifier.align(Alignment.BottomEnd).padding(Spacing.L))
+        shelf.label, back,
+        actions = {
+            PlanMenuKey(model) { close ->
+                FormLabel("Show")
+                NotesShelf.entries.forEach { s -> MenuLine(if (s == NotesShelf.NOTES) "All notes" else s.label, selected = shelf == s) { close(); list.shelf = s; list.folder = null } }
+                FormLabel("Type")
+                (listOf<NoteType?>(null) + NoteType.entries).forEach { t -> MenuLine(t?.label ?: "All types", selected = type == t) { close(); list.type = t } }
+                FormLabel("Sort by")
+                NoteSort.entries.forEach { s -> MenuLine(sortName(s), selected = data.settings.sort == s) { close(); store.settings(data.settings.copy(sort = s)) } }
+                FormLabel("Files")
+                model.noteFiles?.let { files ->
+                    MenuLine("Import a file") {
+                        close()
+                        files.pick { picked, problem -> if (problem != null) model.say(problem, FeedbackKind.ERROR) else model.incomingNotes = picked }
+                    }
+                    if (data.notes.any { !it.trashed }) MenuLine("Export all") { close(); exporting = true }
+                }
+                MenuLine("Copy format for AI") { close(); clipboard.setText(AnnotatedString(NoteFormat.prompt(data.settings.choiceOnly))); model.say("Copied. Paste it to your AI.") }
+                if (checklists.isNotEmpty()) {
+                    FormLabel("Checklists")
+                    checklists.forEach { l -> MenuLine(l.name) { close(); model.openChecklist(l.id) } }
+                }
+            }
+        },
+        bottom = {
+            if (shelf == NotesShelf.NOTES) PageFoot { PixelButton("New note", { model.notesAt = NotesAt.Editing(model.newNoteId()) }, Modifier.weight(1f), main = true) }
+            else if (shelf == NotesShelf.TRASH && data.notes.any { it.trashed }) PageFoot { PixelButton("Empty the Trash", { emptying = true }, Modifier.weight(1f), Pixel.Danger) }
         },
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) {
-            PixelButton("Folders", { sheet = ListSheet.FOLDERS }, color = Pixel.InkSoft, compact = true)
-            PixelButton("Search", { searching = !searching; if (!searching) query = "" }, color = Pixel.InkSoft, compact = true)
-            PixelButton("More", { sheet = ListSheet.MORE }, color = Pixel.InkSoft, compact = true)
-        }
-        if (searching) PixelField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S), placeholder = "Search notes", singleLine = true)
-        if (shelf == NotesShelf.TRASH && shown.isNotEmpty()) PixelButton("Empty the Trash", { asking = ListSheet.FOLDERS }, Modifier.padding(Spacing.M), Pixel.Danger, compact = true)
-        if (shown.isEmpty()) Box(Modifier.padding(Spacing.L)) {
-            Text(
-                if (query.isNotBlank()) "Nothing matches" else if (shelf == NotesShelf.NOTES && folder == null) "No notes yet" else "Nothing here",
-                style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft,
-            )
-        } else LazyVerticalGrid(
-            if (data.settings.grid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Spacing.M, end = Spacing.M, top = Spacing.M, bottom = 80.dp),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        PixelField(list.query, { list.query = it }, Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L), placeholder = "Search notes", singleLine = true)
+        if (shelf == NotesShelf.NOTES && folders.isNotEmpty()) Row(
+            Modifier.fillMaxWidth().padding(top = Spacing.M).horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.Page),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
-            items(shown, key = { it.id }) { n -> NoteCard(n, onRestore = { store.restore(n.id) }) { model.notesAt = model.opening(n) } }
+            (listOf<String?>(null) + folders).forEach { f -> FolderKey(f ?: "All", folder == f) { list.folder = f } }
         }
-    }
-    val close = { sheet = null }
-    when (sheet) {
-        ListSheet.FOLDERS -> NavSheet("Folders", close) {
-            val choose = { s: NotesShelf, f: String? -> shelf = s; folder = f; close() }
-            SheetRow("All notes") { choose(NotesShelf.NOTES, null) }
-            data.folders.forEach { f -> SheetRow(f) { choose(NotesShelf.NOTES, f) } }
-            SheetRow("Archive") { choose(NotesShelf.ARCHIVE, null) }
-            SheetRow("Trash") { choose(NotesShelf.TRASH, null) }
-            if (checklists.isNotEmpty()) {
-                FormLabel("Checklists")
-                checklists.forEach { l -> SheetRow(l.name) { close(); model.openChecklist(l.id) } }
-            }
-        }
-        ListSheet.MORE -> NavSheet("More", close) {
-            model.noteFiles?.let { files ->
-                SheetRow("Import a file") {
-                    close()
-                    files.pick { picked, problem -> if (problem != null) model.say(problem, FeedbackKind.ERROR) else model.incomingNotes = picked }
+        // A filter in use always shows how to clear it.
+        if (type != null) PixelButton("${type.label} only. Show all types", { list.type = null }, Modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.M), Pixel.InkSoft, compact = true, maxLines = 2)
+        if (shown.isEmpty()) Text(
+            if (list.query.isNotBlank()) "Nothing matches" else if (shelf == NotesShelf.NOTES && folder == null && type == null) "No notes yet" else "Nothing here",
+            Modifier.padding(horizontal = Spacing.Page, vertical = Spacing.Section), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft,
+        ) else LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = Spacing.S), contentPadding = PaddingValues(horizontal = Spacing.Page)) {
+            // The Trash is one run of rows; elsewhere the pinned ones come first, under their own heading.
+            val pinned = if (shelf == NotesShelf.TRASH) emptyList() else shown.filter { it.pinned }
+            val rest = shown - pinned.toSet()
+            val groups = listOf("Pinned" to pinned, (if (data.settings.sort == NoteSort.EDITED) "Recent" else "Notes") to rest)
+            groups.filter { it.second.isNotEmpty() }.forEach { (heading, notes) ->
+                if (shelf != NotesShelf.TRASH) item(key = "heading $heading") {
+                    Text(heading, Modifier.padding(top = Spacing.M, bottom = Spacing.XS).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
                 }
-                if (data.notes.any { !it.trashed }) SheetRow("Export all") { close(); asking = ListSheet.MORE }
+                items(notes, key = { it.id }) { n -> NoteRow(n, onRestore = { store.restore(n.id) }) { model.notesAt = NotesAt.Reading(n.id) } }
             }
-            SheetRow("Copy format for AI") { close(); clipboard.setText(AnnotatedString(NoteFormat.prompt(data.settings.choiceOnly))); model.say("Copied. Paste it to your AI.") }
         }
-        null -> {}
     }
-    if (asking == ListSheet.MORE) NavSheet("Export all", { asking = null }) {
+    if (exporting) NavSheet("Export all", { exporting = false }) {
         app.pokeplan.ui.screens.Confirm(
             "Exported files are not encrypted. Anyone who gets them can read them.", "Export", "Cancel",
-            { asking = null; model.say(model.noteFiles?.export(store.export().map { NoteFile(it.first, it.second) }).orEmpty()) }, { asking = null },
+            { exporting = false; model.say(model.noteFiles?.export(store.export().map { NoteFile(it.first, it.second) }).orEmpty()) }, { exporting = false },
         )
     }
-    if (asking == ListSheet.FOLDERS) NavSheet("Trash", { asking = null }) {
-        app.pokeplan.ui.screens.Confirm("Delete these notes for good? This cannot be undone.", "Delete", "Keep them", { store.emptyTrash(); asking = null }, { asking = null })
+    if (emptying) NavSheet("Trash", { emptying = false }) {
+        app.pokeplan.ui.screens.Confirm("Delete these notes for good? This cannot be undone.", "Delete", "Keep them", { store.emptyTrash(); emptying = false }, { emptying = false })
     }
 }
 
-private enum class ListSheet { FOLDERS, MORE }
-
+/** A page's own line in the side menu: open, as the places above it, with a square for the one in use. */
 @Composable
-internal fun SheetRow(text: String, onClick: () -> Unit) = PixelButton(text, onClick, Modifier.fillMaxWidth(), Pixel.InkSoft)
-
-/** A note as a card: a peek at its words, then its name and day. */
-@Composable
-private fun NoteCard(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
-    val preview = remember(n.body) {
-        MarkdownBlocks.parse(n.body).filter { it.kind != BlockKind.QUIZ && it.kind != BlockKind.RAW && it.text.isNotBlank() }.take(6).joinToString("\n") { Inline.plain(it.text) }
+internal fun MenuLine(text: String, selected: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).focusRing(DialogueShape).clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { this.selected = selected }.padding(horizontal = Spacing.S),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (selected) Box(Modifier.size(Spacing.S).background(Pixel.Ink))
     }
-    Column(Modifier.clickable(enabled = !n.trashed, onClickLabel = "Open the note", onClick = onOpen), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Box(Modifier.fillMaxWidth().height(132.dp).background(Pixel.InkSoft.copy(alpha = 0.08f)).border(1.dp, Pixel.Border.copy(alpha = 0.6f)).padding(Spacing.S)) {
-            Text(preview, style = MaterialTheme.typography.bodySmall, overflow = TextOverflow.Ellipsis)
+}
+
+/** A key of a sheet; [selected] marks the one in use, in looks and in words. */
+@Composable
+internal fun SheetRow(text: String, selected: Boolean = false, onClick: () -> Unit) =
+    PixelKey(onClick, Modifier.fillMaxWidth().semantics { this.selected = selected }, key = if (selected) ModuleAccent.PLAN.accent else Pixel.InkSoft, selected = selected) { look -> KeyLabel(text, look) }
+
+@Composable
+private fun FolderKey(name: String, chosen: Boolean, onClick: () -> Unit) =
+    PixelKey(onClick, Modifier.semantics { selected = chosen }, key = if (chosen) ModuleAccent.PLAN.accent else Pixel.InkSoft, main = chosen, compact = true) { look -> KeyLabel(name, look) }
+
+/** A note as an open row: its name, its first line, then its day, folder and questions, and a thin line under it. */
+@Composable
+private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
+    val preview = remember(n.title, n.body) {
+        val words = MarkdownBlocks.parse(n.body).filter { it.kind != BlockKind.QUIZ && it.kind != BlockKind.RAW && it.text.isNotBlank() }
+        // With no title the first line is the name, so the peek starts under it.
+        words.drop(if (n.title.isBlank()) 1 else 0).firstOrNull()?.text?.let(Inline::plain).orEmpty()
+    }
+    val type = remember(n) { n.shownType }
+    val ticks = remember(n.body) { n.ticks }
+    val detail = remember(n) {
+        val questions = (Quizzes.of(n.body) as? QuizRead.Ok)?.quiz?.questions?.size?.takeIf { type == NoteType.REVIEWER }
+        listOfNotNull(dayWords(n.updatedAtMillis), n.folder.ifBlank { null }, questions?.let { plural(it, "question") }).joinToString(", ")
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().clickable(enabled = !n.trashed, onClickLabel = "Open the note", onClick = onOpen).padding(vertical = Spacing.M),
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text(n.shownTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (type != NoteType.PLAIN) Text(
+                    type.label, Modifier.border(1.dp, ModuleAccent.PLAN.accent).padding(horizontal = Spacing.S, vertical = Spacing.Tight),
+                    style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.PLAN.accent,
+                )
+            }
+            val second = if (type == NoteType.CHECKLIST && ticks.second > 0) "${ticks.first} of ${ticks.second} ticked" else preview
+            if (second.isNotEmpty()) Text(second, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        Text(n.shownTitle, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(listOf(day(n.updatedAtMillis), detail(n)).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (n.trashed) PixelButton("Restore", onRestore, color = Pixel.InkSoft, compact = true)
+        if (n.trashed) PixelButton("Restore", onRestore, Modifier.padding(bottom = Spacing.M), Pixel.InkSoft, compact = true)
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
-private fun day(millis: Long): String =
-    kotlin.time.Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault()).date.let { "${it.day} ${it.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase)}" }
-
-/** A plain note opens ready to type; one with hidden answers or a quiz opens to read, so nothing shows by accident. */
-internal fun AppModel.opening(n: Note): NotesAt =
-    if (!notesData.settings.openToType || MarkdownBlocks.parse(n.body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NotesAt.Reading(n.id) else NotesAt.Editing(n.id)
-
-private fun detail(n: Note): String {
-    val questions = (Quizzes.of(n.body) as? QuizRead.Ok)?.quiz?.questions?.size
-    return listOfNotNull(
-        "Pinned".takeIf { n.pinned }, n.folder.ifBlank { null }, questions?.let { "$it questions" },
-    ).joinToString(", ")
+/** "Today", "Yesterday", or the day and month, with the year once it is not this one. */
+internal fun dayWords(millis: Long, now: Long = kotlin.time.Clock.System.now().toEpochMilliseconds()): String {
+    val zone = TimeZone.currentSystemDefault()
+    val date = kotlin.time.Instant.fromEpochMilliseconds(millis).toLocalDateTime(zone).date
+    val today = kotlin.time.Instant.fromEpochMilliseconds(now).toLocalDateTime(zone).date
+    return when {
+        date == today -> "Today"
+        date == today.minus(1, DateTimeUnit.DAY) -> "Yesterday"
+        else -> "${date.day} ${date.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase)}" + if (date.year == today.year) "" else " ${date.year}"
+    }
 }
+
+internal fun sortName(sort: NoteSort) = when (sort) { NoteSort.EDITED -> "Last edited"; NoteSort.CREATED -> "Date made"; NoteSort.TITLE -> "Title" }
 
 /** One file at a time: a new note goes straight in; a known id asks; a broken file says why. */
 @Composable
@@ -226,12 +297,14 @@ private fun ImportBox(model: AppModel, store: NotesStore) {
     } }
 }
 
-internal fun AppModel.notesBack(store: NotesStore) {
+/** One level up: a question goes back to the list of them, a run or that list back to its note, a note to the list, the list to Plan's Today. */
+internal fun AppModel.notesBack() {
     when (val at = notesAt) {
         NotesAt.Listing -> planSection = null
-        is NotesAt.Editing -> notesAt = store.note(at.id)?.let { n -> opening(n).takeIf { it is NotesAt.Reading } } ?: NotesAt.Listing
         is NotesAt.Quizzing -> notesAt = NotesAt.Reading(at.id)
         is NotesAt.Cards -> notesAt = NotesAt.Reading(at.id)
-        is NotesAt.Reading -> notesAt = NotesAt.Listing
+        is NotesAt.Questions -> notesAt = NotesAt.Reading(at.id)
+        is NotesAt.Asking -> notesAt = NotesAt.Questions(at.id)
+        is NotesAt.Reading, is NotesAt.Editing -> notesAt = NotesAt.Listing
     }
 }
