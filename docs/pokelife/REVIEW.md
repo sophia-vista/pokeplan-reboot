@@ -28,8 +28,9 @@ Step 8 is Claude's list of what might be overlooked. The owner may add to it or 
 
 - **Structure.** The app is made of modules, and each module is made of domains. A module's home is an overview, a today screen. Its navigation holds that module's domains (PLAN: tasks, events, notes) and one Settings covering every domain in the module.
 - **Module home (step 1).** It shows: today from each domain, Quick actions, the lead Pokémon scene, and the party with the box for found Pokémon.
-- **Module Settings (step 1).** It holds the options for each domain, and the module's imports and connections. Reminders, the reward switch, the lock and data were offered and not picked, so they stay where they are.
-- **Domains (step 1).** HEAL's are to be rethought. The others stand.
+- **Navigation (step 1).** A side menu inside each module: Today, its domains, then Settings. This replaces the earlier "leave navigation alone".
+- **Settings (step 1).** A module's Settings holds the options for each domain, and its imports and connections. Reminders, reward switches, locks and data are in the Me tab for all modules together.
+- **HEAL's domains (step 1).** Activity, Body, Records. Each goal sits next to what it measures. The other modules keep their domains.
 - **Design.** There is a design system, yet spacing and alignment problems keep appearing.
 - **Documents.** Concise, correct and up to date. Limits are written down, and there is room to think beyond them when a new feature is wanted.
 
@@ -66,5 +67,6 @@ A document is rewritten to this standard when its step is done. Until then it ma
 
 ## Open questions
 
-1. **Navigation inside a module.** The owner asked for a recommendation and mockups. An earlier instruction to another session (REP-158) was to leave navigation alone, so nothing changes until this is answered.
-2. **HEAL's domains.**
+1. **Order of the today screen.** What it shows is decided, the order is not.
+2. **BASE opens on the room, then an overview.** Every module home is a today screen; where the room goes is not decided.
+3. **Home and GEAR.** Whether Home's job and GEAR's place stay as they are has not been asked.

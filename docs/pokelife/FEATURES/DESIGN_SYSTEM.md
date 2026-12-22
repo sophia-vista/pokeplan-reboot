@@ -236,23 +236,43 @@ Every form is built from the form kit (`screens/Form.kt`) and follows eight prin
 
 ### 6.7 Tabs and navigation
 
-- Shared top tabs, bottom navigation, navigation rail/drawer, module switcher and contextual navigation items.
+- Shared parts: the bottom bar, the module side menu, pill rows and contextual navigation items.
 - Selected state is clear in both themes and not communicated by color alone.
 - **The bottom bar (owner, 3 December 2026).** Every tab icon is drawn in the same 32 dp box so no tab looks bigger. The selected tab has a full-strength icon and label, a lighter wash and a short bar above the icon (shape and weight, not colour alone); an unselected tab's icon and label are dimmed. The bar sits above the system navigation bar's inset on every window, and the page above it always ends with enough bottom padding to scroll its last card clear.
 - Do not make the global module navigation look like a row of speech bubbles. The shared visual language can be expressed through outline, corner and selection treatment.
 - Preserve standard Android back behavior and clear current-location indication.
-- **Moving between modules and sections.** The four bottom tabs stay the only global navigation; a phone gets no side drawer (its edge swipe is the system Back gesture, and a drawer hides what the tabs show). Depth is cut inside the Modules tab instead:
-  - **A module opens on its daily view**, not on a menu of cards, and **its content starts directly under a one-row header**: a compact Back key, the title, and one small, quiet "Sections" key at the end of the same row. No second row of keys. Home's module cards open that view in one tap.
-  - **Home opens on the buddy, then one card for every module.** The cards follow PLAN, MINT, BASE, CARE, HEAL, LINK, WORLD in the rainbow order, except that a module with something due or overdue floats above the quiet ones (ties keep the rainbow order); each card is a module-accent box with the module's lead, one truthful status line and one in-place action. A screen-locked module and gated MINT show only "Locked" and an Open key, never a count. There is no "Also today" row list: the cards are the summary.
-  - **Sections sit behind that small labelled "Sections" key**, which opens a bottom sheet of compact horizontal rows (icon, title, count or badge; one dialogue box, no box in a box). The inline card grid and rows are gone from module pages. Plan's rows are Tasks, Calendar, Focus (phone only), Goals and Settings (`PlanSection`; PLAN.md section 3); Progress is in Me.
-  - **A module's places are grouped, not one per feature (owner, 23 November 2026).** The six grouped life modules (PLAN, CARE, MINT, HEAL, LINK, WORLD) have at most four primary destinations each; a destination may hold two or three related views behind one row of pills at the top of its page, and the pills are the only row of keys on that page. BASE and GEAR keep the places their own specs give them. The places a module keeps for less often used set-up and data (Goals, Connections, Settings, Skills, Finds, Follow-ups) follow the primary destinations in the same Sections sheet, so nothing loses its door; the sheet lists them after the primary ones. The groupings are: PLAN Tasks, Calendar, Focus; CARE Routines, Calm, Dream (journal and Diary Card); MINT Accounts (with Reconcile), Activity (with Import), Plans (budgets, bills, reports); HEAL Activity (steps, workouts), Body (water, sleep, measures), Records (the medication log today; the timeline and illnesses when built); LINK People, Memories, Reminders (owner, 25 November 2026: Memories replaced planned Moments and Reminders replaced the separate Dates and Follow-ups places); WORLD Explore (Atlas and Guild), Expeditions, Town, Journal. A destination whose feature is not built yet is not listed. **The CARE, HEAL, MINT and BASE groupings and the removal of PLAN Goals (owner, 22 December 2026; REP-156) are specified, not built**; BASE is Chores, Things, Notes (`MODULES/BASE.md` 3).
-  - **No module switcher on a module page.** The bottom Modules tab already switches module; tapping it again while it is open returns to the list of modules. A switcher key would only repeat it.
-  - **The Modules list is compact rows** (icon, title, badge) in the rainbow order, not large square cards; each row carries a light wash of its module's accent that runs flush to the single list box's frame, so the rainbow is read without a frame around every row. The **"Jump to"** field is hidden: pulling the list down at its top reveals it in about 140 ms (instantly under Reduce motion), and the close key, Back or an upward swipe with nothing typed puts it away. It is a plain search that opens any module or section by its fixed name (it reads no record, name or amount, so it is safe for Heal and Mint).
-  - **Gear is not a life module.** It sits as a labelled "Gear" key in the Modules header (and in Jump to), outside the module list.
-  - **A page opened inside a section is one level up before the section is left.** Where a section opens a page of its own (a town's facility, a journal page), the header's Back key and the system Back gesture both close that page and stay in the section; a second Back leaves the section. A Back press never discards a draft or a place by skipping the level it looked like it would close.
-  - **System Back from a tab other than Home returns to Home; from Home it leaves the app (16 December 2026).** A form, page, section or module that is open closes first, as above; only a tab's own first screen hands Back to the tab bar. Tapping Home itself behaves as before.
-  - **Back after a jump returns to where the jump started (REP-127, owner, 8 December 2026).** When a tap takes the player to a record in another place (a link row, a Home agenda or On this day row, a calendar entry from BASE or MINT), the destination opens in the Modules tab and the first Back on the screen it landed on, by the header key or the system gesture, returns to the start: Home, or the record or screen the tap came from (a memory, an event, an entry, a person). It is one hop, held in memory only, and used once; it lapses at a tab tap, at any other navigation, or once the player moves to another section. A page the jump opened inside the section (an editor) still closes first.
-  - **Every tab keeps its place.** Switching tabs keeps the section open in that tab, an open record (a Pokémon, a Pokédex entry) and the scroll position, so coming back finds the tab where it was left. Arriving from a widget, a shortcut or a notification replaces the Pokégear instead of opening behind it; only Gear asks for it.
+**Rules: moving around**
+
+- **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. There is no module switcher on a module page: tapping Modules again returns to the list.
+- **A module opens on its today screen** in one tap from its Home card or from Modules. That screen shows today from each domain, Quick actions, the lead Pokémon scene, and the party with the box for found Pokémon.
+- **Side menu (owner, 22 December 2026; REP-161).** One key named **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, then the module's domains, then a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu; Back or a tap outside closes it. **It opens from the key only, never from an edge swipe,** because Android uses that swipe for Back.
+- **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
+
+| Module | Domains in its menu |
+|---|---|
+| PLAN | Tasks, Events, Notes |
+| CARE | Routines, Calm, Dream |
+| HEAL | Activity, Body, Records |
+| MINT | Accounts, Activity, Plans |
+| BASE | Chores, Things, Notes |
+| LINK | People, Memories, Reminders |
+| WORLD | Reviewed in step 5 of `../REVIEW.md`; until then as built |
+
+- **Module Settings and the Me tab (owner, 22 December 2026; REP-162).** A setting has one home and is not repeated.
+  - **Module Settings:** options for each domain, grouped by domain, and the module's imports and connections. Every life module has one, CARE included.
+  - **Me, for all modules together:** reminders, Pokémon rewards switches, locks, and data (export and erase).
+- **Home** opens on the buddy; what it shows is in 12F. A locked module shows only "Locked" and an Open key, never a count.
+- **The Modules list** is compact rows (icon, title, badge) in the rainbow order, each with a light wash of its accent. **Jump to** is hidden until the list is pulled down; it finds a module or place by its fixed name and never reads a record.
+- **GEAR is not a life module.** It opens from a key in the Modules header and from Jump to.
+
+**Rules: Back**
+
+- What is open closes first, one level at a time: form or picker, then page, then domain, then module. A Back press never skips a level or discards a draft.
+- From the first screen of another tab, Back goes to Home. From Home it leaves the app.
+- **After a jump** to a record elsewhere (a link, a Home row, a calendar entry), the first Back returns to where the jump started. It works once and lapses when the player taps a tab or moves on.
+- **Every tab keeps its place:** the open section, record and scroll position. Arriving from a widget, shortcut or notification replaces what was open.
+
+**As built (0.389.0).** The Back rules, Home, the Modules list and GEAR work as above. Not built yet: the side menu (a "Sections" key opens a bottom sheet instead), HEAL's three domains (Goals and Connections are still listed), CARE's Settings, and one home for each setting (module Settings repeat the reminder and reward switches, and hold their own export and erase). BASE opens on the room; the other today screens have not been compared with the list above. **Where a module file still says "Sections key", this section wins** until step 4 of the review rewrites that file.
 
 ### 6.8 Dialogs, sheets and confirmation prompts
 
@@ -430,7 +450,7 @@ Owner request, 5 December 2026 (REP-119; answers 1a 2a 3 "all modules if any app
 
 Owner request: raise information architecture, navigation, hierarchy, layout, density, interaction, consistency, platform fit and content; accept every recommendation of the audit's owner decisions. Accessibility and font-scale work stays parked (owner: "this app is for me only").
 
-1. **Grouped sheets (decision 5, option A).** A module whose Sections sheet has more than five rows shows non-interactive group headings between rows (`MenuEntry.group`; a heading is a semantic heading, never a row). Nothing moves or disappears, so 6.7's "at most four primary destinations" stands for the primary group and the rest sit under a second heading. WORLD: Play (Explore, Teams, Town) and Collection (Archive, Games, Settings); BASE: Home (Chores, Belongings, Maintenance) and Records (Projects, Notes, Room, Settings).
+1. **Grouped sheets: replaced.** The side menu in 6.7 has one list and no group headings. Until it is built, a sheet with more than five rows keeps its headings.
 2. **Key tiers (6.3).** **Lead** is a key in the module's accent (one per group), **secondary** is a neutral key (`Pixel.InkSoft`, the default for everything else) and **quiet** is `PixelKey(quiet = true)` (Cancel, More, per-row actions). A screen ends in one lead key at most; the first Quick action on Home is the lead.
 3. **Spacing.** `SectionScaffold` puts `Spacing.L` between its children and a `SectionGroup` puts `Spacing.S` between the related boxes inside it, so groups read as groups. Items inside a box are unchanged.
 4. **Home "Next up" key: removed (owner, 8 December 2026).** The module cards already show each module's next step, so Home has no separate "Next up" key. Home's header carries the trainer name, rank bar and Poké chip over the buddy's scene; no buddy XP bar, no Exp. Candy counter and no icon beside the name. Module cards' frames take the module's colour (no pale outer line), the header band is flush with the frame, and the card is compact (a small lead window, one step row).
