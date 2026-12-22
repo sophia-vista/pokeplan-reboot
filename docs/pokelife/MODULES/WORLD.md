@@ -257,6 +257,8 @@ Only WORLD earns Exploration XP: from floors, floor events, choices and jobs.
 | **Foraging** | 1 point berry chance |
 | **Scouting** | 0.3 points find chance |
 
+**Sky Guardian** (the Rescue Team story complete) adds 5 points of find chance on every floor, in every region, on top of the 3 every floor starts with (owner, 22 December 2026).
+
 Skills go to level 10, and a level takes 30 × level² XP in all. They grow with use or at the Dojo. Each member with a helpful ability (Pickup for Foraging, Keen Eye for Scouting, Run Away for Exploration, and others) counts as one level more, at most three.
 
 ### Finds and recruiting

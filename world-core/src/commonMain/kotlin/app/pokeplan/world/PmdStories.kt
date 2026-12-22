@@ -1,7 +1,7 @@
 package app.pokeplan.world
 
 object RescueStory {
-    const val GUARDIAN_BONUS = "Sky Guardian: expeditions find 5% more by chance"
+    const val GUARDIAN_BONUS = "Sky Guardian: in every region, 5 more floors in 100 turn up a Pokémon"
     val chapters: List<Chapter> = listOf(
         Chapter(1, "A Pokémon Out of Place", "A Pokémon with no memory of arriving is found, and the first rescue becomes the beginning of a team.", "Basic expeditions", ExplorerRank.NORMAL, 0),
         Chapter(2, "The World Needs Helping", "The team takes more requests as the disasters grow worse.", "The mission board", ExplorerRank.BRONZE, 1),

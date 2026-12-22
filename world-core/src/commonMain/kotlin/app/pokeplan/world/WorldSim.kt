@@ -63,6 +63,9 @@ object WorldSim {
 
     const val FIND_PERCENT = 3
 
+    /** Sky Guardian, once the Rescue Team story is complete: 5 more points of find chance on every floor, in every region. */
+    const val RESCUE_FIND_PERMILLE = 50
+
     const val BERRY_PERCENT = 70
     const val TREASURE_PERCENT = 6
 
@@ -280,7 +283,7 @@ object WorldSim {
             events += WorldEvent.Treasure(tier)
             d = d.copy(treasure = d.treasure + (tier to (d.treasure[tier] ?: 0) + 1))
         }
-        if (!partial) findFor(dungeon, floor, random, 10 * FIND_PERCENT + 3 * (d.skillLevel(WorldSkill.SCOUTING) + perk.getValue(WorldSkill.SCOUTING)) + (if (brewed) 10 else 0) + (if (modifier == DungeonModifier.CURIOUS) DungeonModifiers.FIND_PERMILLE else 0) + d.legendFindPermille(dungeon, roster))?.let { species ->
+        if (!partial) findFor(dungeon, floor, random, 10 * FIND_PERCENT + 3 * (d.skillLevel(WorldSkill.SCOUTING) + perk.getValue(WorldSkill.SCOUTING)) + (if (brewed) 10 else 0) + (if (modifier == DungeonModifier.CURIOUS) DungeonModifiers.FIND_PERMILLE else 0) + d.legendFindPermille(dungeon, roster) + (if (d.layerDone(WorldLayer.RESCUE)) RESCUE_FIND_PERMILLE else 0))?.let { species ->
             val form = RegionalForms.formFor(species, dungeon.layer, random)
             events += WorldEvent.Found(species, dungeon.id, floor, form)
             d = d.copy(finds = d.finds + Find(species, dungeon.id, floor, at, form), discovered = d.discovered + species).withSkillXp(WorldSkill.SCOUTING, 20)
