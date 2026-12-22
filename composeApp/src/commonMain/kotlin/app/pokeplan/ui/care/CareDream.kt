@@ -108,9 +108,10 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, writing: 
         model.haptic(); model.cry(speciesId)
     }
 
+    val pixel = springPixel()
     val spots = listOf(0.17f to 0.70f, 0.83f to 0.70f, 0.30f to 0.97f, 0.70f to 0.97f)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
-        SceneImage(Module.CARE.look.scene, Modifier.matchParentSize(), DREAM_DARKNESS)
+        SceneImage(CARE_SPRING, Modifier.matchParentSize(), DREAM_DARKNESS, scale = pixel, drop = 40)
         @Composable
         fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Float, y: Float, size: Int, cosmetic: String? = null) {
             val w = this@BoxWithConstraints.maxWidth
@@ -125,11 +126,11 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, writing: 
                         role = Role.Button,
                     )
                     .semantics { customActions = listOf(CustomAccessibilityAction("Details of $name") { panel = key; true }) },
-                size = size.dp, animate = !calm,
+                size = size.dp, animate = !calm, fixedScale = pixel,
                 action = if (asleep) SpriteAction.SLEEP else SpriteAction.IDLE, cosmetic = cosmetic,
             )
             if (asleep && !calm) StatusIcon(
-                StatusKind.SLEEP, (2 * LocalDensity.current.density).roundToInt(),
+                StatusKind.SLEEP, pixel,
                 Modifier.align(Alignment.TopStart).padding(start = w * x + (size / 10).dp, top = h * y - (size * 0.62f).dp - 30.dp), loop = true, animate = true,
             )
         }

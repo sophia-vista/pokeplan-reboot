@@ -88,8 +88,11 @@ fun BuddyStage(
     compact: Boolean = false,
     /** Fills the box it is given and has no frame of its own: the Home header is drawn over it. */
     flush: Boolean = false,
+    /** Set to put the scene and the buddy on one pixel grid of this many screen pixels; [drop] is [SceneImage]'s. */
+    pixel: Int? = null,
+    drop: Int = 0,
 ) {
-    val stageHeight = if (compact) 112.dp else 248.dp
+    val stageHeight = if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
     val feet = if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
@@ -139,8 +142,9 @@ fun BuddyStage(
 
     val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
-        SceneImage(scene, Modifier.matchParentSize(), darkness)
-        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(Sizes.SpriteM, 12.dp)) {
+        SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop)
+        val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
+        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: Sizes.SpriteM, grid?.second ?: 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
             val rowHeight = size.height / rows.size
             rows.forEachIndexed { i, share ->
@@ -161,11 +165,11 @@ fun BuddyStage(
                     onHaptic()
                     react(onPet(lastReaction))
                 },
-            size = spriteSize, animate = !calm,
+            size = spriteSize, animate = !calm, fixedScale = pixel,
             action = if (resting) SpriteAction.SLEEP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )
 
-        if (resting) StatusIcon(StatusKind.SLEEP, (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
+        if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
         if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).padding(bottom = feet).size(spriteSize))
 
         Column(
@@ -184,7 +188,7 @@ fun BuddyStage(
         }
         AnimatedVisibility(face != null, Modifier.align(Alignment.TopStart).padding(Spacing.S), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
             Box {
-                Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = 64.dp)
+                Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp)
                 reaction?.let { ReactionMark(it, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp), size = 28.dp, animate = !calm) }
             }
         }

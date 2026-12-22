@@ -39,7 +39,7 @@ The CARE landing is a calm, action-oriented entry point. It must not compete wit
 1. **Today** — next useful action, today's routines, concise completion progress, the mood key, a Quick actions box (Calm, check in, write a journal entry), and Care's party.
 2. **Routines** — add, edit, skip, archive and restore routines, and tick yesterday (3.1).
 3. **Calm** — the breathing break and the skills library (3.2).
-4. **Dream** — Journal and Diary Card as two pills (3.3), in the dusk scene with a sleeping Pokémon (5). Care Play (4) opens by tapping a Pokémon.
+4. **Dream** — one writing page for the journal and Diary Card (3.3), under the dusk scene with a sleeping Pokémon (5). Care Play (4) opens by tapping a Pokémon.
 
 The Sections key lists the four places with their state for today. Prior diary cards and the journal archive are secondary destinations inside Dream. Care trends are in Me, next to Plan progress. Care's reminder switch is in Me → Settings → Notifications, and tracked urges are edited on the Diary card. The buddy should be present contextually, not as a large competing dashboard card. Visitor/party management must not crowd the daily-care workflow.
 
@@ -60,6 +60,10 @@ Calm is one page: the breathing break first, then the skills library by DBT grou
 ### 3.3 Reflect
 
 Diary Card and Journal remain separate data concepts and records while sharing one Reflect destination.
+
+**One page (owner, 22 December 2026; REP-156):** there are no Diary and Journal tabs. One form holds the day, the entry text, Feelings, Urges, Skills used and tags, with one Save. Text saves a journal entry; a rating or skill the person touched saves that day's Diary Card; writing alone never makes a card. History lists both by day. A new card takes no separate note (the text is the writing), and notes already saved still show. "Not logged today" shows only while today has neither.
+
+**Scene (owner, 22 December 2026):** CARE's stages show the Lavaridge hot spring (`assets/scenes/spring.png`) at the same pixel size as the Pokémon on it.
 
 - **Diary Card:** structured, optional daily check-in for feelings, urges, skills used and optional note. Use a compact form with collapsible optional sections and one save action. **Feelings starts open (owner, 17 December 2026: the most common check-in is a mood and one feeling, so it must not cost an extra tap); the other optional sections stay closed.** Home's Quick actions has a **Check in** key while today has no card; it opens the Diary card. An independently configurable, optional once-daily reminder may be offered; shared scheduling and delivery follow `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture`.
 - **Journal:** free writing, prompts, tags and past entries. Search, edit, delete, export and linking should be straightforward.
