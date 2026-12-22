@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -122,16 +121,11 @@ fun MenuList(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
 }
 
 @Composable
-fun MenuRows(
-    entries: List<MenuEntry>, rowTint: Boolean = false, current: String? = null,
-    /** When set, the rows are not ruled apart: the only line sits above the entry with this key. */
-    lineBefore: String? = null,
-    onOpen: (String) -> Unit,
-) {
+fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String) -> Unit) {
     val ui = app.pokeplan.ui.LocalUiSound.current
     Column {
         entries.forEachIndexed { i, e ->
-            if (if (lineBefore == null) i > 0 else e.key == lineBefore) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
+            if (i > 0) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
             // A non-interactive heading where the group changes; none when no entry has a group.
             if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
                 Text(
@@ -143,23 +137,19 @@ fun MenuRows(
             Row(
                 Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
                     .then(if (rowTint) Modifier.background(rowWash(e.tint)) else Modifier)
-                    .then(if (e.key == current) Modifier.background(Pixel.Shade) else Modifier)
                     .clickable(role = Role.Button, enabled = !e.pending) { ui(e.sound); onOpen(e.key) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = listOf(e.title, if (rowTint) e.detail else "", e.count, if (e.key == current) "current section" else "").filter { it.isNotEmpty() }.joinToString(", ")
-                        if (e.key == current) selected = true
+                        contentDescription = listOf(e.title, if (rowTint) e.detail else "", e.count).filter { it.isNotEmpty() }.joinToString(", ")
                     }
                     .padding(horizontal = if (rowTint) Spacing.L else 0.dp, vertical = Spacing.M),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 ItemIcon(e.icon, size = Sizes.Icon, description = null)
                 Column(Modifier.weight(1f)) {
-                    Text(e.title, style = MaterialTheme.typography.bodyLarge.let { if (e.key == current) it.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else it })
+                    Text(e.title, style = MaterialTheme.typography.bodyLarge)
                     // Only the Modules list carries a status line (REP-158); a section sheet stays one line a row.
                     if (rowTint && e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                // The section the player is in: a solid square in the module's colour, so it reads without colour too (a shape and a bold title).
-                if (e.key == current) Box(Modifier.size(10.dp).background(Pixel.Ink))
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
                     Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
                 }
@@ -260,6 +250,8 @@ fun SectionScaffold(
     /** The scrolling column's state, for a screen that opens a pull-down block (see PullReveal); [bodyModifier] carries its `pullReveal`. */
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     bodyModifier: Modifier = Modifier,
+    /** The page's main keys, held at the foot while the body scrolls above them. */
+    foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()
@@ -280,6 +272,7 @@ fun SectionScaffold(
             }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }
+        if (foot != null) PageFoot(content = foot)
     }
 }
 

@@ -86,6 +86,19 @@ object MintInsights {
             .take(5)
     }
 
+    /** One part of a period's spending, in percent. [others] is everything past the biggest ones, together. */
+    data class Share(val categoryId: String?, val percent: Int, val others: Boolean = false)
+
+    /** Where [from] to [end]'s spending went: the [top] biggest categories and the rest, adding up to 100. */
+    fun shares(data: MintData, from: LocalDate, end: LocalDate, currency: String = data.settings.currency, top: Int = 3): List<Share> {
+        val rows = MintRules.spendingByCategory(data, from, end, currency).filter { it.second > 0 }.sortedByDescending { it.second }
+        val total = rows.sumOf { it.second }
+        if (total <= 0) return emptyList()
+        val lead = rows.take(top).map { (id, minor) -> Share(id, ((minor * 100 + total / 2) / total).toInt()) }
+        if (rows.size <= top) return lead.mapIndexed { i, s -> if (i == 0) s.copy(percent = 100 - lead.drop(1).sumOf { it.percent }) else s }
+        return lead + Share(null, (100 - lead.sumOf { it.percent }).coerceAtLeast(0), others = true)
+    }
+
     /** Category spending by month for the last [months] months, this month's biggest first. */
     fun trends(data: MintData, today: LocalDate, months: Int = 3, currency: String = data.settings.currency): List<Trend> {
         val (from, end) = MintRules.periodOf(BudgetPeriod.MONTHLY, today)
