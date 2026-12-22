@@ -224,6 +224,14 @@ If paying for something would need private details, it does not pay. Notificatio
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **PC:** sorting, and filters for shiny, starred and duplicates. **Pokédex:** search, and All, Caught or Not caught.
+- **A Pokémon** can be renamed and starred.
+- **Party perks** shows each kind of help a party gives, and which Pokémon it comes from.
+- **Welcome back:** a card on Home after 7 days or more away, with a gift: 5 Exp. Candy and 2 berries.
+- **Rank up:** a card on Home that names the new rank and what it opens.
+
 Checked in the code at 0.389.0.
 
 - One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter.

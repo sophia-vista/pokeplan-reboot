@@ -211,7 +211,7 @@ private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String)
         MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "Explore, Gather, Battle", tint = ModuleAccent.WORLD.accent, group = "Play"),
         MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent, group = "Play"),
         MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent, group = "Collection"),
-        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent, group = "Collection"),
+        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Ten small games", tint = ModuleAccent.WORLD.accent, group = "Collection"),
         MenuEntry(WorldSection.SETTINGS.name, WorldSection.SETTINGS.icon, WorldSection.SETTINGS.label, tint = Pixel.InkSoft, group = "Collection"),
     )
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }

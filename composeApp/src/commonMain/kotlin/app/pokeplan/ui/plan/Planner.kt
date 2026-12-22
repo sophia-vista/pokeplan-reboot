@@ -922,7 +922,7 @@ internal fun RemindMe(model: AppModel, task: Task) {
             noDayLabel = "No reminder", timeNoneLabel = "9:00", timePresets = TIME_PRESETS,
             dayPresets = PlanDays.presets(store.today), pickLabel = "Pick a day",
         )
-        if (!store.data.settings.reminders) Text("Reminders are off in Plan's settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (!store.data.settings.reminders) Text("Task reminders are off in Me, Notifications.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         return
     }
     val room = task.reminders.size < Reminders.MAX_PER_TASK
@@ -948,7 +948,7 @@ internal fun RemindMe(model: AppModel, task: Task) {
             }, color = Pixel.Tone, compact = true, enabled = minutes != null)
         }
     }
-    if (!model.store.data.settings.reminders) Text("Reminders are off in Plan's settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (!model.store.data.settings.reminders) Text("Task reminders are off in Me, Notifications.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 fun taskMeta(t: Task, day: LocalDate? = null, repeats: String? = null): String = buildList {

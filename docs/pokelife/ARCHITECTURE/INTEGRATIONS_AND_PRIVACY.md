@@ -188,6 +188,12 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files.
+- **App update:** a notification when a new version is ready, and an Update mark in Me.
+- **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
+
 Checked against the code at 0.389.0. Not checked on a phone.
 
 ### Permissions in the manifest

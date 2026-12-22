@@ -215,6 +215,14 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Lists:** each has a colour and an icon, and a new one can start from an example.
+- **Events:** a colour of their own. A repeat ends on a day or never.
+- **Repeats:** a monthly task can fall on the last day of the month.
+- **Day view:** a placed task can be made shorter or longer, or lose its time.
+- **Notes settings:** besides Sort by, Cards side by side and Open ready to type. Both go (REP-221).
+
 Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 - The menu is the **Sections** key: Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate).

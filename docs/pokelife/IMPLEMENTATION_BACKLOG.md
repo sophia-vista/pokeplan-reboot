@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-222.**
+- One row per item. Ids are never reused. **Next free id: REP-223.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -69,13 +69,14 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-212 | **PLAN's other screens:** quick add in one line, From before one at a time, the repeat page in words, the Focus start page, Suggest times in the menu, templates under More | REP-181, REP-211 |
 | REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-188, REP-192, REP-211 |
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
-| REP-215 | **Faults seen in the review's pictures:** the degree sign prints as "34.0° :C", HEAL's ranges use an en dash, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
+| REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, LINK's key says "Add an era", the degree sign prints as "34.0° :C", HEAL's ranges use an en dash, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
 | REP-217 | **LINK's other pages:** a chapter as an album, one search field, slambook as readable answers without a count, stars and personality on one page, contacts with ticks. **Question sets:** four plus the player's own | REP-201, REP-211. The sets touch stored answers: ask first |
 | REP-218 | **WORLD's other pages:** one Kecleon shop, a team picked from pictures, the journal as a diary, one frame for all ten games, story scenes that fill the screen. Rules in `MODULES/WORLD.md`, "Places" | REP-203 |
 | REP-219 | **BASE's record pages:** shopping, a supply, an item, a chore, a recipe. Rules in `MODULES/BASE.md`, "How the pages look" | REP-198, REP-211 |
 | REP-220 | **Empty, locked, reminders and dark:** an empty module shows its scene, one sentence and one key; a locked one keeps its colour and scene; reminders as one list with a line when the phone blocks them; dark mode with thin lines and dimmed scenes. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162, REP-208. Units and currency move without changing a stored value |
+| REP-222 | **The launcher's side panel:** plain dark without frames, quick actions first, editing on its own pages, ready layouts Daily life, Work and Travel. Rules in `FEATURES/LAUNCHER.md`, "Side panel" | Layouts already saved keep their parts |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

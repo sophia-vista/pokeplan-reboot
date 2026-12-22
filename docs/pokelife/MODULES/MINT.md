@@ -362,6 +362,13 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 ## As built (0.389.0)
 
+**Small parts the rules above do not name**
+
+- **A bank CSV:** a key copies a prompt for a chat assistant that puts the file into MINT's format.
+- **A savings plan** can have a target date.
+- **Accounts and groups** can be moved up and down.
+- **Settings** still holds Hide amounts and the currency. Both move to Me (REP-221).
+
 Checked against the code, not on a phone.
 
 - **Navigation.** The header still has a **Sections** key with Accounts, Activity, Plans and Settings. Reconcile (balance check and review list) is the second view of Accounts, Import the second view of Activity. Plans has Budgets, Bills and Reports; Insights are under Reports.

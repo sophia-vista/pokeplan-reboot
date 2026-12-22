@@ -115,11 +115,16 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Journal prompts:** a question to write about, with Another question and Not this.
+- **Tracked urges** on the diary card can be added and stopped.
+- **Care trends in Me:** how days felt, and feelings week by week.
+
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
 - Visitors still give the egg described above, and calm breaks and skills still fill a Care Egg meter, until the methods below replace them.
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told. Whether to show this or drop it is an open question.
 - Routines, breaks and visitors are not sealed yet and travel readable in a backup file. Decided: all of CARE will be sealed (REP-034).
-- CARE draws its own header instead of the shared one.
 
 ## Decided, not built
 

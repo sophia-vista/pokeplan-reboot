@@ -210,6 +210,11 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Supply units** of the player's own.
+- **Examples with More ideas** for supplies, upkeep and items too, not only chores.
+
 Checked in the code at 0.389.0.
 
 - **The regrouping is built.** The menu (still behind a **Sections** key) lists Chores, Things, Notes and Settings, with the views named above.

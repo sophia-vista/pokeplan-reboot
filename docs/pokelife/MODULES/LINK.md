@@ -217,6 +217,13 @@ Pokémon art stays with the today scene, the party, chosen pictures and these mo
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Write about this** on a follow-up or a memory starts a journal entry in CARE.
+- **Gallery order** can be turned around.
+- **Birthplace** is picked from a list or typed as latitude and longitude.
+- A key still says "Add an era" where the page says Chapters (REP-215).
+
 Checked in the code at 0.389.0. Not looked at on a phone.
 
 - **Today screen** order: lead scene, Quick fill, a today box, recently added, Quick actions, the Snap box, party. The today box covers 14 days of dates. Places open from the **Sections** key.

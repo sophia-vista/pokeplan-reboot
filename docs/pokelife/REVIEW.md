@@ -77,7 +77,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 8. BASE | Done. Confirmed: chores, upkeep, stock, shopping, recipes, items, warranties, berry plots. Changed: all its pages. Dropped: home projects, home notes. Chores build a house in place of the decorated room. Wanted: a chores widget |
 | 9. LINK | Done. Confirmed: slambook, personality and stars, chapters. Changed: all its pages, sealing for all records and photos. Dropped: OneDrive |
 | 10. WORLD | Done. Changed: all its pages and its menu, 24 hours away, the newer story scripts. Wanted one day: contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves, Terastal |
-| 11. GEAR, launcher | Done. Confirmed: all tools. Changed: GEAR's pages, the launcher's look, its first scene, finds in towns, a Look and feel group in settings |
+| 11. GEAR, launcher | Done. Confirmed: all tools. Changed: GEAR's pages, the launcher's look, its first scene, finds in towns, a Look and feel group in settings, the side panel |
 | 12. Pokémon tab, Me, Home, first run | Done. Changed: Pokédex page, a Pokémon's own page, Me, first run, equal Quick fill pay, a backup before a database upgrade |
 | 13. Second pass, all modules | Done, except the pages under "Not checked with the owner" below. Large text stays parked. Building is open: agents build one module at a time, PLAN first, and the owner sees before and after pictures of a module before it goes into the app |
 | 14. Settings | Done. Confirmed: what no setting may change. Changed: one home for each setting, the settings pages, the settings that go, a fuller Look and feel group |
@@ -86,7 +86,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 
 - **Shown only as "not available", because they need a phone:** most of the pictures, GIF, video and audio, photo details, compass, level, waypoints, sound meter, camera and Locket tools in GEAR, and parts of the QR, flashlight and network tools.
 - **Parts seen only on a phone:** the Android widgets, the quick tiles, the locks, the backup page, and the permission lines under Notifications.
-- **Shown, no answer yet:** the photo viewer, the QR code in full screen, evolution, a shiny hatching, editing the side panel, launcher weather.
+- **Shown, no answer yet:** the photo viewer, the QR code in full screen, evolution, a shiny hatching, launcher weather.
 - **Never pictured:** Quick fill, CARE's routine editor, Voltorb Flip, the quiz in the Game Corner.
 
 ## Open questions

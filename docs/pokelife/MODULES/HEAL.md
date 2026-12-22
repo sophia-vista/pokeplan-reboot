@@ -221,6 +221,12 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock.
+- **Weight unit** in Settings, kg or lb. It moves to Me (REP-221).
+- **Drinks to add** are fixed at 150, 250, 330 and 500 ml. Choosing them is not built (REP-221).
+
 Checked in the code at 0.389.0.
 
 - **Places:** Today, Activity, Body, Records, and still also Goals and Connections as places of their own. Body has Overview, Water, Sleep and Measures; Readings and the period history open from Measures or an Overview card.
