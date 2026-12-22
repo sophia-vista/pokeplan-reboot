@@ -94,6 +94,8 @@ fun BuddyStage(
     drop: Int = 0,
     /** The taller stage of a place: room for its picture above a small lead. */
     tall: Boolean = false,
+    /** [SceneImage]'s share of the art kept. */
+    keep: Float = 1f,
 ) {
     val stageHeight = if (pixel != null || tall) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
@@ -146,7 +148,7 @@ fun BuddyStage(
 
     val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
-        SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop)
+        SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
         val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
         Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: if (tall) 40.dp else Sizes.SpriteM, grid?.second ?: if (tall) 10.dp else 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)

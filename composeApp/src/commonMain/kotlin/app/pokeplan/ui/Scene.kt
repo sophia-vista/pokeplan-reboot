@@ -51,12 +51,15 @@ fun SceneImage(
     name: String, modifier: Modifier = Modifier, darkness: Float = 0f, crisp: Boolean = false,
     /** Screen pixels for one art pixel, so a scene and the sprites on it share a grid; [drop] art pixels are cut off the bottom. */
     scale: Int? = null, drop: Int = 0,
+    /** The share of the art kept, from its top: a place can leave out what stands low in its picture. */
+    keep: Float = 1f,
 ) {
     val image = rememberScene(name)
     val fade by rememberFadeIn(image != null)
     Canvas(modifier) {
         val scene = image ?: return@Canvas drawRect(Color(0xFF8FCB7F))
-        val cover = max(size.width / scene.width, size.height / scene.height)
+        val kept = (scene.height * keep).toInt()
+        val cover = max(size.width / scene.width, size.height / kept)
         if (scale != null) {
             val whole = max(scale, kotlin.math.ceil(size.width / scene.width).toInt())
             val tall = scene.height - drop
@@ -78,10 +81,10 @@ fun SceneImage(
             )
         } else {
             val srcW = (size.width / cover).toInt().coerceAtMost(scene.width)
-            val srcH = (size.height / cover).toInt().coerceAtMost(scene.height)
+            val srcH = (size.height / cover).toInt().coerceAtMost(kept)
             drawImage(
                 scene,
-                srcOffset = IntOffset((scene.width - srcW) / 2, scene.height - srcH), srcSize = IntSize(srcW, srcH),
+                srcOffset = IntOffset((scene.width - srcW) / 2, kept - srcH), srcSize = IntSize(srcW, srcH),
                 dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = fade, filterQuality = FilterQuality.Medium,
             )
         }

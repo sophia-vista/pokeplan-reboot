@@ -202,8 +202,8 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            // Sky Blue Plains (REP-191).
-            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, place = "fa-sky-blue-plains")
+            // Sky Blue Plains, cut above its tree: the mountains and the hill (REP-191).
+            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, place = "fa-sky-blue-plains", keep = 166f / 336f)
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
             app.pokeplan.ui.plan.PlanToday(model, focusTab)
             QuickFillEntry(model, Module.PLAN)

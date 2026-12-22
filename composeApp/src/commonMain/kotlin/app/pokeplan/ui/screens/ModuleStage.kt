@@ -8,7 +8,7 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
 
 @Composable
-internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon?, event: BuddyEventNow?, resting: Boolean = false, place: String? = null, openPokemon: (String) -> Unit) {
+internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon?, event: BuddyEventNow?, resting: Boolean = false, place: String? = null, keep: Float = 1f, openPokemon: (String) -> Unit) {
     val pokemon = lead ?: return
     val store = model.store
     BuddyStage(
@@ -17,6 +17,6 @@ internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon
         calm = model.data.settings.reduceMotion, resting = resting,
         onPet = { avoid -> store.pet(pokemon.id); model.cry(pokemon); BuddyReaction.pet(pokemon, store.now.hour, avoid = avoid) },
         onOpen = { openPokemon(pokemon.id) }, onHaptic = { model.haptic() }, onEvent = { model.cry(pokemon) },
-        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = true, tall = place != null,
+        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = true, tall = place != null, keep = keep,
     )
 }
