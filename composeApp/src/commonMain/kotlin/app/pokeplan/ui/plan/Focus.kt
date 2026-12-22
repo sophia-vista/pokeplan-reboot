@@ -78,6 +78,8 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
     val session = model.data.focus
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header)
+        // Focus is a view of the tasks domain; its pill to the list sits under the header.
+        if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) androidx.compose.foundation.layout.Box(Modifier.pageFrame()) { app.pokeplan.ui.screens.TaskDomainPills(model, true) }
         if (session == null && model.data.focusBreakEndsAt != null) Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),

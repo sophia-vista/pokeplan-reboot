@@ -68,12 +68,14 @@ PLAN owns only its reminder requests and PLAN-specific preferences (section 7). 
 
 Use a small, stable navigation structure. Avoid a separate destination for every feature.
 
-**Layout:** Modules → Plan opens a page with no on-page menu: the lead (112 dp), the overview (today's open tasks, three at most, each with a check key, and an "All N tasks" key; one title when nothing is planned), the action items in one **Quick actions** box (the quick add field, then the task to do next with **Focus** and **Pick for me**), and the party last, one short row of slots. The quick add field is the only capture key on the page (REP-065). Every Plan place (**Tasks**, **Calendar**, **Focus** on the phone, **Goals**, **Settings**) is in the shared Sections key in the header (`SectionsKey`), Tasks, Calendar and Focus first. `PlanSection` is TASKS, CALENDAR, FOCUS, GOALS, SETTINGS.
+**Layout:** Modules → Plan opens a page with no on-page menu: the lead (112 dp), the overview (today's open tasks, three at most, each with a check key, and an "All N tasks" key; one title when nothing is planned), the action items in one **Quick actions** box (the quick add field, the task to do next with **Focus** and **Pick for me**, and **New note**), and the party last, one short row of slots.
 
-Primary destinations (the owner uses only these three, so nothing else is a destination; on 22 December 2026 the owner added **Notes**, 9A, built 0.382.0, which joins the Sections key; tracked days and countdowns, 8.6, live in **Calendar**):
+**Domains (owner, 22 December 2026; REP-156): tasks, events, notes.** The shared Sections key in the header (`SectionsKey`) lists **Tasks**, **Events**, **Notes** and **Settings**, and nothing else. **Focus** is a view of Tasks, behind one row of pills (`Tasks | Focus`, phone only). PLAN shows no Goals: saved goals stay in the save and its backups. **Events** is the calendar (8) and, when built, tracked days and countdowns (8.6). **Notes** takes the whole screen (9A).
+
+Primary destinations:
 
 1. **Tasks** — one workspace. It opens on **Today**. Four views as pills under the quick add box: **Today**, **Upcoming Tasks**, **All** (every open task grouped by list) and **Done** (finished and won't-do tasks, latest first). Under the views, one key per list shows the list's name and its outstanding count; a tap opens that list in **All** (from **Done** it keeps Done), so a list is one tap away instead of behind the Filter (owner, 27 November 2026). The lists themselves are managed in **Plan settings** (new list, edit, archive, delete), and the **Filter** under the search box on All and Done still narrows by search, status, difficulty and one list (a Checklist or Tracker list then keeps its finished items on view). A task in no list shows under "No list" in All. The quick add field reads "Add a task (date, #list)"; inside a chosen list a new task is filed in it, and on Today it is planned for today.
-2. **Calendar** — the day, week and month views with PLAN events and the read-only device calendars (8); one tap from the page, through the header's Sections key (the Tasks header carries no Calendar key).
+2. **Events** — the Calendar: the day, week and month views with PLAN events and the read-only device calendars (8); one tap from the page, through the header's Sections key (the Tasks header carries no Calendar key).
 3. **Focus** — start and manage focus sessions, for any open task or none (6).
 
 ### 3.1 Today
@@ -463,6 +465,8 @@ A check line in a note is part of the note: it is not a task, pays nothing and d
 **Data.** Local only; in backup, export and erase. **Sealed (owner, 22 December 2026):** every note, its attachments and every backup of them are encrypted like Mint and Heal (AES-256-GCM with a Keystore key of its own, fail closed; `../ARCHITECTURE/DATA_AND_MIGRATIONS.md` 10.4.1), and search reads them only in memory. So that a lost phone does not lose them, they are part of the passphrase backup; a Markdown export is readable by anyone and says so first. Handwriting and drawing are not wanted. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
 
 **As built** (REP-152, 0.382.0; not run on a phone): the launcher shortcut for quick capture is not built, and neither are links from a note to tasks, goals, events or other records.
+
+**Full screen (owner, 22 December 2026).** Notes covers the app's tabs and uses no dialogue boxes: its own top bar, a grid of note cards, a new-note button in the bottom corner, folders and other actions in sheets, and the editor's toolbar in one row above the keyboard. A plain note opens ready to type; one with hidden answers or a quiz opens to read, with one **Study** key.
 
 ## 10. Visual presentation
 
