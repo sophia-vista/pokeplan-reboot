@@ -51,6 +51,16 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 11. **Accessible.** Every gesture has a visible alternative, results are read aloud by TalkBack, and Reduce motion is respected.
 12. **No filler.** A tool is added only for a real use. GEAR gets no weather, habit, health, expense or task tool, and no background tracking.
 
+### How the pages look
+
+Not built (REP-205).
+
+- The first page shows every tool at once: search, favourites, then groups, each tool with the portrait of a Pokémon that suits it (Porygon for the calculator, Meowth for currency) and its name. It replaces the seven shelves.
+- A tool fills the screen without a box around it. Its keys are large, and a row has one main key.
+- **Calculator:** the sum and its answer above keys that fill the width. History is a key in the header, and scientific keys are behind **More functions**.
+- **Timer:** each timer is a line with its time and one key. A tap on a length starts a new timer at once.
+- All tools stay. Only the Locket tool goes, once the owner's photos are done.
+
 ### Finding a tool
 
 - Search works offline, forgives a small typo, and finds every tool by name, shelf or everyday word. A visible **Search tools** key opens it.
@@ -140,6 +150,7 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 
 | What | Backlog |
 |---|---|
+| The pages under "How the pages look" | REP-205 |
 | GEAR opens from a row at the top of the Modules list, set apart from the life modules | REP-163 |
 | One home-screen widget holding one to four favourite tools | REP-022, REP-028 |
 | Camera: the side-by-side check against the phone's own camera; returning a photo to another app | REP-139 |

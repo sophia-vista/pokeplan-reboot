@@ -20,7 +20,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 6. **Private by default.** Diary text, health details and amounts of money are not shown unless the player asks for them. No private text in logs.
 7. **It never plays with the save.** Resetting the launcher deletes no app, Pokémon or record.
 8. **Nothing runs when it cannot be seen.** Animation and sound stop when the launcher is hidden or the screen is off. No background service for the town.
-9. **Uncluttered.** No fixed dock, no dashboard of cards, no permanent labels on scenery.
+9. **Uncluttered.** No dock that cannot be removed, no dashboard of cards, no permanent labels on scenery.
 10. **Other apps are equal.** PokéLife gives itself no advantage in the app list.
 
 ### The town
@@ -28,7 +28,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 **Scene**
 
 - Home pages form one continuous scene. Moving between pages moves along it.
-- The player picks the scene: a whole picture, a Mystery Dungeon floor, or a real game town. The default is PokéLife's own place, never a copied game town.
+- The player picks the scene: a whole picture, a Mystery Dungeon floor, or a real game town. A new launcher starts on the town square of the games (Pokémon Square). Not built (REP-206): today it starts on the Meadow.
 - Night and weather are for looks. They never touch rewards, deadlines or progress. Weather can follow the forecast, follow the Guardian of the day, or be fixed.
 - Real game art only, at whole-number scale, with no smoothing (`ASSETS_AND_AUDIO.md`).
 
@@ -37,7 +37,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - Only Pokémon the player owns, in this order: the buddy, one Guardian, favourites, then others. Hiding or rotating one changes nothing about it.
 - One Guardian at a time, however many there are: the buddy if it is one, otherwise a new one each day. It stands more than it walks, stays out of meetings, and others are startled by it now and then.
 - There is no "launcher party". Module parties and WORLD teams are not merged into one.
-- At most 24 Pokémon.
+- At most 24 Pokémon. A new launcher starts with 8 (REP-206).
 
 **How they behave**
 
@@ -69,8 +69,18 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 **A game town**
 
 - Pokémon Square and three parts of Treasure Town. Pokémon walk only where the game's own map allows it.
-- No stairs, traps or finds. No parallax.
+- No stairs or traps. No parallax.
+- **Finds:** the same three places a day as on a floor, shared between them, so the daily total is the same in every scene. Not built (REP-206).
 - If the map's walking data cannot be read, it stays a plain picture.
+
+### How it looks
+
+Not built (REP-206).
+
+- The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
+- A widget is a plain dark band without a frame.
+- No Pokémon stands under a band or a widget.
+- **Launcher settings has a Look and feel group** for these choices. Open: which ones it holds beyond the scene, the number of Pokémon and the two bands.
 
 ### Home pages and widgets
 
@@ -169,6 +179,7 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 
 | What | Backlog |
 |---|---|
+| The look, the first scene with 8 Pokémon, finds in towns, the Look and feel settings | REP-206 |
 | Module widgets on the launcher's grid; landmarks in the town that open modules; Pokémon keeping their places after a restart; setting up an Android widget again; cleaning up leftover widgets; launcher settings in the backup; a short first-run guide | REP-045 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked); a now-playing widget; a GEAR favourites widget | REP-022 |
 | Weather closer to the original game | REP-024 |
@@ -182,5 +193,4 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 
 - More towns (Sharpedo Bluff and others) and scenes.
 - Pokémon playing together, following, hiding or gathering at landmarks.
-- **Open question:** should finds appear in game towns? It would change what the town pays.
 - An extension most often bends "it owns its layout and nothing else", "private by default" or "traps are for show". Say which.
