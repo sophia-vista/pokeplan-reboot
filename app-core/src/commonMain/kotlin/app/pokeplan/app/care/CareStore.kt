@@ -22,6 +22,7 @@ import app.pokeplan.care.Prompt
 import app.pokeplan.care.Prompts
 import app.pokeplan.care.Reaction
 import app.pokeplan.care.Routine
+import app.pokeplan.care.RoutineStep
 import app.pokeplan.care.SkillPractice
 import app.pokeplan.care.Visitor
 import app.pokeplan.care.Visit
@@ -94,13 +95,22 @@ class CareStore(
         return rewards
     }
 
-    fun addRoutine(title: String, time: LocalTime? = null, days: Set<DayOfWeek> = emptySet(), icon: String? = null): Routine {
-        val routine = Routine(newId(), title.trim(), icon, time, days, today)
+    fun addRoutine(title: String, time: LocalTime? = null, days: Set<DayOfWeek> = emptySet(), icon: String? = null, steps: List<RoutineStep> = emptyList()): Routine {
+        val routine = Routine(newId(), title.trim(), icon, time, days, today, steps = tidy(steps))
         update { it.copy(routines = it.routines + routine) }
         return routine
     }
 
-    fun updateRoutine(routine: Routine) = update { d -> d.copy(routines = d.routines.map { if (it.id == routine.id) routine else it }) }
+    fun updateRoutine(routine: Routine) {
+        val tidied = routine.copy(steps = tidy(routine.steps))
+        update { d -> d.copy(routines = d.routines.map { if (it.id == routine.id) tidied else it }) }
+    }
+
+    /** Blank lines go; text and timers stay inside their limits. */
+    private fun tidy(steps: List<RoutineStep>): List<RoutineStep> = steps.mapNotNull { step ->
+        val text = step.text.trim().take(RoutineStep.MAX_TEXT)
+        if (text.isEmpty()) null else RoutineStep(text, step.minutes?.takeIf { it > 0 }?.coerceAtMost(RoutineStep.MAX_MINUTES))
+    }.take(RoutineStep.MAX_STEPS)
 
     fun archiveRoutine(id: String, archived: Boolean = true) =
         update { d -> d.copy(routines = d.routines.map { if (it.id == id) it.copy(archived = archived) else it }) }
@@ -378,6 +388,9 @@ class CareStore(
         return data.journal.filter { q.isEmpty || q.matchesAny(it.text) || q.matchesAny(it.tags) }
             .sortedByDescending { it.atMillis }
     }
+
+    /** The month holding [day] as Trends shows it. */
+    fun month(day: LocalDate) = CareTrends.month(data, day, today)
 
     fun feelingWeeks(weeks: Int = 8) = CareTrends.feelingWeeks(data.diary, today, weeks, weekStart())
 

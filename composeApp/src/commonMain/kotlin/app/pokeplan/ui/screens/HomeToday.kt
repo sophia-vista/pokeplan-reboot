@@ -40,7 +40,7 @@ object HomeToday {
         f.choresDue?.takeIf { it > 0 }?.let { add(TodayRow(Module.BASE, "Chores", "$it due")) }
         f.routinesTotal?.takeIf { it > 0 }?.let { add(progress(Module.CARE, "Routines", f.routinesDone, it)) }
         f.journalWritten?.let { add(TodayRow(Module.CARE, "Journal", if (it) "Written" else "Not yet", done = it)) }
-        f.dreamers?.takeIf { it > 0 }?.let { add(TodayRow(Module.CARE, "Dream World", count(it, "visitor", "visitors"))) }
+        f.dreamers?.takeIf { it > 0 }?.let { add(TodayRow(Module.CARE, "Hot spring", count(it, "visitor", "visitors"))) }
         val ml = f.waterMl
         val target = f.waterTargetMl
         if (target != null && target > 0) {

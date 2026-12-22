@@ -466,6 +466,8 @@ class AppModel(
     fun offerUndo(label: String, undo: () -> Unit) { undoItem = app.pokeplan.ui.screens.UndoItem(label, undo) }
 
     var calmBreakStartedAt: Long? by mutableStateOf(null)
+    /** What the last break said, shown on Calm once the break's own page has closed. */
+    var calmBreakResult: String? by mutableStateOf(null)
     var calmBreakSeconds: Int by mutableStateOf(60)
 
     var focusTaskId: String? by mutableStateOf(null)
