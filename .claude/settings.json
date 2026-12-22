@@ -1,5 +1,7 @@
 {
-  "advisorModel": "opus",
+  "model": "opusplan",
+  "effortLevel": "medium",
+  "workflowSizeGuideline": "small",
   "permissions": {
     "deny": [
       "Bash(git push origin main:*)",

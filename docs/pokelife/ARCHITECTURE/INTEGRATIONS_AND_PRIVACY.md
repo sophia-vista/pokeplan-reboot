@@ -717,7 +717,7 @@ Before adding a provider SDK/library, review license, maintenance activity, Andr
 
 This is the **first feature that sends Mint content to a third party**, so its declaration is complete here (section 1 rule 3, section 12): 
 
-- **Destination:** `https://api.anthropic.com/v1/messages`, over HTTPS, one request per reading. No PokéLife server, relay or account; the call is made from the phone with the player's own Anthropic API key.
+- **Destination:** `https://api.anthropic.com/v1/messages`, over HTTPS, one request per reading (if the chosen model declines, Anthropic may hand that same request to another Anthropic model; the destination and data are unchanged). No PokéLife server, relay or account; the call is made from the phone with the player's own Anthropic API key.
 - **Data sent:** the screenshots the player chose in that moment, the chosen account's name, currency and type, and the names of the open categories. Not sent: balances, other transactions, notes, Heal, Care, LINK or any other module's data, a device or player identifier.
 - **Consent:** off by default (Mint → Settings); a second, per-send confirmation names the destination and the data before every request; there is no background, scheduled or automatic send. Turning the switch off or removing the key stops all use.
 - **Key:** sealed with an Android Keystore key of its own (AES-256-GCM) in app-private preferences, which are excluded from cloud backup and device transfer (`data_extraction_rules.xml`; `allowBackup=false`). It is sent only as the `x-api-key` header, never in a body, URL, error message, log or the sealed Mint rows, and the Mint backup and off-phone copy never contain it.

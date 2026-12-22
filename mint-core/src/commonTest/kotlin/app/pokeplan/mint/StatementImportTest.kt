@@ -104,6 +104,7 @@ class StatementImportTest {
         val text = StatementImport.prompt(card, listOf("Food", "Rent"), emptyList())
         assertTrue("date,description,amount,category" in text); assertTrue("Food, Rent" in text); assertTrue("purchase" in text && "NEGATIVE" in text)
         assertTrue("(none yet" in text)
+        assertTrue("no other text" !in text, "the chat prompt asks for a check line after the CSV")
         assertTrue("Money that left the account is NEGATIVE" in StatementImport.prompt(account, emptyList(), emptyList()))
     }
 

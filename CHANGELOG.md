@@ -5,6 +5,13 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.381.2
+
+Move to the 5.6 models. No new saved field, no migration; `RewardRules.VERSION` is unchanged. Not tried against the live API.
+
+- **Mint screenshot reading** uses the newer Sonnet, at the effort level set explicitly. If it declines, another model may answer the same request; a reading that is still declined is discarded, never previewed in part.
+- **The copied chat prompt** no longer says to send only the CSV and then ask for a row count and a sum.
+
 ## 0.381.1
 
 Owner decision, 22 December 2026 (PLAN). Spec only, no code; no saved field, no migration, and `RewardRules.VERSION` is unchanged.

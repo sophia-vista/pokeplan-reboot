@@ -273,7 +273,7 @@ object StatementImport {
         val owed = account.type.liability
         fun list(names: List<String>) = if (names.isEmpty()) "(none yet: leave the category empty)" else names.joinToString(", ")
         return buildString {
-            appendLine("Read every transaction in the attached screenshots of my ${account.type.label.lowercase()} \"${account.name}\" (${account.currency}) and reply with ONLY a CSV, no other text.")
+            appendLine("Read every transaction in the attached screenshots of my ${account.type.label.lowercase()} \"${account.name}\" (${account.currency}) and reply with them as a CSV.")
             appendLine()
             appendLine("Header exactly: date,description,amount,category")
             appendLine("- date: YYYY-MM-DD, then a space and the time as HH:MM (24-hour) when the screenshot shows a time. If the year is not shown, ask me instead of guessing.")
