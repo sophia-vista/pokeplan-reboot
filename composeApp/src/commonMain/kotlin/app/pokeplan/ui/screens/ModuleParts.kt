@@ -55,6 +55,8 @@ internal fun Actions(content: @Composable RowScope.() -> Unit) {
 internal fun RecordRow(
     title: String, detail: String = "", warn: Boolean = false, lead: @Composable () -> Unit = {}, trail: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null, onClickLabel: String? = null,
+    /** The widest the trail may be, as a share of the row, before it drops under the text. */
+    trailShare: Float = 0.4f,
 ) {
     // Lead, text column and trail on one line; a trail that would take over 40% of the row (large text) drops under the text, so the name keeps its width.
     Layout(
@@ -72,7 +74,7 @@ internal fun RecordRow(
         val maxW = constraints.maxWidth
         val gap = Spacing.M.roundToPx()
         val t = measurables[1].measure(Constraints(maxWidth = maxW))
-        if (t.width * 5 <= maxW * 2) {
+        if (t.width <= maxW * trailShare) {
             val c = measurables[0].measure(Constraints(maxWidth = if (t.width == 0) maxW else maxW - gap - t.width))
             val h = maxOf(c.height, t.height, constraints.minHeight)
             layout(maxW, h) { c.placeRelative(0, (h - c.height) / 2); t.placeRelative(maxW - t.width, (h - t.height) / 2) }

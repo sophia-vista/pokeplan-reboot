@@ -22,7 +22,7 @@ enum class RequirementKind(val describe: (Int) -> String) {
     HABIT_DAYS({ "Finish a routine or a repeating task on $it days" }),
     NOTE_DAYS({ "Write a note on $it days" }),
     THINGS_DONE({ "Do $it things in any module" }),
-    BIG_THINGS_DONE({ "Do $it bigger things: a B or A task, a workout, a chore, a calm break, a follow-up" }),
+    BIG_THINGS_DONE({ "Do $it bigger things: a B or A task, a workout, a chore, a calm break, a LINK to do" }),
     ACTIVE_DAYS({ "Be active in any module on $it days" }),
 }
 

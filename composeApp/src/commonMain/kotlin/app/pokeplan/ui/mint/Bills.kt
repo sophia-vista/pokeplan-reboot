@@ -64,6 +64,8 @@ import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.SectionGroup
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 
@@ -125,9 +127,12 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
+    val page = LocalMintPage.current
+    val formShown = remember { BringIntoViewRequester() }
+    androidx.compose.runtime.LaunchedEffect(page?.add) { if (page?.add == MintAdd.BILL) { adding = true; page.add = null } }
+    androidx.compose.runtime.LaunchedEffect(adding) { if (page != null && adding) runCatching { formShown.bringIntoView() } }
     SectionGroup {
-    if (upcoming.isNotEmpty()) TextBox {
-        Column {
+    if (upcoming.isNotEmpty()) Column {
             upcoming.forEachIndexed { i, o ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val key = o.bill.id + o.dueDay
@@ -182,14 +187,12 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     }
                 }
             }
-        }
     }
     CardStatementsDueBox(model)
     InstallmentsDueBox(model, openInstallments)
     val settled = MintRules.settled(data, today)
-    if (settled.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton(if (showSettled) "Hide settled" else "Settled lately (${settled.size})", { showSettled = !showSettled; openKey = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (settled.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            TextLink(if (showSettled) "Hide settled" else "Settled lately (${settled.size})", { showSettled = !showSettled; openKey = null })
             if (showSettled) settled.forEachIndexed { i, o ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val key = "settled" + o.bill.id + o.dueDay
@@ -214,13 +217,12 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     }
                 }
             }
-        }
     }
     }
     SectionGroup {
-    if (!adding) {
+    if (!adding && page == null) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
-    } else FormBox {
+    } else if (adding) FormBox(Modifier.bringIntoViewRequester(formShown)) {
         FormStack {
             PixelTitle(if (incomeNew) "Add income" else "Add bill")
             PixelChoice(listOf(false, true), incomeNew, { if (it == true) "Income expected" else "Bill to pay" }, { if (it != null) { incomeNew = it; if (!it) incomeCategory = null } }, label = "Kind", key = accent)
@@ -262,9 +264,8 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             message?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }
-    if (data.bills.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton(if (manage) "Hide bills" else "All bills", { manage = !manage }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            TextLink(if (manage) "Hide bills" else "All bills", { manage = !manage })
             if (manage) data.bills.forEachIndexed { i, b ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 MintLine(
@@ -319,7 +320,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     }
                 }
             }
-        }
     }
     }
 }
@@ -331,19 +331,14 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
     val amount = if (paid) o.payment?.paidMinor?.takeIf { o.state != OccurrenceState.SKIPPED } else o.remainingMinor ?: o.bill.expectedMinor
     val today = model.store.today
     fun shown(m: Long) = (if (o.bill.income) "+" else "") + (if (o.bill.estimate && !paid) "≈ " else "") + model.mint.show(m, o.bill.currency)
+    val day = if (o.payDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.payDay.short()
+    val stateLabel = if (o.bill.income && o.state == OccurrenceState.PAID) "Received" else o.state.label
     MintLine(
-        trail = {
-            Text(
-                if (paid) amount?.let { shown(it) }.orEmpty() else if (o.payDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.payDay.short(),
-                style = MaterialTheme.typography.titleSmall,
-            )
-        },
+        trail = { Text(amount?.let { shown(it) } ?: if (paid) "" else "Pay", style = MaterialTheme.typography.titleSmall) },
         onClick = onClick, onClickLabel = if (open) "Hide options" else "Show options",
     ) {
-        Text(o.bill.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-        val stateLabel = if (o.bill.income && o.state == OccurrenceState.PAID) "Received" else o.state.label
-        val line = if (paid) "$stateLabel, ${o.payDay.short()}" else amount?.let { shown(it) } ?: "varies"
-        Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        val line = if (paid) "$stateLabel, ${o.payDay.short()}" else "$day, ${o.bill.frequency.label.lowercase()}"
+        IconRow(if (o.bill.income) "amulet-coin" else "journal", o.bill.name, line)
         if (o.payDay != o.dueDay) Text("${o.payDay.short()}, for the ${ordinal(o.dueDay.dayOfMonth)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
