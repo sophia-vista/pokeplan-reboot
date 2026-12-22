@@ -12,6 +12,17 @@ release always has the newest merge).
 - Plan's Sections key follows its domains: Tasks, Events (was Calendar), Notes, Settings. Focus is a pill on Tasks; Goals are no longer shown (saved goals are kept).
 - New note is on Plan's main page.
 
+## 0.383.1
+
+Smoother motion and a check of every state and text length after the design review (owner, 22 December 2026). No saved field, no migration, no reward change. Not run on a phone.
+
+- **Boxes, folded rows and pickers glide open and shut** and push what is below them; they used to jump to full height. `RevealMotionTest` measures it frame by frame.
+- **Screen changes** keep a pixel edge, finer and eased, with far fewer pieces to draw each frame; a sideways move cross-fades. Bars glide instead of moving in five steps.
+- **A long lead name** no longer covers the Pokémon on the short stage: the level sits under it.
+- **An opened task shows its whole title** at any text size. The Mart's plus and minus keys have spoken names, and the tick box responds to a press.
+- **Heal and Link quick actions** sit evenly, 8 dp apart both ways. A tick box that is off looks off.
+- The component gallery shows the main key and the tick in every state.
+
 ## 0.383.0
 
 Design review of 22 December 2026, the rest of it (REP-155). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.

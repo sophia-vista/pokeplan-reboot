@@ -220,13 +220,14 @@ fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.In
     val source = remember { MutableInteractionSource() }
     val ui = app.pokeplan.ui.LocalUiSound.current
     Box(
-        modifier.size(Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
+        modifier.pressScale(source).size(Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { onClick(); ui(app.pokeplan.ui.Sfx.CONFIRM) }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(Spacing.XL).pixelFrame(if (done) color else Pixel.Panel, color), contentAlignment = Alignment.Center) {
-            if (done) app.pokeplan.ui.Glyph("check", onFill(color), size = Spacing.L)
+        val edge = if (enabled) color else Pixel.Border
+        Box(Modifier.size(Spacing.XL).pixelFrame(if (done) edge else Pixel.Panel, edge), contentAlignment = Alignment.Center) {
+            if (done) app.pokeplan.ui.Glyph("check", onFill(edge), size = Spacing.L)
         }
     }
 }
@@ -252,12 +253,12 @@ fun PixelIconButton(
 
 fun darker(c: Color): Color = Color(c.red * 0.72f, c.green * 0.72f, c.blue * 0.72f, c.alpha)
 
-/** A bar's fill follows its value in five steps over 200 ms (`Ease.Pixel`, DESIGN_SYSTEM 12A item 3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
+/** A bar's fill glides to its value over 300 ms (DESIGN_SYSTEM 12C.3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
 @Composable
 private fun barFill(target: Float): androidx.compose.runtime.State<Float> {
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
     return androidx.compose.animation.core.animateFloatAsState(
-        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(200, easing = app.pokeplan.ui.Ease.Pixel), label = "bar",
+        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(300, easing = app.pokeplan.ui.Ease.Smooth), label = "bar",
     )
 }
 

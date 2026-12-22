@@ -36,7 +36,7 @@ Impeccable (<https://github.com/pbakaus/impeccable>, Apache 2.0; README, `SKILL.
 
 | Rule | From | In the app? |
 | --- | --- | --- |
-| Never `ease-in` on UI motion; enter and move with ease-out, so it feels quicker at the same length | emil | Yes: `Ease.Smooth` and `Ease.Out`; `Ease.Pixel` for the stepped moves. |
+| Never `ease-in` on UI motion; enter and move with ease-out, so it feels quicker at the same length | emil | Yes: `Ease.Smooth` and `Ease.Out`; `Ease.Glide` for a screen edge crossing the page. |
 | Exits shorter than enters (e.g. 250 ms in, 200 ms out) | emil | Check new motion. |
 | Do not animate what happens dozens of times a day or on a key press; keep delight for rare moments | emil | Yes: a tick or a tap only presses (120 ms). |
 | Press feedback 100 to 160 ms | emil | Yes (`PRESS_MS` 120). Their 0.97 scale is ours 0.98. |

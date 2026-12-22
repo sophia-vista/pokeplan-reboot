@@ -2816,8 +2816,46 @@ class ScreenshotTest {
     @Test
     fun componentGallery() {
         for ((suffix, dark, scale) in listOf(Triple("", false, 1f), Triple("-dark", true, 1f), Triple("-xl", false, 1.3f))) {
-            render("components$suffix", height = 3300, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Gallery() } } }
+            render("components$suffix", height = 4800, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Gallery() } } }
         }
+    }
+
+    /** The Mart's amount picker, open, with the smallest and the largest price, at normal and large text. */
+    @Test
+    fun martPickerOpen() = listOf(1f, 1.8f).forEach { scale ->
+        val store = storeWithTeam(4)
+        val rich = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(coins = 98_765)))), clock)
+        val model = AppModel(rich)
+        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = { scene ->
+            if (scale > 1f) tap(scene, 460f, 440f) else tap(scene, 438f, 378f)
+            repeat(6) { scene.render(frameNanos); frameNanos += 50_000_000; Thread.sleep(15) }
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
+    }
+
+    /** A task with everything set and long words, its Schedule rows closed and opened, at normal and large text. */
+    @Test
+    fun taskScheduleLong() {
+        val store = started()
+        val task = store.addTask("Prepare the quarterly report and the slides for the whole regional team before the holidays", planned = store.today.plus(kotlinx.datetime.DatePeriod(days = 9)))
+        store.addSubtask(task.id, "Ask every department for its numbers and check them against last year"); store.addSubtask(task.id, "Go")
+        store.updateTask(store.data.tasks.first { it.id == task.id }.copy(due = kotlinx.datetime.LocalDateTime(store.today.plus(kotlinx.datetime.DatePeriod(days = 12)), kotlinx.datetime.LocalTime(17, 30))))
+        store.setPlannedTime(task.id, kotlinx.datetime.LocalTime(9, 0))
+        store.setReminders(task.id, listOf(app.pokeplan.plan.ReminderOffset.AtTime, app.pokeplan.plan.ReminderOffset.Before(10), app.pokeplan.plan.ReminderOffset.Before(60)))
+        store.completeSubtask(task.id, store.data.tasks.first { it.id == task.id }.subtasks.last().id)
+        val model = AppModel(store)
+        fun shot(name: String, scale: Float, tab: app.pokeplan.ui.plan.CardTab, y: Float?) = render("task-long-$name", height = 1400, fontScale = scale, frames = 20, interact = { scene ->
+            if (y != null) { tap(scene, 270f, y); repeat(6) { scene.render(frameNanos); frameNanos += 50_000_000; Thread.sleep(15) } }
+        }) {
+            PixelTheme {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    app.pokeplan.ui.plan.TaskCard(model, store.data.tasks.first { it.id == task.id }, store.today, expanded = true, toggle = {}, onDeleted = {}, startTab = tab)
+                }
+            }
+        }
+        shot("schedule", 1f, app.pokeplan.ui.plan.CardTab.SCHEDULE, null)
+        shot("schedule-xl", 1.8f, app.pokeplan.ui.plan.CardTab.SCHEDULE, null)
+        shot("schedule-open", 1f, app.pokeplan.ui.plan.CardTab.SCHEDULE, 340f)
+        shot("details-xl", 1.8f, app.pokeplan.ui.plan.CardTab.DETAILS, null)
     }
 
     @Composable
@@ -2831,6 +2869,19 @@ class ScreenshotTest {
                 Text(name, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = A.spacedBy(Spacing.XS)) {
                     states.forEach { (label, pv) -> app.pokeplan.ui.theme.PixelButton(label, {}, color = color, preview = pv, enabled = pv.state != app.pokeplan.ui.theme.KeyState.Disabled) }
+                }
+            }
+            Text("Main key", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+            for (color in listOf(Pixel.Blue, Pixel.Green, Pixel.Yellow, Pixel.InkSoft) + app.pokeplan.ui.theme.ModuleAccent.entries.map { it.accent }) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = A.spacedBy(Spacing.XS)) {
+                    states.forEach { (label, pv) -> app.pokeplan.ui.theme.PixelButton(label, {}, color = color, preview = pv, enabled = pv.state != app.pokeplan.ui.theme.KeyState.Disabled, main = true) }
+                }
+            }
+            Text("Ticks (to do, done, off)", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = A.spacedBy(Spacing.S)) {
+                listOf(Pixel.Green, Pixel.InkSoft).forEach { c ->
+                    app.pokeplan.ui.theme.TickButton("To do", {}, c); app.pokeplan.ui.theme.TickButton("Done", {}, c, done = true)
+                    app.pokeplan.ui.theme.TickButton("Off", {}, c, enabled = false); app.pokeplan.ui.theme.TickButton("Done, off", {}, c, done = true, enabled = false)
                 }
             }
             Text("Compact", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
