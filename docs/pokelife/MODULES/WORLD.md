@@ -37,6 +37,14 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 | **Game Corner** | Optional games that shorten a trip |
 | **Settings** | WORLD's own options |
 
+**Decided, not built (REP-203).** The menu becomes Today, Map, Teams, Town, Journal, Game Corner.
+
+- **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
+- **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header.
+- **Sending** is one page: the team, how far it gets, how it suits the place, what it may find, a job waiting there, **Send**.
+- **Town** is the picture of the game's town square with its places to tap, and the same places as a list below.
+- **Game Corner** is a short list, with the team it helps on top.
+
 ### Explore: Atlas
 
 - One region shows at a time. Each has its own places, story and Guardians. Teams, rank, Poké, Bag and Town are shared by all.
@@ -99,7 +107,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 - **Time decides, not the screen.** The same trip gives the same floors and finds whether it is settled often or once. A trip never needs the app open.
 - **A trip repeats** from floor 1 after the top, until it is recalled or turned back.
-- **At most 12 hours count at each settlement.** Time beyond that is not credited, and nothing earned is removed.
+- **At most 12 hours count at each settlement** (24 once built, REP-159). Time beyond that is not credited, and nothing earned is removed.
 - **A clock set back never freezes a team and never pays an hour twice.** Changing time zone changes nothing.
 
 **Power.** Each member adds `level × (1 + 20% if it has a favoured type + its share)`. The share is at most 25%:
@@ -331,7 +339,9 @@ Checked in the code at 0.389.0.
 | Item | Backlog |
 |---|---|
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
-| At most 24 hours count while away, after a simulation, in place of 12. **To confirm in the review** | REP-159 |
+| At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
+| The pages under "Places" | REP-203 |
+| The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
 | Exploration XP and rank as one shared record | REP-037 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |
@@ -348,7 +358,7 @@ Checked in the code at 0.389.0.
 | Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
 | Power that also counts stats, conditional abilities and what a move does | REP-168 |
 
-The wider list of optional Pokémon activities (contests, camps, cooking, fossils, raids, outbreaks, Ranger field moves) belongs to `../FEATURES/POKEMON_ECOSYSTEM.md`.
+The wider list of optional Pokémon activities (contests, Pokéathlon, camps, cooking, fossils, raids, and Mega, Z-Moves and Terastal in battle: all wanted one day, REP-204) belongs to `../FEATURES/POKEMON_ECOSYSTEM.md`.
 
 ## Ideas
 

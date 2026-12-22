@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-203.**
+- One row per item. Ids are never reused. **Next free id: REP-205.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -58,6 +58,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-200 | **Chores build your house:** hut, building site, finished, then the other designs, with an inside for BASE's party. Replaces the Secret Base room and its decorations. Ask first, stored data. Rules in `MODULES/BASE.md`, "The house" | REP-191 |
 | REP-201 | **LINK's pages:** a memory first, portraits for people, one page of lines per person, large pictures by month, one list of reminders, follow-ups called To do | REP-191 |
 | REP-202 | **Remove OneDrive from LINK.** Photos already added stay, the sign-in is deleted | - |
+| REP-203 | **WORLD's pages:** Today with the team in its dungeon and what waits, Map with the place below it, sending on one page, the town square to tap, games as a list. Menu: Today, Map, Teams, Town, Journal, Game Corner | REP-191 |
+| REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -211,7 +213,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 Each question stands alone. Nothing changes until it is answered.
 
 1. **REP-160.** Which screens look wrong to you? Screenshots start the design step.
-2. **REP-159.** The first round of equal-modules work left six pieces: a 24-hour limit for WORLD while you are away (12 today), an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
+2. **REP-159.** The first round of equal-modules work left five pieces: an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
 3. **REP-119.** Filling a missing detail in LINK, BASE or PLAN through Quick fill pays nothing, while MINT pays. Should they pay too? And should a card you put off stay put off after the app closes?
 4. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
 5. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
@@ -224,7 +226,7 @@ Each question stands alone. Nothing changes until it is answered.
 13. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
 14. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
 15. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-16. **REP-168.** Older specifications list work you have not confirmed since. The largest is WORLD's: contests, Pokéathlon, crafting, cooking, camps, fossils, raids, and Z-Moves, Dynamax and Terastal in battle. Keep it as ideas, plan it, or drop it?
+16. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
 
 **Defaults you did not choose.** Say if any is wrong.
 
