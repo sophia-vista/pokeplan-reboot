@@ -66,7 +66,7 @@ private fun MoreActions(model: AppModel, go: (Place) -> Unit, close: () -> Unit)
             }, color = Pixel.InkSoft, enabled = model.healReady, compact = true)
             PixelButton("Log health", { go(Place.HEAL); model.healReadingGroup = null; model.healPeriodOpen = false; model.healSection = null }, color = Pixel.InkSoft, compact = true)
         }
-        if (careOn && model.careReady && model.care.diaryToday() == null) PixelButton("Check in", { go(Place.CARE); model.reflectJournal = false; model.careSection = CareSection.DREAM }, color = Pixel.InkSoft, compact = true)
+        if (careOn && model.careReady && model.care.diaryToday() == null) PixelButton("Check in", { go(Place.CARE); model.careSection = CareSection.DREAM; model.carePage = app.pokeplan.ui.care.CarePage.CheckIn() }, color = Pixel.InkSoft, compact = true)
         if (Module.BASE.name !in off) PixelButton("Add chore", { go(Place.BASE); model.baseSection = BaseSection.CHORES }, color = Pixel.InkSoft, compact = true)
         if (Module.LINK.name !in off) {
             PixelButton("Add person", { go(Place.LINK); app.pokeplan.ui.link.addPersonNow(model) }, color = Pixel.InkSoft, compact = true)

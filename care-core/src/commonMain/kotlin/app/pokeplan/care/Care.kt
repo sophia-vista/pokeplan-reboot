@@ -62,7 +62,11 @@ data class DiaryCard(
     val skills: Set<String> = emptySet(),
     val note: String? = null,
     val mood: Int? = null,
-)
+    val tags: Set<String> = emptySet(),
+) {
+    /** Nothing chosen or written: such a card is not kept. */
+    val isEmpty: Boolean get() = mood == null && feelings.isEmpty() && urges.isEmpty() && skills.isEmpty() && note == null && tags.isEmpty()
+}
 
 @Serializable
 data class CalmBreak(
