@@ -68,7 +68,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | Round | State |
 |---|---|
 | 1. Product limits, modules, depth, rewards | Confirmed. Changed: safety copy in the cloud, named places, open module set, equal depth |
-| 2. Pokémon | In progress |
+| 2. Pokémon | In progress. Confirmed: one way for each feature, one place for each Pokémon, growth. Changed: Lures, special Pokémon |
 | 3. Design, then each life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
@@ -81,29 +81,28 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 3. How should layout mistakes be caught before the owner sees them?
 
 **Step 3, Pokémon**
-4. Lures drop from tasks, but nothing uses them. Should they work in Focus, or go?
-5. A legendary cannot be the buddy. An older specification left it open. Keep it so?
-6. May life modules show Mystery Dungeon backgrounds, the sleeping Zz and reaction marks, or only art from the main games?
-7. Which art should species after number 649 use when no Mystery Dungeon sprite exists?
+4. A legendary cannot be the buddy. An older specification left it open. Keep it so?
+5. May life modules show Mystery Dungeon backgrounds, the sleeping Zz and reaction marks, or only art from the main games?
+6. Which art should species after number 649 use when no Mystery Dungeon sprite exists?
 
 **Step 4, life modules**
-8. HEAL: one water target in place of two? Does Body keep its Overview page?
-9. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
-10. LINK: is a person's page one long page, or tabs?
-11. MINT: should the home-screen widgets show figures unless told not to, as they do now?
-12. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
+7. HEAL: one water target in place of two? Does Body keep its Overview page?
+8. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
+9. LINK: is a person's page one long page, or tabs?
+10. MINT: should the home-screen widgets show figures unless told not to, as they do now?
+11. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
 
 **Step 5, WORLD**
-13. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
-14. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
-15. Does WORLD need a Settings page for so few options?
+12. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
+13. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
+14. Does WORLD need a Settings page for so few options?
 
 **Step 6, GEAR**
-16. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
+15. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
 
 **Step 7, launcher**
-17. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
-18. Should finds appear in game towns?
+16. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
+17. Should finds appear in game towns?
 
 **Step 8, the rest**
-19. Should the app take a backup by itself before it upgrades its database?
+18. Should the app take a backup by itself before it upgrades its database?

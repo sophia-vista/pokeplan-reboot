@@ -161,5 +161,5 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 ## Ideas
 
 - **Perfect builds** as a collection of their own: 31 IVs, a full EV spread, a fitting nature and ability.
-- **Lures:** the item drops, but focus offers no way to use one and nothing makes one from berries. Should it work, or go?
+- **Lures:** the item drops, but focus offers no way to use one and nothing makes one from berries. They are to work everywhere (REP-171).
 - Secret Base scenes with a photo mode, contests and seasonal days. See the ideas in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

@@ -27,7 +27,7 @@ PLAN, CARE, HEAL, MINT, BASE and LINK are equal: the same day, the same weights 
 - **Every action has a weight:** quick, done or rare, worth 2, 4 or 6 trainer points *(tune)*. PLAN's tasks and focus keep a finer scale.
 - **A rare action pays better, not just more.** An example is MINT's mass outbreak, a choice of three better Pokémon with extra shiny chances, caught at once.
 - **No limit on how often an action pays.** What limits a reward: it is real, it pays once, and it meets a small minimum (such as ten minutes for a workout). Two exceptions pay once a day: writing notes and finishing a quiz in PLAN.
-- **No reward reads attendance:** not a streak, a run of days, the time of day, or being first that day. A count inside one calendar week is allowed, with nothing carried over.
+- **No reward reads attendance:** not a streak, a run of days, the time of day, or being first that day. A total of active days with no deadline is allowed, and so is a count inside one calendar week with nothing carried over.
 - **A plain record pays a small flat reward once,** for being created. Imports, edits and quantity changes do not.
 - **Rewards can be turned off for each module.** Off means nothing is paid, then or later. Hiding a module is different: it keeps its rewards and reminders.
 - **The first real record of a module** gives one Pokémon, once. It joins that module's party as its lead.
@@ -111,7 +111,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
 - **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A granted legendary gets one normal roll.
-- **Legendary and mythical Pokémon never come from eggs or ordinary finds.** Each has a quest, in Pokémon or in WORLD.
+- **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.
 
@@ -149,11 +149,42 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - Buying either happens fully or not at all. A full stack turns the rest into Poké.
 - Selling items is never needed.
 
+### Lures
+
+Decided, not built. Lures work everywhere, not only in Focus.
+
+- A Lure narrows what can appear, by **type, rarity or region**.
+- It is set for a **scope**: one feature, one module or the whole app.
+- It lasts for **a number of finds** in its scope, then is used up. Days without the app cost nothing.
+- **Common Lures make a match likelier. Rare ones guarantee it.**
+- **One of each kind** can work together in the same scope: one type, one rarity, one region.
+- A **special Lure**, rare, makes a legendary possible while it is active.
+
+### Special Pokémon
+
+Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop sharing one kind of quest. They come through ways taken from the games:
+
+| Way | How it works | For |
+|---|---|---|
+| **Roamers** | They wander between modules. Finishing something where one is gives a sighting, and enough sightings let the player catch it | Raikou, Entei, Suicune, Latias, Latios and similar |
+| **Sealed ruins** | Real actions in different modules open one seal at a time | The Regis, the Treasures of Ruin |
+| **Complete the set** | Owning a group brings its master | Regigigas and similar |
+| **WORLD lairs** | A long trip that ends with a choice of a few legendaries | Legendaries |
+| **Key items** | The item from the games leads to its own scene | Mythicals |
+| **Ultra Wormholes** | One opens in a module and waits. The player chooses whom to meet | Ultra Beasts |
+| **Past and future** | Looking back (memories, On this day) finds Ancient ones. Planning ahead (events, countdowns) finds Future ones | Paradox Pokémon |
+| **WORLD places** | Ultra Space and Area Zero as places in WORLD | Ultra Beasts, Paradox Pokémon |
+| **Places and events** | A saved place, a WORLD event or a Mystery Gift | To be chosen |
+| **Big milestones** | A sure one after a long-term mark, such as a finished region | To be chosen |
+
+- WORLD's own legendary quests and Guardians are not part of this change.
+- The general quests go. Every special Pokémon needs a way before its quest is removed.
+
 ### Trainer rank and quests
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
-- **Quests** give the legendaries and mythicals. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only.
+- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only.
 
 ### Privacy
 
@@ -188,6 +219,8 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | The other twelve ways of finding Pokémon | REP-156 |
+| Lures that work everywhere | REP-171 |
+| Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 | Whether each module finds a similar number of Pokémon, measured | REP-068 |
 | Outbreaks for the rare actions of the other modules, and one shared choice screen | REP-069 |
 | **Rewards for long effort:** a small weekly bonus read from a task's own repeat days, counted inside one calendar week; then lifetime marks for display; later one fixed item at each far-apart mark. No proof of effort is asked. A simulation of light, typical and heavy weeks comes first, and then the owner sets the ceiling | REP-063 |
