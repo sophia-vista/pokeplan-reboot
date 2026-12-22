@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
@@ -271,8 +272,8 @@ fun SectionScaffold(
                 if (inset > 0.dp) Spacer(Modifier.height(inset))
             }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            if (foot != null) PageFoot(content = foot)
         }
-        if (foot != null) PageFoot(content = foot)
     }
 }
 

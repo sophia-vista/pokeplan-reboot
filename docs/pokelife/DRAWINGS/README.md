@@ -24,15 +24,14 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `plan-note-quiz` | Built | `plan/notes/` | - |
 | `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
 | `plan-more` | REP-212, REP-183 (B) | `plan/Planner.kt`, `Focus.kt`, `OutstandingReviewBox.kt`, `EventPanels.kt` | - |
-| `care` | REP-190 (A to C built) | `care/Care.kt`, `CarePages.kt`, `CareDream.kt`, `CareSpring.kt` | Dream's scene is Mist Rise Forest |
-| `care-heal-more` | REP-213; E also REP-214 | `care/Care.kt`, `heal/` | - |
+| `care-heal-more` | Built; marking a period's days (E) is REP-214 | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | REP-192, REP-194 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | REP-060 (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
-| `mint` | REP-196 (scenes; the pages are built) | `mint/` | Amounts are dots until tapped (built for widgets) |
+| `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | REP-198, REP-219 | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | REP-200 | `base/BaseRoom.kt` | The present decorations no longer fit |
-| `link`, `link-more` | REP-201, REP-217 | `link/` | No count or bar on the slambook (C in `link-more`) |
+| `link`, `link-more` | Built (`link`), REP-217 | `link/` | No count or bar on the slambook (C in `link-more`) |
 | `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |
 | `gear-launcher` | REP-205 (A to C), REP-206 (D, E) | `gear/`, `launcher/` | - |
 | `camera` | REP-225 | `gear/GearCamera.kt` | - |
@@ -47,4 +46,4 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `home`, `frames` | REP-179, REP-163 | `screens/Home.kt`, every module page | - |
 | `ai-import` | REP-195 | new | The format file must be written first |
 
-**No drawing yet:** CARE's routine editor (REP-228, follows the form style) and the launcher's calendar page (REP-227, the owner did not pick the one shown).
+**No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).

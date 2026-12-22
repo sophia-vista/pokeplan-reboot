@@ -29,7 +29,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
 - **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
 - **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area.
-- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Not built (REP-191):
+- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for LINK; the rest not built (REP-191):
 
 | Page | Place |
 |---|---|
@@ -41,6 +41,9 @@ A module may change its layout and density. It may not change type, spacing, bor
 | MINT | Boulder Cave |
 | BASE | The team base. How it goes together with the decorated room is an open question |
 | LINK | Beau Plains |
+| LINK, People | The Pokémon square |
+| LINK, Memories | A sunset at the summit |
+| LINK, Reminders | Pelipper's post office |
 
 - **Quick actions** are things done often (add a task, a drink, an expense). Setting up a routine or an account is not one.
 - **Side menu.** One key named **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back. It is a flat panel with no frame: the module's name on a band in its colour, ruled rows each with a line icon (not item sprites), the current row marked by a colour bar and a bold title, and Settings at the foot. It slides in from the right and out again, with no motion under Reduce motion.
@@ -73,19 +76,19 @@ A module may change its layout and density. It may not change type, spacing, bor
 
 ### Home
 
-Home is one list of what is due today across all modules, then a card for each module.
+Home is one list of what is due today across all modules, then a row for each module.
 
 1. **The buddy** stands in the header with the trainer name, rank bar and Poké count. There is no buddy XP bar and no Exp. Candy count.
-2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. Counts follow in a small block, two a row, without bars. An empty day offers **Add a task**.
+2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. An empty day offers **Add a task**.
    - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**.
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
-3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key.
-4. **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed. Each can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
+3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
+4. **Today in numbers**, **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed, in that order. **Today in numbers** holds the counts, two a row, without bars (owner, 22 December 2026). Each of the other four can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
 5. **Two keys stay above the tabs:** **Add task** (the main key) and **More**, a sheet with the other quick actions and Rest day.
 
-A locked module shows only "Locked" and an Open key, never a count, and its records leave Today and On this day.
+A locked module's row shows only "Locked" and opens on a tap, never a count, and its records leave Today and On this day.
 
 The calendar's switches for other modules' entries (Me, Settings) affect the PLAN calendar only, not Home.
 
@@ -367,6 +370,7 @@ A MINT card pays once per record, as logging one does. The others pay nothing.
 Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
+- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. Not looked at on a phone.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
@@ -386,8 +390,8 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
-- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
-- **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
+- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
+- **REP-179:** fewer frames, as under "Frames and page layout". Home is built. Elsewhere almost every section has a thick frame.
 - **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
 - **REP-180:** the switch to plain letters for long text.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
