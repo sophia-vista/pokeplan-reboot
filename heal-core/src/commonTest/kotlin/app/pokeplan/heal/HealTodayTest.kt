@@ -80,4 +80,24 @@ class HealTodayTest {
         assertNull(HealRules.lastWeightToRepeat(data.copy(measurements = data.measurements + weight(today, 68.0, 3)), today))
         assertNull(HealRules.lastActivity(HealData()))
     }
+
+    @Test
+    fun theWaterKeyAddsTheNewestDrinkAndAGlassBeforeThat() {
+        assertEquals(250, HealRules.nextDrinkMl(HealData()))
+        val data = HealData(hydration = listOf(drink(today, 500, 10), drink(today, 330, 20)))
+        assertEquals(330, HealRules.nextDrinkMl(data))
+    }
+
+    @Test
+    fun theMedicationKeyTakesTheEarliestDoseStillOpen() {
+        val eight = kotlinx.datetime.LocalTime(8, 0)
+        val twenty = kotlinx.datetime.LocalTime(20, 0)
+        val m = Medication("m", "Test", times = listOf(eight, twenty), startDay = today)
+        val data = HealData(medications = listOf(m))
+        assertEquals(eight, HealRules.nextDueDose(data, today)?.second)
+        val taken = data.copy(doses = listOf(MedicationDose("d", "m", today, eight, DoseStatus.TAKEN, 1)))
+        assertEquals(twenty, HealRules.nextDueDose(taken, today)?.second)
+        assertNull(HealRules.nextDueDose(HealData(), today))
+    }
 }
+

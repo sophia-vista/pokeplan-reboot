@@ -140,6 +140,15 @@ object HealRules {
 
     fun lastDrink(data: HealData): HydrationEntry? = data.hydration.maxByOrNull { it.atMillis }
 
+    /** What the water key on Today adds: the newest drink's size, or a glass before there is one (HEAL.md "Today"). */
+    fun nextDrinkMl(data: HealData): Int = lastDrink(data)?.ml ?: FIRST_DRINK_ML
+
+    const val FIRST_DRINK_ML = 250
+
+    /** The earliest time of [day] that still has no entry, with its medication: what the Today key takes. */
+    fun nextDueDose(data: HealData, day: LocalDate): Pair<Medication, LocalTime>? =
+        data.medications.flatMap { m -> medicationDueTimes(data, m, day).map { m to it } }.minByOrNull { it.second }
+
     /** The weight to offer again: not one already taken today, so a second tap never doubles a reading. */
     fun lastWeightToRepeat(data: HealData, today: LocalDate): Measurement? =
         latestMeasurement(data, MeasureType.WEIGHT)?.takeIf { it.day != today }
