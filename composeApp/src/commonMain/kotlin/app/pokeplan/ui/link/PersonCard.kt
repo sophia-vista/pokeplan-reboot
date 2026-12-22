@@ -139,12 +139,15 @@ internal fun SafariPanel(model: AppModel, p: Person) {
     }
 }
 
+/** Portraits snap to whole steps of their 40 pixel art, so a list asks for enough room to draw at about 48 dp. */
+internal val ListPortrait = 58.dp
+
 /** A person in a list: portrait, name, what they are, and when they were last met. No box. */
 @Composable
 internal fun PersonTile(p: Person, subtitle: String, met: String = "", onClick: () -> Unit) {
     app.pokeplan.ui.screens.RecordRow(
         LinkRules.displayName(p) + if (p.favorite) " \u2605" else "", subtitle,
-        lead = { Avatar(p.avatar, 48.dp, "Picture") },
+        lead = { Avatar(p.avatar, ListPortrait, "Picture") },
         trail = { if (met.isNotEmpty()) Text(met, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
         onClick = onClick, onClickLabel = "Open their screen",
     )

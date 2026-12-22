@@ -19,8 +19,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 
-/** Side of the picture or portrait that leads a row on LINK's main page. */
-private val HomeThumb = 48.dp
 
 /**
  * LINK's Today under its scene (`MODULES/LINK.md`, "Today screen"): a memory from this day with its picture, what is coming up, then the
@@ -61,7 +59,7 @@ internal fun LinkToday(model: AppModel) {
             val years = u.years?.let { n -> if (u.date.kind == app.pokeplan.link.DateKind.BIRTHDAY) "turns $n" else "$n years" }
             RecordRow(
                 LinkRules.dateTitle(data, u.date), listOfNotNull("${weekdayShort(u.day)} ${dayMonth(u.day)}", years).joinToString(", "),
-                lead = { Avatar(who?.avatar ?: 0, HomeThumb, "Picture") },
+                lead = { Avatar(who?.avatar ?: 0, ListPortrait, "Picture") },
                 onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open the date",
             )
             Rule()
@@ -81,10 +79,10 @@ internal fun LinkToday(model: AppModel) {
         Heading("Recently added")
         recentMemories.forEach { m ->
             val label = link.memoryLabel(m)
-            RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(data, m, label, HomeThumb) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+            RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(data, m, label, ListPortrait) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
         }
         recentPeople.forEach { p ->
-            RecordRow(LinkRules.displayName(p), p.category.ifBlank { p.organization }, lead = { Avatar(p.avatar, HomeThumb, "Picture") }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile")
+            RecordRow(LinkRules.displayName(p), p.category.ifBlank { p.organization }, lead = { Avatar(p.avatar, ListPortrait, "Picture") }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile")
         }
     }
 }
