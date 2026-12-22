@@ -94,9 +94,10 @@ internal fun WellnessOverview(model: AppModel) {
             SectionLabel("From your watch")
             BodyLines(model, watch)
         }
-        data.periods.maxByOrNull { it.day }?.let { latest ->
-            SettingLine("Period", "Started ${latest.day.short()}", { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 })
-        }
+        SettingLine(
+            "Period", data.periods.maxByOrNull { it.day }?.let { "Started ${it.day.short()}" }.orEmpty(),
+            { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 }, placeholder = "Not logged",
+        )
     }
 }
 
@@ -130,7 +131,7 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
 }
 
 /** The newest record, and its day, of a metric whose chart has too little to draw or is switched off, so a first drink or weight still shows. */
-private fun latestOf(data: HealData, view: TrendView?): Pair<String, LocalDate>? = when (view) {
+internal fun latestOf(data: HealData, view: TrendView?): Pair<String, LocalDate>? = when (view) {
     TrendView.HYDRATION -> HealRules.lastDrink(data)?.let { d -> HealRules.hydrationOn(data, d.day)?.let { "$it ml" to d.day } }
     TrendView.SLEEP -> HealRules.latestSleep(data)?.let { HealRules.duration(it.minutes) to it.day }
     TrendView.WEIGHT -> HealRules.latestMeasurement(data, MeasureType.WEIGHT)?.let { HealUnits.show(it, data.settings.weightUnit) to it.day }
