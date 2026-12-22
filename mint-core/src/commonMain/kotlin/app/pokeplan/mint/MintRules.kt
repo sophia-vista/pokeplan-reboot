@@ -540,11 +540,13 @@ object MintRules {
     private fun matches(data: MintData, t: Transaction, q: app.pokeplan.kit.SearchQuery): Boolean {
         fun category(id: String?): String? = data.categories.firstOrNull { it.id == id }?.name
         fun account(id: String?): String? = data.accounts.firstOrNull { it.id == id }?.name
+        // With Hide amounts on, a search by digits must not tell which record holds a figure.
         val digits = q.text.replace(",", "")
+        val amounts = !data.settings.hideValues
         return q.matchesAny(t.payee, t.note, category(t.categoryId), account(t.accountId), account(t.toAccountId)) ||
             t.splits.any { split -> q.matchesAny(category(split.categoryId)) } ||
-            Money.plain(t.amountMinor, t.currency).contains(digits) ||
-            (t.feeMinor > 0 && Money.plain(t.feeMinor, t.currency).contains(digits))
+            (amounts && Money.plain(t.amountMinor, t.currency).contains(digits)) ||
+            (amounts && t.feeMinor > 0 && Money.plain(t.feeMinor, t.currency).contains(digits))
     }
 
     fun seedCategories(): List<Category> = listOf(
