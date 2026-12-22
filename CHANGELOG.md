@@ -5,6 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.385.0
+
+Menus follow each module's domains (owner, 22 December 2026; REP-156). No saved field, no migration, no reward change. Not run on a phone.
+
+- **Care:** Today, Routines, Calm, Dream. The journal and Diary Card are one page with one Save. Care's scene is the Lavaridge hot spring, at the same pixel size as its Pokémon.
+- **Heal:** Today, Activity, Body (water, sleep, measures), Records.
+- **Mint:** Overview, Accounts (with Reconcile), Activity (with Import), Plans (with Reports).
+- **Base:** opens on the room; Chores (with Upkeep), Things, Notes (with Recipes).
+
 ## 0.384.0
 
 - Notes is full screen, with no dialogue boxes: a grid of note cards, a new-note button, one toolbar row above the keyboard, and one Study key on a note with a quiz.

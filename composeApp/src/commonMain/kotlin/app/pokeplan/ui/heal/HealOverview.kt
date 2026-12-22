@@ -69,8 +69,8 @@ internal fun WellnessOverview(model: AppModel) {
         if (ReadingGroup.SPO2 in groups) add(OverviewCard("Blood oxygen", TrendView.SPO2, ReadingGroup.SPO2, reading(ReadingGroup.SPO2)))
         if (ReadingGroup.SKIN_TEMPERATURE in groups) add(OverviewCard("Skin temperature", TrendView.SKIN_TEMPERATURE, ReadingGroup.SKIN_TEMPERATURE, reading(ReadingGroup.SKIN_TEMPERATURE)))
         if (ReadingGroup.STRESS in groups) add(OverviewCard("Stress", TrendView.STRESS, ReadingGroup.STRESS, reading(ReadingGroup.STRESS)))
-        add(OverviewCard("Sleep", TrendView.SLEEP, null) { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY })
-        add(OverviewCard("Exercise", TrendView.ACTIVITY, null) { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY })
+        add(OverviewCard("Sleep", TrendView.SLEEP, null) { model.healWellnessTab = 4; model.healSection = HealSection.WELLNESS })
+        add(OverviewCard("Exercise", TrendView.ACTIVITY, null) { model.healSection = HealSection.ACTIVITY })
         if (data.periods.isNotEmpty()) add(OverviewCard("Period", null, null) { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 })
     }
     SyncBox(model)

@@ -126,7 +126,7 @@ import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
 enum class HealSection(val label: String, val icon: String) {
-    ACTIVITY("Activity", "x-speed"), WELLNESS("Wellness", "hp-up"), RECORDS("Records", "potion"),
+    ACTIVITY("Activity", "x-speed"), WELLNESS("Body", "hp-up"), RECORDS("Records", "potion"),
     GOALS("Goals", "star-piece"), CONNECTIONS("Connections", "town-map"), SETTINGS("Settings", "storage-key"),
 }
 
@@ -157,7 +157,7 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
     }
     SectionScaffold(section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header) {
         when (section) {
-            HealSection.ACTIVITY -> ActivityPlace(model)
+            HealSection.ACTIVITY -> ActivityView(model)
             HealSection.WELLNESS -> WellnessPlace(model)
             HealSection.RECORDS -> RecordsPlace(model)
             HealSection.GOALS -> GoalsHealView(model)
@@ -171,8 +171,8 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
 private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.healData
     val sections = listOf(
-        MenuEntry(HealSection.ACTIVITY.name, HealSection.ACTIVITY.icon, "Activity", "steps, exercise, sleep", tint = ModuleAccent.HEAL.accent),
-        MenuEntry(HealSection.WELLNESS.name, HealSection.WELLNESS.icon, "Wellness", "water, body, readings", tint = ModuleAccent.HEAL.accent),
+        MenuEntry(HealSection.ACTIVITY.name, HealSection.ACTIVITY.icon, "Activity", "steps, workouts", tint = ModuleAccent.HEAL.accent),
+        MenuEntry(HealSection.WELLNESS.name, HealSection.WELLNESS.icon, "Body", "water, sleep, measures", tint = ModuleAccent.HEAL.accent),
         MenuEntry(HealSection.RECORDS.name, HealSection.RECORDS.icon, "Records", "medications, doses", tint = ModuleAccent.HEAL.accent),
         MenuEntry(HealSection.GOALS.name, HealSection.GOALS.icon, "Goals", tint = ModuleAccent.HEAL.accent),
         MenuEntry(HealSection.CONNECTIONS.name, HealSection.CONNECTIONS.icon, "Connections", "import, Health Connect", tint = ModuleAccent.HEAL.accent),
@@ -252,7 +252,7 @@ private fun QuickActions(model: AppModel) {
                 if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
                     val last = HealRules.lastActivity(data)
                     val what = last?.let { "${it.type.label} ${HealRules.duration(it.minutes)}" }
-                    QuickRow("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, if (leadActivity) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
+                    QuickRow("Log activity", { model.healSection = HealSection.ACTIVITY }, if (leadActivity) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
                         val out = heal.repeatActivity(); repeated(out.refused, out.record != null, what.orEmpty())
                     }
                 }
@@ -270,7 +270,7 @@ private fun QuickActions(model: AppModel) {
                 }
                 // Sleep and medication had a line on Today but no add key; the keys open the form's own page (HEAL.md 2.2).
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healWellnessTab = 4; model.healSection = HealSection.WELLNESS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
@@ -309,31 +309,24 @@ private fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
     }
 }
 
-/** Activity is one place with two halves (HEAL.md 2.1): the exercise and activity log, and sleep. */
-@Composable
-private fun ActivityPlace(model: AppModel) {
-    val sleep = model.healActivityTab == 1
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Exercise", !sleep, { model.healActivityTab = 0 }, Modifier.weight(1f))
-        TabButton("Sleep", sleep, { model.healActivityTab = 1 }, Modifier.weight(1f))
-    }
-    if (sleep) SleepView(model) else ActivityView(model)
-}
-
-/** Wellness is one place with four views (HEAL.md 2.1, 2.4E): the overview of every metric, hydration, body measurements and the vitals read from a provider or logged by hand. */
+/** Body is one place with four views (HEAL.md 2.1): every metric, hydration, sleep, and body measurements with the readings. */
 @Composable
 private fun WellnessPlace(model: AppModel) {
     val tab = model.healWellnessTab
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Overview", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1.4f))
-        TabButton("Water", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(0.9f))
-        TabButton("Body", tab == 2, { model.healWellnessTab = 2 }, Modifier.weight(0.8f))
-        TabButton("Readings", tab == 3, { model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3 }, Modifier.weight(1.2f))
+        TabButton("Overview", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1.3f), horizontal = Spacing.XS)
+        TabButton("Water", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(1f), horizontal = Spacing.XS)
+        TabButton("Sleep", tab == 4, { model.healWellnessTab = 4 }, Modifier.weight(1f), horizontal = Spacing.XS)
+        TabButton("Measures", tab == 2 || tab == 3, { model.healWellnessTab = 2 }, Modifier.weight(1.4f), horizontal = Spacing.XS)
     }
     when (tab) {
         1 -> HydrationView(model)
-        2 -> BodyView(model)
+        2 -> {
+            BodyView(model)
+            PixelButton("Readings", { model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
         3 -> ReadingsView(model)
+        4 -> SleepView(model)
         else -> WellnessOverview(model)
     }
 }

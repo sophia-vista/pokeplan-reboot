@@ -18,7 +18,6 @@ PLAN should not become a generic project-management suite. Its three areas are *
 - Calendar events created within PLAN.
 - Recurring tasks.
 - Focus sessions and focus history.
-- Goals and milestones.
 - Notes: the user's general notes, study reviewers and reference documents (9A).
 - Tracked days and countdowns (8.6).
 - PLAN task/event reminder preferences and PLAN completion/progression events. Reminder scheduling and delivery follow `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture`.
@@ -37,7 +36,6 @@ PLAN does not own CARE self-care routines, Diary Cards, journal entries, mood/co
 | PLAN-created calendar events | PLAN | Native |
 | Google/device calendar events | External provider | Read-only |
 | Focus sessions | PLAN | Native |
-| Goals and milestones | PLAN | Native |
 | Notes (general and study) | PLAN | Native; household notes stay BASE's, relationship notes LINK's, the journal CARE's |
 | Tracked days and countdowns | PLAN | Native |
 | HEAL activity and health records | HEAL | May link to a PLAN task only by explicit user action |
@@ -115,7 +113,7 @@ A task is actionable and has completion state; an event represents something hap
 
 **Guidance (owner, 27 November 2026).** The day/week Calendar opens with a short, dismissible guide — **Plan by the hour** — saying that a task is dragged onto an hour, that its edge is dragged to change its length, and that events move and resize the same way; the close key stores `Settings.calendarHintDismissed`, so it does not return (Help repeats it in full). The unscheduled tray under it splits **Today, no time** from **No day**, each with its count; a chip shows its estimate when it has one, and tap-then-hour and drag both place it.
 
-Tasks, goals and lists carry no category: a list is the one way to group (a Work list, a Home list). The balance wheel and the weekly recap split by list; `#word` in quick add names a list; the calendar and widgets colour a task by its list.
+Tasks and lists carry no category: a list is the one way to group (a Work list, a Home list). The balance wheel and the weekly recap split by list; `#word` in quick add names a list; the calendar and widgets colour a task by its list.
 
 ### 3.4A Suggested times (owner, 27 November 2026, P2)
 
@@ -123,7 +121,7 @@ The Calendar's day view has an optional **Suggest times** key in the "To plan" t
 
 ### 3.5 Lists and projects
 
-A **List** is a collection of related tasks, and the one way to group them. Projects were scrapped by the owner on 3 December 2026 (a list carries no status, target or milestones); goals own milestones.
+A **List** is a collection of related tasks, and the one way to group them. Projects were scrapped by the owner on 3 December 2026 (a list carries no status, target or milestones).
 
 ### 3.5A List kinds, the resetting checklist and a reminder without a due date (owner, 15 November 2026; backlog REP-058)
 
@@ -145,11 +143,9 @@ A task the player makes again and again can be kept as a **template**: More tab,
 
 The Today list's **From before** group has a **Review** key beside Move to today. The review shows one leftover at a time (oldest first; tasks another module owns are not offered) with one tap each: **Today**, **Tomorrow**, **Next week** (the first day of the player's next week), **No date** (clears the planned day, time and deadline) or **Won't do**, plus **Skip** (leaves it) and **Close**. A task's deadline moves with it, keeping its time of day or the end of the day when that moment has passed, because a past deadline would leave the task "from before" however far it was planned. Every answer offers Undo. Nothing is scolded or paid; "All caught up" closes the review. Rules: `OutstandingReview` (plan-core), `GameStore.reviewLeftover`.
 
-### 3.6 Goals and milestones
+### 3.6 Goals and milestones (removed)
 
-Use `Goal → Milestones → Tasks`. A goal describes an outcome; a milestone is a meaningful checkpoint; a task is actionable work. A task may link to a goal/milestone but remains a normal PLAN task.
-
-Goal fields: title, optional description, optional target date, status, optional milestones, linked tasks. Milestone fields: title, optional target date, status, linked tasks, completion date. A goal completes when all its milestones are done (a milestone is ticked by the user); linked tasks being complete does not complete it. Avoid arbitrary numerical progress unless the user defines a measurable target.
+Removed by the owner (owner, 22 December 2026; REP-156); see 9.
 
 ## 4. Task system
 
@@ -408,34 +404,9 @@ The user is never asked to confirm a day. Past days do not change when the patte
 
 Neither pays anything, and neither is written to the phone calendar. A day tracker is not the Tracker list kind (3.5A). A countdown here counts to a date: GEAR's countdown timers stay GEAR's, and LINK's important dates stay LINK's.
 
-## 9. Goals, projects, and milestones
+## 9. Goals and milestones (removed)
 
-Keep the hierarchy simple: goal describes outcome; project groups work; milestone marks checkpoint; task is actionable work. Not every goal needs a project or milestones.
-
-Goals: ID, title, optional description, created date, optional target date, status (active/on hold/completed/archived), optional linked project, milestones, and tasks. A goal completes when all its milestones are done.
-
-Milestones: title, optional target date, status, optional linked tasks, completion date. Milestones are not recurring tasks and do not generate *task* rewards. **Owner decision: the current payout stays**: a goal milestone reached pays a Super Candy, and a finished goal pays a bonus item (`Goal.kt`; `docs/design.md`).
-
-### 9.1 Goal badges and the Hall of Fame (owner, 15 November 2026; REP-053 chunk 5)
-
-**Display only: nothing here pays, and `RewardRules.VERSION` does not change.** The Super Candy for a milestone and the bonus item for a finished goal stay as they are (section 9).
-
-- **Badge case.** Every goal has a case with one slot for each milestone (a goal with no milestones has one). A finished milestone fills its slot with a Gym badge picture in colour; an unfinished one shows the same picture as a flat shape. Unticking a milestone empties its slot again.
-- **Which picture.** A goal is given one set of eight Gym badges by its id (Kanto, Johto, Hoenn, Sinnoh or Unova: `assets/badges` 1 to 8, 9 to 16, 17 to 24, 25 to 32, 33 to 40), so it never changes and the player chooses nothing. Milestone 1 takes the set's first badge, milestone 2 the second, and so on, repeating after eight (`GoalRules.badgeSet`, `badgeId`, `badgeCase`).
-- **Hall of Fame.** A goal whose milestones are all done is listed under a "Hall of Fame" box at the foot of the Goals view, newest first, with its case, the day it was finished and the Plan party of that day (lead first, at most six: form, level and shiny, saved on the goal as `hallOfFameParty`; JSON in `plan_goal`, so no schema step). Finishing it again after adding a milestone and ticking it records the later day's party. Its milestones can still be unticked, which returns it to the open goals.
-- **Where.** On each goal card and in the Goals view; there is no new menu card.
-- **Not built:** a Trainer Card in Me (P16) that shows the badges, and a Hall of Fame room scene (P4). Both come after this.
-
-### 9.2 Goal hold and archive (REP-030; backlog item 18)
-
-A goal has a status of **active** (the default), **on hold** or **archived**; a finished goal is still told apart by its finish time (the Hall of Fame, 9.1), not by a status. Stored in `Goal.status` inside the `plan_goal` JSON, so no schema step: a goal saved before has no status and reads as active.
-
-- **On hold.** The goal stays in the Goals view, under the open goals, with an "On hold" label and a Resume key. It is left out of Goal progress on the Progress view and from anything that nudges toward open goals. Its milestones and linked tasks are unchanged and can still be ticked.
-- **Archived.** The goal moves into an "Archived" box at the foot of the Goals view (closed until opened) with a Restore key. Its milestones cannot be ticked while it is archived, and it is left out of Goal progress. An archived goal never pays: a milestone or goal bonus is only given by ticking, which an archived goal does not allow.
-- **Hold and archive pay nothing**, and `RewardRules.VERSION` does not change. Deleting a goal stays as it is (with Undo).
-- **Where.** One "Hold" and one "Archive" key in the goal's edit panel, beside "Delete this goal"; no new menu card.
-
-Project progress derives only from relevant tasks/milestones. Archived tasks are not incomplete work; unrelated tasks do not affect progress. User may complete/on-hold a project independently of task count.
+**Removed (owner, 22 December 2026; REP-156; specified, not built).** PLAN has no goals, milestones, goal badges or Hall of Fame, and pays nothing for them. Saved goals are **kept in the save and its backups but not shown**; a removal never deletes them, and a task linked to a goal stays an ordinary task.
 
 ## 9A. Notes (owner, 22 December 2026; backlog REP-152 to REP-154)
 
@@ -488,7 +459,7 @@ Use concise next-action guidance: Tasks suggests capture; Today suggests capture
 
 ### 11.1 PLAN domains
 
-Recommended logical repositories: `TaskRepository`, `RecurringTaskRepository`, `TaskOccurrenceRepository` (or equivalent), `ListRepository`, `ProjectRepository`, `GoalRepository`, `MilestoneRepository`, `PlanEventRepository`, `FocusSessionRepository`, and `PlanSettingsRepository`. They may share physical storage; logical ownership remains clear.
+Recommended logical repositories: `TaskRepository`, `RecurringTaskRepository`, `TaskOccurrenceRepository` (or equivalent), `ListRepository`, `ProjectRepository`, `PlanEventRepository`, `FocusSessionRepository`, and `PlanSettingsRepository`. They may share physical storage; logical ownership remains clear.
 
 ### 11.2 Habit/recurrence consolidation
 
@@ -504,9 +475,11 @@ Migrations are versioned, idempotent, recoverable where possible, tested against
 
 ## 12. Progression and privacy
 
+> **Pokémon methods (owner, 22 December 2026; REP-156; specified, not built).** Each feature gets its own way to Pokémon (`FEATURES/POKEMON_ECOSYSTEM.md` 10.1): focus sessions and tasks keep their eggs, countdowns and one-off events bring a Mystery Gift, and notes find Unown letters. Until PLAN's methods are built, the mechanics described below are what runs.
+
 ### 12.1 Reward-bearing actions
 
-Potential PLAN reward-bearing actions are completing a PLAN task occurrence, completing a qualifying focus session, completing a qualifying PLAN milestone only if explicitly supported by progression rules, (owner, 20 November 2026) the end of a PLAN event occurrence that has a companion (8.2), and (owner, 22 December 2026) the day's first note writing (9A).
+Potential PLAN reward-bearing actions are completing a PLAN task occurrence, completing a qualifying focus session, (owner, 20 November 2026) the end of a PLAN event occurrence that has a companion (8.2), and (owner, 22 December 2026) the day's first note writing (9A).
 
 **Reward focus on a task:** each task has a reward focus chosen when it is made (quick add under "More options", or the task editor): **Exp** (the default, and exactly what a task paid before), **Egg** or **Items**. The focus trades the same share of a task's payout for another kind: Egg pays half the candies and doubles the Egg points; Items pays half the candies and doubles the item-drop chance *(tune; economy.md)*. Poké and trainer points never change. A Settings default picks the focus a new task starts with; a repeating task's copies keep its focus; the focus is read when the task is ticked, so changing it during the undo window does not change the payout.
 
@@ -626,4 +599,4 @@ PLAN acquisition uses **Focus Eggs** and **Task Eggs**. PLAN owns the eligibilit
 
 ## Testing reference
 
-PLAN task/focus/goal domain rules, recurrence, reminders, linked task ownership, interruption recovery and reward idempotency must follow [`../ARCHITECTURE/TEST_STRATEGY.md`](../ARCHITECTURE/TEST_STRATEGY.md). Test task completion from every supported entry point against the same authoritative owner.
+PLAN task and focus domain rules, recurrence, reminders, linked task ownership, interruption recovery and reward idempotency must follow [`../ARCHITECTURE/TEST_STRATEGY.md`](../ARCHITECTURE/TEST_STRATEGY.md). Test task completion from every supported entry point against the same authoritative owner.

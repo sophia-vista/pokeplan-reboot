@@ -328,7 +328,6 @@ class AppModel(
     var healSection: HealSection? by mutableStateOf(null)
 
     /** Which half of Heal's Activity place is shown: the exercise and activity log (0) or sleep (1). */
-    var healActivityTab: Int by mutableStateOf(0)
 
     /** Which view of Heal's Wellness place is shown: the overview of every metric (0), hydration (1), body measurements (2) or readings (3). */
     var healWellnessTab: Int by mutableStateOf(0)
@@ -567,8 +566,6 @@ class AppModel(
     var careSection: CareSection? by mutableStateOf(null)
     var reflectJournal: Boolean by mutableStateOf(false)
 
-    /** Which half of Care's Practice place is shown: the routines (false) or the calm break and its skills (true). */
-    var carePracticeCalm: Boolean by mutableStateOf(false)
     var worldSection: WorldSection? by mutableStateOf(null)
 
     /** Which half of World's Explore place is shown: the Atlas (false) or the Guild's requests (true). */

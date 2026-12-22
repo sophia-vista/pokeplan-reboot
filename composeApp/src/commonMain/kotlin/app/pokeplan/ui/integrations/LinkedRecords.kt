@@ -118,7 +118,7 @@ private fun openRecordHere(model: AppModel, ref: RecordRef) {
         RecordRef.MEMORY -> { model.open(Place.LINK, false); openMemory(model, ref.id) }
         RecordRef.EVENT -> { model.openRequest = ref; model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
         RecordRef.GOAL -> { model.open(Place.PLAN, false); model.planSection = PlanSection.GOALS }
-        RecordRef.JOURNAL -> { model.openRequest = ref; model.open(Place.CARE, false); model.careSection = CareSection.REFLECT }
+        RecordRef.JOURNAL -> { model.openRequest = ref; model.open(Place.CARE, false); model.careSection = CareSection.DREAM }
         RecordRef.BILL -> { model.openRequest = ref; model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         RecordRef.CHORE -> { model.open(Place.BASE, false); openChore(model, ref.id) }
         RecordRef.ACTIVITY -> { model.openRequest = ref; model.open(Place.HEAL, false); model.healSection = HealSection.ACTIVITY }

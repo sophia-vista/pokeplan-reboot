@@ -34,13 +34,14 @@ CARE follows `../FEATURES/DESIGN_SYSTEM.md` and introduces no separate design la
 
 The CARE landing is a calm, action-oriented entry point. It must not compete with the Home dashboard or become a catalogue of every feature.
 
-Primary areas (**owner decision, 23 November 2026: exactly these four, reached from the Sections key every module has at the end of its header (no row of keys on the page); Care opens on Today, and Back from any other goes to Today**):
-1. **Today** — next useful action, today's routines, concise completion progress, the mood key, a Quick actions box (the commonly done actions: Calm, check in, write a journal entry; adding a routine is set-up and lives in Practice), and Care's party last (also in Dream); the order every module's main screen keeps (`DESIGN_SYSTEM.md` 5.1).
-2. **Practice** — one destination with two halves chosen by a pill: **Routines** (add, edit, skip, archive and restore routines, and tick yesterday; 3.1) and **Calm** (the breathing break and the skills library, together: quick grounding, breathing and coping tools; 3.2). The Calm quick action on Today opens the calm half; adding a routine opens the routine half.
-3. **Reflect** — one destination with two distinct modes: Diary Card (structured check-in) and Journal (free-form writing).
-4. **Dream** — the Pokémon interaction environment (5), where the visitors (6) and Care Play (4) now live too; it is a companion experience, not another task dashboard.
+**Domains (owner, 22 December 2026; REP-156): routines, calm, dream.** Primary areas, reached from the Sections key (Care opens on Today, and Back from any other goes to Today). Practice and Reflect are gone. **Specified, not built:** the app still shows Today, Practice, Reflect, Dream.
 
-The Sections key lists the four places with their state for today. Prior diary cards and the journal archive are secondary destinations inside Reflect. Care trends are in Me, next to Plan progress. Care's reminder switch is in Me → Settings → Notifications, and tracked urges are edited on the Diary card. The buddy should be present contextually, not as a large competing dashboard card. Visitor/party management must not crowd the daily-care workflow.
+1. **Today** — next useful action, today's routines, concise completion progress, the mood key, a Quick actions box (Calm, check in, write a journal entry), and Care's party.
+2. **Routines** — add, edit, skip, archive and restore routines, and tick yesterday (3.1).
+3. **Calm** — the breathing break and the skills library (3.2).
+4. **Dream** — one writing page for the journal and Diary Card (3.3), under the dusk scene with a sleeping Pokémon (5). Care Play (4) opens by tapping a Pokémon.
+
+The Sections key lists the four places with their state for today. Prior diary cards and the journal archive are secondary destinations inside Dream. Care trends are in Me, next to Plan progress. Care's reminder switch is in Me → Settings → Notifications, and tracked urges are edited on the Diary card. The buddy should be present contextually, not as a large competing dashboard card. Visitor/party management must not crowd the daily-care workflow.
 
 ### 3.1 Today and routines
 
@@ -59,6 +60,10 @@ Calm is one page: the breathing break first, then the skills library by DBT grou
 ### 3.3 Reflect
 
 Diary Card and Journal remain separate data concepts and records while sharing one Reflect destination.
+
+**One page (owner, 22 December 2026; REP-156):** there are no Diary and Journal tabs. One form holds the day, the entry text, Feelings, Urges, Skills used and tags, with one Save. Text saves a journal entry; a rating or skill the person touched saves that day's Diary Card; writing alone never makes a card. History lists both by day. A new card takes no separate note (the text is the writing), and notes already saved still show. "Not logged today" shows only while today has neither.
+
+**Scene (owner, 22 December 2026):** CARE's stages show the Lavaridge hot spring (`assets/scenes/spring.png`) at the same pixel size as the Pokémon on it.
 
 - **Diary Card:** structured, optional daily check-in for feelings, urges, skills used and optional note. Use a compact form with collapsible optional sections and one save action. **Feelings starts open (owner, 17 December 2026: the most common check-in is a mood and one feeling, so it must not cost an extra tap); the other optional sections stay closed.** Home's Quick actions has a **Check in** key while today has no card; it opens the Diary card. An independently configurable, optional once-daily reminder may be offered; shared scheduling and delivery follow `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md#9-shared-reminder-and-notification-architecture`.
 - **Journal:** free writing, prompts, tags and past entries. Search, edit, delete, export and linking should be straightforward.
@@ -168,6 +173,8 @@ Tap reactions can reflect simple states (sleeping, playful, relaxed, hungry when
 ### 5.4 Customization
 
 Dream customization is deferred and is not a current priority. Use the existing environment and assets. Do not implement furniture placement, decoration inventories, theme shops or a building system as part of the initial Dream. Revisit only after core interactions and usability are complete.
+
+> **Pokémon methods (owner, 22 December 2026; REP-156; specified, not built).** Each feature gets its own way to Pokémon (`FEATURES/POKEMON_ECOSYSTEM.md` 10.1): routines use a Honey Tree, calm the Lavaridge hot spring, and journal and Diary Card the Dream World. They replace visitors that leave eggs and the Care Egg meter. Care Play (4) stays. Until CARE's methods are built, the mechanics described below are what runs.
 
 ## 6. Visitor system
 
