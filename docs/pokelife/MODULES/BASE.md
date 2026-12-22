@@ -49,9 +49,9 @@ Built (REP-198), except the scenes.
 - **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
 - Each page has a scene (not built, REP-191): inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
-**One record's page** (not built, REP-219)
+**One record's page** (built, REP-219). The less-used keys of a record sit under **More** on its page. An upkeep schedule has no page of its own: it opens under its row and on its item's page.
 
-- **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot.
+- **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot; a line written from a recipe says which one.
 - **A supply:** what is left in large figures between minus and plus, whether it is low, its settings, then its last changes.
 - **An item:** its warranty first, then its next care with a tick, what was done before, and its details.
 - **A chore:** when it is due and when it was last done, its last 14 days without a judgement, its settings, **Done** and **Skip**.

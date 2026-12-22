@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.base.BaseStore
 import app.pokeplan.base.BaseRules
@@ -58,7 +60,7 @@ import app.pokeplan.ui.theme.TickButton
 import kotlinx.datetime.LocalDate
 
 /** The due words of one row: a plain day, never a count of days late. */
-private fun choreDue(v: ChoreView, today: LocalDate): String = when (v.state) {
+internal fun choreDue(v: ChoreView, today: LocalDate): String = when (v.state) {
     ChoreState.OVERDUE -> "Due since ${v.dueDay?.short()}"
     ChoreState.DUE -> "Due today"
     ChoreState.UPCOMING -> (if (v.entry?.status == EntryStatus.DEFERRED) "Put off, " else "Due ") + v.dueDay?.short().orEmpty()
@@ -123,8 +125,9 @@ private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onCli
 
 /** Chores and upkeep in one list by area (`MODULES/BASE.md`, "How the pages look"). */
 @Composable
-internal fun ChoresPage(model: AppModel, focus: String?) {
+internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Unit) {
     val data = model.baseData
+    // Upkeep has no page of its own, so its options open under the row.
     var openId by remember { mutableStateOf(focus) }
     val groups = BaseRules.choresPage(data, model.store.today)
     if (groups.isEmpty()) {
@@ -137,12 +140,8 @@ internal fun ChoresPage(model: AppModel, focus: String?) {
             rows.forEachIndexed { i, row ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(row.id) {
-                    DueRow(model, row, openId == row.id) { openId = if (openId == row.id) null else row.id }
-                    if (openId == row.id) {
-                        val view = row.chore
-                        if (view != null) ChoreOptions(model, view, model.store.today) { openId = null }
-                        else ScheduleOptions(model, row.upkeep!!.schedule) { openId = null }
-                    }
+                    DueRow(model, row, openId == row.id) { if (row.chore != null) onOpen(row.id) else openId = if (openId == row.id) null else row.id }
+                    if (openId == row.id && row.upkeep != null) ScheduleOptions(model, row.upkeep!!.schedule) { openId = null }
                 }
             }
         }
@@ -151,7 +150,7 @@ internal fun ChoresPage(model: AppModel, focus: String?) {
 }
 
 @Composable
-private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, open: Boolean, onOpen: () -> Unit) {
+private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, onOpen: () -> Unit) {
     val home = model.base
     val low = BaseRules.isLow(s)
     fun step(delta: Long) {
@@ -162,7 +161,7 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, open: Boolean
     CountRow(
         s.name, if (low) (if (onList) "Low, on the list" else "Low") else s.unit, warn = low, amount = quantity,
         onLess = { step(-BaseStore.ONE) }, onMore = { step(BaseStore.ONE) },
-        onClick = onOpen, onClickLabel = if (open) "Hide options" else "Show options",
+        onClick = onOpen, onClickLabel = "Open",
     ) { PixelButton("Count", onOpen, color = Pixel.InkSoft, compact = true) }
 }
 
@@ -189,10 +188,9 @@ private fun CountRow(
 
 /** Supplies by area with a count on each row, and the way to the shopping list. */
 @Composable
-internal fun StockPage(model: AppModel, focus: String?) {
+internal fun StockPage(model: AppModel, onOpen: (String) -> Unit) {
     val home = model.base
     val data = model.baseData
-    var openId by remember { mutableStateOf(focus) }
     var showArchived by remember { mutableStateOf(false) }
     val active = data.supplies.filter { !it.archived }.sortedBy { it.name.lowercase() }
     val listed = BaseRules.restockList(data)
@@ -211,8 +209,7 @@ internal fun StockPage(model: AppModel, focus: String?) {
             supplies.forEachIndexed { i, s ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(s.id) {
-                    SupplyRow(model, s, s.id in onList, openId == s.id) { openId = if (openId == s.id) null else s.id }
-                    if (openId == s.id) SupplyOptions(model, s, onShopping = { model.baseSection = BaseSection.SHOPPING }) { openId = null }
+                    SupplyRow(model, s, s.id in onList) { onOpen(s.id) }
                 }
             }
         }
@@ -221,6 +218,9 @@ internal fun StockPage(model: AppModel, focus: String?) {
         val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) }
     }
 }
+
+/** Opens the platform's share sheet with a text; null where there is none. The Android app provides it. */
+val LocalShareText = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /** What the Shopping page holds between its body and the keys at its foot: whether Put away is asking for amounts, and those amounts. */
 internal class ShoppingState {
@@ -243,19 +243,22 @@ private fun putAway(model: AppModel, state: ShoppingState) {
 internal fun RowScope.ShoppingFoot(model: AppModel, state: ShoppingState) {
     val data = model.baseData
     val clipboard = LocalClipboardManager.current
+    val share = LocalShareText.current
     if (state.asking) {
         PixelButton("Cancel", { state.asking = false; state.amounts.clear() }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Save", { putAway(model, state) }, Modifier.weight(1f), accent, main = true)
     } else {
-        PixelButton(
-            "Copy list", { clipboard.setText(AnnotatedString(BaseRules.restockText(data))); model.say("Copied the shopping list.") },
-            Modifier.weight(1f), Pixel.InkSoft, enabled = BaseRules.restockList(data).isNotEmpty(),
-        )
-        PixelButton("Put away", {
+        val count = data.basket.size
+        PixelButton(if (count > 0) "Put away $count" else "Put away", {
             val ticked = BaseRules.restockList(data).filter { BaseRules.basketKey(it) in data.basket }
             // With no supply to count there is nothing to ask.
             if (ticked.any { it.supply != null }) state.asking = true else putAway(model, state)
-        }, Modifier.weight(1f), accent, enabled = data.basket.isNotEmpty(), main = true)
+        }, Modifier.weight(1f), accent, enabled = count > 0, main = true)
+        // Where nothing can be shared to, the list is copied instead.
+        PixelButton(if (share != null) "Share list" else "Copy list", {
+            val text = BaseRules.restockText(data)
+            if (share != null) share(text) else { clipboard.setText(AnnotatedString(text)); model.say("Copied the shopping list.") }
+        }, Modifier.weight(1f), Pixel.InkSoft, enabled = BaseRules.restockList(data).isNotEmpty())
     }
 }
 
@@ -291,7 +294,7 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
     var refused by remember { mutableStateOf<String?>(null) }
     FormGroup {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-            PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), placeholder = "Add something to buy", singleLine = true, keyboardOptions = wordKeys)
+            PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), placeholder = "Add something", singleLine = true, keyboardOptions = wordKeys)
             PixelButton("Add", {
                 if (home.addRestock(name, supplyId) == null) refused = "That supply is already on the list."
                 else { name = ""; supplyId = null; refused = null }
@@ -306,28 +309,51 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
     refused?.let { Report(model, it, NoticeTone.WARNING) }
     if (groups.isEmpty()) PixelTitle("Nothing to buy")
     groups.forEach { group ->
-        SectionGroup {
-            SectionLabel(if (group.title == BaseRules.RESTOCK_OTHER) BaseRules.EVERYWHERE else group.title)
-            group.lines.forEachIndexed { i, line ->
+        val lines = group.lines.filter { BaseRules.basketKey(it) !in data.basket }
+        if (lines.isNotEmpty()) SectionGroup {
+            SectionLabel(group.title)
+            lines.forEachIndexed { i, line ->
                 if (i > 0) Rule()
-                val key = BaseRules.basketKey(line)
-                val ticked = key in data.basket
-                val supply = line.supply
-                val entry = line.entry
-                val left = supply?.quantityMilli?.let { "${Quantity.format(it)} left" }
-                RecordRow(
-                    line.name, listOfNotNull("Low".takeIf { line.low }, left).joinToString(", "),
-                    lead = { TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", { home.setInBasket(key, !ticked) }, Pixel.InkSoft, done = ticked) },
-                    trail = {
-                        if (entry != null && !line.low) app.pokeplan.ui.theme.PixelIconButton(
-                            "close", "Clear ${line.name} from the list",
-                            { val before = model.baseData; home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}") { home.restore(before) } }, Pixel.InkSoft,
-                        )
-                    },
-                    onClick = { home.setInBasket(key, !ticked) }, onClickLabel = if (ticked) "Take out of the basket" else "Put in the basket",
-                )
+                ShoppingLine(model, line, ticked = false)
             }
         }
+    }
+    val basket = groups.flatMap { it.lines }.filter { BaseRules.basketKey(it) in data.basket }
+    if (basket.isNotEmpty()) SectionGroup {
+        SectionLabel("In the basket, ${basket.size}")
+        basket.forEachIndexed { i, line ->
+            if (i > 0) Rule()
+            ShoppingLine(model, line, ticked = true)
+        }
+    }
+}
+
+/** One thing to buy: its tick, what is left or the recipe it is for, and a key to clear a hand-written line. */
+@Composable
+private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
+    val home = model.base
+    val data = model.baseData
+    val key = BaseRules.basketKey(line)
+    val entry = line.entry
+    val recipe = entry?.recipeId?.let { id -> data.recipes.firstOrNull { it.id == id }?.name }
+    val detail = recipe?.let { "for $it" } ?: line.supply?.quantityMilli?.let { "${Quantity.format(it)} left" }
+    fun toggle() = home.setInBasket(key, !ticked)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", ::toggle, Pixel.InkSoft, done = ticked)
+        Row(
+            Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (ticked) "Take out of the basket" else "Put in the basket", onClick = ::toggle).padding(vertical = Spacing.S),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                line.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                color = if (ticked) Pixel.InkSoft else Pixel.Ink, textDecoration = if (ticked) TextDecoration.LineThrough else null,
+            )
+            if (detail != null) Text(detail, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
+        }
+        if (entry != null && !line.low) app.pokeplan.ui.theme.PixelIconButton(
+            "close", "Clear ${line.name} from the list",
+            { val before = model.baseData; home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}") { home.restore(before) } }, Pixel.InkSoft,
+        )
     }
 }
 

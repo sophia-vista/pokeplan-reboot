@@ -189,6 +189,20 @@ object RecipeRules {
     fun stepMinutes(step: String): Int =
         Regex("(\\d{1,3})\\s*(min\\b|mins\\b|minute)", RegexOption.IGNORE_CASE).find(step)?.groupValues?.get(1)?.toInt()?.takeIf { it > 0 } ?: 5
 
+    private val UNITS = setOf(
+        "g", "kg", "mg", "ml", "l", "oz", "lb", "lbs", "cup", "cups", "tbsp", "tsp", "tablespoon", "tablespoons", "teaspoon", "teaspoons",
+        "clove", "cloves", "can", "cans", "pack", "packs", "slice", "slices", "piece", "pieces", "pinch", "stalk", "stalks", "bunch", "head", "heads",
+    )
+
+    /** An ingredient line as its amount ("1 1/2 cups") and the thing ("soy sauce"), so amounts line up; no number, no amount. */
+    fun splitAmount(line: String): Pair<String, String> {
+        val words = line.trim().split(Regex("\\s+"))
+        var n = words.takeWhile { it.first().isDigit() || it.first() in "½¼¾⅓⅔" }.size
+        if (n == 0 || n == words.size) return "" to line.trim()
+        if (n < words.size - 1 && words[n].lowercase().trimEnd('.', ',') in UNITS) n++
+        return words.take(n).joinToString(" ") to words.drop(n).joinToString(" ")
+    }
+
     fun shoppingName(line: String): String = Names.tidy(line.replace(Regex("\\s+"), " "), BaseRules.TITLE_MAX)
 
     /** Which of [lines] are not yet on the restocking list under the same name (ignoring case and spaces); a repeat inside [lines] counts once. */

@@ -1970,8 +1970,31 @@ class ScreenshotTest {
         }
     }
 
+    @Composable
+    private fun RecordPreview(model: AppModel, kind: String) {
+        val data = model.baseData
+        val fridge = data.assets.first()
+        androidx.compose.runtime.remember(kind) {
+            if (kind == "item") {
+                model.base.addWarranty(fridge.id, "Coolco", expiryDay = model.store.today.plus(20, DateTimeUnit.DAY))
+                model.base.logMaintenance("Changed the seal", assetId = fridge.id, cost = "450", day = model.store.today.plus(-9, DateTimeUnit.DAY))
+            }
+            if (kind == "recipe") model.base.addRecipe(app.pokeplan.base.Recipe("", "Chicken adobo", servings = 4, prepMinutes = 10, cookMinutes = 45, ingredients = listOf("1 kg chicken", "1/2 cup soy sauce", "6 cloves garlic", "3 bay leaves", "salt to taste"), steps = listOf("Mix chicken, soy sauce and garlic. Rest for 30 minutes.", "Brown the chicken.")))
+        }
+        when (kind) {
+            "chore" -> app.pokeplan.ui.base.ChorePage(model, app.pokeplan.base.BaseRules.views(data, model.store.today).first { it.chore.title == "Wash the towels" }, {}) {}
+            "supply" -> app.pokeplan.ui.base.SupplyPage(model, model.baseData.supplies.first { it.name == "Dish soap" }, {}) {}
+            "item" -> app.pokeplan.ui.base.ItemPage(model, model.baseData.assets.first(), {}) {}
+            else -> app.pokeplan.ui.base.RecipeBody(model, model.baseData.recipes.first { it.name == "Chicken adobo" })
+        }
+    }
+
     @Test
     fun basePages() {
+        listOf("chore", "supply", "item", "recipe").forEach { kind ->
+            basePage("base-record-$kind", null, height = 1500) { model -> RecordPreview(model, kind) }
+        }
+        basePage("base-record-shopping", app.pokeplan.ui.base.BaseSection.SHOPPING, height = 1500)
         basePage("base-new-putaway", null, height = 900) { model ->
             model.baseData.supplies.first { it.name == "Dish soap" }.let { model.base.setInBasket("s:${it.id}", true) }
             app.pokeplan.ui.base.ShoppingPage(model, androidx.compose.runtime.remember { app.pokeplan.ui.base.ShoppingState().apply { asking = true } })
