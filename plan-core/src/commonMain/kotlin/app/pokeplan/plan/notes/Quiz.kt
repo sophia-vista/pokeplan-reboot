@@ -142,8 +142,11 @@ data class QuizSession(
     fun next(): QuizSession = if (response == null) this else copy(at = at + 1, response = null)
 
     companion object {
-        /** Questions and choices in a new order. */
-        fun start(questions: List<Question>, random: Random = Random.Default): QuizSession =
-            QuizSession(questions.shuffled(random).map { if (it is Question.Choice) it.copy(choices = it.choices.shuffled(random)) else it })
+        /** A run of [questions]: shuffled and cut short as [settings] say. */
+        fun start(questions: List<Question>, settings: NotesSettings = NotesSettings(), random: Random = Random.Default): QuizSession {
+            val ordered = if (settings.shuffleQuestions) questions.shuffled(random) else questions
+            val cut = if (settings.perRun > 0) ordered.take(settings.perRun) else ordered
+            return QuizSession(if (settings.shuffleChoices) cut.map { if (it is Question.Choice) it.copy(choices = it.choices.shuffled(random)) else it } else cut)
+        }
     }
 }

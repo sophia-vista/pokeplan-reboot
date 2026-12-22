@@ -32,17 +32,45 @@ data class Note(
     }
 }
 
+enum class NoteSort { EDITED, CREATED, TITLE }
+
+/** What the player chose for Notes and quizzes (`MODULES/PLAN.md` 9A). Kept in the sealed notes document, so backups carry it. */
+@Serializable
+data class NotesSettings(
+    val sort: NoteSort = NoteSort.EDITED,
+    val grid: Boolean = true,
+    /** A plain note opens ready to type. One with hidden answers or a quiz always opens to read. */
+    val openToType: Boolean = true,
+    val shuffleQuestions: Boolean = true,
+    val shuffleChoices: Boolean = true,
+    /** Questions in one quiz run; 0 is all of them. */
+    val perRun: Int = 0,
+    /** Off: no answer is shown until the run ends. */
+    val showAnswers: Boolean = true,
+    /** The text copied for an AI asks for multiple choice only. Other types still import. */
+    val choiceOnly: Boolean = false,
+)
+
 @Serializable
 data class NotesData(
     val notes: List<Note> = emptyList(),
     /** The local day [writtenChars] counts for, and how much was added that day: a length only, for the once-a-day reward. */
     val writtenDay: String = "",
     val writtenChars: Int = 0,
+    val settings: NotesSettings = NotesSettings(),
 ) {
     /** The notes of one view, pinned first, then the latest edit. */
     fun listed(query: String = "", folder: String? = null, archived: Boolean = false, trashed: Boolean = false): List<Note> =
         notes.filter { it.trashed == trashed && (trashed || it.archived == archived) && (folder == null || it.folder == folder) && it.matches(query) }
-            .sortedWith(compareBy<Note>({ !it.pinned }, { -it.updatedAtMillis }))
+            .sortedWith(
+                compareBy<Note> { !it.pinned }.then(
+                    when (settings.sort) {
+                        NoteSort.EDITED -> compareByDescending<Note> { it.updatedAtMillis }
+                        NoteSort.CREATED -> compareByDescending<Note> { it.createdAtMillis }
+                        NoteSort.TITLE -> compareBy<Note> { it.shownTitle.lowercase() }
+                    },
+                ),
+            )
 
     val folders: List<String> get() = notes.filterNot { it.trashed }.map { it.folder }.filter { it.isNotBlank() }.distinct().sorted()
 }

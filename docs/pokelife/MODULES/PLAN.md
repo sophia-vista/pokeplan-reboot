@@ -439,6 +439,10 @@ A check line in a note is part of the note: it is not a task, pays nothing and d
 
 **Full screen (owner, 22 December 2026).** Notes covers the app's tabs and uses no dialogue boxes: its own top bar, a grid of note cards, a new-note button in the bottom corner, folders and other actions in sheets, and the editor's toolbar in one row above the keyboard. A plain note opens ready to type; one with hidden answers or a quiz opens to read, with one **Study** key.
 
+**Settings (owner, 22 December 2026).** Under **More → Settings** in Notes, kept in the sealed notes document: sort by last edited, date made or title; cards side by side or one to a row; open ready to type (on); questions in a run (all, 5, 10 or 20); shuffle questions and choices (on); show each answer (on; off shows the missed answers at the end); ask an AI for multiple choice only (off; other types still import). Defaults keep the behaviour above. Rewards are unchanged: a run of fewer than 5 answered questions pays nothing.
+
+**Quiz look (owner, 22 December 2026: like the Claude app's quizzes).** One question at a time under a progress bar; lettered, left-aligned answer rows that wrap; after answering, choice and true-or-false rows stay, the right one marked with a tick and a wrong pick with a cross, the explanation under them, then Next.
+
 ## 10. Visual presentation
 
 PLAN follows the shared PMD dialogue-box visual system and reusable component rules in `../FEATURES/DESIGN_SYSTEM.md`. That document owns global tokens, component anatomy, spacing, borders, typography, accessibility, states, and interaction behavior. This section defines only PLAN-specific adaptations.

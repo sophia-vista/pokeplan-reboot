@@ -63,11 +63,13 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
 fun <T> PixelDropdown(
     options: List<T?>, selected: T?, text: (T?) -> String, onSelect: (T?) -> Unit, modifier: Modifier = Modifier,
     key: Color = LocalFrameTone.current?.band ?: Pixel.Blue, placeholder: String = "Choose", enabled: Boolean = true, label: String? = null,
+    /** Lines the shown choice may wrap to. */
+    lines: Int = 1,
 ) {
     if (label != null) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             FormLabel(label)
-            PixelDropdown(options, selected, text, onSelect, Modifier.fillMaxWidth(), key, placeholder, enabled)
+            PixelDropdown(options, selected, text, onSelect, Modifier.fillMaxWidth(), key, placeholder, enabled, lines = lines)
         }
         return
     }
@@ -78,7 +80,7 @@ fun <T> PixelDropdown(
     Box(modifier.onSizeChanged { anchor = it }) {
         PixelKey({ open = !open }, Modifier.fillMaxWidth(), key = key, selected = open, enabled = enabled, fill = true, role = Role.Button, horizontal = Spacing.M) { look ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).clipToBounds()) { KeyLabel(current, look) }
+                Box(Modifier.weight(1f).clipToBounds()) { KeyLabel(current, look, lines) }
                 app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", look.ink, size = 16.dp)
             }
         }
