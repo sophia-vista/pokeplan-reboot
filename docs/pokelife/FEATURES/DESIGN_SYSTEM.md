@@ -115,6 +115,9 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 
 - Every scrolling page uses the one page frame: 20 at the sides, 16 at top and bottom, 16 between boxes. A page never sets its own margins.
 - Space between groups is larger than space inside them.
+- **Keys that do the same kind of job have one height** on every page, and keys in one group line up in equal widths.
+- **Text never touches a frame.** Every box keeps its `BoxX` and `BoxY`.
+- **No framed box inside a framed box.** An empty state inside a box has no frame of its own.
 - Keys that wrap or stack fill their 48 dp target, so the gap a person sees between rows is the real 8, not 8 plus hidden target.
 - What shares a row shares one centre line.
 - Icons and sprites use the size tokens: icons 24, 32, 40; sprites 56, 72, 96.
@@ -323,13 +326,15 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **REP-161:** the **Menu** key and side menu in every module, with HEAL's three domains.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
+- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
+- **REP-178:** every change to a screen shows the owner pictures from before and after for a yes, and an automatic check fails on wrong gaps and sizes.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas
 
 Undecided:
 
-- **Space between boxes:** bring the five screens at 12 up to 16, or change the rule?
+- **Frames:** every box thick, or only the main one? Mockups come first.
 - **Titles and text size:** should bitmap titles and key labels grow with the phone's text size (REP-157)? It would reflow every screen.
 - **Quick fill pay:** should LINK, BASE and PLAN cards pay (REP-119)? They have no flat reward for logging a record.
 
