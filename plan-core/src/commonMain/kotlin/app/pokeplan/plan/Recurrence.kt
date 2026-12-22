@@ -177,5 +177,21 @@ object RecurringTasks {
         }
     }
 
+    /**
+     * The recurrence that follows a copy counted from the day it was finished (PLAN "Tasks: repeats"): unchanged while a
+     * copy is open or none was ever closed, else moved to the next date. [dayOf] turns a finishing moment into a day.
+     */
+    fun advanced(recurrence: Recurrence, ours: List<Task>, dayOf: (Long) -> LocalDate): Recurrence {
+        if (recurrence.mode != RepeatMode.AFTER_COMPLETION || ours.any { it.isOpen }) return recurrence
+        val last = ours.filter { it.planned != null }.maxByOrNull { it.planned!! } ?: return recurrence
+        val planned = last.planned!!
+        // A deleted copy has no finishing moment: it counts from its own day, which does not move from day to day.
+        var next = recurrence.nextAfterCompletion(last.completedAtMillis?.let(dayOf) ?: planned) ?: return recurrence
+        next = maxOf(next, planned.plusDays(1))
+        val end = recurrence.end
+        if (end is RepeatEnd.On && next > end.date) return recurrence
+        return if (next <= recurrence.start) recurrence else recurrence.copy(start = next, skipped = emptySet())
+    }
+
     fun momentOf(date: LocalDate, time: LocalTime, zone: TimeZone): Long = kotlinx.datetime.LocalDateTime(date, time).toEpochMillis(zone)
 }

@@ -1,5 +1,8 @@
 package app.pokeplan.app
 
+import kotlinx.datetime.Instant
+import app.pokeplan.plan.RepeatEnd
+import app.pokeplan.plan.RepeatMode
 import app.pokeplan.kit.Periods
 import app.pokeplan.kit.Names
 import app.pokeplan.app.quest.Quest
@@ -1041,7 +1044,7 @@ class GameStore(
     fun seriesOf(task: Task): TaskSeries? =
         data.series.firstOrNull { it.template.seriesId == task.seriesId && task.seriesId != null || it.firstTaskId == task.id }
 
-    fun makeRepeating(taskId: String, repeat: Repeat): Boolean {
+    fun makeRepeating(taskId: String, repeat: Repeat, mode: RepeatMode? = null, end: RepeatEnd? = null): Boolean {
         val task = data.tasks.firstOrNull { it.id == taskId && it.isOpen } ?: return false
         if (task.link != null) return false
         val existing = seriesOf(task)
@@ -1049,7 +1052,15 @@ class GameStore(
             val id = existing.template.seriesId!!
             update { d ->
                 d.copy(
-                    series = d.series.map { if (it.template.seriesId == id) it.copy(recurrence = it.recurrence?.copy(repeat = repeat)) else it },
+                    series = d.series.map { s ->
+                        val was = s.recurrence
+                        if (s.template.seriesId != id || was == null) s else {
+                            var next = was.copy(repeat = repeat, mode = mode ?: was.mode, end = end ?: was.end)
+                            // A change of what it counts from starts over from the copy on screen.
+                            if (next.mode != was.mode) (task.planned ?: today).let { next = next.copy(start = it, skipped = setOf(it)) }
+                            s.copy(recurrence = next)
+                        }
+                    },
                     tasks = d.tasks.filterNot { untouchedLaterInstance(it, id) },
                 )
             }
@@ -1060,7 +1071,7 @@ class GameStore(
                 id = seriesId, seriesId = seriesId, planned = null, createdAtMillis = nowMillis, paid = false, focusedMinutes = 0,
                 subtasks = task.subtasks.map { it.copy(done = false, paid = false) },
             )
-            val recurrence = Recurrence(repeat, start, skipped = setOf(start))
+            val recurrence = Recurrence(repeat, start, mode ?: RepeatMode.FIXED, end ?: RepeatEnd.Never, skipped = setOf(start))
             update { d ->
                 d.copy(
                     series = d.series + TaskSeries(template, recurrence, firstTaskId = task.id),
@@ -1113,6 +1124,7 @@ class GameStore(
         sync()
         // Most ticks have nothing to settle; checking the small lists first avoids building date/occurrence lists 2x a second.
         if (data.pending.isNotEmpty()) settlePending()
+        advanceRepeats()
         if (data.events.any { it.companionId != null && !it.allDay }) settleEvents()
         settleGifts()
         tickFocus()
@@ -1159,6 +1171,18 @@ class GameStore(
                 else -> e.copy(companionId = pokemonId, companionSince = nowMillis)
             }
         })
+    }
+
+    /** Moves a repeat that counts from the day finished on to its next date, once its copy is closed. */
+    private fun advanceRepeats() {
+        if (data.series.none { it.recurrence?.mode == RepeatMode.AFTER_COMPLETION }) return
+        val moved = data.series.map { s ->
+            val was = s.recurrence ?: return@map s
+            val ours = data.tasks.filter { it.seriesId == s.template.seriesId || it.id == s.firstTaskId }
+            val now = RecurringTasks.advanced(was, ours) { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date }
+            if (now == was) s else s.copy(recurrence = now)
+        }
+        if (moved != data.series) { update { it.copy(series = moved) }; refresh() }
     }
 
     fun refresh() {

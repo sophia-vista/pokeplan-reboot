@@ -310,6 +310,13 @@ private fun MoreActions(model: AppModel, task: Task, close: () -> Unit) {
             store.wontDo(task.id); leave()
             model.offerUndo("Won't do: ${task.title}") { store.reopen(task.id) }
         }
+        store.seriesOf(task)?.recurrence?.let { rec ->
+            KeepRepeat(store, rec.repeat, rec.start)
+            if (open && task.link == null) {
+                Action("Use this for future repeats") { if (store.applyToFutureRepeats(task.id)) model.say("Later repeats now match this one."); close() }
+                Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
         Action("Delete") { store.deleteTask(task.id); model.deletedTask = task; leave() }
     }
 }

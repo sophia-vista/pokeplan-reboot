@@ -71,6 +71,8 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 ### Tasks: repeats
 
 - One repeat system: daily, weekdays, weekly on chosen days, monthly, yearly.
+- **Counts from** the planned day (the start) or the day the task is finished. Counting from the day finished, only one copy waits at a time: finishing, skipping or deleting it sets the next one that interval later, never on the same day or before the finished copy's own day.
+- **Ends** never, on a day, or after a number of times. Counting from the day finished, it ends never or on a day.
 - Intervals: every 1 to 365 days, 1 to 52 weeks, 1 to 24 months, 1 to 10 years. The card says the repeat in words.
 - **Saved repeats:** at most 12, applied with one tap. A saved repeat holds the repeat only.
 - Each occurrence is its own. Finishing, moving or skipping one does not touch the others or the past. The same occurrence is never made twice.

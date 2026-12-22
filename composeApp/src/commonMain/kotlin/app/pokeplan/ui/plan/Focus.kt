@@ -1,5 +1,10 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import app.pokeplan.ui.theme.ModuleAccent
@@ -240,9 +245,9 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             val onPath = maxWidth * (160f / 753f)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = onPath), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
-                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 80.dp, animate = !settings.reduceMotion, ground = 0.dp)
+                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !settings.reduceMotion, ground = 0.dp)
                 }
-                ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.graphicsLayer { rotationZ = tilt?.value ?: 0f })
+                ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.groundShadow(28.dp).graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
         }
         Column(Modifier.fillMaxWidth().pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.M), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -463,3 +468,14 @@ private fun AllowedApps(model: AppModel, launcher: app.pokeplan.app.platform.App
 }
 
 private const val MAX_ALLOWED_APPS = 3
+
+/** A flat oval of shade under something standing on the ground, in steps like the art around it. */
+private fun Modifier.groundShadow(width: Dp): Modifier = drawBehind {
+    val step = 2.dp.toPx()
+    val rows = 4
+    val top = size.height - step * 3
+    for (row in 0 until rows) {
+        val half = width.toPx() / 2f * (if (row == 0 || row == rows - 1) 0.65f else 1f)
+        drawRect(Color.Black.copy(alpha = 0.25f), Offset(center.x - half, top + row * step), Size(half * 2, step))
+    }
+}

@@ -1,7 +1,10 @@
 package app.pokeplan.ui.plan
 
-import app.pokeplan.ui.theme.KeyLabel
-import app.pokeplan.ui.theme.PixelKey
+import app.pokeplan.ui.screens.PixelDateField
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.plan.RepeatEnd
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
 import app.pokeplan.ui.screens.NavSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.defaultMinSize
@@ -71,13 +74,6 @@ private fun Repeat.withEvery(n: Int): Repeat = when (this) {
     is Repeat.Yearly -> copy(every = n)
 }
 
-private val Repeat.unit: String get() = when (this) {
-    is Repeat.Daily -> "day"
-    is Repeat.Weekly -> "week"
-    is Repeat.Monthly -> "month"
-    is Repeat.Yearly -> "year"
-}
-
 /** The longest interval each unit takes (PLAN "Tasks: repeats"). */
 private val Repeat.most: Int get() = when (this) {
     is Repeat.Daily -> 365
@@ -87,9 +83,17 @@ private val Repeat.most: Int get() = when (this) {
 }
 
 private val KIND_KEYS = listOf(
-    RepeatKind.NEVER to "Never", RepeatKind.DAILY to "Day", RepeatKind.WEEKDAYS to "Weekdays",
-    RepeatKind.WEEKLY to "Week", RepeatKind.MONTHLY to "Month", RepeatKind.YEARLY to "Year",
+    RepeatKind.DAILY to "Day", RepeatKind.WEEKLY to "Week", RepeatKind.MONTHLY to "Month", RepeatKind.YEARLY to "Year",
 )
+
+/** Which unit key is on. Weekdays is a week with five days picked. */
+private val Repeat?.unitKind: RepeatKind? get() = when (this) {
+    null -> null
+    is Repeat.Daily -> RepeatKind.DAILY
+    is Repeat.Weekly -> RepeatKind.WEEKLY
+    is Repeat.Monthly -> RepeatKind.MONTHLY
+    is Repeat.Yearly -> RepeatKind.YEARLY
+}
 
 /** The repeat in one sentence, as the top of the repeat page says it. */
 internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
@@ -99,6 +103,12 @@ internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
         is MonthlyRule.DayOfMonth -> " on day ${rule.day}"
         MonthlyRule.LastDay -> " on the last day"
         else -> ""
+    }
+    if (repeat is Repeat.Weekly) {
+        val days = repeat.days.ifEmpty { setOf(start.dayOfWeek) }.sorted().map { it.titleCased }
+        val listed = if (days.size == 1) days[0] else days.dropLast(1).joinToString(", ") + " and " + days.last()
+        val every = if (repeat.every == 1) "Every week" else "Every ${repeat.every} weeks"
+        return "$every, on $listed"
     }
     return (repeat.words(start) + on).replaceFirstChar { it.uppercase() }
 }
@@ -111,21 +121,25 @@ internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
 internal fun RepeatEditor(
     repeat: Repeat?, start: LocalDate, weekStart: DayOfWeek, store: GameStore? = null, onPreset: () -> Unit = {}, keepKey: Boolean = true, onChange: (Repeat?) -> Unit,
 ) {
-    val kind = RepeatKind.of(repeat)
-    // Two even rows of three.
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        KIND_KEYS.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                row.forEach { (k, label) -> TabButton(label, k == kind, { if (k != kind) onChange(k.toRepeat(start)) }, Modifier.weight(1f), role = Role.RadioButton, horizontal = 0.dp) }
-            }
+    val kind = repeat.unitKind
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        KIND_KEYS.forEach { (k, label) ->
+            ChoiceKey(label, k == kind, Modifier.weight(1f), Role.Checkbox) { onChange(if (k == kind) null else k.toRepeat(start)) }
         }
     }
     if (repeat != null) {
         EveryRow(repeat, onChange)
         if (repeat is Repeat.Weekly) WeekdayKeys(repeat, start, weekStart, onChange)
-        if (repeat is Repeat.Monthly && kind == RepeatKind.MONTHLY) MonthDay(repeat, onChange)
+        if (repeat is Repeat.Monthly && (repeat.rule is MonthlyRule.DayOfMonth || repeat.rule is MonthlyRule.LastDay)) MonthDay(repeat, onChange)
     }
     if (store != null) SavedRepeats(store, repeat, start, onPreset, keepKey, onChange)
+}
+
+/** A choice as drawn: dark words on a plain key, filled with the module's colour when it is the one. */
+@Composable
+private fun ChoiceKey(label: String, on: Boolean, modifier: Modifier = Modifier, role: Role = Role.RadioButton, onClick: () -> Unit) {
+    if (on) TabButton(label, true, onClick, modifier, role = role, horizontal = 0.dp)
+    else TabButton(label, false, onClick, modifier, key = Pixel.InkSoft, role = role, horizontal = 0.dp)
 }
 
 /** One less, the number itself (typed for a long interval), one more. */
@@ -135,19 +149,18 @@ private fun EveryRow(repeat: Repeat, onChange: (Repeat?) -> Unit) {
     val every = repeat.every
     var typing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Text("Every", style = MaterialTheme.typography.bodyLarge)
-        TabButton("-", false, { if (every > 1) onChange(repeat.withEvery(every - 1)) }, Modifier.semantics { contentDescription = "One less" }, enabled = every > 1, role = Role.Button)
+        Text("Every", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        TabButton("-", false, { if (every > 1) onChange(repeat.withEvery(every - 1)) }, Modifier.width(Spacing.Target).semantics { contentDescription = "One less" }, enabled = every > 1, key = Pixel.InkSoft, role = Role.Button, horizontal = 0.dp)
         if (typing) TypedValueField(
             every, { n -> if (n != null && n in 1..max && n != every) onChange(repeat.withEvery(n)) },
             { it.trim().toIntOrNull() }, { it.toString() },
-            placeholder = "Every", takes = "A number from 1 to $max", modifier = Modifier.weight(1f),
+            placeholder = "Every", takes = "A number from 1 to $max", modifier = Modifier.width(72.dp),
             reject = { if (it !in 1..max) "A number from 1 to $max" else null },
         ) else Box(
-            Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Type the number", role = Role.Button) { typing = true },
+            Modifier.width(72.dp).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Type the number", role = Role.Button) { typing = true },
             contentAlignment = Alignment.Center,
         ) { Text("$every", style = MaterialTheme.typography.titleLarge) }
-        TabButton("+", false, { if (every < max) onChange(repeat.withEvery(every + 1)) }, Modifier.semantics { contentDescription = "One more" }, enabled = every < max, role = Role.Button)
-        Text(if (every == 1) repeat.unit else "${repeat.unit}s", style = MaterialTheme.typography.bodyLarge)
+        TabButton("+", false, { if (every < max) onChange(repeat.withEvery(every + 1)) }, Modifier.width(Spacing.Target).semantics { contentDescription = "One more" }, enabled = every < max, key = Pixel.InkSoft, role = Role.Button, horizontal = 0.dp)
     }
 }
 
@@ -156,10 +169,10 @@ private fun WeekdayKeys(weekly: Repeat.Weekly, start: LocalDate, weekStart: DayO
     val on = weekly.days.ifEmpty { setOf(start.dayOfWeek) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         PlanDays.week(weekStart).forEach { d ->
-            TabButton(dayNames[d.ordinal].take(2), d in on, {
+            ChoiceKey(dayNames[d.ordinal].take(2), d in on, Modifier.weight(1f).semantics { contentDescription = d.titleCased }, Role.Checkbox) {
                 val next = if (d in on) on - d else on + d
                 if (next.isNotEmpty()) onChange(weekly.copy(days = next))
-            }, Modifier.weight(1f).semantics { contentDescription = d.titleCased }, role = Role.Checkbox, horizontal = 0.dp)
+            }
         }
     }
 }
@@ -197,7 +210,7 @@ private fun SavedRepeats(store: GameStore, repeat: Repeat?, start: LocalDate, on
 
 /** Save this repeat, or Forget this repeat for one already saved. */
 @Composable
-private fun KeepRepeat(store: GameStore, repeat: Repeat?, start: LocalDate) {
+internal fun KeepRepeat(store: GameStore, repeat: Repeat?, start: LocalDate) {
     val all = store.data.repeatPresets
     val current = RepeatPresets.matching(all, repeat, start)
     if (current != null) PixelButton("Forget this repeat", { store.forgetRepeatPreset(current.id) }, color = Pixel.InkSoft, compact = true)
@@ -220,44 +233,81 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
     val series = store.seriesOf(task)?.recurrence
     val start = series?.start ?: task.planned ?: store.today
     var draft by remember(task.id, series?.repeat) { mutableStateOf(series?.repeat) }
-    var more by remember { mutableStateOf(false) }
-    // It copies to the repeats that exist, so it waits for a changed repeat to be saved first.
-    val canCopy = series != null && draft == series.repeat && task.isOpen && task.link == null
-    if (more) NavSheet("More", { more = false }) {
-        KeepRepeat(store, draft, start)
-        if (canCopy) {
-            PixelButton(
-                "Use this for future repeats", { if (store.applyToFutureRepeats(task.id)) model.say("Later repeats now match this one."); more = false },
-                Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-            )
-            Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    var mode by remember(task.id, series?.mode) { mutableStateOf(series?.mode ?: RepeatMode.FIXED) }
+    var end by remember(task.id, series?.end) { mutableStateOf(series?.end ?: RepeatEnd.Never) }
+    var sheet by remember { mutableStateOf<String?>(null) }
+    val after = mode == RepeatMode.AFTER_COMPLETION
+    when (sheet) {
+        "ends" -> NavSheet("Ends", { sheet = null }) { EndChoices(end, after, start, store.today, weekStart) { end = it } }
+        "from" -> NavSheet("Counts from", { sheet = null }) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                ChoiceKey(FROM_PLANNED, !after, Modifier.weight(1f)) { mode = RepeatMode.FIXED; sheet = null }
+                ChoiceKey(FROM_DONE, after, Modifier.weight(1f)) {
+                    mode = RepeatMode.AFTER_COMPLETION
+                    // Counting from the day finished has no number of times to count.
+                    if (end is RepeatEnd.After) end = RepeatEnd.Never
+                    sheet = null
+                }
+            }
         }
     }
     SectionScaffold(
         "Repeat", null, onBack = close, color = ModuleAccent.PLAN.header,
-        trailing = { if (draft != null) PixelKey({ more = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("More", look) } },
         foot = {
             PixelButton("Save", {
                 val r = draft
-                if (r != series?.repeat) { if (r == null) store.stopRepeating(task.id) else store.makeRepeating(task.id, r) }
+                if (r == null) { if (series != null) store.stopRepeating(task.id) }
+                else if (r != series?.repeat || mode != series.mode || end != series.end) store.makeRepeating(task.id, r, mode, end)
                 close()
             }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
         },
     ) {
         UpTo(close)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-            PixelTitle(repeatSentence(draft, start))
+            Text(repeatSentence(draft, start), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
             RepeatEditor(draft, start, weekStart, store, keepKey = false) { draft = it }
             draft?.let { r ->
-                if (series?.mode == RepeatMode.AFTER_COMPLETION) Text("Counts from the day you finish it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                else {
-                    val days = remember(r, series, start, weekStart) { nextDays(r, series, start, store.today, weekStart) }
-                    if (days.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        FieldLabel("Next days")
-                        Text(days.joinToString(", ") { it.short() }, style = MaterialTheme.typography.bodyLarge)
+                Column(Modifier.fillMaxWidth()) {
+                    SettingLine("Ends", endWords(end), { sheet = "ends" })
+                    SettingLine("Counts from", if (after) FROM_DONE else FROM_PLANNED, { sheet = "from" })
+                }
+                if (!after) {
+                    val days = remember(r, series, start, end, weekStart) { nextDays(r, series?.copy(end = end, mode = mode) ?: Recurrence(r, start, end = end), start, store.today, weekStart) }
+                    if (days.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PixelTitle("Next days")
+                        Text(days.joinToString(", ") { it.short() }, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                     }
                 }
             }
         }
     }
+}
+
+private const val FROM_PLANNED = "The planned day"
+private const val FROM_DONE = "The day done"
+
+private fun endWords(end: RepeatEnd): String = when (end) {
+    RepeatEnd.Never -> "Never"
+    is RepeatEnd.On -> end.date.short()
+    is RepeatEnd.After -> if (end.count == 1) "After 1 time" else "After ${end.count} times"
+}
+
+/** Never, on a day, or (counting from the planned day) after a number of times. */
+@Composable
+private fun EndChoices(end: RepeatEnd, afterCompletion: Boolean, start: LocalDate, today: LocalDate, weekStart: DayOfWeek, onChange: (RepeatEnd) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceKey("Never", end == RepeatEnd.Never, Modifier.weight(1f)) { onChange(RepeatEnd.Never) }
+        ChoiceKey("On a day", end is RepeatEnd.On, Modifier.weight(1f)) { if (end !is RepeatEnd.On) onChange(RepeatEnd.On(maxOf(start, today).plus(DatePeriod(months = 1)))) }
+        if (!afterCompletion) ChoiceKey("After", end is RepeatEnd.After, Modifier.weight(1f)) { if (end !is RepeatEnd.After) onChange(RepeatEnd.After(10)) }
+    }
+    if (end is RepeatEnd.On) PixelDateField(
+        end.date, today, Pixel.Tone, { d -> if (d != null) onChange(RepeatEnd.On(d)) },
+        presets = emptyList(), min = maxOf(start, today), weekStart = weekStart, initiallyOpen = true, keys = false,
+    )
+    if (end is RepeatEnd.After) TypedValueField(
+        end.count, { n -> if (n != null && n in 1..999) onChange(RepeatEnd.After(n)) },
+        { it.trim().toIntOrNull() }, { it.toString() },
+        placeholder = "Times", takes = "How many times, from 1 to 999", modifier = Modifier.fillMaxWidth(),
+        reject = { if (it !in 1..999) "A number from 1 to 999" else null },
+    )
 }
