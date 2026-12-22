@@ -387,6 +387,8 @@ Use app-private storage for working data. Support a user-selected document desti
 
 **Cipher and keys.** `RowCipher` seals and opens a text: `m1.` plus the URL-safe Base64 of the IV and ciphertext, AES-256-GCM (`AesGcmCipher`, provider-chosen random IV, a context string as associated data so a text sealed for one use never opens as another). Mint's key: alias `pokelife.mint.v1`, associated data `pokelife-mint`. Heal's own key: alias `pokelife.heal.v1`, associated data `pokelife-heal`, so one module's key can be lost without the other; Care's: alias `pokelife.care.v1`, associated data `pokelife-care`. All are made inside the Keystore, non-exportable, with no screen-lock prompt. Rows are compared by what they say, not by ciphertext (`RecordRows.Codec`), so a save still writes only the rows that changed.
 
+**PLAN notes** (`PLAN.md` 9A) are one `notes` document in `live_document`, sealed whole with their own key (`pokelife.notes.v1`); no table and no schema step. Snapshots carry it as stored, the passphrase backup re-seals it, a restore that cannot open it keeps it aside, and without the key it is neither read nor written.
+
 **What is sealed.**
 
 | Where | Sealed form |

@@ -114,12 +114,13 @@ class MainActivity : ComponentActivity() {
         val gate = AndroidDeviceGate(this).also { deviceGate = it }
         val health = AndroidHealthConnect(this)
         val textFiles = AndroidTextFiles(this)
+        val noteFiles = app.pokeplan.platform.AndroidNoteFiles(this)
         val aiKeys = app.pokeplan.platform.AndroidAiKeyVault(this)
         val images = AndroidImagePicker(this)
         val galleryPhotos = app.pokeplan.platform.AndroidGalleryPhotos(this)
         val filePhotos = app.pokeplan.platform.AndroidFilePhotos(this)
         val updates = app.pokeplan.platform.AndroidUpdates(this)
-        val first = launchFrom(intent)
+        val first = launchFrom(intent).let { if (savedInstanceState == null) it else it.copy(notes = emptyList()) }
         val place = first.place ?: Place.HOME
         // The palette the app closed in (Settings → Look can differ from the phone's), read here so the window and the
         // startup screens show it from the first frame; until one was ever stored the phone's own setting applies.
@@ -164,8 +165,9 @@ class MainActivity : ComponentActivity() {
                     val base = remember { baseStorage(this@MainActivity) }
                     val link = remember { linkStorage(this@MainActivity) }
                     val integrations = remember { integrationsStorage(this@MainActivity) }
+                    val notes = remember { notesStorage(this@MainActivity) }
                     App(
-                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
+                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
                         cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                     )
                 }
@@ -398,6 +400,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchFrom(intent: Intent?): AppLaunch {
+        // Shared to "Note (PokéLife)": the file or text is imported as a note (PLAN.md 9A).
+        if (intent?.action == Intent.ACTION_SEND && intent.component?.className?.endsWith(NOTE_SHARE) == true) {
+            val (files, problem) = app.pokeplan.platform.AndroidNoteFiles.shared(applicationContext, intent)
+            problem?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
+            return AppLaunch(place = null, notes = files)
+        }
         val shared = intent?.takeIf { it.action == Intent.ACTION_SEND && it.type?.startsWith("text/") == true }
             ?.let { it.getStringExtra(Intent.EXTRA_TEXT) ?: it.getStringExtra(Intent.EXTRA_SUBJECT) }?.takeIf { it.isNotBlank() }
         // Shared to "Recipe (PokéLife)" (the share-sheet alias in the manifest), the text goes to the recipe import, not to Plan (BASE.md 4.4B).
@@ -459,6 +467,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_FROM_LAUNCHER = "app.pokeplan.FROM_LAUNCHER"
         /** The manifest's share-sheet alias "Recipe (PokéLife)": it reaches this activity under its own component name. */
         const val RECIPE_SHARE = ".RecipeShareActivity"
+        const val NOTE_SHARE = ".NoteShareActivity"
         private const val STARTUP_PREFS = "startup"
         private const val KEY_DARK = "dark"
         /** `Pixel.Paper` in each palette: the colour the window shows behind the first frame. */

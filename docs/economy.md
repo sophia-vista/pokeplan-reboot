@@ -69,6 +69,7 @@ Where the rules live: `RewardEngine`, `TrainerRank`, `CandyRewards` and `Egg`; `
 | **Link: adding a person (not imported), a note, an important date, a follow-up, a reminder** (rules version 41) | The flat record-kept reward: 1 Rare Candy · 5 Poké · 1 trainer point (rules version 42), once per record. Importing people, tags, favourites, editing a memory, editing, rescheduling, cancelling or reopening a follow-up still pay nothing | `KeptEvent` |
 | **Care: a diary card, a journal entry, a note** (rules version 41) | The flat record-kept reward: 1 Rare Candy · 5 Poké · 1 trainer point (rules version 42), once per record; its content is never read (POKEMON_ECOSYSTEM.md 13.2A) | `KeptEvent` |
 | **Gear: a tool used** (rules version 41) | The flat record-kept reward: 1 Rare Candy · 5 Poké · 1 trainer point (rules version 42), once per tool per day | `KeptEvent`, id `gear:<tool>:<date>` |
+| **Plan: writing a note, finishing a quiz** (rules version 43; 20 characters typed in a day, counted by length only; a quiz of 5 or more questions, whatever the score; imports never pay) | The flat record-kept reward: 1 Rare Candy · 5 Poké · 1 trainer point, **once a day each** | `KeptEvent`, ids `plan:note:<date>` and `plan:quiz:<date>` |
 | **A bag stack is full** | 1 Poké per candy or item that did not fit | `Inventory.addCapped` |
 
 > The flat record-kept reward has no daily cap (owner, 12 December 2026); each record pays once.

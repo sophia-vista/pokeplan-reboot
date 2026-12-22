@@ -270,6 +270,8 @@ enum class KeptModule {
     @SerialName("home") BASE,
     @SerialName("link") LINK,
     @SerialName("gear") GEAR,
+    /** PLAN notes and quizzes, once a day each (`MODULES/PLAN.md` 9A). */
+    @SerialName("plan") PLAN,
 }
 
 @Serializable

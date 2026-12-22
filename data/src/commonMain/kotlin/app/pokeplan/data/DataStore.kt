@@ -25,6 +25,9 @@ class DataStore private constructor(internal val driver: SqlDriver) {
 
     @Volatile var careCipher: RowCipher? = null
 
+    /** Seals the whole notes document (`MODULES/PLAN.md` 9A); without it notes are neither read nor written. */
+    @Volatile var notesCipher: RowCipher? = null
+
     /** Where LINK photo bytes are kept as files (`LinkTables`); null keeps them inline in the document. */
     @Volatile var photoFiles: PhotoFiles? = null
     val pokemonTables = PokemonTables(this)

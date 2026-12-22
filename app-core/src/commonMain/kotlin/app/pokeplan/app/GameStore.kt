@@ -1800,6 +1800,7 @@ class GameStore(
         private val KEPT_SOURCES = mapOf(
             KeptModule.CARE to "Care: a record kept", KeptModule.HEAL to "Heal: a record kept", KeptModule.MINT to "Mint: a record kept",
             KeptModule.BASE to "Base: a record kept", KeptModule.LINK to "Link: a record kept", KeptModule.GEAR to "Gear: a tool used",
+            KeptModule.PLAN to "Plan: notes and quizzes",
         )
 
         const val HOME_PAID_KEPT = 1000
