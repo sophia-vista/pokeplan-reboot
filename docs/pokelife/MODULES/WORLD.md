@@ -45,6 +45,14 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 - **Town** is the picture of the game's town square with its places to tap, and the same places as a list below.
 - **Game Corner** is a short list, with the team it helps on top.
 
+**The other pages** (not built, REP-218)
+
+- **Kecleon's is one shop** for today's shelf, Mega Stones and Form Items. The Poké held is in the header, items are a grid, and a tap shows what one does with **Buy** at the foot.
+- **A team** is picked from pictures. Its four places are on top, then how it suits the dungeon and how far it may get, then the Pokémon, best first. **Save** and **Best team** are at the foot.
+- **The journal** is a diary by day, with the next research reward on top, and Story and Records below.
+- **Every game** has one frame: its name, the team it helps, the score, the board and one line of rules. Going back counts what was done.
+- **Story scenes** fill the screen, with the text in a box over the picture and the speaker's portrait. No black bands.
+
 ### Explore: Atlas
 
 - One region shows at a time. Each has its own places, story and Guardians. Teams, rank, Poké, Bag and Town are shared by all.
@@ -341,6 +349,7 @@ Checked in the code at 0.389.0.
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
 | At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
 | The pages under "Places" | REP-203 |
+| One shop, team from pictures, journal by day, one game frame, full-screen story | REP-218 |
 | The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
 | Exploration XP and rank as one shared record | REP-037 |

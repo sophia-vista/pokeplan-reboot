@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-218.**
+- One row per item. Ids are never reused. **Next free id: REP-220.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -17,7 +17,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|
 | **REP-164** | **First priority once the documents are done (owner). Saved backups leave out PLAN notes.** A backup saved off the phone, by hand or automatically, drops the notes without saying so, so moving to a new phone would lose them. The daily copy on the phone has them. Cause: `notes` is missing from the list of known documents in `BackupBundle.kt`, and nothing tests that every document is in the file | Nothing. Older saved files must still restore |
 | REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
-| REP-161 | **Side menu in every module:** a **Menu** key and side menu replace the "Sections" key. HEAL lists Activity, Body and Records, with each goal next to what it measures | The owner opens building again |
+| REP-161 | **Side menu in every module:** a **Menu** key and side menu replace the "Sections" key. HEAL lists Activity, Body and Records, with each goal next to what it measures | Building is open (owner, 22 December 2026): PLAN first |
 | REP-162 | **One home for each setting:** CARE gets a Settings, HEAL's connections move into its Settings, and reminders, Pokémon rewards switches, locks, export and erase live only in Me | REP-161 |
 | REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. BASE's room becomes its scene, and GEAR becomes a row at the top of the Modules list | REP-161 |
 | REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as REP-164 |
@@ -54,7 +54,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-196 | **MINT's pages:** Today, adding by amount first, Activity by day with the month on top, Accounts as have and owe, Plans on one page | - |
 | REP-197 | **Mint widgets hide amounts until tapped** | - |
 | REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
-| REP-199 | **Home projects and home notes leave BASE.** Household notes become PLAN notes. Open: what happens to the ones already written. Ask first, stored data | - |
+| REP-199 | **Home projects and home notes leave BASE.** New household notes go in PLAN's Notes. Projects and notes already in a save are deleted (owner, 22 December 2026) | Stored data: the last daily backup must hold them before they go |
 | REP-200 | **Chores build your house:** hut, building site, finished, then the other designs, with an inside for BASE's party. Replaces the Secret Base room and its decorations. Ask first, stored data. Rules in `MODULES/BASE.md`, "The house" | REP-191 |
 | REP-201 | **LINK's pages:** a memory first, portraits for people, one page of lines per person, large pictures by month, one list of reminders, follow-ups called To do | REP-191 |
 | REP-202 | **Remove OneDrive from LINK.** Photos already added stay, the sign-in is deleted | - |
@@ -73,6 +73,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-215 | **Faults seen in the review's pictures:** the degree sign prints as "34.0° :C", HEAL's ranges use an en dash, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
 | REP-217 | **LINK's other pages:** a chapter as an album, one search field, slambook as readable answers without a count, stars and personality on one page, contacts with ticks. **Question sets:** four plus the player's own | REP-201, REP-211. The sets touch stored answers: ask first |
+| REP-218 | **WORLD's other pages:** one Kecleon shop, a team picked from pictures, the journal as a diary, one frame for all ten games, story scenes that fill the screen. Rules in `MODULES/WORLD.md`, "Places" | REP-203 |
+| REP-219 | **BASE's record pages:** shopping, a supply, an item, a chore, a recipe. Rules in `MODULES/BASE.md`, "How the pages look" | REP-198, REP-211 |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

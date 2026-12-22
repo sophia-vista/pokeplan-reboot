@@ -79,7 +79,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 10. WORLD | Done. Changed: all its pages and its menu, 24 hours away, the newer story scripts. Wanted one day: contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves, Terastal |
 | 11. GEAR, launcher | Done. Confirmed: all tools. Changed: GEAR's pages, the launcher's look, its first scene, finds in towns, a Look and feel group in settings |
 | 12. Pokémon tab, Me, Home, first run | Done. Changed: Pokédex page, a Pokémon's own page, Me, first run, equal Quick fill pay, a backup before a database upgrade |
-| 13. Screens skipped so far | In progress. PLAN, CARE, HEAL, MINT and LINK done, and one form style for all modules. CARE's routine editor and Dream in full are still to show. Next WORLD and BASE. Agreed: a second pass checks **every** screen for design improvements, one module at a time, as numbered pictures. The rounds showed each module's main pages. Not yet shown: most forms and editors, record details, module Settings, WORLD's shops, Journal pages, story scenes and games, Quick fill, dark mode and large text |
+| 13. Screens skipped so far | In progress. All eight modules done, and one form style for all modules. CARE's routine editor and Dream in full are still to show. Next notifications, dark mode, large text and empty pages. Agreed: a second pass checks **every** screen for design improvements, one module at a time, as numbered pictures. The rounds showed each module's main pages. Not yet shown: most forms and editors, record details, module Settings, WORLD's shops, Journal pages, story scenes and games, Quick fill, dark mode and large text |
 
 ## Open questions
 
@@ -89,7 +89,7 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 1. Which other screens look wrong?
 
 **Step 4, life modules**
-2. BASE: what happens to the projects, notes and decorations already in a save?
+2. BASE: what happens to the decorations already in a save? (Projects and notes in a save are deleted, owner.)
 3. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
 4. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 

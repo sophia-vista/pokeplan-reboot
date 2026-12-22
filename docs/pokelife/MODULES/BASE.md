@@ -49,6 +49,14 @@ Not built (REP-198).
 - **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
 - Each page has a scene: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
+**One record's page** (not built, REP-219)
+
+- **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot.
+- **A supply:** what is left in large figures between minus and plus, whether it is low, its settings, then its last changes.
+- **An item:** its warranty first, then its next care with a tick, what was done before, and its details.
+- **A chore:** when it is due and when it was last done, its last 14 days without a judgement, its settings, **Done** and **Skip**.
+- **A recipe:** time and servings, ingredients with their amounts lined up, the steps, **Cook** and **Add to shopping**.
+
 ### Areas
 
 An area is an optional label such as Kitchen or Storage, never a required step, a room tree or a floor plan. Areas can be added, renamed, reordered and archived. Archiving or deleting one never deletes what is in it.
@@ -221,6 +229,7 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
+| One record's page: shopping, supply, item, chore, recipe | REP-219 |
 | The pages as described above | REP-198 |
 | The house in place of the room and decorations | REP-200 |
 | Home projects and home notes leave BASE | REP-199 |
