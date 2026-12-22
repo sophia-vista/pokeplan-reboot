@@ -158,10 +158,6 @@ A module party's lead (slot 1) is the chosen lead id if that Pokémon is still i
 
 `BefriendEvent.visitorId` is the befriended visitor's own id; an egg it leaves may take light traits from it (`VisitorInheritance`). An empty id means a friend made before ids were kept and passes nothing on.
 
-### AchievementEvent.friendshipTasksToday
-
-`AchievementEvent.friendshipTasksToday` counts paid work that already warmed Plan's lead today; once it reaches `RewardEngine.TASK_FRIENDSHIP_DAILY_CAP` further work adds no friendship.
-
 ### CareKind
 
 A `CareKind` event is a Care moment of participation only. Diary cards, journal entries and notes are never events and earn nothing, and a practised skill carries no word of which skill it was.
@@ -189,14 +185,6 @@ A `CareKind` event is a Care moment of participation only. Diary cards, journal 
 ### RewardEngine.MODULE_POKE
 
 `RewardEngine.MODULE_POKE` pays 10 Poké for each deliberate paid moment of a life module (rules version 26, owner 14 November 2026: the economy was stingy outside World). Care Play, Heal's step and import payments and a befriended visitor pay none, as they drop no item either.
-
-### HEAL_TRAINER_POINTS
-
-`RewardEngine.HEAL_TRAINER_POINTS` pays trainer points only for a logged activity and the first drink of the day; steps and record imports pay candies (and steps friendship) only, so Heal's trainer points stay at most 4 a day.
-
-### MINT_TRAINER_POINTS
-
-`RewardEngine.MINT_TRAINER_POINTS` pays no trainer point for a logged record (only a reconciled account and a review do), so Mint's trainer points stay at most 3 a day.
 
 ### egg lead assignment
 

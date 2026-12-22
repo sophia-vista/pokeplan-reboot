@@ -228,7 +228,7 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 | Search speed | A local search index for a large archive | REP-089 |
 | First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 
-Specified earlier, with no backlog number: a link from a BASE record to a LINK contact, several phone numbers and emails per person, loading a very large archive in pages, and a description of the export format.
+Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, several phone numbers and emails per person, loading a very large archive in pages, and a description of the export format.
 
 ## Ideas
 

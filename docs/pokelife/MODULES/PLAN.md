@@ -91,7 +91,7 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 - It shows PLAN events, tasks with a day or time, the phone calendars the player picked, and entries from other modules: LINK dates and follow-ups, BASE chores, MINT bills (off by default). Those entries are read-only here, are never sent to the phone's calendar, and never pay, remind or reach the launcher or widgets.
 - **Colour is never the only cue.** Each event names its source in words: PLAN event, Google Calendar or Phone calendar. A private event shows only that it is busy.
 - Tasks and events are placed by dragging or by tapping a task and then an hour.
-- **Suggest times** proposes free starts for today's untimed and undated tasks: on the quarter hour, between 08:00 and 20:00 (evening tasks from 18:00), with 10 minutes between, 30 minutes when there is no estimate. Nothing is scheduled until the player accepts.
+- **Suggest times** proposes free starts for today's untimed and undated tasks: on the quarter hour, between 08:00 and 20:00 (evening tasks from 18:00), with 10 minutes between, 30 minutes when there is no estimate. A deadline today goes first, then harder tasks, then the oldest. Nothing is scheduled until the player accepts.
 - Calendar access is optional. Refusing it leaves PLAN working and is not asked about again and again.
 
 ### Events: PLAN's own
@@ -170,7 +170,8 @@ The engine, quiet hours, permissions and delivery are in `ARCHITECTURE/INTEGRATI
 - **Tasks:** up to three reminders before the time (at the time, up to a week ahead), or one **nudge** at a date and time with no due date. A nudge shows on Today, never makes the task overdue, and clears when the task is done.
 - **Events:** one reminder, for every occurrence. A whole-day event counts from 09:00. Quiet hours move it later, or drop it if the event has begun.
 - A finished, archived, deleted or moved record updates or cancels its reminder. A button on a notification checks the record still stands before acting.
-- Focus says when it is running and when it ends, so other reminders can wait.
+- Focus says when it is running and when it ends, so other reminders can wait. It can alert at the halfway point (sessions of 15 minutes or more) and at the end.
+- **Repeat until answered** is a choice for task reminders. The **evening reminder** is off by default and never mentions a streak or a count.
 
 ### Pokémon
 
@@ -211,7 +212,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
 | Links from a note to tasks, events and other records; a launcher shortcut for quick capture | REP-152, follow-ups |
 | Unown letters as the Pokémon method for notes | REP-156 |
-| CARE routines shown as CARE's own entries in the calendar, if switched on | None yet |
+| CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 
 ## Ideas
 

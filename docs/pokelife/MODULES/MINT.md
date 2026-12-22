@@ -273,7 +273,7 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 - On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts.
 - Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
 
-**Read screenshots with AI.** The only feature that sends MINT content off the phone (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI screenshot reader").
+**Read screenshots with AI.** The only feature that sends MINT content off the phone (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI").
 
 - Off by default. It needs the player's own Anthropic key, sealed separately, never shown again, never logged and never in a backup. Removing the key turns it off.
 - **It asks before every send** and names the destination and the data: up to 10 chosen screenshots, that account's name, currency and type, and the open category names. No balances, other records, notes or other modules.
@@ -351,6 +351,7 @@ Checked against the code, not on a phone.
 - **The Mint due widget** shows an account's name on a monthly credit bill, which breaks the widget rule above.
 - **Hide amounts** has one gap: opening Edit fills in the plain amount.
 - **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
+- **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.
 - **AI reader:** model `claude-sonnet-5-6`, and Anthropic may hand a declined request to another of its models within the same request.
 
@@ -367,11 +368,11 @@ Checked against the code, not on a phone.
 | Custom schedules | REP-039 |
 | A quick-add widget | REP-039 |
 | Foreign currency (rules below) | REP-039, later |
-| A generic label for credit bills in the Mint due widget | None |
+| A generic label for credit bills in the Mint due widget | REP-167 |
 
 **Rules for foreign currency when it comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
 
-**In the older specification and not built, with no number of their own:**
+**In the older specification, not built, for the owner to keep or drop (REP-168):**
 
 - a statement matched row by row in a balance check
 - PDF and spreadsheet statements, saved column choices, rules from description to category

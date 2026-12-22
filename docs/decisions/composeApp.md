@@ -126,10 +126,6 @@ The `Place` names ("PLANNER", "FOCUS", "CARE") are named by widgets, shortcuts a
 
 `AppModel.worldTeamDungeon` is the dungeon the World team editor is choosing a team for. It is UI state only, never saved. Null means the team's own dungeon, else the next one to explore.
 
-### Journal draft is not saved
-
-`AppModel.journalDraft` keeps the Care journal entry being written while the player looks elsewhere in the app. It is not saved to disk until saved as an entry.
-
 ### worldNow
 
 `AppModel.worldNow` is the clock World's screens read. It is the store's clock, refreshed every few seconds while a World screen is open, so lists that depend on the day or a brew follow it.
@@ -212,16 +208,6 @@ In `PixelBackground` the `name` key may change under the same composable, so the
 
 The box wallpapers carry a 2 pixel frame. `PixelBackground` drops it so the tiles run together, and mirrors every other tile.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/BackupAccess.kt`
-
-### Automatic backups
-
-The app takes one automatic backup a day and keeps the newest three (`BackupAccess.automatic`).
-
-### eraseLeftovers scope
-
-A full-device erase must also remove what the stores do not write blank: the daily backups, the copies a migration or restore kept aside, held reminders, and the old `save.json` and `care.json` rollback files. `BackupAccess.eraseLeftovers` does this and is a no-op where the platform has none.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/BitmapCache.kt`
 
 ### BitmapCache eviction rules
@@ -231,16 +217,6 @@ A full-device erase must also remove what the stores do not write blank: the dai
 ### Per-kind cache budgets
 
 `CacheBudget` gives each kind of picture its own cache budget, so a big scene cannot push every sprite sheet out.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Calendars.kt`
-
-### CalendarSource is Android-only and blocking
-
-`CalendarSource` reads the phone's calendars read-only (Google Calendar's among them once its account syncs on the phone). Only the Android app provides one. The reads can take a moment, so callers run them off the main thread.
-
-### Calendar events filtering
-
-`CalendarSource.events` returns events of the given calendars that touch the days from to to, with recurring ones expanded. Declined and cancelled ones are left out.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Cries.kt`
 
@@ -284,12 +260,6 @@ On the dark page DayBackground draws a smooth, quiet gradient instead of the Bay
 
 The dithered bitmap is cached under a key built from the rounded top and bottom colours, because the colours drift slowly through the day; rounding keeps a handful of pictures (the cache is cleared past six) instead of one per minute.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/DeviceGate.kt`
-
-### DeviceGate.leftAt
-
-DeviceGate.leftAt returns when the app last went out of sight in epoch milliseconds, and 0 when it has not since the app started; callers compare it with the clock and the grace period, so 0 means no departure to measure.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Ease.kt`
 
 ### Ease curves
@@ -314,12 +284,6 @@ FeedbackHost shows at most one line at a time, the newest, but an error is not r
 
 A sticky feedback line is taken down by whoever put it up (Report on dispose); a timed one takes itself down after its kind's duration. The serial number identifies the line so a timer cannot remove a newer one that replaced it.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/FileSaver.kt`
-
-### FileSaver.save return value
-
-FileSaver.save and ImageViewer.share return a short human-readable string: a note on what happened, or an error message in words. The caller shows it to the player as is; there is no separate error channel.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Foreground.kt`
 
 ### rememberInForeground
@@ -329,42 +293,6 @@ A stopped Android Activity keeps its composition, so a `while (true)` loop insid
 ### rememberRunningSeconds
 
 rememberRunningSeconds advances one frame callback at a time and none while not running, carrying on from where it stopped. Read its value inside a draw or layout block (`{ seconds.value }`) so each frame redraws or re-lays-out instead of recomposing the whole screen.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Integrations.kt`
-
-### HealthSource.granted
-
-HealthSource.granted reports the record types Android currently allows the app to read; it is rechecked on every call and never remembered by the app, because the player can revoke access in Android settings at any time.
-
-### HealthSource.request
-
-HealthSource.request opens Android's own permission screen. Android may show it only a limited number of times, so a request can return without the screen appearing; done receives the kinds now allowed either way.
-
-### HealthSource.read
-
-HealthSource.read is read-only and fetches at most the last 30 days of the chosen record kinds; done gets the records, or null and a reason in words.
-
-### HealthSource.revoke
-
-HealthSource.revoke takes back every permission the app holds in Health Connect, but records already imported into HEAL stay.
-
-### HuaweiReaderState.canSwitchItself
-
-HuaweiReaderState.canSwitchItself is true only when screen reading can be turned on for a single read without opening Android's settings, which needs WRITE_SECURE_SETTINGS granted over adb; otherwise the player turns it on by hand in Accessibility settings.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Motion.kt`
-
-### PhoneState.exactAlarms
-
-PhoneState.exactAlarms is false when the phone does not let the app set exact alarms, so reminders and timers can arrive minutes late; Settings then tells the player. It defaults to true on platforms without the restriction.
-
-### PhoneState.call
-
-PhoneState.call only opens the dialer with the number typed in; it never places the call, the player does. Message and email likewise only open the composer.
-
-### PhoneState.setAlarm
-
-PhoneState.setAlarm hands a wake-up alarm for the given hour and minute to the phone's own clock app, which shows it for the player to keep. It then rings with the phone's alarm sound, even in Doze or silent mode, which an in-app reminder could not do.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Portrait.kt`
 
@@ -409,20 +337,6 @@ orNull returns null when a load fails (missing or broken file) but passes a Canc
 ### Sprite produceState seed
 
 Sprite seeds its produceState from the animation and sprite caches so that a list being scrolled does not flash the still sprite before the Mystery Dungeon sprite arrives.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Torch.kt`
-
-### Torch.set
-
-Torch.set returns whether the light is on afterwards rather than echoing the request, because the camera may be in use by another app and the light then stays off.
-
-### Torch.observe
-
-Torch.observe calls its listener on the main thread whenever the light goes on or off, whoever did it (another app or the system as well), and returns a function that stops listening.
-
-### Torch.release
-
-Torch.release turns the light off only if this app turned it on; a light another app switched on is left alone. It is called when the tool or the app is left.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/UiSound.kt`
 
@@ -596,16 +510,6 @@ A number like `2e3` is read as an exponent only when digits follow the `e`, so `
 
 `sin(180°)` is about 1.2e-16 in floating point, so a trigonometric result with magnitude below 1e-14 is shown as exactly 0.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Capabilities.kt`
-
-### Capability detection
-
-What a Pokégear tool needs from the device is found out at run time on Android and never inferred from the phone model's name. Every other platform reports none, so a tool that needs one says it is not available there instead of faking a reading.
-
-### CapabilityStatus.granted
-
-`CapabilityStatus.granted` is null when the capability needs no permission, true or false otherwise.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Currencies.kt`
 
 ### Currencies.rate manual rates
@@ -710,16 +614,6 @@ The SOS signal stops by itself after five minutes, so a forgotten SOS cannot dra
 
 The QR generator follows ISO/IEC 18004 in byte mode, versions 1 to 10 and error correction L, M, Q or H, written from the standard so the QR tool needs no library and works on every platform. It holds up to 271 bytes at level L (version 10) and the screen draws it with a quiet border.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/Sensors.kt`
-
-### SensorMath.Tilt signs
-
-`SensorMath.Tilt` is in degrees from gravity: `pitch` is positive when the top edge is up and `roll` is positive when the right edge is down.
-
-### Barometer removed
-
-The Barometer tool was removed on 29 November 2026 (`docs/pokelife/MODULES/GEAR.md 5.13`).
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/TimeFormat.kt`
 
 ### formatTimer rounding
@@ -767,10 +661,6 @@ The buddy's face is 40 art pixels drawn at twice the town's pixel scale so it st
 The name box is given the frame's height (face plus 3 art pixels of room above and below) explicitly instead of using intrinsic sizes, because the text is measured lazily and intrinsic measurement would fail.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/DateText.kt`
-
-### Numeric date style is ISO
-
-The dialogue font has no slash glyph, so the numeric date style is ISO with dashes (2026-10-31) rather than a slashed format.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/DungeonFloor.kt`
 
@@ -1362,6 +1252,24 @@ SafariPanel reads model.linkData only so Compose observes the save and the visit
 
 AccountGroup.name is the empty string for accounts with no group; the list shows that group under the heading "Other".
 
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Accounts.kt`
+
+### qrFilter
+
+A bare, roughly square QR image (aspect ratio 0.9 to 1.1) is upscaled, so it is drawn with FilterQuality.None to keep its modules crisp; a tall wallet screenshot is shrunk, so it is drawn with FilterQuality.Medium.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Activity.kt`
+
+### Transaction form payAt null
+
+In the transaction form payAt is null when the record happened just now; the time is read when Save is pressed, not when the form opens.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Bills.kt`
+
+### BillsView recordKey and recordAccount
+
+In BillsView, recordKey is the occurrence whose small account picker for "Paid, record it" is open, and recordAccount is the account chosen there (the bill's own until another is tapped).
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Mint.kt`
 
 ### mintSubtitle never shows an amount
@@ -1376,29 +1284,9 @@ The account detail screen's buttons are laid out as two rows of two so the longe
 
 The Edit form's "Receive money" section saves an added, replaced or removed picture at once, not with the form's Save button.
 
-### qrFilter
-
-A bare, roughly square QR image (aspect ratio 0.9 to 1.1) is upscaled, so it is drawn with FilterQuality.None to keep its modules crisp; a tall wallet screenshot is shrunk, so it is drawn with FilterQuality.Medium.
-
-### QrFullScreen
-
-QrFullScreen shows the receive-money image (a bare QR or a whole wallet screenshot) on a plain white page, fitted at its own aspect ratio and as large as fits, so another phone can scan it. Close and, when the platform can, Share sit at the bottom.
-
-### QrFullScreen image area
-
-The receive-money image is shown edge to edge at its own ratio: fitted when it fits the screen, otherwise full width and scrollable, never shrunk. The Close and Share bar sits below the image area so nothing covers the image.
-
-### Transaction form payAt null
-
-In the transaction form payAt is null when the record happened just now; the time is read when Save is pressed, not when the form opens.
-
 ### Transfer target choice
 
 A transfer can go to another open account in the same currency. The account shown as chosen is the one saved: if the chosen id is no longer a valid target, the first target is used.
-
-### BillsView recordKey and recordAccount
-
-In BillsView, recordKey is the occurrence whose small account picker for "Paid, record it" is open, and recordAccount is the account chosen there (the bill's own until another is tapped).
 
 ### Bill settlement always offers Undo
 
@@ -1477,14 +1365,6 @@ When a focus session fails the buddy shows a mild face: dizzy when the phone was
 Leaving the app (ON_PAUSE) starts the 10 second grace period and coming back stops it. A call pauses the clock instead, and a locked screen is not leaving. ON_STOP re-checks the call and screen-off states because the screen can report off only after the pause has already fired.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Growth.kt`
-
-### Goal target date
-
-A goal's target date is optional and only a date to aim for: nothing happens when it passes (no penalty, no auto-close).
-
-### Milestone untick keeps paid
-
-Unticking a goal milestone keeps its "paid" mark, so ticking it again pays nothing more; only the first completion pays its Super Candy.
 
 ### ProgressView in Me
 
@@ -1600,10 +1480,6 @@ The buddy stage is 248 dp tall (112 dp compact) so a whole hop fits: hop frames 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Components.kt`
 
-### RewardBox drawn on Home only
-
-RewardBox, the newest unseen rewards with an OK button, is drawn on Home only; a module page never shows another module's payout (for example a World Pokémon on Care's page).
-
 ### SpeakerBox
 
 SpeakerBox puts the buddy's portrait at the start of a text box, as Mystery Dungeon games put a face beside text. The face only listens and cheers: the words are the app's, never the buddy talking. With no buddy it is a plain text box.
@@ -1662,10 +1538,6 @@ A composable reads a module's Compose state (such as `model.careData`, `model.he
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
 
-### Recently lists only seen rewards
-
-The Recently card lists only rewards already looked at; rewards not yet seen are in RewardBox above it.
-
 ### Bare state read subscribes a screen to a module store
 
 A composable reads a module's Compose state (such as `model.careData`, `model.healData`, `model.data`) as a bare statement to subscribe to it, because the module stores are not observable on their own. Without the read the card never redraws after the module changes and its buttons look dead, so the read must stay even though its value is unused.
@@ -1689,10 +1561,6 @@ Settings is a menu of pages (owner, 20 November 2026) and its page entries are a
 ### MenuEntry.detail is spoken, not drawn
 
 `MenuEntry.detail` is no longer drawn because the owner wants every menu card the same, an icon and a title only; it is kept as what a screen reader says after the title.
-
-### Navigation transition timing
-
-Ordinary navigation transitions (`FADE_MS`, `SLIDE_MS`) stay inside the 160 to 240 ms band of the transitions spec; game moments take longer on their own.
 
 ### ScreenSwitch content must draw the page it is given
 

@@ -42,7 +42,7 @@ The private `view` overload takes a chore's own entries already picked out, so l
 
 ### BaseRules.chorePays
 
-`chorePays` only asks whether Habitat Discovery is on. The daily share (`CHORES_PAID_PER_DAY`) is counted once, by the game (`GameStore.BASE_CAPS`, which reads the constant), because BASE's history is trimmed and a deleted chore takes its entries with it, so BASE cannot count the day reliably.
+`chorePays` only asks whether Habitat Discovery is on. There is no daily count.
 
 ### BaseRules.ENTRY_KEEP_DAYS
 

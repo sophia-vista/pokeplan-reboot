@@ -196,7 +196,7 @@ Checked in the code at 0.389.0.
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
 | A Department Store that sells room decorations, and Mom sending them for MINT actions | REP-053 |
 
-**From an earlier specification, called approved there but with no number. The owner has not confirmed them since:**
+**From an earlier specification, called approved there. The owner has not confirmed them since, and says which to keep (REP-168):**
 
 - Growing: feathers and power items, move mastery, ribbons and marks, optional research.
 - WORLD activities: contests, Pokéathlon, crafting (Apricorn Balls, berry meals), cooking, camps and picnics, fossils to restore, raids, Z-Moves, Dynamax and Terastal as battle choices, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), photo missions.

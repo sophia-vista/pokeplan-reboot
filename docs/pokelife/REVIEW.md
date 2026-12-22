@@ -7,7 +7,7 @@
 1. Claude shows, on one page, what the app does now and what the documents say.
 2. The owner corrects it.
 3. Claude writes down what the owner decided and nothing else. A gap stays an open question and is never filled with a recommendation.
-4. The documents for that step are rewritten to the standard below, and the work it needs goes in the backlog.
+4. The owning file is corrected first, then the work it needs goes in the backlog.
 
 ## Order
 
@@ -57,16 +57,43 @@ The navigation is behind a "Sections" key in the header, not on the screen.
 - Almost every gap uses a named size, but each screen picks its own. The rule is 16 between boxes. PLAN, HEAL and MINT use 16; CARE, BASE, LINK, Focus and the Pokédex use 12.
 - `TokenBudgetTest` counts raw values, but no test checks that a screen uses the *right* named size, or that things line up. That relies on someone looking at a picture.
 
-## Document standard
+## Documents
 
-A document is rewritten to this standard when its step is done. Until then it may be long or out of date.
-
-- **One owner per rule.** Other files link to it and do not repeat it.
-- **Four parts, in this order:** *Purpose* (a few lines), *Rules* (what must hold), *As built* (what the app does today, with its version), *Ideas* (not decided, not to be built).
-- **Limits and freedom.** Rules are limits and only the owner changes them. Ideas is the place to think freely: anything may be proposed there, with the rule it would bend named. An idea becomes a rule only when the owner says so.
-- **History leaves.** Dates, old options and "was, then" text go to `docs/archive/` or stay in Git.
-- **Size.** A module or feature file aims for 2,500 words. The largest today are MINT 20,000 and LINK 18,000.
+Every file was rewritten on 22 December 2026 to the standard in `README.md`, at the owner's request and ahead of steps 2 to 8. The rewrite recorded what was already decided and what the code does. It decided nothing new, so each step still starts with the owner's view, and its answers go into the owning file.
 
 ## Open questions
 
-1. **Step 2.** Which screens look wrong to the owner, with screenshots.
+Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEMENTATION_BACKLOG.md`, "Waiting on the owner".
+
+**Step 2, design**
+1. Which screens look wrong, with screenshots?
+2. Between boxes: 16 everywhere, or 12? Both are in use today.
+3. How should layout mistakes be caught before the owner sees them?
+
+**Step 3, Pokémon**
+4. Lures drop from tasks, but nothing uses them. Should they work in Focus, or go?
+5. A legendary cannot be the buddy. An older specification left it open. Keep it so?
+6. May life modules show Mystery Dungeon backgrounds, the sleeping Zz and reaction marks, or only art from the main games?
+7. Which art should species after number 649 use when no Mystery Dungeon sprite exists?
+
+**Step 4, life modules**
+8. HEAL: one water target in place of two? Does Body keep its Overview page?
+9. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
+10. LINK: is a person's page one long page, or tabs?
+11. MINT: should the home-screen widgets show figures unless told not to, as they do now?
+12. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
+
+**Step 5, WORLD**
+13. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
+14. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
+15. Does WORLD need a Settings page for so few options?
+
+**Step 6, GEAR**
+16. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
+
+**Step 7, launcher**
+17. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
+18. Should finds appear in game towns?
+
+**Step 8, the rest**
+19. Should the app take a backup by itself before it upgrades its database?

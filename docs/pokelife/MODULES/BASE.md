@@ -145,7 +145,7 @@ One Settings for all of BASE: areas and the options of each domain. Which settin
 
 ### Reminders
 
-The engine, quiet hours and permissions are in `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Shared reminder and notification architecture". All BASE reminders start off, are chosen record by record, come once and never nag.
+The engine, quiet hours and permissions are in `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Reminders". All BASE reminders start off, are chosen record by record, come once and never nag.
 
 | Record | When |
 |---|---|
@@ -207,12 +207,12 @@ Checked in the code at 0.389.0.
 | Photos and attachments for items, warranties, upkeep and notes, restored with a backup and erased with their record | REP-041 |
 | Expiry dates on supplies, a PLAN shopping task from a supply, "last done" for an area, a widget with today's chores | REP-041 |
 | Photos in the shared photo viewer | REP-100 |
-| A LINK person as a service provider | none |
+| A LINK person as a service provider | REP-168 |
 
 ## Ideas
 
 - Barcode capture for supplies; household documents from an outside source the player picks.
 - A reward for a household upkeep milestone. It must be real finished work that cannot be split up to earn more.
 - For recipes: photos, tags, ratings, a timer from a step, unit conversion, importing a Paprika file.
-- The player's Johto bedroom as another room (`../FEATURES/POKEMON_PLACES_IDEAS.md`). It bends "one room".
+- The player's Johto bedroom as another room (`../FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). It bends "one room".
 - An extension most often meets three rules: one household, one person; no second task manager or money tracker; nothing household leaves the phone.

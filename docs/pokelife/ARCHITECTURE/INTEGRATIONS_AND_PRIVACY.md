@@ -244,7 +244,7 @@ Neither a direct link to the Huawei watch nor Huawei's own Health Kit is availab
 
 | | |
 |---|---|
-| Sources | PLAN, CARE, HEAL, MINT, BASE, LINK. The streak reminder and weekly recap are PLAN's |
+| Sources | PLAN, CARE, HEAL, MINT, BASE, LINK. The evening reminder and weekly recap are PLAN's |
 | Quiet hours | 22:00 to 07:00 unless changed |
 | Looks ahead | 3 days, planned again on opening, on each alarm and at 04:00 every night |
 | Missed alarms | Delivered late for up to 24 hours if still wanted |
@@ -253,13 +253,13 @@ Neither a direct link to the Huawei watch nor Huawei's own Health Kit is availab
 | Recovery | Restart, app update, clock or time-zone change, exact alarms newly allowed. Snoozes survive |
 | Outside the engine | Focus alerts, World jobs and GEAR timers, which are not reminders about a record |
 
-- The streak reminder and recap are dropped, not delayed, if they fall in quiet hours.
+- The evening reminder and recap are dropped, not delayed, if they fall in quiet hours.
 - BASE and LINK reminders are off by default and chosen per record. **Done** works for a chore or follow-up and pays once, as in the module. Maintenance, restocking and warranties have no such action.
 - **Me, Settings, Notifications** shows what Android allows, the quiet hours and one switch per module. HEAL has no switch: its reminders are the times the player adds. Lead times and wording choices sit in each module's settings.
 
 ### Known gap in Erase this device
 
-It does not delete the sealed OneDrive sign-in. Disconnect OneDrive first.
+It does not delete the sealed OneDrive sign-in (disconnect OneDrive first) or damaged database copies, which go after 30 days (REP-166).
 
 ### Sealing
 

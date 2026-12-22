@@ -175,8 +175,8 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 | The rest of the original trap effects | REP-052 |
 | Town maps: a check on the phone and how many Pokémon fit the roads | REP-140 |
 | The launcher noticing at once when "Erase this device" has run | REP-073 |
-| Removing the old list layout and its switch, while still reading old saves | None |
-| Specified, no backlog number: battery choices as Automatic, Balanced and Minimal; fewer Pokémon by default, set by measuring; the age of the forecast; seasonal looks; resetting layout and appearance separately; the phone's own app shortcuts | None |
+| Removing the old list layout and its switch, while still reading old saves | REP-168 |
+| Specified earlier, to keep or drop: battery choices as Automatic, Balanced and Minimal; fewer Pokémon by default, set by measuring; the age of the forecast; seasonal looks; resetting layout and appearance separately; the phone's own app shortcuts | REP-168 |
 
 ## Ideas
 

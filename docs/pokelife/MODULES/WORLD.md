@@ -344,9 +344,9 @@ Checked in the code at 0.389.0.
 | Town and dungeon music, from a licensed source | REP-037 |
 | Storage and the Duskull Bank, and more skills (Mining, Archaeology, Survival, Navigation) | REP-037 |
 | A higher Gathering Rank adds more places to choose from | REP-115 |
-| A relaxed setting for the games: hints shown longer, lighter silhouettes | No number |
-| Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | No number |
-| Power that also counts stats, conditional abilities and what a move does | No number |
+| A relaxed setting for the games: hints shown longer, lighter silhouettes | REP-168 |
+| Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
+| Power that also counts stats, conditional abilities and what a move does | REP-168 |
 
 The wider list of optional Pokémon activities (contests, camps, cooking, fossils, raids, outbreaks, Ranger field moves) belongs to `../FEATURES/POKEMON_ECOSYSTEM.md`.
 

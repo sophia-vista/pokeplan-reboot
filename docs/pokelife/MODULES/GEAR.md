@@ -145,8 +145,8 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 | Camera: the side-by-side check against the phone's own camera; returning a photo to another app | REP-139 |
 | Locket: a run on the owner's phone, then removing the tool | REP-113 |
 | Parked until the owner names them: unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |
-| Parked: currency rate history, `pokelife://gear/<tool>` links | None |
-| Specified, no backlog number: QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites | None |
+| Parked: currency rate history, `pokelife://gear/<tool>` links | Parked list |
+| Specified earlier, to keep or drop: QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites | REP-168 |
 
 ## Ideas
 

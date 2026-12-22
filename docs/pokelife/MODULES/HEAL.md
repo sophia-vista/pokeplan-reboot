@@ -158,11 +158,11 @@ HEAL states facts about the player's own records. It never recommends.
 - Guess. A page without words or times gives no record.
 - Save captures. They stay in memory; a debugging copy has every digit hidden.
 
-Route details and the state of each page: `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Reading Huawei Health on the phone". No paid sync service, third-party bridge or direct Bluetooth is ever needed.
+Route details and the state of each page: `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Screen and message reading" and "Connections". No paid sync service, third-party bridge or direct Bluetooth is ever needed.
 
 ### Reminders
 
-All HEAL reminders start off. The engine, quiet hours and permissions are in `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Shared reminder and notification architecture".
+All HEAL reminders start off. The engine, quiet hours and permissions are in `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Reminders".
 
 | Reminder | Rule |
 |---|---|
