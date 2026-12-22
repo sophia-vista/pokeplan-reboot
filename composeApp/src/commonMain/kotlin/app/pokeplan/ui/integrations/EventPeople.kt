@@ -41,40 +41,31 @@ private const val SUGGESTIONS = 5
 private const val UPCOMING_DAYS = 90
 private const val EVENTS_SHOWN = 4
 
-/** Whether the people link is on offer at all: LINK is not locked and holds someone besides the player. */
 internal fun linkPeopleAvailable(model: AppModel): Boolean =
     Module.LINK.name !in model.data.settings.lockedModules && model.linkData.people.any { !it.isMe }
 
-/** LINK's store opens off the UI thread when a Plan screen first needs it; until [AppModel.linkReady] its data reads empty. */
 @Composable
 internal fun OpenLinkForCalendar(model: AppModel) {
     val locked = Module.LINK.name in model.data.settings.lockedModules
     LaunchedEffect(locked) { if (!locked) model.openModule(Module.LINK) }
 }
 
-/** The people tied to one PLAN event (its series), as far as they still exist in LINK. */
 internal fun peopleOfEvent(model: AppModel, eventId: String): List<String> {
     val live = model.linkData.people.map { it.id }.toSet()
     return model.integrationData.eventPeople.firstOrNull { it.eventId == PlanEvent.seriesOf(eventId) }?.personIds.orEmpty().filter { it in live }
 }
 
-/** Who an event's row names (REP-079): in the app only, never while LINK is locked, never in the device calendar or a widget. */
 internal fun eventWith(model: AppModel, eventId: String): String? {
     if (Module.LINK.name in model.data.settings.lockedModules) return null
     val ids = peopleOfEvent(model, eventId)
     return if (ids.isEmpty()) null else LinkRules.withLine(model.linkData, ids)
 }
 
-/** Opens LINK for a screen that lists events, only when some event has people tied to it. */
 @Composable
 internal fun OpenLinkForEventRows(model: AppModel) {
     if (model.integrationData.eventPeople.isNotEmpty()) OpenLinkForCalendar(model)
 }
 
-/**
- * Tie LINK people to a PLAN event: chosen people are keys that remove them, and a search field adds more. Used by the new-event
- * form (through [onChange] into the draft) and by the editor of an existing event. Shows nothing when there is nobody to pick.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange: (List<String>) -> Unit) {
@@ -107,7 +98,6 @@ internal fun EventPeoplePicker(model: AppModel, selected: List<String>, onChange
     }
 }
 
-/** A person's page: the next events they are tied to, each opening the PLAN calendar. Nothing when none are. */
 @Composable
 internal fun PersonEvents(model: AppModel, personId: String) {
     val today = model.store.today
@@ -142,7 +132,6 @@ private fun whenText(e: PlanEvent, today: LocalDate): String = when {
 
 private fun clock(e: PlanEvent): String = app.pokeplan.ui.AppFormats.time(e.start)
 
-/** Settings: what LINK may show in the PLAN calendar. Both are read-only entries, drawn in the app only. */
 @Composable
 internal fun LinkInCalendarCard(model: AppModel) {
     if (Module.LINK.name in model.data.settings.lockedModules) return
@@ -158,7 +147,6 @@ internal fun LinkInCalendarCard(model: AppModel) {
     }
 }
 
-/** Bills and chores in the calendar (REP-121 part 3): each a read-only all-day entry; bills are off until turned on because MINT is sealed. */
 @Composable
 internal fun AgendaInCalendarCard(model: AppModel) {
     if (Module.MINT.name in model.data.settings.lockedModules && Module.BASE.name in model.data.settings.lockedModules) return

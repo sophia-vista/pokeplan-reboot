@@ -3,10 +3,8 @@ package app.pokeplan.app
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.pokemon.PartyIds
 
-/** The first egg a tutorial pays: where it comes from, which party it joins and how the log names it. */
 internal data class TutorialEgg(val region: Region, val party: String, val how: Origin.How, val logPrefix: String)
 
-/** Which tutorials are offered and what each pays; the store only runs the reward engine and saves the result. */
 internal object TutorialEggs {
     fun offered(
         data: AppData, id: String,

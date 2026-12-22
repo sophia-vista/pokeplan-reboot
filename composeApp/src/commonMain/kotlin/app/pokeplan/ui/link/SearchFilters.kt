@@ -26,10 +26,6 @@ import app.pokeplan.ui.theme.Spacing
 
 private val accent get() = ModuleAccent.LINK.accent
 
-/**
- * The search's filters (LINK.md 2.5): under **Filters** the kinds of record as keys that switch on and off, the relationship category,
- * person, chapter, year and, for dates and follow-ups, open or done. Every one narrows the results and none stores anything.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (SearchFilter) -> Unit) {
@@ -54,10 +50,6 @@ internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (Sea
     }
 }
 
-/**
- * The Memories timeline's filters, drawn inside the pull-down block under its search field: by a person who was there, by chapter and by a
- * range of years. They narrow what the timeline lists and store nothing; **Clear filters** brings every memory back.
- */
 @Composable
 internal fun TimelineFilters(model: AppModel, filter: app.pokeplan.link.TimelineFilter, onChange: (app.pokeplan.link.TimelineFilter) -> Unit) {
     val data = model.linkData

@@ -46,7 +46,6 @@ data class FinancialAccount(
     val earnTaxBasisPoints: Int = 0,
     val earnAutoPost: Boolean = false,
     val earnFrom: LocalDate? = null,
-    /** The day the account was closed, when it is; it can be reopened and keeps its history (MINT.md 4.6). */
     val closedDay: LocalDate? = null,
 )
 
@@ -114,18 +113,13 @@ data class Transaction(
     val paid: Boolean = false,
     val interestThrough: LocalDate? = null,
     val receiptImage: String = "",
-    /**
-     * An IOU (MINT.md 5.8A): money received that someone owes the player back for something the player already paid. It is an [TxType.INCOME]
-     * record that counts as no income and pays no reward; the person is its [payee], and its category (a spending one) is the spending it takes
-     * away from, like a refund. It is [TxStatus.PENDING] while still owed (no balance change) and [TxStatus.POSTED] once received.
-     */
+
+
+
     val iou: Boolean = false,
-    /**
-     * A record proposed from a bank or wallet alert (MINT.md 10.4): the [CaptureSource.label] it came from, such as
-     * "GCash". It is [TxStatus.PENDING] while the player has not confirmed it, and null on every record the player wrote.
-     */
+
+
     val capturedFrom: String? = null,
-    /** The parsed alert's fingerprint, so the same alert arriving twice is one proposal; null on other records. */
     val captureRef: String? = null,
 )
 
@@ -150,9 +144,7 @@ data class Budget(
     val categoryId: String? = null,
     val status: PlanStatus = PlanStatus.ACTIVE,
     val createdMillis: Long = 0,
-    /** The day the budget was made (null for one made before this was kept); a rollover never reaches back before it. */
     val createdDay: LocalDate? = null,
-    /** Carry what was not spent, and what was overspent, into the next period (MINT.md 7.3). */
     val rollover: Boolean = false,
 )
 
@@ -228,12 +220,9 @@ data class Reconciliation(
     val id: String,
     val accountId: String,
     val day: LocalDate,
-    /** What the player's statement (or the bank's own app) reported, in the account's currency. */
     val statementMinor: Long,
-    /** What Mint held for the same account at the time of the check. */
     val bookMinor: Long,
     val adjustmentTxId: String? = null,
-    /** Why the player accepted a difference, in their words; blank when the two matched (MINT.md 5.8). */
     val reason: String = "",
     val createdMillis: Long = 0,
     val paid: Boolean = false,
@@ -258,31 +247,23 @@ data class MintSettings(
     val daysOff: List<LocalDate> = emptyList(),
     val overviewWindow: OverviewWindow = OverviewWindow.DAYS_14,
     val overviewPayLater: PayLaterCount = PayLaterCount.WHOLE,
-    /** Reads bank and wallet notifications into MINT's pending review (MINT.md 10.4); off until the player turns it on. */
     val captureNotifications: Boolean = false,
-    /** Reads bank and wallet text messages into MINT's pending review (MINT.md 10.4, 7.3); off until the player turns it on. */
     val captureMessages: Boolean = false,
-    /** How long an account may go unchecked before the review inbox suggests checking it, in days (MINT.md 9.1). */
     val reviewStaleDays: Int = 30,
-    /** Which parts of the Overview card are shown (MINT.md 3.2, owner's P3 list). */
     val overviewAccounts: Boolean = true,
     val overviewBudgets: Boolean = true,
     val overviewUpcoming: Boolean = true,
 )
 
-/** A review item the player put off, and the day it comes back (MINT.md 9.1). */
 @Serializable
 data class ReviewSnooze(val id: String, val until: LocalDate)
 
-/** One thing that happened to a record after it was saved, kept as its short history (MINT.md 5.7, 5.8). */
 @Serializable
 data class RecordChange(
     val id: String,
     val txId: String,
     val atMillis: Long,
-    /** "edited", "status", "imported" or "adjusted". */
     val kind: String,
-    /** What changed, in a few words; never a private word from another module. */
     val detail: String = "",
 )
 
@@ -301,10 +282,8 @@ data class MintData(
     val creditStatements: List<CreditStatement> = emptyList(),
     val settings: MintSettings = MintSettings(),
 
-    /** The short history of edits, status changes, imports and adjustments; bounded by the store (MINT.md 5.7). */
     val recordChanges: List<RecordChange> = emptyList(),
 
-    /** The review items the player put off, with the day each comes back (MINT.md 9.1). */
     val reviewSnoozes: List<ReviewSnooze> = emptyList(),
 )
 

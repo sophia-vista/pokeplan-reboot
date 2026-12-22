@@ -54,25 +54,13 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-/*
- * HEAL's charts (owner, 8 December 2026: "charts default, list secondary"; HEAL.md 2.4D, REP-064). Each metric opens on a dialogue box with its chart: a headline number
- * (the newest logged day, or the day the player taps), the chart drawn in code, a fact under it, and a 7 or 28 day switch. The list of entries sits behind a pull-down under it.
- * A day with nothing logged is a small tick, never a zero column and never joined across. Neutral ink and the HEAL accent: no red or green, no target, no arrow. The text
- * alternative is `Trend.summary`; the entries behind the pull-down are the table.
- */
-
 private val PLOT_HEIGHT = 132.dp
 private val AXIS_WIDTH = 52.dp
 private const val WEEK = 7
 
-/**
- * The card for one metric: title, headline, chart, the facts under it (the window, the period before it, what a drawn line means), where the data is from and the last read
- * time, and a 7, 28 or 90 day switch; nothing at all below three logged days (no placeholder). HEAL.md 2.4D, 2.4E.
- */
 @Composable
 internal fun MetricChart(
     model: AppModel, view: TrendView, sharedRange: Int? = null,
-    /** On the metric's own page: no box and no title, the figures large, and [note] after the day. */
     bare: Boolean = false, note: String = "", onRange: ((Int) -> Unit)? = null, long: Boolean = true,
 ) {
     val data = model.healData
@@ -102,7 +90,6 @@ internal fun MetricChart(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 trend.comparison?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                // What a drawn line is, in a line of text, so the chart needs no legend (2.4E): derived values are named as derived.
                 if (trend.moving != null) Text("Thin line: the average of your weigh-ins over 7 days", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. This is skin temperature, not core temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
@@ -115,7 +102,6 @@ internal fun MetricChart(
 @Composable
 private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else TextBox(content = content)
 
-/** The big number and the day it belongs to. */
 @Composable
 internal fun Headline(value: String, caption: String, large: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -133,7 +119,6 @@ internal fun RangeKeys(range: Int, long: Boolean = true, onPick: (Int) -> Unit) 
     }
 }
 
-/** Where the window's records came from, and when Huawei Health was last read where any of them were (HEAL.md 2.4E). Nothing when the window holds no records. */
 @Composable
 private fun SourceLine(trend: Trend, lastReadMillis: Long) {
     val line = trend.sources.line
@@ -142,14 +127,12 @@ private fun SourceLine(trend: Trend, lastReadMillis: Long) {
     Text(line + read, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
 }
 
-/** ", 3 drinks" or ", 2 sessions" for a day made of several entries. */
 private fun partsNote(view: TrendView, d: app.pokeplan.heal.TrendDay?): String {
     val n = d?.parts?.size ?: 0
     if (n < 2) return ""
     return ", $n " + if (view == TrendView.HYDRATION) "drinks" else "sessions"
 }
 
-/** The top and bottom value of the plot, in the soft ink at its left. */
 @Composable
 private fun AxisLabels(trend: Trend, height: Dp = PLOT_HEIGHT) {
     Column(Modifier.width(AXIS_WIDTH).height(height).clearAndSetSemantics { }, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
@@ -158,7 +141,6 @@ private fun AxisLabels(trend: Trend, height: Dp = PLOT_HEIGHT) {
     }
 }
 
-/** The plot: gridlines, the marks, and a tap that picks a day. */
 @Composable
 private fun TrendPlot(trend: Trend, selected: Int?, onPick: (Int) -> Unit, modifier: Modifier) {
     val ink = Pixel.Ink
@@ -175,7 +157,6 @@ private fun TrendPlot(trend: Trend, selected: Int?, onPick: (Int) -> Unit, modif
     }
 }
 
-/** Weekday initials under each column for a week; the first date, the middle one and Today for a month. */
 @Composable
 private fun DayAxis(trend: Trend, today: LocalDate) {
     Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = if (trend.days.size <= WEEK) Arrangement.Start else Arrangement.SpaceBetween) {
@@ -200,7 +181,6 @@ internal fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDa
     else -> d.short()
 }
 
-/** Three dashed lines (top, middle, bottom) behind the marks, a pixel at a time. */
 private fun DrawScope.drawGrid(color: Color) {
     val dash = 4.dp.toPx()
     val t = 1.dp.toPx().coerceAtLeast(1f)
@@ -211,10 +191,6 @@ private fun DrawScope.drawGrid(color: Color) {
     }
 }
 
-/**
- * The marks of one trend, shared by the big plot and the small one on the Readings tiles. Columns grow from the bottom edge; a range is a bar from the day's lowest to highest;
- * a line joins only days that follow each other. A day with nothing is a tick on the bottom edge. [selected] gets a soft band behind it.
- */
 internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, ink: Color, soft: Color, dense: Boolean) {
     val n = trend.values.size
     val w = size.width; val h = size.height
@@ -237,7 +213,6 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
             if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
             val top = y(d.high).coerceAtMost(h - tick * 2)
             if (!dense && d.parts.size > 1) {
-                // A day made of several drinks or sessions: each its own block, one pixel apart, so the pieces can be counted (2.4E).
                 val gap = 1.dp.toPx().coerceAtLeast(1f)
                 val total = d.parts.sum()
                 var bottom = h
@@ -256,7 +231,6 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
             drawRect(accent, Offset(left, hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(if (dense) 4.dp.toPx() else 4.dp.toPx())))
         }
         TrendKind.LINE -> {
-            // Successive readings are joined: solid for neighbouring days, dashed and softer across a gap, so a gap in the logging stays visible and nothing is made up for it.
             val stroke = (if (dense) 1.5.dp else 2.dp).toPx()
             val dashed = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
             var prev = -1
@@ -270,7 +244,6 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
                 prev = i
             }
             if (!dense) trend.moving?.let { m ->
-                // The derived line: thin, in ink, only between days that both have an average.
                 for (i in 1 until n) {
                     val a = m[i - 1]; val b = m[i]
                     if (a != null && b != null) drawLine(ink.copy(alpha = 0.7f), Offset(x(i - 1), y(a)), Offset(x(i), y(b)), strokeWidth = 1.dp.toPx().coerceAtLeast(1f))
@@ -286,7 +259,6 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
     }
 }
 
-/** A thumbnail of a trend for a list tile: the same marks, no grid, no labels. Silent (the tile's own text carries the meaning). */
 @Composable
 internal fun MiniTrend(trend: Trend, modifier: Modifier = Modifier) {
     val accent = ModuleAccent.HEAL.accent
@@ -295,12 +267,7 @@ internal fun MiniTrend(trend: Trend, modifier: Modifier = Modifier) {
     Canvas(modifier.clearAndSetSemantics { }) { drawTrend(trend, null, accent, ink, soft, dense = true) }
 }
 
-/**
- * Sleep by day (owner, 8 December 2026: "day by day charts, so i can see what part of the day i am asleep"): a strip per calendar day, midnight to midnight, the hours asleep
- * filled in, newest on top. The headline is the day picked (the newest by default); a night that crosses midnight shows on both days.
- */
 @Composable
-/** [range] is set by the length chart above it, which carries the range keys. */
 internal fun SleepChart(model: AppModel, range: Int) {
     val today = model.store.today
     val all = remember(model.healData, today) { HealTrends.sleepDays(model.healData, today, TimeZone.currentSystemDefault(), HealTrends.WINDOW) } ?: return
@@ -348,7 +315,6 @@ internal fun SleepChart(model: AppModel, range: Int) {
     }
 }
 
-/** "Wed 9": the weekday and the day of the month, short enough to stay on one line at a large text size. */
 private fun stripLabel(d: LocalDate): String = d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.dayOfMonth
 
 private val DAY_LABEL = 68.dp

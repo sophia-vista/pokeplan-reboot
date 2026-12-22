@@ -9,7 +9,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The sound meter's processing is plain Kotlin: these run it off the UI, on the JVM. */
 class SoundMeterTest {
     private fun sine(hz: Double, rate: Int = 16_000, n: Int = 1024, amp: Double = 0.5) = ShortArray(n) { (amp * 32767 * sin(2 * PI * hz * it / rate)).toInt().toShort() }
 

@@ -5,15 +5,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.DatePeriod
 
-/**
- * The things worth a look today, made from the records themselves (MINT.md 9.1): a review the player works through
- * item by item, never a checklist that must be finished. Nothing here writes; the store keeps what was put off.
- */
 object ReviewInbox {
-    /** An account is worth checking when it has not been compared with its statement for this many days. */
     const val STALE_DAYS = 30
 
-    /** How far back a missing category, a fee or a check counts as worth reviewing. */
     const val RECENT_DAYS = 30
 
     enum class Kind(val label: String) {
@@ -26,14 +20,12 @@ object ReviewInbox {
         BALANCE("Balances"),
     }
 
-    /** One thing to look at. [id] is stable, so putting it off is remembered across saves. */
     data class Item(val id: String, val kind: Kind, val title: String, val detail: String, val priority: Int, val count: Int = 1)
 
     fun items(data: MintData, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY, staleDays: Int = data.settings.reviewStaleDays): List<Item> {
         val out = ArrayList<Item>()
         val recentFrom = today.minus(DatePeriod(days = RECENT_DAYS))
 
-        // What is waiting for the player, and what the phone read into the review.
         val waiting = data.transactions.count { it.status == TxStatus.PENDING && (it.interestThrough != null || it.captureRef != null) }
         if (waiting > 0) out += Item(
             "confirm", Kind.CONFIRM,
@@ -47,7 +39,6 @@ object ReviewInbox {
             "Check them and mark the import reviewed when they look right.", priority = 0, count = imported,
         )
 
-        // What is about to fall due: bills, installments and card statements within a week.
         val bills = MintRules.upcoming(data, today, 7).size
         val installments = Installments.dueWithin(data, data.settings.currency, today, 7).second
         val cardDues = CardCycles.dueWithin(data, today, 7).size
@@ -58,7 +49,6 @@ object ReviewInbox {
             "Bills, installments and card statements from the next seven days.", priority = 1, count = upcoming,
         )
 
-        // Fees and interest are worth a second look; they are easy to miss and count in spending.
         val fees = data.transactions.filter { it.status == TxStatus.POSTED && it.type == TxType.FEE && it.day >= recentFrom }
         if (fees.isNotEmpty()) out += Item(
             "fees", Kind.FEES,
@@ -66,7 +56,6 @@ object ReviewInbox {
             "Fees, interest and late fees count in spending; check they are right.", priority = 2, count = fees.size,
         )
 
-        // Budgets at or over nine tenths of their limit.
         val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.mapNotNull { b -> MintRules.progress(data, b, today, weekStart).percent?.takeIf { it >= 90 }?.let { b to it } }
         if (budgets.isNotEmpty()) out += Item(
             "budget", Kind.BUDGET,
@@ -74,7 +63,6 @@ object ReviewInbox {
             "Nine tenths or more of the amount planned for the period is used.", priority = 2, count = budgets.size,
         )
 
-        // Records that would be hard to understand later: no category, no name.
         val missing = data.transactions.count {
             it.status == TxStatus.POSTED && it.type in setOf(TxType.EXPENSE, TxType.INCOME) && it.day >= recentFrom &&
                 it.categoryId == null && it.splits.isEmpty()
@@ -85,7 +73,6 @@ object ReviewInbox {
             "A category keeps the reports and the budgets honest.", priority = 3, count = missing,
         )
 
-        // Accounts not compared with a statement for a while, one item each so it can be done alone.
         data.accounts.filter { it.status == AccountStatus.ACTIVE }.forEach { account ->
             val hasRecords = data.transactions.any { it.status == TxStatus.POSTED && (it.accountId == account.id || it.toAccountId == account.id) }
             if (!hasRecords) return@forEach

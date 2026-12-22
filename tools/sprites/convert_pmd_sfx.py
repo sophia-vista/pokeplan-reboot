@@ -49,8 +49,6 @@ SOUNDS = {
 PEAK = 0.7
 MAX_GAIN = 4.0
 
-# The song ids the owner named by ear. Every other mapping was picked by the clip's length and pitch contour and still needs a
-# listen before it is trusted (assets/sfx/provenance.tsv, written by every run, says which is which).
 OWNER_NAMED = {
     301, 302, 303, 331, 200, 201, 202, 203, 204, 207, 332, 333, 337, 342, 344, 356, 406, 421, 455, 457, 466, 468, 470, 471, 473, 516,
 }

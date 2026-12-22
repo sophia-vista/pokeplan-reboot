@@ -72,6 +72,10 @@ Life Path reduces the month, the day and the year separately (keeping 11, 22 and
 
 `ContactImport.plan` marks a contact KNOWN when its source id was imported before, MAYBE when its name, any phone or any email matches someone already in LINK, and NEW otherwise. Nameless contacts are counted, not listed, and duplicate offers of the same contact collapse to one row.
 
+### Contact import never overwrites
+
+An import fills only what LINK left blank. Differences wait for the player to choose, and a different existing birthday is left alone. Phone contact groups are taken only when the player ticks it.
+
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkData.kt`
 
 ### Person.profile is stored in the person's JSON
@@ -98,6 +102,30 @@ In a search `Hit`, `id` is the matched record's id, except that a note's hit car
 
 `Upcoming.years` is the age or anniversary number an important date marks on the day it is observed, and null when the date has no year. `day` is the observed day, which is 28 February for a 29 February date in a non-leap year.
 
+### Archived people
+
+Putting a person away hides them from lists and pickers and stops their reminders, but keeps their memories, dates and photos. The Me card is never archived.
+
+### Groups and connections
+
+Groups are never a score or ranking. A connection is one word shown on both profiles, has no direction and is never inferred.
+
+### Partial dates
+
+A month without a year or a day without a month is not allowed. All blank means unknown, and approximate marks a remembered date without inventing a day.
+
+### Additive photo fields
+
+The memory cover is additive with no schema step. Photo rotation never changes the stored image, so it can be undone. People tagged in a photo are chosen by hand, never detected.
+
+### Shared anniversary
+
+A couple's anniversary is one record held by both people, so it shows on both profiles and reminds once.
+
+### Archive check
+
+The archive check only counts broken references and never reads a name, note or photo. Orphan photos are kept in a Recovered photos memory and never deleted. Duplicate ids are reported and never changed.
+
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkRules.kt`
 
 ### SAFARI_PEOPLE_CAP matches SafariRules
@@ -107,6 +135,42 @@ In a search `Hit`, `id` is the matched record's id, except that a note's hit car
 ### LinkRules.matches expects a lower-case query
 
 `LinkRules.matches` expects its query already lower-cased by the caller and compares it with lower-cased fields; a phone matches by digits only (at least 3), however it is spaced.
+
+### Categories
+
+The player no longer makes new categories, but an old custom one stays on the person and is still offered (owner, 28 November 2026).
+
+### Map links
+
+The maps link sends nothing until the player taps it. The address is percent encoded as UTF-8 so that a line break or ampersand cannot change the link.
+
+### Incomplete memories
+
+A title, note, date or photo alone is enough to save a memory. Place and time alone are not.
+
+### One birthday per person
+
+Duplicate birthdays are removed, keeping the one that knows its year, else the oldest, which inherits a missing reminder or note (owner, 8 December 2026).
+
+### Photos of a person
+
+Once any photo in a memory is tagged, only photos tagged with the person count. A memory with no tags still gives all its photos, so nothing recorded before tagging disappears.
+
+### Facts, not nudges
+
+Last met lines state a date, never a count of days, and never nudge.
+
+### Manual people order
+
+Only the player moves anyone. A move inside a filtered view swaps with the neighbour in that view and keeps everyone else in place.
+
+### Category repair
+
+Version 0.240.0 turned the single category into a group and cleared it. A one time repair restores it for a person in exactly one category named group. A settings flag makes it run once, so a category cleared later stays cleared.
+
+### Repairing references
+
+Repair never deletes a record except a connection with a missing person or a note whose person is gone. A shared anniversary stays with the remaining partner.
 
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/Profile.kt`
 
@@ -125,6 +189,10 @@ In a search `Hit`, `id` is the matched record's id, except that a note's hit car
 ### Birth fields
 
 `Birth.minutes` is the birth clock time as written on the record, in minutes after midnight, and `utcOffsetMinutes` is the UTC offset that clock was on. The birth date itself is not here: it is the person's Birthday date. An empty `kuaFormula` means none was chosen, and the Kua number is not shown.
+
+### Question set choice
+
+The player's chosen set wins, then their own set named like the category (so older custom sets still apply), then the built in set, then the general one. Changing a set never changes an answer already written.
 
 ## `link-core/src/commonMain/kotlin/app/pokeplan/link/Sky.kt`
 
@@ -183,3 +251,27 @@ Each `BirthVectors.sky` row is: Julian Day (UT), latitude, longitude east, ascen
 ### BirthVectors.kua layout
 
 Each `BirthVectors.kua` row is: year, month, day (all after Lichun), formula (0 male, 1 female) and the expected Kua number.
+
+## `link-core/src/commonMain/kotlin/app/pokeplan/link/GalleryOrder.kt`
+
+### Partial dates in the gallery
+
+A partial date sorts by the earliest day it could mean and is never guessed further. Photos with no year or no memory come last in both directions.
+
+## `link-core/src/commonMain/kotlin/app/pokeplan/link/LinkFill.kt`
+
+### Quick fill
+
+Quick fill offers only categories the player already named and guesses nothing from a person's name.
+
+## `link-core/src/commonMain/kotlin/app/pokeplan/link/MemoryRichness.kt`
+
+### Richness judges no wording
+
+Memory richness counts which fields are filled and never judges the text.
+
+## `link-core/src/commonMain/kotlin/app/pokeplan/link/SafariGate.kt`
+
+### Friend Safari gate
+
+A person's Friend Safari is gated on how much the player has filled in, not capped (owner, 2 December 2026). The count is made on the phone, and the reward boundary receives only the opaque ref. The threshold is a tuning value.

@@ -7,7 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The review inbox's items, made from the records (MINT.md 9.1). */
 class ReviewInboxTest {
     private val today = LocalDate(2026, 11, 27)
 

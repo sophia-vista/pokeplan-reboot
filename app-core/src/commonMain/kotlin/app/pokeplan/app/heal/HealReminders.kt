@@ -32,7 +32,6 @@ data class HuaweiReadReminder(val day: LocalDate, val atMillis: Long) {
     companion object { const val REF = "hw-read" }
 }
 
-/** One reminder of the player's own entered medication schedule, or of a count they set that has run low. */
 data class MedicationReminder(val medicationId: String, val time: LocalTime, val day: LocalDate, val atMillis: Long, val lowSupply: Boolean = false) {
     val kind: String get() = if (lowSupply) KIND_LOW else KIND_DOSE
 
@@ -98,7 +97,6 @@ object HealReminders {
         return day >= due
     }
 
-    /** The player's own schedule and low-supply count: one reminder per unlogged scheduled time, and one a day when low. */
     fun medicationUpcoming(heal: HealData, app: AppData, nowMillis: Long, zone: TimeZone): List<MedicationReminder> {
         val medications = heal.medications.filter { it.remind && it.status == MedicationStatus.ACTIVE }
         if (!heal.settings.reminders || medications.isEmpty()) return emptyList()
@@ -141,7 +139,6 @@ object HealReminders {
 
     fun stillWanted(heal: HealData, time: LocalTime, day: LocalDate, today: LocalDate): Boolean {
         if (!heal.settings.reminders || time !in heal.settings.hydrationReminders) return false
-        // A reminder for a day already over (held to the morning by quiet hours) is not wanted any more.
         if (day < today) return false
         val target = heal.settings.hydrationTargetMl ?: return true
         return day != today || (HealRules.hydrationOn(heal, day) ?: 0) < target

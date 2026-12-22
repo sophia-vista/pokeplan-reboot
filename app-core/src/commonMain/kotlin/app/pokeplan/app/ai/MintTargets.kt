@@ -15,7 +15,6 @@ import app.pokeplan.mint.TxStatus
 import app.pokeplan.mint.TxType
 import kotlinx.datetime.LocalDate
 
-/** Mint's records that shared text or an AI file can add. Mint is sealed: no refusal carries an amount, a name or an account. */
 fun mintTargets(store: () -> MintStore): List<AiTarget> = listOf(
     MintRecordTarget(store, "mint.expense", "Expense", TxType.EXPENSE, CategoryKind.EXPENSE, "Paid to"),
     MintRecordTarget(store, "mint.income", "Income", TxType.INCOME, CategoryKind.INCOME, "From"),
@@ -32,7 +31,6 @@ private fun categoryField(store: () -> MintStore, kind: CategoryKind) = AiField(
 
 private fun Map<String, String>.text(key: String) = this[key]?.trim().orEmpty()
 
-/** The store shortens long text, so it is refused here instead of being cut. */
 private fun Map<String, String>.line(key: String, label: String, max: Int): String {
     val raw = text(key)
     if (raw.length > max) throw AiRefused("$label is too long.")
@@ -57,11 +55,9 @@ private fun day(store: MintStore, values: Map<String, String>): LocalDate {
     }
 }
 
-/** Plain digits with one decimal separator, or digits grouped in threes. [Money.parse] alone would drop signs and letters. */
 private val AMOUNT = Regex("""\d+([.,]\d+)?|\d{1,3}(,\d{3})+(\.\d+)?|\d{1,3}(\.\d{3})+(,\d+)?""")
 
 private fun amount(raw: String, currency: String): Long {
-    // A lone comma followed by neither a group of three nor the currency's decimals would be read as grouping: refused.
     val tail = raw.substringAfterLast(',').length
     val unclear = raw.contains(',') && !raw.contains('.') && tail != 3 && tail > Money.scale(currency)
     val minor = (if (AMOUNT.matches(raw) && !unclear) Money.parse(raw, currency) else null) ?: throw AiRefused("That amount cannot be read.")
@@ -119,7 +115,6 @@ private class MintRecordTarget(
             mint.record(type, entry.amountMinor, entry.accountId, categoryId = entry.categoryId, payee = entry.payee, note = entry.note, atMillis = mint.noonOf(entry.day))
         }
         val made = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
-        // Read back: a reward marks the record paid after it is returned.
         val saved: Transaction = mint.data.transactions.first { it.id == made.id }
         return AiAdded(entry.payee.ifEmpty { label }, mint.show(saved.amountMinor, saved.currency)) {
             val data = store().data

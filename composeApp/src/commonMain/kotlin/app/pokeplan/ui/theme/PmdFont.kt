@@ -86,7 +86,6 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
         return out.trimEnd() + "..."
     }
 
-    /** Greedy word wrap to [maxLines] lines of at most [limit] art pixels; the last line is cut with "..." only if it still does not fit. */
     fun wrap(clean: String, limit: Int, maxLines: Int): List<String> {
         val lines = mutableListOf<String>()
         var line = ""

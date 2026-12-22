@@ -112,25 +112,18 @@ private data class CollectionPage(val section: Section?, val dexEntry: Int?, val
 @Composable
 fun CollectionScreen(
     model: AppModel, startSection: Int = -1, startOpen: String? = null, startParty: Boolean = false, startPcEveryone: Boolean = false,
-    /** Where Back goes after a Pokémon opened from another tab (Home's buddy chip, a module): back there. */
     onReturnToTab: (Tab) -> Unit = {},
-    /** Counts second taps on the Pokémon tab; a new count returns the tab to its menu. */
     resetSignal: Int = 0,
 ) {
-    // Saved, so a section, an open Pokémon or a Pokédex entry is still there after a tab switch (or the app being put away).
     var section by rememberSaveable { mutableStateOf(if (startParty) Section.PARTY else Section.entries.getOrNull(startSection)) }
     var selected by rememberSaveable { mutableStateOf(startOpen) }
     var pcView by remember { mutableStateOf(PcView(everyone = startPcEveryone)) }
-    // The Pokémon chosen to transfer together (a long press starts choosing); null while not choosing.
     var picking by remember { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(section, selected) { if (section != Section.PC || selected != null) picking = null }
     var dexView by remember { mutableStateOf(DexView()) }
     var dexEntry by rememberSaveable { mutableStateOf<Int?>(null) }
-    // A jump from outside (Home's buddy chip, a widget, the Party shortcut) wins over the place the tab was left in. It is read
-    // here rather than passed in once, so it also works while the tab is already open; the jump is used once.
     LaunchedEffect(model.openPokemonId) { model.openPokemonId?.let { selected = it; model.openPokemonId = null } }
     LaunchedEffect(model.openParty) { if (model.openParty) { section = Section.PARTY; model.openParty = false } }
-    // A second tap on the Pokémon tab returns to its menu (the shell counts the taps so a restored place is not reset).
     var handledReset by rememberSaveable { mutableStateOf(resetSignal) }
     LaunchedEffect(resetSignal) { if (resetSignal != handledReset) { handledReset = resetSignal; section = null; selected = null; dexEntry = null } }
     val player = model.data.player
@@ -141,7 +134,6 @@ fun CollectionScreen(
         if (open != null) {
             PokemonDetail(model, open) {
                 selected = null
-                // A Pokémon opened from another tab goes back there, not to the Pokémon menu.
                 model.pokemonReturnTab?.let { tab -> model.pokemonReturnTab = null; onReturnToTab(tab) }
             }
             return@ScreenSwitch
@@ -162,7 +154,6 @@ fun CollectionScreen(
                     Spacer(Modifier.height(Spacing.L))
                     MenuList(
                         listOfNotNull(
-                            // The canon start menu's order: Pokédex, then the Pokémon, then the Bag.
                             MenuEntry("DEX", "great-ball", "Pokédex", count = "${player.caught.size} caught"),
                             MenuEntry("PARTY", "premier-ball", "Party", count = "${player.party.size} of 6"),
                             MenuEntry("PC", "storage-key", "PC boxes", count = "${player.pokemon.count { inPc(store, it) }}"),
@@ -335,11 +326,9 @@ private fun PcBoxBar(at: Int, boxes: Int, go: (Int) -> Unit) {
     }
 }
 
-/** Why a long press could not start choosing this one. */
 private fun transferRefusal(model: AppModel, id: String): String = model.store.transferBlock(id)?.reason
     ?: if (model.store.isFavorite(id)) "Starred Pokémon cannot be transferred. Unstar it first." else "It is out on an expedition, so it cannot be transferred now."
 
-/** Highlight duplicates and the way into choosing, above the grid so both can be found without opening the filters. */
 @Composable
 private fun PcSparesRow(highlight: PcHighlight, spares: Int, onHighlight: (PcHighlight) -> Unit, choose: () -> Unit, chooseSpares: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -354,13 +343,11 @@ private fun PcSparesRow(highlight: PcHighlight, spares: Int, onHighlight: (PcHig
 
 @Composable
 private fun PcPickBar(model: AppModel, picked: Set<String>, highlighted: List<String>, onChange: (Set<String>?) -> Unit) {
-    // Back cancels choosing before it leaves the PC.
     UpTo { onChange(null) }
     val player = model.data.player
     val chosen = player.pokemon.filter { it.id in picked }
     val quotes = chosen.map { Transfer.quote(it) }
     val candies = quotes.sumOf { it.rareCandies }
-    // Past a full stack of candy the rest is paid as Poké, so the quote says what will really arrive.
     val candyRoom = (app.pokeplan.core.pokemon.Inventory.MAX_CANDIES - player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY]).coerceAtLeast(0)
     val kept = minOf(candies, candyRoom)
     val poke = quotes.sumOf { it.coins } + (candies - kept)
@@ -402,7 +389,6 @@ private fun PcPickBar(model: AppModel, picked: Set<String>, highlighted: List<St
 @Composable
 private fun PcTile(
     p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boolean, spare: Boolean = false,
-    /** Null while not choosing; otherwise whether this one is chosen. */
     picked: Boolean? = null, choosable: Boolean = true, onLongClick: () -> Unit = {}, onClick: () -> Unit,
 ) {
     val edge = when { picked == true -> Pixel.Blue; spare -> Pixel.InkSoft; else -> null }

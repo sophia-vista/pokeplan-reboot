@@ -10,7 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Home's Today list (DESIGN_SYSTEM 12F): open tasks and undone routines, each finished where it is listed. */
 class HomeTodayTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
 

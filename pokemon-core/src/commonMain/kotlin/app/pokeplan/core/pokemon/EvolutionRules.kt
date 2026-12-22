@@ -36,8 +36,6 @@ object EvolutionRules {
 
     fun applicable(p: OwnedPokemon): List<Evolution> {
         val all = Dex.evolutionsFrom(p.speciesId)
-        // The default form keeps every generic row beside its own form-specific rows: Wormadam's
-        // cloak rows must not shadow Burmy's generic branch (Mothim).
         val default = Dex.defaultForm(p.speciesId).identifier
         val exact = if (p.formIdentifier == default) all.filter { it.requiredForm == null || it.requiredForm == default }
         else all.filter { it.requiredForm == p.formIdentifier }
@@ -187,7 +185,6 @@ object EvolutionRules {
         else -> mapOf(SUPER_CANDY to 1)
     }
 
-    /** Whether any evolution [p] could take spends [itemId] (a stone, a Link Cord, a Super Candy, a coin). */
     fun spends(p: OwnedPokemon, itemId: String): Boolean = applicable(p).any { spends(it, itemId) }
 
     fun spends(e: Evolution, itemId: String): Boolean = itemId in cost(e).keys

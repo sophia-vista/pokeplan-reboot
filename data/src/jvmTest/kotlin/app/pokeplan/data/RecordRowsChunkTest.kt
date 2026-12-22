@@ -3,7 +3,6 @@ package app.pokeplan.data
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A row too long for Android's 2 MB cursor window (a LINK `photos` row) is read in slices and comes back whole. */
 class RecordRowsChunkTest {
     private fun store(): DataStore = JvmDatabase.open().also { it.live.activate(null, null, 1); it.live.moveLinkToTables(2) }
 

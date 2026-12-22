@@ -12,12 +12,6 @@ class CareTables(private val store: DataStore) {
     private val q get() = store.db.dataQueries
     private val rows = RecordRows(store)
 
-    /**
-     * The diary and journal rows and the state fields as they were last written or read, opened (plain text, in memory only: the same text the app already holds as its Care document),
-     * so a save need not open every sealed row to learn which ones changed (one Android Keystore call per row; Heal had the same cost, owner, 21 November 2026). It is
-     * used only while it provably still matches the database: the same sealed state, the same key object, and each sealed table's row count and total text length as
-     * when it was made; anything else throws it away. Nothing is cached for a locked Care.
-     */
     private class Cache(val sealed: Boolean, val cipher: Any?, val fingerprint: List<Pair<Long, Long>>, val records: Map<String, List<RecordRows.Row>>, val state: Map<String, String>)
 
     @Volatile private var cache: Cache? = null
@@ -41,7 +35,6 @@ class CareTables(private val store: DataStore) {
         cache = Cache(isSealed(), store.careCipher, fingerprint(), records, state)
     }
 
-    /** Whether the diary and journal rows (and the state fields, which hold the journal draft) are sealed (set once by [seal]); the marker is never cleared, not even by [clear]. */
     fun isSealed(): Boolean = q.meta(META_CARE_SEALED).executeAsOneOrNull() == SEALED
 
     private fun codec(): RecordRows.Codec? {
@@ -54,13 +47,10 @@ class CareTables(private val store: DataStore) {
 
     fun read(): String? = store.transaction { assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) } }
 
-    /** Care's document, or null when it is empty or locked: the callers that must not fail inside a transaction (or that treat a locked Care as empty) use this. */
     fun readOrNull(): String? = store.transaction {
-        // Caught inside the transaction body: an exception leaving a (nested) transaction would roll back the one around it.
         try { assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) } } catch (e: CareLockedException) { null }
     }
 
-    /** The document for a copy that leaves the tables: sealed whole with this phone's key once the rows are sealed. */
     fun snapshot(): String? = readOrNull()?.let { text -> if (isSealed()) (store.careCipher ?: throw CareLockedException()).seal(text) else text }
 
     fun write(document: String) {
@@ -69,7 +59,7 @@ class CareTables(private val store: DataStore) {
         try {
             store.transaction {
                 if (isSealed()) {
-                    if (store.careCipher == null) throw CareLockedException() // no key: nothing is written (fail closed)
+                    if (store.careCipher == null) throw CareLockedException()
                     if (!openChecked) { if (locked()) keepLockedAside(); openChecked = true }
                 }
                 pending = replaceRows(parsed)
@@ -78,7 +68,6 @@ class CareTables(private val store: DataStore) {
         if (isSealed()) pending?.let { (records, state) -> remember(records, state) }
     }
 
-    /** Whether a sealed diary or journal holds a row this phone's key cannot open. */
     fun locked(): Boolean {
         if (!isSealed()) return false
         val c = store.careCipher ?: return true
@@ -86,7 +75,6 @@ class CareTables(private val store: DataStore) {
         return SEALED_TABLES.any { t -> rows.records(t).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
     }
 
-    /** Rows sealed with another key are kept as they are (still sealed) in a copy, and the tables start empty, so the app never mixes the two. */
     private fun keepLockedAside() {
         cache = null
         val raw = JsonObject(SEALED_TABLES.associateWith { t -> JsonArray(rows.records(t).map { r -> JsonPrimitive(r.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
@@ -95,10 +83,6 @@ class CareTables(private val store: DataStore) {
         for (t in SEALED_TABLES + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
     }
 
-    /**
-     * Seals the diary and journal rows and the state fields once, in one transaction: each row's text is sealed and its day column cleared, the plaintext copies kept aside are sealed whole,
-     * the marker is set, and the whole document must read back equal. Returns false when it is already sealed, the tables are not active or there is no key.
-     */
     fun seal(nowMillis: Long): Boolean {
         if (isSealed() || !isActive()) return false
         val c = store.careCipher ?: return false
@@ -141,10 +125,6 @@ class CareTables(private val store: DataStore) {
         for ((name, json, at) in copies) if (!name.startsWith("aside:care:locked:") && !RowCipher.isSealed(json)) q.liveWrite(name, c.seal(json), at)
     }
 
-    /**
-     * After [seal]: forgets what the old plaintext rows left in the file's free pages and write-ahead log (VACUUM, then a truncating checkpoint). Outside any
-     * transaction; it reports whether both steps succeeded, and a failure is retried at the next start ([needsScrub]).
-     */
     fun scrub(): Boolean {
         val vacuumed = runCatching { store.driver.execute(null, "VACUUM", 0) }.isSuccess
         val checkpointed = runCatching { store.driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { cur -> while (cur.next().value) Unit; QueryResult.Unit }, 0) }.isSuccess
@@ -178,7 +158,6 @@ class CareTables(private val store: DataStore) {
         }
     }
 
-    /** Writes the rows that differ and returns the sealed rows and state as they now stand (opened), for [remember]; the caller keeps them only once the transaction has committed. */
     private fun replaceRows(document: JsonObject): Pair<Map<String, List<RecordRows.Row>>, Map<String, String>> {
         val codec = codec()
         val known = validCache()
@@ -187,7 +166,6 @@ class CareTables(private val store: DataStore) {
             val built = rowsOf(slice, document[slice.field] as? JsonArray)
             if (slice.table in SEALED_TABLES) {
                 rows.diffRecords(slice.table, built.map { it.row }, codec, known?.records?.get(slice.table)?.associateBy { it.key })
-                // As [RecordRows.records] would give them back: a sealed row keeps no date beside it.
                 opened[slice.table] = built.map { RecordRows.Row(it.row.key, it.row.position, if (codec == null) it.row.day else null, it.row.json) }
             } else rows.diffRecords(slice.table, built.map { it.row })
             if (slice == ROUTINES) diffCompletions(built)
@@ -246,7 +224,6 @@ class CareTables(private val store: DataStore) {
             }
             if (records.isNotEmpty()) { fields[slice.field] = JsonArray(records); any = true }
         }
-        // Opened without error (a row that cannot be opened throws above), so the rows are known: keep them for the next save and read.
         if (have == null && !fresh && isSealed()) remember(read, state)
         return if (any) JsonObject(fields) else null
     }
@@ -258,7 +235,6 @@ class CareTables(private val store: DataStore) {
         const val META_CARE_TABLES_AT = "care_store_since"
         const val META_CARE_SEALED = "care_sealed"
         const val META_CARE_SEALED_AT = "care_sealed_since"
-        /** Set once [scrub] has succeeded; a marker only, never a date or a path. */
         const val META_CARE_SCRUBBED = "care_scrubbed"
         const val SEALED = "sealed"
         const val SCRUBBED = "done"
@@ -277,7 +253,6 @@ class CareTables(private val store: DataStore) {
             Slice("dismissed", "care_dismissed_visitor", "arrivedDay"),
         )
 
-        /** The two private record tables sealed with the Care key (REP-021). */
         private val SEALED_TABLES = listOf("care_diary_card", "care_journal_entry")
         private const val STATE = "care_state"
 

@@ -34,7 +34,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** One sync pass off the main thread; a change the calendar made to PLAN is announced with an Undo. */
 internal suspend fun runCalendarSync(model: AppModel, sync: PlanCalendarSync): SyncReport? {
     val report = withContext(Dispatchers.Default) { sync.sync() } ?: return null
     announce(model, report)
@@ -45,15 +44,10 @@ private fun announce(model: AppModel, report: SyncReport) {
     if (!report.changedPlan) return
     val removed = report.outcome.removedHere
     val label = if (removed > 0 && report.outcome.pulled == 0) "Removed in the calendar: $removed" else "Calendar changed ${report.applied} of your events"
-    // Undo puts back what the calendar changed or removed, and keeps anything that came in (or was made) since: those are the player's.
     val beforeIds = report.before.map { it.id }.toSet()
     model.offerUndo(label) { model.store.restoreEvents(report.before + model.store.data.events.filter { it.id !in beforeIds }) }
 }
 
-/**
- * Settings: the two-way sync of PLAN events with one calendar on the phone (a Google calendar, for one). Off until turned on; it
- * asks for the calendar permission only then, and only writes the events PokéLife put there.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CalendarSyncCard(model: AppModel) {

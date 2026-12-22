@@ -72,13 +72,10 @@ import app.pokeplan.ui.theme.CheckRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** Something shared into PokéLife, waiting for the player to say where it goes. Nothing is saved until Add. */
 data class PendingShare(val text: String? = null, val files: List<NoteFile> = emptyList()) {
-    /** The AI answer file in it, if it is one. */
     val answer: String? get() = (text ?: files.singleOrNull()?.text)?.takeIf { AiAnswers.looksLike(it) }
 }
 
-/** Every kind a share or an AI file can add, for all six modules. Stores open only when a kind is looked at. */
 internal fun AppModel.aiTargets(): List<AiTarget> =
     listOf(AiAnswers.planTask(store)) + careTargets { care } + healTargets({ heal }, { store.nowMillis }) + mintTargets { mint } + baseTargets { base } + linkTargets { link }
 
@@ -86,7 +83,6 @@ private const val NOTE = "Note"
 private const val RECIPE = "Recipe"
 private val MODULES = listOf(Module.PLAN, Module.CARE, Module.HEAL, Module.MINT, Module.BASE, Module.LINK)
 
-/** A module the player locked opens here only after the phone's own screen lock, as `ModuleGate` does it. */
 private class Locks(val model: AppModel) {
     var opened by mutableStateOf(emptySet<String>())
     fun locked(module: String) = module in model.data.settings.lockedModules && module !in opened && model.gate?.available() == true
@@ -97,7 +93,6 @@ private class Locks(val model: AppModel) {
 
 private fun accentOf(module: String) = ModuleAccent.entries.first { it.name == module }
 
-/** The module's own colour for everything inside. */
 @Composable
 internal fun Toned(module: String, content: @Composable () -> Unit) =
     if (ModuleAccent.entries.any { it.name == module }) ModuleTone(accentOf(module), content) else content()
@@ -116,7 +111,6 @@ internal fun ShareScreen(model: AppModel) {
     }
 }
 
-/** Back in the header, a scrolling body and the one filled key pinned under it. */
 @Composable
 private fun Page(subtitle: String?, close: () -> Unit, foot: (@Composable () -> Unit)?, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
@@ -147,20 +141,17 @@ private fun FromFiles(model: AppModel, files: List<NoteFile>, close: () -> Unit)
     }
 }
 
-/** What is typed for one kind of record, kept while the player looks at other kinds. */
 private class Draft(val model: AppModel, val target: AiTarget, start: Map<String, String>) {
     var values by mutableStateOf(start)
     var refused by mutableStateOf<AiRefused?>(null)
 
     fun set(key: String, value: String) {
         var next = values + (key to value)
-        // What hangs on an emptied field goes with it.
         if (value.isBlank()) target.fields.filter { it.needs == key }.forEach { next = next - it.key }
         values = next
         refused = null
     }
 
-    /** One item from each line for a shopping list; otherwise the one. */
     private fun items(): List<Map<String, String>> {
         val key = target.textField
         val lines = if (target.id == SHOPPING && key != null) values[key].orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }.take(AiAnswers.MAX_ITEMS) else emptyList()
@@ -169,7 +160,6 @@ private class Draft(val model: AppModel, val target: AiTarget, start: Map<String
 
     private fun cleaned(v: Map<String, String>) = target.clean(v.filterValues { it.isNotBlank() }).also { target.check(it) }
 
-    /** The values ready to add, or null with [refused] set. Writes nothing. */
     fun checked(): Map<String, String>? = try {
         cleaned(values)
     } catch (e: AiRefused) {
@@ -180,7 +170,6 @@ private class Draft(val model: AppModel, val target: AiTarget, start: Map<String
         null
     }
 
-    /** Adds. Null when the one item was refused, so it stays on the page to be put right. */
     fun add(): List<AiChange>? {
         val done = items().map { v ->
             try {
@@ -201,7 +190,6 @@ private class Draft(val model: AppModel, val target: AiTarget, start: Map<String
 private const val SHOPPING = "base.shopping"
 private const val NOTES_KEY = "notes"
 
-/** Shared words laid into a kind: the first line is its name, what is left its notes. */
 private fun draftOf(model: AppModel, target: AiTarget, text: String): Draft {
     val key = target.textField
     val words = text.trim()
@@ -273,7 +261,6 @@ private fun FromText(model: AppModel, targets: List<AiTarget>, locks: Locks, tex
                 return@Page
             }
             Keys(kindsOf(module), kind) { picked = it }
-            // A kind that takes the words shows them in its own field; the rest show them here.
             if (draft == null || draft.target.textField == null) {
                 Text(text.trim().let { if (it.length > 300) it.take(300) + "…" else it }, style = MaterialTheme.typography.bodyLarge)
             }
@@ -282,7 +269,6 @@ private fun FromText(model: AppModel, targets: List<AiTarget>, locks: Locks, tex
     }
 }
 
-/** The few fields a kind needs, the rest behind one line. */
 @Composable
 private fun Fields(draft: Draft, given: Set<String>) {
     val target = draft.target
@@ -325,7 +311,6 @@ private fun FieldRow(draft: Draft, field: AiField, many: Boolean, hidden: Boolea
         AiKind.DATETIME -> day?.let { AppFormats.dateShort(it) + clock?.let { t -> ", " + AppFormats.time(t) }.orEmpty() }
         else -> choices.firstOrNull { it.first == value }?.second
     }
-    // A needed field stays open; an optional one is a line that opens.
     var open by remember(draft, field.key) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (field.required) FormLabel(field.label) else SettingLine(field.label, shown.orEmpty(), { open = !open }, placeholder = "None")
@@ -354,14 +339,12 @@ private fun FieldRow(draft: Draft, field: AiField, many: Boolean, hidden: Boolea
 
 @Composable
 private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text: String, close: () -> Unit) {
-    // A locked module's items are neither checked nor shown until it is unlocked.
     val read = remember(text, locks.opened) {
         AiAnswers.preview(model.store, targets.filterNot { locks.locked(it.module) }, text).map { p ->
             val shut = targets.firstOrNull { it.id == p.to && locks.locked(it.module) }
             if (shut == null) p else p.copy(title = shut.label, problem = "Unlock ${moduleNamed(shut.module).label} to add this.")
         }
     }
-    // What the player changed is kept apart from what was read, so unlocking a module loses none of it.
     val choice = remember(text) { mutableStateMapOf<Int, Boolean>() }
     val changed = remember(text) { mutableStateMapOf<Int, AiProposal>() }
     var finishing by remember(text) { mutableStateOf<Pair<Int, Draft>?>(null) }
@@ -417,7 +400,6 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text:
                 }
             }
         }
-        // One group for each module, in its colour; a locked one has its key there.
         (MODULES.map { it.name } + "").forEach { name ->
             val which = items.indices.filter { moduleOf(targets, items[it]) == name }
             if (which.isEmpty()) return@forEach
@@ -438,7 +420,6 @@ private fun moduleNamed(name: String) = MODULES.first { it.name == name }
 
 private fun moduleOf(targets: List<AiTarget>, p: AiProposal) = targets.firstOrNull { it.id == p.to }?.module.orEmpty()
 
-/** A draft of an item the file could not add, keeping the choices it named that are on this phone. */
 private fun filling(model: AppModel, target: AiTarget, given: Map<String, String>): Draft {
     val known = given.mapNotNull { (k, v) ->
         val f = target.fields.firstOrNull { it.key == k } ?: return@mapNotNull null
@@ -454,7 +435,6 @@ private fun summary(target: AiTarget, values: Map<String, String>) = target.fiel
 
 private val DATES = Regex("\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?|\\b\\d{2}:\\d{2}\\b")
 
-/** A file's dates and times, the way the player has chosen to see them. */
 internal fun readable(detail: String): String = DATES.replace(detail) { m ->
     val v = m.value
     runCatching {
@@ -466,13 +446,11 @@ internal fun readable(detail: String): String = DATES.replace(detail) { m ->
     }.getOrDefault(v)
 }
 
-/** MINT's Hide amounts covers this screen too (MINT.md, Privacy). */
 private fun hidesAmounts(model: AppModel) = runCatching { model.mint.data.settings.hideValues }.getOrDefault(true)
 
 private fun masked(model: AppModel, to: String, detail: String) =
     if (to.startsWith("mint.") && hidesAmounts(model)) detail.replace(Regex("Amount: [^,]*"), "Amount: •••") else detail
 
-/** A new task can become a shopping line and back: the same words, the other place. */
 private fun moved(targets: List<AiTarget>, p: AiProposal): Pair<AiProposal, String>? {
     val values = p.values?.takeUnless { p.asksDone } ?: return null
     val (to, from, field) = when (p.to) {
@@ -481,7 +459,6 @@ private fun moved(targets: List<AiTarget>, p: AiProposal): Pair<AiProposal, Stri
         else -> return null
     }
     val target = targets.firstOrNull { it.id == to } ?: return null
-    // Only a bare line moves: a day or notes would be lost.
     val words = values[from]?.takeIf { values.size == 1 } ?: return null
     return p.copy(to = to, values = mapOf(field to words), detail = "") to if (to == "base.shopping") "Shopping" else "Task"
 }

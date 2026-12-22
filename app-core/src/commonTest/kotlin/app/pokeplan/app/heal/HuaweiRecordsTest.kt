@@ -87,7 +87,6 @@ class HuaweiRecordsTest {
         assertTrue(HuaweiRecords.read(HuaweiSeen(listOf(sleepPage("Sat, Nov 14"))), now, utc).isEmpty(), "without the get-up time there is no end")
     }
 
-    /** Probe 14's Weight All data page: a day header with the day's readings under it, each with its own time. */
     private val weightHistory = ScreenCapture(20, "HealthDataHistoryActivity", listOf(
         n("action_bar_title", "All data"),
         n("health_data_weight_father_ll", "11/14/2026, average of 54.8 kg per day"),

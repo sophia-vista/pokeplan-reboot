@@ -49,8 +49,6 @@ class GifEncoderTest {
                 for (s in 0..2) { val e = kotlin.math.abs((src[i] shr (16 - s * 8) and 255) - (got shr (16 - s * 8) and 255)); worst = maxOf(worst, e); total += e }
             }
             val mean = total.toDouble() / (src.size * 3)
-            // 256 colours for a smooth 3-channel gradient: a few levels of error on average. Dithering trades a larger error
-            // per pixel for the right average over a neighbourhood, so only the worst case is bounded for it.
             assertTrue(worst <= if (dither) 64 else 40, "worst channel error $worst (dither $dither)")
             if (!dither) assertTrue(mean <= 8.0, "mean channel error $mean")
         }
@@ -58,13 +56,11 @@ class GifEncoderTest {
 
     @Test
     fun manyColoursAndALongRunStillDecode() {
-        // 4096+ codes force the table to reset, and the compression width to grow all the way to 12 bits.
         val w = 300; val h = 300
         val src = IntArray(w * h) { i -> ((i * 2654435761L) ushr 8).toInt() and 0xFFFFFF }
         val f = GifEncoder.frame(src, w, h, dither = false)
         val img = reader(GifEncoder.assemble(w, h, listOf(f), listOf(0), listOf(50), plays = 1)).read(0)
         assertEquals(w, img.width)
-        // Compare with the palette index the encoder chose: decoding is exact, so every pixel is a palette colour.
         val palette = f.palette.toSet()
         for (i in 0 until w * h step 7) assertTrue((img.getRGB(i % w, i / w) and 0xFFFFFF) in palette)
     }
@@ -82,10 +78,8 @@ class GifEncoderTest {
         val text = gif.decodeToString(throwOnInvalidSequence = false)
         assertTrue(text.startsWith("GIF89a"))
         assertTrue("NETSCAPE2.0" in text)
-        // 3 plays = 2 repeats after the first: the loop field is 2.
         val at = gif.indexOfSlice("NETSCAPE2.0".encodeToByteArray())
         assertEquals(2, gif[at + 11 + 2].toInt() and 255)
-        // The first frame's delay is 100 ms = 10 hundredths.
         val gce = gif.indexOfSlice(byteArrayOf(0x21, 0xF9.toByte(), 4, 4))
         assertEquals(10, gif[gce + 4].toInt() and 255)
     }

@@ -37,24 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.screens.LocalReduceMotion
 
-/**
- * The one loading vocabulary of the app (DESIGN_SYSTEM 5.6 and 6.10). Loading is three pixels, never a spinner or a
- * shimmer: a key or a short wait shows [LoadingDots]; a panel, list or picture window that is not read yet shows a
- * static [Skeleton] of its own shape; a full screen that cannot draw anything else yet uses [LoadingScreen]; a
- * destructive save swap that must block the page uses [LoadingOverlay]. Everything here is tokens and text only, so it
- * renders before any sprite, save or scene is ready.
- */
-
-/** One step of the three loading pixels. */
 private const val DOT_STEP_MS = 300L
 
-/**
- * Indeterminate progress: three pixels with the current one lit. It steps from the frame clock's own times, not from an
- * animation tween: a tween's length is scaled by the phone's animation setting (down to nothing when animations are off),
- * so the phase comes straight from frame time and the pixels always step while frames are produced. [LocalReduceMotion]
- * and a phone with animations off hold all three solid instead (5.6), so nothing loops for a player who asked motion to
- * stop.
- */
 @Composable
 fun LoadingDots(modifier: Modifier = Modifier, color: Color = Pixel.InkSoft, dot: Dp = 6.dp, gap: Dp = 4.dp, description: String? = "Working") {
     val calm = LocalReduceMotion.current
@@ -63,8 +47,6 @@ fun LoadingDots(modifier: Modifier = Modifier, color: Color = Pixel.InkSoft, dot
     if (!calm) LaunchedEffect(Unit) {
         moving = (coroutineContext[MotionDurationScale.Key]?.scaleFactor ?: 1f) > 0f
         if (!moving) return@LaunchedEffect
-        // Phase comes from the frame clock itself, not from when this copy appeared, so the pixels keep their step when
-        // one startup screen hands over to the next (each is a fresh composition) instead of restarting on the first dot.
         while (true) {
             val now = withFrameNanos { it }
             phase = ((now / 1_000_000L / DOT_STEP_MS) % 3L).toInt()
@@ -80,11 +62,6 @@ fun LoadingDots(modifier: Modifier = Modifier, color: Color = Pixel.InkSoft, dot
     }
 }
 
-/**
- * A static pixel placeholder with the shape of content that is not read yet. It never shimmers or pulses (12A.5); it
- * only holds the layout so the page does not jump when the real content arrives. [fill] is a fraction of the width the
- * caller gives it; pass a width on [modifier] for a fixed tile.
- */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier, height: Dp = 16.dp, fill: Float? = null) {
     Box(
@@ -97,13 +74,11 @@ fun Skeleton(modifier: Modifier = Modifier, height: Dp = 16.dp, fill: Float? = n
     )
 }
 
-/** One line of skeleton text, [fraction] of the row wide. */
 @Composable
 fun SkeletonLine(modifier: Modifier = Modifier, fraction: Float = 1f, height: Dp = 12.dp) {
     Skeleton(modifier.fillMaxWidth(fraction), height = height)
 }
 
-/** One list row's shape: a square for the icon or sprite and two short lines beside it. */
 @Composable
 fun SkeletonRow(modifier: Modifier = Modifier, leading: Dp = Sizes.Icon) {
     Row(
@@ -119,7 +94,6 @@ fun SkeletonRow(modifier: Modifier = Modifier, leading: Dp = Sizes.Icon) {
     }
 }
 
-/** [count] list rows while a list is read: the one node TalkBack hears is "Loading". */
 @Composable
 fun SkeletonRows(modifier: Modifier = Modifier, count: Int = 3, leading: Dp = Sizes.Icon) {
     Column(
@@ -130,13 +104,11 @@ fun SkeletonRows(modifier: Modifier = Modifier, count: Int = 3, leading: Dp = Si
     }
 }
 
-/** A framed block the size of a card, a picture window or a summary that is not read yet. */
 @Composable
 fun SkeletonPanel(modifier: Modifier = Modifier, height: Dp = 96.dp) {
     Skeleton(modifier.fillMaxWidth(), height = height)
 }
 
-/** A short wait inside a panel or beside a heading: three pixels and one line of text. */
 @Composable
 fun LoadingState(text: String, modifier: Modifier = Modifier, color: Color = Pixel.InkSoft) {
     Row(
@@ -149,11 +121,6 @@ fun LoadingState(text: String, modifier: Modifier = Modifier, color: Color = Pix
     }
 }
 
-/**
- * A whole screen that has nothing but tokens and words yet: the app opening, a save being checked. [progress] turns the
- * pixels into a determinate [PixelBar] when the wait has a known amount. No sprite, save or scene is touched, so this is
- * the first frame the app can draw.
- */
 @Composable
 fun LoadingScreen(title: String, modifier: Modifier = Modifier, status: String? = null, progress: Float? = null, detail: String? = null) {
     Box(modifier.fillMaxSize().background(Pixel.Paper), contentAlignment = Alignment.Center) {
@@ -171,10 +138,6 @@ fun LoadingScreen(title: String, modifier: Modifier = Modifier, status: String? 
     }
 }
 
-/**
- * Blocks the page while a save is being replaced (restoring a copy): the scrim swallows every tap so nothing can be
- * written over the copy being put back, the panel says what is running, and TalkBack announces it politely.
- */
 @Composable
 fun LoadingOverlay(text: String, modifier: Modifier = Modifier) {
     Box(

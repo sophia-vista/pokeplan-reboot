@@ -103,7 +103,6 @@ def build_ops(old: str, new: str) -> tuple[list[tuple], int, int]:
                 literal += new_bytes
                 flush_literal()
             position = offset + length
-        # The APK signing block, the central directory and the end record all change with the entries.
         if new_size > max(position, end_of_entries):
             fnew.seek(position if position >= end_of_entries else end_of_entries)
             literal += fnew.read(new_size - (position if position >= end_of_entries else end_of_entries))
@@ -137,7 +136,7 @@ def replay_patch(old: str, patch: str) -> tuple[int, bytes]:
         if f.read(len(MAGIC)) != MAGIC:
             raise SystemExit("the patch has no POKEPATCH1 header")
         target_size = struct.unpack(">Q", f.read(8))[0]
-        f.read(32)  # target SHA-256, re-read below from the new APK
+        f.read(32)
         count = struct.unpack(">I", f.read(4))[0]
         for _ in range(count):
             kind = f.read(1)

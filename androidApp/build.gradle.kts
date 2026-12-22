@@ -4,12 +4,6 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-// The version lives in one file at the repo root (VERSION, "MAJOR.MINOR.PATCH"), and the Android versionCode is made
-// from it alone: MAJOR * 1,000,000 + MINOR * 1,000 + PATCH. It is deliberately not the CI run number (POKEPLAN_BUILD) or
-// any other hand-set number. A hand build once used 9,001 as its build number; every later release, numbered in the
-// hundreds, was then refused with INSTALL_FAILED_VERSION_DOWNGRADE. Every build of one version shares its code, which
-// Android accepts as an update, so a build that must install over one already on the phone needs a VERSION bump, not a
-// bigger build number.
 val appVersion = rootProject.file("VERSION").readText().trim()
 val versionParts = appVersion.split('.')
 require(versionParts.size == 3) { "VERSION must be MAJOR.MINOR.PATCH, got '$appVersion'" }
@@ -32,12 +26,6 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
     }
-    // Two keys: the committed key (its password is public, like every Android debug key) and an optional private key from
-    // CI secrets: POKEPLAN_KEYSTORE (path to the .jks), POKEPLAN_KEYSTORE_PASSWORD, POKEPLAN_KEY_ALIAS and POKEPLAN_KEY_PASSWORD.
-    // The installed app is the release build (owner, 12 December 2026, review question 2A: a non-debuggable, minified build
-    // signed with the SAME committed key, so it installs over the earlier debug builds with no reinstall and no data move).
-    // A private key would need a one-time export, reinstall and restore (Android refuses an update signed with another key):
-    // an owner decision, so the secret is only used when it is set.
     val releaseKeystore = System.getenv("POKEPLAN_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         create("debugKey") {
@@ -60,13 +48,9 @@ android {
             signingConfig = signingConfigs.getByName("debugKey")
         }
         release {
-            // R8 shrinks and optimises (no renaming: proguard-rules.pro keeps names, so stack traces and the diagnostics
-            // report stay readable), resources are shrunk, and src/main/baseline-prof.txt is compiled into the APK so ART
-            // compiles the startup code ahead of time (profileinstaller writes it on a sideloaded install).
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // The phone is arm64; x86_64 is only for emulators, which run the debug build.
             ndk { abiFilters += "arm64-v8a" }
             signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debugKey")
         }
@@ -87,20 +71,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.glance.appwidget)
-    // Installs the release build's baseline profile (and the libraries' own) on a sideloaded install (REP-141).
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-    // A dependency brings an old Fragment (before 1.3), whose activity-result handling the release build's lint refuses for
-    // every registerForActivityResult call; PokéLife has no fragments, so pinning a current one only satisfies that check.
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
-    // GEAR Media Converter (5.22): FFmpeg 8.1 as the community-maintained FFmpegKit "min" build, LGPL-3.0, no external codecs
-    // (the phone's MediaCodec only), 16 KB page aligned. arm64-v8a and x86_64 only; read from the AAR on 30 November 2026.
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.9")
-    // GEAR Photo EXIF Editor (5.21): reads and writes the details inside JPEG, PNG and WebP photos.
     implementation("androidx.exifinterface:exifinterface:1.3.7")
-    // GEAR Composition Camera (5.24): the live view and still capture (CameraX, Apache-2.0). Only the preview and ImageCapture are used.
     val cameraX = "1.4.2"
     implementation("androidx.camera:camera-core:$cameraX")
     implementation("androidx.camera:camera-camera2:$cameraX")

@@ -7,7 +7,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/** Quick fill cards for PLAN (REP-119): an open task planned or due in the next week with no time estimate. */
 object PlanFill {
     const val MAX_CARDS = 20
     const val DAYS = 7

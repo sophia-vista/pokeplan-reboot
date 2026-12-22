@@ -11,7 +11,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlanP2Test {
-    // Monday 19 October 2026, 10:00.
     private val now = LocalDateTime(2026, 10, 19, 10, 0)
     private val today = now.date
 
@@ -38,7 +37,6 @@ class PlanP2Test {
         val tomorrow = OutstandingReview.reschedule(task, OutstandingReview.Choice.TOMORROW, now, DayOfWeek.MONDAY)!!
         assertEquals(LocalDate(2026, 10, 20), tomorrow.planned)
         assertEquals(LocalDateTime(2026, 10, 20, 17, 0), tomorrow.due)
-        // Today, with the time of day already gone: the end of the day, so it is not "from before" again at once.
         val early = t("y", planned = LocalDate(2026, 10, 15), due = LocalDateTime(2026, 10, 16, 9, 0))
         assertEquals(LocalDateTime(2026, 10, 19, 23, 59), OutstandingReview.reschedule(early, OutstandingReview.Choice.TODAY, now, DayOfWeek.MONDAY)!!.due)
         assertTrue(OutstandingReview.leftovers(listOf(OutstandingReview.reschedule(early, OutstandingReview.Choice.TODAY, now, DayOfWeek.MONDAY)!!), now).isEmpty())
@@ -52,7 +50,7 @@ class PlanP2Test {
     }
 
     @Test fun suggestionsFillTheGapsAfterNowAndNeverOverlapWhatIsPlanned() {
-        val busy = listOf(10 * 60 until 11 * 60) // 10:00 to 11:00
+        val busy = listOf(10 * 60 until 11 * 60)
         val s = PlanSuggestions.suggest(listOf(t("a", estimate = 60), t("b", estimate = 30)), busy, today, now)
         assertEquals(2, s.size)
         s.forEach { assertTrue(it.startMinute >= 10 * 60 + 15, "not before the next quarter hour from now") }

@@ -199,7 +199,6 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
     }
 }
 
-/** One person whose contact differs (REP-043): LINK's value stays picked unless the player picks the phone's. */
 @Composable
 internal fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) -> Unit) {
     val accent = ModuleAccent.LINK.accent

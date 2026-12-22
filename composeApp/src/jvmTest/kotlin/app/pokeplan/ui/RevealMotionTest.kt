@@ -19,7 +19,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What opens under a row glides at the screen's own frame rate (DESIGN_SYSTEM 12C.3): never one jump, never a handful of steps. */
 @OptIn(ExperimentalComposeUiApi::class)
 class RevealMotionTest {
     private fun heights(calm: Boolean, from: Boolean): List<Int> {

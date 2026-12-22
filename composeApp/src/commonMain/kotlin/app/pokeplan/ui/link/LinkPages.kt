@@ -27,7 +27,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 
-/** Each LINK page has a place of its own (REP-191): the plain for Today, the square for People, the sunset, the post office. */
 internal enum class LinkPlaceArt(val scene: String, val height: Dp) {
     TODAY("link-today", 208.dp), PEOPLE("link-people", 128.dp), MEMORIES("link-memories", 128.dp), REMINDERS("link-reminders", 128.dp),
 }
@@ -40,7 +39,6 @@ internal fun LinkScene(model: AppModel, place: LinkPlaceArt, openPokemon: (Strin
     )
 }
 
-/** One line of a page: what it is on the left, its value on the right, and a chevron when it opens something. */
 @Composable
 internal fun LinkLine(label: String, value: String = "", chevron: Boolean = true, onClick: (() -> Unit)? = null) {
     RecordRow(
@@ -55,13 +53,11 @@ internal fun LinkLine(label: String, value: String = "", chevron: Boolean = true
     )
 }
 
-/** A page heading with no box around what follows it. */
 @Composable
 internal fun Heading(text: String, modifier: Modifier = Modifier) {
     app.pokeplan.ui.theme.SectionLabel(text, modifier.fillMaxWidth())
 }
 
-/** "28 Dec": a day and month with no year and no weekday. */
 internal fun dayMonth(day: LocalDate): String = "${day.dayOfMonth} ${Calendars.monthName(day.monthNumber, short = true)}"
 
 internal fun weekdayShort(day: LocalDate): String = day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
@@ -71,7 +67,6 @@ internal fun LinkColumn(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
 }
 
-/** A group or month heading, with the word Search at its right end when the page can be searched from there. */
 @Composable
 internal fun SearchHeading(text: String, onSearch: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

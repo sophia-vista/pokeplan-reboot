@@ -12,18 +12,9 @@ import app.pokeplan.reminders.notificationIcon
 import app.pokeplan.reminders.notifySafely
 import app.pokeplan.ui.Place
 
-/**
- * The one notification MINT's capture posts: that a transaction the phone read is waiting to be confirmed (MINT.md 10.4).
- *
- * It never says what the alert was — no amount, no bank, no merchant — on the lock screen or anywhere else; the detail is
- * in MINT's "To confirm" box and nothing leaves the phone. One notification is kept and updated as more arrive, with
- * [setOnlyAlertOnce] so a second alert does not buzz again, and it is cancelled when the box is read or erased.
- */
 internal object MintAlertNotification {
-    /** One id, so the notification is updated rather than stacked. */
     const val ID = 0x4d494e54
 
-    /** What the lock screen may say; also the title when one alert waits. */
     const val PUBLIC_TEXT = "A transaction is waiting"
 
     fun show(context: Context, waiting: Int) {

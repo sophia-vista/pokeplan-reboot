@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# The launcher trap reel: renders the real town code with one kind of trap laid on every other floor square
-# (composeApp TrapReelTest), then turns each trap's frames into a GIF in build/trap-reel-gifs/.
-# Usage: tools/reel/trap_gifs.sh [WARP,GUST,...]   (no argument: all eight traps)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 only=${1:-}

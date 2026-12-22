@@ -1,16 +1,10 @@
 package app.pokeplan.app.diag
 
-/** Turns what the recorder holds into the shareable report. Every string passes through [clean], so no stray text can ride along. */
 object PerfText {
     const val STALL_NOTE_MILLIS = 700L
 
-    /** One line, no tabs, at most [max] characters. */
     fun clean(text: String, max: Int): String = text.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim().take(max)
 
-    /**
-     * Keeps only code locations (`app.pokeplan.Foo.bar(Foo.kt:12)`), never a message: the top few frames (where it is stuck) and then the app's own
-     * frames (who asked), because the frames between are mostly framework and fill the line before the useful part (the first report was cut off that way).
-     */
     fun frames(stack: List<String>, top: Int = 3, appLimit: Int = 12): String {
         val all = stack.map { it.trim() }.filter { it.isNotEmpty() }
         val mine = all.drop(top).filter { it.startsWith("app.pokeplan") }.take(appLimit)

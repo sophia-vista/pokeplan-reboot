@@ -131,7 +131,6 @@ data class LauncherPrefs(
     val showSeconds: Boolean = false,
     val layout: List<WidgetSlot>? = null,
     val grid: List<GridWidget>? = null,
-    /** The side panel's layouts (8.5); null until the user first changes them, which reads as the Daily life preset. */
     val panel: PanelState? = null,
     val panelHandle: Boolean = true,
 ) {

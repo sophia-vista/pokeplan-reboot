@@ -115,7 +115,6 @@ class WorldStoreTest {
         assertEquals(app.pokeplan.world.Pursuit.BATTLE, store.data.world.team(201)!!.expedition!!.job)
         assertTrue(gather.members.none { it in store.data.world.team(201)!!.members }, "a Pokémon is on one team across pursuits")
 
-        // Game Corner time credit works on both, once per round.
         assertNotNull(store.worldGameCredit("flip:1", 101, 5))
         assertNull(store.worldGameCredit("flip:1", 101, 5))
         assertNotNull(store.worldGameCredit("sudoku:2", 201, 5))

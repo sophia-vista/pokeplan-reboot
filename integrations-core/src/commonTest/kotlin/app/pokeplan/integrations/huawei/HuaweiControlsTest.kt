@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The in-app controls report: which cards the reader could tap and what took the tap (INTEGRATIONS_AND_PRIVACY.md 5.2.2, debug aid). */
 class HuaweiControlsTest {
     private fun title(text: String, via: String) = ScreenNode(text, "", "com.huawei.health:id/function_set_items_title", "TextView", 2, tapVia = via)
     private val page = ScreenCapture(1, "MainActivity", listOf(

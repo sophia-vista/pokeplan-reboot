@@ -75,7 +75,6 @@ sealed interface Cutscene {
 
     data class World(val moment: app.pokeplan.world.WorldMoment) : Cutscene
 
-    /** An optional Mythical follow-up, which belongs to no region: the Story archive plays it from here. */
     data class Mythical(val chapter: Int) : Cutscene
 }
 
@@ -96,7 +95,6 @@ fun CutsceneHost(model: AppModel) {
             model.cutscene = Cutscene.Hatch(waiting.pokemon, waiting.fromTask, model.data.origins[waiting.pokemon.id]?.how)
         }
     }
-    // A story scene waits until the player is in World, so it never opens over what they were doing.
     val inWorld = model.currentTab == app.pokeplan.ui.Tab.MODULES && model.module == Module.WORLD
     LaunchedEffect(model.data.world, idle, inWorld) {
         if (inWorld && model.cutscene == null) model.store.worldMoment()?.let { m -> model.store.worldMomentSeen(m); model.cutscene = Cutscene.World(m) }

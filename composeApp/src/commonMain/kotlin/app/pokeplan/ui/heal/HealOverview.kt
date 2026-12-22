@@ -55,18 +55,8 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.LocalDate
 
-/*
- * The Body page (owner, 8 December 2026; HEAL.md 2.4E): one compact card per metric with its newest value, the day it belongs to and a miniature of the last 28 days. A
- * card opens the metric's own page. Nothing is hidden by it: the Water, Body and Readings views are unchanged behind their tabs. A metric with too little logged shows "Not
- * enough yet" and still opens (the page is where it is logged); a day with nothing is never a zero.
- */
-
 private class BodyLine(val title: String, val view: TrendView?, val group: ReadingGroup?, val open: () -> Unit)
 
-/**
- * Body as one list (HEAL.md "How the pages look"): each metric's last value, its day and a small chart, a group for what comes from the watch,
- * and Period as a line. One Add key at the foot asks what to add.
- */
 @Composable
 internal fun WellnessOverview(model: AppModel) {
     val data = model.healData
@@ -130,7 +120,6 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
     }
 }
 
-/** The newest record, and its day, of a metric whose chart has too little to draw or is switched off, so a first drink or weight still shows. */
 internal fun latestOf(data: HealData, view: TrendView?): Pair<String, LocalDate>? = when (view) {
     TrendView.HYDRATION -> HealRules.lastDrink(data)?.let { d -> HealRules.hydrationOn(data, d.day)?.let { "$it ml" to d.day } }
     TrendView.SLEEP -> HealRules.latestSleep(data)?.let { HealRules.duration(it.minutes) to it.day }
@@ -138,10 +127,6 @@ internal fun latestOf(data: HealData, view: TrendView?): Pair<String, LocalDate>
     else -> null
 }
 
-/**
- * The length of each finished cycle, one column each from zero, oldest to newest (HEAL.md 8.3, 2.4E). History only: the cycle still running has no length, and nothing is
- * predicted. The headline is the cycle tapped (the newest by default). Nothing below two finished cycles.
- */
 @Composable
 internal fun CycleChart(model: AppModel) {
     val data = model.healData
