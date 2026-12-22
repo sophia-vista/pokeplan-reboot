@@ -73,8 +73,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 4. PLAN | Done. Confirmed: three domains and what is left out, reminders, calendar sync, event companions. Changed: a cut-short focus session pays part, the Tasks page, one page for a task, Events, Notes and their types, tracked days, countdowns. Also changed: one reward choice, notes pay each |
 | 5. CARE | Done. Confirmed: three domains, gentle tone, the name Dream. Changed: its pages, one mood flow, steps in routines, scenes. Wanted: more calm tools, mood widget and reminder. Dropped: starter routines, looking back |
 | 6. HEAL | Done. Confirmed: three domains, reminders, rewards, Huawei Health as the main way in. Changed: pages as lists with scenes, icons and charts, one water target, gentle ideas. Wanted: food, symptoms, appointments and notes. Not chosen: live workouts |
-| 7. MINT | In progress |
-| 8. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 7. MINT | Done. Confirmed: a private notebook, cards and pay later, budgets and savings, bills and paydays, bank alerts. Changed: all its pages, widget amounts hidden until tapped, AI answers in place of its own reader. Wanted: charts |
+| 8. BASE | In progress |
+| 9. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
@@ -87,7 +88,6 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 2. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
 3. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 4. LINK: is a person's page one long page, or tabs?
-5. MINT: should the home-screen widgets show figures unless told not to, as they do now?
 6. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
 
 **Step 5, WORLD**

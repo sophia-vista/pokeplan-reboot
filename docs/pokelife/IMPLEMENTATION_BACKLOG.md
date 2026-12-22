@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-196.**
+- One row per item. Ids are never reused. **Next free id: REP-198.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -51,6 +51,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-193 | **Gentle ideas in HEAL,** tied only to a target the player set, with a switch | Exact wording, reviewed by the owner |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
 | REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | The format itself, one file in `FEATURES/` beside `NOTES_FORMAT.md`. Shares the share entry with REP-038 |
+| REP-196 | **MINT's pages:** Today, adding by amount first, Activity by day with the month on top, Accounts as have and owe, Plans on one page | - |
+| REP-197 | **Mint widgets hide amounts until tapped** | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -117,10 +119,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. A quick-add widget. Foreign currency, later | - | T3.27 |
+| REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. | - | T3.27 |
 | REP-059 | **Shorter account form.** Creating an account still asks for type, currency and balance beside the name. The category line of an activity row looks clipped at large text | Owner decision | B4 |
 | REP-117 | **Import gaps.** A card payment is imported as income on the card instead of a transfer, and instalment charges are not linked to their plan | - | - |
-| REP-073 | **Settling with people:** splitting an amount between several people, and a who-owes-whom balance. An IOU is recorded as income owed back until then | Only if the owner asks | - |
 
 ### BASE
 

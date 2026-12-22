@@ -88,9 +88,19 @@ A credit card always counts in full. These choices change no record and no accou
 
 **Widgets.** *Mint* shows available money, net position and what is due. *Mint due* lists the next bills. They only read.
 
+- **Amounts are dots until tapped.** One tap shows them for a few seconds. Not built (REP-197): today they show unless Hide amounts or the lock is on.
 - Hide amounts turns figures into dots; counts and dates stay.
 - With the lock on, a widget shows no figure, only "Locked. Open Mint to see your money."
 - A widget may show a bill's name. It never shows a category, note, card detail or account name.
+
+**How the pages look** (not built, REP-196)
+
+- **Today** leads with available money in the one framed box, net position under it, then Expense, Income and Transfer, what is due in the next 14 days, and a line for what waits to be confirmed.
+- **Adding** starts with the amount, then category keys with item icons and account keys. Paid to, day and the rest are rows below.
+- **Activity** opens on this month's spending with its share by category, then the records day by day.
+- **Accounts** are split into what you have and what you owe, each with a total.
+- **Plans** is one page: budgets, bills, savings, and a line to Reports.
+- Each page has its own scene (`FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 
 ### Accounts
 
@@ -359,6 +369,8 @@ Checked against the code, not on a phone.
 
 | Work | Number |
 |---|---|
+| The pages as described above | REP-196 |
+| Widget amounts hidden until tapped | REP-197 |
 | Side menu: Today, Accounts, Activity, Plans, Settings | REP-161 |
 | Reminders, rewards switch, export and erase only in Me | REP-162 |
 | The shared order of the today screen | REP-163 |
@@ -366,11 +378,9 @@ Checked against the code, not on a phone.
 | Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |
-| A quick-add widget | REP-039 |
-| Foreign currency (rules below) | REP-039, later |
 | A generic label for credit bills in the Mint due widget | REP-167 |
 
-**Rules for foreign currency when it comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
+**Planned earlier, not chosen by the owner when asked:** a quick-add widget, foreign currency, splitting a bill and who owes whom. **If foreign currency ever comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
 
 **In the older specification, not built, for the owner to keep or drop (REP-168):**
 
