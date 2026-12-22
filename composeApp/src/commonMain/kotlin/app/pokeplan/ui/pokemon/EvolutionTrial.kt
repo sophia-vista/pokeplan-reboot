@@ -18,6 +18,7 @@ import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.pokemon.EvolutionOption
 import app.pokeplan.core.pokemon.EvolutionTrials
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.world.openSend
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.Sfx
@@ -131,8 +132,12 @@ internal fun WorldTrial(model: AppModel, p: OwnedPokemon, evolution: Evolution, 
         )
         if (dungeon != null) PixelButton("Show in WORLD", {
             model.worldLayer = dungeon.layer
-            model.worldTeamDungeon = dungeon.id
             model.open(Place.WORLD, focusTab = false)
+            // An open place goes straight to its sending page; a locked one to the Map, which says what opens it.
+            if (app.pokeplan.world.WorldGuide.lockReasons(model.data.world, dungeon).isEmpty()) {
+                model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE
+                model.openSend(dungeon.id, null)
+            } else model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
         }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
     }
 }

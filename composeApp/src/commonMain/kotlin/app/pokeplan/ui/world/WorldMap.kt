@@ -1,0 +1,213 @@
+package app.pokeplan.ui.world
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.pokeplan.app.world.worldIdle
+import app.pokeplan.app.world.worldQuickSend
+import app.pokeplan.core.dex.Dex
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.ItemIcon
+import app.pokeplan.ui.theme.PixelBar
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.Sprite
+import app.pokeplan.ui.TypePlate
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.world.DungeonDef
+import app.pokeplan.world.Dungeons
+import app.pokeplan.world.Pursuit
+import app.pokeplan.world.Story
+import app.pokeplan.world.WorldGuide
+import app.pokeplan.world.WorldLayer
+import app.pokeplan.world.WorldSim
+
+/** WORLD.md, "Map": the region's map, the chosen place under it, then the other places as one line each. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun WorldMapView(model: AppModel) {
+    val world = model.data.world
+    val layer = model.worldLayer
+    val dungeons = Dungeons.of(layer)
+    var selected by remember(layer) { mutableStateOf<String?>(null) }
+    val clearedCount = dungeons.count { (world.clears[it.id] ?: 0) > 0 }
+    // Without a tap, the place shown is the next one worth going to: the first open and uncleared, else the first.
+    val chosen = dungeons.firstOrNull { it.id == selected }
+        ?: dungeons.firstOrNull { WorldGuide.lockReasons(world, it).isEmpty() && (world.clears[it.id] ?: 0) == 0 }
+        ?: dungeons.first()
+
+    WorldLayerSwitch(model)
+    val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
+    if (layer.hasMap) WorldMapPicture(
+        stage = 1 + clearedCount * 7 / dungeons.size.coerceAtLeast(1),
+        markers = dungeons.mapNotNull { d ->
+            spots[d.id]?.let { (x, y) ->
+                val open = world.rank >= d.needs && Story.opened(world, layer) >= d.chapter && !(d.postStory && !world.layerDone(layer))
+                val exploring = world.teams.any { it.expedition?.dungeonId == d.id && it.expedition?.job == Pursuit.EXPLORE }
+                MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian)
+            }
+        },
+        selected = chosen.id, onSelect = { selected = it },
+        mapName = layer.mapName, pictureW = layer.mapWidth.toFloat(), pictureH = layer.mapHeight.toFloat(),
+    )
+    StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
+    ChosenPlace(model, chosen)
+    Column {
+        dungeons.filter { it.id != chosen.id }.forEach { d ->
+            val lock = WorldGuide.lockReasons(world, d)
+            val state = when {
+                lock.isNotEmpty() -> lock.first()
+                (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
+                else -> "${d.floors} floors, ${d.needs.label} rank"
+            }
+            FactRow(d.name, state, chevron = true) { selected = d.id }
+        }
+    }
+    LegendsCard(model, layer)
+}
+
+/** The regional story in one line: the chapter open now, how much is cleared and what opens the next. */
+@Composable
+private fun StoryLine(model: AppModel, layer: WorldLayer, cleared: String) {
+    val world = model.data.world
+    val chapters = Story.chaptersOf(layer)
+    val opened = Story.opened(world, layer)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Chapter $opened: ${chapters[opened - 1].title}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(cleared, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        if (Story.complete(world, layer)) Text("The ${layer.label} story is complete. ${Story.guardianBonus(layer)}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
+        Story.next(world, layer)?.let {
+            Text("Next chapter: ${it.title} (${it.needsRank.label} rank, ${it.needsDungeons} ${layer.label} dungeons cleared: ${Story.dungeonsCleared(world, layer)})", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChosenPlace(model: AppModel, d: DungeonDef) {
+    val world = model.data.world
+    val roster = model.data.player.pokemon
+    val locks = WorldGuide.lockReasons(world, d)
+    var showFinds by remember(d.id) { mutableStateOf(false) }
+    val idle = model.store.worldIdle()
+    val best = remember(d.id, roster, world.teams) { WorldSim.bestTeam(d, idle) }
+    val clears = world.clears[d.id] ?: 0
+    val deepest = world.deepest[d.id] ?: 0
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(if (clears > 0) "Cleared $clears ${if (clears == 1) "time" else "times"}" else if (locks.isNotEmpty()) "Locked" else "New", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+            dungeonEntrance(d.id)?.let { EntranceStrip(it, height = 96.dp) }
+            val time = if (best.isNotEmpty()) ", about ${duration(WorldSim.suitability(d, best, world.guardianDone, world.legendFaster(d, roster)).floorMillis * d.floors)}" else ""
+            Text("${d.region.label}, ${d.floors} floors$time, ${d.needs.label} rank", style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                d.favored.forEach { TypePlate(it, width = 56.dp) }
+            }
+            if (deepest > 0) PixelBar(deepest.toFloat() / d.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "deepest floor $deepest of ${d.floors}")
+            val finds = Dungeons.finds(d)
+            if (finds.isNotEmpty()) {
+                val caught = finds.count { app.pokeplan.app.DexState.of(model.data, it).caught }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    finds.take(4).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = 40.dp) }
+                    Box(Modifier.weight(1f))
+                    Text("$caught of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                PixelButton(if (showFinds) "Hide the Pokémon found here" else "All Pokémon found here", { showFinds = !showFinds }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                if (showFinds) PlaceFinds(model, d)
+            }
+            if (locks.isNotEmpty()) locks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
+            else {
+                val free = world.slots().any { it.expedition == null }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelButton("Pick team", { model.worldPursuit = Pursuit.EXPLORE; model.openSend(d.id, WorldSection.EXPLORE) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Send best", {
+                        if (model.store.worldQuickSend(d.id)) { model.effect(Sfx.STAIRS_DOWN); model.worldSection = null } else model.effect(Sfx.CONFIRM)
+                    }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, main = true, enabled = free && best.isNotEmpty())
+                }
+                if (!free) Text("Every team is out. Recall one in Teams.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
+            }
+        }
+    }
+}
+
+/** Pokémon found here (docs/pokelife/MODULES/WORLD.md 5.1): every species in the place's wild table, a Poké Ball on each one caught. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PlaceFinds(model: AppModel, d: DungeonDef) {
+    val finds = Dungeons.finds(d)
+    if (finds.isEmpty()) return
+    val caught = finds.map { app.pokeplan.app.DexState.of(model.data, it).caught }
+    Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        finds.forEachIndexed { i, id ->
+            val name = Dex.species(id).name
+            Box(Modifier.size(Spacing.Target).semantics(mergeDescendants = true) { contentDescription = if (caught[i]) "$name, caught" else "$name, not caught yet" }) {
+                Sprite(Dex.defaultForm(id).id, false, "", Modifier.alpha(if (caught[i]) 1f else 0.6f), size = Spacing.Target)
+                if (caught[i]) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd), size = 18.dp, description = null)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WorldLayerSwitch(model: AppModel, layers: List<WorldLayer> = WorldLayer.entries, selected: WorldLayer = model.worldLayer, onChange: () -> Unit = {}) {
+    PixelDropdown(layers, selected, { it?.label ?: "" }, { l -> if (l != null) { model.worldLayer = l; onChange() } }, Modifier.fillMaxWidth(), label = "Region", key = Module.WORLD.look.accent)
+}
+
+private val mapSpots = mapOf(
+    "tiny-woods" to (235 to 123), "thunderwave-cave" to (179 to 107), "mt-steel" to (347 to 139), "waterfall-cave" to (299 to 67),
+    "glacier-palace" to (107 to 291), "ancient-ruins" to (411 to 227), "sky-tower" to (459 to 43), "temporal-tower" to (59 to 179),
+    "distortion-rift" to (83 to 75), "beach-cave" to (205 to 172), "drenched-bluff" to (156 to 130), "crystal-cave" to (393 to 100),
+    "frosty-forest" to (72 to 270), "hidden-land" to (346 to 288),
+)
+
+private val kantoSpots = mapOf(
+    "viridian-forest" to (44 to 68), "mt-moon" to (82 to 44), "rock-tunnel" to (153 to 52), "pokemon-tower" to (156 to 67),
+    "power-plant" to (150 to 80), "seafoam-islands" to (72 to 121), "mt-ember" to (40 to 122), "victory-road" to (28 to 62),
+    "cerulean-cave" to (136 to 40),
+)
+
+private val johtoSpots = mapOf(
+    "sprout-tower" to (76 to 52), "ilex-forest" to (44 to 52), "union-cave" to (20 to 84), "ruins-of-alph" to (68 to 68),
+    "slowpoke-well" to (44 to 84), "mt-mortar" to (76 to 36), "burned-tower" to (60 to 36), "whirl-islands" to (20 to 108),
+    "tin-tower" to (70 to 24),
+)
+
+private val sinnohSpots = mapOf(
+    "eterna-forest" to (42 to 118), "oreburgh-mine" to (75 to 143), "wayward-cave" to (97 to 120), "old-chateau" to (75 to 100),
+    "iron-island" to (26 to 82), "mt-coronet" to (97 to 95), "victory-road-sinnoh" to (210 to 127), "spear-pillar" to (97 to 70),
+    "distortion-world" to (187 to 23),
+)
+
+private val hoennSpots = mapOf(
+    "petalburg-woods" to (16 to 77), "granite-cave" to (27 to 128), "meteor-falls" to (50 to 26), "mt-chimney" to (66 to 31),
+    "shoal-cave" to (168 to 44), "seafloor-cavern" to (195 to 48), "cave-of-origin" to (180 to 75), "victory-road-hoenn" to (228 to 80),
+    "sky-pillar" to (160 to 100),
+)

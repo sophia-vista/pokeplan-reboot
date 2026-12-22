@@ -589,11 +589,13 @@ class AppModel(
     var carePage: app.pokeplan.ui.care.CarePage? by mutableStateOf(null)
 
     var worldSection: WorldSection? by mutableStateOf(null)
+    /** The place the sending page is pointed at, and the page it returns to. */
+    var worldSendPlace: String? by mutableStateOf(null)
+    var worldSendFrom: WorldSection? by mutableStateOf(null)
 
     /** Which half of World's Explore place is shown: the Atlas (false) or the Guild's requests (true). */
     var worldExploreGuild: Boolean by mutableStateOf(false)
 
-    var worldTeamDungeon: String? by mutableStateOf(null)
 
     /** Which pursuit's teams the Expeditions place shows (WORLD 3.9): kept here so it survives a trip to another place and back. */
     var worldPursuit: app.pokeplan.world.Pursuit by mutableStateOf(app.pokeplan.world.Pursuit.EXPLORE)

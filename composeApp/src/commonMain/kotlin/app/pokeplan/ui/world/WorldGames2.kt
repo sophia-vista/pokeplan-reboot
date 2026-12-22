@@ -101,6 +101,7 @@ internal fun SoundMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId:
     var listening by remember(seed) { mutableStateOf(true) }
     var replay by remember(seed) { mutableStateOf(0) }
     var over by remember(seed) { mutableStateOf(false) }
+    Stands(SoundMemory.points(done).takeIf { done > 0 || tapped.isNotEmpty() })
     LaunchedEffect(seed, round, replay) {
         listening = true
         delay(500)
@@ -138,6 +139,7 @@ internal fun SoundMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId:
 internal fun SpriteMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
     var board by remember(seed) { mutableStateOf(SpriteMemory.Board(SpriteMemory.deal(seed, model.data.seenSpecies))) }
     var stopped by remember(seed) { mutableStateOf(false) }
+    Stands(board.points.takeIf { board.flips > 0 })
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Pairs found ${board.matched.size / 2} of ${SpriteMemory.PAIRS}, flips ${board.flips}", style = MaterialTheme.typography.bodyMedium)
         for (row in 0 until 3) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -218,6 +220,7 @@ private fun BallBoard(board: BallMerge.Board, seed: Long, reduce: Boolean, go: (
 @Composable
 internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
     var board by remember(seed) { mutableStateOf(BallMerge.start(seed)) }
+    Stands(board.points.takeIf { board != BallMerge.start(seed) })
     var stopped by remember(seed) { mutableStateOf(false) }
     val over = board.over || stopped
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
@@ -248,6 +251,7 @@ internal fun WordGuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
     var note by remember(seed) { mutableStateOf("") }
     var stopped by remember(seed) { mutableStateOf(false) }
     val solved = guesses.lastOrNull() == answer
+    Stands(WordGuess.points(if (solved) guesses.size else null).takeIf { guesses.isNotEmpty() })
     val over = solved || guesses.size >= WordGuess.TRIES || stopped
     val marks = listOf("×", "~", "✓")
     val absent = Pixel.InkSoft.copy(alpha = 0.4f).compositeOver(Pixel.Panel)
@@ -307,6 +311,7 @@ private val KEY_HEIGHT = 48.dp
 @Composable
 internal fun GuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
     var round by remember(seed) { mutableStateOf(GuessThePokemon.start(seed, model.data.seenSpecies)) }
+    Stands(round.points.takeIf { round != GuessThePokemon.start(seed, model.data.seenSpecies) })
     var chosen by remember(seed) { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Questions asked: ${round.asked.size}", style = MaterialTheme.typography.bodyMedium)
@@ -345,6 +350,7 @@ internal fun SlidePuzzleGame(model: AppModel, seed: Long, teamId: Int?, roundId:
     var moves by remember(seed) { mutableStateOf(0) }
     var stopped by remember(seed) { mutableStateOf(false) }
     val solved = cells == SlidePuzzle.solved
+    Stands((if (solved) SlidePuzzle.points(moves) else 0).takeIf { moves > 0 })
     // Showdown sprites sit in a 96 by 96 transparent frame: cut to the Pokémon's own bounds and fit that to the square board.
     val bounds = remember(picture) { picture?.opaqueBounds() }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -387,6 +393,7 @@ internal fun BerrySortGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
     var moves by remember(seed) { mutableStateOf(0) }
     var stopped by remember(seed) { mutableStateOf(false) }
     val solved = BerrySort.solved(tubes)
+    Stands((if (solved) BerrySort.points(moves) else 0).takeIf { moves > 0 })
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(if (from == null) "Moves $moves. Tap a tube to pick up from." else "Moves $moves. Now tap where to pour.", style = MaterialTheme.typography.bodyMedium)
         tubes.chunked(3).forEachIndexed { row, group ->
@@ -452,6 +459,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
     var stopped by remember(seed) { mutableStateOf(false) }
     val blanks = Sudoku.CELLS - puzzle.given.size
     val solved = placed.size == Sudoku.CELLS
+    Stands(Sudoku.points(solved, mistakes, hints, placed.size - puzzle.given.size, blanks).takeIf { placed.size > puzzle.given.size || mistakes > 0 })
     val over = solved || lives <= 0 || stopped
 
     fun place(cell: Int, d: Int) {

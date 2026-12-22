@@ -41,91 +41,114 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.app.world.worldGameCredit
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.Module
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import app.pokeplan.ui.BitmapCache
 import app.pokeplan.ui.CacheBudget
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.rememberCachedImage
-import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.GameCorner
 import app.pokeplan.world.SilhouetteQuiz
 import app.pokeplan.world.VoltorbFlip
 
-private enum class Game(val title: String, val text: String, val button: String) {
-    MENU("", "", ""),
-    FLIP("Voltorb Flip", "Flip cards on a 5 by 5 board. The numbers beside each row and column say what is hidden there. A Voltorb ends the round, and you keep what you banked.", "Play Voltorb Flip"),
-    QUIZ("Who's That Pokémon?", "Five silhouettes, four names each, from the Pokémon you have met.", "Play the quiz"),
-    SOUND("Sound Memory", "Four Pokémon call out. Repeat their cries in order, one longer each round.", "Play Sound Memory"),
-    MEMORY("Sprite Memory", "Find the six matching pairs of Pokémon. A mismatch turns back over on the next flip.", "Play Sprite Memory"),
-    BALLS("Ball Merge", "Slide the board. Two of the same Poké Ball merge into the next kind, up to the Master Ball.", "Play Ball Merge"),
-    WORD("Word Guess", "Guess a five-letter Pokémon name in six tries. Only Pokémon names count.", "Play Word Guess"),
-    GUESS("Guess the Pokémon", "Sixteen Pokémon, one hidden. Ask about types and evolution, then name it.", "Play Guess the Pokémon"),
-    SLIDE("Slide Puzzle", "Slide the pieces back into a Pokémon's picture.", "Play Slide Puzzle"),
-    BERRY("Berry Sort", "Pour berries between tubes until every tube holds one kind.", "Play Berry Sort"),
-    SUDOKU("Sudoku", "Fill the 9 by 9 grid so every row, column and box holds 1 to 9 once. Three hearts: a wrong number costs one. Notes and hints help.", "Play Sudoku"),
+/** The ten games: name, the face shown beside it, its line on the list and the one line of rules under its board. */
+private enum class Game(val title: String, val face: Int, val short: String, val rules: String) {
+    FLIP("Voltorb Flip", 100, "Flip cards, avoid Voltorb", "The numbers beside each row and column say what is hidden there. A Voltorb ends the round."),
+    QUIZ("Who's That Pokémon?", 352, "Five silhouettes", "Name five silhouettes of Pokémon you have met."),
+    SOUND("Sound Memory", 441, "Repeat the cries", "Repeat the cries in order, one longer each round."),
+    MEMORY("Sprite Memory", 132, "Find six pairs", "Find the matching pairs."),
+    BALLS("Ball Merge", 474, "2048 with Poké Balls", "Slide the board. Two of the same Poké Ball merge into the next kind."),
+    WORD("Word Guess", 201, "Five letters, six tries", "Guess a five-letter Pokémon name in six tries."),
+    GUESS("Guess the Pokémon", 65, "One of sixteen", "Ask about types and evolution, then name the hidden one."),
+    SLIDE("Slide Puzzle", 479, "3 by 3", "Slide the pieces back into a Pokémon's picture."),
+    BERRY("Berry Sort", 143, "Six tubes", "Pour berries between tubes until every tube holds one kind."),
+    SUDOKU("Sudoku", 54, "Three hearts", "Every row, column and box holds 1 to 9 once. A wrong number costs a heart."),
+}
+
+/** What the round on screen is worth if it were left now; null while nothing has been done. */
+internal class Standing { var points: Int? = null }
+
+private val LocalStanding = staticCompositionLocalOf { Standing() }
+
+/** Each game says where it stands, so that going back counts what was done. */
+@Composable
+internal fun Stands(points: Int?) {
+    val standing = LocalStanding.current
+    SideEffect { standing.points = points }
 }
 
 private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
 
-/** WORLD 3.8: the Game Corner. Two optional games; a finished round credits extra elapsed time to the chosen team, once. */
+/** WORLD 3.8: the Game Corner, a short list with the helped team on top; a game is one frame under the game's name. */
 @Composable
-internal fun WorldGameCornerView(model: AppModel) {
-    var game by remember { mutableStateOf(Game.MENU) }
+internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
+    var game by remember { mutableStateOf<Game?>(null) }
     var seed by remember { mutableStateOf(0L) }
-    val out = model.data.world.teams.filter { it.expedition != null && it.members.isNotEmpty() }
+    val world = model.data.world
+    val out = world.teams.filter { it.expedition != null && it.members.isNotEmpty() }
     var teamId by remember { mutableStateOf(out.firstOrNull()?.id) }
     if (teamId != null && out.none { it.id == teamId }) teamId = out.firstOrNull()?.id
-
-    fun start(g: Game) { seed = model.store.nowMillis; game = g }
-    // The screen gives this view the full width and height: it scrolls and pads itself, so a board can use nearly the whole width.
+    val team = out.firstOrNull { it.id == teamId }
+    val place = team?.expedition?.let { app.pokeplan.world.Pursuits.place(world, it.dungeonId) }
+    val standing = remember(game, seed) { Standing() }
+    val open = game
+    val roundId = open?.let { "${it.name.lowercase()}:$seed" }.orEmpty()
+    // Leaving a round counts what was done; a round is only ever credited once.
+    fun leave() {
+        val points = standing.points
+        val id = teamId
+        if (points != null && id != null) { model.store.worldGameCredit(roundId, id, points); model.worldNow = model.store.nowMillis }
+        game = null
+    }
     val scroll = rememberScrollState()
     LaunchedEffect(game) { scroll.scrollTo(0) }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Spacing.S, vertical = Spacing.S)) {
-    when (game) {
-        Game.MENU -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.L), modifier = Modifier.padding(horizontal = Spacing.M)) {
-            SectionGroup {
-            TextBox {
-                Text(
-                    if (out.isEmpty()) "No team is out on a trip, so a round is just for fun. Send a team out, exploring, gathering or battling, and a round shortens its trip by 3 to 18 minutes."
-                    else "A round shortens a trip by 3 to 18 minutes. Nothing runs out, and playing is never required.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            if (out.size > 1) {
-                Text("Credit goes to", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    out.forEach { t -> TabButton(t.title, t.id == teamId, { teamId = t.id }, Modifier.fillMaxWidth()) }
+    SectionScaffold(
+        open?.title ?: "Game Corner", null, onBack = if (open == null) onBack else ::leave,
+        color = Module.WORLD.look.header, trailing = if (open == null) menu else ({}), scroll = false,
+    ) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (open == null) Spacing.L else Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (open == null) {
+                if (team != null && place != null) FactRow("Helps", "${team.title}, ${place.name}", chevron = out.size > 1, onClick = if (out.size > 1) ({ teamId = out[(out.indexOf(team) + 1) % out.size].id }) else null)
+                else Text("No team is out, so a round is just for fun. A round shortens a trip by 3 to 18 minutes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Column {
+                    Game.entries.forEach { g -> FactRow(g.title, g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = 40.dp) }, chevron = true) { seed = model.store.nowMillis; game = g } }
                 }
+            } else {
+                if (team != null && place != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Sprite(it.form.id, it.isShiny, it.nickname, size = Spacing.Target) }
+                    val trip = team.expedition
+                    val floor = trip?.let { app.pokeplan.world.Pursuits.position(world, it)?.first } ?: 0
+                    Column {
+                        Text("Helps ${team.title}", style = MaterialTheme.typography.bodyLarge)
+                        Text("${place.name}, floor ${(floor + 1).coerceAtMost(place.floors)} of ${place.floors}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    }
+                }
+                CompositionLocalProvider(LocalStanding provides standing) {
+                    val done = { game = null }
+                    when (open) {
+                        Game.FLIP -> VoltorbFlipGame(model, seed, teamId, roundId, done)
+                        Game.QUIZ -> QuizGame(model, seed, teamId, roundId, done)
+                        Game.SOUND -> SoundMemoryGame(model, seed, teamId, roundId, done)
+                        Game.MEMORY -> SpriteMemoryGame(model, seed, teamId, roundId, done)
+                        Game.BALLS -> BallMergeGame(model, seed, teamId, roundId, done)
+                        Game.WORD -> WordGuessGame(model, seed, teamId, roundId, done)
+                        Game.GUESS -> GuessGame(model, seed, teamId, roundId, done)
+                        Game.SLIDE -> SlidePuzzleGame(model, seed, teamId, roundId, done)
+                        Game.BERRY -> BerrySortGame(model, seed, teamId, roundId, done)
+                        Game.SUDOKU -> SudokuGame(model, seed, teamId, roundId, done)
+                    }
+                }
+                Text("${open.rules} Going back still counts what you have.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            }
-            SectionGroup { Game.entries.drop(1).forEach { g -> GameCard(g.title, g.text, g.button) { start(g) } } }
-        }
-        Game.FLIP -> VoltorbFlipGame(model, seed, teamId, "flip:$seed") { game = Game.MENU }
-        Game.QUIZ -> QuizGame(model, seed, teamId, "quiz:$seed") { game = Game.MENU }
-        Game.SOUND -> SoundMemoryGame(model, seed, teamId, "sound:$seed") { game = Game.MENU }
-        Game.MEMORY -> SpriteMemoryGame(model, seed, teamId, "memory:$seed") { game = Game.MENU }
-        Game.BALLS -> BallMergeGame(model, seed, teamId, "balls:$seed") { game = Game.MENU }
-        Game.WORD -> WordGuessGame(model, seed, teamId, "word:$seed") { game = Game.MENU }
-        Game.GUESS -> GuessGame(model, seed, teamId, "guess:$seed") { game = Game.MENU }
-        Game.SLIDE -> SlidePuzzleGame(model, seed, teamId, "slide:$seed") { game = Game.MENU }
-        Game.BERRY -> BerrySortGame(model, seed, teamId, "berry:$seed") { game = Game.MENU }
-        Game.SUDOKU -> SudokuGame(model, seed, teamId, "sudoku:$seed") { game = Game.MENU }
-    }
-    }
-}
-
-@Composable
-private fun GameCard(title: String, text: String, button: String, onPlay: () -> Unit) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelButton(button, onPlay, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -154,6 +177,7 @@ internal fun ResultCard(model: AppModel, roundId: String, teamId: Int?, points: 
 @Composable
 private fun VoltorbFlipGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
     var round by remember(seed) { mutableStateOf(VoltorbFlip.start(seed)) }
+    Stands(round.points.takeIf { round.flipped != VoltorbFlip.start(seed).flipped })
     val board = round.board
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Banked ${round.banked}. Row and column hints: points, Voltorbs.", style = MaterialTheme.typography.bodySmall)
@@ -208,6 +232,7 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
     var index by remember(seed) { mutableStateOf(0) }
     var correct by remember(seed) { mutableStateOf(0) }
     var picked by remember(seed) { mutableStateOf<Int?>(null) }
+    Stands(SilhouetteQuiz.points(correct).takeIf { index > 0 || picked != null })
     if (index >= questions.size) {
         ResultCard(model, roundId, teamId, SilhouetteQuiz.points(correct), onDone)
         return

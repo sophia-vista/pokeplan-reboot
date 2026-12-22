@@ -1,0 +1,123 @@
+package app.pokeplan.ui.world
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.app.world.WorldDigest
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.ItemIcon
+import app.pokeplan.ui.theme.PixelBar
+import app.pokeplan.ui.screens.ModuleLeadStage
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.Sizes
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.Dungeons
+import app.pokeplan.world.Pursuit
+import app.pokeplan.world.Pursuits
+import app.pokeplan.world.WorldSim
+
+/** WORLD.md, "Today": the place where a team is now, then what waits for the player, then the teams that can be sent. */
+@Composable
+internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
+    val world = model.data.world
+    val roster = model.data.player.pokemon
+    val digest = remember(model.data.world, roster, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
+    fun go(section: WorldSection) { model.worldSection = section }
+    fun teams(job: Pursuit) { model.worldPursuit = job; go(WorldSection.TEAMS) }
+
+    // The scene: the first team out, walking in its place. With nobody out, the lead waits at the module's own stage.
+    val away = digest.out.firstOrNull()
+    val awayTeam = away?.let { world.team(it.id) }
+    val trip = awayTeam?.expedition
+    if (away != null && trip != null) {
+        val members = awayTeam.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
+        val place = Pursuits.place(world, away.dungeonId)
+        val floorMillis = place?.let {
+            if (away.job == Pursuit.EXPLORE) WorldSim.floorMillis(it, WorldSim.power(members, it), world.guardianDone, world.legendFaster(it, roster))
+            else Pursuits.unitMillis(trip, members, world, roster)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                    Text(away.progress.replaceFirstChar { it.uppercase() } + (floorMillis?.let { ", ${duration(it)} each" } ?: ""), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            PixelBar((away.floor - 1).toFloat() / away.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${away.title}, ${away.progress}")
+        }
+    } else {
+        val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
+        ModuleLeadStage(model, Module.WORLD, lead, null, openPokemon = openPokemon)
+    }
+    WorldReportCard(model)
+
+    if (digest.needsYou) Column {
+        Heading("Waiting for you")
+        if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
+        if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
+        if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
+    }
+
+    Column {
+        Heading("Teams")
+        // The team in the scene has its own line there; every other team out follows here.
+        digest.out.drop(1).forEach { t -> FactRow("${t.job.label}, ${t.title}", "${t.placeName}, ${t.progress}", chevron = true) { teams(t.job) } }
+        digest.pursuits.forEach { line ->
+            val free = world.slots(line.job).count { it.expedition == null }
+            when {
+                line.lock != null -> FactRow(line.job.label, line.lock.orEmpty().substringBefore(". ").removeSuffix("."))
+                free > 0 -> FactRow(line.job.label, "Free, ${line.rank}", action = "Send") {
+                    model.worldPursuit = line.job
+                    go(if (line.job == Pursuit.EXPLORE) WorldSection.EXPLORE else WorldSection.TEAMS)
+                    model.worldExploreGuild = false
+                }
+            }
+        }
+        digest.nextStep?.let { step ->
+            val id = step.dungeonId
+            FactRow(step.title, step.reason, action = if (id != null) "Send" else null) {
+                if (id != null) { model.worldPursuit = Pursuit.EXPLORE; model.openSend(id, null) }
+            }
+        }
+    }
+    RankLine(model)
+}
+
+/** Exploration Rank and the Poké held: the one standing figure of the module, at the foot of Today. */
+@Composable
+private fun RankLine(model: AppModel) {
+    val world = model.data.world
+    val rank = world.rank
+    val next = rank.next()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        ItemIcon(rank.badge, size = Sizes.IconL, description = "${rank.label} rank badge")
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Text(if (next != null) "${rank.label} rank, ${world.xp} of ${next.points} to ${next.label}" else "${rank.label} rank, the top", style = MaterialTheme.typography.bodyMedium)
+            if (next != null) PixelBar(((world.xp - rank.points).toFloat() / (next.points - rank.points)).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.xp} of ${next.points} to ${next.label}")
+        }
+        ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = "Poké")
+        Text("${model.data.player.coins}", style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+internal fun Heading(text: String) {
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+}
+
+/** Opens the sending page for a place; Back returns to [from]. */
+internal fun AppModel.openSend(dungeonId: String, from: WorldSection?) {
+    worldSendPlace = dungeonId
+    worldSendFrom = from
+    worldSection = WorldSection.SEND
+}

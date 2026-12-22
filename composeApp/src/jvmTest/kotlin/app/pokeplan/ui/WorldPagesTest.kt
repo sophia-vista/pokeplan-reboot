@@ -1,0 +1,100 @@
+package app.pokeplan.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import app.pokeplan.app.GameStore
+import app.pokeplan.app.storage.Clock
+import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.world.worldStart
+import app.pokeplan.app.world.worldAssign
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.theme.PixelTheme
+import app.pokeplan.ui.world.WorldSection
+import app.pokeplan.ui.world.openSend
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** WORLD's pages (REP-203, REP-218), driven by pressing their own controls. */
+@OptIn(ExperimentalComposeUiApi::class)
+class WorldPagesTest {
+    private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
+    private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() })
+
+    private class Page(val scene: ImageComposeScene) {
+        private var nanos = 0L
+        fun settle(frames: Int = 30) = repeat(frames) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(4) }
+        private fun nodes(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { nodes(it) }
+        private fun words(n: SemanticsNode): String =
+            (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ") +
+                " " + n.children.joinToString(" ") { words(it) }
+
+        /** Presses the control that says [label] in the fewest other words. */
+        fun press(label: String) {
+            val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
+            val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label")
+            node.config[SemanticsActions.OnClick].action?.invoke()
+            settle()
+        }
+    }
+
+    private fun page(model: AppModel, block: Page.() -> Unit) {
+        model.module = Module.WORLD
+        val scene = ImageComposeScene(width = 540, height = 3000, density = Density(1.5f, 1f)) {
+            PixelTheme { Box(Modifier.fillMaxSize()) { app.pokeplan.ui.world.WorldScreen(model) } }
+        }
+        try { Page(scene).apply { settle() }.block() } finally { scene.close() }
+    }
+
+    @Test
+    fun theSendingPageSendsThePickedTeamAndReturnsToToday() {
+        val model = model()
+        // Only Pokémon in the PC can be sent; the party stays with the player.
+        model.store.grantPokemon(16, "test")
+        model.openSend("tiny-woods", WorldSection.EXPLORE)
+        page(model) {
+            press("Send")
+            val team = model.data.world.teams.first { it.expedition != null }
+            assertEquals("tiny-woods", team.expedition?.dungeonId)
+            assertNull(model.worldSection, "the team is watched from Today")
+        }
+    }
+
+    @Test
+    fun kecleonsOneShopSellsWhatIsTapped() {
+        val model = model()
+        model.worldSection = WorldSection.SHOP
+        page(model) {
+            press("Mega Stones")
+            press("Buy for")
+            assertEquals(WorldSection.SHOP, model.worldSection)
+        }
+    }
+
+    @Test
+    fun goingBackFromAGameCountsWhatWasDone() {
+        val model = model()
+        model.store.worldAssign(1, listOf(model.data.player.pokemon.first().id))
+        model.store.worldStart(1, "tiny-woods")
+        model.worldSection = WorldSection.GAMES
+        page(model) {
+            press("Sprite Memory")
+            press("Back")
+            assertEquals(0L, model.data.world.teams.first().expedition?.creditMillis, "nothing done, nothing counted")
+            press("Sprite Memory")
+            press("Face-down card")
+            press("Back")
+            assertTrue(model.data.world.teams.first().expedition!!.creditMillis > 0, "a flipped card counts")
+        }
+    }
+}
