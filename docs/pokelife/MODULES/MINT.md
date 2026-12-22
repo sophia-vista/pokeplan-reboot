@@ -371,11 +371,11 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 Checked against the code, not on a phone.
 
-- **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list), **Import** on Activity opens Import. Plans is one page with budgets, savings, bills and a line to Reports; Insights are under Reports.
+- **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list), **Import** at the foot of Activity opens Import. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
 - **Today order now:** scene, Quick fill, available money, Expense, Income, Transfer and Again, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
 - **Settings** still holds the rewards switch, bill reminders, export and erase. The lock is already in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.
-- **Adding** shows the eight latest categories as item keys, with More for the rest, and account keys up to three accounts (a list beyond that). Save stays at the foot.
+- **Adding** is titled by its kind and shows the eight latest categories as item keys, with More for the rest, and account keys up to three accounts (a list beyond that). Paid to, Day and More are rows that open. Save stays at the foot of the form.
 - **Category items** are fixed for the built-in categories. A category the player made gets a stone.
 - **Gimmighoul coins** need 4 steps. A balance check and a review still also fill the older egg meter (Ledger Research), and that meter still hatches eggs.
 - **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits finds no amount.

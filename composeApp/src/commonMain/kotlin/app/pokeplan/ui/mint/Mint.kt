@@ -160,10 +160,11 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
     LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
     val place = when (section) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> section }
-    SectionScaffold(
-        place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
+    val page = remember { MintPageState() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalMintPage provides page) { SectionScaffold(
+        page.title ?: place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
-        trailing = { MintMenuKey(model) },
+        trailing = { MintMenuKey(model) }, foot = page.foot,
     ) {
         if (section == MintSection.REVIEW) Halves(model, section, "Accounts" to MintSection.ACCOUNTS, "Reconcile" to MintSection.REVIEW)
         if (section == MintSection.IMPORT) Halves(model, section, "Transactions" to MintSection.ACTIVITY, "Import" to MintSection.IMPORT)
@@ -178,7 +179,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
             MintSection.IMPORT -> MintImportView(model)
             MintSection.SETTINGS -> MintSettingsView(model)
         }
-    }
+    } }
 }
 
 /** The pills of a place whose second view keeps its own section id, so links to it still work (MINT.md 3). */
@@ -198,6 +199,14 @@ private fun PlansPlace(model: AppModel) {
         return
     }
     // A link to a bill (Home, the day's agenda) asks for the bills, so they come first then.
+    var choosing by remember { mutableStateOf(false) }
+    val page = LocalMintPage.current
+    MintFoot {
+        if (!choosing) PixelButton("Add", { choosing = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true)
+        else listOf("Budget" to MintAdd.BUDGET, "Savings" to MintAdd.TARGET, "Bill or income" to MintAdd.BILL).forEach { (label, what) ->
+            PixelButton(label, { page?.add = what; choosing = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+        }
+    }
     val month = app.pokeplan.kit.Calendars.monthName(model.store.today.monthNumber, short = false)
     val budgets = @Composable { Text("Budgets, $month", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BudgetsView(model) }
     val bills = @Composable { Text("Bills", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BillsView(model) }

@@ -134,11 +134,17 @@ internal fun AccountsView(model: AppModel) {
     if (!adding) {
         SectionGroup {
             AccountList(model, open) { open = it }
-            if (data.accounts.any { it.status == AccountStatus.ACTIVE }) MintLine(onClick = { model.mintSection = MintSection.REVIEW }, onClickLabel = "Check a balance", trail = { Text(">", color = Pixel.InkSoft) }) {
-                Text("Check a balance", style = MaterialTheme.typography.bodyLarge)
+            val active = data.accounts.filter { it.status == AccountStatus.ACTIVE }
+            if (active.isNotEmpty()) {
+                val since = model.store.today.minus(DatePeriod(days = 30))
+                val stale = active.count { a -> mint.accountFreshness(a.id)?.lastChecked?.let { it < since } ?: true }
+                MintLine(
+                    onClick = { model.mintSection = MintSection.REVIEW }, onClickLabel = "Check a balance",
+                    trail = { Text((if (stale > 0) "$stale not checked for 30 days " else "") + ">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
+                ) { Text("Check a balance", style = MaterialTheme.typography.bodyLarge) }
             }
-            PixelButton("Add account", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
         }
+        MintFoot { PixelButton("Add account", { adding = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true) }
         return
     }
     SectionGroup {

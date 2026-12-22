@@ -2,6 +2,15 @@ package app.pokeplan.ui.mint
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,5 +123,64 @@ internal fun ShareBar(percents: List<Int>) {
         percents.forEachIndexed { i, percent ->
             if (percent > 0) Box(Modifier.weight(percent.toFloat()).fillMaxHeight().background(accent.copy(alpha = (1f - i * 0.25f).coerceAtLeast(0.25f))))
         }
+    }
+}
+
+/** What a page under Mint hands up to its scaffold: the keys at the foot, a title while a form is open, and what Add asked for. */
+internal class MintPageState {
+    var foot by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+    var title by mutableStateOf<String?>(null)
+    var add by mutableStateOf<MintAdd?>(null)
+}
+
+internal enum class MintAdd { BUDGET, TARGET, BILL }
+
+internal val LocalMintPage = staticCompositionLocalOf<MintPageState?> { null }
+
+/** [content] at the foot of the page. A page drawn without a scaffold (a test) shows it where it is called. */
+@Composable
+internal fun MintFoot(content: @Composable RowScope.() -> Unit) {
+    val page = LocalMintPage.current
+    if (page == null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), content = content)
+        return
+    }
+    val latest by rememberUpdatedState(content)
+    DisposableEffect(page) {
+        val shown: @Composable RowScope.() -> Unit = { latest() }
+        page.foot = shown
+        onDispose { if (page.foot === shown) page.foot = null }
+    }
+}
+
+@Composable
+internal fun MintTitle(title: String) {
+    val page = LocalMintPage.current ?: return
+    DisposableEffect(page, title) {
+        page.title = title
+        onDispose { page.title = null }
+    }
+}
+
+/** A quiet key that is only its words. */
+@Composable
+internal fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.CenterStart) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+}
+
+/** One line of a form: what it is, what it holds, and a tap that opens the field under it. */
+@Composable
+internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () -> Unit) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = if (open) "Close $label" else "Change $label", role = Role.Button, onClick = onToggle),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text("$value >", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        HorizontalDivider(color = Pixel.Border)
     }
 }

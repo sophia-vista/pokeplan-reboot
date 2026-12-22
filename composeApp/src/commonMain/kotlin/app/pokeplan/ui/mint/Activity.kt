@@ -153,6 +153,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var payAt by remember { mutableStateOf<Long?>(null) }
     var more by remember { mutableStateOf(false) }
     var allCategories by remember { mutableStateOf(false) }
+    var paidOpen by remember { mutableStateOf(false) }
+    var dayOpen by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(data.transactions.isEmpty() || startInstallments || startAmount.isNotBlank() || startPayee.isNotBlank() || model.mintStartType != null || model.mintStartTo != null) }
     var payee by remember { mutableStateOf(startPayee) }
     fun setPayee(value: String) {
@@ -314,11 +316,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
     if (!adding && !find.active && data.transactions.isNotEmpty()) MonthSummary(model)
     SectionGroup {
-    if (!adding) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    if (!adding) MintFoot {
         if (model.textFiles != null) PixelButton("Import", { model.mintSection = MintSection.IMPORT }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Add", { adding = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true)
     }
-    else FormBox {
+    else {
+        MintTitle(type.label)
+        if (data.transactions.isNotEmpty()) app.pokeplan.ui.screens.UpTo { adding = false }
         FormStack {
             DecimalField(
                 amount, { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
@@ -354,10 +358,18 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 open.map { it.id }, from?.id, { id -> open.firstOrNull { it.id == id }?.name ?: "" },
                 { id -> if (id != null) pickAccount(id) }, Modifier.fillMaxWidth(), key = accent, label = accountLabel,
             )
-            if (!installmentMode && !iou && usesCategory) PixelField(payee, { setPayee(it) }, Modifier.fillMaxWidth(), label = "Paid to", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-            PixelMomentField(payAt ?: model.store.nowMillis, { payAt = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "Day")
+            Column {
+                if (!installmentMode && !iou && usesCategory) {
+                    FieldRow("Paid to", payee.ifBlank { "Optional" }, paidOpen) { paidOpen = !paidOpen }
+                    if (paidOpen) PixelField(payee, { setPayee(it) }, Modifier.fillMaxWidth(), label = "Payee or source", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                }
+                val day = (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date
+                FieldRow("Day", if (day == model.store.today) "Today" else day.short(), dayOpen) { dayOpen = !dayOpen }
+                if (dayOpen) PixelMomentField(payAt ?: model.store.nowMillis, { payAt = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
+            }
             filledFrom?.let { Text("Account and category filled from your last $it entry. Change them above if not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            FormGroup {
+            // An ordinary expense has nothing here, and an empty group would still take its gap.
+            if (type != TxType.EXPENSE || from?.type?.liability == true || splitEnabled) FormGroup {
                 if (type == TxType.TRANSFER) {
                     if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                     if (targets.isNotEmpty()) PixelDropdown(
@@ -393,28 +405,12 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = "Who paid it back", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                     }
                     val canSplit = !installmentMode && !iou && type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
-                    if (canSplit) ToggleRow("Split across categories", splitEnabled) {
-                        splitEnabled = it
-                        if (it) categoryId = null
-                    }
                     if (splitEnabled && canSplit) SplitFields(splitParts, currency, ordered.map { it.id to it.name }) { splitParts = it }
                 }
             }
-            if (type == TxType.EXPENSE && from != null && Installments.allowedFor(from.type)) ToggleRow("Pay in installments", inInstallments) {
-                inInstallments = it
-                if (it) { splitEnabled = false; categoryId = null }
-            }
-            if (installmentMode && from != null) FormGroup(title = "Installment schedule") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(
-                        payee, { payee = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name (optional)", singleLine = true,
-                        placeholder = Installments.DEFAULT_PURCHASE_NAME, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    )
-                    InstallmentTerms(model, from, terms, Money.parse(entered, currency), (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date)
-                }
-            }
-            // The common path is Amount, Account, Category (MINT.md 5.3): kind, date, payee and note sit under More, which opens by itself for anything but an expense.
-            FormDisclosure("More", more || installmentMode || type != TxType.EXPENSE, { more = !more }) {
+            val moreOpen = more || installmentMode || type != TxType.EXPENSE
+            FieldRow("More", if (usesCategory && !iou) "Note, kind, split" else "Note, kind", moreOpen) { more = !more }
+            if (moreOpen) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelChoice(mainTypes, type.takeIf { it in mainTypes }, { it?.label ?: "" }, { t ->
                         if (t != null) {
@@ -446,6 +442,23 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                             }
                         }
                     }
+            if (type == TxType.EXPENSE && from != null && Installments.allowedFor(from.type)) ToggleRow("Pay in installments", inInstallments) {
+                inInstallments = it
+                if (it) { splitEnabled = false; categoryId = null }
+            }
+            if (installmentMode && from != null) FormGroup(title = "Installment schedule") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelField(
+                        payee, { payee = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name (optional)", singleLine = true,
+                        placeholder = Installments.DEFAULT_PURCHASE_NAME, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    )
+                    InstallmentTerms(model, from, terms, Money.parse(entered, currency), (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date)
+                }
+            }
+                    if (!installmentMode && !iou && type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)) ToggleRow("Split across categories", splitEnabled) {
+                        splitEnabled = it
+                        if (it) categoryId = null
+                    }
                     PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 }
             }
@@ -456,19 +469,17 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         }
     }
     if (data.transactions.isNotEmpty()) {
+    val toggleSelecting = {
+        selecting = !selecting
+        selected = emptySet(); confirmBulkDelete = false
+        bulkCategory = null
+    }
     val pages = maxOf(1, (shown.size + PAGE - 1) / PAGE)
     val current = page.coerceIn(0, pages - 1)
     val goTo = { p: Int -> page = p.coerceIn(0, pages - 1); openId = null; scope.launch { runCatching { listTop.bringIntoView() } }; Unit }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(Modifier.fillMaxWidth().bringIntoViewRequester(listTop), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Search and filter", { reveal.show() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton(if (selecting) "Done selecting" else "Select several", {
-                    selecting = !selecting
-                    selected = emptySet(); confirmBulkDelete = false
-                    bulkCategory = null
-                }, Modifier.weight(1f), if (selecting) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            // Where a page change scrolls back to: a small mark, since a list taller than the screen brings no edge into view.
+            androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(listTop))
             if (selecting) {
                 val categorisable = data.categories.filter { !it.archived }
                 PixelDropdown(
@@ -501,11 +512,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             Column {
                 val onPage = shown.drop(current * PAGE).take(PAGE)
                 onPage.forEachIndexed { i, t ->
-                    if (i == 0 || onPage[i - 1].day != t.day) Text(
-                        if (t.day == model.store.today) "Today" else t.day.short(),
-                        Modifier.padding(top = if (i == 0) 0.dp else Spacing.M).semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall,
-                    ) else HorizontalDivider(color = Pixel.Border)
+                    if (i == 0 || onPage[i - 1].day != t.day) Row(Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (t.day == model.store.today) "Today" else t.day.short(),
+                            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
+                        )
+                        if (i == 0) TextLink("Search and filter", { reveal.show() })
+                    } else HorizontalDivider(color = Pixel.Border)
                     if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (t.id in selected) "Selected" else "Select", {
                             selected = if (t.id in selected) selected - t.id else selected + t.id
@@ -518,7 +531,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 }
             }
             PageBar(current, pages, goTo)
-        }
+            TextLink(if (selecting) "Done selecting" else "Select several", { toggleSelecting() })
     }
     }
     }
