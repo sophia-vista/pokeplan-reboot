@@ -608,7 +608,7 @@ private const val MEGA_PAGE = 10
 
 private enum class TownPage(val label: String, val icon: String) {
     FACILITIES("Facilities", "heart-scale"), CAFE("Café", "soothe-bell"),
-    KECLEON("Kecleon Shop", "rare-candy"), MEGA("Mega Stones", "shiny-stone"), FORMS("Form Items", "moon-stone"), SWAP("Swap Shop", "amulet-coin"), DOJO("Dojo", "scope-lens"),
+    KECLEON("Kecleon", "rare-candy"), MEGA("Mega Stones", "shiny-stone"), FORMS("Form Items", "moon-stone"), SWAP("Swap Shop", "amulet-coin"), DOJO("Dojo", "scope-lens"),
 }
 
 @OptIn(ExperimentalComposeUiApi::class)

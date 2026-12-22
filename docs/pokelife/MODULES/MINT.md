@@ -216,7 +216,7 @@ Every `BalanceSnapshot` stores:
 - Optional source reference and import batch.
 - Optional note.
 
-Show the last-updated time and source wherever freshness affects a decision. **Built (owner's P1 list, 27 November 2026):** every account row says when it last moved and when its balance was last checked ("moved 3 days ago · checked never"), and the account's own options offer **Update the balance** — type what the bank app shows, compare it with Mint (the same quick check as 5.8, with the reasons a difference usually has), and record the match or the adjustment with the reason it requires, without leaving the account (`MintStore.accountFreshness`, `balanceCheck`, `reconcile`).
+Show the last-updated time and source wherever freshness affects a decision. **Built (owner's P1 list, 27 November 2026):** every account row says when it last moved and when its balance was last checked ("moved 3 days ago, checked today"; "checked never" is said only in the account's own options, 22 December 2026; a card's or loan's balance reads "₱3,200.00 owed"), and the account's own options offer **Update the balance** — type what the bank app shows, compare it with Mint (the same quick check as 5.8, with the reasons a difference usually has), and record the match or the adjustment with the reason it requires, without leaving the account (`MintStore.accountFreshness`, `balanceCheck`, `reconcile`).
 
 Freshness labels:
 - **Live:** only when the provider explicitly confirms a current balance at request time.

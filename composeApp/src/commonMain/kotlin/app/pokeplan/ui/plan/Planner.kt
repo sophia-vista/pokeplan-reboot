@@ -440,7 +440,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
             }
             val parsed = QuickAdd.parse(text, model.store.today)
             val understood = QuickAdd.hints(if (day != null || noDate) parsed.copy(planned = null) else parsed, model.store.today)
-            if (understood.isNotEmpty()) Text("Understood: " + understood.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (understood.isNotEmpty()) Text("Understood: " + understood.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (text.isNotBlank() || more) {
                 val today = model.store.today
                 val keyed = PlanDays.presets(today).map { (label, ahead) -> label to today.plus(DatePeriod(days = ahead)) }
@@ -531,12 +531,10 @@ internal fun TaskCard(
                 }
                 val line = if (task.isOpen) taskMeta(task, day, repeatsMarker(store, task)) else ""
                 val shownList = list?.takeIf { showList }
-                if (line.isNotEmpty() || shownList != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    if (shownList != null) {
-                        Box(Modifier.size(8.dp).background(Color(shownList.color), PixelShape))
-                        Text(shownList.name, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (line.isNotEmpty()) Text(if (shownList != null) "· $line" else line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                if (line.isNotEmpty() || shownList != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    // One flowing text, so a long line wraps under the list's name; the square sits on the first line.
+                    if (shownList != null) Box(Modifier.padding(top = Spacing.S).size(8.dp).background(Color(shownList.color), PixelShape))
+                    Text(listOfNotNull(shownList?.name, line.ifEmpty { null }).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
             if (task.state == TaskState.OPEN && onFocus != null) PixelIconButton("clock", "Focus on ${task.title}", { onFocus(task) }, Pixel.InkSoft)

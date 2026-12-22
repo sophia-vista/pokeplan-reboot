@@ -108,9 +108,16 @@ internal fun MintLine(onClick: (() -> Unit)? = null, onClickLabel: String? = nul
     }
 }
 
+/** A balance in words a glance cannot misread: what a card or loan holds is owed, never money you have. */
+internal fun balanceText(mint: app.pokeplan.app.mint.MintStore, a: app.pokeplan.mint.FinancialAccount, minor: Long): String = when {
+    !a.type.liability || minor == 0L -> mint.show(minor, a.currency)
+    minor > 0 -> mint.show(minor, a.currency) + " owed"
+    else -> mint.show(-minor, a.currency) + " in credit"
+}
+
 internal fun mintSubtitle(model: AppModel): String {
     val n = model.mintData.accounts.count { it.status == AccountStatus.ACTIVE }
-    return if (n == 0) "money in and out" else if (n == 1) "1 account" else "$n accounts"
+    return if (n == 0) "no accounts yet" else if (n == 1) "1 account" else "$n accounts"
 }
 
 @Composable
@@ -283,7 +290,7 @@ internal fun OverviewCard(model: AppModel) {
             }
             if (data.settings.overviewAccounts && accounts.isNotEmpty()) {
                 SectionLabel("Accounts")
-                accounts.forEach { b -> LabelValueRow(b.account.name, mint.show(b.postedMinor, b.account.currency), soft = true) }
+                accounts.forEach { b -> LabelValueRow(b.account.name, balanceText(mint, b.account, b.postedMinor), soft = true) }
             }
             val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.take(3)
             if (data.settings.overviewBudgets && budgets.isNotEmpty()) {

@@ -105,7 +105,7 @@ internal fun <T> ArchivedRecords(
 @Composable
 internal fun ModuleTabs(labels: List<String>, selected: Int, accent: Color, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        labels.forEachIndexed { i, l -> TabButton(l, i == selected, { onSelect(i) }, Modifier.weight(1f), key = accent) }
+        labels.forEachIndexed { i, l -> TabButton(l, i == selected, { onSelect(i) }, Modifier.weight(segmentWeight(l, labels.size)), key = accent, horizontal = segmentInset(labels.size)) }
     }
 }
 

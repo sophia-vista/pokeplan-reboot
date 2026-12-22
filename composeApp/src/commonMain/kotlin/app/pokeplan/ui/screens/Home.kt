@@ -312,7 +312,7 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
     val facts = TodayFacts(
         tasksDone = store.doneToday(), tasksOpen = if (Module.PLAN.name in locked) null else store.openTodayTasks().size,
         eventsToday = if (Module.PLAN.name in locked) null else data.events.sumOf { it.occurrences(day, day).size },
-        budget = if (mintOn) mintSubtitle(model) else null,
+        budget = if (mintOn && model.mintData.accounts.any { it.status == app.pokeplan.mint.AccountStatus.ACTIVE }) mintSubtitle(model) else null,
         billsDue = if (mintOn) money.count { !it.bill.income } else null, incomeDue = if (mintOn) money.count { it.bill.income } else null,
         choresDue = overview?.let { o -> o.chores.count { it.state == ChoreState.DUE || it.state == ChoreState.OVERDUE } + o.maintenance.count { it.state == DueState.DUE || it.state == DueState.OVERDUE } },
         routinesDone = routines.count { it.doneOn(model.care.today) }, routinesTotal = if (careOn) routines.size else null,

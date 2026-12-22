@@ -387,7 +387,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
     val line = buildList {
         fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
         add("checked " + (fresh?.lastChecked?.let { agoText(it, model.store.today) } ?: "never"))
-    }.joinToString(" · ")
+    }.joinToString(", ")
     if (!open) {
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Update the balance", { open = true; check = null; note = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -456,12 +456,12 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
             records.forEach { statement ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(
-                        "${statement.statementDay.short()} · ${mint.show(statement.statementBalanceMinor, account.currency)} statement · ${mint.show(statement.minimumPaymentMinor, account.currency)} minimum",
+                        "${statement.statementDay.short()}, ${mint.show(statement.statementBalanceMinor, account.currency)} statement, ${mint.show(statement.minimumPaymentMinor, account.currency)} minimum",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
                         "Due ${statement.dueDay.short()}" +
-                            (if (statement.estimatedInterestTxId == null) "" else " · estimated interest recorded"),
+                            (if (statement.estimatedInterestTxId == null) "" else ", estimated interest recorded"),
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
                 }

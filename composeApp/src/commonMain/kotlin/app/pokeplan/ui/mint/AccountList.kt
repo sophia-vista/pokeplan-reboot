@@ -102,7 +102,7 @@ private fun GroupHeading(model: AppModel, g: AccountGroup, arranging: Boolean, c
     g.rows.filter { !it.account.hideFromTotal }.forEach { b ->
         sums[b.account.currency] = (sums[b.account.currency] ?: 0L) + if (b.account.type.liability) -b.postedMinor else b.postedMinor
     }
-    val subtotal = sums.entries.joinToString(" · ") { (c, m) -> mint.show(m, c) }
+    val subtotal = sums.entries.joinToString(", ") { (c, m) -> mint.show(m, c) }
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(top = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
@@ -130,7 +130,7 @@ private fun AccountRow(
             if (arranging) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelIconButton("arrow-up", "Move ${a.name} up", up, Pixel.InkSoft, enabled = canUp)
                 PixelIconButton("arrow-down", "Move ${a.name} down", down, Pixel.InkSoft, enabled = canDown)
-            } else Text(mint.show(b.postedMinor, a.currency), style = MaterialTheme.typography.titleSmall)
+            } else Text(balanceText(mint, a, b.postedMinor), style = MaterialTheme.typography.titleSmall)
         },
         onClick = if (arranging) null else ({ setOpen(if (open == a.id) null else a.id) }), onClickLabel = "Show options",
     ) {
@@ -139,20 +139,19 @@ private fun AccountRow(
             Text(a.name, style = MaterialTheme.typography.bodyLarge)
         }
         val meta = listOfNotNull(
-            (if (a.suffix.isNotEmpty()) "···${a.suffix}" else a.type.label) + (MintRules.leftToSpend(a, b.postedMinor)?.let { " · ${mint.show(it, a.currency)} left" } ?: ""),
+            (if (a.suffix.isNotEmpty()) "···${a.suffix}" else a.type.label) + (MintRules.leftToSpend(a, b.postedMinor)?.let { ", ${mint.show(it, a.currency)} left" } ?: ""),
             a.status.name.lowercase().takeIf { a.status != AccountStatus.ACTIVE },
             "pending ${mint.show(b.pendingMinor, a.currency)}".takeIf { b.pendingMinor != 0L },
             "not in total".takeIf { a.hideFromTotal },
-        ).joinToString(" · ")
+        ).joinToString(", ")
         Text(meta, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         val fresh = mint.accountFreshness(a.id)
-        Text(
-            buildList {
-                fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
-                add("checked " + (fresh?.lastChecked?.let { agoText(it, model.store.today) } ?: "never"))
-            }.joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-        )
+        // "Checked never" is said in the account's own options, beside the key that fixes it, not on every row.
+        val seen = buildList {
+            fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
+            fresh?.lastChecked?.let { add("checked " + agoText(it, model.store.today)) }
+        }.joinToString(", ")
+        if (seen.isNotEmpty()) Text(seen, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     if (open == a.id && !arranging) AccountOptions(model, a) { setOpen(null) }
 }
