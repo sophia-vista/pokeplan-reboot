@@ -124,7 +124,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-060, REP-147 | **Nutrition, fast and accurate.** Recent foods in one tap, portions, repeat a meal, saved foods and meals, a recipe from saved foods, water on the same surface. An unknown is never shown as zero. The smallest slice is meal totals with a new sealed table (ask first). A barcode lookup comes later, where only the barcode leaves the phone; searching by text only if that is not enough. The nutrition insight waits for this | Licence, region and credit review for the food data, before any online database is chosen. `MODULES/HEAL.md` holds the sources found | B3 |
-| REP-040 | **Symptoms, appointments and health notes** (wanted by the owner). Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
+| REP-040 | **More goals and Health Connect kinds.** Goals for workout frequency, walking, strength and nutrition. Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
 
 ### MINT
 
