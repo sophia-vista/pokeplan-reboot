@@ -13,8 +13,8 @@
 
 | Step | Covers | State |
 |---|---|---|
-| 1. Structure | Tabs, what a module is, module home, navigation, settings, Home | In progress |
-| 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Waiting |
+| 1. Structure | Tabs, what a module is, module home, navigation, settings, Home | Decided, not built |
+| 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Next: waiting for the owner's screenshots |
 | 3. Pokémon | How real life brings Pokémon, rewards, party, buddy, collection, quests | Waiting |
 | 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | Waiting |
 | 5. WORLD | Expeditions, town, story, places | Waiting |
@@ -27,7 +27,9 @@ Step 8 is Claude's list of what might be overlooked. The owner may add to it or 
 ## What the owner has said so far
 
 - **Structure.** The app is made of modules, and each module is made of domains. A module's home is an overview, a today screen. Its navigation holds that module's domains (PLAN: tasks, events, notes) and one Settings covering every domain in the module.
-- **Module home (step 1).** It shows: today from each domain, Quick actions, the lead Pokémon scene, and the party with the box for found Pokémon.
+- **Module home (step 1).** In this order: the lead Pokémon scene, today from each domain, Quick actions, the party with the box for found Pokémon. BASE's room is its scene and opens in full with a tap.
+- **Home tab (step 1).** One list of what is due today across all modules, then a card for each module.
+- **GEAR (step 1).** A row at the top of the Modules list, set apart from the life modules.
 - **Navigation (step 1).** A side menu inside each module: Today, its domains, then Settings. This replaces the earlier "leave navigation alone".
 - **Settings (step 1).** A module's Settings holds the options for each domain, and its imports and connections. Reminders, reward switches, locks and data are in the Me tab for all modules together.
 - **HEAL's domains (step 1).** Activity, Body, Records. Each goal sits next to what it measures. The other modules keep their domains.
@@ -67,6 +69,4 @@ A document is rewritten to this standard when its step is done. Until then it ma
 
 ## Open questions
 
-1. **Order of the today screen.** What it shows is decided, the order is not.
-2. **BASE opens on the room, then an overview.** Every module home is a today screen; where the room goes is not decided.
-3. **Home and GEAR.** Whether Home's job and GEAR's place stay as they are has not been asked.
+1. **Step 2.** Which screens look wrong to the owner, with screenshots.
