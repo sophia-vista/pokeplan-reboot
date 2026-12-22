@@ -79,7 +79,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 10. WORLD | Done. Changed: all its pages and its menu, 24 hours away, the newer story scripts. Wanted one day: contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves, Terastal |
 | 11. GEAR, launcher | In progress |
 | 12. The rest | Waiting |
-| 13. Screens skipped so far | Waiting. The rounds showed each module's main pages. Not yet shown: most forms and editors, record details, module Settings, WORLD's shops, Journal pages, story scenes and games, the Pokémon tab, Me, Help, first run, Quick fill, search, dark mode and large text |
+| 13. Screens skipped so far | Waiting, agreed: a second pass checks **every** screen for design improvements, one module at a time, as numbered pictures. The rounds showed each module's main pages. Not yet shown: most forms and editors, record details, module Settings, WORLD's shops, Journal pages, story scenes and games, the Pokémon tab, Me, Help, first run, Quick fill, search, dark mode and large text |
 
 ## Open questions
 
