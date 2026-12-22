@@ -82,6 +82,7 @@ private fun NoteList(model: AppModel, store: NotesStore) {
     var folder by remember { mutableStateOf<String?>(null) }
     var shelf by remember { mutableStateOf(NotesShelf.NOTES) }
     var exporting by remember { mutableStateOf(false) }
+    var emptying by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val data = model.notesData
     val shown = data.listed(query, folder, archived = shelf == NotesShelf.ARCHIVE, trashed = shelf == NotesShelf.TRASH)
@@ -123,7 +124,10 @@ private fun NoteList(model: AppModel, store: NotesStore) {
                         onClick = if (n.trashed) null else ({ model.notesAt = NotesAt.Reading(n.id) }), onClickLabel = "Open the note",
                     )
                 }
-                if (shelf == NotesShelf.TRASH) PixelButton("Empty the Trash", { store.emptyTrash() }, color = Pixel.Danger, compact = true)
+                if (shelf == NotesShelf.TRASH) {
+                    if (emptying) app.pokeplan.ui.screens.Confirm("Delete these notes for good? This cannot be undone.", "Delete", "Keep them", { store.emptyTrash(); emptying = false }, { emptying = false })
+                    else PixelButton("Empty the Trash", { emptying = true }, color = Pixel.Danger, compact = true)
+                }
             }
         }
     }
