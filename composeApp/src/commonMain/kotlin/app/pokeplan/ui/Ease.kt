@@ -20,7 +20,6 @@ object Ease {
     val Smooth = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     val Out = CubicBezierEasing(0.17f, 1f, 0.32f, 0.9999f)
     val Spring = CubicBezierEasing(0.35f, 1.55f, 0.65f, 1f)
-    /** A screen edge crossing the page: gentle at both ends, so it neither snaps nor drags. */
     val Glide = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
     val InOut = CubicBezierEasing(0.66f, 0f, 0.34f, 1f)
 }
@@ -28,7 +27,6 @@ object Ease {
 const val PRESS_SCALE = 0.98f
 const val PRESS_MS = 120
 
-/** A key under a mouse or stylus pointer grows a touch and springs back on release; a finger never hovers, so phones see only the press. */
 const val HOVER_SCALE = 1.03f
 const val HOVER_MS = 180
 

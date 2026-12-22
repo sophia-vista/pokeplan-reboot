@@ -54,10 +54,8 @@ import app.pokeplan.ui.theme.TextBox
 
 private const val BREATHE_IN_MILLIS = 4_000
 private const val BREATH_MILLIS = 10_000
-/** Art pixels below a running break's scene: the top of the spring shows. */
 private const val BREATH_DROP = 150
 
-/** Calm before a break: the hot spring with its visitors, how long, and Start. */
 @Composable
 internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
     var seconds by model::calmBreakSeconds
@@ -71,7 +69,6 @@ internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
     }
 }
 
-/** A running break: only the scene, the breath in words, the count and what is left, with End at the foot (CARE.md). */
 @Composable
 internal fun BreathPage(model: AppModel) {
     val care = model.care
@@ -103,7 +100,6 @@ internal fun BreathPage(model: AppModel) {
 
     val into = (elapsed % BREATH_MILLIS).toInt()
     val inhale = into < BREATHE_IN_MILLIS
-    // For eyes closed: one tick as the breath goes in, two as it goes out. The app's vibration switch still applies.
     val vibrate = model.careData.settings.breathVibrate
     LaunchedEffect(breath, inhale) {
         if (!vibrate) return@LaunchedEffect
@@ -120,7 +116,6 @@ internal fun BreathPage(model: AppModel) {
     Column(Modifier.fillMaxSize().background(Pixel.Hush)) {
         Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
-                // Higher up the spring than on Calm, so its rocks frame the water; two visitors keep the player company.
                 SpringScene(Modifier.matchParentSize(), pixel, drop = BREATH_DROP)
                 Visitors.meadow(model.careData.visitors).take(2).forEachIndexed { i, v ->
                     val name = Dex.species(v.speciesId).name
@@ -150,7 +145,6 @@ internal fun BreathPage(model: AppModel) {
     }
 }
 
-/** In for 4, out for 6: each part fills as it is breathed. */
 @Composable
 private fun BreathBar(into: Int, still: Boolean) {
     Row(Modifier.fillMaxWidth().semantics { contentDescription = "In for 4, out for 6" }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

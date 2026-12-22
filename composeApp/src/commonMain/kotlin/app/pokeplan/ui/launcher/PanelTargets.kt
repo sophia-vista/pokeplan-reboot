@@ -5,10 +5,6 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.care.CareSection
 import app.pokeplan.ui.mint.MintSection
 
-/**
- * What a side-panel target asks of the module it opens, once the app has moved to the target's place (`FEATURES/LAUNCHER.md` 8.5).
- * The module's own screen does the work and its own locks still apply; this only sets where the screen starts.
- */
 fun applyPanelTarget(model: AppModel, target: PanelTarget) {
     when (target) {
         PanelTarget.ADD_TASK -> model.addTaskRequested = true

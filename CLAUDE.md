@@ -4,6 +4,7 @@
 - The app is PokéLife; PokéPlan is now only its Plan module. Packages (`app.pokeplan.*`), the repo, the Android application id and the save keep the old name.
 - Android is the only product platform. Local first: no Supabase, accounts, server or sync between devices; an encrypted safety copy to the owner's own cloud is wanted (REP-170); rewards are decided on the phone.
 - Heal and Mint rows and every backup of them are sealed (AES-256-GCM, Android Keystore): never write them unsealed, never log them.
+- No code comments. A reason the code cannot show goes to `docs/decisions/<module>.md`. `commentRatchet` (part of `jvmTest`) fails on a new comment; `/delete-comment` removes the old ones and lowers the limit.
 - Art: real game assets only (PokeAPI/Showdown; PMD SpriteCollab sprites preferred, CC BY-NC 4.0, credit the artists). Never hand-draw, generate or procedurally draw pixel art. UI chrome is drawn in code.
 - Cloud sessions: run `.claude/hooks/wait-for-setup.sh` before the first Gradle command (if it reports a failure: `CLAUDE_CODE_REMOTE=true .claude/hooks/session-start.sh`).
 - Delegate without being asked: every Gradle gate or long build to `gate`; a spec lookup over more than one section to `spec-reader`. Anything else is your judgement (`swarm-workflow`). Game-rule and economy decisions and the final review stay in the main session.

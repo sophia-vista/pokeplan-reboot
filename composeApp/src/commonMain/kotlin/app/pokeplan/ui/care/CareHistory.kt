@@ -37,7 +37,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** The days one routine was done, a month at a time. Other days are left plain: nothing counts as missed. */
 @Composable
 internal fun RoutineHistoryPage(model: AppModel, page: CarePage.History) {
     val routine = model.careData.routines.firstOrNull { it.id == page.id }

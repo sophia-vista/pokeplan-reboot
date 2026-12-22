@@ -42,7 +42,6 @@ private class Faces(val emotions: List<String>, val hasShiny: Boolean, val artis
 private const val PORTRAIT_PIXELS = 40
 private var faces: Map<Int, Faces>? = null
 
-/** The sprite square inside a portrait's box, in whole sprite pixels so the sheet is never resampled. */
 private fun squareSide(widthPx: Float, heightPx: Float, borderPx: Float): Int =
     PORTRAIT_PIXELS * ((minOf(widthPx, heightPx) - 2 * borderPx) / PORTRAIT_PIXELS).toInt().coerceAtLeast(1)
 
@@ -74,7 +73,6 @@ fun Portrait(formId: Int, shiny: Boolean, description: String, modifier: Modifie
     val loaded = face?.takeIf { it.first == Triple(formId, shiny, emotion) }
     val frame = Pixel.Outline
     if (loaded == null) {
-        // The sheet is still decoding: hold the same square with a static placeholder, inside the same frame (6.10).
         val density = LocalDensity.current
         val border = if (framed) with(density) { 2.dp.toPx() }.coerceAtLeast(1f) else 0f
         val boxPx = with(density) { size.toPx() }

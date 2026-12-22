@@ -25,7 +25,6 @@ object RoutineReminders {
             context, id, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.CARE.name),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        // The check-in says nothing about a mood, and has nothing to mark done from the shade.
         val checkIn = routineId == CareReminders.CHECK_IN
         val notification = Notification.Builder(context, Channels.CARE_ROUTINES)
             .setSmallIcon(notificationIcon(context, "oaks-parcel"))

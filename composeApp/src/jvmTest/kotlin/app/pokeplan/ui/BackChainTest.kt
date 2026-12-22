@@ -44,6 +44,7 @@ class BackChainTest {
             val at = Offset(90f, 58f)
             scene.sendPointerEvent(PointerEventType.Press, at); settle(2)
             scene.sendPointerEvent(PointerEventType.Release, at); settle()
+            scene.sendPointerEvent(PointerEventType.Exit, at); settle()
         }
         fun header(): List<Int> {
             val image = org.jetbrains.skia.Image.makeFromEncoded(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
@@ -56,7 +57,6 @@ class BackChainTest {
     fun planSectionsGoBackToTodayThenToModules() {
         for (section in PlanSection.entries) {
             val m = model().also { it.module = Module.PLAN; it.planSection = section }
-            // Notes is drawn over the tabs by the app, so the scene draws it the same way.
             scene({ app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {}; if (m.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(m) }) { s ->
                 s.settle()
                 s.back()
@@ -115,22 +115,34 @@ class BackChainTest {
 
     @Test
     fun meSectionsGoBackToTheMeMenu() {
-        val menu = model().let { m -> var h: List<Int> = emptyList(); scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = -1) }) { s -> s.settle(); h = s.header() }; h }
-        for (i in listOf(0, 1, 4)) {
+        fun headerOf(start: Int) = model().let { m -> var h: List<Int> = emptyList(); scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = start) }) { s -> s.settle(); h = s.header() }; h }
+        val menu = headerOf(-1)
+        for (i in listOf(0, 4, 5, 6, 7, 8)) {
             val m = model()
             scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = i) }) { s ->
                 s.settle()
                 assertTrue(s.header() != menu, "section $i shows its own header")
                 s.back()
-                assertEquals(menu, s.header(), "Back from Me section $i shows the Me menu")
+                assertEquals(menu, s.header(), "Back from Me section $i shows the Me page")
+            }
+        }
+        val helpAndAbout = headerOf(0)
+        for (i in listOf(1, 9, 10)) {
+            val m = model()
+            scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = i) }) { s ->
+                s.settle()
+                s.back()
+                assertEquals(helpAndAbout, s.header(), "Back from Me section $i shows Help and about")
+                s.back()
+                assertEquals(menu, s.header(), "and Back again shows the Me page")
             }
         }
     }
+
     @Test
     fun aTabKeepsItsSectionWhenAnotherTabIsShown() {
         val m = model()
         val tab = mutableStateOf(0)
-        // The first visit opens Settings by name; the second is a plain visit (as the shell makes it), so only a saved place keeps Settings.
         var first = true
         scene({
             val start = if (first) 0 else -1
@@ -139,11 +151,11 @@ class BackChainTest {
             }
         }) { s ->
             s.settle()
-            val settings = s.header()
+            val opened = s.header()
             first = false
             tab.value = 1; s.settle()
             tab.value = 0; s.settle()
-            assertEquals(settings, s.header(), "Me still shows the Settings page after another tab was open")
+            assertEquals(opened, s.header(), "Me still shows Help and about after another tab was open")
         }
     }
 
@@ -151,7 +163,6 @@ class BackChainTest {
     fun thePokemonTabKeepsItsSectionWhenAnotherTabIsShown() {
         val m = model()
         val tab = mutableStateOf(0)
-        // Opened on the Pokédex the first time; a plain visit the second, so only a saved place shows the Pokédex again.
         var first = true
         scene({
             val start = if (first) 2 else -1

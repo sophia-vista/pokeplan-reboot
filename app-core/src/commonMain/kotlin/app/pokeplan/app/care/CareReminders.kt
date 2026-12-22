@@ -21,7 +21,6 @@ data class RoutineReminder(val routineId: String, val title: String, val day: Lo
 object CareReminders {
     const val DAYS_AHEAD = 2
 
-    /** The daily check-in stands where a routine's id would. */
     const val CHECK_IN = "check-in"
     const val KIND_ROUTINE = "routine"
     const val KIND_CHECK_IN = "checkin"
@@ -35,7 +34,6 @@ object CareReminders {
                 care.routines.filter { it.time != null && it.plannedOn(day) && !it.doneOn(day) }.map { r ->
                     reminder(r.id, KIND_ROUTINE, r.title, day, r.time!!, app.settings.quietHours, zone, focus)
                 }
-            // Its own switch: the routines switch does not turn the check-in off or on.
             val checkIn = care.settings.checkInAt?.takeIf { !loggedOn(care, day) }?.let {
                 reminder(CHECK_IN, KIND_CHECK_IN, "Check in", day, it, app.settings.quietHours, zone, focus)
             }

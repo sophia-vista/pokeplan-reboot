@@ -5,9 +5,18 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.413.0
+## 0.415.0
 
 - **More of CARE (REP-161, REP-162, REP-233, REP-036, REP-030).** CARE has a Settings page in its menu. An AI file can change routines, from an export with its own tick. Grounding (5-4-3-2-1) and a body scan join the walks in Calm and pay like other skills. A breathing break can vibrate on each breath. The first routine form offers four starter names, and each routine has a month view of the days done. A daily check-in reminder (off at first, set in Me) and a mood widget for the home screen. No schema migration. The widget, the vibration and the notification have not run on a phone.
+
+## 0.414.0
+
+- **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.
+
+## 0.413.0
+
+- **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
+- **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.
 
 ## 0.412.1
 

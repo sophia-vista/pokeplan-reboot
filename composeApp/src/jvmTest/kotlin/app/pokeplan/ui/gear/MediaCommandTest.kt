@@ -27,7 +27,6 @@ class MediaCommandTest {
         assertEquals("{in}", p.args.after("-i"))
         assertEquals("{out}", p.args.last())
         assertTrue("+faststart" in p.args)
-        // 1920 x 1080 x 30 fps x 0.08 bits a pixel, about 5 Mbit/s
         assertEquals(4_976_640L, p.args.after("-b:v").toLong())
         assertEquals(1920 to 1080, p.outWidth to p.outHeight)
     }
@@ -68,7 +67,7 @@ class MediaCommandTest {
         val p = plan(clip(width = 1920, height = 1080), MediaOptions(turn = MediaTurn.CLOCKWISE, height = 720))
         assertEquals(405 and 1.inv(), 404)
         assertEquals(720, p.outHeight)
-        assertEquals(404, p.outWidth) // 1080 wide by 1920 tall, scaled to 720 tall
+        assertEquals(404, p.outWidth)
         assertTrue(p.args.after("-vf").startsWith("transpose=1,"))
     }
 
@@ -80,7 +79,6 @@ class MediaCommandTest {
         assertEquals("10.000", p.args.after("-t"))
         assertTrue(p.args.indexOf("-i") < p.args.indexOf("-t"))
         assertEquals(10_000L, p.outDurationMs)
-        // The length is cut off at the end of the file.
         assertEquals(5_000L, plan(clip(ms = 10_500), MediaOptions(startMs = 5_500, lengthMs = 20_000)).outDurationMs)
     }
 
@@ -99,7 +97,6 @@ class MediaCommandTest {
 
     @Test
     fun aTargetSizeSetsTheVideoBitRate() {
-        // 8 MB over 60 s: 8,000,000 bytes x 8 x 0.96 / 60 s = 1,024,000 bit/s in all, 128,000 of it sound.
         val p = plan(clip(ms = 60_000), MediaOptions(targetMb = 8))
         assertEquals(896_000L, p.args.after("-b:v").toLong())
         assertTrue(refusal(clip(ms = 3_600_000), MediaOptions(targetMb = 8)).contains("too small"))
@@ -133,7 +130,7 @@ class MediaCommandTest {
         assertEquals("0", p.args.after("-loop"))
         assertTrue("-an" in p.args)
         val bigger = plan(clip(), MediaOptions(MediaTarget.GIF, height = 720, fps = 30))
-        assertTrue(bigger.args.after("-vf").contains("fps=15")) // never above 15
+        assertTrue(bigger.args.after("-vf").contains("fps=15"))
     }
 
     @Test
@@ -145,7 +142,6 @@ class MediaCommandTest {
         assertEquals("pcm_s16le", plan(clip(), MediaOptions(MediaTarget.WAV)).args.after("-c:a"))
         assertEquals("flac", plan(clip(), MediaOptions(MediaTarget.FLAC)).args.after("-c:a"))
         assertTrue(refusal(clip(audio = null), MediaOptions(MediaTarget.M4A)).contains("no sound"))
-        // An audio file can become audio but not a video.
         val song = clip(video = null)
         assertTrue(refusal(song, MediaOptions(MediaTarget.MP4)).contains("no picture"))
         assertTrue(MediaCommand.build(song, MediaOptions(MediaTarget.WAV), both) is MediaOutcome.Ok)
@@ -153,7 +149,6 @@ class MediaCommandTest {
 
     @Test
     fun noTypedTextEverReachesTheCommand() {
-        // The only free text in a command is the input and output placeholders, filled in by the phone side.
         val p = plan(clip(), MediaOptions(MediaTarget.MP4, startMs = 1000, lengthMs = 2000, height = 480, fps = 24, mute = false, speed = 1.5))
         assertEquals(2, p.args.count { it == "{in}" || it == "{out}" })
         assertTrue(p.args.none { it.contains(" ") })

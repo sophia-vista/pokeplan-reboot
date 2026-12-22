@@ -79,7 +79,6 @@ class CareTargetsTest {
         val changed = care.data.routines.first { it.id == routine.id }
         assertEquals(LocalTime(10, 0), changed.time)
         assertTrue(changed.days.isEmpty())
-        // The same file again no longer matches.
         assertEquals("You changed it after the export.", AiAnswers.preview(game, targets, text).single().problem)
 
         assertTrue(assertNotNull(done.undo).invoke())

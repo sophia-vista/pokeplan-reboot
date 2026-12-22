@@ -15,7 +15,6 @@ internal fun dayLine(label: String, day: Int, today: LocalDate): String? {
     return "$label on the ${ordinal(day)}, " + when (away) { 0 -> "today"; 1 -> "tomorrow"; else -> "in $away days" }
 }
 
-/** How long ago a day was, in few words, for freshness lines (MINT.md 4.4). */
 internal fun agoText(day: LocalDate, today: LocalDate): String {
     val n = today.toEpochDays() - day.toEpochDays()
     return when {

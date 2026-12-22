@@ -12,7 +12,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** A LINK photo whose bytes live in a file outside the document (`MODULES/LINK.md` 3.3A). */
 class LinkPhotoFilesTest {
     private class FileStorage(val files: MutableMap<String, ByteArray> = mutableMapOf()) : Storage {
         val inner = MemoryStorage()
@@ -30,7 +29,6 @@ class LinkPhotoFilesTest {
         return LinkStore(storage, clock, game, TimeZone.UTC, rng = Random(3))
     }
 
-    /** A memory holding one photo whose bytes are only in the file store, as the live database holds them after the move. */
     private fun withStoredPhoto(): Pair<FileStorage, LinkStore> {
         val storage = FileStorage()
         val first = link(storage)

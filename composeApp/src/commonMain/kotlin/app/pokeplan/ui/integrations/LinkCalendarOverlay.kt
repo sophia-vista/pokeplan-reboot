@@ -11,11 +11,6 @@ import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.ModuleAccent
 import kotlinx.datetime.LocalDate
 
-/**
- * Draws LINK dates and due follow-ups in the PLAN calendar. The integration lives here, outside both modules: PLAN only asks
- * its overlays for read-only entries, and LINK only keeps its own records. Off when the player turns it off, when LINK is
- * locked, and never on the launcher (the launcher reads the phone's calendars only).
- */
 class LinkCalendarOverlay(private val model: AppModel) : CalendarOverlay {
     private val locked: Boolean get() = Module.LINK.name in model.data.settings.lockedModules
 

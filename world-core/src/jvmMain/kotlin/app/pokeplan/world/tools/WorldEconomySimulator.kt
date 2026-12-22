@@ -63,7 +63,6 @@ private fun hourly(dungeonId: String, size: Int, level: Int): Pair<Double, Total
     return 168.0 to t
 }
 
-/** Gathering (WORLD 3.9.1): items and Gathering XP per team-hour at a site, a team that stays out for 7 days at Gathering Rank [rank]. */
 private fun gatherHourly(siteId: String, size: Int, level: Int, rank: Int): Triple<Double, Double, Double> {
     val roster = team(size, level, "g")
     val xp0 = PursuitRank.thresholds[rank - 1]
@@ -78,7 +77,6 @@ private fun gatherHourly(siteId: String, size: Int, level: Int, rank: Int): Trip
     return Triple(hauls / 168.0, items / 168.0, (data.gatherXp - xp0) / 168.0)
 }
 
-/** Battling (WORLD 3.9.2): one team climbing a ladder from the first team: wins, how far it got, what it earned, how long it took. */
 private data class LadderRun(val wins: Int, val teams: Int, val poke: Int, val xp: Int, val hours: Double)
 
 private fun ladderRun(ladderId: String, size: Int, level: Int): LadderRun {

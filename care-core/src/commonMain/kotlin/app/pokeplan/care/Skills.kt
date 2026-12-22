@@ -8,14 +8,8 @@ enum class SkillGroup(val label: String, val line: String) {
     GROUNDING("Grounding", "Come back to the room and to your body"),
 }
 
-/**
- * One page of a walk-through (CARE.md 3.2): what to do, an optional line of why or how, and an optional question to
- * answer for yourself. A [prompt] is shown with a text box that lives on that page only: it is never saved, logged or
- * sent anywhere (skills responses stay private CARE data).
- */
 data class SkillStep(val text: String, val detail: String? = null, val prompt: String? = null)
 
-/** [source] names where the skill comes from; the wording of the steps is ours, the method is the cited one. */
 data class Skill(
     val id: String, val group: SkillGroup, val name: String, val use: String, val steps: List<SkillStep>,
     val source: String, val calmBreak: Boolean = false,

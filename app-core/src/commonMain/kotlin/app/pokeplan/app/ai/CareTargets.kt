@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 
-/** CARE takes routines only: the journal, Diary Card and other sealed records are never written from shared text. */
 fun careTargets(store: () -> CareStore): List<AiTarget> = listOf(CareRoutineTarget(store))
 
 private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
@@ -32,7 +31,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
 
     private fun name(name: String, except: String? = null): String {
         if (name.isEmpty()) throw AiRefused("Name is needed.")
-        // The same length the routine form takes.
         if (name.length > 60) throw AiRefused("Name is too long.")
         if (store().data.routines.any { it.id != except && !it.archived && it.title.equals(name, ignoreCase = true) }) {
             throw AiRefused("That routine is already there.")
@@ -43,7 +41,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
     private fun time(text: String): LocalTime =
         runCatching { LocalTime.parse(text) }.getOrNull() ?: throw AiRefused("Time must look like 09:30.")
 
-    /** Routines a file may change: name, days and time, never steps, ticks or an archived one. */
     private inner class RoutineEdits : AiEdits {
         override val key = "routines"
 
@@ -52,7 +49,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
                 add(buildJsonObject {
                     put("id", r.id)
                     put("name", r.title)
-                    // Left out means every day.
                     if (r.days.isNotEmpty() && r.days.size < 7) put("days", DayOfWeek.entries.filter { it in r.days }.joinToString(", ") { it.name.take(3).lowercase() })
                     r.time?.let { put("time", it.toString()) }
                 })
@@ -78,7 +74,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
             care.updateRoutine(next)
             val kept = care.data.routines.first { it.id == before.id }
             return AiChange(kept.title, AiOutcome.CHANGED, detail, undo = {
-                // Ticked or edited since: it is the player's now.
                 (care.data.routines.firstOrNull { it.id == kept.id } == kept).also { if (it) care.updateRoutine(before) }
             })
         }
@@ -128,7 +123,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
         val routine = care.addRoutine(parsed.name, parsed.time, parsed.days)
         val detail = listOfNotNull(daysText(parsed.days), parsed.time?.toString()).joinToString(", ")
         return AiAdded(routine.title, detail) {
-            // Ticked, skipped or edited since: leave it.
             if (care.data.routines.none { it == routine }) false
             else {
                 care.deleteRoutine(routine.id)
@@ -143,7 +137,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
         return Parsed(name, clean["days"]?.let { parseDays(it) }.orEmpty(), clean["time"]?.let { time(it) })
     }
 
-    /** Day names, full or three letters, split by commas or spaces; also "every day", "weekdays" and "weekends". */
     private fun parseDays(text: String): Set<DayOfWeek> {
         val lower = text.lowercase().trim()
         if (lower == "every day" || lower == "daily") return emptySet()

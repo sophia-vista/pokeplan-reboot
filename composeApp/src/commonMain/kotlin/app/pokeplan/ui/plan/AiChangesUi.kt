@@ -35,7 +35,6 @@ import app.pokeplan.ui.screens.SettingsGroup
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 
-/** What was added from a share or an AI file, by module in its colour, each with Undo or the reason it was not. */
 @Composable
 internal fun AiChangesSheet(model: AppModel) {
     val changes = model.aiChanges ?: return
@@ -98,14 +97,12 @@ internal fun AiSettingsGroup(model: AppModel) {
     if (exporting) NavSheet("Export for AI", { exporting = false }) { ExportForAi(model) { exporting = false } }
 }
 
-/** What goes into the file for the AI app: each kind is the player's own tick, and LINK's is off until they set it (REP-236). */
 @Composable
 internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     var tasks by remember { mutableStateOf(true) }
     var todos by remember { mutableStateOf(false) }
     val linkOpen = Module.LINK.name !in model.data.settings.lockedModules
     ToggleRow("Plan tasks", tasks, detail = "Open tasks and their notes.") { tasks = it }
-    // Off until ticked, so routine names never leave with the tasks by accident.
     var routines by remember { mutableStateOf(false) }
     val care = model.uses(Module.CARE) && Module.CARE.name !in model.data.settings.lockedModules
     if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }

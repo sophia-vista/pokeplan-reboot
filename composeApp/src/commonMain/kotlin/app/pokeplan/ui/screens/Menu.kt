@@ -78,17 +78,14 @@ import app.pokeplan.ui.pokemon.label
 
 data class MenuEntry(val key: String, val icon: String, val title: String, val detail: String = "", val badge: Int = 0, val tint: Color = Pixel.Blue,
     val pending: Boolean = false,
-    /** The heading this row sits under in a grouped list (see [MenuRows]); null for an ungrouped list. */
     val group: String? = null,
     val sound: app.pokeplan.ui.Sfx = app.pokeplan.ui.Sfx.CURSOR,
     val wide: Boolean = false,
     val count: String = "",
-    /** The key of the icon that moves into the screen this row opens; null for rows that open nothing with an identity. */
 )
 
 private val menuShape = DialogueShape
 
-/** A row wash for the Modules menu: the row's module accent at a whisper over the dialogue panel, a touch stronger in the dark palette. */
 private fun rowWash(accent: Color): Color = accent.copy(alpha = if (Pixel.dark) 0.18f else 0.13f)
 
 @Composable
@@ -109,12 +106,6 @@ fun MenuGrid(entries: List<MenuEntry>, onOpen: (String) -> Unit) {
     }
 }
 
-/**
- * A group of rows in one dialogue box. With [rowTint] each row carries a whisper of its
- * [MenuEntry.tint] behind it (the Modules menu shows each module's colour this way); the default
- * keeps every other list neutral. A tinted row is full-bleed: its wash starts at the frame's fill
- * edge, not at the content inset, while its contents keep the usual dialogue-box inset.
- */
 @Composable
 fun MenuList(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String) -> Unit) {
     if (rowTint) app.pokeplan.ui.theme.TextBox(contentPadding = PaddingValues(horizontal = dialogueFillInsetX(), vertical = dialogueFillInsetY())) { MenuRows(entries, rowTint, onOpen = onOpen) }
@@ -127,7 +118,6 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
     Column {
         entries.forEachIndexed { i, e ->
             if (i > 0) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
-            // A non-interactive heading where the group changes; none when no entry has a group.
             if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
                 Text(
                     e.group.uppercase(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft,
@@ -148,7 +138,6 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
                 ItemIcon(e.icon, size = Sizes.Icon, description = null)
                 Column(Modifier.weight(1f)) {
                     Text(e.title, style = MaterialTheme.typography.bodyLarge)
-                    // Only the Modules list carries a status line (REP-158); a section sheet stays one line a row.
                     if (rowTint && e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
@@ -196,27 +185,15 @@ private fun MenuCard(entry: MenuEntry, modifier: Modifier, wide: Boolean = false
     }
 }
 
-/**
- * The page one level below the section now shown, if any. A section can open a page of its own (a town's facility, a journal
- * page); while it is open this holds its Back, so the header's Back key and the system Back gesture go up one level at a time
- * instead of leaving the section (and losing the draft or the place).
- */
 internal class UpSlot { var up: (() -> Unit)? by mutableStateOf(null) }
 private val LocalUpSlot = staticCompositionLocalOf<UpSlot?> { null }
 
-/** The slot for the page one level below the screen now shown; [UpProvider] gives it to the content. */
 @Composable
 internal fun rememberUpSlot(): UpSlot = remember { UpSlot() }
 
-/** Hands [slot] to the content, so a page inside it can register its Back with [UpTo]. */
 @Composable
 internal fun UpProvider(slot: UpSlot, content: @Composable () -> Unit) = CompositionLocalProvider(LocalUpSlot provides slot) { content() }
 
-/**
- * Makes [onUp] the screen's one-level-up while this page is shown; the Back that the screen draws and its system Back
- * gesture run it, then the screen's own Back once the page has gone. Call it from the page's own composable, next to the
- * content it belongs to.
- */
 @Composable
 fun UpTo(onUp: () -> Unit) {
     val slot = LocalUpSlot.current ?: return
@@ -227,31 +204,21 @@ fun UpTo(onUp: () -> Unit) {
     }
 }
 
-/** Related boxes of one section: [SectionScaffold] puts [Spacing.L] between groups and [Spacing.S] between the boxes of one group. */
 @Composable
 fun SectionGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), content = content)
 }
 
-/**
- * A screen reached from a menu: the header with Back at its start, and scrolling content. The system back gesture also
- * goes back, and so does a page opened inside the section ([UpTo]). The scrolling column puts [Spacing.L] between its children, so wrap related boxes in a [SectionGroup]. [subtitle] is where the section sits ("Planner"), so
- * the way back is never something to remember.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SectionScaffold(
     title: String, subtitle: String?, onBack: () -> Unit, icon: String? = null, color: Color = Pixel.Chrome,
     trailing: (@Composable () -> Unit)? = null,
-    /**
-     * Whether the body is put in one scrolling column. A screen with its own lazy list (the Pokédex) passes false and fills
-     * the height itself; nesting a lazy list in this column would give it infinite height.
-     */
+
+
     scroll: Boolean = true,
-    /** The scrolling column's state, for a screen that opens a pull-down block (see PullReveal); [bodyModifier] carries its `pullReveal`. */
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     bodyModifier: Modifier = Modifier,
-    /** The page's main keys, held at the foot while the body scrolls above them. */
     foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -267,7 +234,6 @@ fun SectionScaffold(
                 verticalArrangement = Arrangement.spacedBy(Spacing.L),
             ) {
                 content()
-                // The saved and undo bars sit over the bottom of the page: room under the last row lets it scroll clear of them.
                 val inset = app.pokeplan.ui.LocalOverlayInset.current
                 if (inset > 0.dp) Spacer(Modifier.height(inset))
             }
@@ -285,21 +251,17 @@ val LocalBuddy = staticCompositionLocalOf<app.pokeplan.core.pokemon.OwnedPokemon
 fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
-    // Which pixel transition this move uses, written by the transition spec and read by the page.
     val mode = remember { IntArray(1) }
     AnimatedContent(
         target,
         modifier.fillMaxSize().clipToBounds(),
         transitionSpec = {
             val step = depth(targetState).compareTo(depth(initialState))
-            // Going deeper opens a pixel circle from the middle, coming back sweeps across, a sideways move cross-fades.
             mode[0] = when { step > 0 -> app.pokeplan.ui.PixelMotion.CIRCLE; step < 0 -> app.pokeplan.ui.PixelMotion.WIPE_BACK; else -> app.pokeplan.ui.PixelMotion.DISSOLVE }
-            // The pages dissolve themselves in pixel blocks (below); the container adds no slide or fade, only keeps both pages for the length of the move.
             EnterTransition.None togetherWith ExitTransition.None using null
         },
         label = "screen",
     ) { page ->
-        // Pixel wipe, circle or dissolve (owner, 4 December 2026): the new page comes in, and the old one goes, in coarse blocks. Still under Reduce motion.
         val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(app.pokeplan.ui.PixelMotion.MS, easing = app.pokeplan.ui.Ease.Glide) }, label = "pixels") {
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
         }
@@ -310,7 +272,6 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
             Box(
                 when {
                     progress == null -> Modifier.fillMaxSize()
-                    // A sideways move has no direction to sweep, and a whole page of scattered blocks flickers: it cross-fades.
                     mode[0] == app.pokeplan.ui.PixelMotion.DISSOLVE -> Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }
                     else -> Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting)
                 },

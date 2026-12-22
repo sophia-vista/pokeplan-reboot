@@ -24,7 +24,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cut_rescue_status import palettes  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "tiles"
-# strip name -> (trap table entry, effect file, animation, the entry's palette `unk8`)
 TRAPS = {
     "spin": (390, 128, 0, 14),
     "gust": (389, 135, 1, 14),
@@ -32,7 +31,6 @@ TRAPS = {
     "poison": (392, 56, 2, 14),
 }
 ROM_SHA1 = "9f4cfc5b5f4859d17169a485462e977c7aac2b89"
-# (shape, size) -> (width, height), the GBA's sprite sizes
 SIZES = {
     (0, 0): (8, 8), (0, 1): (16, 16), (0, 2): (32, 32), (0, 3): (64, 64),
     (1, 0): (16, 8), (1, 1): (32, 8), (1, 2): (32, 16), (1, 3): (64, 32),

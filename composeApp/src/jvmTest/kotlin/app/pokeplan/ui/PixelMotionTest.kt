@@ -47,7 +47,6 @@ class PixelMotionTest {
 }
 
 class PixelMotionLookTest {
-    /** A still of each mode half-way, so the look can be checked by eye: build/screenshots/pixel-motion-*.png. */
     @Test fun halfWayStills() {
         for ((name, mode) in listOf("dissolve" to PixelMotion.DISSOLVE, "circle" to PixelMotion.CIRCLE, "wipe-back" to PixelMotion.WIPE_BACK)) {
             val scene = androidx.compose.ui.ImageComposeScene(width = 360, height = 640, density = androidx.compose.ui.unit.Density(1f, 1f)) {

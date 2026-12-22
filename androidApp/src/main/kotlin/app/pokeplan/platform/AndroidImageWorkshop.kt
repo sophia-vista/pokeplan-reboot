@@ -19,11 +19,6 @@ import app.pokeplan.app.platform.PickedImage
 import app.pokeplan.app.platform.VideoInfo
 import java.io.ByteArrayOutputStream
 
-/**
- * The Image Converter and GIF Maker's phone side (GEAR 5.19, 5.20). Pictures come from Android's photo picker (no storage
- * permission), are decoded one at a time at the size asked for, and are saved through MediaStore into Pictures/PokéLife
- * (Android 10 and newer, no permission). Nothing leaves the phone and no file name is remembered.
- */
 class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorkshop {
     private var waiting: ((List<PickedImage>?, String?) -> Unit)? = null
     private var limit = MAX_PICK
@@ -83,7 +78,6 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
         } finally { r.release() }
     }
 
-    /** One frame: asked for at the final size where the phone allows (Android 8.1 and newer), so a 4K video is not decoded whole. */
     private fun frameAt(r: MediaMetadataRetriever, ms: Long, maxEdge: Int): Picture? {
         val us = ms * 1000
         val grabbed: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -122,7 +116,6 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
         null
     }
 
-    /** ImageDecoder turns the picture upright from its orientation tag and reads HEIC where the phone can. */
     private fun decodeModern(uri: Uri, maxEdge: Int): Bitmap? {
         val source = ImageDecoder.createSource(activity.contentResolver, uri)
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -132,7 +125,6 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
         }
     }
 
-    /** Android 8 and 9: no orientation tag is applied, so a sideways photo stays sideways. */
     private fun decodeLegacy(uri: Uri, maxEdge: Int): Bitmap? {
         val resolver = activity.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -197,7 +189,6 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
     private companion object {
         const val MAX_PICK = 60
 
-        /** The size with the longest side at most [maxEdge], never enlarged. */
         fun fit(w: Int, h: Int, maxEdge: Int): Pair<Int, Int> {
             val longest = maxOf(w, h)
             if (longest <= maxEdge) return w to h

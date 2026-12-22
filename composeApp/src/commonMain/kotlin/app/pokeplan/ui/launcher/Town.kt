@@ -127,7 +127,6 @@ internal fun Town(
     reactions: Boolean = true,
     activity: Int = TownBehavior.ACTIVITY_DEFAULT,
     layoutRoll: Int = 0,
-    /** Test only: changes the dungeon floor once it is built (the trap reel lays out one kind of trap). */
     floorEdit: ((DungeonFloor) -> DungeonFloor)? = null,
 ) {
     val data = model.data
@@ -146,7 +145,6 @@ internal fun Town(
         val widthPx = maxWidth.value * density
         val heightPx = maxHeight.value * density
         val screenPx = widthPx / screens
-        // A town map (REP-140) waits for the game's walkable data; until it has loaded, or if it cannot be read, the picture is drawn as a plain scene.
         val mapMask by produceState<MapMask?>(null, scene) {
             value = if (TownMaps.isMap(scene)) orNull { MapMask.parse(Res.readBytes(TownMaps.maskPath(scene)).decodeToString()) } else null
         }
@@ -310,14 +308,12 @@ private fun Resident(
     }
     var napping by remember(mon.id) { mutableStateOf(false) }
     var napStamp by remember(mon.id) { mutableIntStateOf(0) }
-    // walking to a bed: a Pokémon that falls asleep where it stands, in a corridor or on the stairs, first finds a room square to sleep on
     var bedding by remember(mon.id) { mutableStateOf(false) }
     val sleeps = (asleep && !bedding) || napping
     var ailment by remember(mon.id) { mutableStateOf<Condition?>(null) }
     var ailmentStamp by remember(mon.id) { mutableIntStateOf(0) }
     var spinning by remember(mon.id) { mutableStateOf<SpriteAction?>(null) }
     var lift by remember(mon.id) { mutableFloatStateOf(0f) }
-    // the game's animation 6, Hurt: shown for a poison tick, a trip and a gust (`hurtHeld` keeps it up until the caller lets go)
     var hurt by remember(mon.id) { mutableStateOf<SpriteAction?>(null) }
     var hurtHeld by remember(mon.id) { mutableStateOf(false) }
     var slowUntil by remember(mon.id) { mutableStateOf<TimeMark?>(null) }
@@ -333,8 +329,6 @@ private fun Resident(
     var gathered by remember(mon.id) { mutableIntStateOf(gather) }
     var entered by remember(mon.id) { mutableStateOf(!entering) }
     val scope = rememberCoroutineScope()
-    // The nap is timed apart from the roaming it interrupts: one ended by the roaming's own coroutine stayed on for good whenever that was cancelled
-    // part way (a startle, a meeting, a page change, a new floor), and the Pokémon then walked about with the Sleep animation on.
     LaunchedEffect(napStamp) {
         if (napStamp == 0) return@LaunchedEffect
         delay(TownBehavior.sleepMillis(random))
@@ -347,7 +341,6 @@ private fun Resident(
         life.spots[mon.id] = mySpot
         if (sleeps) life.sleeping += mon.id else life.sleeping -= mon.id
     }
-    // a Pokémon that leaves the town takes its place with it: a stale sleeper would stay on the floor as something to walk round for good
     DisposableEffect(mon.id) {
         onDispose { life.forget(mon.id, mySpot) }
     }
@@ -379,7 +372,6 @@ private fun Resident(
     fun afflict(c: Condition) { ailment = c; ailmentStamp++ }
     LaunchedEffect(ailmentStamp) {
         val a = ailment ?: return@LaunchedEffect
-        // poison hurts the Pokémon on its first turn and every 10th after (`gPoisonDmgCountdown`): the Hurt pose and the damage sound
         var left = a.turns(random)
         if (a.tickEvery > 0) hurtNow()
         while (left > 0) {
@@ -395,7 +387,7 @@ private fun Resident(
         life.pets[mon.id] = {
             taps.removeAll { it.elapsedNow() > 2.seconds }
             taps += TimeSource.Monotonic.markNow()
-            if (sleeps && disguise == null) { /* a sleeping Pokémon stays asleep: only the ripple answers a tap */ }
+            if (sleeps && disguise == null) { }
             else if (disguise != null && !unmasked) {
                 unmasked = true; model.cry(mon); hopping = true; hopKey++; feel(StatusKind.ALERT, 900, stay = false)
             } else when (TownBehavior.tapReaction(random, taps.size, quirk, buddy)) {
@@ -427,7 +419,6 @@ private fun Resident(
         return leg
     }
     val hold = life.holds[mon.id]
-    // a Pokémon in a nap is as still as one asleep: the roaming below is stopped for as long as it lasts, and cannot carry on under the Sleep animation
     val still = asleep || napping || hold != null
     var scare by remember(mon.id) { mutableIntStateOf(0) }
     var scareFrom by remember(mon.id) { mutableStateOf<Offset?>(null) }
@@ -498,13 +489,11 @@ private fun Resident(
         spot.animateTo(to, tween(millis, easing = LinearEasing))
     }
 
-    /** One step onto [c]: the square is held for this Pokémon from the moment it sets off, and let go when it arrives or is called off. */
     suspend fun stepOnto(g: FloorGeometry, c: Cell, speed: Float) {
         life.dests[mon.id] = c
         try { stepTo(g, g.spotOf(c), speed) } finally { life.dests.remove(mon.id) }
     }
 
-    /** A trap sound, on Home only; [after] milliseconds later when it follows another on the same sound player. */
     fun trapSound(s: Sfx, after: Long = 0) {
         if (!interactive) return
         if (after <= 0) model.effect(s) else scope.launch { delay(after); model.effect(s) }
@@ -513,8 +502,6 @@ private fun Resident(
     suspend fun spring(g: FloorGeometry, at: Cell, trap: FloorTrap, walked: List<Cell>) {
         if (trap != FloorTrap.WONDER) life.revealed[at] = true
         TrapFx.of(trap)?.let { trapFx = it; trapFxPlay++ }
-        // Red Rescue Team's order (LAUNCHER.md 4.5): song 348 as it springs, then the trap animation's own sound once 348 is over (a sound on the same player cuts the
-        // one before off); Warp, Trip and the Wonder Tile have no animation sound
         trapSound(Sfx.TRAP_SPRING)
         when (trap) {
             FloorTrap.GUST -> Sfx.TRAP_GUST
@@ -524,8 +511,6 @@ private fun Resident(
             FloorTrap.SLOW -> Sfx.TRAP_SLOW
             else -> null
         }?.let { trapSound(it, after = SPRING_SOUND_MILLIS) }
-        // `sub_804225C`: the trap's own animation plays at the feet; the Pokémon waits 40 frames, or until the animation is over if that takes longer, and a Spin Trap turns
-        // it one way round every 2 frames the whole time (the walk pose, facing one way less each time).
         val fxFrames = TrapFx.of(trap)?.let { it.ticks.sum() } ?: 0
         val wait = TownBehavior.frames(maxOf(40, fxFrames))
         if (trap == FloorTrap.SPIN) {
@@ -537,8 +522,6 @@ private fun Resident(
         } else if (trap != FloorTrap.WONDER) delay(wait.toLong())
         when (trap) {
             FloorTrap.WARP -> {
-                // `WarpTarget` (pret/pmd-red `src/warp_target.c`): the Pokémon rises 8 pixels a frame for 20 frames, turning one of the eight ways every 4 frames,
-                // is set down at its new square 156 pixels up and drops 4 a frame (39 frames), still turning. A frame is 1/59.7275 s.
                 val frame = TownBehavior.frames(1).toFloat()
                 val ways = listOf(SpriteAction.IDLE to false, SpriteAction.WALK_DIAG_DOWN to false, SpriteAction.IDLE_SIDE to false, SpriteAction.WALK_DIAG_UP to false,
                     SpriteAction.IDLE_UP to false, SpriteAction.WALK_DIAG_UP to true, SpriteAction.IDLE_SIDE to true, SpriteAction.WALK_DIAG_DOWN to true)
@@ -555,20 +538,16 @@ private fun Resident(
                 feel(StatusKind.QUESTION, 1_400)
             }
             FloorTrap.SPIN -> {
-                // `HandleSpinTrap` calls `ConfuseStatusTarget`: the confusion sound, then the ducks for the status's turns
                 trapSound(Sfx.CONFUSION_STATUS)
                 afflict(Condition.CONFUSED)
             }
             FloorTrap.POISON -> { trapSound(Sfx.POISON_STATUS); afflict(Condition.POISONED) }
             FloorTrap.SLUMBER -> {
-                // the sleep animation's sound, then the status's once it is over
                 trapSound(Sfx.FELL_ASLEEP); trapSound(Sfx.SLEEP_STATUS, after = FELL_ASLEEP_MILLIS)
                 napping = true; napStamp++
             }
             FloorTrap.GUST -> {
-                // `BlowAwayTarget`: the sound, the Hurt pose turned away from the way it flies (`hurtHeld`) and a square every 6 frames
                 trapSound(Sfx.BLOWN_AWAY)
-                // a random one of the eight ways that has a square to land on (the game can pick a wall and not move at all, which read as a dud)
                 val standing = life.standing(g, mon.id)
                 val (dx, dy, landing) = g.floor.gust(at, mover, standing, random)
                 if (dx != 0) facingLeft = dx > 0
@@ -584,7 +563,6 @@ private fun Resident(
             }
             FloorTrap.SLOW -> { trapSound(Sfx.SPEED_DOWN); slowUntil = TimeSource.Monotonic.markNow() + TownBehavior.slowedMillis(random).milliseconds; feel(StatusKind.SWEAT_DROP, 1_400) }
             FloorTrap.TRIP -> {
-                // `HandleTripTrap`: the Hurt pose for 16 frames
                 hurtHeld = true
                 hurtNow(sound = false)
                 try { delay(TownBehavior.frames(16).toLong()) } finally { hurtHeld = false; hurt = null }
@@ -620,7 +598,6 @@ private fun Resident(
             val walked = if (hit >= 0) way.take(hit + 2) else way
             for (c in walked.drop(1)) {
                 if (ailment == Condition.CONFUSED) {
-                    // the game (`dungeon_ai.c`, `dungeon_main.c`): a confused Pokémon turns a random one of the eight ways every turn and goes that way if it can; if not, the turn is lost
                     val here = g.cellOf(spot.value)
                     val (dx, dy) = DungeonFloor.EIGHT_WAYS.random(random)
                     val to = Cell(here.x + dx, here.y + dy)
@@ -642,7 +619,6 @@ private fun Resident(
                     }
                 }
                 val there = life.occupantOf(g, c, mon.id)
-                // one that is itself on its way in or out of the square is waited for; only one standing still is swapped with
                 if (there != null && (there in life.dests || !swapWith(g, there))) {
                     walk = null
                     delay(500)
@@ -683,15 +659,12 @@ private fun Resident(
             walk = null
             scareFrom = null
             if (geo != null) {
-                // nobody waits between squares: a step that was called off is finished onto the nearest one
                 val here = geo.cellOf(spot.value)
                 val centre = geo.spotOf(here)
                 if (centre != spot.value && geo.floor.canStand(here, mover)) spot.animateTo(centre, tween(160, easing = LinearEasing))
-                // and a Pokémon that falls asleep somewhere it should not walks to a room square first
                 if (asleep && !napping && hold == null && !geo.floor.canRest(here, mover) && geo.floor.canStand(here, mover)) {
                     bedding = true
                     try {
-                        // a walk that was blocked, or sprang an unseen trap on the way, is tried again: nobody lies down in a corridor or on the stairs for the whole night
                         for (attempt in 0 until BED_TRIES) {
                             while (napping) delay(200)
                             val at = geo.cellOf(spot.value)
@@ -765,13 +738,10 @@ private fun Resident(
     }
     trapFx?.let { fx ->
         key(trapFxPlay) {
-            // on the same game pixel as the sprite's feet, or the effect would sit up to a pixel off them
             TrapEffect(fx, { spot.value.let { at -> Offset(snap(widthPx * at.x, pixel).toFloat(), snap(heightPx * groundTop + heightPx * (groundBottom - groundTop) * at.y, pixel).toFloat()) } }, pixel) { trapFx = null }
         }
     }
     val box = TILE * 3 * pixel
-    // Pokémon are drawn in order of how far down the screen their feet are, to the pixel, and a tie is settled the same way every frame: the games' own depth sort.
-    // Read while placing, so a step re-sorts the layers without recomposing the Pokémon.
     val tieBreak = remember(mon.id) { (mon.id.hashCode() and 0xFF) * 1e-7f }
     val sizeDp = (box / LocalDensity.current.density).dp
     Box(
@@ -802,7 +772,6 @@ private fun Resident(
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
-            // the head on the sheet the Pokémon is showing: the side one while it faces sideways, the one from behind while it faces away
             val shownAction = if (sleeps || hopping || grazing) SpriteAction.IDLE else if (hold != null) SpriteAction.IDLE_SIDE else walk ?: facing
             val heads = life.heads?.get(shown.form.id)
             val head = when (shownAction) {
@@ -833,7 +802,6 @@ private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
     }
 }
 
-/** How long Red Rescue Team's song 348 (a trap springs) and 636 (the sleep animation) last, so the next sound starts once each is over. */
 private const val SPRING_SOUND_MILLIS = 150L
 private const val FELL_ASLEEP_MILLIS = 580L
 
@@ -869,18 +837,12 @@ internal class TownLife {
     val bound = mutableMapOf<String, Offset>()
     val sleeping = mutableSetOf<String>()
 
-    /**
-     * The square each Pokémon is stepping onto, held from the moment it sets off until it arrives. In the games a move is settled before it is shown, so
-     * no two monsters can ever take one square; here a Pokémon in a step holds both the square it leaves and the one it enters.
-     */
     val dests = mutableMapOf<String, Cell>()
 
     var floor: FloorGeometry? = null
 
-    /** Whether [id] is up and about: not asleep or in a nap, and not already held for a reaction. Nobody asleep is startled, met, glanced at, chirped or swapped. */
     fun free(id: String): Boolean = id !in holds && id !in sleeping
 
-    /** Takes [id] off the floor when its Pokémon leaves the town; does nothing if a newer one (the Guardian leaving) has since taken the place. */
     fun forget(id: String, spot: () -> Offset) {
         if (spots[id] !== spot) return
         spots.remove(id); pets.remove(id); sleeping.remove(id); bound.remove(id)
@@ -892,7 +854,6 @@ internal class TownLife {
     fun standing(g: FloorGeometry, self: String): Set<Cell> =
         spots.entries.filter { it.key != self }.flatMap { (id, s) -> listOfNotNull(g.cellOf(s()), dests[id]) }.toSet()
 
-    /** Whether two Pokémon are close enough to notice each other: within [tiles] squares with no wall between (as in the games, sight stops at a wall), else [fx] by [fy] of the screen. */
     fun near(a: String, b: String, tiles: Int, fx: Float, fy: Float): Boolean {
         val pa = spots[a]?.invoke() ?: return false
         val pb = spots[b]?.invoke() ?: return false

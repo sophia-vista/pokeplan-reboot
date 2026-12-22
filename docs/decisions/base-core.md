@@ -63,3 +63,15 @@ The decoration an upkeep payment finds is chosen with an FNV-1a hash over the ev
 ### Schedules property test
 
 The schedule property test skips recurrences whose chosen weekdays leave out the anchor's own day, because the anchor is then not an occurrence; that case is covered by `anchorOutsideTheChosenWeekdaysIsNotAnOccurrence`.
+
+## `base-core/src/commonMain/kotlin/app/pokeplan/base/Plots.kt`
+
+### Plots are pure and tolerate clock changes
+
+All plot numbers are starting values to tune, and clock and randomness are passed in. A start time in the future, from a clock set back, counts as now.
+
+## `base-core/src/commonMain/kotlin/app/pokeplan/base/RecipeImport.kt`
+
+### Only declared recipes are read
+
+Only schema.org Recipe structured data is read, never guessed from the page, and the page is not kept. Reading is capped at the same size the fetcher stops at. Text is entity decoded twice because pages often double escape.

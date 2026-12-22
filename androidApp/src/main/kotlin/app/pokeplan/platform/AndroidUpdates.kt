@@ -34,20 +34,6 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
-/**
- * The Android side of the in-app update (see `app.pokeplan.ui.updates`): checks GitHub, downloads the APK into the app's
- * own files, checks its size and checksum, and hands it to the system installer.
- *
- * When the release carries a patch for the installed build, only the patch (about 4 to 20 MB) is downloaded and the
- * new, signed APK is rebuilt from the copy installed on the phone (no signing key is ever in the app); the rebuilt file
- * is checked against the release manifest's size and SHA-256 before it is used. Anything that goes wrong — a different
- * installed build, a damaged patch, an unreadable APK — falls back to the full download.
- *
- * A downloaded APK lives in `filesDir/updates` and reaches the installer through the existing FileProvider, so nothing
- * needs an external-storage permission. Installing over itself needs `REQUEST_INSTALL_PACKAGES` and the phone's
- * "install unknown apps" permission, which is per-source and granted once (the About screen opens that page when it is
- * missing and offers Install again when the player comes back).
- */
 private const val UPDATE_NOTIFICATION_ID = 7_431
 private const val UPDATE_INSTALL_REQUEST = 7_432
 
@@ -76,11 +62,9 @@ class AndroidUpdates(
             return@withContext false
         }
         dir.mkdirs()
-        // A different build's half-finished or finished file has no use any more.
         dir.listFiles()?.forEach { if (it != apk) it.delete() }
         val patch = release.patchFor(AppVersion.NAME, AppVersion.BUILD.toLong())
         if (patch != null) {
-            // A small download first; anything that goes wrong with it gets the whole APK instead.
             if (applyPatchDownload(release, patch, apk, onProgress)) return@withContext true
             problem = null
         }
@@ -167,7 +151,6 @@ class AndroidUpdates(
         }
     }
 
-    /** Streams [url] into [dest], checking [size] and [sha256] when the manifest gave them. */
     private fun downloadFile(url: String, dest: File, size: Long, sha256: String, onProgress: (Int) -> Unit) {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
@@ -226,7 +209,6 @@ class AndroidUpdates(
         }
     }
 
-    /** The APK Android installed, which a patch rebuilds from. */
     private fun installedApk(): File? = try {
         File(context.applicationInfo.sourceDir).takeIf { it.isFile }
     } catch (e: Exception) {
@@ -259,8 +241,6 @@ class AndroidUpdates(
             problem = it
             return false
         }
-        // A PackageInstaller session, not an ACTION_VIEW hand-off: the system reports back why an install stopped
-        // (blocked, conflicting signature, cancelled), where the old hand-off showed "Preparing app" and vanished.
         val installer = context.packageManager.packageInstaller
         val result = UpdateInstallResult.begin()
         var sessionId = -1
@@ -342,8 +322,6 @@ class AndroidUpdates(
     }
 
     private fun apkFile(release: UpdateRelease): File? {
-        // The name comes from a checked release, but it is built here from validated parts so a manifest can never escape
-        // the app's own folder.
         if (release.version.any { !(it.isDigit() || it == '.') }) return null
         if (release.build < 0) return null
         return File(dir, "pokeplan-${release.version}-${release.build}.apk")

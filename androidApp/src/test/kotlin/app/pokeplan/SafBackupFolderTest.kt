@@ -18,28 +18,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// DocumentsContract's method and extra names are hidden API constants (present in AOSP but not in the public android.jar);
-// a documents provider receives them as strings on the call.
 private const val METHOD_CREATE = "android:createDocument"
 private const val METHOD_DELETE = "android:deleteDocument"
 private const val EXTRA_URI = "uri"
 private const val EXTRA_RESULT = "result"
 
-/**
- * The off-phone backup folder through the Storage Access Framework (REP-034). [SafBackupFolder] talks to a documents provider with
- * `DocumentsContract` and `ContentResolver`; this runs it against a fake provider with a tree URI, so the calls it makes (query the
- * children, create, open, delete) are exercised without a phone.
- */
 @RunWith(RobolectricTestRunner::class)
 class SafBackupFolderTest : AndroidTestBase() {
     private val authority = "app.pokeplan.test.documents"
 
 
 
-    /** One flat folder of files behind the Storage Access Framework: the calls [SafBackupFolder] makes, nothing else. */
     class FakeDocumentsProvider : ContentProvider() {
         private lateinit var dir: File
-        private val names = linkedMapOf<String, String>() // document id -> display name
+        private val names = linkedMapOf<String, String>()
 
         override fun onCreate(): Boolean {
             dir = File(context!!.cacheDir, "saf-documents").also { it.mkdirs() }
@@ -49,7 +41,6 @@ class SafBackupFolderTest : AndroidTestBase() {
         private fun documentId(uri: Uri): String? = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
 
         override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
-            // Honour the projection: a caller that asks only for a display name gets only that column.
             val columns = projection?.map { it }?.toTypedArray() ?: arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME)
             val cursor = MatrixCursor(columns)
             fun add(id: String, name: String) {
@@ -57,7 +48,6 @@ class SafBackupFolderTest : AndroidTestBase() {
                     when (columns[i]) { Document.COLUMN_DOCUMENT_ID -> id; Document.COLUMN_DISPLAY_NAME -> name; else -> null }
                 })
             }
-            // The folder's own document answers a query for the folder; its children answer the child-listing URI.
             if (uri.pathSegments.size == 4 && documentId(uri) == "root") add("root", "Backups")
             names.forEach { (id, name) -> add(id, name) }
             return cursor
@@ -106,7 +96,6 @@ class SafBackupFolderTest : AndroidTestBase() {
         assertEquals("""{"v":1}""", folder.read("backup.json"))
         assertNull(folder.read("missing.json"))
 
-        // Writing the same name again replaces the copy rather than adding a second one.
         assertTrue(folder.write("backup.json", """{"v":2}"""))
         assertEquals(1, folder.names().size)
         assertEquals("""{"v":2}""", folder.read("backup.json"))

@@ -39,11 +39,6 @@ import app.pokeplan.ui.theme.TextBox
 
 private val accent get() = ModuleAccent.LINK.accent
 
-/**
- * The read-first page of one memory (LINK.md 2.3, Sprint 2): its name, when and where, the note, its photos (each opens full size),
- * the people and chapters it belongs to (each opens that record) and the PLAN events it is attached to. Nothing on it writes; **Edit**
- * is the one key that opens the form. Every list, search result and photo that names a memory opens this page.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, onPerson: (String) -> Unit, onChapter: (String) -> Unit) {
@@ -53,23 +48,19 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
     val whenLine = listOf(if (memory.date.year != null) LinkRules.dateLabel(memory.date) else "", memory.time).filter { it.isNotBlank() }.joinToString(", ")
     val people = memory.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id } }
     val chapters = memory.eraIds.mapNotNull { id -> data.eras.firstOrNull { it.id == id } }
-    // The PLAN events this memory is attached to, as far as they still exist; a gone event simply is not listed.
     val events = if (linkMemoriesAvailable(model)) model.integrations.eventsOfMemory(memory.id).mapNotNull { k -> model.data.events.firstOrNull { it.id == k } } else emptyList()
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            // Like a person's name on their card, the title wraps instead of being cut off.
             Text(link.memoryLabel(memory), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             Spacer(Modifier.height(Spacing.XS))
             if (whenLine.isNotBlank()) Text(whenLine, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             if (memory.place.isNotBlank()) Text(memory.place, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
-            // A memory named by its note would show it twice; the page shows it once, in full.
             if (memory.note.isNotBlank()) {
                 Spacer(Modifier.height(Spacing.XS))
                 Text(memory.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
             }
         }
     }
-    // The photos are the page's main content: an even grid straight after the name.
     if (photos.isNotEmpty()) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             FieldLabel("Photos")
@@ -96,13 +87,11 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
             }
         }
     }
-    // Journal entries, bills and chores tied to this memory (REP-121): labels only, read-only here; Edit changes them.
     val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)
     val self = RecordRef(RecordRef.MEMORY, memory.id)
     if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }
     }
-    // An entry in CARE started from this memory: the journal opens with its title as the prompt and links on save (REP-121).
     if (canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(
         "Write about this", { startJournal(model, self, aboutPrompt(link.memoryLabel(memory))) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
     )

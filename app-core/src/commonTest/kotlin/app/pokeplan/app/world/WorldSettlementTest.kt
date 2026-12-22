@@ -11,10 +11,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Settlement is driven by elapsed time, so the app must not need a poll: the two events that settle are the app coming
- * back to the foreground and the floor alarm, and repeating either of them must pay nothing twice.
- */
 class WorldSettlementTest {
     private class Clock(var millis: Long = 1_700_000_000_000L) : app.pokeplan.app.storage.Clock {
         override fun nowMillis() = millis

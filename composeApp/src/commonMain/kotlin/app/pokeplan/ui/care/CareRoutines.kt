@@ -63,10 +63,8 @@ private val STARTERS = listOf(
     "Walk" to "Go for a short walk", "Wind down" to "Wind down without the phone",
 )
 
-/** A step as it is being typed: the timer stays text until it is saved. */
 private data class TypedStep(val text: String = "", val minutes: String = "")
 
-/** What the routine editor holds until Save (CARE.md, "Routines"). */
 internal class RoutineDraft(routine: Routine?) {
     var title by mutableStateOf(routine?.title.orEmpty())
     var time by mutableStateOf<LocalTime?>(routine?.time)
@@ -80,7 +78,6 @@ internal class RoutineDraft(routine: Routine?) {
     fun save(model: AppModel, id: String?) {
         if (!canSave) return
         val kept = steps.map { RoutineStep(it.text, it.minutes.toIntOrNull()) }
-        // Read the routine as it is now: it may have been ticked since the page opened.
         val current = model.care.data.routines.firstOrNull { it.id == id }
         if (current == null) model.care.addRoutine(title, time, days, steps = kept)
         else model.care.updateRoutine(current.copy(title = title.trim(), time = time, days = days, steps = kept))
@@ -128,7 +125,6 @@ internal class RoutineDraft(routine: Routine?) {
     }
 }
 
-/** A page with a scrolling body and keys at its foot. */
 @Composable
 internal fun CareStepPage(foot: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
@@ -137,7 +133,6 @@ internal fun CareStepPage(foot: @Composable RowScope.() -> Unit, content: @Compo
     }
 }
 
-/** The name of what is being walked through over one bar a step; [done] bars are filled. */
 @Composable
 internal fun StepBars(name: String, done: Int, total: Int, spoken: String) {
     Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -157,13 +152,11 @@ internal fun RoutinePage(model: AppModel, page: CarePage.Edit) {
     }) { draft.Fields() }
 }
 
-/** The editor inside the Routines page while it has none (DESIGN_SYSTEM: the form is already open on an empty list). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FirstRoutineForm(model: AppModel) {
     val draft = remember { RoutineDraft(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-        // Ideas that fill the name; nothing is added until the player saves.
         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             STARTERS.forEach { (label, name) -> PixelButton(label, { draft.title = name }, color = Pixel.InkSoft, compact = true) }
         }
@@ -172,7 +165,6 @@ internal fun FirstRoutineForm(model: AppModel) {
     }
 }
 
-/** A routine's steps, one a page. The last one ticks the routine; leaving early changes nothing. */
 @Composable
 internal fun RoutineStepsPage(model: AppModel, page: CarePage.Steps) {
     val routine = model.careData.routines.firstOrNull { it.id == page.id }

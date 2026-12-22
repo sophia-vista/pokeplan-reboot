@@ -23,7 +23,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The side menu (REP-161): its order, the marked place and closing on a choice. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MenuTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
@@ -39,10 +38,8 @@ class MenuTest {
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
         private fun buttons(label: String) = nodes().filter { SemanticsActions.OnClick in it.config && label in it.words() }
 
-        /** The menu's rows, top to bottom, as a screen reader hears them: they are the only ones in the dialog's own tree. */
         fun rows(): List<SemanticsNode> = scene.semanticsOwners.drop(1).flatMap { it.rootSemanticsNode.tree() }.filter { SemanticsActions.OnClick in it.config && it.words().isNotEmpty() && "Close menu" !in it.words() }.sortedBy { it.positionInRoot.y }
         fun names() = rows().map { it.words().first().substringBefore(",") }
-        /** The marked rows by name; each must also say so in words. */
         fun selected() = rows().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map { row -> row.words().first().also { assertTrue(it.endsWith(", current section"), it) }.substringBefore(",") }
         fun open() { buttons("Menu").single().config[SemanticsActions.OnClick].action!!.invoke(); settle() }
         fun choose(name: String) { rows().first { it.words().first().substringBefore(",") == name }.config[SemanticsActions.OnClick].action!!.invoke(); settle() }

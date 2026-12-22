@@ -38,13 +38,10 @@ internal class Script {
     fun shakeHead(who: String) { events += SceneEvent.Act(who, Act.SHAKE) }
     fun breathe(who: String) { events += SceneEvent.Act(who, Act.BREATHE) }
     fun pose(who: String) { events += SceneEvent.Act(who, Act.POSE) }
-    /** The camera goes to a cell of a ground map (cells as in [walk]). */
     fun camera(x: Float, y: Float, millis: Int = 600) { events += SceneEvent.Camera(x, y, millis) }
-    /** The camera goes back to following the characters. */
     fun cameraAuto(millis: Int = 600) { events += SceneEvent.Camera(null, null, millis) }
     fun tone(tint: Tint, millis: Int = 600) { events += SceneEvent.Tone(tint, millis) }
 
-    /** What is written inside happens at the same time: `together { walk(a, ...); walk(b, ...); camera(...) }`. It ends when the longest part has. */
     fun together(build: Script.() -> Unit) { events += SceneEvent.Together(Script().apply(build).events) }
 
     fun choice(prompt: String?, vararg options: Pair<String, String>) { events += SceneEvent.Choice(prompt, options.map { StoryChoice(it.first, it.second) }) }

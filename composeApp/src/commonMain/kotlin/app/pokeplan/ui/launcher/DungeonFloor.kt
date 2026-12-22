@@ -39,7 +39,6 @@ class DungeonFloor(
         val cells: List<Cell> get() = (y until y + h).flatMap { r -> (x until x + w).map { Cell(it, r) } }
     }
 
-    /** The same floor with other traps (the trap reel test lays one kind out on purpose). */
     fun withTraps(traps: Map<Cell, FloorTrap>) = DungeonFloor(map, rooms, stairs, traps, finds, organic, soft)
 
     val cols: Int get() = map.cols
@@ -66,16 +65,12 @@ class DungeonFloor(
         BooleanArray(cols * rows).also { a -> rooms.forEach { r -> for (y in r.y until r.y + r.h) for (x in r.x until r.x + r.w) if (x in 0 until cols && y in 0 until rows) a[y * cols + x] = true } }
     }
 
-    /** A square of a room, as against a corridor: the games' monsters wait and sleep in rooms, never in a corridor, where they would block the way. */
     fun inRoom(c: Cell): Boolean = inside(c) && roomIndex[c.y * cols + c.x]
 
-    /** A corridor square: floor that belongs to no room. */
     fun isCorridor(c: Cell): Boolean = isFloor(c) && !inRoom(c)
 
-    /** Where a Pokémon may stop, rest or sleep, or be set down: a room square that is no stairs, no trap, no wall and nowhere under a widget. */
     fun canRest(c: Cell, mover: Mover): Boolean = canStand(c, mover) && inRoom(c) && !isSoft(c) && c != stairs && c !in traps && map.at(c.x, c.y) != TownCell.WALL
 
-    /** Whether two squares see each other: a straight line between them crosses no wall (water and monsters do not block sight, as in the games). */
     fun sees(a: Cell, b: Cell): Boolean {
         if (a.x > b.x || (a.x == b.x && a.y > b.y)) return sees(b, a)
         var x = a.x; var y = a.y
@@ -170,7 +165,6 @@ class DungeonFloor(
         return landing
     }
 
-    /** Where a Gust Trap blows a Pokémon standing at [from]: a random one of the eight ways that gets it somewhere, or none (0, 0, [from]) when none does. */
     fun gust(from: Cell, mover: Mover, blocked: Set<Cell>, random: kotlin.random.Random): Triple<Int, Int, Cell> {
         for ((dx, dy) in EIGHT_WAYS.shuffled(random)) {
             val landing = blownTo(from, dx, dy, mover, blocked)
@@ -255,7 +249,6 @@ class DungeonFloor(
             if (made.isEmpty()) Room(2, 2, min(6, cols - 4), min(5, rows - 4)).let { r -> made += r; r.cells.forEach { set(it, TownCell.GROUND) } }
 
             fun corridor(a: Cell, b: Cell) {
-                // The games' hallways leave one room, run straight, jog once half way and run straight into the next (a Z, or an S), never a diagonal.
                 val across = abs(b.x - a.x) >= abs(b.y - a.y)
                 val bends = if (across) {
                     val mid = if (a.x == b.x) a.x else (a.x + b.x) / 2 + random.nextInt(-1, 2).coerceIn(-abs(b.x - a.x) / 4, abs(b.x - a.x) / 4)
@@ -329,7 +322,6 @@ class DungeonFloor(
             fun inRoom(c: Cell) = made.any { c in it }
             fun pick(from: List<Cell>, taken: Set<Cell>, ok: (Cell) -> Boolean = { true }): Cell? =
                 from.filter { at(it) == TownCell.GROUND && !soft(it) && it !in taken && ok(it) }.randomOrNull(random)
-            // A trap never lies at a room's doorway, where a whole corridor would walk over it again and again: every trap has a room square all round it.
             fun openRoomSquare(c: Cell) = (-1..1).all { dy -> (-1..1).all { dx -> Cell(c.x + dx, c.y + dy).let { n -> at(n) != TownCell.GROUND || inRoom(n) } } }
             val inRooms = made.flatMap { it.cells }
             val onHome = inRooms.filter { it.x / colsPerScreen == home }

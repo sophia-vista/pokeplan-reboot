@@ -20,7 +20,6 @@ import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The contacts read behind LINK's import (REP-043, REP-079), against a fake contacts provider. */
 @RunWith(RobolectricTestRunner::class)
 class AndroidContactsTest : AndroidTestBase() {
     class FakeContacts : ContentProvider() {
@@ -30,7 +29,6 @@ class AndroidContactsTest : AndroidTestBase() {
             val columns = projection!!
             val c = MatrixCursor(columns)
             if (uri == ContactsContract.Groups.CONTENT_URI) {
-                // id, title, added automatically, starred
                 c.addRow(arrayOf<Any>("7", "Climbing", 0, 0))
                 c.addRow(arrayOf<Any>("8", "My Contacts", 0, 0))
                 c.addRow(arrayOf<Any>("9", "Everyone", 1, 0))

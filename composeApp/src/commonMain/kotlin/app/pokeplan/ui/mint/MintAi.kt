@@ -21,18 +21,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** The result of one reading: the model's text, or what to tell the player. */
 sealed interface AiReading {
     data class Text(val reply: String) : AiReading
     data class Failed(val problem: String) : AiReading
 }
 
-/**
- * Mint's opt-in AI screenshot reader (REP-137; `MODULES/MINT.md` 22A, `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` 12.2).
- * One request to Anthropic's Messages API per reading, with the player's own key: the chosen screenshots and a prompt
- * (account name, currency and type, and the open category names). No account, no server of ours, no retry loop, nothing kept.
- * The key is only ever the `x-api-key` header; it is never put in a message, an error or a log.
- */
 class MintAiClient(private val http: HttpClient = newHttpClient()) {
     suspend fun read(key: String, pictures: List<ByteArray>, prompt: String): AiReading {
         if (pictures.isEmpty()) return AiReading.Failed("There are no screenshots to read.")
@@ -62,9 +55,7 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
         const val ENDPOINT = "https://api.anthropic.com/v1/messages"
         const val VERSION = "2023-06-01"
         const val MODEL = "claude-sonnet-5-6"
-        // Set explicitly: this model defaults to medium, one level under the one before it.
         const val EFFORT = "medium"
-        // Lets the API retry a declined request on another model, inside the same request.
         const val FALLBACK_BETA = "server-side-fallback-2026-07-01"
         const val MAX_TOKENS = 16_000
         const val MAX_PICTURES = 10
@@ -111,7 +102,6 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
                 .filter { it["type"]?.jsonPrimitive?.contentOrNull == "text" }
                 .joinToString("\n") { it["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
             when {
-                // A declined reading can carry part of a CSV; none of it is kept.
                 root["stop_reason"]?.jsonPrimitive?.contentOrNull == "refusal" -> AiReading.Failed("The assistant declined to read those screenshots. Choose others, or paste a CSV instead.")
                 root["stop_reason"]?.jsonPrimitive?.contentOrNull == "max_tokens" -> AiReading.Failed("That was too many rows to read at once. Choose fewer screenshots.")
                 reply.isBlank() -> AiReading.Failed("The assistant sent nothing back. Try again.")
@@ -121,7 +111,6 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
             AiReading.Failed("The assistant sent something that is not an answer.")
         }
 
-        /** What to tell the player for a refusal; the provider's own message is kept only for a bad request, and never contains the key. */
         internal fun problem(status: Int, text: String): String = when (status) {
             401, 403 -> "Anthropic refused the key. Check it in Mint → Settings."
             402 -> "The Anthropic account has no credit left."

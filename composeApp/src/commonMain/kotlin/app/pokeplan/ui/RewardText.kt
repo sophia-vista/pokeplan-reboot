@@ -29,10 +29,6 @@ fun acquisitionOfSource(source: String): Acquisition = when {
     else -> Acquisition.EGG
 }
 
-/**
- * The heading of a reward entry: why it was paid, in words (REWARDS_LONG_TERM_EFFORT, reward presentation). Text only: the saved source string is never changed,
- * and a module's entry says only the module, never the record behind it.
- */
 fun rewardWhy(source: String): String {
     val gameStore = app.pokeplan.app.GameStore
     return when {

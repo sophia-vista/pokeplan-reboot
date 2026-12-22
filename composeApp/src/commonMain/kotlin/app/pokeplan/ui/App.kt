@@ -590,10 +590,8 @@ class AppModel(
     /** The CARE page open over Today or a section: Check in, Write, a day or the visitors. */
     var carePage: app.pokeplan.ui.care.CarePage? by mutableStateOf(null)
 
-    /** The Me page a module asked to open, by name; Me takes it and clears it. */
     var meRequest: String? by mutableStateOf(null)
 
-    /** Set by the app shell: holds the screen on while a breathing break vibrates. */
     var onBreathing: ((Boolean) -> Unit)? = null
 
     var worldSection: WorldSection? by mutableStateOf(null)

@@ -27,7 +27,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
-/** What belongs to CARE alone (CARE.md, "Settings"). What all modules share is set in Me and only linked here. */
 @Composable
 internal fun CareSettingsView(model: AppModel) {
     val care = model.care

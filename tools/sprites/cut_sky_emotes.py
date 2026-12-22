@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[2]
 RIP = ROOT / "rip" / "sky" / "effects"
 OUT = ROOT / "assets" / "status"
 
-# name: (script constant, effect file, animation)
 EMOTES = {
     "joyous": ("EFFECT_JOYOUS", 1, 2),
     "shocked": ("EFFECT_SHOCKED", 1, 3),

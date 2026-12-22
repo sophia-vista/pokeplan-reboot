@@ -84,7 +84,6 @@ class PlanReminderAdapter(
             eventRequests(nowMillis, zone) +
             if (clock != null) nudgeRequests(nowMillis, zone) else emptyList()
 
-    /** One reminder per occurrence of a PLAN event that asked for one (PLAN 8.2). */
     private fun eventRequests(nowMillis: Long, zone: TimeZone): List<ReminderRequest> {
         val data = app()
         if (!data.settings.reminders) return emptyList()
@@ -227,7 +226,6 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val res
             .groupBy { Triple(it.module, it.sourceRef, it.kind) }.values.map { it.last() }
     }
 
-    /** A rest day is quiet in every module; only medicine still rings. */
     private fun rests(request: ReminderRequest, atMillis: Long, zone: TimeZone): Boolean =
         request.kind != MedicationReminder.KIND_DOSE && request.kind != MedicationReminder.KIND_LOW && atMillis.toLocalDateTime(zone).date in restDays()
 
