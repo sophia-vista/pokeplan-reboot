@@ -314,6 +314,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
     val addingOn = if (adding) from else null
     val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
+    if (!adding && !find.active) MintScene(model, MintPlaceScene.ACTIVITY)
     if (!adding && !find.active && data.transactions.isNotEmpty()) MonthSummary(model)
     SectionGroup {
     if (!adding) MintFoot {
