@@ -95,7 +95,6 @@ import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -108,7 +107,6 @@ import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.HealPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.FirstRecordEgg
-import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.FormDivider
 import app.pokeplan.ui.screens.FormGroup
@@ -218,7 +216,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 }
 
 @Composable
-private fun HistoryBox(content: @Composable () -> Unit) = TextBox { Column { content() } }
+private fun HistoryBox(content: @Composable () -> Unit) = Column { content() }
 
 @Composable
 internal fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
@@ -304,7 +302,7 @@ private fun ActivityView(model: AppModel) {
         }),
     ) {
         if (adding) {
-            FormBox {
+            OpenSection {
                 FormStack {
                     FormGroup {
                         if (savedTemplates.isNotEmpty()) PixelDropdown(
@@ -514,7 +512,7 @@ private fun HydrationView(model: AppModel) {
     val drinks = data.hydration.filter { it.day == day }.sortedByDescending { it.atMillis }
     FootedPage(foot = if (adding) null else ({ PixelButton("Add a drink", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
         if (adding) {
-            FormBox {
+            OpenSection {
                 FormStack {
                     FormGroup {
                         FormLabel("Add a drink")
@@ -637,7 +635,7 @@ private fun SleepView(model: AppModel) {
     var shown by remember { mutableStateOf(PAGE) }
     FootedPage(foot = if (adding) null else ({ PixelButton("Add a night", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
         if (adding) {
-            FormBox {
+            OpenSection {
                 FormStack {
                     FormGroup {
                         PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
@@ -752,7 +750,7 @@ private fun BodyView(model: AppModel) {
         }),
     ) {
         if (adding) {
-            FormBox {
+            OpenSection {
                 FormStack {
                     FormGroup {
                         PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t) }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
@@ -914,7 +912,7 @@ private fun ActivityGoals(model: AppModel) {
         }
         if (!adding) PixelButton("Add a goal", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
     }
-    if (adding || goals.isEmpty()) FormBox {
+    if (adding || goals.isEmpty()) OpenSection {
         FormStack {
             FormGroup {
                 PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.title ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
@@ -1151,7 +1149,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
         if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
         else { model.say("Saved."); onDone() }
     }
-    FormBox {
+    OpenSection {
         FormStack {
             FormGroup {
                 PixelField(name, { name = it.take(HealRules.MEDICATION_NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true)
@@ -1205,26 +1203,26 @@ private fun HealSettingsView(model: AppModel) {
     var asking by remember { mutableStateOf<HealKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
     SettingLine("Import", "Connections", { model.healSection = HealSection.CONNECTIONS })
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Show on Today")
             TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Pokémon rewards")
             ToggleRow("Find Pokémon from finished records", settings.fieldResearch) { heal.setFieldResearch(it) }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Insights")
             ToggleRow("Show insights: a plain fact on each page", settings.showInsights) { heal.setShowInsights(it) }
             ToggleRow("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Water")
             DigitsField(
@@ -1236,13 +1234,13 @@ private fun HealSettingsView(model: AppModel) {
             }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Reminders")
             ToggleRow("All Heal reminders", settings.reminders) { heal.setReminders(it) }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Water reminders")
             settings.hydrationReminders.forEach { t ->
@@ -1258,13 +1256,13 @@ private fun HealSettingsView(model: AppModel) {
             }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Body")
             PixelChoice(listOf("kg", "lb"), settings.weightUnit, { it ?: "" }, { u -> if (u != null) heal.setWeightUnit(u) }, label = "Weight unit", key = ModuleAccent.HEAL.accent)
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Food")
             Accordion("Names of the meals") {
@@ -1285,7 +1283,7 @@ private fun HealSettingsView(model: AppModel) {
             }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Your data")
             val files = model.files
