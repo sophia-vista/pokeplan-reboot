@@ -277,10 +277,10 @@ private fun ActionsWidget(env: WidgetEnv) {
                 PmdMenuLine("Gear", env.pixel, Modifier.fillMaxWidth(), center = true, icon = "pa-sliders", onClick = env.onGear)
             } else {
                 Row(Modifier.fillMaxWidth()) {
-                    PmdMenuLine("All apps", env.pixel, Modifier.weight(1f), center = true, icon = "pa-layout", onClick = env.onAllApps)
-                    PmdMenuLine("Widgets", env.pixel, Modifier.weight(1f), center = true, icon = "pa-grid-2x2-2", onClick = env.onWidgets)
+                    PmdMenuLine("All apps", env.pixel, Modifier.weight(1f), center = true, onClick = env.onAllApps)
+                    PmdMenuLine("Widgets", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
+                    PmdMenuLine("Gear", env.pixel, Modifier.weight(1f), center = true, onClick = env.onGear)
                 }
-                PmdMenuLine("Gear", env.pixel, Modifier.fillMaxWidth(), center = true, icon = "pa-sliders", onClick = env.onGear)
             }
         }
     }
