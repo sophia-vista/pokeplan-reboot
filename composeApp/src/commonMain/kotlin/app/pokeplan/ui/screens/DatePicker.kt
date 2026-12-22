@@ -45,16 +45,21 @@ fun PixelDateField(
     value: LocalDate?, today: LocalDate, accent: Color, onChange: (LocalDate?) -> Unit, modifier: Modifier = Modifier,
     presets: List<Pair<String, Int>> = listOf("Today" to 0, "Tomorrow" to 1), noneLabel: String? = null, max: LocalDate? = null, min: LocalDate? = null,
     weekStart: DayOfWeek = DayOfWeek.MONDAY, initiallyOpen: Boolean = false, typed: Boolean = true, pickLabel: String = "Pick a date",
+    /** A task's day keys add *This evening* after Today: today, in the evening, at no time. */
+    onEvening: (() -> Unit)? = null, evening: Boolean = false, noneSelected: Boolean = value == null,
+    /** False when a key of the caller's opened it: only the typed field and the month grid, which stay open. */
+    keys: Boolean = true,
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }
     val shown = value ?: today
     var offset by remember(value, open) { mutableStateOf((shown.year * 12 + shown.monthNumber) - (today.year * 12 + today.monthNumber)) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (noneLabel != null) TabButton(noneLabel, value == null, { onChange(null); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
+        if (keys) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (noneLabel != null) TabButton(noneLabel, noneSelected, { onChange(null); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
             presets.forEach { (label, days) ->
                 val day = today.plus(DatePeriod(days = days))
-                TabButton(label, value == day, { onChange(day); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
+                TabButton(label, value == day && !(evening && days == 0), { onChange(day); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
+                if (days == 0 && onEvening != null) TabButton("This evening", value == today && evening, { onEvening(); open = false }, key = accent, role = androidx.compose.ui.semantics.Role.RadioButton)
             }
             val custom = value != null && presets.none { today.plus(DatePeriod(days = it.second)) == value }
             TabButton(if (custom) value!!.short() else pickLabel, custom || open, { open = !open }, key = accent, role = androidx.compose.ui.semantics.Role.Checkbox)
@@ -91,7 +96,7 @@ fun PixelDateField(
                         val allowed = (max == null || day <= max) && (min == null || day >= min)
                         val inMonth = day.monthNumber == grid.first.monthNumber
                         TabButton(
-                            day.dayOfMonth.toString(), day == value, { onChange(day); open = false },
+                            day.dayOfMonth.toString(), day == value, { onChange(day); open = !keys },
                             Modifier.weight(1f)
                                 .then(if (day == today) Modifier.border(Sizes.Hairline, Pixel.Ink, PixelShape) else Modifier)
                                 .semantics { contentDescription = day.long() + if (day == today) ", today" else "" },

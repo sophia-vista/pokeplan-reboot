@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import kotlinx.datetime.minus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -186,5 +187,92 @@ class TasksPageTest {
         val task = m.data.tasks.first { it.id == list.id }
         assertEquals("Work, 15 min, 0 of 1 steps", rowMeta(task, today, today, list = "Work"))
         assertEquals("Planned today, 15 min, 0 of 1 steps", rowMeta(task, null, today))
+    }
+
+    @Test
+    fun theQuickAddSaysWhatItUnderstoodAndSavesIt() {
+        val m = model()
+        val home = m.store.addList("Home", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
+        page(m) { p ->
+            p.click("Add a task")
+            p.type("", "Call the dentist tomorrow 15:00 #home")
+            p.settle()
+            assertTrue(p.words().any { it.startsWith("Tomorrow, ") && it.endsWith(", list Home") }, p.words().toString())
+            p.click("Add")
+        }
+        val task = m.data.tasks.first { it.title == "Call the dentist" }
+        assertEquals(home.id, task.listId)
+        assertEquals(15, task.plannedTime?.hour)
+    }
+
+    @Test
+    fun thisEveningIsADayKeyThatMeansTodayInTheEveningAtNoTime() {
+        val m = model()
+        page(m) { p ->
+            p.click("Add a task")
+            p.type("", "Read 15:00")
+            p.settle()
+            p.click("Date")
+            p.click("This evening")
+            p.click("Add")
+        }
+        val task = m.data.tasks.first { it.title == "Read" }
+        assertEquals(m.store.today, task.planned)
+        assertTrue(task.evening)
+        assertEquals(null, task.plannedTime)
+    }
+
+    @Test
+    fun fromBeforeAsksOneAtATimeAndOneKeyMovesTheRest() {
+        val m = model()
+        val old = m.store.today.minus(kotlinx.datetime.DatePeriod(days = 3))
+        listOf("One", "Two", "Three").forEach { m.store.addTask(it, planned = old) }
+        page(m) { p ->
+            p.click("Menu")
+            p.click("Review from before")
+            assertTrue(p.has("1 of 3"), p.words().toString())
+            p.click("Leave it")
+            assertTrue(p.has("2 of 3"), p.words().toString())
+            p.click("Tomorrow")
+            assertTrue(p.has("3 of 3"), p.words().toString())
+            p.click("Move all 2 to today")
+        }
+        val days = m.data.tasks.associate { it.title to it.planned }
+        assertEquals(m.store.today, days["One"])
+        assertEquals(m.store.today, days["Three"])
+        assertEquals(m.store.today.plus(kotlinx.datetime.DatePeriod(days = 1)), days["Two"])
+    }
+
+    @Test
+    fun theRepeatPageSavesOnlyWithSave() {
+        val m = model()
+        val task = m.store.addTask("Water the plants", planned = m.store.today)
+        m.tasksView = TasksView.ALL
+        page(m) { p ->
+            p.click("Water the plants")
+            p.click("Repeat, Never")
+            assertTrue(p.has("Does not repeat"))
+            p.click("Week")
+            assertTrue(p.has("Next days"), p.words().toString())
+            assertEquals(null, m.store.seriesOf(task))
+            p.click("One more")
+            assertTrue(p.words().any { it.startsWith("Every 2 weeks") }, p.words().toString())
+            p.click("Save")
+        }
+        val saved = m.store.seriesOf(m.data.tasks.first { it.id == task.id })?.recurrence?.repeat
+        assertEquals(2, (saved as? app.pokeplan.plan.Repeat.Weekly)?.every)
+    }
+
+    @Test
+    fun theFocusStartPageKeepsEveryLength() {
+        val m = model()
+        m.planSection = PlanSection.FOCUS
+        page(m) { p ->
+            p.click("Other")
+            p.click("5 minutes")
+            assertTrue(p.has("05:00"), p.words().toString())
+            p.click("Start")
+        }
+        assertEquals(5 * 60_000L, m.data.focus?.durationMillis)
     }
 }

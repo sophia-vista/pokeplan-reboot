@@ -275,6 +275,70 @@ class ScreenshotTest {
         }
     }
 
+    /** A task's repeat controls on their own, for the composed shots that show them beside other things. */
+    @androidx.compose.runtime.Composable
+    private fun RepeatOf(model: AppModel, id: String) {
+        val task = model.data.tasks.first { it.id == id }
+        val rule = model.store.seriesOf(task)?.recurrence
+        app.pokeplan.ui.plan.RepeatEditor(rule?.repeat, rule?.start ?: model.store.today, model.data.settings.weekStart, model.store) {}
+    }
+
+    /** The plan forms (REP-212): quick add, From before, the repeat page and the Focus start page. */
+    @Test
+    fun planForms() {
+        val store = started()
+        val today = store.today
+        fun day(ahead: Int) = today.plus(kotlinx.datetime.DatePeriod(days = ahead))
+        val work = store.addList("Work", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
+        store.addList("Home", app.pokeplan.plan.TaskList.COLORS[2], app.pokeplan.plan.TaskList.ICONS[1])
+        store.addTask("Write the report about the spring planning round", planned = day(-4), listId = work.id)
+        store.addTask("Water the plants", planned = day(-2))
+        store.addTask("Book the dentist", planned = day(-1))
+        val gym = store.addTask("Go swimming", planned = today)
+        store.makeRepeating(gym.id, app.pokeplan.plan.Repeat.Weekly(every = 2, days = setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.THURSDAY)))
+        val report = store.addTask("Send the invoice", planned = today, listId = work.id)
+        store.saveTaskTemplate(report.id, "Invoice")
+        val model = AppModel(store)
+        model.module = app.pokeplan.ui.screens.Module.PLAN
+        model.planSection = app.pokeplan.ui.screens.PlanSection.TASKS
+        fun tap(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+            fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+            var nanos = frameNanos
+            labels.forEach { label ->
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                    androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
+                        (n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(label) })
+                }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(15) }
+            }
+            frameNanos = nanos
+        }
+        listOf("light" to false, "dark" to true, "xl" to false).forEach { (name, dark) ->
+            fun shot(screen: String, vararg labels: String, before: () -> Unit = {}, content: @androidx.compose.runtime.Composable () -> Unit) {
+                before()
+                render("forms-$screen-$name", frames = 30, fontScale = if (name == "xl") 1.3f else 1f, interact = tap(*labels)) {
+                    PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { content() } } }
+                }
+            }
+            val add: @androidx.compose.runtime.Composable () -> Unit = { app.pokeplan.ui.plan.TasksPage(model, {}, {}, startAdding = true) }
+            val typed = { model.quickAddDrafts.clear(); model.sharedText = "Call the dentist friday 15:00 #home" }
+            shot("add", before = typed, content = add)
+            shot("add-date", "Date", before = typed, content = add)
+            shot("add-repeat", "Repeat", "Week", before = typed, content = add)
+            shot("add-more", "More", before = typed, content = add)
+            shot("before") { app.pokeplan.ui.plan.FromBeforePage(model) {} }
+            shot("before-pick", "Pick a day") { app.pokeplan.ui.plan.FromBeforePage(model) {} }
+            shot("repeat") { app.pokeplan.ui.plan.TaskPage(model, gym.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
+            shot("repeat-month", "Month") { app.pokeplan.ui.plan.TaskPage(model, gym.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
+            shot("focus") { app.pokeplan.ui.plan.FocusScreen(model) {} }
+            shot("focus-other", "Other", "Deep Focus rules") { app.pokeplan.ui.plan.FocusScreen(model) {} }
+            shot("focus-task", "Working on") { app.pokeplan.ui.plan.FocusScreen(model) {} }
+        }
+    }
+
     @Test
     fun taskRepeatAndReminders() {
         val store = started()
@@ -289,7 +353,7 @@ class ScreenshotTest {
             render("task-repeat-${if (dark) "dark" else "light"}", height = 1800, frames = 8) {
                 PixelTheme(dark) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == task.id })
+                        RepeatOf(model, task.id)
                         app.pokeplan.ui.plan.RemindMe(model, store.data.tasks.first { it.id == task.id })
                     }
                 }
@@ -313,7 +377,7 @@ class ScreenshotTest {
             render("repeat-presets-${if (dark) "dark" else "light"}", height = 2200, fontScale = 1.3f, frames = 8) {
                 PixelTheme(dark) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == task.id })
+                        RepeatOf(model, task.id)
                         app.pokeplan.ui.plan.QuickAddBox(model, app.pokeplan.ui.plan.AddTo.TODAY, optionsOpen = true)
                     }
                 }
@@ -402,7 +466,7 @@ class ScreenshotTest {
             render("task-repeat-monthly-${if (dark) "dark" else "light"}", height = 1100, frames = 8) {
                 PixelTheme(dark) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == rent.id })
+                        RepeatOf(model, rent.id)
                     }
                 }
             }
@@ -740,7 +804,7 @@ class ScreenshotTest {
             render("plan-p2-review-$mode", height = 1500) {
                 PixelTheme(dark) {
                     Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.OutstandingReviewBox(model) {}
+                        app.pokeplan.ui.plan.FromBeforePage(model) {}
                         app.pokeplan.ui.plan.TaskGroup("Open", store.data.tasks.filter { it.isOpen }, card = app.pokeplan.ui.plan.taskRows(model))
                     }
                 }

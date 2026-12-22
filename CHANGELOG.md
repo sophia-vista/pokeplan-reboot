@@ -9,6 +9,7 @@ release always has the newest merge).
 
 - **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
 - **Events, rebuilt (REP-183).** Tabs for List, Day, Week and Month, opening on the last one used. List is new: everything coming up, day by day. Day shows its hours at once, with a To plan bar at the foot. A new event and an existing one use the same form, one line for each setting.
+- **Back and Menu are icons.** The two header keys show a chevron and three lines, without words, in every module.
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 
 ## 0.390.0

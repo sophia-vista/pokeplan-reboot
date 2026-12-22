@@ -21,4 +21,13 @@ class OutstandingTest {
         assertEquals(listOf("L1"), TaskViews.outstanding(tasks, listOf("L1", "L2"), TaskFilter(listId = "L1")).map { it.listId })
         assertEquals(listOf(null), TaskViews.outstanding(tasks, listOf("L1", "L2"), TaskFilter(listId = TaskFilter.INBOX, status = TaskFilter.Status.FINISHED)).map { it.listId })
     }
+
+    @Test
+    fun aPickedDayMovesATaskAndItsDeadlineTogether() {
+        val now = kotlinx.datetime.LocalDateTime(2026, 12, 21, 10, 0)
+        val task = Task(id = "a", title = "A", planned = kotlinx.datetime.LocalDate(2026, 12, 18), due = kotlinx.datetime.LocalDateTime(2026, 12, 18, 17, 0), createdAtMillis = 0)
+        val moved = OutstandingReview.moveTo(task, kotlinx.datetime.LocalDate(2027, 1, 4), now)
+        assertEquals(kotlinx.datetime.LocalDate(2027, 1, 4), moved.planned)
+        assertEquals(kotlinx.datetime.LocalDateTime(2027, 1, 4, 17, 0), moved.due)
+    }
 }

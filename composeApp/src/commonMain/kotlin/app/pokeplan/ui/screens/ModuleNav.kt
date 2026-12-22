@@ -66,7 +66,7 @@ val LocalFocusTab = staticCompositionLocalOf { true }
 private const val TODAY = "TODAY"
 
 /**
- * The one "Menu" key at the right end of a module's header: Today, the module's [sections], then a line and Settings
+ * The one Menu key, an icon, at the right end of a module's header: Today, the module's [sections], then a line and Settings
  * (the entry keyed "SETTINGS") when the module has one. [current] is the key of the place the player is in, null for
  * Today; [onPlace] gets the chosen key, null for Today. The menu opens from this key only, never by an edge swipe.
  */
@@ -78,7 +78,7 @@ internal fun ModuleMenuKey(
     onPlace: (String?) -> Unit,
 ) {
     var show by remember { mutableStateOf(false) }
-    PixelKey({ show = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("Menu", look) }
+    app.pokeplan.ui.theme.GlyphKey("menu", "Menu", { show = true })
     if (show) SideMenu(module.label, { show = false }) {
         val today = MenuEntry(TODAY, "poke-ball", "Today", tint = module.look.accent)
         MenuRows(listOf(today) + sections, current = current ?: TODAY, lineBefore = "SETTINGS") { key ->

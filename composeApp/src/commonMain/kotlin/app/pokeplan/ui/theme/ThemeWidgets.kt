@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.tween
 import app.pokeplan.ui.pixelDissolve
 import androidx.compose.foundation.BorderStroke
@@ -134,11 +135,14 @@ fun ScreenHeader(
 
 @Composable
 fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    PixelKey(onBack, modifier, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            app.pokeplan.ui.Glyph("chevron-left", look.ink, size = 16.dp)
-            KeyLabel("Back", look)
-        }
+    GlyphKey("chevron-left", "Back", onBack, modifier)
+}
+
+/** A header key that is its icon alone: Back and Menu, the same size. A screen reader hears [name]. */
+@Composable
+fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp) { look ->
+        app.pokeplan.ui.Glyph(glyph, look.ink, size = 20.dp)
     }
 }
 

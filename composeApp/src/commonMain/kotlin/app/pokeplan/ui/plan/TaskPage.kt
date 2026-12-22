@@ -91,6 +91,10 @@ private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?
     var editing by rememberSaveable(task.id) { mutableStateOf(startEditing) }
     var more by rememberSaveable(task.id) { mutableStateOf(startMore) }
     val open = task.state == TaskState.OPEN
+    if (open && editing == TaskSetting.REPEAT) {
+        RepeatPage(model, task) { editing = null }
+        return
+    }
     SectionScaffold(
         "Task", null, onBack = model::closeTask, color = ModuleAccent.PLAN.header,
         trailing = { PixelKey({ more = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("More", look) } },
@@ -176,7 +180,7 @@ private fun TitleAndNote(model: AppModel, task: Task) {
 internal fun settingValue(model: AppModel, task: Task, setting: TaskSetting): String {
     val store = model.store
     return when (setting) {
-        TaskSetting.PLANNED -> listOfNotNull(task.planned?.let { dayWord(it, store.today) }, task.plannedTime?.let(::clock)).joinToString(", ").ifEmpty { "No date" }
+        TaskSetting.PLANNED -> listOfNotNull(task.planned?.let { if (task.evening && it == store.today) "This evening" else dayWord(it, store.today) }, task.plannedTime?.let(::clock)).joinToString(", ").ifEmpty { "No date" }
         TaskSetting.DEADLINE -> task.due?.let { d -> listOfNotNull(dayWord(d.date, store.today), d.time.takeIf { it != LocalTime(23, 59) }?.let(::clock)).joinToString(", ") } ?: "None"
         TaskSetting.REMINDER ->
             if (Reminders.baseTime(task) != null) task.reminders.joinToString(", ") { it.label }.ifEmpty { "None" }
@@ -209,7 +213,8 @@ private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
         TaskSetting.PLANNED -> {
             PixelDateField(
                 task.planned, store.today, Pixel.Tone,
-                { day -> store.updateTask(task.copy(planned = day, plannedTime = if (day == null) null else task.plannedTime)) },
+                { day -> store.updateTask(task.copy(planned = day, plannedTime = if (day == null) null else task.plannedTime, evening = false)) },
+                onEvening = { store.updateTask(task.copy(planned = store.today, plannedTime = null, evening = true)) }, evening = task.evening,
                 presets = PlanDays.presets(store.today), noneLabel = "No date", pickLabel = "Pick a day",
                 weekStart = store.data.settings.weekStart,
             )
@@ -218,7 +223,7 @@ private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
         }
         TaskSetting.DEADLINE -> DeadlineField(model, task)
         TaskSetting.REMINDER -> RemindMe(model, task)
-        TaskSetting.REPEAT -> RepeatRow(model, task)
+        TaskSetting.REPEAT -> {} // A page of its own.
         TaskSetting.LIST -> PixelDropdown(
             listOf<String?>(null) + store.activeLists.map { it.id }, task.listId,
             { id -> if (id == null) "No list" else store.activeLists.firstOrNull { it.id == id }?.name ?: "" },

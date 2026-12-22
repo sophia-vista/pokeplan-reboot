@@ -64,11 +64,18 @@ import app.pokeplan.ui.theme.RankBadge
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
-import app.pokeplan.ui.screens.PixelDurationField
 import app.pokeplan.ui.screens.SpeakerBox
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
+import app.pokeplan.ui.plan.notes.MenuLine
+import app.pokeplan.ui.screens.NavSheet
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.screens.PageFoot
+import app.pokeplan.ui.screens.TypedValueField
+import app.pokeplan.app.ExactInput
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun FocusScreen(model: AppModel, openPokemon: ((String) -> Unit)? = null, onBack: (() -> Unit)? = null) = app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { FocusBody(model, openPokemon, onBack) }
@@ -76,8 +83,21 @@ fun FocusScreen(model: AppModel, openPokemon: ((String) -> Unit)? = null, onBack
 @Composable
 private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack: (() -> Unit)?) {
     val session = model.data.focus
+    var sheet by remember { mutableStateOf<FocusSheet?>(null) }
+    val setting = session == null && model.data.focusBreakEndsAt == null
+    // What the start page has no room for is in the Menu (PLAN "Tasks: Focus").
+    val menu: (@Composable (close: () -> Unit) -> Unit)? = if (!setting) null else ({ close ->
+        fun open(to: FocusSheet) { close(); sheet = to }
+        if (model.appLauncher != null) MenuLine("Allowed apps") { open(FocusSheet.APPS) }
+        if (model.data.focusHistory.isNotEmpty()) MenuLine("Recent sessions") { open(FocusSheet.RECENT) }
+    })
+    when (sheet) {
+        FocusSheet.APPS -> model.appLauncher?.let { launcher -> NavSheet("Allowed apps", { sheet = null }) { AllowedApps(model, launcher) } }
+        FocusSheet.RECENT -> NavSheet("Recent sessions", { sheet = null }) { RecentSessions(model) }
+        null -> {}
+    }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model) })
+        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) })
         // Focus is a view of the tasks domain; its pill to the list sits under the header.
         if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) androidx.compose.foundation.layout.Box(Modifier.pageFrame()) { app.pokeplan.ui.screens.TaskDomainPills(model, true) }
         if (session == null && model.data.focusBreakEndsAt != null) Column(
@@ -175,6 +195,12 @@ private fun FailedBox(model: AppModel, reason: FailReason?) {
     }
 }
 
+private enum class FocusSheet { APPS, RECENT }
+
+/** The lengths on the start page's one row; the rest, and a typed one, are behind *Other*. */
+private val MAIN_LENGTHS = listOf(15, 25, 45, 60)
+private val MORE_LENGTHS = listOf(FocusRules.RETRY_MINUTES, 10, 90)
+
 @Composable
 private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) {
     val store = model.store
@@ -182,8 +208,11 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     var minutes by remember { mutableStateOf(settings.defaultFocusMinutes) }
     var deep by remember { mutableStateOf(settings.deepFocus) }
     var deepFocusRules by remember { mutableStateOf(false) }
+    var other by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     var taskId by remember { mutableStateOf(model.focusTaskId) }
-    val tasks = store.todayTasks().filter { it.id !in model.data.pending.map { p -> p.original.id } }
+    val everyOpen = planTasks(model).filter { it.isOpen }
+    val chosen = taskId?.let { id -> everyOpen.firstOrNull { it.id == id } }
 
     // A slow, small wobble so the egg feels alive while you set up (still when Reduce motion is on). The value is read
     // in graphicsLayer (draw), so the setup screen does not recompose every frame.
@@ -197,87 +226,95 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     ) {
         top()
         Stage("bw11", 168.dp) {
-            ItemIcon("mystery-egg", size = 128.dp, modifier = Modifier.align(Alignment.Center).graphicsLayer { rotationZ = tilt?.value ?: 0f })
-        }
-
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                app.pokeplan.ui.theme.FieldLabel("How long?")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    listOf(FocusRules.RETRY_MINUTES, 10, 15, 25, 45, 60, 90).forEach { m -> TabButton("$m min", m == minutes, { minutes = m }) }
+            // The PLAN lead waits beside the egg, both standing on the same ground.
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                model.data.player.planLead?.let { lead ->
+                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 112.dp, animate = !settings.reduceMotion, ground = 0.dp)
                 }
-                PixelDurationField(
-                    minutes, { if (it != null) minutes = it }, Pixel.Tone, presets = emptyList(),
-                    min = FocusRules.RETRY_MINUTES, max = FocusRules.MAX_MINUTES,
-                )
+                ItemIcon("mystery-egg", size = 64.dp, modifier = Modifier.graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
         }
-
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    ToggleRow("Deep Focus", deep, Modifier.weight(1f)) { deep = it }
-                    PixelButton(if (deepFocusRules) "Hide rules" else "Rules", { deepFocusRules = !deepFocusRules }, color = Pixel.InkSoft, compact = true)
-                }
-                if (deepFocusRules) Text(
-                    "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
-                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                )
+        // Twice the pixel font's own size, so it stays sharp.
+        val large = MaterialTheme.typography.headlineMedium
+        Text(clock(minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            MAIN_LENGTHS.forEach { m ->
+                TabButton("$m", m == minutes, { minutes = m; other = false }, Modifier.weight(1f).semantics { contentDescription = "$m minutes" }, role = Role.RadioButton, horizontal = 0.dp)
             }
+            TabButton("Other", other || minutes !in MAIN_LENGTHS, { other = !other }, Modifier.weight(1.4f), role = Role.Checkbox, horizontal = 0.dp)
         }
-
-        model.appLauncher?.let { launcher -> AllowedApps(model, launcher) }
-
-        val everyOpen = planTasks(model).filter { it.isOpen }
-        if (everyOpen.isNotEmpty()) {
-            var query by remember { mutableStateOf("") }
-            var listFilter by remember { mutableStateOf<String?>(null) }
-            val activeLists = model.data.lists.filter { !it.archived }
-            fun listName(t: app.pokeplan.plan.Task): String? = t.listId?.let { id -> activeLists.firstOrNull { it.id == id }?.name }
-            val pool = everyOpen.filter { listFilter == null || it.listId == listFilter }
-            val chosen = taskId?.let { id -> pool.firstOrNull { it.id == id } }
-            val todayPool = tasks.filter { listFilter == null || it.listId == listFilter }
-            val shown = todayPool.take(4).let { first -> if (chosen != null && first.none { it.id == chosen.id }) listOf(chosen) + first.take(3) else first }
-            val found = if (query.isBlank()) emptyList() else pool.filter { t -> query.lowercase().split(' ').filter { it.isNotEmpty() }.all { it in t.title.lowercase() } && shown.none { it.id == t.id } }.take(6)
-            TextBox {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelTitle("Working on")
-                    TaskChoice("Nothing in particular", null, null, taskId == null) { taskId = null }
-                    shown.forEach { t -> TaskChoice(t.title, t.rank, listName(t), taskId == t.id) { taskId = t.id } }
-                    if (pool.size > shown.size || listFilter != null) {
-                        app.pokeplan.ui.theme.PixelField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search open tasks")
-                        if (activeLists.isNotEmpty() && (query.isNotBlank() || listFilter != null)) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            TabButton("Any list", listFilter == null, { listFilter = null })
-                            activeLists.forEach { l -> TabButton(l.name, listFilter == l.id, { listFilter = l.id }) }
-                        }
-                        found.forEach { t -> TaskChoice(t.title, t.rank, listName(t), taskId == t.id) { taskId = t.id } }
-                    }
-                }
+        if (other) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            MORE_LENGTHS.forEach { m ->
+                TabButton("$m", m == minutes, { minutes = m }, Modifier.semantics { contentDescription = "$m minutes" }, role = Role.RadioButton)
             }
+            TypedValueField(
+                minutes, { if (it != null && it in FocusRules.RETRY_MINUTES..FocusRules.MAX_MINUTES) minutes = it },
+                { ExactInput.parseDurationMinutes(it) }, { ExactInput.formatMinutes(it) },
+                placeholder = "Minutes", takes = "Whole minutes, such as 45 or 1h30", modifier = Modifier.weight(1f),
+                reject = { if (it < FocusRules.RETRY_MINUTES || it > FocusRules.MAX_MINUTES) "Between ${FocusRules.RETRY_MINUTES} min and ${ExactInput.formatMinutes(FocusRules.MAX_MINUTES)}" else null },
+            )
         }
-
-        val recent = model.data.focusHistory.takeLast(5).asReversed()
-        if (recent.isNotEmpty()) TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelTitle("Recent")
-                recent.forEach { r ->
-                    val title = r.taskId?.let { id -> model.data.tasks.firstOrNull { it.id == id }?.title }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Text("${r.minutes} min", style = MaterialTheme.typography.bodyLarge)
-                        Text(title ?: "No task", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (r.completed) "Hatched" else "Stopped", style = MaterialTheme.typography.bodyMedium, color = if (r.completed) Pixel.Green else Pixel.InkSoft)
-                    }
-                }
+        Column(Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = Pixel.Border)
+            SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                ToggleRow("Deep Focus", deep, Modifier.weight(1f)) { deep = it }
+                TabButton("?", deepFocusRules, { deepFocusRules = !deepFocusRules }, Modifier.semantics { contentDescription = if (deepFocusRules) "Hide Deep Focus rules" else "Deep Focus rules" }, key = Pixel.InkSoft, role = Role.Button)
             }
+            if (deepFocusRules) Text(
+                "Leaving the app for over 10 seconds, or moving the phone, ends the session and pays nothing. Two 3-minute pauses a day, a call, and Magic Guard are allowed.",
+                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+            )
         }
-
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelButton("Start $minutes min", {
+    if (choosing) NavSheet("Working on", { choosing = false }) { TaskPicker(model, everyOpen, taskId) { taskId = it; choosing = false } }
+    PageFoot {
+        PixelButton("Start", {
             model.effect(Sfx.FOCUS_START)
             if (settings.defaultFocusMinutes != minutes || settings.deepFocus != deep) store.changeSettings { it.copy(defaultFocusMinutes = minutes, deepFocus = deep) }
             store.startFocus(minutes, deep, taskId); store.dismissFocusEnd()
-        }, Modifier.fillMaxWidth(), ModuleAccent.PLAN.accent, main = true)
+        }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
+    }
+}
+
+/** Nothing, one of today's tasks, or any open task by search and list. */
+@Composable
+private fun TaskPicker(model: AppModel, everyOpen: List<app.pokeplan.plan.Task>, taskId: String?, choose: (String?) -> Unit) {
+    val tasks = model.store.todayTasks().filter { it.id !in model.data.pending.map { p -> p.original.id } }
+    var query by remember { mutableStateOf("") }
+    var listFilter by remember { mutableStateOf<String?>(null) }
+    val activeLists = model.data.lists.filter { !it.archived }
+    fun listName(t: app.pokeplan.plan.Task): String? = t.listId?.let { id -> activeLists.firstOrNull { it.id == id }?.name }
+    val pool = everyOpen.filter { listFilter == null || it.listId == listFilter }
+    val chosen = taskId?.let { id -> pool.firstOrNull { it.id == id } }
+    val todayPool = tasks.filter { listFilter == null || it.listId == listFilter }
+    val shown = todayPool.take(4).let { first -> if (chosen != null && first.none { it.id == chosen.id }) listOf(chosen) + first.take(3) else first }
+    val found = if (query.isBlank()) emptyList() else pool.filter { t -> query.lowercase().split(' ').filter { it.isNotEmpty() }.all { it in t.title.lowercase() } && shown.none { it.id == t.id } }.take(6)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        TaskChoice("Nothing in particular", null, null, taskId == null) { choose(null) }
+        shown.forEach { t -> TaskChoice(t.title, t.rank, listName(t), taskId == t.id) { choose(t.id) } }
+        if (pool.size > shown.size || listFilter != null) {
+            app.pokeplan.ui.theme.PixelField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search open tasks")
+            if (activeLists.isNotEmpty() && (query.isNotBlank() || listFilter != null)) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                TabButton("Any list", listFilter == null, { listFilter = null })
+                activeLists.forEach { l -> TabButton(l.name, listFilter == l.id, { listFilter = l.id }) }
+            }
+            found.forEach { t -> TaskChoice(t.title, t.rank, listName(t), taskId == t.id) { choose(t.id) } }
+        }
+    }
+}
+
+@Composable
+private fun RecentSessions(model: AppModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        model.data.focusHistory.takeLast(5).asReversed().forEach { r ->
+            val title = r.taskId?.let { id -> model.data.tasks.firstOrNull { it.id == id }?.title }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text("${r.minutes} min", style = MaterialTheme.typography.bodyLarge)
+                Text(title ?: "No task", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (r.completed) "Hatched" else "Stopped", style = MaterialTheme.typography.bodyMedium, color = if (r.completed) Pixel.Green else Pixel.InkSoft)
+            }
+        }
     }
 }
 
@@ -401,9 +438,7 @@ private fun AllowedApps(model: AppModel, launcher: app.pokeplan.app.platform.App
         if (pkg.isNotEmpty() && pkg !in allowed) store.changeSettings { it.copy(focusAllowedApps = (it.focusAllowedApps + pkg).take(MAX_ALLOWED_APPS)) }
         choosing = false
     }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Allowed apps")
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(
                 "Open one from Focus and the session waits up to ${FocusRules.HAND_OFF_MILLIS / 60_000} minutes for you. Any other app still ends it after 10 seconds.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
@@ -415,7 +450,6 @@ private fun AllowedApps(model: AppModel, launcher: app.pokeplan.app.platform.App
                 }
             }
             if (allowed.size < MAX_ALLOWED_APPS) PixelButton("Add an app", { choosing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        }
     }
 }
 

@@ -147,6 +147,12 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
         }
     }
 
+    // From before is a page of its own, one task at a time; Back returns to the list.
+    if (reviewing) {
+        FromBeforePage(model) { reviewing = false }
+        return
+    }
+
     SectionScaffold(
         PlanSection.TASKS.label, null, onBack = onBack, color = ModuleAccent.PLAN.header,
         trailing = { PlanMenuKey(model, menu) }, scroll = false,
@@ -154,9 +160,9 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
             PixelButton("Add a task", { model.addTaskRequested = true; adding = true }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
         },
     ) {
-        // Back closes what is open on the page first: selecting, then the review, then the search.
-        if (selecting || reviewing || reveal.open) UpTo {
-            if (selecting) { selecting = false; ticked = emptySet() } else if (reviewing) reviewing = false else reveal.close()
+        // Back closes what is open on the page first: selecting, then the search.
+        if (selecting || reveal.open) UpTo {
+            if (selecting) { selecting = false; ticked = emptySet() } else reveal.close()
         }
         Column(Modifier.fillMaxSize()) {
             PageTabs(TasksView.entries, view, { it.label }, ::go)
@@ -183,7 +189,6 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                 val rows = taskRows(model)
                 when (view) {
                     TasksView.TODAY -> {
-                        if (reviewing) Column(Modifier.padding(bottom = Spacing.M)) { OutstandingReviewBox(model) { reviewing = false } }
                         TodayTasks(model, today, late.toSet(), rows)
                     }
                     TasksView.UPCOMING -> {
