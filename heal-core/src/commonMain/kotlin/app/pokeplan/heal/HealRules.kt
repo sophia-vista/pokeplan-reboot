@@ -149,6 +149,22 @@ object HealRules {
     fun nextDueDose(data: HealData, day: LocalDate): Pair<Medication, LocalTime>? =
         data.medications.flatMap { m -> medicationDueTimes(data, m, day).map { m to it } }.minByOrNull { it.second }
 
+    /**
+     * The period starts, oldest first, one per day, each with its cycle's length once the next one has started. A provider's own length wins;
+     * otherwise it is the days to the next start, and only when that is a length HEAL accepts, so a month that was never marked gives none.
+     */
+    fun cycleStarts(periods: List<PeriodRecord>): List<PeriodRecord> {
+        val byDay = periods.groupBy { it.day }.map { (_, same) -> same.firstOrNull { it.cycleDays != null } ?: same.first() }.sortedBy { it.day }
+        return byDay.mapIndexed { i, p ->
+            val gap = byDay.getOrNull(i + 1)?.let { it.day.toEpochDays() - p.day.toEpochDays() }?.toInt()
+            if (p.cycleDays != null || gap == null || gap !in CYCLE_DAYS) p else p.copy(cycleDays = gap)
+        }
+    }
+
+    /** Which day of the running cycle [today] is, counting the start as day 1; null before any start. */
+    fun cycleDay(periods: List<PeriodRecord>, today: LocalDate): Int? =
+        periods.filter { it.day <= today }.maxOfOrNull { it.day }?.let { (today.toEpochDays() - it.toEpochDays()).toInt() + 1 }
+
     /** The weight to offer again: not one already taken today, so a second tap never doubles a reading. */
     fun lastWeightToRepeat(data: HealData, today: LocalDate): Measurement? =
         latestMeasurement(data, MeasureType.WEIGHT)?.takeIf { it.day != today }

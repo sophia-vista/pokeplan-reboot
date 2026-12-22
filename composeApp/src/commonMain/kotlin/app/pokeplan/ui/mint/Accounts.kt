@@ -133,6 +133,7 @@ internal fun AccountsView(model: AppModel) {
     }
     if (!adding) {
         SectionGroup {
+            MintScene(model, MintPlaceScene.ACCOUNTS)
             AccountList(model, open) { open = it }
             val active = data.accounts.filter { it.status == AccountStatus.ACTIVE }
             if (active.isNotEmpty()) {
