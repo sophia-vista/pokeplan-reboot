@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.414.0
+
+- **Link is sealed on the phone (REP-043).** Every record and photo is encrypted with its own phone key. What is already there is sealed once, the first time this version opens. A copy that opens on another phone needs your backup passphrase. Not run on a phone.
+
 ## 0.413.0
 
 - **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
