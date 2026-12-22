@@ -223,7 +223,7 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 **Small parts the rules above do not name**
 
-- **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock.
+- **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock. Kept, as one line with the time on a tap. The box goes (REP-223).
 - **Weight unit** in Settings, kg or lb. It moves to Me (REP-221).
 - **Drinks to add** are fixed at 150, 250, 330 and 500 ml. Choosing them is not built (REP-221).
 
