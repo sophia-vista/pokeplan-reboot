@@ -22,6 +22,7 @@ A rule is written once, in the file that owns it. Other files link to it.
 | What is built, and how the code is laid out | `IMPLEMENTATION_GUIDE.md`, `docs/code-map.md` |
 | Open work | `IMPLEMENTATION_BACKLOG.md` |
 | The product review | `REVIEW.md` |
+| The approved drawings, and how to build a screen | `DRAWINGS/README.md` |
 
 `docs/decisions/` keeps the reasons behind pieces of code. `docs/archive/` is history and decides nothing.
 
