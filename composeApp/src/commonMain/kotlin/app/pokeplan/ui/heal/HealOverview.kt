@@ -71,7 +71,7 @@ private class BodyLine(val title: String, val view: TrendView?, val group: Readi
 internal fun WellnessOverview(model: AppModel) {
     val data = model.healData
     val groups = ReadingGroups.withData(data)
-    fun reading(g: ReadingGroup) = BodyLine(g.label, readingTrend(g), g) { model.healReadingGroup = g; model.healPeriodOpen = false; model.healWellnessTab = 3 }
+    fun reading(g: ReadingGroup) = BodyLine(if (g == ReadingGroup.SKIN_TEMPERATURE) "Skin" else g.label, readingTrend(g), g) { model.healReadingGroup = g; model.healPeriodOpen = false; model.healWellnessTab = 3 }
     var choosing by remember { mutableStateOf(false) }
     FootedPage(
         foot = {
@@ -118,12 +118,12 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
                 Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open ${c.title}", role = Role.Button, onClick = c.open).padding(vertical = Spacing.S),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
-                Text(c.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
-                Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(c.title, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(degreeSafe(shown), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                     if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
-                Box(Modifier.weight(1f)) { if (trend != null) MiniTrend(trend, Modifier.fillMaxWidth().height(32.dp)) }
+                Box(Modifier.weight(0.8f)) { if (trend != null) MiniTrend(trend, Modifier.fillMaxWidth().height(32.dp)) }
             }
         }
     }

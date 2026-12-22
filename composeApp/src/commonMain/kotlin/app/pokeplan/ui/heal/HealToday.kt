@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.HealRules
@@ -95,11 +94,11 @@ private fun TodayRow(model: AppModel, line: TodayLine) {
             Text(line.label, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             Text(line.text, style = MaterialTheme.typography.bodyMedium, color = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
         }
-        TodayKey(model, line.metric, Modifier.width(KEY_WIDTH * LocalDensity.current.fontScale.coerceIn(1f, 1.2f)))
+        TodayKey(model, line.metric, Modifier.width(KEY_WIDTH))
     }
 }
 
-private val KEY_WIDTH = 132.dp
+private val KEY_WIDTH = 128.dp
 
 @Composable
 private fun TodayKey(model: AppModel, metric: TodayMetric, modifier: Modifier) {

@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.397.0
+
+- **Heal's pages are lists (REP-161, REP-192).** Each line on Today has its own key, Body is one list, Activity shows the week by day with Again on each activity, and Records shows today's medicines by time of day. The menu is Today, Activity, Body, Records and Settings.
+- **One water target.** A "Drinks a day" goal fills it only if it was empty, and stays stored. No schema migration. Not run on a phone.
+
 ## 0.396.0
 
 - **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add. Each module shows in its own colour.
