@@ -124,11 +124,12 @@ object MintInsights {
     /** The available-money figure, spelled out as the calculation it is (MINT.md 3.2, 4.5). */
     fun availableLines(data: MintData, currency: String, today: LocalDate, days: Int): List<String> {
         val available = MintRules.available(data, currency, today, days)
+        val hidden = data.settings.hideValues
         return buildList {
-            add("Money in the wallets and banks: " + Money.format(available.liquidMinor, currency))
-            if (available.billsCount > 0) add("Less the bills due in $days days: " + Money.format(available.billsMinor, currency) + " (" + available.billsCount + ")")
-            if (available.installmentsCount > 0) add("Less installments due: " + Money.format(available.installmentsMinor, currency) + " (" + available.installmentsCount + ")")
-            add("Available: " + Money.format(available.availableMinor, currency))
+            add("Money in the wallets and banks: " + Money.format(available.liquidMinor, currency, hidden))
+            if (available.billsCount > 0) add("Less the bills due in $days days: " + Money.format(available.billsMinor, currency, hidden) + " (" + available.billsCount + ")")
+            if (available.installmentsCount > 0) add("Less installments due: " + Money.format(available.installmentsMinor, currency, hidden) + " (" + available.installmentsCount + ")")
+            add("Available: " + Money.format(available.availableMinor, currency, hidden))
             add("It counts what is posted, not a bank balance, and it never promises the money is there.")
         }
     }

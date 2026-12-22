@@ -41,11 +41,13 @@ object HomeToday {
         f.routinesTotal?.takeIf { it > 0 }?.let { add(progress(Module.CARE, "Routines", f.routinesDone, it)) }
         f.journalWritten?.let { add(TodayRow(Module.CARE, "Journal", if (it) "Written" else "Not yet", done = it)) }
         f.dreamers?.takeIf { it > 0 }?.let { add(TodayRow(Module.CARE, "Dream World", count(it, "visitor", "visitors"))) }
-        f.waterMl?.let { ml ->
-            val target = f.waterTargetMl
-            if (target != null && target > 0) add(TodayRow(Module.HEAL, "Water", "${litres(ml)} of ${litres(target)}", (ml.toFloat() / target).coerceIn(0f, 1f), ml >= target))
-            else if (ml > 0) add(TodayRow(Module.HEAL, "Water", litres(ml)))
-        }
+        val ml = f.waterMl
+        val target = f.waterTargetMl
+        if (target != null && target > 0) {
+            // Missing is never zero (HEAL.md): nothing logged says so; a logged zero is a zero.
+            add(if (ml == null) TodayRow(Module.HEAL, "Water", "Not logged today")
+            else TodayRow(Module.HEAL, "Water", "${litres(ml)} of ${litres(target)}", (ml.toFloat() / target).coerceIn(0f, 1f), ml >= target))
+        } else if (ml != null && ml > 0) add(TodayRow(Module.HEAL, "Water", litres(ml)))
         val follow = f.followUps ?: 0
         val dates = f.dates ?: 0
         if (follow > 0 || dates > 0) {

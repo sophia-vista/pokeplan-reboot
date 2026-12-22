@@ -20,7 +20,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 6. **Private by default.** Diary text, health details and amounts of money are not shown unless the player asks for them. No private text in logs.
 7. **It never plays with the save.** Resetting the launcher deletes no app, Pokémon or record.
 8. **Nothing runs when it cannot be seen.** Animation and sound stop when the launcher is hidden or the screen is off. No background service for the town.
-9. **Uncluttered.** No fixed dock, no dashboard of cards, no permanent labels on scenery.
+9. **Uncluttered.** No dock that cannot be removed, no dashboard of cards, no permanent labels on scenery.
 10. **Other apps are equal.** PokéLife gives itself no advantage in the app list.
 
 ### The town
@@ -28,7 +28,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 **Scene**
 
 - Home pages form one continuous scene. Moving between pages moves along it.
-- The player picks the scene: a whole picture, a Mystery Dungeon floor, or a real game town. The default is PokéLife's own place, never a copied game town.
+- The player picks the scene: a whole picture, a Mystery Dungeon floor, or a real game town. A new launcher starts on the town square of the games (Pokémon Square). Not built (REP-206): today it starts on the Meadow.
 - Night and weather are for looks. They never touch rewards, deadlines or progress. Weather can follow the forecast, follow the Guardian of the day, or be fixed.
 - Real game art only, at whole-number scale, with no smoothing (`ASSETS_AND_AUDIO.md`).
 
@@ -37,7 +37,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - Only Pokémon the player owns, in this order: the buddy, one Guardian, favourites, then others. Hiding or rotating one changes nothing about it.
 - One Guardian at a time, however many there are: the buddy if it is one, otherwise a new one each day. It stands more than it walks, stays out of meetings, and others are startled by it now and then.
 - There is no "launcher party". Module parties and WORLD teams are not merged into one.
-- At most 24 Pokémon.
+- At most 24 Pokémon. A new launcher starts with 8 (REP-206).
 
 **How they behave**
 
@@ -69,8 +69,18 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 **A game town**
 
 - Pokémon Square and three parts of Treasure Town. Pokémon walk only where the game's own map allows it.
-- No stairs, traps or finds. No parallax.
+- No stairs or traps. No parallax.
+- **Finds:** the same three places a day as on a floor, shared between them, so the daily total is the same in every scene. Not built (REP-206).
 - If the map's walking data cannot be read, it stays a plain picture.
+
+### How it looks
+
+Not built (REP-206).
+
+- The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
+- A widget is a plain dark band without a frame.
+- No Pokémon stands under a band or a widget.
+- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Not built (REP-206).
 
 ### Home pages and widgets
 
@@ -78,6 +88,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - Press and hold a widget to edit it: drag to move, corner to resize, X to remove (it asks first). Hold a widget at the edge to take it to the next page. Widgets in the way slide down and never jump pages.
 - Every drag has buttons too: move, wider, narrower, taller, shorter. Under Reduce motion, moves snap.
 - A widget is drawn for the space it really has: nothing clipped, no unexpected empty space.
+- **Dots in the Calendar widget** mark days with a timed event, a task, or an all-day entry that happens once. An all-day entry that repeats every day or week gives none. Not built (REP-227).
 - **Widgets from other apps** keep their own look, their own size limits and their own setup screen. If its app goes away, the widget says so and can be removed; the rest of the layout stays.
 - A layout that is damaged in part loses only the damaged part.
 
@@ -105,16 +116,25 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 | Link | Keeps only the link. **It never stores or reads the document** |
 | Group | Up to 8 shortcuts |
 
-- Up to 8 layouts of up to 24 parts. Presets: Daily life (the default), Travel, Work, Study, Gaming. A preset is copied, never edited in place. The last layout cannot be deleted.
-- A layout can be tied to weekdays and hours. Nothing switches by location, calendar or usage.
+- **Parts to choose from.** Shortcuts: a quick action, an app, a module, favorite apps, often used apps, a group, a link. Tools: world clock (up to 4 places), currency, calculator, timer, stopwatch, dice and coin, units. Cards: date and time, next up, agenda, calendar, weather, today so far, checklist, buddy, battery, Focus now, trip.
+- **The trip card** counts the days ("Starts in 3 days", "Day 2 of 10"). The currency and world clock parts can follow the trip.
+- Up to 8 layouts of up to 24 parts. Ready ones are copied, never edited in place. **Kept: Daily life (the default), Work, Travel, and an empty one.** Study and Gaming are dropped; a layout the player already made from them stays. The last layout cannot be deleted.
+- A layout can be tied to weekdays and hours, past midnight too. A layout picked by hand holds until that window ends. Nothing switches by location, calendar or usage.
 - A part shows always, only when it has something to say, or never. Removing one can be undone until the panel closes.
 - The panel adds no permission, notification or background work.
+
+**Look** (not built, REP-222): plain dark, no frames. The page behind stays visible beside it.
+
+1. **The panel:** the layout's name and Edit at the top. Then the quick actions as one row of icons, then each part as plain lines under a small heading.
+2. **Edit:** one line for each part. Hold and drag to move it, tap it for its options. One key, Add a part.
+3. **A part's options:** what it shows, when it shows, width, name, move up, move down, remove.
+4. **Layouts:** a list with when each opens, Add a layout, and for the chosen one its name, schedule, copy and delete.
 
 ### Widgets on any home screen
 
 These work with any launcher. They show what the module already knows, act through that module, and send the player to the right place.
 
-- A widget never shows more than the player's privacy settings allow. The two MINT widgets follow **Hide amounts** and show nothing while MINT is locked.
+- A widget never shows more than the player's privacy settings allow. The two MINT widgets follow **Hide amounts** and show only a line saying it is locked while MINT is locked.
 - Ticking a task or a routine from a widget is the same as ticking it in the app.
 - A module hidden under "Modules I use" keeps its widgets.
 
@@ -134,6 +154,7 @@ Jobs: app list, gather, PokéLife, Gear, launcher settings, widgets, side panel,
 
 ### Weather, battery and permissions
 
+- **The forecast page** opens on the town under today's sky, with the temperature large, then the days as plain lines, when it was updated, and the place. Not built (REP-224).
 - The forecast uses a town the player types in, never the phone's location. It needs the network and falls back to the last forecast it had.
 - Battery saver stands the Pokémon still, stops animation, and slows the clock (every 10 seconds) and forecast (every two hours). Automatic does this at 20% while not charging, or when Android's own saver is on.
 - The launcher needs no runtime permission to work. A refused one never blocks it and is not asked for again and again.
@@ -160,7 +181,9 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 - **Launcher settings** groups: Town, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.
-- An old list layout still exists behind the switch **Widget grid**.
+- The side panel still has thick frames, keys under every part while editing, a Comfortable or Compact choice, and the Study and Gaming layouts (REP-222).
+- On the **Buddy widget**, a tap pets the buddy; other keys give a berry or open its page.
+- An old list layout still exists behind the switch **Widget grid**. The switch goes and the grid stays (REP-221).
 - The forecast does not say how old it is.
 - Phones stay upright; tablets turn.
 - Trap and weather details still borrowed or missing: Sky art for some effects, the sandstorm animation, a gradual change of weather, the hurt pose seen from behind.
@@ -169,6 +192,8 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 
 | What | Backlog |
 |---|---|
+| The look, the first scene with 8 Pokémon, finds in towns, the Look and feel settings | REP-206 |
+| The side panel's new look, and only three ready layouts plus an empty one | REP-222 |
 | Module widgets on the launcher's grid; landmarks in the town that open modules; Pokémon keeping their places after a restart; setting up an Android widget again; cleaning up leftover widgets; launcher settings in the backup; a short first-run guide | REP-045 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked); a now-playing widget; a GEAR favourites widget | REP-022 |
 | Weather closer to the original game | REP-024 |
@@ -182,5 +207,4 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 
 - More towns (Sharpedo Bluff and others) and scenes.
 - Pokémon playing together, following, hiding or gathering at landmarks.
-- **Open question:** should finds appear in game towns? It would change what the town pays.
 - An extension most often bends "it owns its layout and nothing else", "private by default" or "traps are for show". Say which.

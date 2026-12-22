@@ -85,6 +85,75 @@ object Quizzes {
         return QuizRead.Ok(Quiz(root.string("title").orEmpty(), out))
     }
 
+    /** Why [question] cannot be saved, or null when it can. */
+    fun problem(question: Question): String? = question(json(question)).exceptionOrNull()?.message
+
+    /**
+     * [body] with question number [at] (counted over every quiz block) changed to [question], or taken out when that is null.
+     * An [at] past the last one adds it to the last quiz block, or to a new one at the end. Everything else in the note, unknown
+     * fields of a quiz included, stays as it is. Null when the quiz cannot be read, the question is not valid, or there is no room.
+     */
+    fun edited(body: String, at: Int, question: Question?): String? {
+        if (question != null && problem(question) != null) return null
+        val blocks = MarkdownBlocks.parse(body).toMutableList()
+        val quizzes = blocks.indices.filter { blocks[it].kind == BlockKind.QUIZ }
+        val total = when (val all = of(body)) { null -> 0; is QuizRead.Bad -> return null; is QuizRead.Ok -> all.quiz.questions.size }
+        if (at < 0 || (question == null && at >= total)) return null
+        if (at >= total) {
+            requireNotNull(question)
+            val last = quizzes.lastOrNull()
+            if (last == null) {
+                val quiz = block(JsonObject(mapOf("questions" to JsonArray(listOf(json(question))))))
+                return if (body.isBlank()) quiz else body.trimEnd('\n') + "\n\n" + quiz
+            }
+            val root = Json.parseToJsonElement(blocks[last].text) as JsonObject
+            val list = root["questions"] as JsonArray
+            if (list.size >= MAX_QUESTIONS) return null
+            blocks[last] = rebuilt(root, list + json(question))
+            return MarkdownBlocks.write(blocks)
+        }
+        var left = at
+        for (i in quizzes) {
+            val root = Json.parseToJsonElement(blocks[i].text) as JsonObject
+            val list = (root["questions"] as JsonArray).toMutableList()
+            if (left >= list.size) { left -= list.size; continue }
+            if (question == null) list.removeAt(left)
+            else list[left] = JsonObject((list[left] as JsonObject).filterKeys { it !in FIELDS } + json(question))
+            if (list.isEmpty()) blocks.removeAt(i) else blocks[i] = rebuilt(root, list)
+            return MarkdownBlocks.write(blocks)
+        }
+        return null
+    }
+
+    private val FIELDS = setOf("type", "q", "choices", "answer", "pairs", "explain")
+
+    private fun rebuilt(root: JsonObject, list: List<JsonElement>) = block(JsonObject(root + ("questions" to JsonArray(list)))).let { MarkdownBlocks.parse(it).single() }
+
+    /** A quiz block with one question on each line, so the file stays readable. */
+    private fun block(root: JsonObject): String = buildString {
+        append("```quiz\n{")
+        root.filterKeys { it != "questions" }.forEach { (k, v) -> append(JsonPrimitive(k)).append(": ").append(v).append(", ") }
+        append("\"questions\": [\n")
+        append((root["questions"] as JsonArray).joinToString(",\n") { "  $it" })
+        append("\n]}\n```")
+    }
+
+    private fun json(question: Question): JsonObject = buildMap<String, JsonElement> {
+        fun texts(l: Collection<String>) = JsonArray(l.map(::JsonPrimitive))
+        put("type", JsonPrimitive(when (question) { is Question.Choice -> "choice"; is Question.TrueFalse -> "truefalse"; is Question.Typed -> "typed"; is Question.Matching -> "matching" }))
+        put("q", JsonPrimitive(question.q))
+        when (question) {
+            is Question.Choice -> {
+                put("choices", texts(question.choices))
+                put("answer", question.answers.singleOrNull()?.let(::JsonPrimitive) ?: texts(question.choices.filter { it in question.answers }))
+            }
+            is Question.TrueFalse -> put("answer", JsonPrimitive(question.answer))
+            is Question.Typed -> put("answer", texts(question.accepted))
+            is Question.Matching -> put("pairs", JsonArray(question.pairs.map { texts(listOf(it.first, it.second)) }))
+        }
+        if (question.explain.isNotBlank()) put("explain", JsonPrimitive(question.explain))
+    }.let(::JsonObject)
+
     private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
     private fun JsonElement?.strings(): List<String> = when (this) {
@@ -121,32 +190,40 @@ object Quizzes {
     }
 }
 
-/** One run through a quiz, held in memory only: nothing about results is kept. */
+/** One run through a quiz, held in memory only: nothing about results is kept. Questions may be skipped and taken in any order. */
 data class QuizSession(
     val questions: List<Question>,
     val at: Int = 0,
-    /** The answer to the question at [at], once given. */
-    val response: Response? = null,
-    val right: Int = 0,
-    val missed: List<Question> = emptyList(),
+    /** The answers given so far, by question number. */
+    val answers: Map<Int, Response> = emptyMap(),
+    val finished: Boolean = false,
+    /** Whether an answer is marked at once, which also makes it final; else it can be changed until the end. */
+    val showAnswers: Boolean = true,
 ) {
-    val current: Question? get() = questions.getOrNull(at)
-    val finished: Boolean get() = at >= questions.size
+    val current: Question get() = questions[at]
+    val response: Response? get() = answers[at]
+    val unanswered: Int get() = questions.size - answers.size
+    val right: Int get() = questions.indices.count { isRight(it) == true }
+    /** Once finished, what was wrong or left open; before that, only what was wrong. */
+    val missed: List<Question> get() = questions.filterIndexed { i, _ -> isRight(i).let { it == false || (it == null && finished) } }
 
-    fun answer(r: Response): QuizSession {
-        val q = current ?: return this
-        if (response != null) return this
-        return if (q.isRight(r)) copy(response = r, right = right + 1) else copy(response = r, missed = missed + q)
-    }
+    fun isRight(i: Int): Boolean? = answers[i]?.let { questions[i].isRight(it) }
 
-    fun next(): QuizSession = if (response == null) this else copy(at = at + 1, response = null)
+    /** Whether question [i] is marked, and so takes no more answers. */
+    fun marked(i: Int = at): Boolean = finished || (showAnswers && i in answers)
+
+    fun answer(r: Response): QuizSession = if (marked()) this else copy(answers = answers + (at to r))
+
+    fun goTo(i: Int): QuizSession = copy(at = i.coerceIn(questions.indices))
+
+    fun finish(): QuizSession = if (answers.isEmpty()) this else copy(finished = true)
 
     companion object {
         /** A run of [questions]: shuffled and cut short as [settings] say. */
         fun start(questions: List<Question>, settings: NotesSettings = NotesSettings(), random: Random = Random.Default): QuizSession {
             val ordered = if (settings.shuffleQuestions) questions.shuffled(random) else questions
             val cut = if (settings.perRun > 0) ordered.take(settings.perRun) else ordered
-            return QuizSession(if (settings.shuffleChoices) cut.map { if (it is Question.Choice) it.copy(choices = it.choices.shuffled(random)) else it } else cut)
+            return QuizSession(if (settings.shuffleChoices) cut.map { if (it is Question.Choice) it.copy(choices = it.choices.shuffled(random)) else it } else cut, showAnswers = settings.showAnswers)
         }
     }
 }

@@ -108,7 +108,7 @@ import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuGrid
-import app.pokeplan.ui.screens.SectionsKey
+import app.pokeplan.ui.screens.ModuleMenuKey
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.PixelDateField
@@ -155,7 +155,7 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
         HealMenu(model, toModules, openPokemon)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header) {
+    SectionScaffold(section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }) {
         when (section) {
             HealSection.ACTIVITY -> ActivityView(model)
             HealSection.WELLNESS -> WellnessPlace(model)
@@ -168,18 +168,16 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
 }
 
 @Composable
+private fun HealMenuKey(model: AppModel) {
+    val sections = HealSection.entries.map { MenuEntry(it.name, it.icon, it.label, tint = if (it == HealSection.SETTINGS) Pixel.InkSoft else ModuleAccent.HEAL.accent) }
+    ModuleMenuKey(model, Module.HEAL, sections, model.healSection?.name) { key -> model.healSection = key?.let(HealSection::valueOf) }
+}
+
+@Composable
 private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.healData
-    val sections = listOf(
-        MenuEntry(HealSection.ACTIVITY.name, HealSection.ACTIVITY.icon, "Activity", "steps, workouts", tint = ModuleAccent.HEAL.accent),
-        MenuEntry(HealSection.WELLNESS.name, HealSection.WELLNESS.icon, "Body", "water, sleep, measures", tint = ModuleAccent.HEAL.accent),
-        MenuEntry(HealSection.RECORDS.name, HealSection.RECORDS.icon, "Records", "medications, doses", tint = ModuleAccent.HEAL.accent),
-        MenuEntry(HealSection.GOALS.name, HealSection.GOALS.icon, "Goals", tint = ModuleAccent.HEAL.accent),
-        MenuEntry(HealSection.CONNECTIONS.name, HealSection.CONNECTIONS.icon, "Connections", "import, Health Connect", tint = ModuleAccent.HEAL.accent),
-        MenuEntry(HealSection.SETTINGS.name, HealSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft),
-    )
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.HEAL.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.HEAL) }, onBack = onBack, color = Module.HEAL.look.header, trailing = { SectionsKey(Module.HEAL.label, sections, model.healSection?.name) { key -> model.healSection = HealSection.valueOf(key) } })
+        ScreenHeader(Module.HEAL.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.HEAL) }, onBack = onBack, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),

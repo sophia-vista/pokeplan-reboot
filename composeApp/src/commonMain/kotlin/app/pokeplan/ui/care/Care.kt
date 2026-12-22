@@ -130,7 +130,7 @@ import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuGrid
-import app.pokeplan.ui.screens.SectionsKey
+import app.pokeplan.ui.screens.ModuleMenuKey
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelDropdown
@@ -164,7 +164,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     val back = { up.up?.invoke() ?: leave() }
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.CARE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header, trailing = { SectionsKey(Module.CARE.label, careSections(model), model.careSection?.name) { key -> model.careSection = CareSection.entries.firstOrNull { it.name == key } } })
+        ScreenHeader(Module.CARE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header, trailing = { CareMenuKey(model) })
         UpProvider(up) { ScreenSwitch(section) { page ->
             // Journal search sits behind the pull-down at the top of the page (DESIGN_SYSTEM 12B), live only on the Journal tab.
             val scroll = rememberScrollState()
@@ -197,16 +197,11 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     }
 }
 
-private fun careSections(model: AppModel): List<MenuEntry> {
-    val today = model.care.todayRoutines()
-    val done = today.count { it.doneOn(model.care.today) }
+@Composable
+private fun CareMenuKey(model: AppModel) {
     val tint = ModuleAccent.CARE.accent
-    return listOf(
-        MenuEntry("TODAY", "poke-ball", "Today", tint = tint),
-        MenuEntry(CareSection.ROUTINES.name, CareSection.ROUTINES.icon, "Routines", if (today.isEmpty()) "add one" else "$done of ${today.size} today", tint = tint),
-        MenuEntry(CareSection.CALM.name, CareSection.CALM.icon, "Calm", "breathing, skills", tint = tint),
-        MenuEntry(CareSection.DREAM.name, CareSection.DREAM.icon, "Dream", if (model.care.diaryToday() != null) "saved today" else "journal, diary card", tint = tint),
-    )
+    val sections = CareSection.entries.map { MenuEntry(it.name, it.icon, it.label, tint = tint) }
+    ModuleMenuKey(model, Module.CARE, sections, model.careSection?.name) { key -> model.careSection = key?.let(CareSection::valueOf) }
 }
 
 @Composable

@@ -29,6 +29,18 @@ class HomeTodayTest {
         assertEquals(1f, rows.first { it.label == "Water" }.fraction)
     }
 
+    @Test fun waterWithATargetAndNothingLoggedIsNotZero() {
+        val row = HomeToday.rows(TodayFacts(waterTargetMl = 2000)).single()
+        assertEquals("Not logged today", row.value)
+        assertEquals(null, row.fraction)
+    }
+
+    @Test fun aLoggedZeroIsAZero() {
+        val row = HomeToday.rows(TodayFacts(waterMl = 0, waterTargetMl = 2000)).single()
+        assertEquals(0f, row.fraction)
+        assertTrue(row.value.startsWith("0 "))
+    }
+
     @Test fun waterWithoutATargetIsAPlainLine() {
         val row = HomeToday.rows(TodayFacts(waterMl = 750)).single()
         assertEquals("750 ml", row.value)

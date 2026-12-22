@@ -122,11 +122,16 @@ fun MenuList(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
 }
 
 @Composable
-fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, current: String? = null, onOpen: (String) -> Unit) {
+fun MenuRows(
+    entries: List<MenuEntry>, rowTint: Boolean = false, current: String? = null,
+    /** When set, the rows are not ruled apart: the only line sits above the entry with this key. */
+    lineBefore: String? = null,
+    onOpen: (String) -> Unit,
+) {
     val ui = app.pokeplan.ui.LocalUiSound.current
     Column {
         entries.forEachIndexed { i, e ->
-            if (i > 0) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
+            if (if (lineBefore == null) i > 0 else e.key == lineBefore) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
             // A non-interactive heading where the group changes; none when no entry has a group.
             if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
                 Text(

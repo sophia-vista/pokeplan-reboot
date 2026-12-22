@@ -20,6 +20,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.RowScope
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.LocalFrameTone
@@ -98,4 +104,50 @@ fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier:
 @Composable
 fun FormSave(label: String, onClick: () -> Unit, accent: Color, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
     PixelButton(label, onClick, modifier.fillMaxWidth(), accent, enabled = enabled, loading = loading, main = true)
+}
+
+/** The large title or figure at the top of a form. */
+@Composable
+fun FormHeadline(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Pixel.Ink)
+}
+
+/**
+ * One set value of a form as a line: the soft [label] on the left, the [value] in ink ([placeholder], soft, while empty)
+ * and a chevron. The whole line is one button. The label column grows with the text size and the value wraps.
+ */
+@Composable
+fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: String = "", modifier: Modifier = Modifier) {
+    val shown = value.ifEmpty { placeholder }
+    val labelWidth = SettingLabelWidth * LocalDensity.current.fontScale
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) { contentDescription = listOf(label, shown).filter { it.isNotEmpty() }.joinToString(", ") }
+                .padding(vertical = Spacing.S),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The button's one label says it all, so a screen reader does not hear the words twice.
+            Text(label, Modifier.width(labelWidth).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(shown, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = if (value.isEmpty()) Pixel.InkSoft else Pixel.Ink)
+            Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
+        }
+        HorizontalDivider(color = Pixel.Border)
+    }
+}
+
+private val SettingLabelWidth = 100.dp
+
+/**
+ * The foot of a page, above the tab bar: one main key filling the row, or two keys of equal weight. Put it after a
+ * scrolling body that takes `weight(1f)`, so the body scrolls under the foot's edge and its last row stays reachable.
+ */
+@Composable
+fun PageFoot(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }

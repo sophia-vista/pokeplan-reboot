@@ -2,7 +2,7 @@
 
 - `docs/pokelife/` is the source of truth for what to build (start at its `README.md`). `docs/design.md` and `docs/economy.md` describe what the code does today and lose to it; a rule changes in the owning `docs/pokelife/` file first.
 - The app is PokéLife; PokéPlan is now only its Plan module. Packages (`app.pokeplan.*`), the repo, the Android application id and the save keep the old name.
-- Android is the only product platform. Local-only: no Supabase, accounts, sync or server; rewards are decided on the phone.
+- Android is the only product platform. Local first: no Supabase, accounts, server or sync between devices; an encrypted safety copy to the owner's own cloud is wanted (REP-170); rewards are decided on the phone.
 - Heal and Mint rows and every backup of them are sealed (AES-256-GCM, Android Keystore): never write them unsealed, never log them.
 - Art: real game assets only (PokeAPI/Showdown; PMD SpriteCollab sprites preferred, CC BY-NC 4.0, credit the artists). Never hand-draw, generate or procedurally draw pixel art. UI chrome is drawn in code.
 - Cloud sessions: run `.claude/hooks/wait-for-setup.sh` before the first Gradle command (if it reports a failure: `CLAUDE_CODE_REMOTE=true .claude/hooks/session-start.sh`).

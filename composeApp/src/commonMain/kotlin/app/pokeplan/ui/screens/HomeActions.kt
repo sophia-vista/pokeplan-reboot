@@ -41,7 +41,7 @@ internal fun addTaskFromHome(model: AppModel) {
 @Composable
 internal fun HomeActionBar(model: AppModel, go: (Place) -> Unit) {
     var more by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    PageFoot {
         PixelButton("Add task", { model.addTaskRequested = true; go(Place.PLANNER) }, Modifier.weight(2f), ModuleAccent.PLAN.accent, main = true)
         PixelButton("More", { more = true }, Modifier.weight(1f), Pixel.InkSoft)
     }

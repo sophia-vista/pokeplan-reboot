@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +95,10 @@ import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuGrid
 import app.pokeplan.ui.screens.SectionGroup
-import app.pokeplan.ui.screens.SectionsKey
+import app.pokeplan.ui.screens.ModuleMenuKey
+import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.screens.segmentInset
+import app.pokeplan.ui.screens.segmentWeight
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.ModuleTabs
@@ -210,7 +214,7 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         MemoriesScreen(model)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.linkSection = if (section == LinkSection.ONEDRIVE && model.oneDrive != null) LinkSection.SETTINGS else null }, icon = section.icon, color = Module.LINK.look.header) {
+    SectionScaffold(section.label, null, onBack = { model.linkSection = if (section == LinkSection.ONEDRIVE && model.oneDrive != null) LinkSection.SETTINGS else null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) {
         when (section) {
             LinkSection.PEOPLE -> Unit
             LinkSection.MEMORIES -> Unit
@@ -222,27 +226,24 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
 }
 
 @Composable
+internal fun LinkMenuKey(model: AppModel) {
+    val sections = listOf(LinkSection.PEOPLE, LinkSection.MEMORIES, LinkSection.REMINDERS, LinkSection.SETTINGS)
+        .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == LinkSection.SETTINGS) Pixel.InkSoft else ModuleAccent.LINK.accent) }
+    // The optional OneDrive source is reached from Settings.
+    val current = model.linkSection.let { if (it == LinkSection.ONEDRIVE) LinkSection.SETTINGS else it }
+    ModuleMenuKey(model, Module.LINK, sections, current?.name) { key -> model.linkPersonId = null; model.linkSection = key?.let(LinkSection::valueOf) }
+}
+
+@Composable
 private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.linkData
-    val today = model.store.today
-    val tint = ModuleAccent.LINK.accent
-    val open = LinkRules.open(data, today)
-    val sections = buildList {
-        add(MenuEntry(LinkSection.PEOPLE.name, LinkSection.PEOPLE.icon, "People", if (data.people.isEmpty()) "add one" else "${data.people.size} people", tint = tint))
-        add(MenuEntry(LinkSection.MEMORIES.name, LinkSection.MEMORIES.icon, "Memories", if (data.memories.isEmpty()) "add one" else "${data.memories.size} memories", tint = tint))
-        val dueCount = LinkRules.upcoming(data, today).size + open.size
-        add(MenuEntry(LinkSection.REMINDERS.name, LinkSection.REMINDERS.icon, "Reminders", if (data.dates.isEmpty() && data.followUps.isEmpty()) "add one" else "$dueCount due", tint = tint))
-        add(MenuEntry(LinkSection.SETTINGS.name, LinkSection.SETTINGS.icon, "Settings", "Postcard Trail, your data", tint = Pixel.InkSoft))
-    }
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = {
-            SectionsKey(Module.LINK.label, sections, model.linkSection?.name) { key -> model.linkSection = LinkSection.valueOf(key) }
-        })
+        ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
@@ -428,6 +429,7 @@ private fun PeopleScreen(model: AppModel) {
     SectionScaffold(
         LinkSection.PEOPLE.label, null, onBack = { model.linkSection = null }, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
         scrollState = scroll, bodyModifier = Modifier.pullReveal(reveal),
+        trailing = { LinkMenuKey(model) },
     ) {
         if (importing && contacts != null) {
             TextBox { ContactImportView(model, contacts) { importing = false } }
@@ -596,20 +598,17 @@ private fun PersonScreen(model: AppModel, personId: String) {
     var tab by remember(p.id) { mutableStateOf(model.linkPersonTab) }
     var editing by remember(p.id) { mutableStateOf(false) }
     val name = LinkRules.displayName(p)
-    val places = listOf(
-        MenuEntry("0", "friend-ball", "Overview", tint = accent),
-        MenuEntry("1", "oaks-letter", "Profile", tint = accent),
-        MenuEntry("2", "tropic-mail", "Notes", tint = accent),
-        MenuEntry("3", "timer-ball", "Follow-ups", tint = accent),
-    )
+    val views = listOf("Overview", "Profile", "Notes", "Follow-ups")
     SectionScaffold(
         if (p.isMe) "My profile" else if (name.length > 18) "Person" else name, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
-        trailing = { SectionsKey(name, places, tab.toString()) { key -> tab = key.toInt(); editing = false; choosing = false } },
     ) {
         if (choosing) PersonPicture(model, p) { choosing = false }
         else {
             SectionGroup {
                 PersonCard(p, LinkRules.groupNames(model.linkData, p)) { choosing = true }
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    views.forEachIndexed { i, view -> TabButton(view, tab == i, { tab = i; editing = false }, Modifier.weight(segmentWeight(view, views.size)), horizontal = segmentInset(views.size)) }
+                }
                 TextBox { PersonProfile(model, p, tab, editing, { editing = it }, close) }
                 if (model.link.safariOn && model.link.safariPool(p.id).isNotEmpty()) app.pokeplan.ui.theme.Accordion("Safari") { SafariPanel(model, p) }
             }

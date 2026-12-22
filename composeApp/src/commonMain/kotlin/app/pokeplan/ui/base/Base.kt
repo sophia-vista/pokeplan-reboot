@@ -109,7 +109,7 @@ import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuGrid
-import app.pokeplan.ui.screens.SectionsKey
+import app.pokeplan.ui.screens.ModuleMenuKey
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.ModuleTabs
@@ -235,23 +235,31 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
 }
 
 @Composable
+private fun BaseMenuKey(model: AppModel) {
+    val sections = listOf(BaseSection.CHORES, BaseSection.BELONGINGS, BaseSection.NOTES, BaseSection.SETTINGS)
+        .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == BaseSection.SETTINGS) Pixel.InkSoft else ModuleAccent.BASE.accent) }
+    // The other views sit inside a domain; the room belongs to Today.
+    val current = when (val s = model.baseSection) {
+        BaseSection.MAINTENANCE -> BaseSection.CHORES
+        BaseSection.PROJECTS -> BaseSection.BELONGINGS
+        BaseSection.RECIPES -> BaseSection.NOTES
+        BaseSection.ROOM -> null
+        else -> s
+    }
+    ModuleMenuKey(model, Module.BASE, sections, current?.name) { key -> model.baseSection = key?.let(BaseSection::valueOf) }
+}
+
+@Composable
 private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.baseData
     val today = model.store.today
-    val tint = ModuleAccent.BASE.accent
     val overview = BaseRules.overview(data, today)
-    val sections = listOf(
-        MenuEntry(BaseSection.CHORES.name, BaseSection.CHORES.icon, "Chores", if (data.chores.isEmpty()) "add one" else "${overview.chores.size} to do today", tint = tint),
-        MenuEntry(BaseSection.BELONGINGS.name, BaseSection.BELONGINGS.icon, "Things", belongingsDetail(data, overview), tint = tint),
-        MenuEntry(BaseSection.NOTES.name, BaseSection.NOTES.icon, "Notes", if (data.references.isEmpty()) "add one" else "${data.references.size} notes", tint = tint),
-        MenuEntry(BaseSection.SETTINGS.name, BaseSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft),
-    )
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.references.isNotEmpty() || data.schedules.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { SectionsKey(Module.BASE.label, sections, model.baseSection?.name) { key -> model.baseSection = BaseSection.valueOf(key) } })
+        ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { BaseMenuKey(model) })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
@@ -269,15 +277,6 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             }
         }
     }
-}
-
-/** What the Belongings card says under its name: the lowest count that matters first. */
-private fun belongingsDetail(data: app.pokeplan.base.BaseData, o: Overview): String = when {
-    data.supplies.isEmpty() && data.assets.isEmpty() -> "add one"
-    o.low.isNotEmpty() -> "${o.low.size} low"
-    data.supplies.isNotEmpty() && data.assets.isNotEmpty() -> "${data.supplies.size} supplies and ${data.assets.size} items"
-    data.supplies.isNotEmpty() -> "${data.supplies.size} supplies"
-    else -> "${data.assets.size} items"
 }
 
 @Composable

@@ -34,21 +34,21 @@ class NotesStore(
     fun note(id: String): Note? = data.notes.firstOrNull { it.id == id }
 
     /**
-     * Saves what the player typed; a note with no title and no words is not kept. Returns the day's writing reward when this
-     * save is the one that earns it.
+     * Saves what the player typed; a note with no title and no words is not kept. Returns the note's one writing reward when
+     * this save is the one that earns it.
      */
     fun write(note: Note): List<Reward> {
         val old = note(note.id)
         if (old == null && note.title.isBlank() && note.body.isBlank()) return emptyList()
-        if (old != null && old.copy(updatedAtMillis = note.updatedAtMillis, createdAtMillis = note.createdAtMillis) == note) return emptyList()
+        if (old != null && old.copy(updatedAtMillis = note.updatedAtMillis, createdAtMillis = note.createdAtMillis, written = note.written) == note) return emptyList()
         val id = note.id.ifBlank { newId() }
-        val saved = note.copy(id = id, title = note.title.take(Note.MAX_TITLE), body = note.body.take(Note.MAX_BODY), createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now())
-        val day = today()
-        val added = maxOf(0, saved.body.length - (old?.body?.length ?: 0))
-        document.update { d ->
-            d.copy(notes = d.notes.filterNot { it.id == id } + saved, writtenDay = day, writtenChars = (if (d.writtenDay == day) d.writtenChars else 0) + added)
-        }
-        return if (data.writtenChars >= REWARD_CHARS) pay("plan:note:$day") else emptyList()
+        val added = maxOf(0, note.body.take(Note.MAX_BODY).length - (old?.body?.length ?: 0))
+        val before = old?.written ?: 0
+        val written = minOf(REWARD_CHARS, before + added)
+        val saved = note.copy(written = written, id = id, title = note.title.take(Note.MAX_TITLE), body = note.body.take(Note.MAX_BODY), createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now())
+        document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id } + saved) }
+        if (added > 0) world.wrote(now())
+        return if (before < REWARD_CHARS && written >= REWARD_CHARS) pay("plan:note:$id") else emptyList()
     }
 
     /** Copies the goals an older save still holds into one note (PLAN 9). It pays nothing: the words were written long ago. */
@@ -59,8 +59,8 @@ class NotesStore(
         return true
     }
 
-    /** The reward for finishing a quiz, once a day; the score is not looked at and nothing about the run is kept. */
-    fun quizFinished(answered: Int): List<Reward> = if (answered >= REWARD_QUESTIONS) pay("plan:quiz:${today()}") else emptyList()
+    /** The reward for finishing a note's quiz, once a day for each note; the score is not looked at and nothing about the run is kept. */
+    fun quizFinished(noteId: String, answered: Int): List<Reward> = if (answered >= REWARD_QUESTIONS) pay("plan:quiz:$noteId:${today()}") else emptyList()
 
     private fun pay(id: String): List<Reward> = world.kept(KeptEvent(id, KeptModule.PLAN, now())).orEmpty()
 
@@ -73,12 +73,14 @@ class NotesStore(
     fun import(incoming: Note, replace: Boolean): String {
         val id = if (incoming.id.isBlank() || (!replace && clashes(incoming))) newId() else incoming.id
         val old = note(id)
-        val saved = incoming.copy(id = id, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now(), pinned = old?.pinned ?: false)
+        val saved = incoming.copy(id = id, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now(), pinned = old?.pinned ?: false, type = incoming.type ?: old?.type, written = old?.written ?: 0)
         document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id } + saved) }
         return id
     }
 
     fun pin(id: String, on: Boolean) = change(id) { it.copy(pinned = on) }
+
+    fun setType(id: String, type: app.pokeplan.plan.notes.NoteType) = change(id) { it.copy(type = type) }
 
     fun archive(id: String, on: Boolean) = change(id) { it.copy(archived = on) }
 

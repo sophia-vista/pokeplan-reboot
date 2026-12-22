@@ -42,6 +42,16 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - One key per shown line. Once a record exists, a quiet **Again** key logs another like the newest: same type, amount, unit, label and exercises, never the note, source or import mark. A weight is not offered again on a day that has one.
 - On first use one key leads: add a drink.
 
+**How the pages look** (not built, REP-192)
+
+- **Today:** each line has a key that logs it, such as **+ 250 ml**. There is no separate Quick actions box. Reading a provider in is one key below.
+- **Body** is one list without tabs. Each line has the last value, its day and a small chart, and opens that metric's own page. What comes from the watch is a group of its own, and Period is a line.
+- **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
+- **Records** opens on today's medicines by time of day, each with a tick, then those taken as needed, then all medicines.
+- Each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
+- **Records** also holds visits, and symptoms and notes, below the medicines.
+- **A metric's own page** (REP-213) has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot.
+
 ### Activity
 
 Activity holds steps, activities, workouts and their history, with the goals for active minutes and active days a week.
@@ -52,7 +62,6 @@ Activity holds steps, activities, workouts and their history, with the goals for
 - Not every workout has sets and reps. A personal record is shown only between comparable exercises and units.
 - Calories burned appear only if a source supplies them, labelled as that source's figure or estimate.
 - Daily totals and passive samples are never turned into workout sessions.
-- A live workout, when built, can start without a template, pause and resume, and survive the app being killed. It must never save an unfinished session as finished.
 - **Steps** are kept one record per day and provider: the largest count read. A step count is never a target and a low day is never a miss.
 
 ### Body
@@ -60,7 +69,7 @@ Activity holds steps, activities, workouts and their history, with the goals for
 Body holds Water, Sleep and Measures, with an overview of every metric in front. Nutrition and period join that row when they are built there.
 
 **Water**
-- One-tap amounts, any other amount, and an optional daily target the player sets. HEAL never suggests an amount or assumes that all drinks hydrate alike.
+- One-tap amounts, any other amount, and one optional daily target the player sets, as an amount, on the Water page. HEAL never suggests an amount or assumes that all drinks hydrate alike.
 
 **Sleep**
 - Start, end and length. Stages, interruptions and a score are shown only if a source gives them, and never inferred.
@@ -73,16 +82,20 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - Skin temperature says it is not core temperature. Its comparison is with the player's own average for the window shown, never a medical baseline.
 
 **Period**
-- One date per cycle: its first day, and the cycle's length (15 to 90 days) once the next begins. No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
+- Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. Marking the days is not built (REP-214): today only the first day is kept.
+- **Its page is a calendar** with the days tapped, and **Started today** at the foot (not built, REP-213).
+- No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
 - Period starts never enter Today, facts in words, CARE, WORLD or rewards.
 
-**Nutrition** (not built)
+**Nutrition** (not built). It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
 - Meals are breakfast, lunch, dinner and snacks, with labels the player can change. Foods have a portion and a unit. The player can save foods and meals and make a recipe of saved foods.
 - Fast: recent and frequent foods first, one tap each at the last portion; then search; then add a food. The meal is guessed from the time of day. Repeating a meal is one action. Drinks are logged on the same screen.
 - Accurate: every value shows its source (checked database, provider, estimate, typed by you). The per-serving basis is never rounded. An unknown nutrient reads "unknown", and a meal with one says its total is incomplete.
 - Calories, protein, carbohydrate, fat, fibre, sugar and sodium come first.
 - Logging never needs the internet. A barcode lookup sends only the barcode. A text search sends what the player is eating, so it stays off until chosen under the purpose rule of `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`.
-- A nutrition target is optional and never defaults to eating less. No grades, no red and green, no streaks, no deficiency or diet advice.
+- **Pages:** the day by meal with its totals on top; adding food, where one tap adds the last portion, with Recent, Meals and Scan; a food's portion and figures. **Repeat yesterday** is one key.
+- **Food data:** foods the player adds, and the Philippine food tables (FNRI, about 1,600 foods), which the owner chose for personal use. This repository and its app downloads are public, so the tables never go into either. How they get onto the phone is an open question.
+- A target is optional, off at first, and can be for any figure, calories included. The player sets the number and the app never suggests one. It never defaults to eating less. No grades, no red and green, no streaks, no deficiency or diet advice.
 
 ### Records
 
@@ -95,6 +108,7 @@ Records is a limited private reference, not a clinical file.
 - Editing, renaming or pausing keeps the log. Deleting the record deletes its log.
 
 **Symptoms, appointments and notes** (not built)
+- A symptom is added on one page: what (names used before are keys), how strong if wanted (mild, medium, strong), when it started and ended, and a note.
 - Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter CARE or WORLD.
 
 ### Goals
@@ -106,7 +120,9 @@ Records is a limited private reference, not a clinical file.
 
 ### Facts and charts
 
-HEAL states facts about the player's own records. It never recommends.
+HEAL states facts about the player's own records.
+
+- **Gentle ideas** (not built, REP-193): a small suggestion tied only to a target the player set, such as "One more glass reaches your target". One switch turns them off. No target, no idea. Never medical, never about weight, food, sleep or a reading, and never a judgement.
 
 - **A fact is one sentence:** the metric, the fact, the period and how much data stands behind it, with its source. "Hydration reached your target on 4 of the last 7 days (3 days not logged)."
 - Never said: good, bad, better, worse, improved, on track, behind, only, just, should, try, aim, healthy, a streak, a score, "failed", or any cause. No red, green or arrow.
@@ -131,7 +147,7 @@ HEAL states facts about the player's own records. It never recommends.
 
 ### Settings
 
-- One Settings for HEAL: what shows on Today, the facts and charts switch, units, and **Connections** with the import history. Which settings live in **Me** instead is decided in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
+- One Settings for HEAL: what shows on Today, the water target and drink sizes, and **Connections** with the import history. Which settings live in **Me** instead is decided in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - **Reading Huawei Health's screens is the main way in. Health Connect is the fallback** and is folded away until used.
 - **No provider or metric is called supported until it has been checked** on the real phone, firmware and region. A route that fails is marked as not working, and logging by hand always remains.
 
@@ -205,6 +221,12 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock. Kept, as one line with the time on a tap. The box goes (REP-223).
+- **Weight unit** in Settings, kg or lb. It moves to Me (REP-221).
+- **Drinks to add** are fixed at 150, 250, 330 and 500 ml. Choosing them is not built (REP-221).
+
 Checked in the code at 0.389.0.
 
 - **Places:** Today, Activity, Body, Records, and still also Goals and Connections as places of their own. Body has Overview, Water, Sleep and Measures; Readings and the period history open from Measures or an Overview card.
@@ -224,11 +246,14 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
+| A metric's own page and the period calendar | REP-213 |
+| The days a period lasts | REP-214 |
 | Side menu with Today, Activity, Body, Records and Settings; Goals dissolve into Activity and Water | REP-161 |
 | Connections and import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
+| Today with a key on each line, Body as one list, Activity and Records as lists; one water target | REP-192 |
+| Gentle ideas tied to the player's own target | REP-193 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
-| Live workouts with sets, rest timer and recovery; an exercise library with the player's own exercises; comparable personal records | REP-040 |
 | Symptoms, appointments and health notes; one searchable health history | REP-040 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
 | Nutrition as described under Body, including a barcode lookup after a review of licence, coverage and credit | REP-060, REP-147 |
@@ -238,8 +263,8 @@ The nutrition records need a new sealed table, so the owner approves that migrat
 
 ## Ideas
 
-- **Where food data comes from.** Researched, not chosen. USDA FoodData Central is free to bundle, but holds generic US foods. Open Food Facts suits barcodes, asks for a credit and share-alike, and its coverage of the Philippines is unknown. The Philippine food tables fit best, but need written permission from their owner. The suggested order was: own foods plus a bundled USDA starter set, then barcodes, then the Philippine set.
-- **Open question:** what does the owner find limited in Huawei Health's food entry?
+- **More food data.** USDA FoodData Central is free to bundle, but holds generic US foods. Open Food Facts suits barcodes, asks for a credit and share-alike, and its coverage of the Philippines is unknown.
+- **Live workouts** (sets ticked while training, a rest timer, an exercise list, personal records). Planned earlier; the owner did not choose it when asked.
 - **More from the watch:** hourly steps, sleep stages, heart rate through the day, heart rate variability. The owner has put these off; each needs a new sealed record type.
 - **Other ways in:** Huawei's own export file, or its official Health Kit, which only the owner can apply for.
 - An extension most often meets three rules: no judgement or advice, no health value in a reward, and nothing leaves the phone.

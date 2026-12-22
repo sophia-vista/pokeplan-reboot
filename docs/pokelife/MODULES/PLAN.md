@@ -19,18 +19,21 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 - The order of parts is in `FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - Tasks on it: at most three of today's open tasks, each with a check key, then "All N tasks". One title when nothing is planned.
 - Quick actions: the quick add field, **Focus** and **Pick for me** for the next task, **New note**.
+- From Notes it shows up to two pinned notes, and nothing when none is pinned. Not built (REP-163).
 - A task that is merely unfinished, or has no date, is not shown as due today.
 
 ### Tasks: the views
 
+The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under the header, and one key, **Add a task**, at the foot. Search, filter, lists and Select are in the menu. Rows are open, without boxes. Not built (REP-181).
+
 | View | Shows |
 |---|---|
-| **Today** (opens first) | Overdue, due and planned today, repeats due today, nudges; done items folded |
-| **Upcoming Tasks** | Tasks by date, overdue included. No events |
+| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded. A task is under This evening when its time is 18:00 or later, or when the player chose This evening without a time |
+| **Upcoming Tasks** | A strip of the next seven days to jump to one, then tasks by date, overdue included. No events |
 | **All** | Every open task by list, "No list" included; an **Archived** box, folded, at the foot |
 | **Done** | Finished and won't-do tasks, latest first |
 
-- One key per list sits under the views with its open count. Lists are made, edited, archived and deleted in Plan settings.
+- Each list shows its open count. Lists are made, edited, archived and deleted in Plan settings.
 - **Search** and **Filter** (search, status, difficulty, one list) work on All and Done. "Any" status leaves archived tasks out.
 - **Focus** is a view of Tasks, on the phone only.
 
@@ -41,9 +44,10 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 - States: open, done, won't do, archived, deleted (restorable for 30 days).
 - **Subtasks** go one level deep. Finishing them all shows progress and never finishes the parent.
 - **Quick add** saves on Enter, reads a date and `#list` from the text, plans for today when used on Today, and files into the list it is used in. Typed text survives an accidental close.
-- **Day keys**, the same everywhere: Today, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
+- **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
-- **Row:** check key first, then the title, then short date and list facts, a **Focus** key, and a chevron. The card's Schedule tab is one row each for Day, Time, Deadline and Reminder, opened one at a time.
+- **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists
@@ -73,10 +77,20 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 - An ordinary edit changes this copy only. **Use this for future repeats** passes the content on to later copies nobody has touched. The repeat editor changes the repeat. Finished copies are never rewritten.
 - Completion history is never lost. Missing a day costs nothing and is never mentioned; no PLAN screen shows a streak.
 
+- **The repeat page** says the repeat in words at the top, sets it with a few keys and all seven weekdays on one line, and lists the next days. Not built (REP-212).
+
+### Tasks: adding and tidying
+
+Not built (REP-212).
+
+- **Quick add** is one line to type. The date, time and list it understood are marked in the line and written out below it. Date, Repeat, List and More are keys under it. Templates are under **More**.
+- **From before** shows one unfinished task at a time: Today, Tomorrow, Next week, Pick a day, No date, Already done, and quietly Won't do or Leave it. One key moves all of them to today.
+
 ### Tasks: Focus
 
+- **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot. Not built (REP-212).
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered.
-- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session with no pay.
+- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
 - **Allowed apps:** none by default. Opening one through Focus gives up to 5 minutes away *(tune)*, and that time counts as focused. The app never checks which app is in front.
 - The time comes from saved timestamps, so a session survives a locked screen, a call, a killed app, a restart and a changed clock.
@@ -87,7 +101,11 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 
 ### Events: the calendar
 
-- Day, week and month views. A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
+- Four views as tabs: **List, Day, Week, Month**. Events open on the last one used. Not built, List included (REP-183).
+- **Suggest times** is in the calendar's menu, not a key on the page. Not built (REP-212).
+- **List** shows everything coming up, day by day, in plain rows. Empty days are skipped.
+- **Day** shows its hours at once. Tasks without a time wait in a **To plan** bar at the foot, pulled up to place them.
+- A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
 - It shows PLAN events, tasks with a day or time, the phone calendars the player picked, and entries from other modules: LINK dates and follow-ups, BASE chores, MINT bills (off by default). Those entries are read-only here, are never sent to the phone's calendar, and never pay, remind or reach the launcher or widgets.
 - **Colour is never the only cue.** Each event names its source in words: PLAN event, Google Calendar or Phone calendar. A private event shows only that it is busy.
 - Tasks and events are placed by dragging or by tapping a task and then an hour.
@@ -126,12 +144,13 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 
 1. what the player set, for one day or a range;
 2. words the player mapped, found in an event's title in a phone calendar PLAN already reads. Two matches leave the day blank and marked;
-3. the weekly pattern;
-4. nothing. A blank day is fine and is never chased.
+3. the player's saved places, once named places are built (REP-169);
+4. the weekly pattern;
+5. nothing. A blank day is fine and is never chased.
 
-The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. No location is used. The month view shows the states and counts them.
+The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. The month view shows the states and counts them.
 
-**Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. Past dates are kept as history. A countdown is not a task and is never overdue.
+**Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. They have a page of their own in Events, the next ones also show in the List view, and one of the player's choice can be a home-screen widget. A countdown can also count **days since** a past date, never shown as a streak. Past dates are kept as history. A countdown is not a task and is never overdue.
 
 Neither is written to the phone calendar. Tracking days pays nothing; a countdown's only reward is its Mystery Gift (see Pokémon). GEAR keeps timers; LINK keeps important dates.
 
@@ -139,12 +158,14 @@ Neither is written to the phone calendar. Tracking days pays nothing; a countdow
 
 Notes is to replace the owner's other notes app: quick notes, study reviewers, reference.
 
-- **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin.
+- **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
+- **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. A note without a chosen type is a Reviewer when it has a quiz or a hidden answer, else Plain.
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
 - **Files are first-class.** Import `.md`, `.txt`, a `.json` quiz or a `.zip`, by picker or Android Share. A known note asks Replace or Keep both. Export one note as `.md` or all as a `.zip`. The format is in `FEATURES/NOTES_FORMAT.md`.
 - **No AI call.** Outside agents write files; the app reads, shows, quizzes and gives them back. **Copy format for AI** copies the format for them.
-- **Full screen,** over the app's tabs: a grid of cards, a new-note button in the bottom corner, folders and actions in sheets, one toolbar row above the keyboard. A plain note opens ready to type. One with hidden answers or a quiz opens to read, with a **Study** key.
-- **Quiz:** one question at a time, lettered answers, the right one marked and explained, then the score and the missed ones again. The same questions work as flashcards. **No result is ever kept.**
+- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu. **Reading and writing are one page** with no Edit key: a tap on the text starts writing, while check boxes and hidden answers still react to their own tap. All formats sit in one row of small signs above the keyboard, with none behind a second tap. A Reviewer has a **Study** key.
+- **Quiz questions are changed, added and deleted in the app,** in every kind: one or more right answers, true or false, typed, matching. Files still import as before.
+- **Quiz:** one question at a time, lettered answers, the right one marked and explained, then the score and the missed ones again. **Previous** and **Next** move between questions, and a question can be skipped. **Overview** shows the current status, a key for every question's number to jump to it, and all answered questions with your answer. Questions left open count as missed when the quiz is finished. With Show each answer off, nothing is marked and answers can change until the end. The same questions work as flashcards, with the same keys. **No result is ever kept.**
 - Archive, and a Trash that is emptied only by the player.
 - A check line in a note is not a task. A link shows another record and never copies it. HEAL and MINT data is never copied into a note.
 
@@ -157,7 +178,7 @@ One Plan settings page, by domain:
 | Lists | Make, edit, archive, delete |
 | Rewards | What new tasks pay most in |
 | Events | Phone calendars shown, calendar sync, which modules' entries appear |
-| Notes | Sort by, cards side by side, open ready to type |
+| Notes | Sort by |
 | Quizzes | Questions in a run (all, 5, 10, 20), shuffle questions, shuffle choices, show each answer, ask AI for multiple choice only |
 | Old goals | Copies saved goals into one note, while an old save still holds any |
 
@@ -171,18 +192,19 @@ The engine, quiet hours, permissions and delivery are in `ARCHITECTURE/INTEGRATI
 - **Events:** one reminder, for every occurrence. A whole-day event counts from 09:00. Quiet hours move it later, or drop it if the event has begun.
 - A finished, archived, deleted or moved record updates or cancels its reminder. A button on a notification checks the record still stands before acting.
 - Focus says when it is running and when it ends, so other reminders can wait. It can alert at the halfway point (sessions of 15 minutes or more) and at the end.
-- **Repeat until answered** is a choice for task reminders. The **evening reminder** is off by default and never mentions a streak or a count.
+- All of a task's reminder choices open from its one Reminder line.
+- **Repeat until answered** is a choice for each task, off unless the player turns it on. The **evening reminder** is off by default and never mentions a streak or a count.
 
 ### Pokémon
 
 What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every module promises", with the method table. Amounts are in `docs/economy.md`. Only PLAN's own rules are here:
 
-- **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives none.
+- **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives no egg.
 - **Task Egg:** finished tasks fill a meter by difficulty; the rest carries over.
 - **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
-- **Reward choice per task:** Exp (the default), Egg or Items. The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
+- **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks (not built, REP-187: today each task has its own). The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
 - **Event companion:** a Pokémon of the PLAN party can go along to a timed event and gains exp when it ends, once per occurrence, with no tap. It must have been set, and the event last edited, before that end, and it must be in the party then and able to gain exp. Whole-day events pay nothing. With the app closed, the last two days are still paid.
-- **Notes and quizzes:** the first writing of a day (20 new characters or an attachment) and the first finished quiz of a day (5 answers, any score) each pay the flat record reward **once a day**. This daily limit is the owner's choice for these two only. Import, restore and undo never pay.
+- **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. A note from before this rule pays once when 20 more characters are typed in it. Import, restore and undo never pay.
 - Planning, editing, sorting and viewing never pay.
 
 ### Privacy
@@ -193,19 +215,33 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Lists:** each has a colour and an icon, and a new one can start from an example.
+- **Events:** a colour of their own. A repeat ends on a day or never.
+- **Repeats:** a monthly task can fall on the last day of the month.
+- **Day view:** a placed task can be made shorter or longer, or lose its time.
+
 Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
-- The menu is the **Sections** key: Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate).
+- The **Menu** key lists Today, Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate).
 - Goals are gone from every screen. Saved ones stay in the save and its backups; an old link to one shows its name and opens nothing. Old habits and frequency targets were turned into repeating tasks, paying nothing.
 - A session is at most 180 minutes. At most three allowed apps. Suggest times offers at most six at once. A checklist resets never, every day or every week.
 - Calendar sync and direct editing were tested against a stand-in only. Untested on a real phone: whole-day repeats with skipped days, how Google treats edited single days, and a calendar account that is removed and added again (additions then show as kept and cannot be re-attached).
+- **Uxie's quest** counts any day something is written in a note, new or old, or a quiz is finished. Adding to a note that has paid counts and pays nothing.
+- **Notes settings:** Sort by, which is also in the list's Menu.
+- **A note's page** still shows some Markdown signs: `_italic_`, `~~strike~~`, links, inline code, `>`, `---` and tables. A hidden answer turned back into a normal line keeps its answer below. Unsaved text of a quiz question is kept until the app closes.
 - Note import takes files up to 5 MB and 500 files in a `.zip`.
 
 ## Decided, not built
 
 | Work | Backlog |
 |---|---|
-| Side menu with Today, the domains and Settings | REP-161 |
+| Quick add, From before, the repeat page, the Focus start page, Suggest times in the menu | REP-212 |
+| Tasks page with the list first, and one page for a task | REP-181 |
+| Part pay for a cut-short focus session | REP-182 |
+| Events: tabs, a List view, hours first, the To plan bar | REP-183 |
+| One reward choice for all tasks | REP-187 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
@@ -216,5 +252,4 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 ## Ideas
 
-- **Open question:** what Notes shows on the today screen, now that every domain has a place there.
 - An extension most often meets these rules: no copies of another module's record, strict Focus, one synced calendar, nothing kept about quiz results, no AI call.

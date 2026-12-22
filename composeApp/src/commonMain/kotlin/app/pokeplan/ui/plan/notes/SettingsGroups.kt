@@ -22,11 +22,9 @@ internal fun NotesSettingsGroups(model: AppModel) {
     val s = model.notesData.settings
     SettingsGroup("Notes", "pencil") {
         PixelDropdown(
-            NoteSort.entries, s.sort, { when (it) { NoteSort.EDITED -> "Last edited"; NoteSort.CREATED -> "Date made"; NoteSort.TITLE -> "Title"; null -> "" } },
+            NoteSort.entries, s.sort, { it?.let(::sortName).orEmpty() },
             { v -> if (v != null) store.settings(s.copy(sort = v)) }, Modifier.fillMaxWidth(), label = "Sort by",
         )
-        ToggleRow("Cards side by side", s.grid, detail = "Off shows one note on each row") { store.settings(s.copy(grid = it)) }
-        ToggleRow("Open ready to type", s.openToType, detail = "Notes with a quiz or hidden answers always open to read") { store.settings(s.copy(openToType = it)) }
     }
     SettingsGroup("Quizzes", "check") {
         PixelDropdown(listOf(0, 5, 10, 20), s.perRun, { if (it == 0) "All" else "$it" }, { v -> if (v != null) store.settings(s.copy(perRun = v)) }, Modifier.fillMaxWidth(), label = "Questions in a run")

@@ -26,6 +26,22 @@ A module may change its layout and density. It may not change type, spacing, bor
 
 - **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. A module page has no module switcher: tapping Modules again returns to the list.
 - **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, today from each domain, Quick actions, then the party with the box for found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
+- **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
+- **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
+- **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area.
+- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Not built (REP-191):
+
+| Page | Place |
+|---|---|
+| PLAN | Sky Blue Plains |
+| CARE | Healing Forest |
+| CARE, Calm | The Hot Spring of Explorers (`assets/sky-maps/P02P01A.png`) |
+| CARE, Dream | Mist Rise Forest |
+| HEAL | Mt. Discipline. Shown in the mockup and accepted: Activity in Safari, Body at Waterfall Lake, Records at Turtleshell Pond |
+| MINT | Boulder Cave |
+| BASE | The team base. How it goes together with the decorated room is an open question |
+| LINK | Beau Plains |
+
 - **Quick actions** are things done often (add a task, a drink, an expense). Setting up a routine or an account is not one.
 - **Side menu.** One key named **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
@@ -65,7 +81,7 @@ Home is one list of what is due today across all modules, then a card for each m
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
-3. **Module cards**: those that need attention, then the rest under a closed **All quiet** header. A card names the module's next step, so Home has no "Next up" key.
+3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key.
 4. **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed. Each can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
 5. **Two keys stay above the tabs:** **Add task** (the main key) and **More**, a sheet with the other quick actions and Rest day.
 
@@ -75,15 +91,47 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 **What's New.** After an update Home shows one card, "What's new in (version)", with one line per change and one **Got it** key. A version with no entry shows no card. It never covers the screen.
 
+### Me and first run
+
+Not built (REP-208).
+
+- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, minutes focused), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
+- **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
+
+### Settings
+
+Not built (REP-221, with REP-162 and REP-208).
+
+- **Every setting has one home.** Me holds what counts for the whole app, a module's Settings only what is its own. At the foot of a module's Settings, three lines lead to its notifications, rewards and lock in Me.
+- **A setting is one line:** its name and what is set, or a switch. A tap opens the choice.
+
+| In Me | Holds |
+|---|---|
+| Look and sound | Theme, background, long text in plain letters, Reduce motion, effects, cries, vibration |
+| Date, time and units | First weekday, 12 or 24 hours, date style, kg or lb, °C or °F, currency |
+| Home and modules | Modules in use, what Home shows |
+| Pokémon rewards | On or off for each module |
+| Notifications | Quiet hours, each module with its hour, **Names in notifications** |
+| Locks and privacy | A lock for each module, Hide amounts |
+| Backups; Launcher; Help and about | Their own pages. Backups is described below |
+
+**The Backups page** (not built, REP-226) says first when the last backup was made and whether a copy is kept off the phone. While none is, setting one up is the main key; **Back up now** is the second. Then one line each: Go back to a backup, Save a copy as a file, Restore from a file, Export one module, Erase data. The dates have a page of their own; tapping one offers Restore or Save as a file.
+
+**These settings go:** Name the bill and both Name it switches (one Names in notifications takes their place), Scrolling floors in WORLD (Reduce motion does it), Cards side by side and Open ready to type in PLAN, Insights in HEAL, the launcher's widget grid switch, and Walk about beside How lively (one line: Still, Calm, Lively).
+
+**No setting may change:** what things pay and the odds; the Focus rules; the absence of streaks and blame; encryption; module colours, order of parts and spacing; pixel letters for titles and keys; Undo and asking before erasing. Text size follows the phone.
+
 ### Frames and page layout
 
-- **Every big section sits in a dialogue box.** Only the header, a menu grid and a picture window stand outside one.
+- **A module page has one framed box, its main one.** The other sections sit open on the page: a title, their content, and a thin line between sections.
+- **No dialogue boxes at all** on pages for writing and reading (notes, journal, memories, recipes), long lists, forms, Settings, charts and calendars.
+- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, pop-ups, questions and the menu, and Home's Today box.
 - **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
 - **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
 - No coloured strip down the left edge of a card. Shadows are short and rare. The only texture is the dithered background, which no screen paints over.
-- **Records are rows, places are cards.** Sections that hold records are rows in one box: icon, title, count. A menu card is an icon and a title.
-- **Module cards on Home** take the module's colour in their frame, with a header band flush to it.
+- **Records are rows, places are cards.** Sections that hold records are rows in one group: icon, title, count. A menu card is an icon and a title.
+- **Modules on Home are open rows** under the Today box: icon, name, what matters now, and a thin line between them. No frame and no colour band.
 - A dense comparison, history or chart gets a layout made for it, not many small cards.
 - A row of five or more equal keys becomes a dropdown. Long reference cards fold. Reorder keys appear only in an edit mode. An empty lead box carries its one action. A month cell shows colour bars, and the chosen day names them.
 
@@ -115,6 +163,9 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 
 - Every scrolling page uses the one page frame: 20 at the sides, 16 at top and bottom, 16 between boxes. A page never sets its own margins.
 - Space between groups is larger than space inside them.
+- **Keys that do the same kind of job have one height** on every page, and keys in one group line up in equal widths.
+- **Text never touches a frame.** Every box keeps its `BoxX` and `BoxY`.
+- **No framed box inside a framed box.** An empty state inside a box has no frame of its own.
 - Keys that wrap or stack fill their 48 dp target, so the gap a person sees between rows is the real 8, not 8 plus hidden target.
 - What shares a row shares one centre line.
 - Icons and sprites use the size tokens: icons 24, 32, 40; sprites 56, 72, 96.
@@ -127,6 +178,8 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 | 18 sp | Body, section titles, button labels |
 | 16 sp | Second lines, labels, tab labels |
 
+- **Everything grows with the phone's text size,** titles and key labels included.
+- **Long text** (notes, journal, memories, recipes) is in pixel letters, with a switch in Settings to the phone's plain letters.
 - Nothing in the app is smaller than 16 sp. Widgets use 15 for a title and 13 for the rest.
 - When a screen seems to need another size, use weight, colour or spacing.
 - Line height equals the font size. A wrapped line gets no extra gap, and bitmap titles get no letter spacing.
@@ -159,6 +212,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - Type colours of Pokémon stay with Pokémon.
 - Body text has contrast of at least 4.5:1, and large text (24 sp, or 18.66 bold) 3:1. The one exception is the faint SpriteCollab credit line, the owner's choice.
 - Light and dark are two designed palettes, not an inversion.
+- **In dark mode** pages use thin lines, not bright frames. A scene's background is dimmed and its Pokémon stay bright. Not built (REP-220).
 
 **One accent per module.** Inside a module its accent colours the header, tab bar, frames, cards and main key. Quiet items such as Settings stay neutral. An accent never means success, warning, error or money. GEAR stays first and WORLD last; the shades may be tuned.
 
@@ -205,6 +259,8 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 7. A form box has 16 dp inside instead of 24. Short pairs (a time and "Now") share a line.
 8. An error replaces the helper line under its field and is announced. What was typed is kept.
 
+**One style for every form** (not built, REP-211). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
+
 **Exact entry.** Every date, time and length can be typed, not only picked. One input per value: a date is a row of keys whose last one opens the calendar and a typed box; a time or a length is its keys and one typed box. No nudge keys and no second line echoing the value. A valid value applies at once and is rewritten in the app's own spelling when the box loses focus. A text that is not a value says what the box takes. A number that could be read two ways is never guessed. A record's date can be corrected later; that never pays and never takes back.
 
 ### Lists, search and record pages
@@ -222,6 +278,9 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - **Undo before confirm.** A finished item, a deletion, a used item and a removed widget offer Undo. Confirm only what is destructive or hard to reverse, and say what it will do.
 - **Quiet rewards.** A routine reward is one short toast with a haptic and no key. A WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, brief and skippable. A hatch that was not shown is never marked as seen.
 - **An empty state** is a title and one action: add the thing, go to what fills the list, or clear the search. Never a dead end.
+- **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Not built (REP-220).
+- **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private. Not built (REP-220).
+- **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**. Not built (REP-220).
 - **Waiting** is three blinking pixels, never a spinner or a shimmer. A placeholder has the shape and measured size of the real content. The opening screen is the wordmark, the pixels and one status line, in the palette the app closed in; it admits a longer wait after 2.5 seconds. Work runs off the screen's thread, so the pixels keep moving.
 - **Permissions** use one box everywhere: the reason, Allow, then a link to the phone's settings once refused.
 - Stale, offline, refused and partial data are shown where they apply.
@@ -279,6 +338,7 @@ A deck of cards that asks for what records are missing, one question about one r
 - Home shows one card with a count and module names, never a record's name or an amount. PLAN, MINT, BASE and LINK each show a card for their own deck. With nothing missing there is no card.
 - Nothing is guessed from a name. A card shows the record's title and one detail line only. A locked, sealed or still-opening module gives none.
 - An answer saves exactly as a hand edit would.
+- **Every module pays the same small reward for a finished card.** Not built (REP-119): only MINT pays today. The amount comes from a simulation.
 - At most 30 cards a module, 20 for PLAN.
 
 | Module | What it asks |
@@ -289,10 +349,13 @@ A deck of cards that asks for what records are missing, one question about one r
 | PLAN | Estimate of an open task planned or due within seven days: 5, 15, 30, 60 or 120 minutes |
 | CARE, HEAL | None: CARE's fields are optional on purpose, HEAL never shows outside itself |
 
+**Look** (not built, REP-224): the question stands in the open without a box, with how many are left. The answers are large keys in two columns low on the page, Undo last and Later below them. The drawing has a "No idea" key; what it does is open.
+
 A MINT card pays once per record, as logging one does. The others pay nothing.
 
 ### Photo viewer
 
+- **Look** (not built, REP-224): the photo fills a black screen. Back, the count and a menu at the top; its title, date and three words at the bottom (Open memory, Turn, Share). A tap leaves only the photo.
 - One shared full-screen viewer for every module's pictures. No module builds its own. Back returns to the same place on the page.
 - Swipe between pictures; pinch or double-tap to zoom, and drag when zoomed; Fit or Fill. A tap hides the bars.
 - Rotating never changes the file. LINK remembers the turn; elsewhere it is for viewing only.
@@ -305,7 +368,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
-- **Menu:** each module has a "Sections" key that opens a sheet from the bottom. HEAL's sheet also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
+- **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
 - **GEAR** opens from a key in the Modules header.
 - **The buddy** also stands at the top of the Pokémon tab, which the rule does not mention.
@@ -321,16 +384,25 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 ## Decided, not built
 
-- **REP-161:** the **Menu** key and side menu in every module, with HEAL's three domains.
+- **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
+- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
+- **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
+- **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
+- **REP-180:** the switch to plain letters for long text.
+- **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
+- **REP-211:** one style for every form in the app.
+- **REP-221:** the settings pages, one home for each setting, and the settings that go.
+- **REP-224:** the looks of Quick fill and the photo viewer.
+- **REP-223:** ready examples to tap (chores, supplies, upkeep, lists) show only while a page is empty. Today they come back each time something is added.
+- **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
+- **REP-208:** Me on one page, and all starters on one screen.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas
 
 Undecided:
 
-- **Space between boxes:** bring the five screens at 12 up to 16, or change the rule?
-- **Titles and text size:** should bitmap titles and key labels grow with the phone's text size (REP-157)? It would reflow every screen.
 - **Quick fill pay:** should LINK, BASE and PLAN cards pay (REP-119)? They have no flat reward for logging a record.
 
 A new feature most often meets these rules: four tabs, domains in the menu and not features, one main key, one frame per group, one accent per module. An idea may bend one if it names it.

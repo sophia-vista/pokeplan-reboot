@@ -26,12 +26,12 @@ class ReadingGroupsTest {
     @Test fun heartRateIsARangeForTheDayWithRestingBesideIt() {
         val days = ReadingGroups.daily(data, ReadingGroup.HEART)
         assertEquals(listOf("2026-11-20", "2026-11-19"), days.map { it.day.toString() })
-        assertEquals("58–112 bpm, resting 54 bpm", days[0].line)
+        assertEquals("58 to 112 bpm, resting 54 bpm", days[0].line)
         assertEquals("70 bpm", days[1].line, "a reading saved before ranges still shows, as a one-value range")
     }
 
     @Test fun otherRangesAndSleepLinesAreWordedPlainly() {
-        assertEquals("33.1–35.4 °C", ReadingGroups.latest(data, ReadingGroup.SKIN_TEMPERATURE)!!.line)
+        assertEquals("33.1 to 35.4 °C", ReadingGroups.latest(data, ReadingGroup.SKIN_TEMPERATURE)!!.line)
         assertEquals("7 h 22 min, 42 min, score 81", ReadingGroups.latest(data, ReadingGroup.SLEEP)!!.line)
         assertEquals("6,842 steps", ReadingGroups.latest(data, ReadingGroup.STEPS)!!.line)
         assertEquals(null, ReadingGroups.latest(data, ReadingGroup.SPO2))

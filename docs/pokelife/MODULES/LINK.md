@@ -36,7 +36,25 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 - The box of recently added people and memories lists what the player added. It is not a score, and the Me card is left out.
 - Quick actions: person, memory, date, follow-up.
 
+**How the pages look** (not built, REP-201)
+
+- **Today:** the scene, a memory from this day in an earlier year with its picture, what is coming up, then the keys Memory, Person and To do.
+- **People** in their groups, each with a Pokémon portrait and when you last met.
+- **A person** is one page of lines without boxes: portrait and name, the keys Memory, Call and Message, birthday, last met, what is to do, a strip of photos, then a line each for likes and answers, personality and stars, notes, connections and Friend Safari.
+- **Memories** in months with large pictures.
+- **Reminders** is one list: to do first, then dates by month. On screen a follow-up is called **To do**.
+- Scenes: the town square for People, a sunset for Memories, Pelipper's post office for Reminders.
+
 **Search** covers people, notes, slambook answers, connections, memories, chapters, photo captions, dates and follow-ups. Results are grouped by kind, show a line of context and open the exact record. Filters: kind, category, person, chapter, year, and open or done. Search works offline and respects the module's lock.
+
+**The other pages** (not built, REP-217)
+
+- **A chapter** opens like an album: a cover picture, its years, the people in it, then its memories by year.
+- **Search** is one field over everything, with results grouped by kind and the match marked. Filters are behind one key.
+- **Slambook answers** are a list that reads as answers, with one key for the next question. No count of what is missing.
+- **Question sets:** General, Family, Friends and Work, plus sets the player makes. No answer is lost when the other sets go.
+- **Stars and personality** share one page, a line for each.
+- **Contacts to import** are in two groups, new ones and possible doubles, each with a tick.
 
 ### People
 
@@ -134,7 +152,7 @@ One place for dates, follow-ups and what is coming.
 - No background sync, upload or lookup. Taking the permission away deletes nothing.
 - Never ask for call logs, messages, notifications, accessibility, location or social accounts for LINK.
 
-**OneDrive** is the one cloud exception: an optional, read-only source of photos for a memory. `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` owns the sign-in, scope and tokens.
+**OneDrive leaves LINK** (not chosen by the owner, REP-202). Photos already added stay. Until then it is the one cloud exception: an optional, read-only source of photos for a memory. `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` owns the sign-in, scope and tokens.
 
 - Nothing is read before the player connects, and only while the OneDrive page is open.
 - LINK never creates, changes, moves or deletes anything there, and sends no LINK record to Microsoft.
@@ -184,7 +202,7 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 - It opens once the card holds 3 *(tune)* of six details: a way to reach them, an organization or role, a category or tag, a date, a note, a memory.
 - A visit is free, asks first, and catches one Pokémon directly. One visit per person a day, with no daily total. A species not caught yet is six times as likely.
 - It pays the Pokémon and any new-species candy, nothing else. It has its own switch and is off when LINK's rewards are off.
-- A Safari backdrop would use mainline game art, not Mystery Dungeon places.
+- A Safari backdrop uses real game art, from any Pokémon game.
 
 Pokémon art stays with the today scene, the party, chosen pictures and these moments. Contacts are never presented as Pokémon.
 
@@ -199,10 +217,17 @@ Pokémon art stays with the today scene, the party, chosen pictures and these mo
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Write about this** on a follow-up or a memory starts a journal entry in CARE.
+- **Gallery order** can be turned around.
+- **Birthplace** is picked from a list or typed as latitude and longitude.
+- A key still says "Add an era" where the page says Chapters (REP-215).
+
 Checked in the code at 0.389.0. Not looked at on a phone.
 
-- **Today screen** order: lead scene, Quick fill, a today box, recently added, Quick actions, the Snap box, party. The today box covers 14 days of dates. Places open from the **Sections** key.
-- **Person page** has its own **Sections** key: Overview, Profile, Notes, Follow-ups. Overview also shows a combined timeline and a **Plan a catch-up** key that starts a PLAN event. Call, Message and Email keys open the phone's own apps.
+- **Today screen** order: lead scene, Quick fill, a today box, recently added, Quick actions, the Snap box, party. The today box covers 14 days of dates. Places open from the **Menu** key.
+- **Person page** has a row of keys: Overview, Profile, Notes, Follow-ups. Overview also shows a combined timeline and a **Plan a catch-up** key that starts a PLAN event. Call, Message and Email keys open the phone's own apps.
 - **Reminders** has the tabs Follow-ups, Dates and Upcoming. A follow-up has a day but no time. Its reminder key appears only once LINK's reminders are on.
 - **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps the first phone and email.
@@ -214,17 +239,18 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
-| Side menu and today order | The shared **Menu** key and the shared order of the today screen | REP-161, REP-163 |
+| Chapter, search, slambook, stars and contacts pages; four question sets and the player's own | REP-217 |
+| The pages | As described under "Today screen" | REP-201 |
+| OneDrive | Remove it. Photos already added stay | REP-202 |
+| Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
-| Shorter person page | Overview and contact first, then slambook, then history (memories, dates, follow-ups), then photos and connections, with rare detail shown on request. Also a connections section in the export screen | REP-084 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |
 | Delibird mail | Finished follow-ups and reminders bring a Pokémon by Delibird, replacing the Postcard track. A design note comes first | REP-156 |
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
-| Sealing | Seal LINK rows like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
+| Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
 | Changed contacts | On a second import, let the player choose which value to keep when a field differs | REP-043 |
 | Contact groups, event people | Bring groups in from phone contacts; show linked people on the event's calendar row | REP-079 |
-| OneDrive, the rest | Clear cached thumbnails, optional offline copies, mark where a photo came from, and review Microsoft's terms and privacy notice | REP-083 |
 | Search speed | A local search index for a large archive | REP-089 |
 | First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 

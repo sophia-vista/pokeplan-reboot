@@ -37,6 +37,26 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - **Quick actions** add a chore, a supply, a shopping line or a note from one title.
 - One search covers every BASE record, says what kind each result is, opens it, and works offline.
 
+### How the pages look
+
+Not built (REP-198).
+
+- **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
+- **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
+- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. The bar changes no colour and passes no judgement.
+- **Stock** has minus and plus keys on every row and opens the shopping list.
+- **Shopping** is a list to tick, grouped by area. **Put away** adds what was bought to the stock.
+- **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
+- Each page has a scene: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
+
+**One record's page** (not built, REP-219)
+
+- **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot.
+- **A supply:** what is left in large figures between minus and plus, whether it is low, its settings, then its last changes.
+- **An item:** its warranty first, then its next care with a tick, what was done before, and its details.
+- **A chore:** when it is due and when it was last done, its last 14 days without a judgement, its settings, **Done** and **Skip**.
+- **A recipe:** time and servings, ingredients with their amounts lined up, the steps, **Cook** and **Add to shopping**.
+
 ### Areas
 
 An area is an optional label such as Kitchen or Storage, never a required step, a room tree or a floor plan. Areas can be added, renamed, reordered and archived. Archiving or deleting one never deletes what is in it.
@@ -79,7 +99,7 @@ Things holds four views: `Stock | Shopping | Items | Projects`.
 - An item can have warranties: provider, cover, dates, reference and notes. BASE never guesses cover or legal rights, and never deletes an expired warranty on its own.
 - Deleting an item says what goes with it. Archiving is offered where history matters.
 
-**Projects**
+**Projects** (to be removed, REP-199)
 - A project is one planned purchase or improvement: a name, and optionally an area, a rough budget, a target date and a note. Status is Thinking, Planned, Done or Dropped, set freely.
 - **No milestones, sub-projects, dependencies or percentages.** Something that needs steps belongs in PLAN.
 - The budget is text the player types. It is never added up or compared with MINT.
@@ -91,7 +111,7 @@ Things holds four views: `Stock | Shopping | Items | Projects`.
 
 Notes holds two views: `Notes | Recipes`.
 
-**Notes**
+**Notes** (to be removed, REP-199: household notes are PLAN notes)
 - Practical household reference: manuals, measurements, router details, where things are, service details. A title, and optionally a category, text, area or item. Search covers the text.
 - No folders, backlinks, block editor or wiki.
 
@@ -108,7 +128,17 @@ Notes holds two views: `Notes | Recipes`.
 - What was read fills an ordinary form to check first. **Save** keeps it, **Cancel** keeps nothing.
 - A link already in the book opens that recipe instead. A failure says what happened and never loses what the player typed.
 
-### The Secret Base room
+### The house
+
+Not built (REP-200). It takes the place of the Secret Base room and its decorations below, which the owner found do not fit the Mystery Dungeon art.
+
+- BASE's scene shows a team base from Red Rescue Team. **Finished chores and upkeep build it:** a small hut, then a building site, then the finished house.
+- After that, more houses can be built, one for each of the game's 16 designs, and the player chooses which one stands.
+- Tapping the house opens its inside, where BASE's party stands. Inside and outside use the game's own pictures of that house and stage.
+- A view, never a place: it holds and moves no Pokémon. Nothing falls down, wears out or asks for a visit.
+- Open: how much work each stage takes, and what a save that already has decorations gets for them.
+
+### The Secret Base room (until the house is built)
 
 A Hoenn Secret Base room in Pokémon Emerald art, with BASE's party standing among the decorations the player placed.
 
@@ -171,7 +201,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - Household records show routines, belongings and where things are. All of it is private. It stays on the phone, with no sync, advertising or telemetry.
 - No title, area, supply, quantity, item, serial number, cost, note, warranty, project, recipe or file name reaches WORLD, the launcher, the reward service or a log. A reward event carries an opaque id, the module, a reference, a broad kind and a time.
 - No location, ever. Camera, photos and files are asked for only when used, through Android's own pickers, and refusing them never breaks BASE.
-- BASE is not sealed the way HEAL and MINT are. It is in the daily backup and follows the shared data rules.
+- BASE is not sealed the way HEAL and MINT are, which the owner confirmed. It is in the daily backup and follows the shared data rules.
 - The player can export everything or one kind, and erase one record, one kind or all of BASE. That never touches Pokémon, the Bag, PLAN or MINT. Erasing recipes keeps the shopping lines made from them.
 
 ### Outside BASE
@@ -180,9 +210,14 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **Supply units** of the player's own.
+- **Examples with More ideas** for supplies, upkeep and items too, not only chores.
+
 Checked in the code at 0.389.0.
 
-- **The regrouping is built.** The menu (still behind a **Sections** key) lists Chores, Things, Notes and Settings, with the views named above.
+- **The regrouping is built.** The menu (behind the **Menu** key) lists Chores, Things, Notes and Settings, with the views named above.
 - **Today:** the whole room, with **Arrange** and the berry plots, sits at the top. Tapping the picture does nothing outside Arrange. Below are what needs a look, Quick actions, the Secret Base visitor, and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
 - Chores show as Due, Later and History. A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
@@ -199,20 +234,22 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| Side menu in place of the Sections key | REP-161 |
+| One record's page: shopping, supply, item, chore, recipe | REP-219 |
+| The pages as described above | REP-198 |
+| The house in place of the room and decorations | REP-200 |
+| Home projects and home notes leave BASE | REP-199 |
+| A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
-| The room as today's picture, opening the full room with a tap; the common order | REP-163 |
-| Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter; decorations stay | REP-156 |
-| Decorations from the Department Store and from Mom, into the same owned set | REP-053 |
-| Photos and attachments for items, warranties, upkeep and notes, restored with a backup and erased with their record | REP-041 |
-| Expiry dates on supplies, a PLAN shopping task from a supply, "last done" for an area, a widget with today's chores | REP-041 |
+| The common order of the today screen | REP-163 |
+| Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |
+| A PLAN shopping task from a supply, "last done" for an area | REP-041 |
 | Photos in the shared photo viewer | REP-100 |
 | A LINK person as a service provider | REP-168 |
 
 ## Ideas
 
+- **Asked and not chosen:** expiry dates on supplies, photos of receipts and belongings, a meal plan for the week.
 - Barcode capture for supplies; household documents from an outside source the player picks.
 - A reward for a household upkeep milestone. It must be real finished work that cannot be split up to earn more.
 - For recipes: photos, tags, ratings, a timer from a step, unit conversion, importing a Paprika file.
-- The player's Johto bedroom as another room (`../FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). It bends "one room".
 - An extension most often meets three rules: one household, one person; no second task manager or money tracker; nothing household leaves the phone.

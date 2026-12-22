@@ -37,6 +37,22 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 | **Game Corner** | Optional games that shorten a trip |
 | **Settings** | WORLD's own options |
 
+**Decided, not built (REP-203).** The menu becomes Today, Map, Teams, Town, Journal, Game Corner.
+
+- **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
+- **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header.
+- **Sending** is one page: the team, how far it gets, how it suits the place, what it may find, a job waiting there, **Send**.
+- **Town** is the picture of the game's town square with its places to tap, and the same places as a list below.
+- **Game Corner** is a short list, with the team it helps on top.
+
+**The other pages** (not built, REP-218)
+
+- **Kecleon's is one shop** for today's shelf, Mega Stones and Form Items. The Poké held is in the header, items are a grid, and a tap shows what one does with **Buy** at the foot.
+- **A team** is picked from pictures. Its four places are on top, then how it suits the dungeon and how far it may get, then the Pokémon, best first. **Save** and **Best team** are at the foot.
+- **The journal** is a diary by day, with the next research reward on top, and Story and Records below.
+- **Every game** has one frame: its name, the team it helps, the score, the board and one line of rules. Going back counts what was done.
+- **Story scenes** fill the screen, with the text in a box over the picture and the speaker's portrait. No black bands.
+
 ### Explore: Atlas
 
 - One region shows at a time. Each has its own places, story and Guardians. Teams, rank, Poké, Bag and Town are shared by all.
@@ -99,7 +115,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 - **Time decides, not the screen.** The same trip gives the same floors and finds whether it is settled often or once. A trip never needs the app open.
 - **A trip repeats** from floor 1 after the top, until it is recalled or turned back.
-- **At most 12 hours count at each settlement.** Time beyond that is not credited, and nothing earned is removed.
+- **At most 12 hours count at each settlement** (24 once built, REP-159). Time beyond that is not credited, and nothing earned is removed.
 - **A clock set back never freezes a team and never pays an hour twice.** Changing time zone changes nothing.
 
 **Power.** Each member adds `level × (1 + 20% if it has a favoured type + its share)`. The share is at most 25%:
@@ -218,6 +234,8 @@ Each place says in one line what it does and what the next step costs. A silver 
 | **Berry Sort**, four flavours, six tubes | By moves |
 | **Sudoku**, one solution, three hearts | 5, less one for each mistake or hint, at least 1 if solved. Unsolved with over half filled: 1 |
 
+**Look** (not built, REP-224): all ten games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
+
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
 ### Exploration Rank and skills
@@ -314,8 +332,8 @@ Treasure and finds are points of chance on a floor. Galar's birds are shown ever
 Checked in the code at 0.389.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
-- The header key is still **Sections**. It lists Explore, Expeditions, Town, Journal, Game Corner and Settings. Skills and Finds open from Town.
-- **Settings** has one switch, **Scrolling floors**. The World job alert is with the reminders in Me.
+- The **Menu** key lists Today, Explore, Expeditions, Town, Journal, Game Corner and Settings. Skills and Finds open from Town.
+- **Settings** has one switch, **Scrolling floors**. It goes, as Reduce motion does the same (REP-221). The World job alert is with the reminders in Me.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
 - **Alerts:** only the finished job. It is on by default and is not in the shared reminder engine. Berry, Investigate and Story jobs cannot be forecast.
 - **The widget** shows rank, Exploring teams, Finds and jobs ready, and opens WORLD.
@@ -331,7 +349,10 @@ Checked in the code at 0.389.0.
 | Item | Backlog |
 |---|---|
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
-| At most 24 hours count while away, after a simulation, in place of 12. **To confirm in the review** | REP-159 |
+| At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
+| The pages under "Places" | REP-203 |
+| One shop, team from pictures, journal by day, one game frame, full-screen story | REP-218 |
+| The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
 | Exploration XP and rank as one shared record | REP-037 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |
@@ -348,7 +369,7 @@ Checked in the code at 0.389.0.
 | Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
 | Power that also counts stats, conditional abilities and what a move does | REP-168 |
 
-The wider list of optional Pokémon activities (contests, camps, cooking, fossils, raids, outbreaks, Ranger field moves) belongs to `../FEATURES/POKEMON_ECOSYSTEM.md`.
+The wider list of optional Pokémon activities (contests, Pokéathlon, camps, cooking, fossils, raids, and Mega, Z-Moves and Terastal in battle: all wanted one day, REP-204) belongs to `../FEATURES/POKEMON_ECOSYSTEM.md`.
 
 ## Ideas
 

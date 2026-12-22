@@ -6,6 +6,16 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 
 ## Rules
 
+### The goal of collecting
+
+**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get. Not built (REP-175), except that shinies are separate Pokémon.
+
+- **What needs a copy of its own:** every species, so each evolution stage; regional forms; lasting other forms, such as Lycanroc's, Rotom's or male and female forms that look different; Mega and Gigantamax forms; and cosmetic looks, such as Unown's letters.
+- **A growing shiny chance.** Each ordinary one met raises the shiny chance for that species until one comes. The count is internal and never shown. It counts every one ever met, so releasing spares does not lower it.
+- **A shiny Lure,** rare, raises the shiny chance in its scope.
+- **Any evolution stage can be found,** not only the first.
+- **Pace:** about 5 years of everyday use for the full collection. The odds are set by a simulation.
+
 ### What always holds
 
 1. **One collection.** Every Pokémon exists once. Parties, teams and helpers point to it and never copy it.
@@ -15,7 +25,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 5. **Rewards read that something happened, never what it says.** See "Privacy".
 6. **It works offline.** The phone decides every reward. Nothing costs real money.
 7. **Useful without Pokémon.** No useful feature waits for a rank, a party or Poké.
-8. **Easy to fill, hard to perfect.** Pokédexes fill easily. A shiny, high IVs and the right nature stay hard, and nothing makes them easier to make up for.
+8. **Easy to fill, hard to perfect.** Pokédexes fill easily. High IVs and the right nature stay hard, and nothing makes them easier to make up for. Shinies stay special, but come within reach over the years.
 9. **Real art only.** A way of finding Pokémon that has no usable game art is changed, not drawn.
 
 ### What every module promises
@@ -26,8 +36,8 @@ PLAN, CARE, HEAL, MINT, BASE and LINK are equal: the same day, the same weights 
 - **The game's day turns at 4:00.** A record keeps the date its owner gave it.
 - **Every action has a weight:** quick, done or rare, worth 2, 4 or 6 trainer points *(tune)*. PLAN's tasks and focus keep a finer scale.
 - **A rare action pays better, not just more.** An example is MINT's mass outbreak, a choice of three better Pokémon with extra shiny chances, caught at once.
-- **No limit on how often an action pays.** What limits a reward: it is real, it pays once, and it meets a small minimum (such as ten minutes for a workout). Two exceptions pay once a day: writing notes and finishing a quiz in PLAN.
-- **No reward reads attendance:** not a streak, a run of days, the time of day, or being first that day. A count inside one calendar week is allowed, with nothing carried over.
+- **No limit on how often an action pays.** What limits a reward: it is real, it pays once, and it meets a small minimum (such as ten minutes for a workout).
+- **No reward reads attendance:** not a streak, a run of days, the time of day, or being first that day. A total of active days with no deadline is allowed, and so is a count inside one calendar week with nothing carried over.
 - **A plain record pays a small flat reward once,** for being created. Imports, edits and quantity changes do not.
 - **Rewards can be turned off for each module.** Off means nothing is paid, then or later. Hiding a module is different: it keeps its rewards and reminders.
 - **The first real record of a module** gives one Pokémon, once. It joins that module's party as its lead.
@@ -94,24 +104,26 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **The buddy** adds the help of its type at that same quarter in every module. It has a 3% chance *(tune)* to find one extra berry when something pays. It can be swapped at any time. It is never required and has no care meter.
 - **A Guardian** adds its own help on top of the cap, up to 15%, more as it levels.
 - Help never makes high IVs or a wanted nature more likely. It may raise shiny and egg luck, inside the cap. What was fixed when a focus session began does not change with the party.
+- **Any Pokémon can be the buddy,** legendary and mythical ones included. Not built (REP-173).
 - An empty party costs nothing but its help.
 - **The buddy appears** on Home, in the launcher and in WORLD's story. Module pages show their own lead. Outside WORLD it never speaks unasked, and never comments on health, money or anything private.
 
 ### Growing a Pokémon
 
 - Each Pokémon has its own species, form, level (1 to 100), nature, ability, gender, IVs, EVs, moves, held item, friendship, shininess, nickname and origin.
-- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. **Super Candy** evolves. A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
+- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, milestones, and shops at a high price (not built, REP-048). **Super Candy** evolves. A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
 - **WORLD trips** give experience to each Pokémon on the team, in full and not shared out. One that joins later gets none for floors already climbed. This is separate from WORLD's own rank.
 - **Friendship** never falls.
 - **Evolution** keeps the same Pokémon, with its level, name and history. It asks first and can be stopped with nothing used. An Everstone prevents it. Every evolution can be reached alone and offline: trades use a Link Cord, and special conditions are met with the phone, the party, an item or a trial in WORLD.
+- **The evolution scene** (not built, REP-224) plays full screen in a place that fits the Pokémon's type, such as a cave for fire or a beach for water. Before and after stand side by side on open ground, the words in a plain band below. A hatching looks the same. Which place each type gets is open: the owner sees the list first.
 - **Moves:** four at a time, chosen freely from what the Pokémon could know. WORLD's team power is the only thing that reads them.
 - No breeding, no player-versus-player battles, and no EV training plans.
 
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
-- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A granted legendary gets one normal roll.
-- **Legendary and mythical Pokémon never come from eggs or ordinary finds.** Each has a quest, in Pokémon or in WORLD.
+- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
+- **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.
 
@@ -119,10 +131,11 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - **Regional forms** come from their own region in WORLD. A find keeps its form when it joins.
 - **Forms that need an item** show while the Pokémon holds it. **Mega** forms use their stone. **Gigantamax** forms use the Dynamax Band, found once in Galar.
+- **Arceus and Silvally change form with a held item, and Burmy and Mothim by surroundings,** as in the games. Not built: the app gives those forms at random (REP-136).
 - **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms are 1 in 20 *(tune)*.
 - **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
-- **Cosmetic looks** (Unown's letters, Vivillon's patterns) are a side collection counted from what is owned now. They never count toward completing the Pokédex.
+- **Cosmetic looks** (Unown's letters, Vivillon's patterns) are a side collection counted from what is owned now. They never count toward completing the Pokédex, but they are part of the full collection.
 
 ### Pokédex and regions
 
@@ -131,6 +144,10 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - Legendaries count toward a region, so a complete region needs its quests. They are marked "Earned by quest".
 - An entry says where a species is found. It never reads the save to say so.
 - The games' own regions belong to WORLD.
+- **The Pokédex page** (not built, REP-207) opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
+- The buddy scene leaves the top of the Pokémon tab (REP-207). The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last).
+- **A Pokémon's own page** (not built, REP-210) follows the summary page of the fan games: everything on one dark page. From the top: its Mystery Dungeon sprite with level, type, progress to the next level, nature, ability, place and the day it was met; the six stats; its moves in their type colours; its evolution line, with a line when one is ready. **Level up**, **Use item** and **Evolve** stay at the bottom.
+- What a Pokémon was born with (0 to 31 for each stat) shows as one word. A tap shows the numbers.
 
 ### The PC and extra Pokémon
 
@@ -149,11 +166,46 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - Buying either happens fully or not at all. A full stack turns the rest into Poké.
 - Selling items is never needed.
 
+### Lures
+
+Decided, not built. Lures work everywhere, not only in Focus.
+
+- A Lure narrows what can appear, by **type, rarity or region**.
+- It is set for a **scope**: one feature, one module or the whole app.
+- It lasts for **a number of finds** in its scope, then is used up. Days without the app cost nothing.
+- **Common Lures make a match likelier. Rare ones guarantee it.**
+- **One of each kind** can work together in the same scope: one type, one rarity, one region.
+- A **shiny Lure**, rare, raises the shiny chance.
+- A **special Lure**, rare, makes a legendary possible while it is active.
+
+### Special Pokémon
+
+Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop sharing one kind of quest. They come through ways taken from the games:
+
+| Way | How it works | For |
+|---|---|---|
+| **Roamers** | They wander between modules. Finishing something where one is gives a sighting, and enough sightings let the player catch it | Raikou, Entei, Suicune, Latias, Latios and similar |
+| **Sealed ruins** | Real actions in different modules open one seal at a time | The Regis, the Treasures of Ruin |
+| **Complete the set** | Owning a group brings its master | Regigigas and similar |
+| **WORLD lairs** | A long trip that ends with a choice of a few legendaries | Legendaries |
+| **Key items** | The item from the games leads to its own scene | Mythicals |
+| **Ultra Wormholes** | One opens in a module and waits. The player chooses whom to meet | Ultra Beasts |
+| **Past and future** | Looking back (memories, On this day) finds Ancient ones. Planning ahead (events, countdowns) finds Future ones | Paradox Pokémon |
+| **WORLD places** | Ultra Space and Area Zero as places in WORLD | Ultra Beasts, Paradox Pokémon |
+| **Places and events** | A saved place, a WORLD event or a Mystery Gift | To be chosen |
+| **Big milestones** | A sure one after a long-term mark, such as a finished region | To be chosen |
+
+- WORLD's own legendary quests and Guardians are not part of this change.
+- Ultra Beasts and Paradox Pokémon can be met both in the life modules and on trips to those places in WORLD.
+- **Every special Pokémon can be obtained as a shiny,** WORLD's own legendaries included, and one ordinary result never closes the chance. Its way can be done again after it is owned, each meeting has a new shiny chance, and only a shiny joins then.
+- The general quests go, and quests already started stop with them. Pokémon already earned stay. Every special Pokémon needs a way before its quest is removed.
+
 ### Trainer rank and quests
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
-- **Quests** give the legendaries and mythicals. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only.
+- **Mini-quests** come from the player's own records, such as one chore due today or one account to check, and tick themselves when it is done in its module. Not built that way yet (REP-176).
+- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only.
 
 ### Privacy
 
@@ -173,6 +225,14 @@ If paying for something would need private details, it does not pay. Notificatio
 
 ## As built
 
+**Small parts the rules above do not name**
+
+- **PC:** sorting, and filters for shiny, starred and duplicates. **Pokédex:** search, and All, Caught or Not caught.
+- **A Pokémon** can be renamed and starred.
+- **Party perks** shows each kind of help a party gives, and which Pokémon it comes from.
+- **Welcome back:** a card on Home after 7 days or more away, with a gift: 5 Exp. Candy and 2 berries. Kept (owner). It never says what was missed.
+- **Rank up:** a card on Home that names the new rank and what it opens.
+
 Checked in the code at 0.389.0.
 
 - One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter.
@@ -188,13 +248,18 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | The other twelve ways of finding Pokémon | REP-156 |
+| The Pokédex page with three bars and a grid, no buddy scene on the Pokémon tab | REP-207 |
+| A Pokémon's own page on one dark page | REP-210 |
+| Lures that work everywhere | REP-171 |
+| A shiny of every form within reach, legendaries included | REP-172, REP-175 |
+| Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 | Whether each module finds a similar number of Pokémon, measured | REP-068 |
 | Outbreaks for the rare actions of the other modules, and one shared choice screen | REP-069 |
 | **Rewards for long effort:** a small weekly bonus read from a task's own repeat days, counted inside one calendar week; then lifetime marks for display; later one fixed item at each far-apart mark. No proof of effort is asked. A simulation of light, typical and heavy weeks comes first, and then the owner sets the ceiling | REP-063 |
 | People's teams in LINK, with a small daily trickle of experience under a weekly cap | REP-086 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
-| A Department Store that sells room decorations, and Mom sending them for MINT actions | REP-053 |
+| Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), letters carried by Pokémon (LINK). Also a berry garden that never dries out (CARE or BASE), a dojo (HEAL), a museum (LINK or BASE), a prize desk without gambling and apart from MINT, a ferry or train station where places and key items begin, a quiet tower or shrine for looking back (CARE), a ranch where any Pokémon walk about, and a trophy hall. One at a time, after a check for real art, each shown to the owner before it is built | REP-053 |
 
 **From an earlier specification, called approved there. The owner has not confirmed them since, and says which to keep (REP-168):**
 
@@ -217,13 +282,10 @@ Checked in the code at 0.389.0.
 | GEAR | Tools drawn as Pokétch apps |
 | WORLD, Me | Friend Areas. The games' Trainer Card |
 
-A module's place uses art from the main games; Mystery Dungeon places stay in WORLD. Amity Square, the Sinnoh Underground, Join Avenue and the Resort Area exist only in 3D.
+A module's place may use real art from any Pokémon game. Amity Square, the Sinnoh Underground, Join Avenue and the Resort Area exist only in 3D.
 
 **Open questions**
 
-- How many decorations a chore, a purchase or a gift from Mom brings, and at what price (REP-053).
 - Should shiny charms and party help count in an outbreak (REP-069)?
-- Where is a true Rare Candy won (REP-048)?
-- Should Arceus, Silvally, Burmy and Mothim change form as in the games, not at random (REP-136)?
 
 **Where a new idea usually meets a rule:** one place for each Pokémon, one Bag, nothing expires, rewards never read contents, and real art. Bending one is allowed in a proposal that says which one and why.

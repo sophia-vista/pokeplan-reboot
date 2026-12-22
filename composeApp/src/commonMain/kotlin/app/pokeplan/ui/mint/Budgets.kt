@@ -59,9 +59,10 @@ internal fun BudgetsView(model: AppModel) {
     var categoryId by remember { mutableStateOf<String?>(null) }
     var period by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
     var amount by remember { mutableStateOf("") }
+    var usualPick by remember { mutableStateOf<Long?>(null) } // "the usual month" taken while hidden
     var message by remember { mutableStateOf<String?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
-    var newAmount by remember { mutableStateOf("") }
+    var newAmount by remember { mutableStateOf<String?>(null) } // null until typed (HiddenAmount.kt)
     var newPeriod by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
     var editMessage by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -74,7 +75,7 @@ internal fun BudgetsView(model: AppModel) {
     var targetMessage by remember { mutableStateOf<String?>(null) }
     var openTargetId by remember { mutableStateOf<String?>(null) }
     var editTargetName by remember { mutableStateOf("") }
-    var editTargetAmount by remember { mutableStateOf("") }
+    var editTargetAmount by remember { mutableStateOf<String?>(null) } // null until typed
     var editTargetAccounts by remember { mutableStateOf(emptyList<String>()) }
     var editTargetHasDay by remember { mutableStateOf(false) }
     var editTargetDay by remember { mutableStateOf(today) }
@@ -96,7 +97,7 @@ internal fun BudgetsView(model: AppModel) {
                                 style = MaterialTheme.typography.titleSmall,
                             )
                         },
-                        onClick = { openId = if (openId == b.id) null else b.id; newAmount = Money.plain(b.plannedMinor, b.currency); newPeriod = b.period; editMessage = null }, onClickLabel = "Show options",
+                        onClick = { openId = if (openId == b.id) null else b.id; newAmount = null; newPeriod = b.period; editMessage = null }, onClickLabel = "Show options",
                     ) { Text(label, style = MaterialTheme.typography.bodyLarge) }
                     PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
                     if (p.carriedMinor != 0L) Text(
@@ -119,8 +120,8 @@ internal fun BudgetsView(model: AppModel) {
                             model.mintSection = MintSection.ACTIVITY
                         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         DecimalField(
-                            newAmount, { newAmount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount",
-                            large = true, prefix = b.currency, placeholder = "0.00",
+                            amountShown(newAmount, b.plannedMinor, b.currency, data.settings.hideValues), { newAmount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount",
+                            large = true, prefix = b.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else "0.00",
                         )
                         FormDivider()
                         PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) newPeriod = it }, label = "Period", key = accent)
@@ -129,11 +130,11 @@ internal fun BudgetsView(model: AppModel) {
                         if (current.rollover) Text("A period's leftover, or overspend, moves into the next one.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         editMessage?.let { Report(model, it, NoticeTone.WARNING) }
                         FormSave("Save", {
-                            val minor = Money.parse(newAmount, b.currency)
+                            val minor = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues)
                             val out = minor?.let { mint.updateBudget(b.id, it, newPeriod) }
                             editMessage = if (minor == null) "Check the amount." else out?.refused
                             if (out?.record != null) openId = null
-                        }, ModuleAccent.MINT.accent, enabled = Money.parse(newAmount, b.currency) != null)
+                        }, ModuleAccent.MINT.accent, enabled = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues) != null)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBudgetStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -158,7 +159,7 @@ internal fun BudgetsView(model: AppModel) {
                         onClick = {
                             openTargetId = if (openTargetId == target.id) null else target.id
                             editTargetName = target.name
-                            editTargetAmount = Money.plain(target.targetMinor, target.currency)
+                            editTargetAmount = null
                             editTargetAccounts = target.accountIds
                             editTargetHasDay = target.targetDay != null
                             editTargetDay = target.targetDay ?: today
@@ -178,21 +179,21 @@ internal fun BudgetsView(model: AppModel) {
                         FormStack {
                             PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
                             DecimalField(
-                                editTargetAmount, { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
-                                prefix = target.currency,
+                                amountShown(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues), { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
+                                prefix = target.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else null,
                             )
                             Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
                             ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
                             if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
                             FormSave("Save target", {
-                                val amountMinor = Money.parse(editTargetAmount, target.currency)
+                                val amountMinor = amountEdited(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues)
                                 val result = if (amountMinor == null) null else mint.updateSavingsTarget(
                                     target.copy(name = editTargetName, targetMinor = amountMinor, accountIds = editTargetAccounts, targetDay = editTargetDay.takeIf { editTargetHasDay }),
                                 )
                                 editTargetMessage = if (amountMinor == null) "Check the amount." else result?.refused
                                 if (result?.record != null) openTargetId = null
-                            }, ModuleAccent.MINT.accent, enabled = editTargetName.isNotBlank() && Money.parse(editTargetAmount, target.currency) != null)
+                            }, ModuleAccent.MINT.accent, enabled = editTargetName.isNotBlank() && amountEdited(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues) != null)
                             editTargetMessage?.let { Report(model, it, NoticeTone.WARNING) }
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 PixelButton(
@@ -234,22 +235,22 @@ internal fun BudgetsView(model: AppModel) {
             PixelTitle("Add budget")
             DecimalField(
                 amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount",
-                large = true, prefix = currency, placeholder = "0.00",
+                large = true, prefix = currency, placeholder = if (usualPick != null) HIDDEN_AMOUNT else "0.00",
             )
             FormDivider()
             FormGroup {
                 val budgetCategories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
-                PixelDropdown(listOf<String?>(null) + budgetCategories.map { it.id }, categoryId, { id -> budgetCategories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = "" }, Modifier.fillMaxWidth(), key = accent, label = "Category")
+                PixelDropdown(listOf<String?>(null) + budgetCategories.map { it.id }, categoryId, { id -> budgetCategories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = ""; usualPick = null }, Modifier.fillMaxWidth(), key = accent, label = "Category")
                 PixelChoice(BudgetPeriod.entries.toList(), period, { it?.label ?: "" }, { if (it != null) period = it }, label = "Period", key = accent)
                 val usual = remember(categoryId, data.transactions) { mint.suggestedBudget(categoryId, currency) }
-                if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { if (data.settings.hideValues) { usualPick = usual; amount = "" } else amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
             FormSave("Save", {
-                val minor = Money.parse(amount, currency)
+                val minor = if (amount.isBlank()) usualPick else Money.parse(amount, currency)
                 val out = minor?.let { mint.addBudget(it, currency, period, categoryId) }
                 message = if (minor == null) "Check the amount." else out?.refused
-                if (out?.record != null) { amount = ""; adding = false; model.haptic() }
-            }, ModuleAccent.MINT.accent, enabled = amount.isNotBlank())
+                if (out?.record != null) { amount = ""; usualPick = null; adding = false; model.haptic() }
+            }, ModuleAccent.MINT.accent, enabled = amount.isNotBlank() || usualPick != null)
             message?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }

@@ -5,6 +5,18 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.390.0
+
+- **Backups keep your Plan notes (REP-164).** A copy you save and the daily copy off the phone left them out. They are in now, always sealed. Older copies still restore and leave the notes on the phone alone. No schema migration. Not run on a phone.
+- **Hide amounts in Mint now also covers:** edit forms, refunds, bills, plans, the history of a record and the Mint due widget. A field shows dots, and saving it untouched keeps the figure.
+- Heal shows "34.0 °C" and "52 to 131 bpm" as they should look. Water with a target reads "Not logged today" instead of zero.
+- Plan says where task reminders are switched on.
+- **Camera:** in 1:1 the view no longer runs on past the square, so what you see is what is saved.
+- **Notes, rebuilt (REP-184, 185, 186).** The list is rows with search and folders on top. Reading and writing are one page: tap the text to write. A note can be Plain, a Reviewer, a Checklist or a Reference, and only a Reviewer has Study. Quiz questions can be changed, added and deleted in the app. "Cards side by side" and "Open ready to type" are gone.
+- **Quizzes have an overview and can be moved through.** Previous, Next and Skip, and an Overview with the status, a key for every question and all your answers so far. Flashcards have the same keys. Only answered questions count for the quiz reward.
+- **Each note pays once, and each note's quiz once a day (REP-187).** Before, all notes together paid once a day. Uxie's quest still counts any day you write, in an old note too. Rules version 45. No schema migration.
+- **A Menu key in every module (REP-161).** It opens a side menu with Today, the module's places and Settings, and replaces the Sections key. A person in Link switches between their pages with a row of keys.
+
 ## 0.389.0
 
 The six life modules follow one set of rules (REP-159). Rules version 44. No schema migration. Not run on a phone.

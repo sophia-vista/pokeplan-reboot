@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 44 (`RewardRules.VERSION`), checked at 0.389.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 45 (`RewardRules.VERSION`), checked at 0.390.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -19,7 +19,7 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
 | **Subtask** | 1 candy, once each |
 | **Timed event with a companion** | To that Pokémon: 1 candy's worth of experience for each 30 minutes, 4 at most, and a 10% item chance |
-| **Writing in Notes** (20 new characters or an attachment); **finishing a quiz** (5 or more questions) | The flat record reward, each once a day |
+| **Writing in Notes** (20 new characters or an attachment); **finishing a quiz** (5 or more questions) | The flat record reward: once for each note, and once a day for each note's quiz. No overall limit |
 
 Candy for a task grows by a tenth for each of these: done on time, focused on, chosen by "Pick for me". Then the party's help is applied, and the result rounds and never falls below the base.
 

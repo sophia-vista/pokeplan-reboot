@@ -51,6 +51,8 @@ data class AppData(
     val reviews: List<WeeklyReview> = emptyList(),
     val restDays: Set<LocalDate> = emptySet(),
     val activeDays: Set<LocalDate> = emptySet(),
+    /** Game days on which something was written in a note, paid or not. For the quests that ask for note days. */
+    val noteDays: Set<LocalDate> = emptySet(),
     /** What was done each game day, as counts of `module:kind:weight` (`LifeLedger`). Never a title, a name or a value. */
     val lifeDays: Map<LocalDate, Map<String, Int>> = emptyMap(),
     /** Actions counted toward each Pokémon method, by its name, and the Pokémon the methods brought that nobody has met yet. */

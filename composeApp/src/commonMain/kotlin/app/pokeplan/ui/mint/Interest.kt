@@ -114,7 +114,7 @@ internal fun PendingReview(model: AppModel) {
     val waiting = mint.toReview()
     if (waiting.isEmpty() && captureProblem == null && unplaced.isEmpty()) return
     var adjusting by remember { mutableStateOf<String?>(null) }
-    var amount by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf<String?>(null) } // null until typed
     var message by remember { mutableStateOf<String?>(null) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -130,7 +130,7 @@ internal fun PendingReview(model: AppModel) {
             waiting.forEach { t ->
                 PendingRow(model, t, adjusting == t.id, amount, { amount = it }, {
                     adjusting = if (adjusting == t.id) null else t.id
-                    amount = Money.plain(t.amountMinor, t.currency)
+                    amount = null
                 }, { message = it }) { adjusting = null }
             }
             if (waiting.size > 1) PixelButton("Confirm all", {
@@ -163,7 +163,7 @@ private fun UnplacedRow(model: AppModel, c: CaptureCandidate, settle: (String?) 
 }
 
 @Composable
-private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amount: String, setAmount: (String) -> Unit, toggle: () -> Unit, problem: (String?) -> Unit, done: () -> Unit) {
+private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amount: String?, setAmount: (String) -> Unit, toggle: () -> Unit, problem: (String?) -> Unit, done: () -> Unit) {
     val mint = model.mint
     val account = model.mintData.accounts.firstOrNull { it.id == t.accountId }?.name.orEmpty()
     val from = t.capturedFrom
@@ -172,14 +172,15 @@ private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amou
         Text(if (from != null) "$from, $account" else account, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         Text(if (from != null) t.payee.ifBlank { t.note } else t.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
     }
+    val hide = model.mintData.settings.hideValues
     if (adjusting) DecimalField(
-        amount, { setAmount(it) }, 16, Modifier.fillMaxWidth(),
+        amountShown(amount, t.amountMinor, t.currency, hide), { setAmount(it) }, 16, Modifier.fillMaxWidth(), placeholder = if (hide) HIDDEN_AMOUNT else null,
         label = if (from != null) "Amount the bank moved" else "Amount the bank credited",
         prefix = t.currency,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton(if (adjusting) "Save" else "Confirm", {
-            val minor = if (adjusting) Money.parse(amount, t.currency) else null
+            val minor = if (adjusting) amountEdited(amount, t.amountMinor, t.currency, hide) else null
             if (adjusting && minor == null) problem("Check the amount.")
             else {
                 val out = mint.confirmPending(t.id, minor)

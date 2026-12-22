@@ -1,6 +1,7 @@
 package app.pokeplan.data
 
 import java.io.File
+import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,6 +63,17 @@ class BackupRestoreTest {
         assertTrue(s.live.read("save")!!.contains("imported"))
         assertTrue(s.live.read("aside:save:11")!!.contains("first"), "the save it replaced can be brought back")
         assertTrue(s.integrityIssues().isEmpty())
+    }
+
+    @Test
+    fun anOlderFileWithoutNotesStillRestoresAndLeavesTheNotes() {
+        val s = live()
+        s.notesCipher = AesGcmCipher(SecretKeySpec(ByteArray(32) { it.toByte() }, "AES"), "pokelife-notes")
+        s.live.write("notes", """{"notes":[]}""", 4)
+        val old = BackupBundle.encode(mapOf("save" to """{"player":{"coins":3}}"""), 5, 9)
+        val ready = assertIs<BackupBundle.Staged.Ready>(BackupBundle.stage(old, 5))
+        assertTrue("notes" in s.live.replaceAll(ready.documents, 10), "reported as left as it was")
+        assertEquals("""{"notes":[]}""", s.live.read("notes"))
     }
 
     @Test

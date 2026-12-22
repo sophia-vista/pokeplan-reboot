@@ -131,7 +131,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 
 | Quest | Asks | Opens at |
 |---|---|---|
-| Uxie | 15 focus sessions, notes on 5 days | Veteran |
+| Uxie | 15 focus sessions, notes on 5 days (any day something is written in a note, new or old, or a quiz is finished) | Veteran |
 | Mesprit | A routine or repeating task on 21 days, 21 active days | Veteran |
 | Azelf | 10 Deep Focus sessions, or 30 things outside PLAN; 10 bigger things; 7 active days | Veteran |
 | Other legendaries | 5, 8 or 12 Deep Focus sessions, or three times as many things outside PLAN; 8, 15 or 25 bigger things; 14, 21 or 30 active days | Veteran, Elite or Master, with 50, 60 or 70% of its region caught |
@@ -161,5 +161,5 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 ## Ideas
 
 - **Perfect builds** as a collection of their own: 31 IVs, a full EV spread, a fitting nature and ability.
-- **Lures:** the item drops, but focus offers no way to use one and nothing makes one from berries. Should it work, or go?
+- **Lures:** the item drops, but focus offers no way to use one and nothing makes one from berries. They are to work everywhere (REP-171).
 - Secret Base scenes with a photo mode, contests and seasonal days. See the ideas in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

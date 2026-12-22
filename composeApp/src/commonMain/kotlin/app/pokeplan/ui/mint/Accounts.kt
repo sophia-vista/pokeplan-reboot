@@ -247,13 +247,13 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var name by remember(a.id) { mutableStateOf(a.name) }
     var type by remember(a.id) { mutableStateOf(a.type) }
     var currency by remember(a.id) { mutableStateOf(a.currency) }
-    var opening by remember(a.id) { mutableStateOf(Money.plain(a.openingMinor, a.currency)) }
+    var opening by remember(a.id) { mutableStateOf<String?>(null) } // null until typed
     var statementDay by remember(a.id) { mutableStateOf(if (a.statementDay > 0) a.statementDay.toString() else "") }
     var dueDay by remember(a.id) { mutableStateOf(if (a.dueDay > 0) a.dueDay.toString() else "") }
     var annualApr by remember(a.id) { mutableStateOf(percentText(a.annualAprBasisPoints)) }
     var interestGraceDays by remember(a.id) { mutableStateOf(a.interestGraceDays.toString()) }
     val earn = remember(a.id) { EarnDraft(percentText(a.earnRateBasisPoints), a.earnSchedule, percentText(a.earnTaxBasisPoints), a.earnAutoPost) }
-    var limit by remember(a.id) { mutableStateOf(if (a.limitMinor > 0) Money.plain(a.limitMinor, a.currency) else "") }
+    var limit by remember(a.id) { mutableStateOf<String?>(null) }
     var institution by remember(a.id) { mutableStateOf(a.institution) }
     var group by remember(a.id) { mutableStateOf(a.group) }
     var suffix by remember(a.id) { mutableStateOf(a.suffix) }
@@ -267,7 +267,9 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
         if (!editing && !asking && a.receiveQr.isNotEmpty()) ReceiveMoney(model, a) { refused = it }
         if (editing) {
             val locked = mint.hasHistory(a.id)
-            val minor = Money.parse(opening.ifBlank { "0" }, currency)
+            val hide = model.mintData.settings.hideValues
+            val limitStored = a.limitMinor.takeIf { it > 0 }
+            val minor = if (untouched(opening, hide)) a.openingMinor else Money.parse(opening.orEmpty().ifBlank { "0" }, currency)
             FormStack {
                 PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                 FormGroup {
@@ -275,16 +277,16 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                         PixelDropdown(accountTypes, type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.weight(2f), key = accent, label = "Type")
                         if (!locked) PixelDropdown(
                             Money.common.take(6), currency, { it ?: "" },
-                            { c -> if (c != null && c != currency) { opening = Money.parse(opening.ifBlank { "0" }, currency)?.let { m -> Money.plain(m, c) } ?: opening; currency = c } },
+                            { c -> if (c != null && c != currency) { opening = opening?.let { o -> Money.parse(o.ifBlank { "0" }, currency)?.let { m -> Money.plain(m, c) } ?: o }; currency = c } },
                             Modifier.weight(1f), key = accent, label = "Currency",
                         )
                     }
                     DecimalField(
-                        opening, { opening = it }, 16, Modifier.fillMaxWidth(),
+                        amountShown(opening, a.openingMinor, currency, hide), { opening = it }, 16, Modifier.fillMaxWidth(), placeholder = if (hide) HIDDEN_AMOUNT else null,
                         label = if (Installments.allowedFor(type)) "Starting balance owed" else if (type.liability) "Amount owed when you started tracking" else "Balance when you started tracking",
                     )
                     if (Installments.allowedFor(type)) DecimalField(
-                        limit, { limit = it }, 16, Modifier.fillMaxWidth(),
+                        amountShown(limit, limitStored, currency, hide), { limit = it }, 16, Modifier.fillMaxWidth(), placeholder = if (hide && limitStored != null) HIDDEN_AMOUNT else null,
                         label = "Credit limit",
                     )
                     if (Installments.allowedFor(type)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -316,7 +318,13 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                     }
                 }
                 FormSave("Save", {
-                    val limitMinor = if (Installments.allowedFor(type) && limit.isNotBlank()) Money.parse(limit, currency) else 0L
+                    val typedLimit = limit
+                    val limitMinor = when {
+                        !Installments.allowedFor(type) -> 0L
+                        untouched(typedLimit, hide) -> a.limitMinor
+                        typedLimit.isNullOrBlank() -> 0L
+                        else -> Money.parse(typedLimit, currency)
+                    }
                     val aprBps = if (Installments.allowedFor(type) && annualApr.isNotBlank()) percentToBasisPoints(annualApr) else 0
                     val grace = if (Installments.allowedFor(type)) interestGraceDays.toIntOrNull() ?: 0 else 0
                     val earnBps = earn.basisPoints(type)
@@ -445,6 +453,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
     var adding by remember(account.id) { mutableStateOf(false) }
     var statementDay by remember(account.id) { mutableStateOf(today) }
     var statementBalance by remember(account.id) { mutableStateOf("") }
+    var cycleBalance by remember(account.id) { mutableStateOf<Long?>(null) } // the card's cycle taken while hidden
     var minimumPayment by remember(account.id) { mutableStateOf("") }
     var dueDay by remember(account.id) { mutableStateOf(today.plus(DatePeriod(days = 14))) }
     var message by remember(account.id) { mutableStateOf<String?>(null) }
@@ -472,14 +481,15 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                     val cardCycle = mint.currentCardCycle(account.id)
                     if (cardCycle != null && cardCycle.billedMinor > 0 && cardCycle.statementId == null) PixelButton("Use the card's cycle", {
                         statementDay = cardCycle.statementDay
-                        statementBalance = Money.plain(cardCycle.billedMinor, account.currency)
+                        if (model.mintData.settings.hideValues) { cycleBalance = cardCycle.billedMinor; statementBalance = "" }
+                        else statementBalance = Money.plain(cardCycle.billedMinor, account.currency)
                         dueDay = cardCycle.dueDay
                     }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     FieldLabel("Statement date")
                     PixelDateField(statementDay, today, ModuleAccent.MINT.accent, { statementDay = it ?: statementDay }, min = account.openingDay)
                     DecimalField(
                         statementBalance, { statementBalance = it }, 16, Modifier.fillMaxWidth(), label = "Statement balance",
-                        prefix = account.currency,
+                        prefix = account.currency, placeholder = if (cycleBalance != null) HIDDEN_AMOUNT else null,
                     )
                     DecimalField(
                         minimumPayment, { minimumPayment = it }, 16, Modifier.fillMaxWidth(), label = "Minimum payment",
@@ -489,7 +499,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                     PixelDateField(dueDay, today, ModuleAccent.MINT.accent, { dueDay = it ?: dueDay }, min = statementDay)
                     message?.let { Report(model, it, NoticeTone.WARNING) }
                     FormSave("Save statement", {
-                        val balance = Money.parse(statementBalance, account.currency)
+                        val balance = if (statementBalance.isBlank()) cycleBalance else Money.parse(statementBalance, account.currency)
                         val minimum = Money.parse(minimumPayment, account.currency)
                         if (balance == null || minimum == null) message = "Check both statement amounts."
                         else {
@@ -499,11 +509,12 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                             if (saved != null) {
                                 adding = false
                                 statementBalance = ""
+                                cycleBalance = null
                                 minimumPayment = ""
                                 model.say(if (saved.estimatedInterestTxId == null) "Statement saved." else "Statement saved with an estimated interest record.")
                             }
                         }
-                    }, ModuleAccent.MINT.accent, enabled = Money.parse(statementBalance, account.currency) != null && Money.parse(minimumPayment, account.currency) != null)
+                    }, ModuleAccent.MINT.accent, enabled = (if (statementBalance.isBlank()) cycleBalance else Money.parse(statementBalance, account.currency)) != null && Money.parse(minimumPayment, account.currency) != null)
                 }
             }
         }

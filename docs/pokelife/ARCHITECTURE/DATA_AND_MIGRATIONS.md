@@ -10,7 +10,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 ### Local and offline
 
-- The database on the phone is the authority. There are no accounts, sync, server or cloud writes.
+- The database on the phone is the authority. There are no accounts, sync between devices or server. The only cloud write is the encrypted safety copy, which never becomes an authority.
 - Creating, reading, editing, completing and exporting records never needs a network.
 - A provider refresh that fails leaves the last good copy in place, marked stale where that matters. Manual entry always works.
 - Android is the only platform the storage is judged on.
@@ -97,11 +97,13 @@ It does not own what a record means (the module files), what an action pays (`do
 ### Backup and restore
 
 - **Backup** is the whole data set at one moment. **Export** is a readable file for one module and is not a backup. **Restore** replaces what is here. **Merging** would be a separate feature with its own conflict rules, never what restore does.
+- **Before the database is upgraded, the app saves a backup by itself.** It keeps one, replaced at the next upgrade, with private parts sealed. Not built (REP-209).
 - A failed backup never harms an earlier one.
 - A restore checks the whole file first, shows its date and contents, and needs a confirmation. What it replaces is kept aside, and a failure changes nothing.
 - A module that is missing from a backup is left as it was, never wiped.
 - A module that cannot be opened here cannot be put in a passphrase copy. The copy is refused and the player is told why.
 - A passphrase is at least 10 characters. The player is warned that a lost one cannot be recovered.
+- Every file the player saves asks for a passphrase. A saved copy without one goes; older ones still restore on this phone. Not built (REP-226).
 - No backup contains a credential.
 
 ### Damage and lack of space
@@ -180,7 +182,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 |---|---|---|---|
 | Made | Daily job, or by hand | By hand | Daily job once set up, or by hand |
 | Where | App-private folder | Any place the player picks | A folder the player picks, such as one a cloud app syncs |
-| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT and CARE only, with this phone's key or with a passphrase | HEAL, MINT and CARE only, with the passphrase |
+| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT, CARE and PLAN notes only, with this phone's key or with a passphrase | HEAL, MINT, CARE and PLAN notes only, with the passphrase |
 | Opens on another phone | No | Only the passphrase version opens in full | Yes, with the passphrase |
 | Kept | 7 daily and 4 weekly | The player's | The newest 7. Only files with the app's exact name pattern are touched |
 
@@ -188,7 +190,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 - A saved copy is one JSON file with a checksum. It carries LINK's photos inside it. A file over 64 MB is refused when it is restored.
 - An off-phone copy is read back and checked before any old one is removed. The card says so quietly when the last good copy is over 3 days old. Stopping forgets the folder and passphrase and leaves the copies.
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
-- **Gap:** PLAN notes are in the daily backup but are left out of saved and off-phone copies.
+- PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
 - **Gap:** when HEAL or MINT cannot be opened on this run, the backup or off-phone copy is made without that module instead of being refused.
 
 ### Restore, damage and migration
@@ -209,8 +211,10 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Decided, not built
 
+- REP-209: a backup right before a database upgrade, the last one kept.
 - REP-008: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
+- REP-170: the safety copy to the player's own cloud, with everything in it encrypted. Today only HEAL, MINT and CARE are, and the player picks a folder.
 - REP-034: a notice when the off-phone copy is old, and REP-008's archive format for those copies.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.
@@ -218,7 +222,6 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Ideas
 
-- Open question: should BASE, LINK and the rest of CARE be sealed too? REP-034 lists it. The same method would work.
-- Open question: should a backup be made right before each schema migration?
+- Decided: LINK with its photos and the rest of CARE will be sealed by the same method. BASE will not (REP-034).
 - With REP-104: move WORLD teams and GEAR helpers into the shared Pokémon place table, and keep a history of each Pokémon's evolutions.
 - A new kind of record needs an owner module, a decision on sealing, a table and a place in backup, export and erase. An idea that needs sync, a second process or a shared copy bends **One authority for each kind of data** or **Local and offline** and has to say so.

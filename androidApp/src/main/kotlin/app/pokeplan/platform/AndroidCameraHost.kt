@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
@@ -117,7 +118,8 @@ class AndroidCameraHost(private val activity: ComponentActivity, private val sec
             onDispose { session.release(); onController(null) }
         }
         LaunchedEffect(settings) { session.bind(settings) }
-        AndroidView(factory = { view }, modifier = modifier)
+        // The view scales its picture to fill and is not clipped by itself: without this, 1:1 shows more than is saved.
+        AndroidView(factory = { view }, modifier = modifier.clipToBounds())
     }
 }
 

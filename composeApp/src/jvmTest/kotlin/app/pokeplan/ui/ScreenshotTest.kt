@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import androidx.compose.ui.semantics.getOrNull
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
 import app.pokeplan.app.platform.CalendarSource
@@ -62,6 +63,9 @@ import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldRecruit
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.world.worldStart
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.updates.UpdatePatch
 import app.pokeplan.ui.updates.UpdateRelease
 
@@ -1507,6 +1511,42 @@ class ScreenshotTest {
     fun planMenu() = modules("plan", app.pokeplan.ui.screens.Module.PLAN)
 
     @Test
+    fun sideMenu() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
+        val open: (ImageComposeScene) -> Unit = { scene -> tapAt(scene, 488f, 52f) }
+        for (module in listOf(app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
+            meStore("side-menu-${module.name.lowercase()}-$tone", prepare = { it.module = module }, fontScale = scale, dark = dark, interact = open) { model ->
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
+            }
+        }
+    }
+
+    @Test
+    fun formPieces() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
+        render("form-pieces-$tone", fontScale = scale, frames = 8) {
+            PixelTheme(dark = dark) {
+                Column(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                        app.pokeplan.ui.screens.FormHeadline("Pay the water bill")
+                        app.pokeplan.ui.screens.FormBox {
+                            Column {
+                                app.pokeplan.ui.screens.SettingLine("Account", "Wallet", {})
+                                app.pokeplan.ui.screens.SettingLine("Repeats", "Every month on the last working day, until I stop it", {})
+                                app.pokeplan.ui.screens.SettingLine("Reminder", "", {}, "Add a reminder")
+                                app.pokeplan.ui.screens.SettingLine("Counts toward", "Home and utilities", {})
+                            }
+                        }
+                    }
+                    app.pokeplan.ui.screens.PageFoot { app.pokeplan.ui.theme.PixelButton("Save", {}, Modifier.fillMaxWidth(), Pixel.Blue, main = true) }
+                    app.pokeplan.ui.screens.PageFoot {
+                        app.pokeplan.ui.theme.PixelButton("Skip", {}, Modifier.weight(1f), Pixel.InkSoft)
+                        app.pokeplan.ui.theme.PixelButton("Pay", {}, Modifier.weight(1f), Pixel.Blue, main = true)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun sectionsSheet() = meStore("sections-sheet", prepare = { it.module = app.pokeplan.ui.screens.Module.HEAL }) { model ->
         app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
         val rows = app.pokeplan.ui.heal.HealSection.entries.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
@@ -1547,19 +1587,58 @@ class ScreenshotTest {
     fun planGrowth() = me("plan-growth", 2)
 
     @Test
-    fun planNotes() = listOf(false, true).forEach { dark ->
-        val body = "## Shared responsibility\n\nAWS secures the cloud; **you** secure what is *in* it.\n- Read the IAM page\n- [x] Watch the video\n<details><summary>Who patches the guest OS?</summary>\nThe customer.\n</details>\n\n```quiz\n{\"questions\":[{\"type\":\"choice\",\"q\":\"Which service stores objects in the cloud?\",\"choices\":[\"Simple Storage Service, which keeps objects in buckets and is built to be durable across several locations\",\"EC2\",\"IAM\"],\"answer\":\"EC2\"},{\"type\":\"matching\",\"q\":\"Match each.\",\"pairs\":[[\"S3\",\"Storage\"],[\"EC2\",\"Servers\"]]}]}\n```"
-        listOf("list", "reader", "editor", "quiz").forEach { state ->
+    fun planNotes() = listOf("light" to 1f, "dark" to 1f, "large" to 1.3f).forEach { (look, fontScale) ->
+        val body = "## Shared responsibility\n\nAWS secures the cloud; **you** secure what is *in* it.\n- [x] Read the IAM page\n- [ ] Watch the video\n<details><summary>Who patches the guest OS?</summary>\nThe customer.\n</details>\n\n```quiz\n{\"questions\":[{\"type\":\"choice\",\"q\":\"Which service stores objects in the cloud?\",\"choices\":[\"Simple Storage Service, which keeps objects in buckets and is built to be durable across several locations\",\"EC2\",\"IAM\"],\"answer\":\"Simple Storage Service, which keeps objects in buckets and is built to be durable across several locations\"},{\"type\":\"matching\",\"q\":\"Match each.\",\"pairs\":[[\"S3\",\"Storage\"],[\"EC2\",\"Servers\"]]}]}\n```"
+        listOf("list", "menu", "reader", "writing", "quiz", "overview", "score", "questions", "question", "matching").forEach { state ->
             val model = AppModel(storeWithTeam(), noteFiles = null, notesStorage = app.pokeplan.app.storage.MemoryStorage()).also { it.module = app.pokeplan.ui.screens.Module.PLAN; it.planSection = app.pokeplan.ui.screens.PlanSection.NOTES }
-            model.openNotes()!!.import(app.pokeplan.plan.notes.Note("n1", "Cloud practitioner: the shared responsibility model", body, "Certifications", listOf("aws", "exam")), replace = false)
+            val store = model.openNotes()!!
+            fun add(id: String, title: String, words: String, folder: String) = store.import(app.pokeplan.plan.notes.Note(id, title, words, folder), replace = false)
+            add("n2", "Garden ideas", "Move the herbs to the sunny side", "Home")
+            add("n4", "", "A note with no title\nIts second line, long enough that it has to be cut off at the end of the row", "Recipes")
+            add("n5", "Wi-Fi and meter numbers", "Router, water meter, breaker box", "Home")
+            add("n3", "Packing list", "- [x] Passport\n- [x] Charger\n- [x] Rain jacket\n- [ ] Camera", "Home")
+            store.setType("n3", app.pokeplan.plan.notes.NoteType.CHECKLIST)
+            store.setType("n5", app.pokeplan.plan.notes.NoteType.REFERENCE)
+            add("n1", "Cloud practitioner: the shared responsibility model", body, "Certifications")
+            store.pin("n1", true)
+            if (state == "quiz" || state == "overview" || state == "score") {
+                val asked = listOf("Who patches the guest OS of EC2?" to "The customer", "Which service stores objects?" to "S3", "Which service runs code without servers?" to "Lambda", "Who secures the data centres?" to "AWS",
+                    "What gives a user access?" to "An IAM policy", "What copies data to another region?" to "Replication", "Which plan costs less for steady use?" to "Savings Plans", "What watches spending?" to "Budgets")
+                val json = asked.joinToString(",\n") { (q, a) -> "{\"type\":\"choice\",\"q\":\"$q\",\"choices\":[\"$a\",\"${if (a == "AWS") "The customer" else "AWS"}\",\"Nobody\"],\"answer\":\"$a\"}" }
+                store.import(app.pokeplan.plan.notes.Note("n1", "Cloud practitioner", "```quiz\n{\"questions\":[\n$json\n]}\n```", "Certifications"), replace = true)
+                store.settings(app.pokeplan.plan.notes.NotesSettings(shuffleQuestions = false, shuffleChoices = false))
+            }
             model.notesAt = when (state) {
-                "reader" -> app.pokeplan.ui.plan.notes.NotesAt.Reading("n1")
-                "editor" -> app.pokeplan.ui.plan.notes.NotesAt.Editing("n1")
-                "quiz" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
+                "reader", "writing" -> app.pokeplan.ui.plan.notes.NotesAt.Reading("n1")
+                "quiz", "overview", "score" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
+                "questions" -> app.pokeplan.ui.plan.notes.NotesAt.Questions("n1")
+                "question" -> app.pokeplan.ui.plan.notes.NotesAt.Asking("n1", 0)
+                "matching" -> app.pokeplan.ui.plan.notes.NotesAt.Asking("n1", 1)
                 else -> app.pokeplan.ui.plan.notes.NotesAt.Listing
             }
-            render("plan-notes-$state-${if (dark) "dark" else "light"}", height = 1100) {
-                PixelTheme(dark) { app.pokeplan.ui.plan.notes.NotesFullScreen(model) }
+            // The menu and the writing page are reached the way a player reaches them.
+            val reach: (ImageComposeScene) -> Unit = { scene ->
+                fun all(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+                val nodes = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }
+                if (state == "menu") nodes.first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && ("Menu" in n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() || n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == "Menu" }) }
+                    .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                var beat = 2_000_000_000L
+                fun tap(word: String) {
+                    scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.first { n ->
+                        androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && (n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text }).contains(word)
+                    }.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                    repeat(6) { scene.render(beat); beat += 50_000_000; Thread.sleep(8) }
+                }
+                if (state == "quiz") { tap("The customer"); tap("Next"); tap("AWS") }
+                if (state == "overview" || state == "score") {
+                    tap("The customer"); tap("Next"); tap("AWS"); tap("Next"); tap("Skip"); tap("AWS"); tap("Next"); tap("Overview")
+                    if (state == "score") tap("Finish, 5 left open")
+                }
+                if (state == "writing") nodes.first { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text?.startsWith("AWS secures") == true }
+                    .config[androidx.compose.ui.semantics.SemanticsActions.RequestFocus].action!!.invoke()
+            }
+            render("plan-notes-$state-$look", height = if (state == "list") 1500 else 1080, fontScale = fontScale, interact = reach) {
+                PixelTheme(look == "dark") { app.pokeplan.ui.plan.notes.NotesFullScreen(model) }
             }
         }
     }
@@ -2243,7 +2322,7 @@ class ScreenshotTest {
         })
         // A source that needs the player's Microsoft sign-in: just the connect key.
         link("link-onedrive-disconnected", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 1100, oneDrive = FakeOneDrive(OneDriveState.DISCONNECTED))
-        // The Sections sheet of the LINK menu, where the optional place sits between Follow-ups and Settings.
+        // The LINK side menu, which has no row for the optional place: it is reached from Settings.
         link("link-onedrive-menu", null, height = 1400, interact = { scene -> tapAt(scene, 465f, 52f) })
     }
 

@@ -88,9 +88,30 @@ A credit card always counts in full. These choices change no record and no accou
 
 **Widgets.** *Mint* shows available money, net position and what is due. *Mint due* lists the next bills. They only read.
 
+- **Amounts are dots until tapped.** One tap shows them for a few seconds. Not built (REP-197): today they show unless Hide amounts or the lock is on.
 - Hide amounts turns figures into dots; counts and dates stay.
 - With the lock on, a widget shows no figure, only "Locked. Open Mint to see your money."
 - A widget may show a bill's name. It never shows a category, note, card detail or account name.
+
+**How the pages look** (not built, REP-196)
+
+- **Today** leads with available money in the one framed box, net position under it, then Expense, Income and Transfer, what is due in the next 14 days, and a line for what waits to be confirmed.
+- **Adding** starts with the amount, then category keys with item icons and account keys. Paid to, day and the rest are rows below.
+- **Activity** opens on this month's spending with its share by category, then the records day by day.
+- **Accounts** are split into what you have and what you owe, each with a total.
+- **Plans** is one page: budgets, bills, savings, and a line to Reports.
+- Each page has its own scene (`FEATURES/DESIGN_SYSTEM.md`, "Moving around").
+
+**The other pages** (not built, REP-216)
+
+- **One record** has its own page: payee, amount in large figures, one line per detail, **Again** and **Refund** at the foot. Exclude, pending and delete are in its menu.
+- **A credit card** opens on what to pay and by when, with **Pay**, then how much of the limit is used, this month's spending and older statements.
+- **Pay later** goes month by month: a row of months, that month's amount, then what is in it. Limit and fees are one tap away. **Pay** and **Pay early** are at the foot.
+- **An installment plan** is a line of dates, each paid, overdue, next or to come, with what is left on top.
+- **A new account** asks three things: its name, its kind and how much is in it. Currency, colour and group are under More.
+- **Checking a balance** is one key on each account's page: the player types the real balance and MINT notes the difference. The Reconcile page goes.
+- **Holidays** are one switch in Settings. The list of days opens on a tap.
+- **Pay** only writes a payment down. MINT never moves money.
 
 ### Accounts
 
@@ -273,7 +294,7 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 - On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts.
 - Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
 
-**Read screenshots with AI.** The only feature that sends MINT content off the phone (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI").
+**Read screenshots with AI.** To be removed: the player uses an AI app and shares its answer (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI"; REP-195). Until then it is the only feature that sends MINT content off the phone.
 
 - Off by default. It needs the player's own Anthropic key, sealed separately, never shown again, never logged and never in a backup. Removing the key turns it off.
 - **It asks before every send** and names the destination and the data: up to 10 chosen screenshots, that account's name, currency and type, and the open category names. No balances, other records, notes or other modules.
@@ -300,11 +321,11 @@ As decided, options per domain plus imports and connections:
 |---|---|
 | Today | What the Overview counts, and which parts show |
 | Accounts | How long before a balance check is suggested |
-| Activity | Categories, default currency, Hide amounts |
+| Activity | Categories |
 | Plans | Days off and holidays |
 | Imports and connections | Bank alert switches, Erase captured alerts, the AI reader and its key |
 
-Reminders, the rewards switch, the lock, and export and erase belong to **Me**.
+Reminders, the rewards switch, the lock, Hide amounts, the default currency, and export and erase belong to **Me**.
 
 ### Reminders and alerts
 
@@ -341,15 +362,21 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 ## As built (0.389.0)
 
+**Small parts the rules above do not name**
+
+- **A bank CSV:** a key copies a prompt for a chat assistant that puts the file into MINT's format.
+- **A savings plan** can have a target date.
+- **Accounts and groups** can be moved up and down.
+- **Settings** still holds Hide amounts and the currency. Both move to Me (REP-221).
+
 Checked against the code, not on a phone.
 
-- **Navigation.** The header still has a **Sections** key with Accounts, Activity, Plans and Settings. Reconcile (balance check and review list) is the second view of Accounts, Import the second view of Activity. Plans has Budgets, Bills and Reports; Insights are under Reports.
+- **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. Reconcile (balance check and review list) is the second view of Accounts, Import the second view of Activity. Plans has Budgets, Bills and Reports; Insights are under Reports.
 - **Today order now:** scene, Quick fill, Overview, Quick actions, To confirm, outbreak, found Pokémon, party.
 - **Settings** still holds the rewards switch, bill reminders, export and erase. The lock is already in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise.
 - **Gimmighoul coins** need 4 steps. A balance check and a review still also fill the older egg meter (Ledger Research), and that meter still hatches eggs.
-- **The Mint due widget** shows an account's name on a monthly credit bill, which breaks the widget rule above.
-- **Hide amounts** has one gap: opening Edit fills in the plain amount.
+- **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits still finds a hidden amount.
 - **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
 - **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.
@@ -359,18 +386,18 @@ Checked against the code, not on a phone.
 
 | Work | Number |
 |---|---|
-| Side menu: Today, Accounts, Activity, Plans, Settings | REP-161 |
+| One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
+| The pages as described above | REP-196 |
+| Widget amounts hidden until tapped | REP-197 |
 | Reminders, rewards switch, export and erase only in Me | REP-162 |
 | The shared order of the today screen | REP-163 |
 | Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |
 | Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |
-| A quick-add widget | REP-039 |
-| Foreign currency (rules below) | REP-039, later |
 | A generic label for credit bills in the Mint due widget | REP-167 |
 
-**Rules for foreign currency when it comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
+**Planned earlier, not chosen by the owner when asked:** a quick-add widget, foreign currency, splitting a bill and who owes whom. **If foreign currency ever comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
 
 **In the older specification, not built, for the owner to keep or drop (REP-168):**
 

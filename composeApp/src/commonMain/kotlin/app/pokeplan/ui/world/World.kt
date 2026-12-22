@@ -95,7 +95,7 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.Cutscene
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuGrid
-import app.pokeplan.ui.screens.SectionsKey
+import app.pokeplan.ui.screens.ModuleMenuKey
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.MenuList
 import app.pokeplan.ui.screens.Module
@@ -187,7 +187,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldMenu(model, toModules, openPokemon)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.worldSection = null }, icon = section.icon, color = Module.WORLD.look.header, scroll = section != WorldSection.GAMES) {
+    SectionScaffold(section.label, null, onBack = { model.worldSection = null }, icon = section.icon, color = Module.WORLD.look.header, scroll = section != WorldSection.GAMES, trailing = { WorldMenuKey(model) }) {
         when (section) {
             WorldSection.EXPLORE -> ExplorePlace(model)
             WorldSection.SKILLS -> WorldSkillsView(model)
@@ -202,21 +202,21 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
 }
 
 @Composable
+private fun WorldMenuKey(model: AppModel) {
+    fun entry(s: WorldSection, group: String, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint, group = group)
+    val sections = listOf(
+        entry(WorldSection.EXPLORE, "Play"), entry(WorldSection.TEAMS, "Play"), entry(WorldSection.TOWN, "Play"),
+        entry(WorldSection.ARCHIVE, "Collection"), entry(WorldSection.GAMES, "Collection"), entry(WorldSection.SETTINGS, "Collection", Pixel.InkSoft),
+    )
+    ModuleMenuKey(model, Module.WORLD, sections, model.worldSection?.name) { key -> model.worldSection = key?.let(WorldSection::valueOf) }
+}
+
+@Composable
 private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val world = model.data.world
-    // Each section row carries only its own local detail: the counts that used to repeat here (teams out, finds
-    // waiting, jobs ready) are stated once, in the overview below.
-    val sections = listOf(
-        MenuEntry(WorldSection.EXPLORE.name, WorldSection.EXPLORE.icon, "Explore", "Atlas and Guild", tint = ModuleAccent.WORLD.accent, group = "Play"),
-        MenuEntry(WorldSection.TEAMS.name, WorldSection.TEAMS.icon, WorldSection.TEAMS.label, "Explore, Gather, Battle", tint = ModuleAccent.WORLD.accent, group = "Play"),
-        MenuEntry(WorldSection.TOWN.name, WorldSection.TOWN.icon, WorldSection.TOWN.label, "Camp level ${world.facilityLevel(Facility.CAMP)}", tint = ModuleAccent.WORLD.accent, group = "Play"),
-        MenuEntry(WorldSection.ARCHIVE.name, WorldSection.ARCHIVE.icon, WorldSection.ARCHIVE.label, "${world.discovered.size} species met", tint = ModuleAccent.WORLD.accent, group = "Collection"),
-        MenuEntry(WorldSection.GAMES.name, WorldSection.GAMES.icon, WorldSection.GAMES.label, "Voltorb Flip and a quiz", tint = ModuleAccent.WORLD.accent, group = "Collection"),
-        MenuEntry(WorldSection.SETTINGS.name, WorldSection.SETTINGS.icon, WorldSection.SETTINGS.label, tint = Pixel.InkSoft, group = "Collection"),
-    )
     val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.WORLD.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.WORLD) }, onBack = onBack, color = Module.WORLD.look.header, trailing = { SectionsKey(Module.WORLD.label, sections, model.worldSection?.name) { key -> model.worldSection = WorldSection.valueOf(key) } })
+        ScreenHeader(Module.WORLD.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.WORLD) }, onBack = onBack, color = Module.WORLD.look.header, trailing = { WorldMenuKey(model) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             val stageTeam = world.teams.firstOrNull { it.expedition != null && it.members.isNotEmpty() } ?: world.teams.firstOrNull { it.members.isNotEmpty() }
             val stageLead = stageTeam?.members?.firstNotNullOfOrNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }

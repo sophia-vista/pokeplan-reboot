@@ -7,6 +7,7 @@ import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.mint.MintStore
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.mint.AccountType
+import java.lang.reflect.Modifier
 import kotlinx.datetime.TimeZone
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
@@ -97,6 +98,40 @@ class PortableBackupTest {
         assertNull(BackupBundle.portable(snap, mapOf("mint" to key(2)), phrase, sealer), "this phone cannot open that Mint, so it cannot honestly re-seal it")
         val noMint = mapOf("save" to "{}")
         assertEquals(noMint, BackupBundle.portable(noMint, mapOf("mint" to key(2)), phrase, sealer), "a backup with no Mint needs no passphrase")
+    }
+
+    @Test
+    fun everyLiveDocumentCanBeBackedUp() {
+        // Read from LiveDocuments' constants, so a new document cannot be forgotten. These four are not document names.
+        val notDocuments = setOf("ASIDE", "META_LIVE", "META_LIVE_AT", "LIVE_DATABASE")
+        val documents = LiveDocuments::class.java.declaredFields
+            .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java && it.name !in notDocuments }
+            .map { it.isAccessible = true; it.get(null) as String }
+        assertTrue(LiveDocuments.SAVE in documents && LiveDocuments.NOTES in documents, "the constants were read")
+        assertEquals(emptyList(), documents.filter { it !in BackupBundle.KNOWN })
+    }
+
+    @Test
+    fun aPortableBackupHoldsNotesSealedAndOpensOnAnotherPhoneWithThePassphrase() {
+        val note = """{"notes":[{"title":"Secret title","body":"my very private reviewer words"}]}"""
+        val home = phone(1).also { it.notesCipher = key(3) }
+        home.live.write("notes", note, 3)
+        val snap = home.live.snapshot()
+        assertNull(BackupBundle.portable(snap, emptyMap(), phrase, sealer), "notes that cannot be opened here cannot go in a passphrase copy")
+        val portable = assertNotNull(BackupBundle.portable(snap, mapOf("notes" to key(3)), phrase, sealer))
+        assertTrue(PassphraseSealer.isSealed(portable.getValue("notes")))
+        val file = BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 9)
+        for (secret in listOf("Secret title", "private reviewer")) assertFalse(secret in file, "the file holds $secret in clear")
+
+        val ready = assertIs<BackupBundle.Staged.Ready>(BackupBundle.stage(file, DataStore.SCHEMA_VERSION))
+        assertTrue(ready.needsPassphrase)
+        assertNull(BackupBundle.unlock(ready, "not the passphrase", sealer))
+        val docs = assertNotNull(BackupBundle.unlock(ready, phrase, sealer))
+        assertEquals(note, docs["notes"])
+        val other = phone(2).also { it.notesCipher = key(4) }
+        other.live.replaceAll(docs, 11)
+        assertEquals(note, other.live.read("notes"))
+        assertTrue(RowCipher.isSealed(other.live.snapshot().getValue("notes")), "sealed to the new phone again")
     }
 
     @Test

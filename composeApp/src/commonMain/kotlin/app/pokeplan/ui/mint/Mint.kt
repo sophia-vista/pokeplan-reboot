@@ -59,7 +59,7 @@ import app.pokeplan.ui.pokemon.MintPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.MenuEntry
-import app.pokeplan.ui.screens.SectionsKey
+import app.pokeplan.ui.screens.ModuleMenuKey
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.ScreenLockGate
@@ -160,6 +160,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     SectionScaffold(
         place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
+        trailing = { MintMenuKey(model) },
     ) {
         if (place == MintSection.ACCOUNTS) Halves(model, section, "Accounts" to MintSection.ACCOUNTS, "Reconcile" to MintSection.REVIEW)
         if (place == MintSection.ACTIVITY && model.textFiles != null) Halves(model, section, "Transactions" to MintSection.ACTIVITY, "Import" to MintSection.IMPORT)
@@ -202,20 +203,19 @@ private fun PlansPlace(model: AppModel) {
 }
 
 @Composable
+private fun MintMenuKey(model: AppModel) {
+    val sections = listOf(MintSection.ACCOUNTS, MintSection.ACTIVITY, MintSection.PLANS, MintSection.SETTINGS)
+        .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == MintSection.SETTINGS) Pixel.InkSoft else ModuleAccent.MINT.accent) }
+    // Reconcile and Import are views inside Accounts and Activity.
+    val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> s }
+    ModuleMenuKey(model, Module.MINT, sections, current?.name) { key -> model.mintStartType = null; model.mintSection = key?.let(MintSection::valueOf) }
+}
+
+@Composable
 private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.mintData
-    val imports = data.transactions.mapNotNull { it.importBatch }.toSet().size
-    val activeBudgets = data.budgets.count { it.status == PlanStatus.ACTIVE }
-    val plansDetail = if (activeBudgets == 0) billsDetail(model) else "${if (activeBudgets == 1) "1 budget" else "$activeBudgets budgets"}, ${billsDetail(model)}"
-    val sections = listOf(
-        MenuEntry(MintSection.ACCOUNTS.name, MintSection.ACCOUNTS.icon, "Accounts", if (data.accounts.isEmpty()) "add one" else "${data.accounts.count { it.status == AccountStatus.ACTIVE }} open", tint = ModuleAccent.MINT.accent),
-        MenuEntry(MintSection.ACTIVITY.name, MintSection.ACTIVITY.icon, "Activity", if (data.transactions.isEmpty()) "add a purchase" else "${data.transactions.size} records", tint = ModuleAccent.MINT.accent),
-        MenuEntry(MintSection.PLANS.name, MintSection.PLANS.icon, "Plans", plansDetail, tint = ModuleAccent.MINT.accent),
-    ) + listOfNotNull(
-        MenuEntry(MintSection.SETTINGS.name, MintSection.SETTINGS.icon, "Settings", "Privacy and data", tint = Pixel.InkSoft),
-    )
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.MINT.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { SectionsKey(Module.MINT.label, sections, model.mintSection?.name) { key -> model.mintStartType = null; model.mintSection = MintSection.valueOf(key) } })
+        ScreenHeader(Module.MINT.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { MintMenuKey(model) })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
@@ -235,12 +235,6 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 private fun reviewDetail(model: AppModel): String {
     val n = model.mint.reviewInbox().size
     return if (n == 0) "nothing to look at" else if (n == 1) "1 to look at" else "$n to look at"
-}
-
-private fun billsDetail(model: AppModel): String {
-    val today = model.store.today
-    val open = MintRules.upcoming(model.mintData, today, 7).size + dueBills(model, 7).size
-    return if (model.mintData.bills.isEmpty() && model.mintData.plans.isEmpty()) "optional" else if (open == 0) "none due soon" else "$open to settle"
 }
 
 @Composable

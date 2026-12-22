@@ -19,12 +19,12 @@ Not here: where each file comes from and how to regenerate it (`docs/assets.md`)
 These three win over any other line about art.
 
 1. **Pokémon sprites and portraits are Mystery Dungeon (PMD SpriteCollab) first, everywhere.** The fallback is a mainline sprite in the Generation 5 (Black/White) style.
-2. **Mystery Dungeon places, tilesets and concepts belong to WORLD and the launcher only**: team bases, Friend Areas, Pelipper Post Office, the guild, Treasure Town, the dojo, dungeon tiles and ground maps. A life module does not borrow them.
-3. **PLAN, CARE, HEAL, MINT, BASE, LINK and GEAR use mainline assets** for everything that is not a Pokémon: places, rooms, furniture, items, icons. Mostly Generation 3, or whatever else fits the 2D pixel look. No 3D-era art.
+2. **A life module may show scenes, backgrounds, effects and concepts from any real Pokémon game,** Mystery Dungeon included. Use what fits the moment best.
+3. **Everything else in a module (rooms, furniture, items, icons)** uses whichever real game asset fits the 2D pixel look. No 3D-era art.
 
 ### Icons
 
-- Mainline item icons identify tools, items and menus in the modules. Mystery Dungeon item icons follow rule 2 above.
+- Mainline item icons identify tools, items and menus in the modules. Mystery Dungeon item icons may be used where they fit better.
 - Pixelarticons are for simple controls only (add, edit, close, arrows, copy, play). They never stand in for a Pokémon, an item or decoration. Do not mix in another icon family.
 - A picture keeps its own identity: do not use one item's icon for a different mechanic.
 - With no fitting asset, use a text label or a standard icon, never an unrelated Pokémon.
@@ -154,8 +154,7 @@ Checked in the code at 0.389.0, not on a phone.
 ## Ideas
 
 - Should the 13 Black/White species be scaled to match their PMD neighbours?
-- The PokeAPI stills are Black/White style only up to species 649. Which Generation 5 style art should newer species without a PMD sprite use? Showdown's set is one candidate to check.
-- Do the page backgrounds, the Zz and the reaction marks count as Mystery Dungeon "concepts" that a life module may not borrow?
+- The PokeAPI stills are Black/White style only up to species 649. Newer species without a Mystery Dungeon sprite are to use Showdown's pixel sprites, after a check of quality, licence and credits (REP-174).
 - Pokémon Ranger sprites as a second fallback, if a source with clear credit and rights is found. This would bend the rule that the fallback is Generation 5 style.
 - A viewer in the Pokédex to step through a Pokémon's faces and animations.
 - A new feature could bend the per-area limits or add a sound channel. The licence terms come from the sources, so an idea cannot bend them.

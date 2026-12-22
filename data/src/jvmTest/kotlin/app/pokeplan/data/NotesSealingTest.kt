@@ -55,16 +55,30 @@ class NotesSealingTest {
     }
 
     @Test
-    fun writingAndAQuizEachPayOnceADayAndImportsNever() {
+    fun aNotePaysOnceAQuizOnceADayAndImportsNever() {
         val store = notes(live(1), game())
         assertTrue(store.write(Note("a", body = "short")).isEmpty())
         assertTrue(store.write(Note("a", body = "short and now long enough")).isNotEmpty())
-        assertTrue(store.write(Note("b", body = "another long note, same day here")).isEmpty())
-        assertTrue(store.quizFinished(4).isEmpty())
-        assertTrue(store.quizFinished(5).isNotEmpty())
-        assertTrue(store.quizFinished(9).isEmpty())
+        assertTrue(store.write(Note("b", body = "another long note, same day here")).isNotEmpty(), "each note pays, with no daily limit")
+        assertTrue(store.quizFinished("a", 4).isEmpty())
+        assertTrue(store.quizFinished("a", 5).isNotEmpty())
+        assertTrue(store.quizFinished("a", 9).isEmpty())
+        assertTrue(store.quizFinished("b", 5).isNotEmpty(), "each quiz pays on its own")
         day = "2026-12-23"
+        assertTrue(store.quizFinished("a", 5).isNotEmpty(), "a quiz pays again the next day")
         store.import(Note("", body = "an imported note with plenty of words in it"), replace = false)
-        assertTrue(store.write(Note("a", body = "short and now long enough!")).isEmpty())
+        assertTrue(store.write(Note("a", body = "short and now long enough, with a great many more words")).isEmpty(), "one note never pays twice")
+        store.write(Note("a", body = ""))
+        assertTrue(store.write(Note("a", body = "emptied and then written all over again")).isEmpty())
+    }
+
+    @Test
+    fun aTypeIsKeptThroughAnEditAndAReplace() {
+        val store = notes(live(1), game())
+        store.write(Note("a", body = "Router and meter numbers"))
+        store.setType("a", app.pokeplan.plan.notes.NoteType.REFERENCE)
+        store.write(store.note("a")!!.copy(body = "Router, meter, breaker"))
+        store.import(Note("a", body = "New text"), replace = true)
+        assertEquals(app.pokeplan.plan.notes.NoteType.REFERENCE, store.note("a")?.shownType)
     }
 }

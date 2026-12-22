@@ -8,7 +8,7 @@ How PokéLife reminds, asks for permissions, reads from other apps and services,
 
 ### Principles
 
-1. **Local only.** No PokéLife account, server, cloud save, sync, telemetry, analytics, ads or tracking SDK.
+1. **Local first.** The only copy that leaves by itself is the encrypted safety copy to the player's own cloud, once set up. No PokéLife account, server, sync, telemetry, analytics, ads or tracking SDK.
 2. **Every connection is optional and opt-in**, off until the player turns it on, and revocable. Manual use stays complete when a connection is missing, denied, offline or gone. No preselected opt-ins for sensitive data.
 3. **HEAL and MINT are sealed** (AES-256-GCM, Android Keystore), and so is every copy of them. They are never written unsealed, never logged, and their content never reaches another module, a notification, a reward, WORLD or the launcher. The narrow exceptions are written down here: labels (Links between modules), the Mint widgets (Privacy by module) and the opt-in screenshot reader (AI).
 4. **Private content never decides anything in the game**: not which Pokémon, rarity, reward, evolution or story.
@@ -72,6 +72,18 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 - Reads and taps only Locket's screens, only during a reading or a run the player started. It taps Share, Download and Cancel, may press Back to leave a menu, and swipes only across the photo. It never reads password fields. Screen text stays in memory. Removed when the owner's photos are done (`../MODULES/GEAR.md`).
 
 ### AI
+
+**Answers from any AI app** (decided, not built, REP-195)
+
+- PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back.
+- Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
+- There is one prompt for everything, where the player ticks the modules, and a short one on each module's page.
+- **Items are added at once, each with Undo. Money and health wait for the player's yes.**
+- What cannot be read and what looks like a double is not added. It waits on the same page with the reason, and the rest is added.
+- **The player's own names** (accounts, categories, folders, people) are hidden behind codes in the prompt. Only the phone knows what a code means. What hint goes with a code is an open question.
+- An answer is untrusted text: it only fills records of the kinds above and runs nothing.
+
+**As built, to be removed with REP-195:** MINT's own screenshot reader.
 
 - **MINT's screenshot reader is the only feature that calls an AI service.** PLAN's notes and quizzes make no AI call: a text format is copied, and files are imported by hand.
 - Off by default, with the player's own Anthropic key. The destination is `api.anthropic.com` and no PokéLife server is involved.
@@ -150,7 +162,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 - **An app lock is a door, not encryption**, and is never required.
 - Sensitive content is kept out of the clipboard, screenshots, recent-app previews and the lock screen where Android allows, without promising more than Android gives.
 - LINK never uploads contacts, reads messages or call logs, watches social apps, scores relationships or sends messages.
-- **Location** is used only in the foreground on a tap, approximate where that is enough. No background tracking, geofencing, location history, or Pokémon or rewards based on place. Saving a place is explained and removable.
+- **Location** is for named places only (`PRODUCT_BIBLE.md`, "Limits"): with consent, arriving at and leaving places the player saved, also in the background. Everything else is a single reading on a tap, approximate where that is enough. No route, timeline or history of other places. Saving a place is explained and removable.
 - **Sensors and microphone** run only while their tool is open. Sound is measured on the phone and not recorded. Sensor readings do not become HEAL records.
 - **The camera** asks when opened and uploads nothing. Opened over the lock screen it touches no save, calendar or key, shows no gallery and adds no place. A place is added to a photo only if the player turns that on.
 - **Codes and scans** are read on the phone. Say so before a lookup sends a code to a service.
@@ -175,6 +187,12 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 - Before a public build, the owner adds the release key as CI secrets, makes a v3 rotation from the debug key so that installs update without losing data (take a verified backup first), and registers the new SHA-1 wherever the old one was. CI then fails on a tracked release keystore or password.
 
 ## As built
+
+**Small parts the rules above do not name**
+
+- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files.
+- **App update:** a notification when a new version is ready, and an Update mark in Me.
+- **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
 
 Checked against the code at 0.389.0. Not checked on a phone.
 
@@ -204,7 +222,7 @@ Checked against the code at 0.389.0. Not checked on a phone.
 | `REQUEST_INSTALL_PACKAGES` | Installing an app update | Android's settings |
 | `SET_ALARM`, `VIBRATE`, `WAKE_LOCK` | Hand an alarm to the clock app; haptics; keep a run awake | No prompt |
 
-Not declared: background location, usage access, Bluetooth, writing health data.
+Not declared today: background location (REP-169 will need it), usage access, Bluetooth, writing health data.
 
 ### Connections
 
@@ -219,7 +237,7 @@ Not declared: background location, usage access, Bluetooth, writing health data.
 | AI screenshot reader | Sends chosen screenshots | MINT | Official API. Built, off by default |
 | Bank and wallet accounts | Nothing | MINT | Unsupported. No verified personal-account access |
 | Contacts | Reads names, phones, emails, organisation and birthday; preview first | LINK | Android platform. Built |
-| OneDrive photos | Reads folders and chosen photos | LINK | Official API. Built, off until connected, needs the app id at build time |
+| OneDrive photos | Reads folders and chosen photos | LINK | Official API. Built, off until connected. To be removed (REP-202) |
 | Photos and files | Only what is picked | All | Android picker. Built |
 | Note and quiz files | `.md`, `.txt`, `.json`, `.zip`, or the share sheet | PLAN | User-assisted. Built |
 | Recipe link | One request to that page, with nothing about the player | BASE | User-assisted. Built |
@@ -263,23 +281,23 @@ It does not delete the sealed OneDrive sign-in (disconnect OneDrive first) or da
 
 ### Sealing
 
-Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and quizzes. Not sealed on the phone: the rest of PLAN and CARE, BASE, LINK, and the link list. They stay in the app's private storage.
+Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and quizzes. Not sealed on the phone: the rest of PLAN and CARE, BASE, LINK, and the link list. They stay in the app's private storage. Decided, not built: all of LINK with its photos and the rest of CARE will be sealed. BASE stays as it is (REP-034).
 
 ## Decided, not built
 
 | Item | Backlog |
 |---|---|
 | Connections and imports move into each module's Settings; reminders, reward switches, locks, export and erase live only in Me | REP-162 |
+| Named places: arriving and leaving, in the background, with consent | REP-169 |
+| Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | Seal LINK's records (a schema step; ask the owner first) | REP-043 |
 | CARE's once-a-day diary reminder | REP-036 |
-| OneDrive: cache control, offline copies, Microsoft provider review. Not advertised until the review is done | REP-083 |
 | Barcode lookup for food, after a license, coverage and attribution review. Name no database until then | REP-060 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |
 | Check on the phone which Huawei records can be read, one metric at a time | REP-046 |
 
 ## Ideas
 
-- Should BASE and the rest of CARE be sealed too? Undecided (REP-034).
 - If Browse cannot read Huawei's Heart page either, reading a screenshot is the next option. It needs its own specification.
 - A bank connection could come through an official API or BSP Open Finance if it is ever open to an individual's app.
-- A new connection may bend "nothing leaves the phone" only as the screenshot reader does: off by default, asked before every send, and declared here. Local only, sealing and "private content never decides the game" do not bend without the owner.
+- A new connection may bend "nothing leaves the phone" only as the screenshot reader does: off by default, asked before every send, and declared here. Local first, sealing and "private content never decides the game" do not bend without the owner.

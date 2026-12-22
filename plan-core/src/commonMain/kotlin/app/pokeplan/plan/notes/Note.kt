@@ -2,6 +2,9 @@ package app.pokeplan.plan.notes
 
 import kotlinx.serialization.Serializable
 
+/** What a note is for. Only a [REVIEWER] has Study and quizzes. */
+enum class NoteType(val label: String) { PLAIN("Plain"), REVIEWER("Reviewer"), CHECKLIST("Checklist"), REFERENCE("Reference") }
+
 @Serializable
 data class Note(
     val id: String,
@@ -14,7 +17,19 @@ data class Note(
     val trashedAtMillis: Long? = null,
     val createdAtMillis: Long = 0,
     val updatedAtMillis: Long = 0,
+    /** The type the player chose; null while none was, see [shownType]. */
+    val type: NoteType? = null,
+    /** Characters typed into this note by hand, counted up to what earns its one reward. A length only. */
+    val written: Int = 0,
 ) {
+    /** A note nobody gave a type is a reviewer when it holds a quiz or a hidden answer, else plain. */
+    val shownType: NoteType
+        get() = type ?: if (MarkdownBlocks.parse(body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NoteType.REVIEWER else NoteType.PLAIN
+
+    /** Ticked and all check lines. */
+    val ticks: Pair<Int, Int>
+        get() = MarkdownBlocks.parse(body).filter { it.kind == BlockKind.CHECK }.let { c -> c.count { it.done } to c.size }
+
     val trashed: Boolean get() = trashedAtMillis != null
 
     /** The title, or the first line with words in it. */
@@ -54,7 +69,7 @@ data class NotesSettings(
 @Serializable
 data class NotesData(
     val notes: List<Note> = emptyList(),
-    /** The local day [writtenChars] counts for, and how much was added that day: a length only, for the once-a-day reward. */
+    /** No longer used: the writing reward was once a day before rules version 45. Kept so older saves read the same. */
     val writtenDay: String = "",
     val writtenChars: Int = 0,
     val settings: NotesSettings = NotesSettings(),
