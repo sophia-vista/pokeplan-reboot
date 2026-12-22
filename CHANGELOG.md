@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.398.0
+
+- **Mint's main pages are redone (REP-196).** Today leads with available money, then Expense, Income, Transfer and what is due. Adding starts with the amount, with item keys for categories and accounts. Activity shows this month's spending and lists records by day. Accounts are split into what you have and what you owe. Plans is one page. The page scenes are not in yet. No schema migration. Not run on a phone.
+
 ## 0.397.0
 
 - **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.

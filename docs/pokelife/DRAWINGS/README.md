@@ -28,7 +28,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `care-heal-more` | REP-213; E also REP-214 | `care/Care.kt`, `heal/` | - |
 | `heal`, then `heal-fuller` | REP-192, REP-194 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | REP-060 (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
-| `mint` | REP-196 | `mint/Overview.kt`, `Activity.kt`, `Accounts.kt`, `Plans.kt`, `Budgets.kt`, `Bills.kt` | Amounts are dots until tapped (built for widgets) |
+| `mint` | REP-196 (scenes; the pages are built) | `mint/` | Amounts are dots until tapped (built for widgets) |
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | REP-198, REP-219 | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | REP-200 | `base/BaseRoom.kt` | The present decorations no longer fit |
