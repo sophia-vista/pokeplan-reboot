@@ -5,14 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.415.0
+
+- **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.
+- **Base's pages open on a scene (REP-194):** the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping and the guild's dining hall for Recipes, each with Base's lead.
+
 ## 0.414.0
 
 - **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.
 
 ## 0.413.0
-
-- **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.
-- **Base's pages open on a scene (REP-194):** the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping and the guild's dining hall for Recipes, each with Base's lead.
 
 - **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
 - **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.

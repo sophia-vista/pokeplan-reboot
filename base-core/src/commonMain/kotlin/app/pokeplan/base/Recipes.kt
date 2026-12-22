@@ -194,7 +194,6 @@ object RecipeRules {
         "clove", "cloves", "can", "cans", "pack", "packs", "slice", "slices", "piece", "pieces", "pinch", "stalk", "stalks", "bunch", "head", "heads",
     )
 
-    /** An ingredient line as its amount ("1 1/2 cups") and the thing ("soy sauce"), so amounts line up; no number, no amount. */
     fun splitAmount(line: String): Pair<String, String> {
         val words = line.trim().split(Regex("\\s+"))
         var n = words.takeWhile { it.first().isDigit() || it.first() in "½¼¾⅓⅔" }.size

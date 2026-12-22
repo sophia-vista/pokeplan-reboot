@@ -250,7 +250,6 @@ class BaseStore(
     /** The day a saved timestamp falls on, for showing an adjustment's date. */
     fun dayOf(atMillis: Long): LocalDate = atMillis.toLocalDateTime(zone).date
 
-    /** The clock time of [atMillis] as "19:40". */
     fun timeOf(atMillis: Long): String = atMillis.toLocalDateTime(zone).let { "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}" }
 
     fun setQuantity(id: String, milli: Long?, reason: String = ""): String? {

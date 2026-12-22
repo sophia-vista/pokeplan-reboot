@@ -1,8 +1,3 @@
-"""BASE's page scenes (REP-194): crops of Mystery Dungeon places already in assets/rescue-maps and assets/sky-maps.
-
-No pixel is drawn here. Each crop keeps open ground at its bottom middle, where the lead stands.
-Writes assets/scenes/base-*.png.
-"""
 import pathlib
 from PIL import Image
 
@@ -24,7 +19,6 @@ SCENES = {
 
 def dining_hall():
     image = Image.open(ASSETS / 'sky-maps' / 'G01P06A.png').convert('RGBA')
-    # The long table sits a little below the middle of the room.
     left, top = (image.width - WIDTH) // 2, image.height // 2 - 40
     return image.crop((left, top, left + WIDTH, top + HEIGHT))
 

@@ -201,7 +201,6 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     val jump = remember(section) { takeJump(section) }
     val shopping = remember(section) { ShoppingState() }
     val recipes = remember(section) { RecipesState(if (section == BaseSection.RECIPES) model.recipeLink else null) }
-    // The record whose page is open. An upkeep schedule has no page of its own, so its row opens where it is.
     var open by rememberSaveable(section) { mutableStateOf(jump?.id) }
     val chore = open?.takeIf { section == BaseSection.CHORES }?.let { id -> BaseRules.views(model.baseData, model.store.today).firstOrNull { it.chore.id == id } }
     val supply = open?.takeIf { section == BaseSection.STOCK }?.let { id -> model.baseData.supplies.firstOrNull { it.id == id && !it.archived } }
@@ -244,7 +243,6 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         if (adding != null) {
             FormBox {
                 when (adding) {
-                    // A record's own page passes itself in, so the same forms edit it.
                     "chore" -> ChoreForm(model, chore?.chore, onDone = close, onCancel = close)
                     "upkeep" -> ScheduleForm(model, null, onDone = close, onCancel = close, presetAssetId = item?.id)
                     "care" -> LogWorkForm(model, item?.id, close)
@@ -273,7 +271,6 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     LaunchedEffect(adding, open) { scroll.scrollTo(0) }
 }
 
-/** The place each list page opens on, with BASE's lead in it (REP-194). A record's own page and Settings have none. */
 @Composable
 private fun BasePageScene(model: AppModel, section: BaseSection, openPokemon: (String) -> Unit) {
     val scene = when (section) {

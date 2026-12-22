@@ -127,7 +127,6 @@ private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onCli
 @Composable
 internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Unit) {
     val data = model.baseData
-    // Upkeep has no page of its own, so its options open under the row.
     var openId by remember { mutableStateOf(focus) }
     val groups = BaseRules.choresPage(data, model.store.today)
     if (groups.isEmpty()) {
@@ -219,7 +218,6 @@ internal fun StockPage(model: AppModel, onOpen: (String) -> Unit) {
     }
 }
 
-/** Opens the platform's share sheet with a text; null where there is none. The Android app provides it. */
 val LocalShareText = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /** What the Shopping page holds between its body and the keys at its foot: whether Put away is asking for amounts, and those amounts. */
@@ -254,7 +252,6 @@ internal fun RowScope.ShoppingFoot(model: AppModel, state: ShoppingState) {
             // With no supply to count there is nothing to ask.
             if (ticked.any { it.supply != null }) state.asking = true else putAway(model, state)
         }, Modifier.weight(1f), accent, enabled = count > 0, main = true)
-        // Where nothing can be shared to, the list is copied instead.
         PixelButton(if (share != null) "Share list" else "Copy list", {
             val text = BaseRules.restockText(data)
             if (share != null) share(text) else { clipboard.setText(AnnotatedString(text)); model.say("Copied the shopping list.") }
@@ -328,7 +325,6 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
     }
 }
 
-/** One thing to buy: its tick, what is left or the recipe it is for, and a key to clear a hand-written line. */
 @Composable
 private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
     val home = model.base

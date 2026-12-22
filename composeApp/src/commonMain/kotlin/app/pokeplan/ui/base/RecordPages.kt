@@ -62,14 +62,12 @@ private fun Caption(text: String, modifier: Modifier = Modifier) {
     if (text.isNotEmpty()) Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
-/** A record page's less-used keys, so nothing the list once offered is lost. */
 @Composable
 private fun More(id: String, content: @Composable () -> Unit) {
     var open by remember(id) { mutableStateOf(false) }
     FormDisclosure("More", open, { open = !open }) { content() }
 }
 
-/** Done and Skip for a chore that is waiting. */
 @Composable
 internal fun RowScope.ChoreFoot(model: AppModel, v: ChoreView) {
     val waiting = v.state != ChoreState.DONE && v.state != ChoreState.SKIPPED && v.state != ChoreState.PAUSED
@@ -77,7 +75,6 @@ internal fun RowScope.ChoreFoot(model: AppModel, v: ChoreView) {
     PixelButton("Skip today", { model.base.skip(v.chore.id) }, Modifier.weight(1f), Pixel.InkSoft, enabled = waiting)
 }
 
-/** One chore: when it is due and was last done, its last 14 days without a judgement, then its settings. */
 @Composable
 internal fun ChorePage(model: AppModel, v: ChoreView, onEdit: () -> Unit, onGone: () -> Unit) {
     val home = model.base
@@ -112,7 +109,6 @@ internal fun ChorePage(model: AppModel, v: ChoreView, onEdit: () -> Unit, onGone
     More(chore.id) { ChoreOptions(model, v, today, page = true, onDone = { if (model.baseData.chores.none { it.id == chore.id && it.status != RecordStatus.ARCHIVED }) onGone() }) }
 }
 
-/** One supply: what is left in large figures, whether it is low, its settings, then its last changes. */
 @Composable
 internal fun SupplyPage(model: AppModel, s: Supply, onEdit: () -> Unit, onGone: () -> Unit) {
     val home = model.base
@@ -154,14 +150,12 @@ internal fun SupplyPage(model: AppModel, s: Supply, onEdit: () -> Unit, onGone: 
     More(s.id) { SupplyOptions(model, s, onShopping = { model.baseSection = BaseSection.SHOPPING }, page = true, onDone = { if (model.baseData.supplies.none { it.id == s.id && !it.archived }) onGone() }) }
 }
 
-/** Log care and Add care at the foot of an item's page. */
 @Composable
 internal fun RowScope.ItemFoot(onLog: () -> Unit, onAdd: () -> Unit) {
     PixelButton("Log care", onLog, Modifier.weight(1f), accent, main = true)
     PixelButton("Add care", onAdd, Modifier.weight(1f), Pixel.InkSoft)
 }
 
-/** One item: its warranty first, then its next care with a tick, what was done before, and its details. */
 @Composable
 internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () -> Unit) {
     val data = model.baseData

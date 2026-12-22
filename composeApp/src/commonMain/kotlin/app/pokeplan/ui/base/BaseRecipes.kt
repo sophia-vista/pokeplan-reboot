@@ -64,7 +64,6 @@ internal class RecipesState(shared: String?) {
     var link by mutableStateOf(shared.orEmpty())
     var auto by mutableStateOf(shared != null)
 
-    /** The open recipe's two foot keys: cooking it step by step, and picking ingredients for Shopping. */
     var cooking by mutableStateOf(false)
     var picking by mutableStateOf(false)
 
@@ -159,18 +158,15 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
 }
 
 /** The cooking view: servings that scale the quantities on screen, the steps, and the way to Shopping. Nothing here changes the saved recipe. */
-/** Cook and Add to shopping, at the foot of a recipe's page. */
 @Composable
 internal fun RowScope.RecipeFoot(state: RecipesState, r: Recipe) {
     PixelButton("Cook", { state.cooking = true }, Modifier.weight(1f), accent, enabled = r.steps.isNotEmpty(), main = true)
     PixelButton("Add to shopping", { state.picking = true }, Modifier.weight(1f), Pixel.InkSoft, enabled = r.ingredients.isNotEmpty())
 }
 
-/** One recipe's page on its own, for the screenshot test. */
 @Composable
 internal fun RecipeBody(model: AppModel, r: Recipe) = RecipeView(model, remember { RecipesState(null) }, r, onEdit = {}, onDelete = {})
 
-/** One recipe: time and servings, ingredients with their amounts lined up, then the steps. */
 @Composable
 private fun RecipeView(model: AppModel, state: RecipesState, r: Recipe, onEdit: () -> Unit, onDelete: () -> Unit) {
     var servings by remember(r.id, r.servings) { mutableStateOf(r.servings) }
@@ -178,7 +174,6 @@ private fun RecipeView(model: AppModel, state: RecipesState, r: Recipe, onEdit: 
     val uri = LocalUriHandler.current
     val lines = RecipeRules.scaled(r, servings)
     if (state.cooking && r.steps.isNotEmpty()) { CookView(model, r, servings) { state.cooking = false }; return }
-    // The picker takes the page, so it is in view however long the recipe is.
     if (state.picking) { ShoppingPicker(model, r.id, lines) { state.picking = false }; return }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         val base = r.servings

@@ -174,7 +174,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Android's share sheet for a plain text, such as the shopping list. */
     private fun shareText(text: String) {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
     }
