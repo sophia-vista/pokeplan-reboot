@@ -70,20 +70,25 @@ private const val WEEK = 7
  * time, and a 7, 28 or 90 day switch; nothing at all below three logged days (no placeholder). HEAL.md 2.4D, 2.4E.
  */
 @Composable
-internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = null) {
+internal fun MetricChart(
+    model: AppModel, view: TrendView, sharedRange: Int? = null,
+    /** On the metric's own page: no box and no title, the figures large, and [note] after the day. */
+    bare: Boolean = false, note: String = "", onRange: ((Int) -> Unit)? = null, long: Boolean = true,
+) {
     val data = model.healData
     val today = model.store.today
     val range = sharedRange ?: model.healChartRange ?: view.defaultDays
     val trend = remember(data, today, view, range) { HealTrends.of(view, data, today, range) } ?: return
     var picked by remember(trend) { mutableStateOf<Int?>(null) }
     val selected = picked ?: trend.lastIndex
-    TextBox {
+    ChartFrame(bare) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle(view.title)
+            if (!bare) PixelTitle(view.title)
             val day = selected?.let { trend.values[it] }
             Headline(
                 value = day?.let(trend::valueLabel) ?: "Not logged",
-                caption = selected?.let { dayName(trend.days[it], today) + partsNote(view, day) } ?: "Nothing logged in these ${trend.days.size} days",
+                caption = (selected?.let { dayName(trend.days[it], today) + partsNote(view, day) } ?: "Nothing logged in these ${trend.days.size} days") + note,
+                large = bare,
             )
             day?.let(trend::versusAverage)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -93,6 +98,7 @@ internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = n
                     DayAxis(trend, today)
                 }
             }
+            if (bare) RangeKeys(range, long) { onRange?.invoke(it) ?: run { model.healChartRange = it } }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 trend.comparison?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
@@ -101,16 +107,19 @@ internal fun MetricChart(model: AppModel, view: TrendView, sharedRange: Int? = n
                 if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. This is skin temperature, not core temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             SourceLine(trend, model.healData.settings.huaweiLastReadMillis)
-            if (sharedRange == null) RangeKeys(range) { model.healChartRange = it }
+            if (!bare && sharedRange == null) RangeKeys(range) { model.healChartRange = it }
         }
     }
 }
 
+@Composable
+private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else TextBox(content = content)
+
 /** The big number and the day it belongs to. */
 @Composable
-private fun Headline(value: String, caption: String) {
+internal fun Headline(value: String, caption: String, large: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(degreeSafe(value), style = MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
+        Text(degreeSafe(value), style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
         Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
@@ -291,7 +300,8 @@ internal fun MiniTrend(trend: Trend, modifier: Modifier = Modifier) {
  * filled in, newest on top. The headline is the day picked (the newest by default); a night that crosses midnight shows on both days.
  */
 @Composable
-internal fun SleepChart(model: AppModel, range: Int, onRange: (Int) -> Unit) {
+/** [range] is set by the length chart above it, which carries the range keys. */
+internal fun SleepChart(model: AppModel, range: Int) {
     val today = model.store.today
     val all = remember(model.healData, today) { HealTrends.sleepDays(model.healData, today, TimeZone.currentSystemDefault(), HealTrends.WINDOW) } ?: return
     val rows = all.take(range)
@@ -300,8 +310,7 @@ internal fun SleepChart(model: AppModel, range: Int, onRange: (Int) -> Unit) {
     val accent = ModuleAccent.HEAL.accent
     val grid = Pixel.Border
     val soft = Pixel.InkSoft
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Sleep by day")
             Headline(
                 value = selected?.takeIf { it.spans.isNotEmpty() }?.let { HealRules.duration(it.spans.sumOf { s -> s.to - s.from }) } ?: "Not logged",
@@ -336,8 +345,6 @@ internal fun SleepChart(model: AppModel, range: Int, onRange: (Int) -> Unit) {
                     }
                 }
             }
-            RangeKeys(range, long = false, onPick = onRange)
-        }
     }
 }
 

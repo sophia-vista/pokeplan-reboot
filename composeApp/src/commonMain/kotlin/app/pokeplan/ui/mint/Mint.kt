@@ -198,6 +198,7 @@ private fun PlansPlace(model: AppModel) {
         MintReviewView(model, reports = true)
         return
     }
+    MintScene(model, MintPlaceScene.PLANS)
     // A link to a bill (Home, the day's agenda) asks for the bills, so they come first then.
     var choosing by remember { mutableStateOf(false) }
     val page = LocalMintPage.current
