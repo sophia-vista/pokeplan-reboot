@@ -43,7 +43,7 @@ The one format for adding and changing records through an AI app. The rules are 
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
 - An unknown `op`, `to` or field leaves that item out, with the reason. The other items are still applied.
-- An item that cannot be added is listed with the reason, and can be filled in by hand on the same screen. Money, health and `done` start unticked.
+- An item that cannot be added is listed with the reason, and can be filled in by hand on the same screen. Only a task already there can be marked done. Money, health and `done` start unticked.
 - Limits: 100 items and 200,000 characters in a file.
 
 ## Other kinds, add only

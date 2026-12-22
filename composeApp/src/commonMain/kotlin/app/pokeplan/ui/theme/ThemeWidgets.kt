@@ -227,7 +227,7 @@ fun ListRow(
 }
 
 @Composable
-fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, onChange: (Boolean) -> Unit) {
+fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, color: Color = Pixel.Green, onChange: (Boolean) -> Unit) {
     Row(
         modifier
             .fillMaxWidth()
@@ -242,7 +242,7 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail:
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
         }
-        PixelToggle(on)
+        PixelToggle(on, color = color)
     }
 }
 

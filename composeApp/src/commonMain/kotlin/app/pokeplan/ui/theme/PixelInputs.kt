@@ -17,9 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun PixelToggle(on: Boolean, modifier: Modifier = Modifier) {
-    val track = if (on) Pixel.Green else Pixel.Shade
-    val edge = if (on) Pixel.Green else Pixel.InkSoft
+fun PixelToggle(on: Boolean, modifier: Modifier = Modifier, color: Color = Pixel.Green) {
+    val track = if (on) color else Pixel.Shade
+    val edge = if (on) color else Pixel.InkSoft
     Box(modifier.size(width = 44.dp, height = 24.dp).pixelFrame(track, edge), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
         Box(Modifier.offset(x = if (on) (-4).dp else 4.dp).size(14.dp).pixelFrame(if (on) Color.White else Pixel.InkSoft, if (on) Color.White else Pixel.InkSoft))
     }

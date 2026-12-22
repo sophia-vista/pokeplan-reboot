@@ -1,7 +1,7 @@
 package app.pokeplan.app.ai
 
 /** How a field is typed and shown. Every value travels as text: DATE `2027-01-04`, TIME `09:30`, DATETIME `2027-01-04T17:00`. */
-enum class AiKind { TEXT, NUMBER, DATE, TIME, CHOICE }
+enum class AiKind { TEXT, NUMBER, DATE, TIME, DATETIME, CHOICE }
 
 /**
  * One thing a new record can hold. [choices] are (value, label) pairs for CHOICE: the screen stores the value, and a file
@@ -12,6 +12,8 @@ data class AiField(
     val label: String,
     val kind: AiKind = AiKind.TEXT,
     val required: Boolean = false,
+    /** The key of a field that must be filled before this one means anything (a time needs a day). */
+    val needs: String? = null,
     val choices: () -> List<Pair<String, String>> = { emptyList() },
 )
 
@@ -19,7 +21,7 @@ data class AiField(
 data class AiAdded(val title: String, val detail: String = "", val undo: (() -> Boolean)? = null)
 
 /** Thrown by [AiTarget.check] and [AiTarget.add] with a line the player can read. */
-class AiRefused(val why: String) : Exception(why)
+class AiRefused(val why: String, val field: String? = null) : Exception(why)
 
 /**
  * One kind of record that shared text or an AI file can add (`FEATURES/AI_FORMAT.md`). It only adds. Implementations use
@@ -57,14 +59,14 @@ fun AiTarget.clean(values: Map<String, String>): Map<String, String> {
     for (f in fields) {
         val raw = values[f.key]?.trim().orEmpty()
         if (raw.isEmpty()) {
-            if (f.required) throw AiRefused("${f.label} is needed.")
+            if (f.required) throw AiRefused("${f.label} is needed.", f.key)
             continue
         }
-        if (raw.length > 10_000) throw AiRefused("${f.label} is too long.")
+        if (raw.length > 10_000) throw AiRefused("${f.label} is too long.", f.key)
         out[f.key] = when (f.kind) {
             AiKind.CHOICE -> f.choices().let { all ->
                 (all.firstOrNull { it.first == raw } ?: all.filter { it.second.equals(raw, ignoreCase = true) }.singleOrNull())?.first
-                    ?: throw AiRefused("${f.label} is not on this phone.")
+                    ?: throw AiRefused("${f.label} is not on this phone.", f.key)
             }
             else -> raw
         }

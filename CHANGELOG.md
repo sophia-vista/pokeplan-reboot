@@ -7,7 +7,7 @@ release always has the newest merge).
 
 ## 0.394.0
 
-- **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add.
+- **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add. Each module shows in its own colour.
 - **AI files reach every module.** They add tasks, routines, water, weight, sleep, activity, expenses, income, bills, shopping, chores, supplies, memories, dates and follow-ups. No schema migration. Not run on a phone.
 
 ## 0.393.0

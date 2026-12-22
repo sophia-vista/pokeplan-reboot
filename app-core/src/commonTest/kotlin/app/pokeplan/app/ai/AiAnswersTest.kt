@@ -89,6 +89,16 @@ class AiAnswersTest {
         assertEquals("D", mine(s).single().title)
     }
 
+    @Test fun dueTakesADateAndTime() {
+        val s = store()
+        assertEquals(AiOutcome.ADDED, apply(s, file(add(""""title":"Tax","due":"2027-01-04T17:00""""))).single().outcome)
+        assertEquals("2027-01-04T17:00", mine(s).single().due.toString())
+    }
+
+    @Test fun onlyATaskAlreadyThereCanBeMarkedDone() {
+        assertEquals(AiOutcome.LEFT_OUT, apply(store(), file(add(""""title":"A","done":true"""))).single().outcome)
+    }
+
     @Test fun refusesWhatIsNotAnAnswerFile() {
         val s = store()
         assertFalse(AiAnswers.looksLike("Buy milk"))

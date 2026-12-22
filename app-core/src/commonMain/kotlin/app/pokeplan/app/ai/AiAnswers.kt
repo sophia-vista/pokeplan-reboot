@@ -43,6 +43,8 @@ data class AiChange(
     val title: String,
     val outcome: AiOutcome,
     val detail: String = "",
+    /** PLAN, CARE and so on, for the group and its colour. */
+    val module: String = "",
     /** Takes it back; false when the record was changed since. */
     val undo: (() -> Boolean)? = null,
 )
@@ -87,9 +89,9 @@ object AiAnswers {
                     val target = targets.first { it.id == p.to }
                     target.check(p.values)
                     val added = target.add(p.values)
-                    AiChange(added.title, AiOutcome.ADDED, added.detail, added.undo)
+                    AiChange(added.title, AiOutcome.ADDED, added.detail, target.module, added.undo)
                 } else {
-                    update(store, p.change!!, complete)
+                    update(store, p.change!!, complete).copy(module = "PLAN")
                 }
             } catch (e: AiRefused) {
                 AiChange(p.title, AiOutcome.LEFT_OUT, e.why)
@@ -159,7 +161,7 @@ object AiAnswers {
             to = string(item["to"]).orEmpty()
             val target = targets.firstOrNull { it.id == to } ?: throw AiRefused("PokéLife cannot take \"${to.take(40)}\".")
             if (name == "An item") name = target.label
-            val done = fields["done"]?.let { if (to != PLAN_TASK || bool(it) != true) throw AiRefused("done can only be true, on a task.") else true } ?: false
+            val done = fields["done"]?.let { if (to != PLAN_TASK || bool(it) != true || string(item["op"]) != "update") throw AiRefused("Only a task you already have can be marked done.") else true } ?: false
             when (string(item["op"])) {
                 "add" -> {
                     val values = fields.filterKeys { it != "done" }.filterValues { it != JsonNull }
@@ -169,8 +171,8 @@ object AiAnswers {
                     target.check(clean)
                     val detail = target.fields.mapNotNull { f ->
                         clean[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (f.choices().firstOrNull { it.first == v }?.second ?: v).take(60) }
-                    }.joinToString(", ") + if (done) " (and mark done)" else ""
-                    AiProposal(name, to, detail.trim(), sensitive = target.sensitive || done, values = clean, asksDone = done)
+                    }.joinToString(", ")
+                    AiProposal(name, to, detail, sensitive = target.sensitive, values = clean)
                 }
                 "update" -> {
                     if (to != PLAN_TASK) throw AiRefused("Only a task can be changed.")
@@ -206,7 +208,7 @@ object AiAnswers {
         if (done) {
             complete(task.id)
             // The completion has its own Undo window.
-            return AiChange(next.title, AiOutcome.CHANGED, "Marked done", { store.undoCompletion(task.id) })
+            return AiChange(next.title, AiOutcome.CHANGED, "Marked done", undo = { store.undoCompletion(task.id) })
         }
         return AiChange(next.title, AiOutcome.CHANGED, undo = {
             // A task the player touched since is theirs now.
@@ -223,12 +225,12 @@ object AiAnswers {
         override val fields = listOf(
             AiField("title", "Task", required = true),
             AiField("planned", "Day", AiKind.DATE),
-            AiField("time", "Time", AiKind.TIME),
+            AiField("time", "Time", AiKind.TIME, needs = "planned"),
             AiField("list", "List", AiKind.CHOICE) { store.data.lists.filter { !it.archived }.map { it.id to it.name } },
             AiField("rank", "Rank", AiKind.CHOICE) { Rank.entries.map { it.letter.toString() to it.letter.toString() } },
             AiField("notes", "Notes"),
-            AiField("evening", "Evening", AiKind.CHOICE) { listOf("true" to "Yes", "false" to "No") },
-            AiField("due", "Due"),
+            AiField("evening", "Evening", AiKind.CHOICE, needs = "planned") { listOf("true" to "Yes", "false" to "No") },
+            AiField("due", "Due", AiKind.DATETIME),
             AiField("estimateMinutes", "Minutes", AiKind.NUMBER),
         )
 

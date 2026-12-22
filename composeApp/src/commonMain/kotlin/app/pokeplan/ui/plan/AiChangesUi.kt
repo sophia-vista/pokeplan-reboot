@@ -1,5 +1,8 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -8,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -15,7 +19,12 @@ import app.pokeplan.app.ai.AiAnswers
 import app.pokeplan.app.ai.AiChange
 import app.pokeplan.app.ai.AiOutcome
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Toned
 import app.pokeplan.ui.aiTargets
+import app.pokeplan.ui.readable
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.theme.SectionLabel
+import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.Rule
@@ -23,14 +32,29 @@ import app.pokeplan.ui.screens.SettingsGroup
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 
-/** What was added from a share or an AI file, each item with its own Undo. */
+/** What was added from a share or an AI file: what failed first, then by module in its colour, each with Undo. */
 @Composable
 internal fun AiChangesSheet(model: AppModel) {
     val changes = model.aiChanges ?: return
-    NavSheet("Added to PokéLife", { model.aiChanges = null }) {
-        changes.forEachIndexed { i, c ->
-            if (i > 0) Rule()
-            AiChangeRow(model, c)
+    val failed = changes.filter { it.outcome == AiOutcome.LEFT_OUT }
+    val added = changes.count { it.outcome == AiOutcome.ADDED }
+    val changed = changes.count { it.outcome == AiOutcome.CHANGED }
+    val title = listOfNotNull(
+        "$added added".takeIf { added > 0 }, "$changed changed".takeIf { changed > 0 }, "${failed.size} not added".takeIf { failed.isNotEmpty() },
+    ).joinToString(", ")
+    NavSheet(title, { model.aiChanges = null }) {
+        failed.forEach { AiChangeRow(model, it) }
+        (changes - failed.toSet()).groupBy { it.module }.forEach { (name, rows) ->
+            val module = Module.entries.firstOrNull { it.name == name }
+            Toned(name) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (module != null) {
+                        SectionLabel(module.label, icon = module.icon)
+                        Rule(module.look.accent)
+                    }
+                    rows.forEach { AiChangeRow(model, it) }
+                }
+            }
         }
     }
 }
@@ -38,19 +62,22 @@ internal fun AiChangesSheet(model: AppModel) {
 @Composable
 private fun AiChangeRow(model: AppModel, c: AiChange) {
     var undone by remember(c) { mutableStateOf(false) }
-    Text(c.title, style = MaterialTheme.typography.bodyLarge)
     val what = when {
         undone -> "Undone"
-        c.outcome == AiOutcome.ADDED -> "Added"
+        c.outcome == AiOutcome.ADDED -> ""
         c.outcome == AiOutcome.CHANGED -> "Changed"
         else -> "Not added"
     }
-    Text(listOf(what, c.detail).filter { it.isNotEmpty() }.joinToString(": "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    val undo = c.undo
-    if (undo != null && !undone) {
-        PixelButton("Undo", {
-            if (undo()) undone = true else model.say("It has changed since, so it stays.")
-        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    val detail = listOf(what, readable(c.detail)).filter { it.isNotEmpty() }.joinToString(": ")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(c.title, style = MaterialTheme.typography.bodyLarge)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (c.outcome == AiOutcome.LEFT_OUT) Pixel.Danger else Pixel.InkSoft)
+        }
+        val undo = c.undo
+        if (undo != null && !undone) {
+            PixelButton("Undo", { if (undo()) undone = true else model.say("It has changed since, so it stays.") }, color = Pixel.InkSoft, compact = true)
+        }
     }
 }
 
