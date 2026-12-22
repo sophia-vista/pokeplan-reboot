@@ -159,18 +159,30 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, open: Boolean
         if (home.adjust(s.id, delta) == null) { model.haptic(); model.offerUndo("Stock: ${s.name}") { home.restore(before) } }
     }
     val quantity = s.quantityMilli
-    // The count stays beside the name, as drawn, so this is not a RecordRow (which would drop keys this wide under the text).
+    CountRow(
+        s.name, if (low) (if (onList) "Low, on the list" else "Low") else s.unit, warn = low, amount = quantity,
+        onLess = { step(-BaseStore.ONE) }, onMore = { step(BaseStore.ONE) },
+        onClick = onOpen, onClickLabel = if (open) "Hide options" else "Show options",
+    ) { PixelButton("Count", onOpen, color = Pixel.InkSoft, compact = true) }
+}
+
+/** A name with its count and the minus and plus beside it, as drawn. Not a [RecordRow], which drops keys this wide under the text. */
+@Composable
+private fun CountRow(
+    name: String, detail: String, amount: Long?, onLess: () -> Unit, onMore: () -> Unit, warn: Boolean = false,
+    onClick: (() -> Unit)? = null, onClickLabel: String? = null, uncounted: @Composable () -> Unit = {},
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (open) "Hide options" else "Show options", onClick = onOpen).padding(vertical = Spacing.S)) {
-            Text(s.name, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
-            val detail = if (low) (if (onList) "Low, on the list" else "Low") else s.unit
-            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (low) Pixel.Warning else Pixel.InkSoft)
+        val tap = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick)
+        Column(Modifier.weight(1f).heightIn(min = Spacing.Target).then(tap).padding(vertical = Spacing.S)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (warn) Pixel.Warning else Pixel.InkSoft)
         }
-        if (quantity == null) PixelButton("Count", onOpen, color = Pixel.InkSoft, compact = true)
+        if (amount == null) uncounted()
         else {
-            PixelButton("−", { step(-BaseStore.ONE) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One less ${s.name}" }, Pixel.InkSoft, enabled = quantity >= BaseStore.ONE, compact = true)
-            Text(Quantity.format(quantity), Modifier.widthIn(min = 40.dp), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-            PixelButton("+", { step(BaseStore.ONE) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One more ${s.name}" }, Pixel.InkSoft, compact = true)
+            PixelButton("−", onLess, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One less $name" }, Pixel.InkSoft, enabled = amount >= BaseStore.ONE, compact = true)
+            Text(Quantity.format(amount), Modifier.widthIn(min = 40.dp), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            PixelButton("+", onMore, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One more $name" }, Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -258,16 +270,7 @@ private fun AmountList(state: ShoppingState, lines: List<RestockLine>) {
         if (supply == null) RecordRow(line.name, "Comes off the list")
         else {
             val amount = state.amounts[key] ?: BaseStore.ONE
-            RecordRow(
-                line.name, supply.unit,
-                trail = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("−", { state.amounts[key] = amount - BaseStore.ONE }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One less ${line.name}" }, Pixel.InkSoft, enabled = amount >= BaseStore.ONE, compact = true)
-                        Text(Quantity.format(amount), Modifier.widthIn(min = 40.dp), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                        PixelButton("+", { state.amounts[key] = amount + BaseStore.ONE }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One more ${line.name}" }, Pixel.InkSoft, compact = true)
-                    }
-                },
-            )
+            CountRow(line.name, supply.unit, amount, onLess = { state.amounts[key] = amount - BaseStore.ONE }, onMore = { state.amounts[key] = amount + BaseStore.ONE })
         }
     }
 }

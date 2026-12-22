@@ -372,7 +372,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
 | MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
-| BASE | `base/Base.kt` (chores, things, upkeep), `base/BaseRecipes.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
+| BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
 | LINK people, reminders, settings | `link/Link.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |

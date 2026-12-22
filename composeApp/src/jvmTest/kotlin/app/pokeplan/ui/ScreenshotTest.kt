@@ -1906,7 +1906,7 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.HABITAT_EGG)
     }
 
-    private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false) {
+    private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, content: (@Composable (AppModel) -> Unit)? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         val model = AppModel(store)
@@ -1939,12 +1939,23 @@ class ScreenshotTest {
         model.module = app.pokeplan.ui.screens.Module.BASE
         model.baseSection = section
         render(name, fontScale = fontScale, height = height, width = 540) {
-            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = false) {} } }
+            PixelTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    if (content == null) app.pokeplan.ui.screens.ModulesScreen(model, focusTab = false) {}
+                    else androidx.compose.foundation.layout.Column(Modifier.padding(20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { content(model) }
+                }
+            }
         }
     }
 
     @Test
     fun basePages() {
+        basePage("base-new-putaway", null, height = 900) { model ->
+            model.baseData.supplies.first { it.name == "Dish soap" }.let { model.base.setInBasket("s:${it.id}", true) }
+            app.pokeplan.ui.base.ShoppingPage(model, androidx.compose.runtime.remember { app.pokeplan.ui.base.ShoppingState().apply { asking = true } })
+        }
+        basePage("base-new-cook", null, height = 900) { model -> app.pokeplan.ui.base.CookView(model, model.baseData.recipes.first(), 4) {} }
+        basePage("base-new-donebefore", null, height = 900) { model -> app.pokeplan.ui.base.DoneBeforePage(model) }
         val sections = listOf(null, app.pokeplan.ui.base.BaseSection.CHORES, app.pokeplan.ui.base.BaseSection.STOCK, app.pokeplan.ui.base.BaseSection.SHOPPING, app.pokeplan.ui.base.BaseSection.RECIPES)
         sections.forEachIndexed { i, section ->
             val name = section?.name?.lowercase() ?: "today"
