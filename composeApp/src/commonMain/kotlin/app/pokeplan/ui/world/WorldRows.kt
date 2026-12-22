@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,12 +33,16 @@ internal fun FactRow(
     lead: (@Composable () -> Unit)? = null,
     action: String? = null,
     chevron: Boolean = false,
+    /** Opens more about the line when it also has a key. */
+    open: (() -> Unit)? = null,
+    value: String = "",
     onClick: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
                 .then(if (onClick != null && action == null) Modifier.clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {} else Modifier)
+                .then(if (open != null) Modifier.clickable(role = Role.Button, onClick = open) else Modifier)
                 .padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -46,8 +51,9 @@ internal fun FactRow(
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
+            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (action != null) PixelButton(action, { onClick?.invoke() }, color = Module.WORLD.look.accent, compact = true)
-            else if (chevron) Glyph("arrow-right", Pixel.InkSoft)
+            else if (chevron) Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
         HorizontalDivider(color = Pixel.Border)
     }

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.ui.graphics.Color
+import app.pokeplan.ui.screens.NavSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,26 +114,24 @@ internal fun SendPage(s: Sending) {
     val place = s.place
     val world = s.world
     val explore = s.job == Pursuit.EXPLORE
-    TileBox(if (s.job == Pursuit.BATTLE) "mt-steel" else place.id, s.members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(if (explore) "${place.floors} floors" else place.name, style = MaterialTheme.typography.titleSmall)
-            if (explore) DungeonModifiers.at(place.id, model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis)?.let { Text("Today here: ${it.title}, ${it.text}.", style = MaterialTheme.typography.bodyMedium) }
-        }
-    }
+    TileBox(if (s.job == Pursuit.BATTLE) "mt-steel" else place.id, s.members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, framed = false)
     if (s.free.isEmpty()) {
         Text("Every team is out. Recall one in Teams to send it here.", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
         PixelButton("Open Teams", { model.worldSection = WorldSection.TEAMS }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)
         return
     }
-    if (s.free.size > 1) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        s.free.forEach { t -> TabButton(t.title, t.id == s.team.id, { s.state.slot = t.id; s.state.picks = null }) }
-    }
     TeamSlots(s, portraits = true) { s.state.picking = true }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelButton("Suggest", { model.store.worldRecommend(place.id, s.team.id)?.let { s.state.picks = it.ids } }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true)
-        PixelButton("Saved teams", { s.state.saved = !s.state.saved }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Suggest", { model.store.worldRecommend(place.id, s.team.id)?.let { s.state.picks = it.ids } }, Modifier.weight(1f), Module.WORLD.look.accent, main = true)
+        PixelButton("Saved teams", { s.state.saved = true }, Modifier.weight(1f), Pixel.InkSoft)
     }
-    if (s.state.saved) SavedTeams(s)
+    // Which team goes, its name and colour and the saved line-ups, out of the way of the page.
+    if (s.state.saved) NavSheet(s.team.title, { s.state.saved = false }) {
+        if (s.free.size > 1) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            s.free.forEach { t -> TabButton(t.title, t.id == s.team.id, { s.state.slot = t.id; s.state.picks = null }) }
+        }
+        TeamLooks(s)
+    }
 
     if (s.members.isEmpty()) Text("Tap a free place to pick who goes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     else {
@@ -140,28 +140,29 @@ internal fun SendPage(s: Sending) {
         val step = if (s.job == Pursuit.BATTLE) Pursuits.interval(Pursuits.BATTLE_BASE_SECONDS, Pursuits.power(s.members, emptySet())) else fit.floorMillis
         if (explore) {
             val reach = Outcomes.clearsUpTo(power, place)
-            FactRow(if (reach >= place.floors) "Reaches the top" else "Clears up to floor $reach of ${place.floors}", "${Outcomes.explain(power, place)} About ${duration(step * place.floors)}.")
+            FactRow(if (reach >= place.floors) "Reaches the top" else "Clears up to floor $reach of ${place.floors}", if (reach >= place.floors) "All ${place.floors} floors clear, about ${duration(step * place.floors)}" else "${Outcomes.explain(power, place)} About ${duration(step * place.floors)}.")
         } else FactRow("About ${duration(step)} a ${if (s.job == Pursuit.BATTLE) "fight" else "floor"}", pursuitPreview(s.job, world, place, s.members, s.roster) ?: "")
         val good = s.members.filter { TeamAdvice.matching(place, it).isNotEmpty() }.map { it.nickname }
         FactRow(
             if (TeamAdvice.isPoorMatch(place, s.members)) "Few of this team suit the place" else "Suits the place",
             when {
                 good.isEmpty() -> "None of them likes it here. It can still go; expect it to be slower."
-                else -> "${listed(good)} ${if (good.size == 1) "likes" else "like"} it here, about ${step / 60_000} min a ${if (s.job == Pursuit.BATTLE) "fight" else "floor"}."
+                else -> "${if (good.size > 2) "${good.size} of them" else listed(good)} ${if (good.size == 1) "likes" else "like"} it here"
             },
         )
-        if (s.job != Pursuit.BATTLE) SpeedExplainer(s.members, place, world, s.roster)
     }
     when (s.job) {
         Pursuit.EXPLORE -> {
             val finds = Dungeons.finds(place)
-            FactRow("May find", "Berries, a treasure box, ${finds.size} Pokémon", action = if (s.state.finds) "Hide" else "Show", onClick = { s.state.finds = !s.state.finds })
+            FactRow("May find", "Berries, a treasure box, ${finds.size} Pokémon", chevron = true, onClick = { s.state.finds = !s.state.finds })
             if (s.state.finds) PlaceFinds(model, place)
             JobHere(model, place)
         }
         Pursuit.GATHER -> GatherFindings(place, PursuitRank.level(world.gatherXp))
         Pursuit.BATTLE -> Unit
     }
+    if (explore) DungeonModifiers.at(place.id, model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis)?.let { FactRow("Today here: ${it.title}", it.text.replaceFirstChar { c -> c.uppercase() } + ".") }
+    if (s.members.isNotEmpty() && s.job != Pursuit.BATTLE) SpeedExplainer(s.members, place, world, s.roster)
 }
 
 /** The page's one main key, held at the foot; the team picker puts Save and Best team there. */
@@ -198,7 +199,7 @@ private fun TeamSlots(s: Sending, portraits: Boolean, onTap: (OwnedPokemon?) -> 
                         else AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = side, animate = false, cosmetic = CosmeticForms.artKey(p))
                     }
                 }
-                Text(p?.nickname ?: "Free", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(p?.nickname ?: "Free", style = MaterialTheme.typography.bodyMedium, color = if (portraits) Pixel.Ink else Pixel.PickInk, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 if (portraits && p != null) Text("Lv. ${p.level}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
@@ -233,7 +234,9 @@ private fun TeamPicker(s: Sending) {
     fun toggle(id: String) {
         s.state.picks = if (id in s.picks) s.picks - id else if (s.picks.size < WorldTeam.MAX_MEMBERS) s.picks + id else s.picks
     }
-    TeamSlots(s, portraits = false) { p -> if (p != null) toggle(p.id) }
+    Column(Modifier.fillMaxWidth().background(Pixel.PickBand).padding(vertical = Spacing.M)) {
+        TeamSlots(s, portraits = false) { p -> if (p != null) toggle(p.id) }
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(place.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         if (s.members.isNotEmpty()) {
@@ -245,9 +248,6 @@ private fun TeamPicker(s: Sending) {
     if (s.job == Pursuit.EXPLORE && s.members.isNotEmpty()) {
         val reach = Outcomes.clearsUpTo(WorldSim.power(s.members, place), place)
         Text("Likely to reach floor $reach of ${place.floors}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
-    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        place.favored.forEach { app.pokeplan.ui.TypePlate(it, width = 56.dp) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TabButton("Best first", order == PickOrder.BEST, { order = PickOrder.BEST })
@@ -282,7 +282,7 @@ private fun TeamPicker(s: Sending) {
                             contentAlignment = Alignment.Center,
                         ) {
                             AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = 64.dp, animate = false, cosmetic = CosmeticForms.artKey(p))
-                            if (on) Glyph("check", Module.WORLD.look.accent, Modifier.align(Alignment.TopEnd).padding(Spacing.XS), size = 16.dp)
+                            if (on) Box(Modifier.align(Alignment.TopEnd).size(Spacing.XL).background(Module.WORLD.look.accent), contentAlignment = Alignment.Center) { Glyph("check", Color.White, size = 16.dp) }
                         }
                     }
                     repeat(columns - row.size) { Box(Modifier.weight(1f)) }
@@ -290,10 +290,9 @@ private fun TeamPicker(s: Sending) {
             }
         }
     }
-    TeamLooks(s)
 }
 
-/** The team's own name, colour and saved teams: kept under the grid, out of the way of picking. */
+/** The team's own name, colour and saved teams. */
 @Composable
 private fun TeamLooks(s: Sending) {
     val store = s.model.store

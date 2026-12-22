@@ -18,7 +18,6 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.DungeonDef
 import app.pokeplan.world.Dungeons
 import app.pokeplan.world.Missions
@@ -57,7 +56,7 @@ internal fun speedLines(e: SpeedExplanation): List<String> = buildList {
 internal fun SpeedExplainer(members: List<OwnedPokemon>, dungeon: DungeonDef, world: WorldData, roster: List<OwnedPokemon> = members) {
     var open by remember(dungeon.id, members.map { it.id }) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        PixelButton(if (open) "Hide how fast" else "How fast?", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        FactRow("How fast?", "What each floor's time is made of", chevron = true) { open = !open }
         if (open) {
             val explained = WorldSim.explainSpeed(dungeon, members, world, roster)
             speedLines(explained).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -66,55 +65,52 @@ internal fun SpeedExplainer(members: List<OwnedPokemon>, dungeon: DungeonDef, wo
     }
 }
 
+/** What happened while away, as one line under "Waiting for you": a tap reads it all, OK puts it away. */
 @Composable
-internal fun WorldReportCard(model: AppModel) {
-    val report = model.store.worldReport() ?: return
-    var gone by remember(report) { mutableStateOf(false) }
-    if (gone) return
+internal fun WorldReportRow(model: AppModel, report: app.pokeplan.world.ReportSummary) {
+    var open by remember(report) { mutableStateOf(false) }
     val floors = "${report.floors} ${if (report.floors == 1) "floor" else "floors"}"
-    val parts = listOfNotNull(
+    val headline = listOfNotNull(
         floors.takeIf { report.floors > 0 }?.plus(" climbed"),
         "${report.hauls} ${if (report.hauls == 1) "haul" else "hauls"}".takeIf { report.hauls > 0 },
         report.fights.count { it.won }.takeIf { report.fights.isNotEmpty() }?.let { "$it of ${report.fights.size} fights won" },
-    )
-    val headline = parts.joinToString(", ").ifEmpty { "Nothing new" }
-    TextBox {
-        app.pokeplan.ui.theme.Accordion("Report", summary = headline, startOpen = report.hauls > 0 || report.fights.isNotEmpty() || report.finds.isNotEmpty() || report.trialsDone.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(headline, style = MaterialTheme.typography.titleSmall)
-            if (report.hauled.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                report.hauled.entries.sortedByDescending { it.value }.forEach { (id, n) ->
-                    app.pokeplan.ui.ItemIcon(id, size = 28.dp)
-                    Text("x$n", style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            report.fights.forEach { f ->
-                Text(if (f.won) "Beat ${f.opponent}" else "Lost to ${f.opponent} and went home safely", style = MaterialTheme.typography.bodyMedium, color = if (f.won) Pixel.Green else Pixel.InkSoft)
-            }
-            if (report.bonusItems.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text("First win bonus:", style = MaterialTheme.typography.bodyMedium)
-                report.bonusItems.forEach { app.pokeplan.ui.ItemIcon(it, size = 28.dp) }
-            }
-            if (report.poke > 0 || report.berries > 0 || report.treasure.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (report.poke > 0) {
-                    app.pokeplan.ui.ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = 28.dp, description = null)
-                    Text("${report.poke}", style = MaterialTheme.typography.bodyLarge)
-                }
-                if (report.berries > 0) {
-                    app.pokeplan.ui.ItemIcon("berry-sweet", size = 28.dp, description = "Berries")
-                    Text("x${report.berries}", style = MaterialTheme.typography.bodyLarge)
-                }
-                report.treasure.entries.sortedBy { it.key }.forEach { (tier, n) ->
-                    app.pokeplan.ui.ItemIcon(app.pokeplan.world.PmdArt.treasureBox(tier.coerceIn(1, 3)), size = 28.dp, description = null)
-                    Text("x$n", style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            if (report.cleared.isNotEmpty()) Text("Cleared: ${report.cleared.distinct().joinToString(", ") { Dungeons.byId(it)?.name ?: it }}", style = MaterialTheme.typography.bodyMedium)
-            if (report.jobsDone.isNotEmpty()) Text("Jobs done: ${report.jobsDone.joinToString(", ") { app.pokeplan.world.Missions.byId(it)?.title ?: it }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-            if (report.trialsDone.isNotEmpty()) Text("Trial done: ${report.trialsDone.joinToString(", ") { it.replace(":", " to ") }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-            if (report.finds.isNotEmpty()) Text("Waiting to be recruited: ${report.finds.joinToString(", ") { app.pokeplan.core.dex.Dex.species(it).name }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-            PixelButton("OK", { model.store.worldReportDismiss(); gone = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    ).joinToString(", ").ifEmpty { "Something happened" }
+    val summary = listOfNotNull(
+        "${report.poke} Poké".takeIf { report.poke > 0 },
+        "cleared ${report.cleared.distinct().joinToString(", ") { Dungeons.byId(it)?.name ?: it }}".takeIf { report.cleared.isNotEmpty() },
+    ).joinToString(", ").replaceFirstChar { it.uppercase() }
+    FactRow(headline, summary.ifEmpty { "Tap to read it" }, action = "OK", onClick = { model.store.worldReportDismiss(); model.worldNow = model.store.nowMillis }, open = { open = true })
+    if (open) app.pokeplan.ui.screens.NavSheet(headline, { open = false }) {
+    if (report.hauled.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        report.hauled.entries.sortedByDescending { it.value }.forEach { (id, n) ->
+            app.pokeplan.ui.ItemIcon(id, size = 28.dp)
+            Text("x$n", style = MaterialTheme.typography.bodyLarge)
         }
+    }
+    report.fights.forEach { f ->
+        Text(if (f.won) "Beat ${f.opponent}" else "Lost to ${f.opponent} and went home safely", style = MaterialTheme.typography.bodyMedium, color = if (f.won) Pixel.Green else Pixel.InkSoft)
+    }
+    if (report.bonusItems.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("First win bonus:", style = MaterialTheme.typography.bodyMedium)
+        report.bonusItems.forEach { app.pokeplan.ui.ItemIcon(it, size = 28.dp) }
+    }
+    if (report.poke > 0 || report.berries > 0 || report.treasure.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (report.poke > 0) {
+            app.pokeplan.ui.ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = 28.dp, description = null)
+            Text("${report.poke}", style = MaterialTheme.typography.bodyLarge)
         }
+        if (report.berries > 0) {
+            app.pokeplan.ui.ItemIcon("berry-sweet", size = 28.dp, description = "Berries")
+            Text("x${report.berries}", style = MaterialTheme.typography.bodyLarge)
+        }
+        report.treasure.entries.sortedBy { it.key }.forEach { (tier, n) ->
+            app.pokeplan.ui.ItemIcon(app.pokeplan.world.PmdArt.treasureBox(tier.coerceIn(1, 3)), size = 28.dp, description = null)
+            Text("x$n", style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    if (report.cleared.isNotEmpty()) Text("Cleared: ${report.cleared.distinct().joinToString(", ") { Dungeons.byId(it)?.name ?: it }}", style = MaterialTheme.typography.bodyMedium)
+    if (report.jobsDone.isNotEmpty()) Text("Jobs done: ${report.jobsDone.joinToString(", ") { app.pokeplan.world.Missions.byId(it)?.title ?: it }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
+    if (report.trialsDone.isNotEmpty()) Text("Trial done: ${report.trialsDone.joinToString(", ") { it.replace(":", " to ") }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
+    if (report.finds.isNotEmpty()) Text("Waiting to be recruited: ${report.finds.joinToString(", ") { app.pokeplan.core.dex.Dex.species(it).name }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
     }
 }

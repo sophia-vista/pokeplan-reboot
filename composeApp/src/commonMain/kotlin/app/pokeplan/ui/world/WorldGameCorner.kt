@@ -117,19 +117,24 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Com
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (open == null) Spacing.L else Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (open == null) {
-                if (team != null && place != null) FactRow("Helps", "${team.title}, ${place.name}", chevron = out.size > 1, onClick = if (out.size > 1) ({ teamId = out[(out.indexOf(team) + 1) % out.size].id }) else null)
+                if (team != null && place != null) FactRow("Helps", value = "${team.title}, ${place.name}", chevron = out.size > 1, onClick = if (out.size > 1) ({ teamId = out[(out.indexOf(team) + 1) % out.size].id }) else null)
                 else Text("No team is out, so a round is just for fun. A round shortens a trip by 3 to 18 minutes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Column {
-                    Game.entries.forEach { g -> FactRow(g.title, g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = 40.dp) }, chevron = true) { seed = model.store.nowMillis; game = g } }
+                    Game.entries.forEach { g -> val best = world.gameBest[g.name.lowercase()] ?: 0; FactRow(g.title, if (g == Game.FLIP && best > 0) "Best $best points" else g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = 40.dp) }, chevron = true) { seed = model.store.nowMillis; game = g } }
                 }
             } else {
                 if (team != null && place != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Sprite(it.form.id, it.isShiny, it.nickname, size = Spacing.Target) }
+                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Portrait(it.form.id, it.isShiny, it.nickname, size = 64.dp) }
                     val trip = team.expedition
-                    val floor = trip?.let { app.pokeplan.world.Pursuits.position(world, it)?.first } ?: 0
+                    val left = trip?.let { t ->
+                        val members = team.members.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
+                        val each = if (t.job == app.pokeplan.world.Pursuit.EXPLORE) app.pokeplan.world.WorldSim.floorMillis(place, app.pokeplan.world.WorldSim.power(members, place), world.guardianDone, world.legendFaster(place, model.data.player.pokemon))
+                        else app.pokeplan.world.Pursuits.unitMillis(t, members, world, model.data.player.pokemon)
+                        app.pokeplan.world.Pursuits.position(world, t)?.let { (_, of) -> each?.let { ms -> (ms * (of - t.floorsClimbed) - (model.store.nowMillis - t.settledTo) - t.creditMillis).coerceAtLeast(0L) } }
+                    }
                     Column {
                         Text("Helps ${team.title}", style = MaterialTheme.typography.bodyLarge)
-                        Text("${place.name}, floor ${(floor + 1).coerceAtMost(place.floors)} of ${place.floors}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text(place.name + (left?.let { ", ${duration(it)} to go" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
                 CompositionLocalProvider(LocalStanding provides standing) {

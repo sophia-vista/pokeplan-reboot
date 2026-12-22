@@ -91,6 +91,9 @@ object Pixel {
     val Teal: Color get() = if (dark) Color(0xFF2DB5A8) else Color(0xFF0F766E)
     val Amber = Color(0xFFF59E0B)
     val Night = Color(0xFF101C3C)
+    /** The band of grass a team stands on while it is picked, and the ink that reads on it in either palette. */
+    val PickBand = Color(0xFFCFE3B5)
+    val PickInk = Color(0xFF26263A)
     val Scrim = Color(0xFF000000)
 }
 

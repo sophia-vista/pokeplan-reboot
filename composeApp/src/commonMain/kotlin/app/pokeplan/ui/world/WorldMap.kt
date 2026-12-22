@@ -1,5 +1,10 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.NavSheet
+import app.pokeplan.ui.Glyph
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +35,6 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.Sprite
-import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -59,7 +63,16 @@ internal fun WorldMapView(model: AppModel) {
         ?: dungeons.firstOrNull { WorldGuide.lockReasons(world, it).isEmpty() && (world.clears[it.id] ?: 0) == 0 }
         ?: dungeons.first()
 
-    WorldLayerSwitch(model)
+    var regions by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { regions = true }.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text(layer.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Text("Other regions", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
+    }
+    if (regions) NavSheet("Region", { regions = false }) {
+        WorldLayer.entries.forEach { l -> PixelButton(l.label, { model.worldLayer = l; regions = false }, Modifier.fillMaxWidth(), if (l == layer) Module.WORLD.look.accent else Pixel.InkSoft) }
+    }
     val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
     if (layer.hasMap) WorldMapPicture(
         stage = 1 + clearedCount * 7 / dungeons.size.coerceAtLeast(1),
@@ -74,11 +87,13 @@ internal fun WorldMapView(model: AppModel) {
         mapName = layer.mapName, pictureW = layer.mapWidth.toFloat(), pictureH = layer.mapHeight.toFloat(),
     )
     StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
+    }
     ChosenPlace(model, chosen)
     Column {
         dungeons.filter { it.id != chosen.id }.forEach { d ->
             val lock = WorldGuide.lockReasons(world, d)
             val state = when {
+                world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
                 lock.isNotEmpty() -> lock.first()
                 (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
                 else -> "${d.floors} floors, ${d.needs.label} rank"
@@ -89,17 +104,18 @@ internal fun WorldMapView(model: AppModel) {
     LegendsCard(model, layer)
 }
 
-/** The regional story in one line: the chapter open now, how much is cleared and what opens the next. */
+/** The chapter open now and how much is cleared; a tap says what opens the next. */
 @Composable
 private fun StoryLine(model: AppModel, layer: WorldLayer, cleared: String) {
     val world = model.data.world
-    val chapters = Story.chaptersOf(layer)
     val opened = Story.opened(world, layer)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Chapter $opened: ${chapters[opened - 1].title}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text(cleared, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
+    val title = Story.chaptersOf(layer)[opened - 1].title
+    var open by remember(layer) { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { open = true }.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("Chapter $opened", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(cleared, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+    if (open) NavSheet("Chapter $opened: $title", { open = false }) {
         if (Story.complete(world, layer)) Text("The ${layer.label} story is complete. ${Story.guardianBonus(layer)}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
         Story.next(world, layer)?.let {
             Text("Next chapter: ${it.title} (${it.needsRank.label} rank, ${it.needsDungeons} ${layer.label} dungeons cleared: ${Story.dungeonsCleared(world, layer)})", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
@@ -122,24 +138,20 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                Text(if (clears > 0) "Cleared $clears ${if (clears == 1) "time" else "times"}" else if (locks.isNotEmpty()) "Locked" else "New", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text(if (clears > 0) "Cleared" else if (locks.isNotEmpty()) "Locked" else "New", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            dungeonEntrance(d.id)?.let { EntranceStrip(it, height = 96.dp) }
             val time = if (best.isNotEmpty()) ", about ${duration(WorldSim.suitability(d, best, world.guardianDone, world.legendFaster(d, roster)).floorMillis * d.floors)}" else ""
-            Text("${d.region.label}, ${d.floors} floors$time, ${d.needs.label} rank", style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                d.favored.forEach { TypePlate(it, width = 56.dp) }
-            }
-            if (deepest > 0) PixelBar(deepest.toFloat() / d.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "deepest floor $deepest of ${d.floors}")
+            val types = d.favored.joinToString(" and ") { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }
+            val reached = if (deepest > 0 && clears == 0) " Deepest floor $deepest." else ""
+            Text("${d.floors} floors$time.${if (types.isEmpty()) "" else " Good for $types."}$reached", style = MaterialTheme.typography.bodyMedium)
             val finds = Dungeons.finds(d)
             if (finds.isNotEmpty()) {
                 val caught = finds.count { app.pokeplan.app.DexState.of(model.data, it).caught }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "All Pokémon found here") { showFinds = !showFinds }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     finds.take(4).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = 40.dp) }
                     Box(Modifier.weight(1f))
                     Text("$caught of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
-                PixelButton(if (showFinds) "Hide the Pokémon found here" else "All Pokémon found here", { showFinds = !showFinds }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 if (showFinds) PlaceFinds(model, d)
             }
             if (locks.isNotEmpty()) locks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }

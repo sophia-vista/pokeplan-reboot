@@ -72,7 +72,6 @@ import app.pokeplan.ui.orNull
 import app.pokeplan.ui.rememberScene
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.story.Act
@@ -165,6 +164,7 @@ internal fun StoryPlayer(model: AppModel, episode: StoryEpisode, onClose: () -> 
     var flags by remember(episode.key) { mutableStateOf(model.data.world.storyFlags) }
     val scene = episode.scenes.getOrNull(index)
     if (scene == null) { LaunchedEffect(episode.key) { model.store.worldEpisodeDone(episode.key, flags); onClose() }; return }
+    app.pokeplan.ui.BackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         androidx.compose.runtime.key(scene.id) {
             SceneRunner(model, scene, flags, Modifier.fillMaxSize(), header = { skip ->
@@ -174,7 +174,6 @@ internal fun StoryPlayer(model: AppModel, episode: StoryEpisode, onClose: () -> 
                         Text("${scene.title}, ${index + 1} of ${episode.scenes.size}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
                     }
                     PixelButton("Skip", skip, color = Pixel.InkSoft, compact = true)
-                    PixelIconButton("close", "Leave the story", onClose)
                 }
             }) { newFlags ->
                 flags = newFlags

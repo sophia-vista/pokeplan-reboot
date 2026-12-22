@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.Module
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -129,7 +130,6 @@ internal fun SoundMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId:
         if (over) ResultCard(model, roundId, teamId, SoundMemory.points(done), onDone)
         else {
             PixelButton("Hear it again", { replay++ }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = !listening, compact = true)
-            PixelButton("Stop here", { over = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -138,21 +138,21 @@ internal fun SoundMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId:
 @Composable
 internal fun SpriteMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
     var board by remember(seed) { mutableStateOf(SpriteMemory.Board(SpriteMemory.deal(seed, model.data.seenSpecies))) }
-    var stopped by remember(seed) { mutableStateOf(false) }
     Stands(board.points.takeIf { board.flips > 0 })
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Pairs found ${board.matched.size / 2} of ${SpriteMemory.PAIRS}, flips ${board.flips}", style = MaterialTheme.typography.bodyMedium)
-        for (row in 0 until 3) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            for (col in 0 until 4) {
-                val i = row * 4 + col
+        Row(Modifier.fillMaxWidth()) {
+            Text("${board.matched.size / 2} of ${SpriteMemory.PAIRS} pairs", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text("${board.flips} flips", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        for (cards in board.cards.indices.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            for (i in cards) {
                 val up = i in board.open || i in board.matched
-                Tile(Modifier.weight(1f).aspectRatio(1f), if (up) Pixel.Panel else Pixel.Blue, if (up) Dex.speciesOrNull(board.cards[i])?.name else "Face-down card", enabled = !up && !stopped, onClick = { board = board.flip(i) }) {
-                    if (up) FitSprite(board.cards[i])
+                Tile(Modifier.weight(1f).aspectRatio(1f), if (up) Pixel.Panel else Module.WORLD.look.accent, if (up) Dex.speciesOrNull(board.cards[i])?.name else "Face-down card", enabled = !up, onClick = { board = board.flip(i) }) {
+                    if (up) FitSprite(board.cards[i]) else app.pokeplan.ui.ItemIcon("poke-ball", size = Sizes.IconL, description = null)
                 }
             }
         }
-        if (board.cleared || stopped) ResultCard(model, roundId, teamId, board.points, onDone)
-        else PixelButton("Stop here", { stopped = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (board.cleared) ResultCard(model, roundId, teamId, board.points, onDone)
     }
 }
 
@@ -221,8 +221,7 @@ private fun BallBoard(board: BallMerge.Board, seed: Long, reduce: Boolean, go: (
 internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: String, onDone: () -> Unit) {
     var board by remember(seed) { mutableStateOf(BallMerge.start(seed)) }
     Stands(board.points.takeIf { board != BallMerge.start(seed) })
-    var stopped by remember(seed) { mutableStateOf(false) }
-    val over = board.over || stopped
+    val over = board.over
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
     fun go(d: BallMerge.Dir) { if (!over) board = board.move(d) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -236,7 +235,6 @@ internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
                 PixelButton("Down", { go(BallMerge.Dir.DOWN) }, Modifier.weight(1f), compact = true)
                 PixelButton("Right", { go(BallMerge.Dir.RIGHT) }, Modifier.weight(1f), compact = true)
             }
-            PixelButton("Stop here", { stopped = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -249,10 +247,9 @@ internal fun WordGuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
     var guesses by remember(seed) { mutableStateOf(emptyList<String>()) }
     var typed by remember(seed) { mutableStateOf("") }
     var note by remember(seed) { mutableStateOf("") }
-    var stopped by remember(seed) { mutableStateOf(false) }
     val solved = guesses.lastOrNull() == answer
     Stands(WordGuess.points(if (solved) guesses.size else null).takeIf { guesses.isNotEmpty() })
-    val over = solved || guesses.size >= WordGuess.TRIES || stopped
+    val over = solved || guesses.size >= WordGuess.TRIES
     val marks = listOf("×", "~", "✓")
     val absent = Pixel.InkSoft.copy(alpha = 0.4f).compositeOver(Pixel.Panel)
     fun fillFor(mark: Int?): Color = when (mark) { 2 -> Pixel.Green; 1 -> Gold; 0 -> absent; else -> Pixel.Panel }
@@ -299,7 +296,6 @@ internal fun WordGuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
                     if (r == 2) Tile(Modifier.weight(1.5f).height(KEY_HEIGHT), label = "Delete", onClick = { typed = typed.dropLast(1) }) { Text("Del", style = MaterialTheme.typography.labelMedium) }
                 }
             }
-            PixelButton("Stop here", { stopped = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -348,7 +344,6 @@ internal fun SlidePuzzleGame(model: AppModel, seed: Long, teamId: Int?, roundId:
     val picture = rememberShowdown(species)
     var cells by remember(seed) { mutableStateOf(SlidePuzzle.start(seed)) }
     var moves by remember(seed) { mutableStateOf(0) }
-    var stopped by remember(seed) { mutableStateOf(false) }
     val solved = cells == SlidePuzzle.solved
     Stands((if (solved) SlidePuzzle.points(moves) else 0).takeIf { moves > 0 })
     // Showdown sprites sit in a 96 by 96 transparent frame: cut to the Pokémon's own bounds and fit that to the square board.
@@ -360,7 +355,7 @@ internal fun SlidePuzzleGame(model: AppModel, seed: Long, teamId: Int?, roundId:
                 val i = r * SlidePuzzle.SIZE + c
                 val n = cells[i]
                 Box(Modifier.weight(1f).aspectRatio(1f).background(if (n == 0) Pixel.Paper else Pixel.Panel).border(1.dp, Pixel.Ink)
-                    .clickable(enabled = n != 0 && !solved && !stopped, role = Role.Button, onClickLabel = "Slide") { val next = SlidePuzzle.tap(cells, i); if (next != cells) { cells = next; moves++ } }
+                    .clickable(enabled = n != 0 && !solved, role = Role.Button, onClickLabel = "Slide") { val next = SlidePuzzle.tap(cells, i); if (next != cells) { cells = next; moves++ } }
                     .semantics { contentDescription = if (n == 0) "Gap" else "Piece $n" }) {
                     val bmp = picture
                     if (n != 0 && bmp != null && bounds != null) Canvas(Modifier.fillMaxSize().clipToBounds()) {
@@ -377,8 +372,7 @@ internal fun SlidePuzzleGame(model: AppModel, seed: Long, teamId: Int?, roundId:
                 }
             }
         }
-        if (solved || stopped) ResultCard(model, roundId, teamId, if (solved) SlidePuzzle.points(moves) else 0, onDone)
-        else PixelButton("Stop here", { stopped = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (solved) ResultCard(model, roundId, teamId, if (solved) SlidePuzzle.points(moves) else 0, onDone)
     }
 }
 
@@ -391,7 +385,6 @@ internal fun BerrySortGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
     var history by remember(seed) { mutableStateOf(emptyList<List<List<Int>>>()) }
     var from by remember(seed) { mutableStateOf<Int?>(null) }
     var moves by remember(seed) { mutableStateOf(0) }
-    var stopped by remember(seed) { mutableStateOf(false) }
     val solved = BerrySort.solved(tubes)
     Stands((if (solved) BerrySort.points(moves) else 0).takeIf { moves > 0 })
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -404,7 +397,7 @@ internal fun BerrySortGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
                         val seg = maxWidth * 0.42f
                         Column(
                             Modifier.fillMaxWidth().background(if (from == t) Gold.copy(alpha = 0.3f).compositeOver(Pixel.Paper) else Pixel.Paper).border(Sizes.Frame, if (from == t) Gold else Pixel.Ink).padding(Sizes.Frame)
-                                .clickable(enabled = !solved && !stopped, role = Role.Button, onClickLabel = "Tube ${t + 1}") {
+                                .clickable(enabled = !solved, role = Role.Button, onClickLabel = "Tube ${t + 1}") {
                                     val f = from
                                     if (f == null) { if (tube.isNotEmpty()) from = t }
                                     else { val next = BerrySort.pour(tubes, f, t); if (next != tubes) { history = history + listOf(tubes); tubes = next; moves++ }; from = null }
@@ -424,10 +417,9 @@ internal fun BerrySortGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
                 repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (solved || stopped) ResultCard(model, roundId, teamId, if (solved) BerrySort.points(moves) else 0, onDone)
+        if (solved) ResultCard(model, roundId, teamId, if (solved) BerrySort.points(moves) else 0, onDone)
         else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Undo", { history.lastOrNull()?.let { tubes = it; history = history.dropLast(1); moves = (moves - 1).coerceAtLeast(0); from = null } }, Modifier.weight(1f), Pixel.Blue, enabled = history.isNotEmpty(), compact = true)
-            PixelButton("Stop here", { stopped = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -456,11 +448,10 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
     var mistakes by remember(seed) { mutableStateOf(0) }
     var hints by remember(seed) { mutableStateOf(0) }
     var noting by remember(seed) { mutableStateOf(false) }
-    var stopped by remember(seed) { mutableStateOf(false) }
     val blanks = Sudoku.CELLS - puzzle.given.size
     val solved = placed.size == Sudoku.CELLS
     Stands(Sudoku.points(solved, mistakes, hints, placed.size - puzzle.given.size, blanks).takeIf { placed.size > puzzle.given.size || mistakes > 0 })
-    val over = solved || lives <= 0 || stopped
+    val over = solved || lives <= 0
 
     fun place(cell: Int, d: Int) {
         history = history + (placed to notes)
@@ -530,7 +521,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
             }
         }
         if (over) {
-            Text(if (solved) "Solved!" else if (lives <= 0) "Out of hearts." else "You stopped here.", style = MaterialTheme.typography.bodyMedium)
+            Text(if (solved) "Solved!" else "Out of hearts.", style = MaterialTheme.typography.bodyMedium)
             ResultCard(model, roundId, teamId, Sudoku.points(solved, mistakes, hints, placed.size - puzzle.given.size, blanks), onDone)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -553,7 +544,6 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
                     }
                 }
             }
-            PixelButton("Stop here", { stopped = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }

@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,8 +34,8 @@ internal data class SquareSpot(val label: String, val x: Float, val y: Float, va
  */
 @Composable
 internal fun TownSquare(spots: List<SquareSpot>) {
-    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).border(Sizes.Line, Pixel.Ink).clearAndSetSemantics {}) {
-        WorldPicture("map:pokemon-square", Modifier.fillMaxSize(), crop = true)
+    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clipToBounds().clearAndSetSemantics {}) {
+        SquarePicture(Modifier.fillMaxSize())
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = constraints.maxWidth
             val h = constraints.maxHeight
@@ -42,7 +45,7 @@ internal fun TownSquare(spots: List<SquareSpot>) {
                     Modifier.layout { measurable, c ->
                         val p = measurable.measure(c.copy(minWidth = 0, minHeight = 0))
                         layout(p.width, p.height) {
-                            p.place((s.x * w - p.width / 2).toInt().coerceIn(0, (w - p.width).coerceAtLeast(0)), (s.y * h - p.height / 2).toInt().coerceIn(0, (h - p.height).coerceAtLeast(0)))
+                            p.place((zoomed(s.x, FOCUS_X) * w - p.width / 2).toInt().coerceIn(0, (w - p.width).coerceAtLeast(0)), (zoomed(s.y, FOCUS_Y) * h - p.height / 2).toInt().coerceIn(0, (h - p.height).coerceAtLeast(0)))
                         }
                     }.defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClick = s.open),
                     contentAlignment = Alignment.Center,
@@ -53,3 +56,18 @@ internal fun TownSquare(spots: List<SquareSpot>) {
         }
     }
 }
+
+/** The square drawn close on its plaza and the buildings round it, as the pages show it. */
+@Composable
+internal fun SquarePicture(modifier: Modifier) {
+    Box(modifier.clipToBounds()) {
+        WorldPicture("map:pokemon-square", Modifier.fillMaxSize().graphicsLayer { scaleX = ZOOM; scaleY = ZOOM; transformOrigin = TransformOrigin(FOCUS_X, FOCUS_Y) }, crop = true)
+    }
+}
+
+private const val ZOOM = 1.4f
+private const val FOCUS_X = 0.54f
+private const val FOCUS_Y = 0.42f
+
+/** Where a point of the whole picture lands once it is drawn close. */
+private fun zoomed(at: Float, focus: Float) = focus + (at - focus) * ZOOM

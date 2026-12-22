@@ -181,7 +181,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             val toModules = { model.module = null }
             BackHandler(enabled = true, onBack = toModules)
             Column(Modifier.fillMaxSize()) {
-                ScreenHeader(Module.WORLD.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.WORLD) }, onBack = toModules, color = color, trailing = { WorldMenuKey(model) })
+                ScreenHeader(Module.WORLD.label, onBack = toModules, color = color, trailing = { WorldMenuKey(model) })
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                     WorldTodayView(model, openPokemon)
                 }
@@ -216,10 +216,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.SHOP -> {
             val state = remember { ShopState() }
             SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TOWN }, color = color, trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = "Poké")
-                    Text("${model.data.player.coins}", style = MaterialTheme.typography.titleSmall)
-                }
+                Text("${model.data.player.coins} Poké", Modifier.background(Pixel.Panel).padding(horizontal = Spacing.M, vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
             }, foot = { KecleonFoot(model, state) }) { KecleonPage(model, state) }
         }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
@@ -244,7 +241,18 @@ private fun WorldMenuKey(model: AppModel) {
         entry(WorldSection.EXPLORE, "Play"), entry(WorldSection.TEAMS, "Play"), entry(WorldSection.TOWN, "Play"),
         entry(WorldSection.ARCHIVE, "Collection"), entry(WorldSection.GAMES, "Collection"), entry(WorldSection.SETTINGS, "Collection", Pixel.InkSoft),
     )
-    ModuleMenuKey(model, Module.WORLD, sections, model.worldSection?.name) { key -> model.worldSection = key?.let(WorldSection::valueOf) }
+    val here = model.worldSection
+    val extras: (@Composable (close: () -> Unit) -> Unit)? = when (here) {
+        WorldSection.TOWN -> { close ->
+            listOf(WorldSection.BAG, WorldSection.SKILLS).forEach { s -> PixelButton(s.label, { close(); model.worldSection = s }, Modifier.fillMaxWidth(), Pixel.InkSoft) }
+        }
+        WorldSection.ARCHIVE -> { close ->
+            PixelButton("Research notebook", { close(); journalPageToOpen = JournalPage.RESEARCH }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            if (model.data.world.journal.isNotEmpty()) PixelButton("All events", { close(); journalPageToOpen = JournalPage.LOG }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+        }
+        else -> null
+    }
+    ModuleMenuKey(model, Module.WORLD, sections, here?.name, page = extras) { key -> model.worldSection = key?.let(WorldSection::valueOf) }
 }
 
 @Composable
@@ -411,6 +419,9 @@ private fun WorldSkillsView(model: AppModel) {
 
 internal var townPageToOpen: String? = null
 
+/** A Journal page asked for from the header's Menu. */
+private var journalPageToOpen by mutableStateOf<JournalPage?>(null)
+
 private enum class TownPage { FACILITIES, CAFE, SWAP, DOJO }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -425,10 +436,7 @@ private fun WorldTownView(model: AppModel) {
         TownSquare(
             listOf(
                 SquareSpot("Kecleon", 0.31f, 0.35f, shop),
-                SquareSpot("Café", 0.41f, 0.20f) { page = TownPage.CAFE },
                 SquareSpot("Swap Shop", 0.72f, 0.37f) { page = TownPage.SWAP },
-                SquareSpot("Lab", 0.82f, 0.18f) { page = TownPage.FACILITIES },
-                SquareSpot("Camp", 0.35f, 0.68f) { page = TownPage.FACILITIES },
                 SquareSpot("Dojo", 0.69f, 0.69f) { page = TownPage.DOJO },
             ),
         )
@@ -436,13 +444,11 @@ private fun WorldTownView(model: AppModel) {
         @Composable
         fun place(title: String, detail: String, icon: String, onClick: () -> Unit) = FactRow(title, detail, lead = { ItemIcon(icon, size = Sizes.Icon, description = null) }, chevron = true, onClick = onClick)
         Column {
-            place("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} things change today, plus stones and forms", "rare-candy", shop)
-            place("Café", if (world.brewUntil > clock) "A brew is working, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
+            FactRow("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} new things today", lead = { Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "", size = 40.dp) }, chevron = true, onClick = shop)
+            place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
             place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
             place("Dojo", "Poké for skill XP", "scope-lens") { page = TownPage.DOJO }
-            Facility.entries.forEach { f -> place(f.label, next(f), "heart-scale") { page = TownPage.FACILITIES } }
-            place(WorldSection.BAG.label, if (world.finds.isEmpty()) "No one waiting" else "${world.finds.size} to meet", WorldSection.BAG.icon) { model.worldSection = WorldSection.BAG }
-            place(WorldSection.SKILLS.label, "${app.pokeplan.world.WorldSkill.entries.size} skills", WorldSection.SKILLS.icon) { model.worldSection = WorldSection.SKILLS }
+            Facility.entries.sortedBy { it == Facility.CAMP }.forEach { f -> place(f.label, next(f), if (f == Facility.CAMP) "leftovers" else "heart-scale") { page = TownPage.FACILITIES } }
         }
         return
     }
@@ -922,13 +928,14 @@ private fun RecordsPage(model: AppModel) {
     }
 }
 
-private enum class JournalPage { LOG, RESEARCH, STORY, RECORDS }
+internal enum class JournalPage { LOG, RESEARCH, STORY, RECORDS }
 
 /** WORLD.md, "The journal is a diary by day": the next research reward on top, the days, then Story and Records. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WorldJournalView(model: AppModel) {
     var page by rememberSaveable { mutableStateOf<JournalPage?>(null) }
+    journalPageToOpen?.let { LaunchedEffect(it) { page = it; journalPageToOpen = null } }
     val world = model.data.world
     val open = page
     if (open != null) {
@@ -944,22 +951,21 @@ private fun WorldJournalView(model: AppModel) {
     val recruited = model.data.player.pokemon.count { model.data.origins[it.id]?.how == Origin.How.WORLD }
     Row(Modifier.fillMaxWidth()) {
         listOf("species" to world.discovered.size, "clears" to world.clears.values.sum(), "joined" to recruited).forEach { (label, n) ->
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$n", style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text("$n", style = MaterialTheme.typography.headlineMedium)
                 Text(label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
     }
     val ready = world.researchReady()
     val next = ready.firstOrNull() ?: Research.steps.firstOrNull { it.species !in world.researchClaimed }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        if (next != null) {
-            val reward = "${next.species} species, ${next.poke} Poké" + (next.itemId?.let { ", ${Items.name(it)} x${next.count}" } ?: "")
-            FactRow(if (ready.isEmpty()) "Next reward" else "Reward ready", reward, action = if (ready.isEmpty()) null else "Collect", chevron = ready.isEmpty()) {
-                if (ready.isEmpty()) page = JournalPage.RESEARCH else if (model.store.worldClaimResearch(next.species)) model.effect(Sfx.RESEARCH_DONE)
-            }
-            PixelBar((world.discovered.size.toFloat() / next.species).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.discovered.size} of ${next.species} species")
-        }
+    if (next != null) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        val reward = "${next.species} species, ${next.poke} Poké" + (next.itemId?.let { ", ${Items.name(it)} x${next.count}" } ?: "")
+        if (ready.isEmpty()) Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Next reward", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(reward, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        } else FactRow("Reward ready", reward, action = "Collect") { if (model.store.worldClaimResearch(next.species)) model.effect(Sfx.RESEARCH_DONE) }
+        PixelBar((world.discovered.size.toFloat() / next.species).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.discovered.size} of ${next.species} species")
     }
     Diary(model)
     Column {
@@ -967,8 +973,6 @@ private fun WorldJournalView(model: AppModel) {
         val moments = app.pokeplan.world.WorldMoments.reached(world).size
         FactRow("Story", "$moments ${if (moments == 1) "scene" else "scenes"} to watch again", chevron = true) { page = JournalPage.STORY }
         FactRow("Records", "Deepest floors and clears", chevron = true) { page = JournalPage.RECORDS }
-        FactRow("Research notebook", "${world.discovered.size} species discovered", chevron = true) { page = JournalPage.RESEARCH }
-        if (world.journal.isNotEmpty()) FactRow("All events", "Sorted by kind", chevron = true) { page = JournalPage.LOG }
     }
 }
 

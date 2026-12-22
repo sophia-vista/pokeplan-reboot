@@ -97,6 +97,8 @@ data class WorldData(
     val episodesDone: Set<String> = emptySet(),
     val storyFlags: Set<String> = emptySet(),
     val storyResume: Map<String, Int> = emptyMap(),
+    /** The most points a counted round of each game has made, by the game's id in the round's name. */
+    val gameBest: Map<String, Int> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 

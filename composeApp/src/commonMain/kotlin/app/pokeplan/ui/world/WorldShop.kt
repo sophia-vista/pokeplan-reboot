@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +69,7 @@ internal class ShopState {
 @Composable
 internal fun KecleonPage(model: AppModel, state: ShopState) {
     val day = model.store.shopDay
-    Box(Modifier.fillMaxWidth().height(88.dp).border(Sizes.Line, Pixel.Ink).clipToBounds()) { WorldPicture("map:sky-t01p01a", Modifier.fillMaxSize(), crop = true, top = true) }
+    Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).aspectRatio(4f / 3f)) }
     // The keeper's face and one line, smaller than a shop's speaking box so the goods show without scrolling.
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
         Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "Kecleon", size = 48.dp)
@@ -111,7 +113,7 @@ internal fun KecleonFoot(model: AppModel, state: ShopState) {
         Text(named(o), style = MaterialTheme.typography.titleSmall)
         val about = ShopLines.itemText(Items.name(o.itemId))
         Text(listOfNotNull(about?.trimEnd('.'), "You have ${model.data.player.inventory[o.itemId]}").joinToString(". ") + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        PixelButton("Buy for ${o.price} Poké", {
+        PixelButton("Buy for ${o.price}", {
             val bought = model.store.worldBuy(o.itemId)
             if (bought) model.effect(Sfx.CONFIRM)
             state.says = if (bought) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.app.world.worldReport
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,12 +47,12 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
             if (away.job == Pursuit.EXPLORE) WorldSim.floorMillis(it, WorldSim.power(members, it), world.guardianDone, world.legendFaster(it, roster))
             else Pursuits.unitMillis(trip, members, world, roster)
         }
+        val left = floorMillis?.let { each -> app.pokeplan.world.Pursuits.position(world, trip)?.let { (_, of) -> (each * (of - trip.floorsClimbed) - (model.store.nowMillis - trip.settledTo) - trip.creditMillis).coerceAtLeast(0L) } }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-                    Text(away.progress.replaceFirstChar { it.uppercase() } + (floorMillis?.let { ", ${duration(it)} each" } ?: ""), style = MaterialTheme.typography.bodyMedium)
-                }
+            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll, framed = false)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge)
+                Text(away.progress.replaceFirstChar { it.uppercase() } + (left?.let { ", ${duration(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             PixelBar((away.floor - 1).toFloat() / away.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${away.title}, ${away.progress}")
         }
@@ -59,10 +60,10 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
         ModuleLeadStage(model, Module.WORLD, lead, null, openPokemon = openPokemon)
     }
-    WorldReportCard(model)
-
-    if (digest.needsYou) Column {
+    val report = remember(model.data.world) { model.store.worldReport() }
+    if (digest.needsYou || report != null) Column {
         Heading("Waiting for you")
+        report?.let { WorldReportRow(model, it) }
         if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
         if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
         if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
