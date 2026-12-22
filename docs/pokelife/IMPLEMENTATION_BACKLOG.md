@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-183.**
+- One row per item. Ids are never reused. **Next free id: REP-185.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -38,6 +38,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-180 | **A switch to plain letters for long text** (notes, journal, memories, recipes). Pixel letters stay the default | - |
 | REP-181 | **Tasks page with the list first, and one page for a task.** Rules in `MODULES/PLAN.md`, "Tasks: the views" and "Tasks: a task" | What puts a task under This evening |
 | REP-182 | **A cut-short focus session pays candy for the minutes done,** from 5 minutes. The egg is still lost | A rewards rule change: simulation and a new rules version |
+| REP-183 | **Events: four tabs, a new List view, the day's hours first,** tasks without a time in a bar at the foot. Rules in `MODULES/PLAN.md`, "Events: the calendar". Also: dates and times there use an en dash, which app text must not | - |
+| REP-184 | **Notes: rows with search and folders on top,** in place of the grid of cards. The header buttons cut the title to "Not..." today | The owner's answer on writing, reading and quizzes |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

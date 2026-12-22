@@ -90,7 +90,10 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 
 ### Events: the calendar
 
-- Day, week and month views. A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
+- Four views as tabs: **List, Day, Week, Month**. Events open on the last one used. Not built, List included (REP-183).
+- **List** shows everything coming up, day by day, in plain rows. Empty days are skipped.
+- **Day** shows its hours at once. Tasks without a time wait in a **To plan** bar at the foot, pulled up to place them.
+- A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
 - It shows PLAN events, tasks with a day or time, the phone calendars the player picked, and entries from other modules: LINK dates and follow-ups, BASE chores, MINT bills (off by default). Those entries are read-only here, are never sent to the phone's calendar, and never pay, remind or reach the launcher or widgets.
 - **Colour is never the only cue.** Each event names its source in words: PLAN event, Google Calendar or Phone calendar. A private event shows only that it is busy.
 - Tasks and events are placed by dragging or by tapping a task and then an hour.
@@ -147,7 +150,7 @@ Notes is to replace the owner's other notes app: quick notes, study reviewers, r
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
 - **Files are first-class.** Import `.md`, `.txt`, a `.json` quiz or a `.zip`, by picker or Android Share. A known note asks Replace or Keep both. Export one note as `.md` or all as a `.zip`. The format is in `FEATURES/NOTES_FORMAT.md`.
 - **No AI call.** Outside agents write files; the app reads, shows, quizzes and gives them back. **Copy format for AI** copies the format for them.
-- **Full screen,** over the app's tabs: a grid of cards, a new-note button in the bottom corner, folders and actions in sheets, one toolbar row above the keyboard. A plain note opens ready to type. One with hidden answers or a quiz opens to read, with a **Study** key.
+- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu (not built, REP-184: today a grid of cards). One toolbar row sits above the keyboard. A plain note opens ready to type. One with hidden answers or a quiz opens to read, with a **Study** key.
 - **Quiz:** one question at a time, lettered answers, the right one marked and explained, then the score and the missed ones again. The same questions work as flashcards. **No result is ever kept.**
 - Archive, and a Trash that is emptied only by the player.
 - A check line in a note is not a task. A link shows another record and never copies it. HEAL and MINT data is never copied into a note.
@@ -161,7 +164,7 @@ One Plan settings page, by domain:
 | Lists | Make, edit, archive, delete |
 | Rewards | What new tasks pay most in |
 | Events | Phone calendars shown, calendar sync, which modules' entries appear |
-| Notes | Sort by, cards side by side, open ready to type |
+| Notes | Sort by, open ready to type |
 | Quizzes | Questions in a run (all, 5, 10, 20), shuffle questions, shuffle choices, show each answer, ask AI for multiple choice only |
 | Old goals | Copies saved goals into one note, while an old save still holds any |
 
@@ -211,6 +214,8 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 |---|---|
 | Tasks page with the list first, and one page for a task | REP-181 |
 | Part pay for a cut-short focus session | REP-182 |
+| Events: tabs, a List view, hours first, the To plan bar | REP-183 |
+| Notes: rows with search and folders on top | REP-184 |
 | Side menu with Today, the domains and Settings | REP-161 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
