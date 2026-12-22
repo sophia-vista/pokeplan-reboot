@@ -68,8 +68,6 @@ import app.pokeplan.platform.androidGearServices
 
 class MainActivity : ComponentActivity() {
 
-    /** The optional OneDrive photo source; it holds the pending sign-in until the browser returns. */
-    private val oneDrive by lazy { app.pokeplan.platform.AndroidOneDrive(this) }
     private val resumes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val launches = MutableSharedFlow<AppLaunch>(extraBufferCapacity = 1)
@@ -95,8 +93,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Phones stay portrait; tablets and foldables (smallest width 600 dp or more) rotate freely.
         requestedOrientation = if (resources.configuration.smallestScreenWidthDp < 600) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        // A redirect that arrives after Android killed the process starts the activity here rather than in onNewIntent.
-        if (intent?.data?.scheme == app.pokeplan.ui.OneDrive.REDIRECT_SCHEME) oneDrive.complete(intent?.data)
+        app.pokeplan.platform.deleteOneDriveSignIn(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -167,7 +164,7 @@ class MainActivity : ComponentActivity() {
                     val notes = remember { notesStorage(this@MainActivity) }
                     App(
                         storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
-                        cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
+                        cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                     )
                 }
             }
@@ -423,7 +420,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        oneDrive.complete(intent.data)
         launches.tryEmit(launchFrom(intent))
     }
 

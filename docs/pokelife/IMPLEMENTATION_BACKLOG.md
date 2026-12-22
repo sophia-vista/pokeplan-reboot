@@ -21,7 +21,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-162 | **One home for each setting:** CARE gets a Settings, and reminders, Pokémon rewards switches, locks, export and erase live only in Me | REP-161 |
 | REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. BASE's room becomes its scene, and GEAR becomes a row at the top of the Modules list | REP-161 |
 | REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as the backup files |
-| REP-166 | **Erase this device leaves files behind:** the sealed OneDrive sign-in, damaged database copies, and perhaps the sealed list of banks MINT reads | - |
+| REP-166 | **Erase this device leaves files behind:** damaged database copies, and perhaps the sealed list of banks MINT reads | - |
 | REP-167 | **Finishing Rescue Team promises "expeditions find 5% more" and nothing applies it.** Apply it or drop the words | The owner chooses |
 | REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
 | REP-169 | **Named places.** The player saves places. The app notices arriving and leaving, in the background too. For tracked days, reminders at a place, Pokémon from places, and a place on a memory, event or expense. No route or history | A design note first: battery, permission, and how places bring Pokémon |
@@ -52,7 +52,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-199 | **Home projects and home notes leave BASE.** New household notes go in PLAN's Notes. Projects and notes already in a save are deleted (owner, 22 December 2026) | Stored data: the last daily backup must hold them before they go |
 | REP-200 | **Chores build your house:** hut, building site, finished, then the other designs, with an inside for BASE's party. Replaces the Secret Base room and its decorations. Ask first, stored data. Rules in `MODULES/BASE.md`, "The house" | REP-191 |
 | REP-201 | **LINK's pages:** a memory first, portraits for people, one page of lines per person, large pictures by month, one list of reminders, follow-ups called To do | REP-191 |
-| REP-202 | **Remove OneDrive from LINK.** Photos already added stay, the sign-in is deleted | - |
 | REP-203 | **WORLD's pages:** Today with the team in its dungeon and what waits, Map with the place below it, sending on one page, the town square to tap, games as a list. Menu: Today, Map, Teams, Town, Journal, Game Corner | REP-191 |
 | REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
 | REP-205 | **GEAR's pages:** every tool on one page with a fitting Pokémon's portrait, tools without boxes, large keys, timers started with one tap | - |

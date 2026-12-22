@@ -7,8 +7,14 @@ release always has the newest merge).
 
 ## 0.397.0
 
+## 0.398.0
+
 - **Heal's pages are lists (REP-161, REP-192).** Each line on Today has its own key, Body is one list, Activity shows the week by day with Again on each activity, and Records shows today's medicines by time of day. The menu is Today, Activity, Body, Records and Settings.
 - **One water target.** A "Drinks a day" goal fills it only if it was empty, and stays stored. No schema migration. Not run on a phone.
+
+## 0.397.0
+
+- **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
 
 ## 0.396.0
 

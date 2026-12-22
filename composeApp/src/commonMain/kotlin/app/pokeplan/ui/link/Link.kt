@@ -122,7 +122,6 @@ import app.pokeplan.ui.screens.short
 
 enum class LinkSection(val label: String, val icon: String) {
     PEOPLE("People", "friend-ball"), MEMORIES("Memories", "tropic-mail"), REMINDERS("Reminders", "timer-ball"),
-    ONEDRIVE("OneDrive", "oaks-letter"),
     SETTINGS("Settings", "storage-key"),
 }
 
@@ -214,12 +213,11 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         MemoriesScreen(model)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.linkSection = if (section == LinkSection.ONEDRIVE && model.oneDrive != null) LinkSection.SETTINGS else null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) {
+    SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) {
         when (section) {
             LinkSection.PEOPLE -> Unit
             LinkSection.MEMORIES -> Unit
             LinkSection.REMINDERS -> RemindersView(model)
-            LinkSection.ONEDRIVE -> OneDriveScreen(model)
             LinkSection.SETTINGS -> LinkSettingsView(model)
         }
     }
@@ -229,9 +227,7 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
 internal fun LinkMenuKey(model: AppModel) {
     val sections = listOf(LinkSection.PEOPLE, LinkSection.MEMORIES, LinkSection.REMINDERS, LinkSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == LinkSection.SETTINGS) Pixel.InkSoft else ModuleAccent.LINK.accent) }
-    // The optional OneDrive source is reached from Settings.
-    val current = model.linkSection.let { if (it == LinkSection.ONEDRIVE) LinkSection.SETTINGS else it }
-    ModuleMenuKey(model, Module.LINK, sections, current?.name) { key -> model.linkPersonId = null; model.linkSection = key?.let(LinkSection::valueOf) }
+    ModuleMenuKey(model, Module.LINK, sections, model.linkSection?.name) { key -> model.linkPersonId = null; model.linkSection = key?.let(LinkSection::valueOf) }
 }
 
 @Composable
@@ -1119,11 +1115,6 @@ private fun LinkSettingsView(model: AppModel) {
             PixelTitle("Pokémon rewards")
             ToggleRow("Find Pokémon from finished records", data.settings.postcardTrail) { link.setPostcardTrail(it) }
             if (data.settings.postcardTrail) ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
-        }
-    }
-    model.oneDrive?.let { source ->
-        TextBox {
-            RecordRow("OneDrive (optional)", oneDriveDetail(source.state()), onClick = { go(model, LinkSection.ONEDRIVE) }, onClickLabel = "Open OneDrive")
         }
     }
     QuestionSetsBox(model)
