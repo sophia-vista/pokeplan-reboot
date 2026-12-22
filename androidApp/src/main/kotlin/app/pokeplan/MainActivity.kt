@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
         val galleryPhotos = app.pokeplan.platform.AndroidGalleryPhotos(this)
         val filePhotos = app.pokeplan.platform.AndroidFilePhotos(this)
         val updates = app.pokeplan.platform.AndroidUpdates(this)
-        val first = launchFrom(intent).let { if (savedInstanceState == null) it else it.copy(notes = emptyList()) }
+        val first = launchFrom(intent).let { if (savedInstanceState == null) it else it.copy(notes = emptyList(), target = null, startFocus = false) }
         val place = first.place ?: Place.HOME
         // The palette the app closed in (Settings → Look can differ from the phone's), read here so the window and the
         // startup screens show it from the first frame; until one was ever stored the phone's own setting applies.
@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                     val integrations = remember { integrationsStorage(this@MainActivity) }
                     val notes = remember { notesStorage(this@MainActivity) }
                     App(
-                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, launches = launches, externalChanges = resumes,
+                        storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
                         cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), oneDrive = oneDrive, appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                     )
                 }
@@ -417,6 +417,7 @@ class MainActivity : ComponentActivity() {
             target = intent?.getStringExtra(EXTRA_PANEL_TARGET),
             sharedText = if (recipe) null else shared,
             recipeLink = if (recipe) RecipeRules.findLink(shared.orEmpty()) ?: shared else null,
+            startFocus = takeStartFocus(intent),
             focusHandOff = intent?.getStringExtra(EXTRA_FOCUS_HAND_OFF),
             fromLauncher = intent?.getBooleanExtra(EXTRA_FROM_LAUNCHER, false) == true,
         )
@@ -465,6 +466,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PANEL_TARGET = "app.pokeplan.PANEL_TARGET"
         const val EXTRA_FOCUS_HAND_OFF = "app.pokeplan.FOCUS_HAND_OFF"
         const val EXTRA_FROM_LAUNCHER = "app.pokeplan.FROM_LAUNCHER"
+        const val EXTRA_START_FOCUS = "app.pokeplan.START_FOCUS"
         /** The manifest's share-sheet alias "Recipe (PokéLife)": it reaches this activity under its own component name. */
         const val RECIPE_SHARE = ".RecipeShareActivity"
         const val NOTE_SHARE = ".NoteShareActivity"
@@ -475,4 +477,14 @@ class MainActivity : ComponentActivity() {
         private const val PAPER_LIGHT = 0xFFF7F5F0.toInt()
         private const val PAPER_DARK = 0xFF14151F.toInt()
     }
+}
+
+/**
+ * Whether this launch asks to start a Focus session. It answers once: the extra is removed, and a relaunch from Recents
+ * (which repeats the old intent) never starts a second one.
+ */
+internal fun takeStartFocus(intent: Intent?): Boolean {
+    if (intent?.extras?.get(MainActivity.EXTRA_START_FOCUS)?.toString() != "true") return false
+    intent.removeExtra(MainActivity.EXTRA_START_FOCUS)
+    return intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 }

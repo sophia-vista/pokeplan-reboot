@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.393.0
+
+- **Samsung Modes and Routines can start things in PokéLife (REP-237).** A routine can open these app shortcuts: Start focus, Check in, Calm, Add expense, Heal, and the four there before. Start focus now starts a session with your last length, never Deep Focus. Not run on a phone, so which of them Routines lists is not known yet.
+
 ## 0.392.0
 
 - **Add and change Plan tasks with an AI app (REP-195).** Plan's Settings copies a prompt and exports your open tasks. Share the file the AI makes to PokéLife: tasks are added or changed at once, each with Undo, and a mark as done waits for your yes. No schema migration. Not run on a phone.
