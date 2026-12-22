@@ -34,7 +34,7 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.app.gear.changeGear
 
 @Composable
-internal fun CalculatorTool(model: AppModel, onUse: () -> Unit, history: Boolean, closeHistory: () -> Unit) {
+internal fun CalculatorTool(model: AppModel, onUse: () -> Unit, history: Boolean, helper: @Composable () -> Unit, closeHistory: () -> Unit) {
     val store = model.store
     val gear = model.data.gear
     var expr by remember { mutableStateOf("") }
@@ -80,6 +80,7 @@ internal fun CalculatorTool(model: AppModel, onUse: () -> Unit, history: Boolean
 
     ToolBody {
         val error = (live as? CalcResult.Error)?.takeIf { showError }
+        helper()
         // The sum sits over its answer. After =, the sum that was worked out stays above the answer.
         if (answered) Text(sum, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
         else BasicTextField(

@@ -1,5 +1,11 @@
 package app.pokeplan.ui.gear
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -106,7 +112,7 @@ internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit, extras: @
     val settings = model.data.settings
     LaunchedEffect(host, prefs, settings.haptics, settings.reduceMotion) { host.keepPrefs(prefs, settings.haptics, settings.reduceMotion) }
     PixelTheme(dark = true) {
-        Box(Modifier.fillMaxSize().background(Pixel.Night).padding(Spacing.S)) {
+        Box(Modifier.fillMaxSize().background(CameraInk).systemBarsPadding()) {
             CameraPermission(host) {
                 CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, settings.reduceMotion, onUse, extras = extras)
             }
@@ -155,7 +161,7 @@ fun CameraScreen(
     // The camera is dark whatever the app's look is ([dark] is the app's, and the view needs none of it).
     PixelTheme(dark = true) {
         CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
-            Box(Modifier.fillMaxSize().background(Pixel.Night).systemBarsPadding().padding(Spacing.S)) {
+            Box(Modifier.fillMaxSize().background(CameraInk).systemBarsPadding()) {
                 CameraPermission(host) { CompositionCamera(host, prefs, change, sensors, hapticsOn, reduceMotion, onOpenApp = onOpenApp, startFront = startFront) }
             }
         }
@@ -277,11 +283,12 @@ fun CompositionCamera(
     val openSheet = { next: CameraSheet -> sheet = if (sheet == next) CameraSheet.NONE else next }
     // Sideways the window is too short for a fixed column, so the page scrolls instead.
     val fixed = portrait
+    val inset = Modifier.padding(horizontal = Spacing.L)
     Column(
-        Modifier.fillMaxSize().then(if (fixed) Modifier else Modifier.verticalScroll(rememberScrollState())),
+        Modifier.fillMaxSize().then(if (fixed) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(bottom = Spacing.S),
         verticalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TopKey(flash.label, enabled = status.hasFlash, onClick = { save { it.copy(flash = flash.next().name) } }, modifier = upright) {
                 Glyph("zap", if (!status.hasFlash) Pixel.Border else if (flash != CameraFlash.OFF) Pixel.Yellow else Color.White, size = Sizes.Icon)
             }
@@ -296,8 +303,9 @@ fun CompositionCamera(
             }
         }
 
-        Box((if (fixed) Modifier.weight(1f) else Modifier.height(SIDEWAYS_VIEW)).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(aspect).background(Color.Black)) {
+        Box((if (fixed) Modifier.weight(1f) else Modifier.height(SIDEWAYS_VIEW)).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.Center) {
+            val cropped = fixed && sheet != CameraSheet.NONE
+            Box((if (cropped) Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).aspectRatio(aspect) else Modifier.aspectRatio(aspect)).background(Color.Black)) {
                 host.Viewfinder(CameraSettings(front, shape, portrait, enhance), Modifier.fillMaxSize(), { controller = it }, { status = it })
                 Canvas(
                     Modifier.fillMaxSize()
@@ -339,7 +347,7 @@ fun CompositionCamera(
                 }
                 val chips = ZoomChips.build(status.zoomMin, status.zoomMax, status.zoom)
                 if (chips.size > 1 && sheet == CameraSheet.NONE) Row(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S).background(Color.Black.copy(alpha = 0.4f), PixelShape).padding(horizontal = Spacing.XS),
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     chips.forEach { chip ->
@@ -348,78 +356,85 @@ fun CompositionCamera(
                                 .clickable(role = Role.Button, onClickLabel = "Zoom ${chip.label}") { controller?.setZoom(chip.ratio) }
                                 .semantics { selected = chip.selected; contentDescription = "Zoom ${chip.label}" },
                             contentAlignment = Alignment.Center,
-                        ) { Text(chip.label, upright, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
+                        ) {
+                            Box(Modifier.size(ZOOM_DOT).background(Color.Black.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) {
+                                Text(chip.label, upright, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
                     }
                 }
             }
         }
 
         if (sheet == CameraSheet.SETTINGS) Column(
-            (if (fixed) Modifier.weight(1.6f).verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.S),
+            (if (fixed) Modifier.weight(2.4f).verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth().then(inset),
         ) {
-            Text("Camera settings", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-            SettingSwitch("Buzz and blink", "When a photo is taken and level is reached. Buzzing also follows the Haptics switch in Settings.", prefs.feedback) { on -> save { it.copy(feedback = on) } }
-            SettingSwitch("Shutter sound", "Silent when the phone is, except where the law asks for it", prefs.shutterSound) { on -> save { it.copy(shutterSound = on) } }
+            Text("Camera settings", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.titleMedium, color = Color.White)
+            SettingSwitch("Buzz and blink", "When a photo is taken and level is reached", prefs.feedback) { on -> save { it.copy(feedback = on) } }
+            SettingSwitch("Shutter sound", "Silent when the phone is", prefs.shutterSound) { on -> save { it.copy(shutterSound = on) } }
             SettingSwitch("Level line", null, levelOn) { on -> save { it.copy(levelLine = on) } }
             SettingSwitch("Zoom to suit the guide", null, prefs.suggestZoom) { on -> save { it.copy(suggestZoom = on) } }
             if (status.enhancements.isNotEmpty()) {
                 val options = listOf(CameraEnhance.OFF) + status.enhancements
-                SettingLine("Enhance", if (enhance == CameraEnhance.OFF) "Off" else enhance.label, { save { it.copy(enhance = options[(options.indexOf(enhance) + 1).mod(options.size)].name) } })
+                CameraRow("Enhance", if (enhance == CameraEnhance.OFF) "Off" else enhance.label) { save { it.copy(enhance = options[(options.indexOf(enhance) + 1).mod(options.size)].name) } }
             }
             if (!locked) {
                 SettingSwitch("Add location", "The last place the phone knew", prefs.location) { on -> save { it.copy(location = on) } }
-                if (onOpenApp != null) PixelButton("Open PokéLife", onOpenApp, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                if (onOpenApp != null) CameraRow("Open PokéLife", "", onOpenApp)
             }
             extras()
         }
 
         val strip = CompositionGuides.strip(filter, prefs.favourites)
-        if (sheet == CameraSheet.GUIDES) Column(
-            (if (fixed) Modifier.weight(1.4f).verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.S),
-        ) {
+        if (sheet == CameraSheet.GUIDES) Column(Modifier.fillMaxWidth().then(inset), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            // A handle that puts the panel away (the drawing has no Close key).
+            Box(
+                Modifier.fillMaxWidth().height(Spacing.XL).clickable(role = Role.Button) { openSheet(CameraSheet.GUIDES) }
+                    .semantics { contentDescription = "Close all guides" },
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.size(Spacing.Target, Spacing.XS).background(CameraLine)) }
+            // The chosen group leads the row, the rest follow round.
+            val groups = remember { GuideFilter.entries.let { all -> all.drop(all.indexOf(filter)) + all.take(all.indexOf(filter)) } }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                GuideFilter.entries.forEach { f -> PixelButton(f.label, { pick(f) }, color = if (f == filter) Pixel.Yellow else Pixel.InkSoft, compact = true) }
+                groups.forEach { f -> FilterKey(f.label, f == filter) { pick(f) } }
             }
             if (strip.isEmpty()) Text("No favourites yet. Tap the heart on a guide you like.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            (listOf<GuideTemplate?>(null) + strip).chunked(GUIDES_PER_ROW).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    row.forEach { t -> GuideCell(t, t?.id.orEmpty() == prefs.template, t != null && t.id in prefs.favourites) { choose(t) } }
-                    repeat(GUIDES_PER_ROW - row.size) { Spacer(Modifier.width(GUIDE_WIDTH)) }
+            Column(Modifier.heightIn(max = GRID_HEIGHT).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                (listOf<GuideTemplate?>(null) + strip).chunked(GUIDES_PER_ROW).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        row.forEach { t -> GuideCell(t, t?.id.orEmpty() == prefs.template, t != null && t.id in prefs.favourites) { choose(t) } }
+                        repeat(GUIDES_PER_ROW - row.size) { Spacer(Modifier.width(GUIDE_WIDTH)) }
+                    }
                 }
             }
             if (template != null) {
-                HorizontalDivider(color = Pixel.Border)
+                HorizontalDivider(color = CameraLine)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(template.name, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-                        Text(template.tip, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                        Text(template.name, style = MaterialTheme.typography.titleSmall, color = Color.White)
+                        Text(template.tip + if (template.orientations > 1) " Tap it again to turn it." else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                     TopKey(
                         if (starred) "Remove ${template.name} from favourites" else "Add the guide to favourites",
                         onClick = { save { p -> p.copy(favourites = if (template.id in p.favourites) p.favourites - template.id else p.favourites + template.id) } },
                     ) { Glyph("heart", if (starred) Pixel.Yellow else Color.White, size = Sizes.Icon) }
                 }
-                Text(template.description, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                if (template.orientations > 1) Text("Tap the guide again to change it (${template.orientations} ways).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Text("Common photographic practice; the lines are drawn on screen and never saved in the photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
 
-        if (sheet == CameraSheet.NONE) LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (sheet == CameraSheet.NONE) LazyRow(contentPadding = PaddingValues(horizontal = Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             item(key = "none") { GuideCell(null, prefs.template.isEmpty(), false) { choose(null) } }
             items(strip, key = { it.id }) { t -> GuideCell(t, t.id == prefs.template, t.id in prefs.favourites) { choose(t) } }
         }
 
-        if (sheet != CameraSheet.SETTINGS) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (sheet != CameraSheet.SETTINGS) Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.XXL), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 val shot = lastPhoto
                 val picture = thumb
                 if (shot != null && picture != null) {
                     Image(
                         picture, if (locked) "The last photo" else "Open the last photo",
-                        Modifier.size(Spacing.Target).then(upright).border(Sizes.Line, Pixel.Border)
+                        Modifier.size(SIDE_KEY).then(upright).border(2.dp, Color.White)
                             .then(if (locked) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = "Open the last photo") { host.view(shot.uri) }),
                         contentScale = ContentScale.Crop,
                     )
@@ -435,14 +450,14 @@ fun CompositionCamera(
                 }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                PixelIconButton("reload", if (front) "Use the back camera" else "Use the front camera", { front = !front }, modifier = upright)
+                TopKey(if (front) "Use the back camera" else "Use the front camera", { front = !front }, upright.size(SIDE_KEY).border(2.dp, CameraLine)) { Glyph("reload", Color.White, size = Sizes.Icon) }
             }
         }
 
-        if (sheet != CameraSheet.SETTINGS) PixelButton(
-            when { sheet == CameraSheet.GUIDES -> "Close all guides"; filter == GuideFilter.ALL -> "All guides"; else -> "${filter.label}, all guides" },
-            { openSheet(CameraSheet.GUIDES) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-        )
+        if (sheet == CameraSheet.NONE) Box(
+            Modifier.fillMaxWidth().heightIn(min = Spacing.Target).clickable(role = Role.Button) { openSheet(CameraSheet.GUIDES) },
+            contentAlignment = Alignment.Center,
+        ) { Text(if (filter == GuideFilter.ALL) "All guides ^" else "${filter.label}, all guides ^", style = MaterialTheme.typography.bodyMedium, color = Color.White) }
     }
 }
 
@@ -450,7 +465,15 @@ fun CompositionCamera(
 private enum class CameraSheet { NONE, GUIDES, SETTINGS }
 
 private const val GUIDES_PER_ROW = 4
-private val GUIDE_WIDTH = 76.dp
+private val GUIDE_WIDTH = 72.dp
+private val GRID_HEIGHT = 224.dp
+private val ZOOM_DOT = 40.dp
+private val SIDE_KEY = 52.dp
+
+// The camera's own near-black, its raised cells and their edges: the same in either app palette.
+private val CameraInk = Color(0xFF12131A)
+private val CameraCell = Color(0xFF1D1F2B)
+private val CameraLine = Color(0xFF3C3F52)
 private val SIDEWAYS_VIEW = 240.dp
 
 /** A key of the row above the view: a word or a glyph on the dark, no box round it. */
@@ -464,24 +487,62 @@ private fun TopKey(description: String, onClick: () -> Unit, modifier: Modifier 
     ) { content() }
 }
 
-/** One setting as a line: its name, what it does, and a switch. */
+/** One setting as a line: its name, what it does, and a square switch in the camera's yellow. */
 @Composable
 private fun SettingSwitch(label: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) {
     Column {
-        ToggleRow(label, on, detail = detail, onChange = onChange)
-        HorizontalDivider(color = Pixel.Border)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = SIDE_KEY).focusRing(PixelShape).toggleable(value = on, role = Role.Switch, onValueChange = onChange).padding(vertical = Spacing.S),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+            val tone = if (on) Pixel.Yellow else Pixel.InkSoft
+            Box(Modifier.size(44.dp, 24.dp).border(2.dp, tone).padding(Spacing.XS), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
+                Box(Modifier.size(16.dp).background(tone))
+            }
+        }
+        HorizontalDivider(color = CameraLine)
     }
+}
+
+/** A setting line that opens or cycles: its name, the value now and a chevron. */
+@Composable
+private fun CameraRow(label: String, value: String, onClick: () -> Unit) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = SIDE_KEY).focusRing(PixelShape).clickable(role = Role.Button, onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Color.White)
+            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
+        }
+        HorizontalDivider(color = CameraLine)
+    }
+}
+
+/** A group of guides to choose from, boxed, the chosen one in yellow. */
+@Composable
+private fun FilterKey(label: String, chosen: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = Spacing.Target).focusRing(PixelShape).clickable(role = Role.Button, onClick = onClick).semantics { selected = chosen }
+            .border(2.dp, if (chosen) Pixel.Yellow else CameraLine).background(CameraCell).padding(horizontal = Spacing.M),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, style = MaterialTheme.typography.bodyMedium, color = if (chosen) Pixel.Yellow else Color.White) }
 }
 
 @Composable
 private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(72.dp).clip(DialogueShape)
+        Modifier.size(76.dp)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Take photo", onClick = onClick)
             .semantics { contentDescription = "Take photo" }
-            .border(4.dp, if (enabled) Pixel.Ink else Pixel.InkSoft, DialogueShape)
+            .border(4.dp, if (enabled) Color.White else Pixel.InkSoft)
             .padding(Spacing.S)
-            .background(if (enabled) Pixel.Ink else Pixel.InkSoft, DialogueShape),
+            .background(if (enabled) Color.White else Pixel.InkSoft),
     )
 }
 
@@ -495,7 +556,7 @@ private fun GuideCell(template: GuideTemplate?, selected: Boolean, starred: Bool
             .semantics { this.selected = selected; contentDescription = if (template == null) "No guide" else "$name. ${template.description}" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        Box(Modifier.size(GUIDE_WIDTH, 100.dp).background(Pixel.Night).border(if (selected) 3.dp else 1.dp, if (selected) Pixel.Yellow else Pixel.Border), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(GUIDE_WIDTH).background(CameraCell).border(if (selected) 3.dp else 2.dp, if (selected) Pixel.Yellow else CameraLine), contentAlignment = Alignment.Center) {
             if (template != null) Canvas(Modifier.fillMaxSize().padding(Spacing.XS)) { drawGuides(template.guides(0, 0.75f), Color.White, 1.2.dp.toPx(), null, TextUnit.Unspecified) }
             else Text("Off", color = Color.White, style = MaterialTheme.typography.titleSmall)
             if (selected) Glyph("check", Color.White, Modifier.align(Alignment.TopEnd).padding(Spacing.Tight), size = 18.dp)

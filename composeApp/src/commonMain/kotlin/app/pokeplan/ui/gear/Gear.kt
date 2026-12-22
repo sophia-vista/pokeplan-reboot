@@ -42,9 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.GearHelper
-import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.GearTool
-import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
@@ -52,7 +50,6 @@ import app.pokeplan.ui.theme.ChoiceRow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
@@ -79,6 +76,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
     val store = model.store
     val gear = model.data.gear
     var history by remember(tool) { mutableStateOf(false) }
+    var sheet by remember(tool) { mutableStateOf(false) }
     if (tool == null) {
         var query by remember { mutableStateOf("") }
         var menu by remember { mutableStateOf(false) }
@@ -107,16 +105,26 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         }
     } else {
         LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
+        // The camera is the whole screen, with no header over it; Back leaves it.
+        if (tool == GearTool.COMPOSITION) {
+            app.pokeplan.ui.BackHandler { open = null }
+            CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used) { sheet = true } }
+            if (sheet) HelperSheet(model, tool) { sheet = false }
+            return
+        }
         SectionScaffold(
             tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
-            // The camera fills the page itself, so its guides and shutter stay on screen.
-            scroll = tool != GearTool.COMPOSITION,
-            trailing = { if (tool == GearTool.CALCULATOR && !history) PixelKey({ history = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("History", it) } },
+            trailing = {
+                if (tool == GearTool.CALCULATOR) {
+                    if (!history) PixelKey({ history = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("History", it) }
+                } else PixelKey({ sheet = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("Menu", it) }
+            },
         ) {
             val onUse: () -> Unit = { used++ }
+            val helper: @Composable () -> Unit = { HelperBar(model, tool, used) { sheet = true } }
             when (tool) {
                 GearTool.FLASHLIGHT -> FlashlightTool(model, onUse)
-                GearTool.CALCULATOR -> CalculatorTool(model, onUse, history) { history = false }
+                GearTool.CALCULATOR -> CalculatorTool(model, onUse, history, helper) { history = false }
                 GearTool.CURRENCY -> CurrencyTool(model, onUse)
                 GearTool.PICKER -> PickerTool(model, onUse)
                 GearTool.UNITS -> UnitsTool(model, onUse)
@@ -135,9 +143,11 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.MEDIA -> MediaConverterTool(model, onUse)
                 GearTool.EXIF -> ExifTool(model, onUse)
                 GearTool.LOCKET -> LocketTool(model, onUse)
-                GearTool.COMPOSITION -> CompositionCameraTool(model, onUse) { HelperBar(model, tool, used) }
+                GearTool.COMPOSITION -> Unit
             }
-            if (tool != GearTool.COMPOSITION) HelperBar(model, tool, used)
+            // The calculator shows its helper in the display, over the keys; every other tool at the foot.
+            if (tool != GearTool.CALCULATOR) helper()
+            if (sheet) HelperSheet(model, tool) { sheet = false }
         }
     }
 }
@@ -167,40 +177,52 @@ private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) ->
 
 private const val TOOLS_PER_ROW = 4
 
+/** The tool's helper as a large portrait. Tapping it opens the choice of helper and the star. */
 @Composable
-private fun HelperBar(model: AppModel, tool: GearTool, used: Int) {
-    val store = model.store
-    val helper = (store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
-    val candidates = store.gearCandidates(tool)
-    var choosing by remember(tool) { mutableStateOf(false) }
+private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> Unit) {
+    val helper = (model.store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
     var reaction by remember(tool) { mutableStateOf(false) }
     LaunchedEffect(used) { if (used > 0) { reaction = true; delay(1400); reaction = false } }
-    val starred = tool.name in model.data.gear.favorites
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (helper != null) {
-            Box(Modifier.size(Sizes.IconL)) {
-                AnimatedSprite(helper.form.id, helper.isShiny, helper.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(helper))
-                if (reaction) reactionFor(tool).let { (art, name) -> if (art) ItemIcon(name, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon, description = null) else Glyph(name, Pixel.Tone, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon) }
-            }
-            Text(helper.nickname, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
-        } else Spacer(Modifier.weight(1f))
-        if (candidates.isNotEmpty()) PixelButton(if (choosing) "Done" else "Helper", { choosing = !choosing }, color = Pixel.InkSoft, compact = true)
-        PixelIconButton("star", if (starred) "Starred" else "Star", { store.gearFavorite(tool, !starred) }, if (starred) Pixel.Tone else Pixel.InkSoft)
+    if (helper == null) {
+        PixelButton("Helper", onOpen, color = Pixel.InkSoft, compact = true)
+        return
     }
-    if (choosing) ToolBody {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            candidates.forEach { p ->
-                ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); choosing = false }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(p)) }) {
-                    Column {
-                        Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
-                        if (helper?.id != p.id && store.placeOf(p.id) != app.pokeplan.app.Place.Pc) {
-                            Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
+    Row(
+        Modifier.focusRing(DialogueShape).clickable(role = Role.Button, onClick = onOpen)
+            .clearAndSetSemantics { contentDescription = "Helper: ${helper.nickname}"; role = Role.Button; onClick { onOpen(); true } },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        Box {
+            Portrait(helper.form.id, helper.isShiny, helper.nickname, size = HELPER_FACE)
+            if (reaction) reactionFor(tool).let { (art, name) -> if (art) ItemIcon(name, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon, description = null) else Glyph(name, Pixel.Tone, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon) }
+        }
+        Text(helper.nickname, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
+    }
+}
+
+private val HELPER_FACE = 80.dp
+
+/** A tool's Menu: the star and who helps. */
+@Composable
+private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit) {
+    val store = model.store
+    val helper = (store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
+    val starred = tool.name in model.data.gear.favorites
+    NavSheet(tool.label, onClose) {
+        PixelButton(if (starred) "Remove from favourites" else "Add to favourites", { store.gearFavorite(tool, !starred); onClose() }, Modifier.fillMaxWidth(), if (starred) Pixel.Tone else Pixel.InkSoft)
+        val candidates = store.gearCandidates(tool)
+        if (candidates.isNotEmpty()) Text("Helper", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        candidates.forEach { p ->
+            ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); onClose() }, lead = { Portrait(p.form.id, p.isShiny, p.nickname, size = 56.dp) }) {
+                Column {
+                    Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
+                    if (helper?.id != p.id && store.placeOf(p.id) != app.pokeplan.app.Place.Pc) {
+                        Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
             }
-            if (helper != null) PixelButton("No helper", { store.clearGearHelper(tool); choosing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
+        if (helper != null) PixelButton("No helper", { store.clearGearHelper(tool); onClose() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
