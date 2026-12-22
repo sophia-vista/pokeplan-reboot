@@ -55,7 +55,7 @@ fun healTargets(
 
     val water = HealTarget(
         "heal.water", "Water",
-        listOf(AiField("amount", "Amount (ml)", AiKind.NUMBER, required = true), AiField("drink", "What was it?"), date, time),
+        listOf(AiField("amount", "Amount (ml)", AiKind.NUMBER, required = true, hint = "ml"), AiField("drink", "What was it?"), date, time),
         textField = null,
     ) { v ->
         val ml = v.getValue("amount").toIntOrNull() ?: throw AiRefused("Amount (ml) is not a whole number.")
@@ -81,8 +81,8 @@ fun healTargets(
     val weight = HealTarget(
         "heal.weight", "Weight",
         listOf(
-            AiField("value", "Weight", AiKind.NUMBER, required = true),
-            AiField("unit", "Unit", AiKind.CHOICE, choices = { MeasureType.WEIGHT.units.map { it to it } }),
+            AiField("value", "Weight", AiKind.NUMBER, required = true, hint = "number"),
+            AiField("unit", "Unit", AiKind.CHOICE, hint = MeasureType.WEIGHT.units.joinToString(", "), choices = { MeasureType.WEIGHT.units.map { it to it } }),
             date, time,
         ),
         textField = null,
@@ -110,7 +110,7 @@ fun healTargets(
         listOf(
             AiField("asleep", "Fell asleep", AiKind.TIME, required = true),
             AiField("woke", "Woke up", AiKind.TIME, required = true),
-            AiField("date", "Day you woke", AiKind.DATE),
+            AiField("date", "Day you woke", AiKind.DATE, hint = "the day I woke"),
             AiField("note", "Note"),
         ),
         textField = null,
@@ -140,11 +140,11 @@ fun healTargets(
     val activity = HealTarget(
         "heal.activity", "Activity",
         listOf(
-            AiField("type", "Type", AiKind.CHOICE, required = true, choices = { ActivityType.entries.map { it.name to it.label } }),
-            AiField("minutes", "Minutes", AiKind.NUMBER, required = true),
-            AiField("km", "Distance (km)", AiKind.NUMBER),
+            AiField("type", "Type", AiKind.CHOICE, required = true, hint = ActivityType.entries.joinToString(", ") { it.name }, choices = { ActivityType.entries.map { it.name to it.label } }),
+            AiField("minutes", "Minutes", AiKind.NUMBER, required = true, hint = "number"),
+            AiField("km", "Distance (km)", AiKind.NUMBER, hint = "number"),
             date,
-            AiField("time", "Ended at", AiKind.TIME),
+            AiField("time", "Ended at", AiKind.TIME, hint = "when it ended"),
             AiField("note", "Note"),
         ),
         textField = "note",
