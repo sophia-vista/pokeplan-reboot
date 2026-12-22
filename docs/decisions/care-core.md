@@ -16,7 +16,7 @@ already holds the rule and the entry only points to it.
 
 ### Routine.paysOn
 
-`Routine.paysOn` allows a payment only for the first completion of a day, even after an undo; the daily cap of paid routines is checked separately (`CareRules.ROUTINES_PAID_PER_DAY`).
+`Routine.paysOn` allows a payment only for the first completion of a day, even after an undo.
 
 ### Emotion rating scale
 

@@ -1,6 +1,6 @@
 # PokéLife
 
-A fun productivity, growth and self-improvement app for Pokémon lovers. Finish a focus timer and an Egg hatches; finish tasks, habits and goals and earn candies and items that level up and evolve your Pokémon. The app is a family of small modules, each its own "region", around one shared collection of Pokémon.
+A fun productivity, growth and self-improvement app for Pokémon lovers. Finish a focus timer and an Egg hatches; finish tasks and routines and earn candies and items that level up and evolve your Pokémon. The app is a family of small modules, each its own "region", around one shared collection of Pokémon.
 
 *PokéLife was called PokéPlan until 0.47.0. PokéPlan is now the name of its Plan module. The code packages (`app.pokeplan.*`), this repository and the Android application id keep the old name.*
 
@@ -10,7 +10,7 @@ A fun productivity, growth and self-improvement app for Pokémon lovers. Finish 
 
 | Module | What it is |
 |---|---|
-| **Plan** (PokéPlan) | A planner with a focus timer at its centre: Focus (eggs, Deep Focus), tasks with reminders, lists, habits, goals, a day planner and a review. |
+| **Plan** (PokéPlan) | A planner with a focus timer at its centre: Focus (eggs, Deep Focus), tasks with reminders and lists, events, and notes with quizzes. |
 | **Heal** | Movement, water, sleep and medicine records, sealed on the phone; reads Health Connect where allowed. |
 | **Mint** | Money in exact whole units: accounts, bills, budgets, goals and statement import, sealed on the phone. |
 | **Base** | Household upkeep: areas, chores and schedules, supplies, assets and maintenance, warranties and notes. |
@@ -52,7 +52,7 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 
 `./gradlew :composeApp:jvmTest` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy` and `:world-core:simulateWorldEconomy` (the economy reports in `docs/`), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).
 
-Every merge to `main` is published as the "Latest build" release with the release APK (minified, committed key) (`.github/workflows/release-apk.yml`), and the app updates itself from the version's own release: Me → Settings → About → Updates checks it, downloads a small patch (about 4 MB, rebuilt from the installed APK) or the whole APK, and opens the Android installer. Pull requests are tested by `.github/workflows/ci.yml`. The contributor guide for Claude Code sessions, with the branch and PR rules, is [`CLAUDE.md`](CLAUDE.md).
+Every merge to `main` is published as the "Latest build" release with a debug APK (committed key) (`.github/workflows/release-apk.yml`), and the app updates itself from the version's own release: Me → Settings → About → Updates checks it, downloads a small patch (about 4 MB, rebuilt from the installed APK) or the whole APK, and opens the Android installer. Pull requests are tested by `.github/workflows/ci.yml`. The contributor guide for Claude Code sessions, with the branch and PR rules, is [`CLAUDE.md`](CLAUDE.md).
 
 ## Assets and credits
 

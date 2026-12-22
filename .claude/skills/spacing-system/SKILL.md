@@ -12,7 +12,7 @@ The scale lives in `composeApp/.../theme/PixelTheme.kt`, object `Spacing` (a 4 d
 |---|---|---|
 | `XS` | 4 | between an icon and its label, chips in a row |
 | `S` | 8 | related items in a stack or row, the gap between a title and its caption |
-| `M` | 12 | a card's stack of lines, the default `Arrangement.spacedBy` between cards |
+| `M` | 12 | a card's stack of lines. Between boxes on a page use `L`, never this |
 | `L` | 16 | inset of a plain card, space above a group |
 | `XL` | 20 | `Page` side padding |
 | `XXL`, `Section` | 24 | between distinct sections |

@@ -1,113 +1,483 @@
 # Code map
 
-Where everything lives and what each module's storage looks like. `CLAUDE.md` holds the standing rules; this file holds
-the detail that used to sit in its Layout section (moved here on 11 November 2026 so it is not loaded into every session).
-**Grep this file for the module you are about to touch; do not read it whole.** Update it in the same change as the code it describes.
-Decisions, rules and constraints that the code alone does not show live in `docs/decisions/` (one page per module, grouped by source file; they used to be code comments, moved there in the 21 November 2026 comment audit).
+Where the code lives and where each module's data is saved. Search this file for the module or word you need; you rarely need to read it whole. Change it in the same pull request as the code it describes.
 
-- `pokemon-core/`: the Pokémon side, reusable by every module (see "Platform and modules" in docs/design.md); Kotlin Multiplatform (JVM), no UI, knows nothing about tasks or focus. Packages under `app.pokeplan.core`: `dex` (the National Dex: species, forms, evolutions, regional dexes, Pokédex text, types, rarity, egg rarity tables and hatch rules; the Dex tables are the generated JSON files `src/commonMain/resources/dex/*.json`, read by `DexParser`; the JVM and Android read them as resources), `reward` (the reward engine, candy reward tables, trainer rank), and `pokemon` (an owned Pokémon with IVs, EVs, nature, ability, gender, shiny, friendship; stat formula; hatching; items (including `Items.megaStones`, one Mega Stone per Mega form, Primal Kyogre and Groudon as the Blue and Red Orb), bag, perks and transfer; candy, friendship and shiny rules; evolution rules; and the Guardian role of legendaries and mythicals in `Perks.kt`). `jvmMain/tools` holds JVM-only reports such as `./gradlew :pokemon-core:curationReport`.
-- **Package layout (owner's modular rule):** every module's code sits in its own package in each layer. `composeApp/.../ui/`: `plan/`, `care/`, `heal/`, `mint/`, `base/`, `link/`, `world/`, `gear/` (screens and logic), `pokemon/` (the Pokémon tab, PC, Pokédex, Bag, Mart, party and perks), `launcher/`, `theme/`, and `screens/` for what every module shares (Home, Me, Settings, Menu, Components, Modules, onboarding, tutorials). `app-core/.../app/`: `base/`, `care/`, `heal/` (with the Huawei Health parsing), `link/`, `mint/`, `world/` (alerts and `WorldActions.kt`), `gear/` (`GearActions.kt`: helpers, timers), `plan/` (nudges, task links), `reminders/`, `storage/`, `quest/`; the package root keeps `GameStore`, `AppData` and what several modules share. World and Gear actions are extension functions on `GameStore` (import them from their package). `androidApp/`: `platform/` (sensors, torch, haptics, files, phone state), `health/`, `reminders/`, `widgets/`, `launcher/`, `huawei/`; the classes the manifest names stay in the root package.
+It holds no rules. Rules are in `docs/pokelife/`, reasons in `docs/decisions/` (one page per module, grouped by source file), and asset sources in `docs/assets.md`.
 
-- `kit-core/` (package `app.pokeplan.kit`, JVM, depends only on kotlinx-datetime; every rule module and app-core depend on it; neutral building blocks with no domain knowledge, 0.265.0): `Periods` (`weekStartOf`, `monthStart`, `weekRange`, `monthRange`; called directly by Care, Heal, Mint, Plan and Base, no per-module wrappers since 0.277.1), `Calendars` (`isLeap`, `daysInMonth`, `monthIndex`, `monthsBetween`, `clampedDate`, `plusDays`, `addMonths`, `inMonthIndex`, `monthName(month, short)`; used by Plan `Recurrence`, Link, Base and Mint rules) `SearchQuery` (trim and lower-case once, `matchesAny`; Base, Link, Mint and Care journal search, the PC search), `Ids.newId(nowMillis, rng)` and `plural(n, word, many)` (0.277.1) `Check` (sealed `Ok` and `Refused(reason)`, the one result type for the Heal, Mint, Base and Link rule modules; 0.282.3) and `Names` (`tidy`, `isTaken`, `addTo`, `distinct` (cap optional): trim, cap, refuse blank, refuse a repeat ignoring case; Base areas and units, Mint and Link categories, Link tags; 0.269.0). Shared helpers around it: `ReminderPolicy.focusWindow(session)` in app-core (the one focus-window lookup for the Care, Heal, Base, Link and Mint reminders and androidApp `SharedReminders`); tests use the one `FakeClock` in app-core `commonTest` (`app.pokeplan.app.testing`); UI `ChoiceChip` (`screens/Tabs.kt`) and `SearchFieldRow` (`screens/ModuleNav.kt`, used by JumpSearch, LinkSearch, BaseSearch), `ArchivedRecords` (`screens/ModuleParts.kt`: "Archived (n)" key with Restore and Delete rows, used in `base/Base.kt`), `EmptyState` (`screens/Components.kt`), `Confirm`, `LabelValueRow` and `StatRow` (`screens/ModuleParts.kt`), `titleCased` (`ui/Formats.kt`), `DigitsField` and `DecimalField` (`theme/Fields.kt`: whole-number and decimal boxes that filter and cap what is typed).
-- `integrations-core/` (0.282.4, REP-102; packages `app.pokeplan.integrations` and `app.pokeplan.integrations.huawei`; JVM; depends on kit-core, plan-core, heal-core and link-core, never on app-core; decisions in `docs/decisions/integrations-core.md`): `CalendarSync`, `CalendarEventMapping`, `EventEnrichment` (`EventKeys`, `EventSources`, `RecordRef`), `LinkInPlan`, `ProviderEdit`, `Integrations` (the integration list) and, in `integrations/huawei/`, `HuaweiControls`, `HuaweiProbe`, `HuaweiRecords`, `HuaweiSources`, `HuaweiWalk`, with their tests in `integrations-core/src/commonTest`. `EventSources.reconcile` takes `List<EventEnrichment>`; `IntegrationData.enrichmentOf` is in app-core `integrations/PlanPeople.kt`. `PlanCalendarSync`, `PlanPeople`, `IntegrationStore` and the `CalendarWriter` interface stay in app-core `app.pokeplan.app.integrations`. Where older entries below name `CalendarSync`, `CalendarEventMapping`, `LinkInPlan`, `ProviderEdit`, `EventEnrichment`/`EventKeys`/`EventSources` or the Huawei files under app-core, they now live here.
-  - Browse yourself (0.296.0, REP-046): `HuaweiReader.startBrowsing/finishBrowsing`, `HuaweiReaderState.browsing`, `HuaweiScreenService.browsing`; `HuaweiProbe.maxScreens` is settable.
-  - Browse to a page (REP-129): `HuaweiSourceReport.browse`, `HuaweiSources.browseHint`; `HuaweiSources.report` reads a browsed page with records as Read.
-- Renamed in 0.282.4 (REP-106; none is saved data): heal-core `ImportPlan` is `HealImportPlan`, link-core `ImportPlan` is `ContactImportPlan`, plan-core `Insights` is `PlanInsights`, mint-core `Insights` is `MintInsights`, link-core `Insights` is `LinkInsights`.
-- `care-core/`: the Care module's rules (routines, calm breaks, mood check-ins, prompts, trends; package `app.pokeplan.care`), JVM; its screens are `care/Care.kt` (four places from the Sections key: Today, Routines, Calm, Dream) and `care/CareDream.kt` (the Dream place with the one journal and Diary Card page), `care/CareSpring.kt` (the hot spring scene, one pixel grid with its Pokémon) (Modules → Care, `AppModel.care`). It meets the game only through `CareEvent` (`RewardEngine.care`); `CareStore` in app-core keeps its own save and pays through the `World` interface (docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md).
-- `heal-core/`: the Heal module's rules (docs/pokelife `MODULES/HEAL.md` section 22): manual activity, hydration, sleep, body measurements and optional goals, units and trends in words, and what may pay Field Research (`HealRules`); JVM, no UI, knows nothing about Pokémon or rewards (package `app.pokeplan.heal`). `HealStore` in app-core keeps its own save (`HealData`) and pays through the `HealWorld` port (part of `World`) with the minimal `HealEvent` only; `HealReminders` is the hydration reminder source; `HuaweiSources` is the Huawei Health capability table: every card or area ends as Read, Not supported (the page opens but HEAL has no parser/model for its content), Can't open (blank window, H5 web view, no menu) or No record model, so Heal's preview says what a read actually read (`HuaweiOutcome`, `HuaweiSourceReport`); the walk opens a page it cannot read at most once. `HealImport` reads Health Connect and Huawei Health's pages on request (provider-neutral `Imported`, provenance, dedupe; also `StepsRecord` and `VitalReading` in `heal_steps`/`heal_vital` (schema 11), steps and the once-a-day readings update in place, `HealStore.payStepsAndImports`, `HealKind.STEPS`/`IMPORT`, `HealSettings.paidMarks`; `AndroidHealthConnect` in androidApp, heal/HealConnections.kt; no Huawei metric is claimed) and `Integrations` (app-core) lists each module's integrations with class and status; its screens are `heal/Heal.kt` (Modules → Heal); **medications and supplements** (HEAL.md 8.1, as built 22C) are `Medication`/`MedicationDose` in heal-core, `HealStore.addMedication`/`updateMedication`/`setMedicationStatus`/`logDose`/`deleteDose`/`refillMedication`, the Medications section of `heal/Heal.kt`, medication and refill reminders in `HealReminders`/`HealReminderAdapter`, and rows in `heal_medication`/`heal_dose` (schema 13, migration `12.sqm`); adherence never pays and names nothing on the lock screen. The Heal Region is `tools/species/regions/heal.txt`; Heal's party is `PartyIds.HEAL`. **Heal's records are in `heal_*` tables from the start (schema 7, `HealTables`, `LiveDocuments.moveHealToTables`), one family per private kind, never in the `save` document, and sealed (AES-256-GCM, its own Android Keystore key: `HealTables.seal` once at the first start with `DataStore.healCipher`, `KeystoreHealKey`; a sealed Heal with no key fails closed; backups and kept-aside copies are sealed; the passphrase backup seals Heal with Mint).**
-  - Period starts (0.295.0, HEAL.md 8.3): heal-core `PeriodRecord` (first day of a cycle and the cycle length once known; no flow, symptoms or prediction), `Imported.Period`, `HealKindOf.PERIODS` (never paid: `HealRules.importCounts` excludes it); `data` table `heal_period` (sealed, schema 17, migration `16.sqm`); integrations-core `HuaweiRecords` parses Heart (`heartRecords`) and Cycle Calendar's Period records.
-- `mint-core/`: the Mint module's rules (docs/pokelife `MODULES/MINT.md` section 22): accounts, transactions, budgets, bills, reconciliation and review, exact integer-minor-unit money (`Money`), net position, available money, and what may pay Ledger Research (`MintRules`); a cosmetic account card style (`CardStyle`, `FinancialAccount.card`, ids saved, colours in the UI); JVM, no UI, knows nothing about Pokémon or rewards (package `app.pokeplan.mint`). `MintStore` in app-core keeps its own save (`MintData`) and pays through the `MintWorld` port (part of `World`) with the minimal `MintEvent` only (never a figure); its screens are `mint/Mint.kt` (shell and Overview; 0.380.0 split the rest out: `mint/Accounts.kt` accounts, `mint/Activity.kt` transactions, `mint/Budgets.kt` budgets, `mint/Bills.kt` bills, `mint/MintReview.kt` review and reconciliation, `mint/MintSettings.kt` Mint settings) (Modules → Mint). The Mint Region is `tools/species/regions/mint.txt`; Mint's party is `PartyIds.MINT`. **Mint's records are in `mint_*` tables from the start (schema 8, `MintTables`, `LiveDocuments.moveMintToTables`), never in the `save` document, and every row and every backup copy of Mint is sealed (AES-256-GCM, Android Keystore key: `RowCipher`, `AesGcmCipher`, `KeystoreMintKey`, `DataStore.mintCipher`; tables refuse to start without it).** Mint also imports a statement CSV the player chooses (`StatementImport`, `MintStore.importStatement`, mint/MintImport.kt), and has a passphrase-sealed portable backup (`PassphraseSealer`, `BackupBundle.portable`), bill reminders (`MintReminders`) and an optional screen-lock gate (`DeviceGate`). Receive-money QR: `FinancialAccount.receiveQr` (base64 PNG, JPEG or WebP stored as picked, `MintRules.QR_MAX_CHARS` 1,400,000, `MintRules.checkReceiveQr` with `IMAGE_BASE64_PREFIXES`, `MintStore.setReceiveQr`; the options box shows only when a picture is stored, and Add/Replace/Remove are in the Edit form (Android only); `FinancialAccount.card` is a `CardStyle` id or custom `#RRGGBB`, `MintRules.cardId`, `CardStyle.customRgb`, `ui/mint/CardColor.kt` `CardColorPicker`) lives in the sealed `mint_account` JSON row (no schema change); recurring income is `Bill.income` (JSON default false), settled through `settleAndRecord`; `ImageChooser` (`composeApp/.../ui/Integrations.kt`, param `images` of `App()`; Android `AndroidImagePicker`) is its picker; `ImageViewer` (same file, param `imageViewer`; Android `AndroidImageViewer`) gives full brightness and Share, and `QrFullScreen` (`ui/mint/Mint.kt`) is the full-screen page (edge to edge, whole image, Close and Share on a slim bar; `AndroidImagePicker` keeps the original bytes up to 1,000,000 when `isKeepableImage`, else re-encodes as PNG down to 720 px; Share names the file `receive-qr.png`/`.jpg`/`.webp`). A new Pokémon arrives with the scene of its module (`Acquisition`, `Cutscenes.kt`): the egg only for Plan's eggs and a visitor's gift. Accounts upgrade (JSON defaults, no schema change): `FinancialAccount.group`/`hideFromTotal` (out of `netPosition`, `available` and group subtotals)/`appPackage`/`limitMinor`/`statementDay`/`dueDay`, `MintRules.checkLimit`, `checkCardDay`, `leftToSpend`, `nextOnDay`. Pay later and installments (in the sealed `mint_state` row, no schema change): `AccountType.PAY_LATER`, mint-core `Installments.kt` (`InstallmentPlan` with nullable `purchaseTxId` for an existing schedule, `Installments.allowedFor`, `Installments.checkExisting`, `Installments.cashFlow`, `FeeKind`), `Payday.kt` (`PhHolidays`, `Payday`; `Frequency.SEMI_MONTHLY`, `Bill.days/workday/estimate`, `Occurrence.payDay` vs `dueDay`, `MintSettings.builtInHolidays/holidaysIgnored/daysOff`), `MintStore.addExistingPlan/setBuiltInHolidays/setHolidayCounted/setDayOff`, `ui/mint/Paydays.kt` (Paydays and holidays box), `MintData.plans`, `Transaction.planId/planNo/feeKind`, `Available.installmentsMinor/Count`; Credit-card early payment (5.5, 5.6D; 0.257.0): the credit line box's **Pay early** (`PayForm` → `MintStore.payStatement` with no statement), available before any statement closes, beside **Pay minimum** / **Pay in full**. Card cycles only after the account was added and the Activity list's account filter (5.6B, 5.3; 0.256.0): `CardCycles.current`/`recent` compare the close with `FinancialAccount.openingDay`, `CardCycles.next` says when the next statement closes, and `ActivityView` filters its list by the account the open form is on. Insights, budgets and account management (9.2, 7.1, 7.3, 7.4, 4.4, 4.6; 0.255.0): `mint-core` `Insights.kt` (recurring/subscription hints, month changes, top merchants, next-30-days forecast, available-money lines), `MintRules.budgetCarry`/`pace`/`usualMonthlySpending` and `BudgetProgress.carriedMinor`, `Budget.rollover`, `FinancialAccount.closedDay`, `MintSettings.reviewStaleDays`/`overviewAccounts`/`overviewBudgets`/`overviewUpcoming`; `MintStore.accountFreshness`/`accountDeletionReason`/`closeAccount`/`reopenAccount`/`setBudgetRollover`/`suggestedBudget`/`savingsContributed`; UI `MintReviewView` (`MintInsights` + "How available money is worked out"), `BudgetsView` (suggested amount, carry, pace, rollover), `AccountList` freshness line, `AccountOptions` (Update the balance, close/reopen, deletion reason), Settings → Overview. Review inbox and quick capture (9.1, 5.3; 0.254.0): `mint-core` `ReviewInbox.kt` (`Kind`, `Item`, `items`; priority order), `MintData.reviewSnoozes` (`ReviewSnooze`), `MintStore.reviewInbox`/`reviewSnoozed`/`snoozeReview`/`unsnoozeReview`, `MintReviewView` (Open/Later/Dismiss, "Put off"), the Review menu detail; quick capture in `ActivityView` (remembered account/category, "Used before" payee keys, `AppModel.mintStartAccount/Payee/Category`), the Overview **Again** action, and the import batch's Undo in `MintImport.kt`. Card month and transaction workflows (5.6B, 5.6D, 5.7; 0.253.0): `mint-core` `CardCycles.kt` (`Cycle`, `State`, `current`/`recent`/`dueWithin`, derived from the configured statement and due days, a cycle already an open bill left out), `MintStore.currentCardCycle`/`cardObligationsWithin`/`payStatement` (a transfer into the card, never spending)/`recordStatementFromCycle`, `ui/mint/Plans.kt` (Credit line → This statement: Pay minimum/Pay in full/Record the card's statement, `CardStatementsDueBox`), Overview rows; `MintStore.duplicates`/`categorise`/`historyOf` with `MintData.recordChanges` (`RecordChange`, newest 500), `updateTransaction`/status logging, refund checks in `record`, and the Activity UI (Categorise many, Possible duplicates, Refund action, History). Plan friction (5.3, 5.6A, 5.6C; 0.251.0): `Installments.DEFAULT_PURCHASE_NAME`/`DEFAULT_SCHEDULE_NAME` (a blank name is defaulted), `Installments.scheduleLock` (`ScheduleLock` + its reason in words), `Installments.installmentLock`, `Installments.deletionPreview` (`DeletionPreview.canDelete`/`blockedReason`), `MintStore.planLockReason`/`installmentLockReason`/`planDeletion`/`deletePlanPurchase` (refused while anything is recorded, removes the purchase record and the plan together), `updateTransaction` keeps a plan purchase's descriptive fields editable and falls back to the schedule's name; UI `ui/mint/Plans.kt` (Remove schedule, the deletion preview, locked reasons) and `ui/mint/Mint.kt` (inline field errors, the Save reason, Refund of, the Installment schedule section). `MintStore.addPlanPurchase`, `mint-core` `MonthlyBills.kt` (`BillMonth`, `BillLine`, `MonthlyBill`, `firstDue`, `allocate`; `MintStore.payBill/openBills/alignInstallmentsToDueDay`), `payPlan`, `billInstallmentFee`, `addLateFee`, `refundPlan`, `updateInstallment`, `deletePlan`, `planView(s)`, `creditActivity` (`deleteTransaction` returns Boolean). `Breakdown.kt` (`MintRules.breakdown` -> `OverviewBreakdown`), `ui/mint/Overview.kt` (Overview breakdown dialog, quick hide), `MintReminders.installmentRef/parseInstallmentRef` ('plan:<planId>:<no>'); installment entry points in Activity ("Pay in installments", "Pay for" chips) and the Bills "Installments due" box (shared `PayArea`). Overview counts (`MINT.md` 3.2B, 22G): `OverviewCounts.kt` (`OverviewWindow`, `PayLaterCount`, `OverviewCounts`, `OverviewSummary`), `MintRules.netPosition(data, today)` and `breakdown` use it, `MintSettings.overviewWindow/overviewPayLater` (sealed JSON, defaults keep the old sums), `MintStore.setOverviewWindow/setOverviewPayLater`, `OverviewCountsBox` in `ui/mint/Overview.kt`. Fees, interest and logging (`MINT.md` 4.3E, 5.5, 5.6D, 16.2, sealed JSON with defaults, no migration): `Transaction.feeMinor/interestThrough/paid`, `FinancialAccount.earnRateBasisPoints/earnSchedule (EarnSchedule)/earnTaxBasisPoints/earnAutoPost/earnFrom`, `MintRules.earnedInterest/interestPeriods/earnsInterest/checkEarn/INTEREST_CATEGORY/RECORDS_PAID_PER_DAY/logPays`, `MintStore.accrueInterest/interestToReview/confirmInterest/payForLog`, `MintKind.LOGGED`, `RewardEngine.MINT_TRAINER_POINTS`; UI in `ui/mint/Interest.kt` (`EarnFields`, `PendingReview`) and `AppModel.mintStartTo` for Pay card. Bank alerts (`MINT.md` 5.8B, 10.4): `mint-core` `MintCapture.kt` (`CaptureSource` allowlist of bank notification packages and SMS sender ids, `CaptureChannel`, `CaptureText`, `CaptureCandidate`, `MintCapture.parse`), `Transaction.capturedFrom`/`captureRef` and `TxSource.CAPTURED` (sealed JSON defaults, no schema change), `MintSettings.captureNotifications`/`captureMessages`, `MintStore.toReview/confirmPending/confirmAllPending/skipPending/capture/deleteCaptured/eraseCaptured` (the interest review methods are kept), `PendingReview` and `CaptureSettings` in `ui/mint/Interest.kt` and `ui/mint/Mint.kt`, and `MessageCapture` (`ui/mint/MessageCapture.kt`, the `capture` parameter of `App()`; null on desktop and web). Android (`capture/`): `AndroidMessageCapture` (permissions and component switching), `MintNotificationService` and `MintSmsReceiver` (declared `android:enabled="false"`, enabled only with their switch, dropped on package/sender before any content), `AlertReader` (parse on a worker, setting re-checked) and `MintCaptureBox` (waiting proposals, sealed with `KeystoreMintKey`, at most 40 and a week) and `MintAlertNotification` (the one generic "a transaction is waiting" notification, channel `Channels.MINT_ALERTS`, never an amount, bank or merchant; cancelled when the box is read or erased). What is read follows the accounts (0.348.0, REP-125): `CaptureScope.of(accounts)` in `MintCapture.kt` (listed banks only while an active account is named for them, plus each account's `appPackage` as `CaptureSource.APP`), kept sealed in `mint-capture-scope.sealed` by `MintCaptureScopeBox` so the listener checks a package without opening the save (the old fixed list applies until MINT is opened once); an alert no account claims waits sealed and shows in To confirm as "No account" (`MintStore.capture(candidate, accountId)`, `CaptureResult.needsAccount`, `MessageCapture.keep`).
-- `base-core/` (package `app.pokeplan.base`): the Base module's rules, renamed from Home on 13 November 2026 (docs/pokelife `MODULES/BASE.md` section 16): chores and their deterministic schedules (`Schedules`, `BaseRules.view`: only the latest occurrence up to today, no backlog), supplies with exact quantities (`Quantity`, thousandths), assets, maintenance, warranties, reference notes, search, and what may pay Habitat Discovery (`BaseRules.chorePays`); JVM, no UI, knows nothing about Pokémon or rewards (package `app.pokeplan.base`). `BaseStore` in app-core keeps its own save (`BaseData`) and pays through the `BaseWorld` port (part of `World`) with the minimal `BaseEvent` only (never a household word); its screens are `base/Base.kt` (Modules → Base; `Module.BASE`, `AppModel.base`). The Base Region is `tools/species/regions/base.txt` (`Region.BASE`, stored as `HOUSEHOLD`); Base's party is `PartyIds.BASE` (stored as `home`). **Base's records are in `home_*` tables from the start (schema 9, `BaseTables`, `LiveDocuments.moveBaseToTables`), never in the `save` document; not sealed.** **Secret Base room (`Room.kt`, BASE.md 9.5):** `Decorations` (the 42-sprite catalogue, the Decoration meter's numbers, the three starters, a pick drawn from an event id), `RoomGrid` (the 44 cells), `RoomLook.forType` (the lead's primary type picks tree, shrub or one of four caves), `Placement` and `Room` (place, move, remove, tidy, where the party stands); the room's placements are `BaseData.room` (table `home_room`, schema 12), which decorations are owned is shared state in `AppData.decorations` (`GameStore.grantDecoration`, the meter `home-decor-meter`, `Reward.Decoration`). The screen is `composeApp/.../ui/base/BaseRoom.kt` (a Room card in Base's menu).
-- `link-core/`: the Link module's rules (docs/pokelife `MODULES/LINK.md` section 15): people and notes, important dates (`LinkRules.next`: annual or once, 29 February observed on the 28th in a year without one), follow-ups (only the title is required; `LinkRules.state`: Upcoming or Due, never a warning), search, duplicate suggestions that never merge, and what may pay Postcard Trail (`LinkRules.pays`); JVM, no UI, knows nothing about Pokémon or rewards (package `app.pokeplan.link`). `LinkStore` in app-core keeps its own save (`LinkData`) and pays through the `LinkWorld` port (part of `World`) with the minimal `LinkEvent` only (never a person or a follow-up word); its screens are `link/Link.kt` (Modules → Link; `Place.LINK`, `Module.LINK`, `AppModel.link`). The Link Region is `tools/species/regions/link.txt` (`Region.LINK`); Link's party is `PartyIds.LINK`. Contacts import: `ContactImport` (link-core: `parseBirthday`, `plan`, `fill`), `Person.sourceId`, `LinkStore.planImport`/`importContacts`; `ContactSource` (composeApp, `AppModel.contacts`) with `AndroidContacts` (androidApp `platform/`) and `ui/link/ContactImportView.kt`. Link's reminders (important dates 0, 1, 3 or 7 days before, follow-ups on their day; all off until the user asks for one: switching them on, or choosing the first reminder on a date, which switches them on) are `LinkReminders`/`LinkReminderAdapter` on the shared scheduler. **Link's records are in `link_*` tables from the start (schema 10, `LinkTables`, `LiveDocuments.moveLinkToTables`), never in the `save` document; not sealed.** Slambook profile (REP-071): `Person.isMe`, `Person.profile` (`Profile.kt`: `Profile`, `ProfileKit`, `birthdayOf`), `Birthplaces.kt`, `LinkInsights.kt` (was `Insights.kt`), `Sky.kt` (Western natal chart, JPL mean elements, about 0.3 degrees), `BaZi.kt` (Four Pillars, Chinese zodiac, Kua, Life Path, 1902 to 2098), `BaZiTables.kt` (generated by `tools/link/generate_bazi.py` from lunar_python), `LoreWestern.kt`, `LoreChinese.kt`, `LorePersonality.kt`; tests `BirthChartTest`, `BirthVectors`. `LinkStore.createMe`/`updateProfile`/`setBirthday`; `LinkRules.directory` pins Me first; UI `ui/link/LinkProfile.kt` (Profile tab after Overview).
-  - LINK main category, groups, My order and By group sort (0.240.0; category and group sort 0.243.0): `Person.category` lives in the person's JSON and the player's groups and order in `LinkSettings`, in `link-core`/`LinkStore` (no schema step); the main category is `LinkRules.STARTING_CATEGORIES` and is given back once from `LEGACY_CATEGORIES` by `withCategoriesBack` (`LinkSettings.categoriesRestored`), and By group is `Sort.GROUP` with `LinkRules.groupOf`; PLAN overlay entries come from `LinkInPlan` (see `app-core` integrations).
-  - LINK Memories, Eras and photos (core 0.244.0; photos 0.245.0): `Memory`/`Era`/`PartialDate`/`MemoryPhoto` (with `rotation` 0 to 3, 0.272.0, set by `LinkStore.setPhotoRotation`) and the `memories`/`eras`/`photos` lists in `link-core`; `LinkRules.checkMemory` (with `photoCount`: a title, note, date or photo alone is enough)/`LinkRules.memoryLabel`/`checkEra`/`checkPhoto`/`dateProblem`/`dateLabel`/`eraRangeLabel`/`memoryOrder`/`yearGroups`/`memoriesOf`/`memoriesInEra`/`photosOf`/`photosOfPerson`/`onThisDay`/`metUpOf`; `LinkStore.saveMemory` (a memory plus staged `NewPhoto` adds, removals and caption edits in one all-or-nothing write)/`LinkStore.memoryLabel`/`LinkStore.memories`/`memoriesOf`/`memoriesInEra`/`eras`/`onThisDay`/`metUp`/`addMemory`/`updateMemory`/`deleteMemory`/`addEra`/`updateEra`/`deleteEra`/`addPhoto`/`updatePhotoCaption`/`photosOf`/`photosOfPerson`; `LinkKinds.MEMORIES` for export/erase; `composeApp/.../ui/link/Memories.kt` (Timeline, Chapters, the Gallery grid and viewer, the photo thumbnails and the memory form's photo rows: the single picker, the multi-select gallery picker and the system file picker) and the person Overview's memory list and photos strip. The batch choosers are `PhotoBatchChooser` in `composeApp/.../ui/Integrations.kt` (`AppModel.galleryPhotos`/`filePhotos`, null on desktop/web), with androidApp `platform/AndroidPhotoBatches.kt` (`AndroidGalleryPhotos` multi-select photo picker, `AndroidFilePhotos` `OpenMultipleDocuments` for any documents provider), both reading through the shared `readPicture` in `AndroidImagePicker.kt`. The records and the base64 photos persist in the existing `link_state` row as JSON (no new table or migration; a dedicated photo store/cache comes with OneDrive).
-  - LINK memory rewards and gallery controls (0.300.0): link-core `MemoryRichness` (`details` 0 to 5: full date, place, person, note of 40+ characters, photo; picks `LinkMoment.MEMORY`/`MEMORY_RICH`/`MEMORY_VIVID`; test `MemoryRichnessTest`), `GalleryOrder` (sort by memory date or date added, ascending or descending; test `GalleryOrderTest`), `LinkSettings.galleryColumns`/`galleryTitles`/`gallerySort`/`galleryDescending` (JSON, no migration); app-core `LinkStore.payMemory` (new memory from the form only) and `LinkStore.setGalleryView`. LINK menu is People, Memories, Reminders, Settings (Dates and Follow-ups are Reminders tabs; OneDrive is a Settings row). composeApp `prepareComposeAssets` now bundles `assets/items/tropic-mail.png` (the Memories menu icon).
-  - LINK Memory Detail, search and event links (0.263.0): `composeApp/.../ui/link/MemoryDetail.kt` (read-first page, separate Edit key; timeline rows, chapters, On this day, person Memories, search hits and a photo's Open memory key open it), `Memories.kt` `MemoriesScreen` jump; `LinkRules.search` (memories, chapters, photo captions; `HitKind` MEMORY/ERA/PHOTO), `hasRecords`, `memoryContext`; Memory key in LINK and Home Quick actions (`AppModel.addMemoryRequested`).
-  - LINK person connections (0.267.0, REP-084 partial): link-core `PersonConnection(id, aId, bId, label, createdMillis)`, `LinkData.connections` (in the `link_state` JSON, defaults empty, no migration), `LinkRules.checkConnection`/`connectionsOf`/`CONNECTION_LABEL_MAX`/`CONNECTION_SUGGESTIONS`; `LinkStore.connectionsOf`/`addConnection`/`updateConnection`/`removeConnection` (`deletePerson` removes that person's connections only; the PEOPLE export kind carries `connections`, erasing PEOPLE clears them); `composeApp/.../ui/link/Connections.kt` (`PersonConnections` on the person Overview after Photos); `PersonPicker` in `Link.kt` is internal.
-  - LINK one birthday and shared anniversary (0.353.0, no schema step): link-core `ImportantDate.partnerId`; `LinkRules` refuses a second birthday per person and keeps one anniversary per couple (shown on both profiles as "Ana & Ben"); `LinkStore` merges or attaches anniversaries when people become partners and keeps it with the other partner on delete.
-  - LINK question sets (0.271.0, REP-085): link-core `QuestionSet(category, questions)`, `LinkSettings.questionSets` (in the LINK document JSON, defaults empty, no migration), `ProfileKit.GENERAL`, `defaultQuestions(category)`, `questionsFor(settings, category)` (case-insensitive), `isCustomised`, `withQuestions`; app-core `LinkStore.questionsFor/setQuestions/resetQuestions`; `composeApp/.../ui/link/QuestionSets.kt` (`QuestionSetsBox` in LINK Settings; the About form's Add a question uses the category set). Person Overview "Last met" and "Show all N" memories (REP-084 remainder).
-  - LINK search, categories and archive check (0.274.0, no schema step): link-core `SearchFilter(kinds, category, personId, eraId, year, status)`, `SearchStatus`, `LinkRules.search(data, text, filter)` (`Hit` has personIds, eraIds, year, status), `memoryYears`, `TimelineFilter` (with `query`, 0.277.0) and `filterTimeline(memories, filter, data)`, `weekdayLabel`/`timelineDateLine` (0.277.0), `recentPeople`/`recentMemories`, `IntegrityReport`, `integrity`, `withoutDanglingLinks`; `LinkStore.moveGroup`, `checkIntegrity`, `repair` (`addCategory` removed); `STARTING_CATEGORIES` has Colleagues. UI `composeApp/.../ui/link/SearchFilters.kt` (`SearchFilters`, `TimelineFilters`) and `ArchiveCheck.kt` (`ArchiveCheckBox`, in LINK Settings); `MemoryDetail.kt` `PhotoGrid` (2 columns, 3 at 600 dp or wider); OneDrive's add-to-memory panel has a "Find a memory" field.
-  - OneDrive photo source (0.247.0; Android only): `composeApp/.../ui/OneDrive.kt` (`OneDriveSource`, `OneDriveState`, `OneDriveItem` and the pure `OneDrive` URL/JSON helpers), `ui/link/OneDrive.kt` (the Sections place: connect, folder browser, 112 dp thumbnails, add-to-memory panel; multi-select 0.346.0: `OneDriveBrowser`, `PhotoTile` and `AddToMemoryPanel` take a selection that persists across folders, and the pure `OneDrive.photoRoom` limits an add to the room a memory has for photos, test `OneDriveTest.aMemoryTakesOnlyAsManyPhotosAsItHasRoomFor`), with the menu and Jump-to entries hidden when `AppModel.oneDrive` is null; `androidApp` `platform/AndroidOneDrive.kt` (OAuth authorization code + PKCE, the `pokeplan-onedrive://auth` redirect handled in `MainActivity`, HTTPS Graph reads with 2 MB thumbnails and 20 MB photos, sealed tokens in `filesDir/onedrive-tokens.bin` under the `pokeplan-onedrive` Keystore key), `BuildConfig.ONEDRIVE_CLIENT_ID` from the `onedriveClientId` Gradle property or `ONEDRIVE_CLIENT_ID` (the release workflow and the `apk`-labelled CI build pass the repository secret) and the manifest intent filter. Read-only; no write path.
-- `world-core/`: the World game's rules (docs/pokelife/MODULES/WORLD.md): dungeons, expedition teams, the deterministic offline simulation, Exploration Finds, rank and the story as data, and `TeamAdvice` (the team recommendation: favoured type, contribution, level, id); `Dungeons.finds` lists every species in a place's wild table, most common first (0.380.0, `WORLD.md` 5.1; shown by `PlaceFinds` in `world/World.kt` with a Poké Ball on each caught); JVM, no UI. `RegionalForms` maps a regional form to its home layer (White-Striped Basculin to Hisui), so a wild find carries that layer's form (`Find.formIdentifier`, `WorldEvent.Found.formIdentifier`, granted on recruitment); `Legends` holds the quests, a `LegendQuest.form` granting a regional form (Galar's three birds). The Kecleon Shop's `megaStones` sell every Mega Stone at `MEGA_STONE_PRICE` (2,000 Poké) on `onSale`, paged ten to a page in the Town's Mega Stones page. Its save is `AppData.world`, kept by `GameStore`'s `world*` functions; its screens are `world/World.kt` (Modules → World). Story is data: `story/*Chapters.kt` plus `story/MythicalChapters.kt` (the seven follow-up Mythical episodes, layerless chapters 2 to 8, `StoryCatalog.mythicalEpisodes()`/`mythical(chapter)`, and `MythicalChapters.recruits` pairing each episode with its join flag and species). Scene staging (0.293.0): world-core `story/StoryModels.kt`, `SceneState.kt`, `ScriptDsl.kt` (together, camera, acts, voices, tints) played by composeApp `ui/world/StoryPlayer.kt`. Settlement is elapsed-time based: `WorldSim.nextFloorAt` gives the next due floor, and only opening World, an app foreground (`MainActivity.onResume`) or the silent `AppAlerts.Kind.EXPEDITION` alarm settle it — there is no poll loop.
-  - WORLD Game Corner (0.306.0, REP-114): world-core `GameCorner.kt` (`GameCorner` credit and soft limit, `VoltorbFlip`, `SilhouetteQuiz`) and `Expedition.creditMillis`/`WorldData.gameRounds`/`withCredit`; `WorldSim.settle` spends the credit before real time; `GameStore.worldGameCredit` applies a round; composeApp `ui/world/WorldGameCorner.kt` holds the two screens, using `assets/showdown`.
-  - WORLD Game Corner games, second set (0.310.0, REP-114): world-core `GameCornerGames.kt` (`SoundMemory`, `SpriteMemory`, `BallMerge`, `WordGuess`, `GuessThePokemon`, `SlidePuzzle`, `BerrySort`, `Sudoku` (9x9, replaced TypeSudoku in 0.312.0); each ends in 0-5 points) and screens `ui/world/WorldGames2.kt` (incl. `BallBoard`, the animated Ball Merge board; `ShowdownSprite` crops to `opaqueBounds`); tests `GameCornerGamesTest`.
-  - WORLD pursuits (0.306.0, REP-115, REP-116): world-core `Pursuits.kt` (`Pursuit`, `PursuitRank`, `Gathering`, `Ladders`, `Battling`; `Gathering.settle` and `Battling.settle` share the exploring settlement path) with `Expedition.job`/`rank` and `WorldData.gatherXp`/`battleXp`/`ladderWins`/`ladderBest`; composeApp `ui/world/WorldPursuits.kt` holds the Gather and Battle screens. 0.313.0: all three pursuits share one flow and the old PursuitCard views are gone. `Pursuits.unitMillis/place/position/places`, `PursuitPlace` and `Ladders.def` (a ladder as a place whose floors are Pokémon teams; `Opponent`, was `Trainer`, and `Ladder.teams`, was `trainers`) feed `WorldData.startPursuit` and `WorldSim.advanced` (credit-then-real-time accounting for all three); `WorldPursuits.kt` now holds only the rank card, the lock and preview helpers; the staged Place, Team, Start dispatch (status cards, Send my strongest, shared team editor) is in `ui/world/World.kt` `WorldTeamsView`; actions `worldQuickSend(placeId, pursuit)`, `worldStartPursuit`; `withCredit`/`worldGameCredit` work on any trip. 0.368.0: `Gathering.findable(site, level)` (what a site yields at a rank) feeds `GatherFindings` in `WorldPursuits.kt`; `Ladder` has `layer` and `needsRank`, `Battling.lockReason` gates `WorldData.startBattle`; `WorldLayerSwitch` takes layers and the selected one (region chips on the Battle place).
-- `data/`: the local SQLite database (docs/pokelife `ARCHITECTURE/DATA_AND_MIGRATIONS.md`, REP-008): SQLDelight on SQLite, Android and JVM targets only, package `app.pokeplan.data`. Schema in `src/commonMain/sqldelight/.../Data.sq`; every released schema is committed in `databases/N.db`, and `jvmTest` runs `verifyCommonMainDataDbMigration`, so a schema change needs a numbered `.sqm` migration. `DataStore` (foreign keys checked on open, one transaction coordinator), `PokemonRepository`, `EconomyRepository` (idempotent, append-only ledger). **Live on Android:** the app's two JSON documents (`save`, `care`) live in the table `live_document` (`LiveDocuments`, schema v2), activated once from `save.json` and `care.json` (which are then never written again, kept as the rollback copy), with a daily file backup of the documents (`LiveBackup`, `filesDir/backups/`, newest 3) and a move-aside-and-restore path for a corrupt file; the Android wiring is `androidApp/.../LiveStore.kt` behind `saveStorage()`/`careStorage()`. The normalized tables (Pokémon, Bag, ledger) are the live authority for the player's side of the save (below); desktop and web keep their JSON stores. The shared reminder feature stores its snoozes and repeats in `reminder_hold` (schema v3). **PLAN's records live in their own tables (schema v5):** `PlanTables` under `LiveDocuments`, which splits the `save` document into PLAN's part (`plan_*` tables) and the rest (the `save` row) and puts it back together on a read; `movePlanToTables` activates it once with read-back. **Care's records live in their own tables (schema v4, REP-014):** `CareTables` takes the Care JSON apart into `care_*` rows and puts it back together under the unchanged `CareStore`, and `LiveDocuments` routes the `care` document through them after `moveCareToTables` (read back, old row kept aside). **The diary cards, journal entries and `care_state` (which holds the journal draft) are sealed (0.285.0, REP-021; AES-256-GCM, its own Android Keystore key `pokelife.care.v1`, associated data `pokelife-care`; no schema step, the schema stays 13):** `CareTables.seal` runs at app start once the key is open, in one transaction seals those rows and clears their day column, seals the plaintext copy kept aside (`aside:care:*`), sets marker `care_sealed`, reads the whole document back and requires it equal (any failure rolls back and retries next start), then a VACUUM and truncating checkpoint (scrub) forgets the old text; routines, calm breaks, skill practice and visitors stay readable; `snapshot()` seals Care whole and `BackupBundle`'s `SEALED` list includes Care, so a passphrase backup and the off-phone copy seal it too; without the key a sealed Care reads as empty and nothing is written (`CareLockedException`, `careStorage` falls back to `MemoryStorage`), and rows a different key cannot open are kept aside still sealed; `refreshAfterSealing` also drops older daily copies whose `care.json` is in clear. **The shared Pokémon, Bag and ledger tables are live (schema 6, REP-014):** `PokemonTables` splits the player's part of the `save` document (the Pokémon, their places, the Dex history, the Egg meter and trainer points, the Bag and the Poké balance) from the rest, `movePokemonToTables` activates it once (the save first goes through `GameStore.normalizeDocument`, which `LiveStore` sets as `LiveDocuments.normalizer`; read-back compared, the old save kept as `aside:save:pokemon:<millis>`, the balances one opening-balance event), a Pokémon's place is at most one row of `pokemon_place` (primary key = the Pokémon; WORLD teams and GEAR helpers stay in the `save` row and the write refuses a Pokémon named there and in the table), the ledger is the only writer of the balance and the Bag (a live write settles the change of one save as one event), and `WorldData.poke` is never stored. The app still reads one `AppData` through the split; the typed repositories are not used by it yet (`DATA_AND_MIGRATIONS.md` section 7.3.0). HEAL, MINT, BASE and LINK are on their own tables too (schemas 7 to 10; 11 adds `heal_steps`/`heal_vital`, 12 `home_room`); next: the typed repositories per module and the backup archive (`docs/pokelife/IMPLEMENTATION_GUIDE.md` section 3.2). Tests: `./gradlew :data:jvmTest`.
-  - LINK photos as files (0.366.0, REP-131, no schema step): `data` `PhotoFiles.kt` (port for one file per photo), `LinkTables` photo methods (`write` moves inline photos to files, `snapshot` re-inlines them), `LiveDocuments.moveLinkPhotosToFiles` (one-time migration, meta `link_photos=files`, kept-aside `aside:link:photos:<ms>`) and `keepAside`; `androidApp` `AndroidPhotoFiles.kt` (files in `filesDir/link-photos/`, tmp + fsync + rename, start-up sweep of unreferenced files over 1 day); `composeApp` `LocalPhotoBytes` and `AppModel.linkPhotoBytes`; test `LinkPhotoFilesTest`.
-- `plan-core/`: The Plan module's rules (focus sessions, tasks, recurrence (`TargetConversion` turns old frequency targets into recurring tasks), lists (`TaskList.kind` `ListKind`, `template`, `reset` `ChecklistReset`, `resetOn`; `TaskViews.outstanding`: all open tasks across lists; `Task.nudge`, a reminder with no day), events, goals, reminders and nudges; `EventCompanions` settles an event companion's pay, `RewardFocus` in `pokemon-core` is a task's Exp / Egg / Items focus, and `GameStore.settleEvents` / `setEventCompanion` in `app-core` apply them). Depends on `pokemon-core`. Package `app.pokeplan.plan`.
-  - Calendar overlays (0.240.0): `CalendarEvent.isOverlay` and `isOpenable` and the `CalendarOverlay` source interface in plan-core; Plan's calendar knows nothing about LINK.
-- `assets/`: real game assets (sprites, animated sprites, cries, sound effects, scenes, item icons, type plates, PC box wallpapers, fonts), fetched by the scripts in `tools/sprites` and listed with their sources and licences in `docs/assets.md`. How each is fetched, regenerated and used, the Dex data generator and the module region curation kit: the `game-assets` skill.
-- `docs/design.md`: product and game design. `docs/economy.md`: every reward source, sink and cap, under `RewardRules.VERSION` (bump it, and update that file, with any rule that changes what an event pays). `docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md`: the effort-event contract between the modules and the shared world, the Pokémon roles and the Care spec (see `docs/pokelife/README.md`).
-- `legacy-android/`: the original Android Java app, no longer developed. Everything about it (commands, Firebase, architecture, the old rules) is in the `legacy-android` skill.
-- `app-core/` `DexLocations` (0.280.0, REP-048; `app/DexLocations.kt`, tests `DexLocationsTest`): pure view for the Pokédex "Where to find" box (module region with its own acquisition method per module, rarity, evolution root, legend quests, rescue missions, wild dungeons by layer); reads no save; shown by `ui/pokemon/Pokedex.kt`.
-- `pokemon-core/` `ItemGuides` (0.281.0; `pokemon/ItemGuide.kt`, tests `ItemGuideTest`): one-line "what it is for" and the key kind (USE, HOLD, FEED, EVOLVE, FOCUS) of each Bag item; `composeApp` `ui/pokemon/ItemUse.kt` is the "whom" list (all Pokémon the item fits, by place) shared by `Bag.kt` and the Items box (`UseItemsBox`, collapsed, "Items (N)", 0.317.0) in `PokemonDetail.kt`; `GameStore.canHold` and `EvolutionRules.spends(p|e, itemId)` back it.
-- `app-core/`: the app's rules engine with no UI (`GameStore` applies every user action with the real game rules and saves one JSON document through a `Storage`; `AppData` is the saved shape; `AppDataMigrations.kt` holds the save migrations, an internal class over `nowMillis` and `today` lambdas; `Logged.kt` at the package root is the shared `Logged<T>` result; `World.kt` is an aggregate of five ports (`CareWorld`, `HealWorld`, `MintWorld`, `BaseWorld`, `LinkWorld`; each module store takes only its own; `GameStore` implements `World`); `TutorialEggs.kt` (`offered`, `eggFor`) and `RewardLog.kt` (`add`, `noted`, `LOG_SIZE`, `LEDGER_NOTES_KEPT`) hold the pure tutorial and reward-log rules that `GameStore` delegates to (0.282.4, REP-101 and REP-107); the `platform` package, `app/platform/`, holds the Compose-free platform ports: backup, calendars, capabilities, contacts, device gate, file saver, haptics, health and chooser integrations, message capture, motion, sensors, location, sound and network feeds, code scanner, torch; 0.282.3). JVM; its tests run with `./gradlew :app-core:jvmTest`.
-  - `app.pokeplan.app.integrations` (0.240.0): `IntegrationStore` (own document `integrations` in `live_document`, in the backup KNOWN set, erased by Delete all data) and pure `LinkInPlan` (LINK dates and follow-ups as calendar entries; event-to-people links by series id); UI in `composeApp/.../ui/integrations` (`LinkCalendarOverlay`, `EventPeople`).
-  - Calendar sync (0.241.0): `app.pokeplan.app.integrations` also holds `CalendarEventMapping` (PLAN event <-> provider row, RRULE/EXDATE), `CalendarSync` (pure three-way merge by fingerprint), `PlanCalendarSync` (runs it against the store) and the `CalendarWriter` interface; links live in the `integrations` document; `GameStore.applyEventChanges` applies a calendar-made change through the normal event-edit rule. UI: `ui/integrations/CalendarSyncCard`.
-  - Calendar import (0.242.0): `CalendarWriter.importable` (androidApp `AndroidCalendars.importable`: IS_ORGANIZER = 1, ORIGINAL_ID IS NULL, series with exceptions skipped, scan limit 1000), `LocalChange.Add`, `CalendarSync.run` (matching, then importing), `PlanCalendarSync.setImport` (state `importNew`), `GameStore.applyEventChanges(add)` and `newEventId`.
-  - PLAN P2 and events (0.262.0): plan-core `OutstandingReview`, `TaskTemplate`/`TaskTemplates`, `PlanSuggestions`, `EventReminders`, `EventEnrichment`/`EventKeys`/`EventSources`; `PlanEvent.description/location/reminderMinutes`; `AppData.taskTemplates`; `GameStore.reviewLeftover/saveTaskTemplate/useTaskTemplate/deleteTaskTemplate/setEventDetails`; `PlanReminderAdapter` kind `event` (Android `TaskReminders.showEvent`).
-  - Berry plots (0.287.0, REP-053 chunk 4, BASE.md 9.6): base-core `Plots.kt` (4 plots, 8 hour growth, watered yield 2); app-core `BaseStore.plots`/`gatherPlot`, `GameStore.grantBerries` (into the Bag); `data` table `home_plot` (schema 14, `13.sqm`, `14.db`); composeApp `ui/base/BerryPlots.kt`.
-  - Focus as Forest (0.286.0): plan-core `FocusEvent.HandedOff`, `Phase.Away(handedOff)`, `FocusRules.HAND_OFF_MILLIS`/`BREAK_MILLIS`; app-core `Settings.focusAllowedApps`, `AppData.focusBreakEndsAt`, `GameStore.startFocusBreak`/`endFocusBreak` (tests `FocusSessionTest`, `GameStoreTest`); composeApp `ui/plan/Focus.kt` (Allowed apps box reusing Mint's `AppChooser`, Open <app> buttons, Away-in-an-allowed-app status, Take a 5 min break, `BreakView`); androidApp `reminders/FocusService.kt` (foreground service `specialUse`, ongoing notification) and `FocusActionReceiver` (Give up), `MainActivity.keepFocusNotification` and `EXTRA_FOCUS_HAND_OFF` read through `AppLaunch.focusHandOff` only for an allowed package
-  - Synced-calendar editing and enrichment (0.262.0): `ProviderEdit`, `CalendarWriter.saveOccurrence/cancelOccurrence` (androidApp `AndroidCalendars` exception rows), `PlanCalendarSync.canEdit/open/saveEvent/deleteEvent/saveOccurrence/deleteOccurrence`, `ProviderEvent.description/location`, `CalendarEvent.isDevice`; enrichment lives in the `integrations` document via `IntegrationStore` (no migration). UI in `composeApp` `ui/plan`: `OutstandingReviewBox`, `PlanSuggestionsBox`, `DeviceEventPanel`, `EventEnrichmentUi`.
-  - Event memory links (0.263.0, REP-088): a memory is attached to a PLAN or phone-calendar event by opaque id as `RecordRef(RecordRef.MEMORY, memoryId)` in `EventEnrichment.records` (no migration); `IntegrationStore.memoriesOf/eventsOfMemory/linkMemory/unlinkMemory`; UI `composeApp/.../ui/integrations/EventMemories.kt` (`EventMemoryLinks`, `MemoryEventLinks`); hidden while LINK is locked; cap 12 links shared with goals.
-  - Record links (0.336.0, REP-121 part 1): `integrations-core` `RecordLinks.kt` (`RecordLink`, `Links` cap 12 with canonical pair order, no self link and prune that skips unreadable modules; `RecordLabel`, `LinkEntry`, `LinkSource`, `LinkDirectory`) and `RecordRef.EVENT/JOURNAL/BILL/CHORE`; `IntegrationStore` `IntegrationData.links`, `linkRecords/unlinkRecords/linksOf` (old `EventEnrichment.records` fold in on first read; `linkMemory/memoriesOf/eventsOfMemory/linkRecord` are wrappers); UI `composeApp/.../ui/integrations/LinkedRecords.kt` (`linkDirectory`, `openRecord`, `LinkedRecordsSection`), `AppModel.integrationsReady/openIntegrations`; tests `RecordLinksTest`. Start-from actions (0.337.0, part 2): `composeApp/.../ui/integrations/StartFrom.kt` (`StartRequest` held on `AppModel.startRequest`, read once and cleared; `startMemory/startJournal/startEvent`, `canStart`, pure `journalMemoryPreset`, `choreMemoryPreset`, `aboutPrompt`, `BILL_EVENT_TITLE`); targets in `MemoriesScreen`, `JournalView`, PLAN `DayView`; test `StartFromTest`. Day agenda (0.338.0, part 3): `integrations-core` `DayAgenda.kt` (`AgendaEntry`, `DayAgenda.ordered/shown`, `AgendaInPlan`), `composeApp/.../ui/integrations/AgendaGather.kt` (`planAgenda`, `linkAgenda`, `mintAgendaRange`, `baseAgendaRange`, `agendaOn`, `openAgendaEntry`, `AgendaCalendarOverlay` in `AppModel.calendarOverlays`), `ui/screens/HomeAgenda.kt` (`AgendaCard` under the Today card); `IntegrationData.billsInCalendar/choresInCalendar`; test `DayAgendaTest`. Follow-ups (0.339.0, REP-122): `integrations-core` `OnThisDay.kt` (`OnThisDay`, `PersonTimeline`, `DatedItem`; pure), `RecordRef.ACTIVITY` and `LinkEntry.archived`; `ui/integrations/PersonTimelineUi.kt` (the LINK person Timeline); `AppModel.openRequest` (consume-once exact-record open, used by `openRecord` and `openAgendaEntry`); `AgendaGather` adds the week range and the chore tick; `ui/screens/HomeAgenda.kt` adds the chore tick, "Show the week" and the "On this day" accordion; `StartFrom.kt` adds Plan a catch-up, Write about this and Remember this (`StartRequest.from` nullable); `LinkedRecords.kt` keeps archived links and labels them "(archived)". Contextual Back (0.356.0, REP-127): `AppModel.tabRequest` (a jump to a record switches to the Modules tab, applied by MainShell) and `AppModel.recordReturn` (one-hop in-memory return), `jump()` and `backOr` in `LinkedRecords.kt`, `LocalRecordBack` read by `SectionScaffold`, PLAN and CARE; test `RecordReturnTest`.
-  - Modules I use (0.376.0, REP-146 9A): app-core `AppData.kt` `Settings.hiddenModules` (Plan can never be hidden); composeApp `ui/screens/Modules.kt` `uses()` and `hideableModules` (Home card and Today rows, the Modules menu and its search skip a hidden module; its data, reminders and widgets stay).
-  - `androidApp` `AndroidCalendars` (0.241.0): the Calendar Provider reader plus `CalendarWriter` (writes only PokéLife's own rows) and `CalendarWriteAccess` (the `WRITE_CALENDAR` check); JVM tests use an in-memory fake, not run on a device.
-  - Damaged copies (0.376.0, REP-146 8A): androidApp `LiveStore.pruneCorruptCopies` deletes `*.corrupt-<ms>` copies older than 30 days when the store opens; the newest set stays.
-- **No cloud:** no accounts, sync or server; rewards are decided on the phone.
-- The bottom tabs are **Home / Modules / Pokémon / Me** (`Tab` in `App.kt`). Home, Pokémon and Me hold what every module shares; each life module is a section of Modules (`screens/Modules.kt`: `Module`, Plan's `PlanSection` TASKS, CALENDAR, FOCUS, GOALS, SETTINGS (the page has no menu and the header `SectionsKey` holds the places; saved targets become recurring tasks in `GameStore.convertTargets`, mapping `TargetConversion` in plan-core; `plan_review` and `AppData.reviews` are stored but unread; Me lists Plan progress and Care trends above Settings and Help); the Tasks workspace is `plan/Tasks.kt` with `AppModel.tasksView`, settings are `PlanSettings`; `GameStore.addList`, `saveTemplate`, `resetChecklists` run from `refresh()`), and `AppModel.module` keeps the open one. `Place` is where the app can be sent (widgets, shortcuts and notifications name `PLANNER`, `FOCUS` and `CARE`).
-- Each tab or module with several sections (Modules, Plan, Planner, Pokémon, Me) opens on a **menu** of big cards with real item icons (`screens/Menu.kt`: `MenuGrid`, `SectionScaffold` with Back and the system back gesture), not tab pills. (REP-067) A module page has no inline card grid: its one-row header (compact Back, title, small `SectionsKey`) opens `NavSheet` (`screens/ModuleNav.kt`: bottom sheet in a Dialog, one opaque box, scrim, Close key; there is no Modules key or switcher, and `backToModuleList` in `App.kt` returns to the list when the Modules tab is tapped again; `JumpSearch`, the "Jump to" field over `jumpTargets`/`jumpMatches`, also on top of the Modules tab; `LocalFocusTab`), and `MenuRows` in `screens/Menu.kt` draws the rows of `MenuList` without its box.
-- Form kit (`docs/pokelife/FEATURES/DESIGN_SYSTEM.md` 6.4A): `composeApp/.../ui/screens/Form.kt` holds `FormBox`, `FormStack`, `FormGroup`, `FormLabel`, `FormDivider`, `PixelChoice` (segmented choice), `FormDisclosure` ("Additional details") and `FormSave`; `PixelField` takes `large` and `prefix`. Every module's forms use it; Mint's Add transaction is the reference.
-- Pull-down controls (`DESIGN_SYSTEM.md` 12B): `composeApp/.../ui/screens/PullReveal.kt` holds `rememberPullReveal`, `pullReveal` and `PullRevealSlot` (search, filter and sort behind a pull-down at the top of a list); `Accordion` lives in `theme/ThemeWidgets.kt`.
-- `composeApp/`: the shared Compose Multiplatform UI (targets: Android library, desktop JVM), package `app.pokeplan.ui`; `App()` in `commonMain` is the entry point. The Compose-free platform ports no longer live here (moved to app-core `app.pokeplan.app.platform` in 0.282.3); `ui/media/MediaItem.kt` stays because `PhotoViewerConfig` takes `ModuleAccent`. Sprites (`assets/sprites`) and the Pokémon DS-era font (`assets/fonts`: `Pokemon-DP` and `-Bold` from the MIT-licensed hexparrot/pokemon-assets package for titles, buttons and numbers, used for body text too; the dialogue bitmap font `pmd-dialogue` (John2k4) for titles, labels and buttons) are copied into Compose resources by the `prepareComposeAssets` task; the generated `Res` is in package `pokeplan.composeapp.generated.resources`. Screens are in `screens/`, the GBA-style theme and components (`TextBox`, `PixelButton`) in `theme/`. `ScreenshotTest` renders screens offscreen to `composeApp/build/screenshots/*.png` (`./gradlew :composeApp:jvmTest --tests "*ScreenshotTest.<screen>*"`; plain `jvmTest` skips it, `-Pscreenshots` renders all), so a screen can be looked at without a device; `ScreenshotCompare` compares each render with a committed baseline under `composeApp/src/jvmTest/resources/screenshots/` (tolerance 8/255 a channel, 0.2% of pixels; `UPDATE_SCREENSHOTS=1` refreshes reviewed baselines), `SemanticsTest` walks every main screen's semantics tree for labels and 48 dp icon targets at fontScale 1.0 and 1.3, and the on-device half is `tools/ui-check/device-accessibility.{md,sh}` (`ARCHITECTURE/TEST_STRATEGY.md` 12, 13 and 20). In-app updates: `ui/updates/Updates.kt` (the rolling and versioned `update.json` contracts, the release-API fallback, version and build comparison, the patch list and `UpdateClient`, and `UpdateAccess` for the Android side), `ui/updates/Patch.kt` (the small-update format and the applier that rebuilds the new APK from the installed one) and the About screen's Updates box (`screens/Settings.kt`).
-- `plan-core` `TaskBulk.kt` (0.288.0, PLAN.md 4.8): pure bulk rules (move to list, plan for, archive, delete, restore for Undo) and manual-order moves over `Task.manualOrder`; `TaskState.ARCHIVED` is skipped by goal progress, views and reminders (`TaskRules`, `TaskFilter`, `TaskViews`, `Goal`). Tested by `TaskBulkTest` and app-core `TaskOrderAndBulkTest`.
-- `composeApp/.../ui/plan/TaskSelection.kt` (0.288.0): the All tab's Select mode (per-group All/None, the bulk bar, Undo) and the Archived box; Up/Down keys sit in a task's More tab (`Tasks.kt`).
-- `plan-core` `RepeatPreset.kt` (0.289.0, PLAN.md 5.1A): saved recurrence presets (max 12, de-duplicated) kept in `AppData.repeatPresets`; pays nothing. "This and future" edits (0.315.0, PLAN.md 5.5): `GameStore.applyToFutureRepeats(taskId)` (next to `stopRepeating`) and the "Use this for future repeats" button in `RepeatRow` (`ui/plan/Planner.kt`). Bulk Done (PLAN.md 4.8) is in `GameStore` and `ui/plan/TaskSelection.kt`/`Planner.kt`.
-- `base-core` `BaseData.kt`/`BaseRules.kt` (0.289.0, BASE.md 4.4A): the household project model (name, typed budget, status Thinking, Planned, Done, Dropped, optional MINT reference id, Add as an asset once); `BaseStore` projects API; `composeApp/.../ui/base/BaseProjects.kt` is the Projects section; table `home_project` (schema 15, `14.sqm`).
-- `base-core` `Recipes.kt` (0.292.0, BASE.md 4.4B): `RecipeRules` (limits, link rules, `linkKey`, `scaleLine`, `formatQuantity`, shopping lines); `RecipeImport.kt` is the schema.org JSON-LD parser; `BaseData.kt` gains `Recipe` and `BaseKinds.RECIPES`.
-- `app-core` `BaseStore.addRecipe/updateRecipe/deleteRecipe/recipeFromLink/addToShopping`; `data` `home_recipe` slice in `BaseTables`, migration `15.sqm` (schema 16); `composeApp` `ui/base/BaseRecipes.kt` (`RecipesTab`, `RecipeView`, `ShoppingPicker`, `ImportPanel`, `RecipeEditor`) and `RecipeClient.kt` (ktor GET); `androidApp` manifest alias `.RecipeShareActivity` and `MainActivity.launchFrom`/`RECIPE_SHARE`; tests `RecipesTest`, `RecipeImportTest`, `BaseRecipesTest`.
-- heal-core insights (0.316.0, REP-064, HEAL.md 2.4): `heal/HealInsights.kt` (`HealInsights`, `InsightView`: one factual sentence per place, minimums as *(tune)* constants, in memory only); `HealSettings.showInsights` (default true), `HealStore.setShowInsights`; UI `InsightLine` in `ui/heal/Heal.kt`; test `HealInsightsTest`.
-- heal-core trend charts (0.362.0, charts first in 0.363.0, REP-064, HEAL.md 2.4D): `heal/HealTrends.kt` (`HealTrends.of`, `sleepDays`, `unionMinutes`, `Trend.summary`, `Trend.caption`, `Trend.axisHigh`, `TrendView.defaultDays`, `MIN_DAYS`; in memory only) and composeApp `ui/heal/HealTrendChart.kt` (`MetricChart`, `SleepChart`, `MiniTrend`), used by `ui/heal/Heal.kt`; tests `HealTrendsTest`, `ScreenshotTest.healCharts`.
-- Wellness dashboard (0.364.0, REP-064, HEAL.md 2.4E): `HealTrends.of` now takes 7/28/`LONG`(90) days and fills `Trend.before` (`comparison`), `moving` (weight), `baseline` (`versusAverage`, skin temperature), `sources` (`TrendSources.line`) and `TrendDay.parts`; `HealTrends.cycles`/`cycleCaption` for the Period chart. `ui/heal/HealOverview.kt` (`WellnessOverview`, `CycleChart`); Wellness tabs are Overview 0, Water 1, Body 2, Readings 3; `AppModel.healReadingGroup`, `healPeriodOpen`, `healChartRange`. Connections lists the Huawei box before Health Connect (folded).
-- heal-core Today rules (0.288.0, HEAL.md 2.2A): `HealRules.kt`/`HealData.kt` give each Today line its value, stale age, "Not logged today" or "Not logged" and `HealSettings.todayHidden` (sealed Heal document); covered by `HealTodayTest`; UI in `ui/heal/Heal.kt`, store in `HealStore.kt`.
-- `composeApp/.../ui/media/` (0.266.0, shared photo viewer, DESIGN_SYSTEM.md 6.8A): `MediaItem.kt` (`MediaSource`/`MediaSources.base64`, `MediaItem`, `PhotoViewerConfig`, `ViewerAction`, `ImageFitMode`, `ViewerBackdrop`), `PhotoViewerController.kt` (`PhotoViewerState`, `PhotoViewerController`, reached as `AppModel.photoViewer`), `ViewerMath.kt` (`ViewerMath`, `ZoomState`), `ImageTurn.kt` (`ImageBitmap.turned(quarterTurns)`, `decodePicture(bytes)`, no EXIF handling: the platform decoder applies it; replaced `Exif.kt` in 0.272.0; also used for LINK thumbnails, gallery tiles and person strips), `PhotoViewerScreen.kt` (`PhotoViewerHost` at the App root next to `CutsceneHost`, `PhotoViewerScreen`). LINK opens it through `openPhotos` in `ui/link/Memories.kt`; MINT for the receive QR and receipt. Tests: `PhotoViewerEngineTest`. No Android Uri source yet.
-- `composeApp/.../ui/launcher/DungeonFloor.kt`, `TownFloor.kt` (REP-052, LAUNCHER.md 4.5): the launcher town as a Mystery Dungeon floor. `DungeonFloor.build` lays rooms and corridors over every page from `TownTiles.seed` (scene, date, `LauncherPrefs.layoutRoll`), with ponds, wall lakes, stairs, hidden `FloorTrap`s and the day's find spots; `path` is an eight-way A* (widget squares cost `SOFT_COST`), `Mover` lets Water and Flying types into water and only Ghost types through walls; the paths and the tile pictures are worked out off the main thread. `Autotile` maps a square's neighbours to a column of `ex-NNN-auto.png`. `FloorBackdrop` draws it, `FloorThings` the stairs, found traps and finds (`GameStore.townFinds`, `collectTownFind`; rules in `TownFinds`); `Town`'s `Resident` walks it with `roamFloor` and `spring`. Scenes keep the old ground band and `TownLayout`.
-- Launcher walking and bubbles (0.328.0): `TownBehavior.walkFor` (cuts every 45 degrees into the five walk rows, `SpriteAction.WALK_DIAG_DOWN`/`WALK_DIAG_UP`, falling back to the straight row) and `idleAfter` (the standing row); `StatusKind.millisAt` (the games' frame lengths for "!" and "?"). `tools/sprites/refresh_pmd.py` re-fetches the PMD sprites SpriteCollab redrew since the pin; `fetch_pmd.py diag` fetches the diagonal rows.
-- Launcher ducks and head points (0.329.0): `StatusKind.DUCKS` (`assets/status/duck.png`, cut by `tools/sprites/cut_status.py`), `TownBehavior.bubbleRise` (bubbles 11 pixels above the head point, ducks -12), `assets/pmd/heads.tsv` written by `tools/sprites/fetch_heads.py`; tests `PmdAssetsTest`, `TownBehaviorTest`.
-- Launcher engine alignment (0.334.0): `HeadPoint`/`HeadPoints` in `ui/AnimatedSprite.kt` (per-direction `heads.tsv`), `TownBehavior.bubbleRise(frameHeight, headUp, gap, cell)`, `TownBehavior.tapReaction(random, recentTaps, quirk, buddy)` with `TapReaction` STARTLED, PLAYFUL, PUZZLED, GRUMPY, FOND, `StatusKind.flipsRight` and `StatusIcon(mirror)`, `Sfx` TRAP_SLUMBER, TRAP_SPIN, TRAP_GUST, TRAP_POISON, TRAP_SLOW (`Cries.kt`, `assets/sky-sfx/trap-*.ogg`, replaced in 0.381.0 by Red Rescue Team's own in `assets/sfx`, played by `spring()` in `Town.kt`); tests `PmdAssetsTest`, `TownBehaviorTest`.
-- Launcher Sky emotes and walk pace (0.332.0): `StatusKind` JOYOUS, SHOCKED, SWEAT_DROP, LAUGHING, ANGRY, SWEAT_SIDES, EATING, HEARTS (`assets/status/sky-*.png`, `emotes.tsv`, cut by `tools/sprites/cut_sky_emotes.py`), `TownBehavior.stepMillis` from `ENGINE_FPS`/`WALK_SPEED`/`SQUARE_PX`; tests `StatusEmoteAssetsTest`, `TownBehaviorTest`.
-- `composeApp/.../ui/launcher/TownQuirks.kt` (`Quirk` per species: asleep, rooted, disguised, slow, fast, erratic, timid; Guardian stat icons) and `LauncherControls.kt` (`PmdChoiceLine`, `PmdChoiceDialog`, `PmdToggleLine`, `PmdConfirmDialog` for Launcher settings; `LauncherPrefs.reset`). `LauncherHost.expandNotifications` pulls the shade down (`EXPAND_STATUS_BAR`).
-- `composeApp/.../ui/launcher/PanelModel.kt` (REP-126, LAUNCHER.md 8.5: side-panel component types, layouts, presets, visibility, density, schedule; stored in launcher prefs lines Q/N/C/T; `PanelModelTest`), `PanelTiles.kt` (the component tiles), 0.354.0 kinds Stopwatch, Dice and coin, Unit converter, Clock card, Calendar, Buddy, Battery, Focus now, Favorites and Often used are defined in `PanelModel.kt` and drawn in `PanelTiles.kt`, `SidePanel.kt` (the left-edge overlay, handle and edit mode), `PanelEditors.kt` (add and edit sheets) and `PanelTargets.kt` (`PanelTarget`: opens a module form via `EXTRA_PANEL_TARGET`). 0.355.0 `PanelTrip` (Trip fields stored on the layout) is defined in `PanelModel.kt`, drawn by `TripTile` in `PanelTiles.kt` and edited by `TripEditor` in `PanelEditors.kt`. `LauncherHost` gained `openTarget`, `openLink` and `pickDocument`; `LauncherActivity` gained `excludeLeftEdge` (system-gesture exclusion band). Built, not device-verified.
-- `androidApp/`: the thin Android application (launcher icon is the legacy app's egg-with-check adaptive icon; `MainActivity` calls `App()` (after `LiveStore.recoveryPending` has been answered by `RecoveryChoice`, REP-026 c), passing the accelerometer-based `AccelerometerMotion` for Deep Focus and an optional start tab); Every module's reminders (Plan's tasks, streak reminder and weekly recap, Care, Heal, Mint, Base, Link) go through `reminders/SharedReminders.kt` (it plans three days ahead and a nightly 04:00 alarm plans again) (policy in `app-core/.../ReminderPolicy.kt`, `ReminderAdapters.kt`; REP-011); Glance widgets in `widgets/` (Mint and Mint due in `GlanceWidgets.kt` (read the sealed Mint records read-only, follow Hide amounts and the screen-lock gate, refreshed in `updateWidgets`); Today's tasks with rank badges and a tick; Buddy in its scene with the real idle animation (a ViewFlipper of frames through `AndroidRemoteViews`), tap to pet and a berry button; Focus showing the running session; Care with today's routines and a tick, through `careStore()`; `WidgetArt` builds their bitmaps from the real sprites, items and wallpapers) read and write the same save (the database) as the app through `widgetStore()`, a task finished from a widget is paid when the app next opens, and the app calls `GameStore.reload()` when it comes back to the front so it never overwrites a widget's change; AGP 9, compileSdk 37, targetSdk 36, minSdk 26. Needs an Android SDK (`sdk.dir` in the git-ignored `local.properties`, or `ANDROID_HOME`) with `platforms;android-37.0` and build tools. `composeApp` sets `androidResources { enable = true }`, without which the APK ships without sprites, icons or fonts. Tests (REP-033): `src/test` runs on the JVM with Robolectric (`./gradlew :androidApp:testDebugUnitTest`, CI's Android step): `AndroidTestBase` (fresh app folder, `LiveStore.forgetForTests()` as a process death), `FakeAndroidKeyStore` (an in-memory `AndroidKeyStore` JCA provider, `available = false` for the fail-closed paths), `LiveStoreTest`, `reminders/SharedRemindersTest`, `widgets/WidgetSaveTest`; Robolectric fetches its Android jars from the Google mirror of Maven Central (`robolectric.dependency.repo.url` in `androidApp/build.gradle.kts`). `platform/AndroidImagePicker` is the `ImageChooser`: Photo Picker, shrinks to at most 1080 px and 192 KB for Mint's receive QR. Accounts UI: `ui/mint/AccountList.kt` (group headings, subtotals, Arrange mode; `MintStore.arrangeAccounts(orderedIds)`), `ui/mint/CardDays.kt` (card limit and statement/due days), `AppLauncher`/`InstalledApp` in `Integrations.kt` (`appLauncher` param of `App()`), `AndroidAppLauncher` (queryIntentActivities MAIN/LAUNCHER). Installments UI: `ui/mint/Plans.kt` (Credit line box, plan list, New installment purchase, plan options). `platform/AndroidUpdates` is the in-app installer: it reads the release through `UpdateClient`, downloads the small patch when the manifest has one for the installed build (rebuilding the new APK from the installed copy with `parseUpdatePatch`, then checking the manifest's size and SHA-256) or the whole APK, into `filesDir/updates`, and hands it to the system installer through the FileProvider (`REQUEST_INSTALL_PACKAGES` plus the phone's "install unknown apps" page, `<files-path>` in `file_paths.xml`); `tools/update/make_patch.py` writes the patches, `write_release_manifest.py` the versioned manifest.
+## How to read it
 
-- Performance diagnostics (0.365.0, REP-130): `app-core/` `app/diag/` (`Diagnostics`, `PerfTally`, `PerfText`; tests `PerfTallyTest`): pure tally and report text (frame buckets per screen, freezes with code locations, memory, start-up, spans), no thread safety; `androidApp/` `diag/AndroidPerfRecorder.kt` feeds it (frame callbacks, probe thread, trim events, exit reasons) behind a lock and writes the kept run off the main thread; `composeApp/` `ui/screens/DiagnosticsSettings.kt` is Me > Settings > Diagnostics (toggle, Share report, Copy report, Clear); `AndroidFileSaver` sends .txt as text/plain.
-- Backup off the phone (REP-034): `data/javaMain/OffPhoneBackup.kt` (verified copies into a `BackupFolder`, newest 7), `androidApp/OffPhone.kt` (folder, Keystore-sealed passphrase, daily `OffPhone.Worker`), `SafBackupFolder.kt` (Storage Access Framework), `AndroidBackups` (the folder picker), `ui/screens/Settings.kt` `OffPhoneSection`.
-- An IOU is an income transaction with `iou = true`, not a table or a screen (MINT.md 5.8A): the person who owes is its `payee`, `PENDING` while owed and `POSTED` once received; `MintRules.earned` leaves it out and `countsForSpending` takes it off its category like a refund; entered from the Income form. `androidApp/DeviceReset.kt` clears every shared_prefs file and old saves and re-plans alarms from the empty save (test `DeviceResetTest`); `HealStore`/`MintStore`/`BaseStore`/`LinkStore.resetAll` reset a module's settings. The `Category` enum is removed (colour and icon come from the task's list via `LocalTaskLists`). `theme/ThemeWidgets.kt` holds `Accordion`.
-- Friend Safari (REP-072): `pokemon-core` `SafariRules` (slots, rarities, pool by seed) and `RewardEngine.safariVisit`; `app-core` `SafariEvent` (own event type, id `link:safari:<ref>:<day>`), `LinkStore.visitSafari`, `LinkRules.safariRef`, `GameStore.SAFARI_SOURCE` (the daily total `SAFARI_PER_DAY` and `Counters.SAFARI` were removed at 0.301.0), `Origin.How.SAFARI`, `LinkSettings.safari`; `Person.avatar` (species id in the person's JSON, `LinkStore.setAvatar`); `composeApp` `ui/link/PersonCard.kt` (profile card) and `Link.kt` `PersonScreen`/`LinkPlace` (`AppModel.linkPersonId`, `linkPersonTab`).
-- GEAR Image Converter and GIF Maker (0.290.0, REP-109, GEAR.md 5.19 and 5.20): pokemon-core `GearTool.IMAGES`/`GIF` (additive enum, saved by name); app-core `platform/ImageWorkshop.kt` (port: pick, decode, encode, save; `GearServices.images`); androidApp `platform/AndroidImageWorkshop.kt` (photo picker, `ImageDecoder`, `Bitmap.compress`, MediaStore into Pictures/PokéLife); composeApp `ui/gear/GifEncoder.kt` (GIF89a, median-cut, optional Floyd-Steinberg, GIF LZW), `PictureMath.kt`, `GearImages.kt`, `ToolCatalog.kt`, `Gear.kt`; tests `GifEncoderTest`, `PictureMathTest`. Compile-checked, not run on a device.
-- GEAR currency rows (0.290.0, REP-109): composeApp `ui/gear/GearCurrency.kt` (equal one-line rows, Manage currencies list) over `Currencies.change/move/remove/add/Board` in `Currencies.kt`; `CurrencyBoardTest`. Stored `homeCurrency`, `currencyBoard`, `manualRates` unchanged.
-- GEAR Media Converter (0.291.0, REP-111, GEAR.md 5.22): pokemon-core `GearTool.MEDIA`; app-core `platform/MediaWorkshop.kt` (port: pick, probe, run, save); androidApp `platform/AndroidMediaWorkshop.kt` (FFmpegKit `ffmpeg-kit-min:8.1.9`, SAF input, MediaStore save); composeApp `ui/gear/MediaPlan.kt` (pure typed argument builder, `object MediaCommand`), `GearMedia.kt` (screen), `Credits.kt` (LGPL line); test `MediaCommandTest`. Compile-checked, not run on a device.
-- GEAR Photo EXIF Editor (0.291.0, REP-110, GEAR.md 5.21): pokemon-core `GearTool.EXIF`; app-core `platform/ExifWorkshop.kt` (port); androidApp `platform/AndroidExifWorkshop.kt` (`androidx.exifinterface` 1.3.7, saved copy in Pictures/PokéLife); composeApp `ui/gear/ExifFormat.kt` (pure), `GearExif.kt` (screen); test `ExifFormatTest`.
-- GEAR Locket Photo Dater, stage 1 probe (0.297.0, REP-113, GEAR.md 5.23, temporary): pokemon-core `GearTool.LOCKET`; app-core `platform/LocketProbe.kt` (port and date/time finder); androidApp `locket/LocketService.kt` (accessibility service, Locket only), `locket/AndroidLocketProbe.kt`, `res/xml/locket_reader.xml`, manifest service entry, strings; composeApp `ui/gear/GearLocket.kt`, `ToolCatalog.kt`, `Gear.kt`; test `LocketDatesTest`. Stage 2 copy loop (0.298.0): androidApp `locket/LocketRunner.kt` (new), `LocketService.kt` (tap and swipe helpers), `AndroidLocketProbe.kt` (photo permission, start, stop, run); app-core `LocketProbe.kt` (`LocketRun`, start and stop); `GearLocket.kt` copy section; manifest `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` (maxSdk 32), `WAKE_LOCK`. Compile-checked, not run on a device.
-- GEAR GIF from a video (0.291.0, REP-109): `ImageWorkshop.kt` `VideoInfo`, `pickVideo`, `videoInfo`, `videoFrames` (androidApp `AndroidImageWorkshop.kt`, `MediaMetadataRetriever`); composeApp `PictureMath.kt` `videoFrameTimes`, `videoDelayMs`, clock; `GearImages.kt`.
-- GEAR Composition Camera (0.369.0, REP-138, GEAR.md 5.24): pokemon-core `GearTool.COMPOSITION` (additive enum, saved by name; GearTool now has 21 entries); composeApp `ui/gear/CompositionGuides.kt` (pure: the 20 guides, groups, orientations, suggested zoom, viewport maths; test `CompositionGuidesTest`), `GearCamera.kt` (viewfinder, guide strip, zoom chips, level line), `CameraPlatform.kt` (port: permission, lens range, preview, capture, save); androidApp `platform/AndroidCameraHost.kt` (CameraX 1.4.2: camera-core, camera2, lifecycle, view; saves to Pictures/PokéLife through MediaStore); `CameraPrefs` in `GearData` (AppData.kt; device-only, defaulted, no migration; test `CameraPrefsTest`); manifest CAMERA permission and optional camera feature.
-- GEAR Camera as the main photo app (0.371.0, REP-139, GEAR.md 5.24A): composeApp `ui/gear/GearCamera.kt` (`CompositionCamera` model-free, `CameraScreen`, `CameraPermission`), `CompositionGuides.kt` (scenes, `DeviceTurns`, `LevelWatch`, 28 guides), `CameraPlatform.kt` (`CameraEnhance`/`CameraEffect`, new controller and host members); androidApp `CameraActivity`, `platform/CameraPrefsFile` (SharedPreferences `camera_prefs`), `platform/AndroidCameraHost.kt` (orientation listener, feedback, extensions, location, thumbnail), `CameraTile` in `QuickTiles.kt`, manifest entries, res `xml/camera_shortcuts.xml` and the camera icon drawables.
-- Lazy module stores (0.305.0): composeApp `ui/ModuleHandle.kt` (a module store opened off the UI thread; `AppModel` `careReady`/`healReady`/`mintReady`/`baseReady`/`linkReady`/`homeReady`, `openForHome`, `openModule`, `openAllModules`, `reloadOpenModules`), `ui/screens/ModuleGate.kt` `ModuleOpening` (loading and locked states), androidApp `SaveFile.kt` `lockedModules(context)`; test `LazyModulesTest`.
-- Home redesign (0.319.0, HOME-REDESIGN): composeApp `ui/screens/HomeToday.kt` (pure Today rows: PLAN, MINT, BASE, CARE, HEAL water, LINK, WORLD; empty rows omitted), `Home.kt` `TodayCard` and the "Needs attention" / "All quiet" and collapsible Quick actions, Mini-quests and Recently headers (`AppModel.homeOpen`, `homeScroll`); `ui/screens/ModuleMark.kt` (the module icon in its header; no shared element since 0.366.3); `Ease.Steps`/`Ease.Pixel` used by `Accordion` and `ScreenSwitch`; test `HomeTodayTest`.
-- LINK photo from a video frame (0.305.0): composeApp `ui/link/VideoFramePicker.kt` (pick a video, slider preview, Use this frame); app-core `FrameFit.kt` (JPEG 1600 px q85 stepping down); test `FrameFitTest`.
-- Quick fill (0.326.0, REP-119, DESIGN_SYSTEM.md 12D): kit-core `QuickFill.kt` (`FillCard`, `FillDeck`); `MintFill`, `LinkFill`, `BaseFill`, `PlanFill` build each module's cards from its own records; app-core `MintStore.fillCategory`; composeApp `ui/screens/QuickFill.kt` (`QuickFillSources`, `QuickFillScreen`, `QuickFillEntry`, `QuickFillHomeCard`); `AppModel.quickFillOpen`/`quickFillModule`; no table, no migration; tests `QuickFillTest`, `MintFillTest`, `LinkFillTest`, `BaseFillTest`, `PlanFillTest`, `QuickFillSourcesTest`, `MintReviewStoreTest.quickFill...`.
-- Save without screen lag (0.333.0, REP-120): app-core `storage/StoreWrites.kt` (the write-behind writer: `StoreWrites.flush`, `failed`, and the `WriteQueue` expect); `jvmMain/.../WriteQueueJvm.kt` (one daemon thread `pokelife-save`). `SavedDocument` gains `queued` and `drain`; `Storage.deferred` opts a storage in (`DatabaseStorage`, Android legacy `FileStorage`). Pending text is read through `SharedDocuments`.
-- Store write ordering (0.374.0, REP-144): app-core `StoreWrites.replacing` makes a restore replace queued and unsaved text on the writer thread, so the next edit cannot undo it.
-- PC spares and transferring several (0.374.0, POKEMON_ECOSYSTEM.md 6.5.1): app-core `PcSpares.kt` (`PcHighlight`, `PcSpares.of`, `PcSpares.line`; spares are every copy but the best, never starred, shiny or busy) and `GameStore.canTransfer`/`transferMany`.
-- Rescue Team autotile sets and status timing (0.335.0, REP-052): `TownTiles.organic` is true for `rr-` sources too (`assets/tiles/rr-NN-auto.png`, cut by `tools/tiles/extract_rescue_tiles.py` `auto_atlas`, `blob_masks`, `--auto-only`); `ui/StatusIcon.kt` `RESCUE_FRAME` (67 ms) steps DUCKS, FLAME, SHIELD, FIST and ICE; tests `FloorAssetsTest.everyOrganicTownHasItsFullAutotileSet` (now also `TownScenes.rescueTeam`), `StatusIconTimingTest`.
-- Launcher trap effects from the game's code (0.350.0, REP-052): `Condition` min/max/extra turns (`turns(random)`), `TownBehavior.TURN_MILLIS`, `sleepMillis`, `slowedMillis`, `frames(n)` (59.7275 a second), the `WarpTarget` rise and drop, `roamFloor` confused walk, `TownQuirks.stumble(quirk)`; `Sfx.TRAP_SPRING`, `BLOWN_AWAY` (`assets/sfx/trap-spring.ogg`, `blown-away.ogg`; `TRAP_TRIP` removed in 0.381.0); tests `TownBehaviorTest`, `DungeonFloorTest`, `TownQuirksTest`.
-- Launcher trap accuracy (0.351.0, REP-052): `SpriteAction.HURT`/`HURT_SIDE` (`assets/pmd/hurt`, `hurt-side`, fetched by `tools/sprites/fetch_pmd.py hurt`), poison status graphic `assets/status/rr-poison.png` cut by `tools/sprites/cut_rescue_status.py` (the old `skull.png` and its `cut_status.py` entry removed), ducks `assets/status/duck.png`.
-- Launcher trap reel and Rescue Team trap art and sounds (0.381.0, REP-052): `tools/sprites/rescue_trap_sfx.py` (copies the game's trap sounds from `assets/pmd-sfx` renders into `assets/sfx`: `trap-gust/spin/slumber/poison/slow`, `fell-asleep`, `sleep-status`, `poison-status`, `speed-down`, `warp-rise`); `tools/sprites/cut_rescue_effects.py <rom> <pret/pmd-red>` (efob128/135/056/006 into `assets/tiles/trap-*.png` and `trap-fx.tsv`; `extract_sky_effects.py` now writes its trap strips to `rip/sky/effects/` only); `DungeonFloor.gust` and `DungeonFloor.withTraps`; `TrapReelTest` (jvmTest, runs only when named, `-PtrapReel.only=GUST`) with `tools/reel/trap_gifs.sh` (every trap springing on a floor, to GIFs; Town's test-only `floorEdit`).
-- Buddy assist and buddy find (0.359.0, REP-128): `pokemon-core` `Perks.total`/`sources` and `CarePerks`/`HealPerks`/`MintPerks`/`BasePerks`/`LinkPerks.total` take a `companion` parameter (the global buddy's type perk as one assist at `Perks.ASSIST_SHARE`, source kind `GLOBAL_BUDDY`, shown on the Party perks card); `BuddyFind` in `RewardEngine.kt` (3% extra berry, called from `ModuleDrops.add` and `RewardEngine.achievement`); test `BuddyAssistTest`.
-- Cosmetic forms (0.367.0, REP-136): `pokemon-core` `CosmeticForms.kt` (`variants`, `label`, `carryOver`, `held`, `total`, `artKey(OwnedPokemon)`; test `CosmeticFormsTest`); composeApp `ui/pokemon/Pokedex.kt` (`VariantsProgress` bar on the list, `VariantsBox` on a species page); `ui/Sprite.kt` and `ui/AnimatedSprite.kt` take a `cosmetic` art key and draw a variant as a still from `files/cosmetic`; art by `tools/sprites/fetch_cosmetic.py` into `assets/cosmetic/` (bundled in `composeApp/build.gradle.kts`).
-- MINT import read by AI (0.367.2, REP-137, MINT.md 22A, INTEGRATIONS_AND_PRIVACY.md 12.2): mint-core `StatementImport.kt` (`agentPrompt`, `csvFromReply`; test `StatementImportTest`); composeApp `ui/mint/MintAi.kt` (`MintAiClient`, one call to `api.anthropic.com/v1/messages`; test `MintAiTest`), `MintAiViews.kt` (`AiReaderSettings`, `AiReadBox`), wired in `MintImport.kt` and `Mint.kt`; app-core `platform/Integrations.kt` `AiKeyVault` (the player's own API key, sealed apart from Mint data and left out of backups), `ui/App.kt` `aiKeys`; androidApp `platform/AndroidAiKeyVault.kt` (data `KeystoreAiKey`) passed from `MainActivity.kt`.
-- PLAN Notes (0.382.0, REP-152, PLAN.md 9A; file format `docs/pokelife/FEATURES/NOTES_FORMAT.md`):
-  - `plan-core` `plan/notes/`: `Note.kt` (`Note`, `NotesData`, listing and search), `Markdown.kt` (the editor's blocks), `NoteFormat.kt` (read and write note files, the AI prompt), `Quiz.kt` (quiz parsing and session); test `NotesTest`.
-  - `app-core` `app/notes/NotesStore.kt` (save, import, export, Trash, the once-a-day rewards); port `app/platform/NoteFiles.kt`. Sealed `notes` live document in `data` (`KeystoreNotesKey`; test `NotesSealingTest`).
-  - `composeApp` `ui/plan/notes/`: `Notes.kt` (list and import), `Reader.kt`, `Editor.kt`, `QuizScreen.kt` (quiz and flashcards).
-  - `androidApp` `platform/AndroidNoteFiles.kt` (file picker, share entry, zip, export through the share sheet).
+- Paths leave out the common part. In a rule module, `reward/RewardEngine.kt` means `<module>/src/commonMain/kotlin/app/pokeplan/<package>/reward/RewardEngine.kt`. The package is given in each section.
+- In `composeApp` the base is `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`. In `androidApp` it is `androidApp/src/main/kotlin/app/pokeplan/`.
+- Tests sit in `commonTest` or `jvmTest` of the same module, usually named after the class.
+- Packages, the repository, the application id and some saved names keep old names: `app.pokeplan`, and `home` for BASE in tables, documents and parties.
+
+## How the modules fit
+
+| Module | Depends on | Kind |
+|---|---|---|
+| `kit-core` | nothing here | Neutral helpers |
+| `pokemon-core` | nothing here | Pokémon and reward rules |
+| `plan-core`, `care-core`, `world-core` | `kit-core`, `pokemon-core` | Rules |
+| `heal-core`, `mint-core`, `base-core`, `link-core` | `kit-core` | Rules that know no Pokémon |
+| `integrations-core` | `kit-core`, `plan-core`, `heal-core`, `link-core` | Rules between modules, calendar sync, Huawei Health parsing |
+| `app-core` | all of the above | Stores, saving, payment, reminders, platform ports |
+| `data` | `app-core` | SQLite database, sealing, backups |
+| `composeApp` | `app-core` | All screens |
+| `androidApp` | `composeApp`, `data` | The Android app |
+
+The `*-core` modules are Kotlin Multiplatform with only a JVM target and no UI. `data` and `composeApp` have Android and desktop JVM targets. The desktop build exists for tests and screenshots; its entry is `composeApp/src/jvmMain/kotlin/app/pokeplan/ui/Main.kt`.
+
+**The path of one action:** a screen calls a store (`GameStore`, `CareStore`, `HealStore`, `MintStore`, `BaseStore`, `LinkStore`, `NotesStore`). The store uses the rule module and writes its document through `SavedDocument` and `Storage`. A paid action goes from the module's store through its port in `World.kt` to `GameStore`, which asks `RewardEngine` what to pay.
+
+## Where data is saved
+
+The database is `pokelife.db`. Its schema is `data/src/commonMain/sqldelight/app/pokeplan/data/Data.sq`. Stores still read and write one JSON document each; `LiveDocuments` splits it into tables and puts it back together.
+
+| Data | Document name | Shape in code | Tables | Sealed |
+|---|---|---|---|---|
+| PLAN tasks, lists, events, series, focus history | part of `save` | `AppData` | `plan_*` through `PlanTables` | No |
+| PLAN Notes | `notes` | `NotesData` | One row in `live_document` | Yes |
+| Pokémon, their places, Dex history, Bag, Poké, reward ledger | part of `save` | `AppData.player` and others | `owned_pokemon`, `pokemon_place`, `dex_history`, `player_progress`, `pokemon_state`, `bag_stack`, `currency_balance`, `reward_event`, `reward_ledger_entry` through `PokemonTables` | No |
+| WORLD | part of `save` | `AppData.world` (`WorldData`) | The `save` row in `live_document` | No |
+| GEAR | part of `save` | `AppData.gear` (`GearData`), `gearHelpers`, `gearRates` | The `save` row | No |
+| App settings, quests, reward log, counters | part of `save` | `AppData`, `Settings` | The `save` row | No |
+| CARE | `care` | `CareData` | `care_*` through `CareTables` | Diary, journal and `care_state` rows |
+| HEAL | `heal` | `HealData` | `heal_*` through `HealTables` | Yes, every row |
+| MINT | `mint` | `MintData` | `mint_*` through `MintTables` | Yes, every row |
+| BASE | `home` | `BaseData` | `home_*` through `BaseTables` | No |
+| LINK | `link` | `LinkData` | `link_*` through `LinkTables`; memories, chapters, connections and settings are in `link_state` | No |
+| LINK photo files | none | `MemoryPhoto` | Files in `filesDir/link-photos/` through `PhotoFiles` | No |
+| Record links, calendar sync state, event extras | `integrations` | `IntegrationData` | One row in `live_document` | No |
+| Snoozed and repeated reminders | none | `HeldReminder` | `reminder_hold` through `ReminderRepository` | No |
+
+`plan_goal` and `plan_review` still hold rows from old saves; no screen edits them.
+
+Outside the database, on the phone:
+
+| What | Where |
+|---|---|
+| Launcher pages, widgets and side panel | Preferences file `launcher`, encoded by `LauncherPrefs` |
+| Weather for the launcher | Preferences file `weather`, kept by `WeatherClient` |
+| Camera choices from outside the app | Preferences file `camera_prefs`, `CameraPrefsFile` |
+| Waiting bank alerts, and which banks to read | `mint-capture.sealed` (`MintCaptureBox`), `mint-capture-scope.sealed` (`MintCaptureScopeBox`) |
+| OneDrive sign-in | `onedrive-tokens.bin`, sealed, `AndroidOneDrive` |
+| AI reader key | Preferences file `pokelife_ai_reader`, sealed, `AndroidAiKeyVault` |
+| Daily backups on the phone | `filesDir/backups/`, `LiveBackup` |
+| Backup folder and its passphrase | Preferences file `offphone`, `OffPhone` |
+| Crash record, performance run | `CrashGuard` (`crash_guard`), `AndroidPerfRecorder` (`diagnostics`) |
+| Downloaded app updates | `filesDir/updates/`, `AndroidUpdates` |
+
+Every Keystore key is in `data/src/androidMain/kotlin/app/pokeplan/data/KeystoreMintKey.kt`, except the OneDrive one in `AndroidOneDrive.kt`.
+
+## kit-core
+
+Package `app.pokeplan.kit`. Helpers with no domain knowledge.
+
+| Looking for | Where |
+|---|---|
+| Week and month ranges | `Periods.kt` |
+| Month lengths, adding months, month names | `Calendars.kt` |
+| Date and clock formats | `DatePattern.kt` (`DatePattern`, `ClockText`) |
+| Text search over fields | `SearchQuery.kt` |
+| New ids, plurals | `Ids.kt` (`newId`), `Plurals.kt` (`plural`) |
+| Result of a rule check (`Ok` or `Refused`) | `Check.kt` |
+| Trimming, capping and refusing repeated names | `Names.kt` |
+| Quick fill cards and deck | `QuickFill.kt`; each module builds its own cards in `PlanFill`, `MintFill`, `BaseFill`, `LinkFill` |
+
+## pokemon-core
+
+Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex is generated JSON in `pokemon-core/src/commonMain/resources/dex/`.
+
+| Looking for | Where |
+|---|---|
+| Species, forms, evolutions, regions, Pokédex text | `dex/Dex.kt`, `dex/DexModels.kt`, `dex/DexParser.kt` |
+| Egg rarity, hatching time, rarity of a species | `dex/Egg.kt`, `dex/HatchRules.kt`, `dex/Rarity.kt` |
+| An owned Pokémon; party ids | `pokemon/OwnedPokemon.kt` (`OwnedPokemon`, `PartyIds`) |
+| Stats, natures, moves | `pokemon/StatCalculator.kt`, `pokemon/Nature.kt`, `pokemon/Moveset.kt` |
+| Candy, friendship and shiny rules | `pokemon/Rules.kt` |
+| Evolution, trials, form changes, cosmetic forms | `pokemon/EvolutionRules.kt`, `pokemon/EvolutionTrials.kt`, `pokemon/FormRoutes.kt`, `pokemon/CosmeticForms.kt` |
+| Items, Bag, what an item is for, Mart stock | `pokemon/Items.kt`, `pokemon/ItemGuide.kt`, `pokemon/Shop.kt` |
+| Perks: party, held item, ability, Guardian | `pokemon/Perks.kt` |
+| Transfer to the Professor | `pokemon/Transfer.kt` |
+| List of GEAR tools (saved by name) | `pokemon/Gear.kt` (`GearTool`) |
+| What any event pays | `reward/RewardEngine.kt` (`RewardEngine`, `ModuleDrops`, `BuddyFind`) |
+| Version of the reward rules | `reward/RewardRules.kt` (`VERSION`) |
+| Candy tables, trainer rank | `reward/CandyReward.kt`, `reward/TrainerRank.kt` |
+| Friend Safari, MINT outbreak, launcher town finds, inherited visitor traits | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt`, `reward/VisitorInheritance.kt` |
+| Each module's way to meet Pokémon | `life/Methods.kt`, `life/LifeModule.kt` |
+| Region curation report | `./gradlew :pokemon-core:curationReport` |
+
+## plan-core
+
+Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and notes.
+
+| Looking for | Where |
+|---|---|
+| A task, completing it | `Task.kt`, `TaskRules.kt` |
+| Task views, filters, bulk changes, manual order | `TaskViews.kt`, `TaskFilter.kt`, `TaskBulk.kt` |
+| Lists, checklists and their reset | `TaskList.kt` |
+| Repeats, saved repeats, old frequency targets | `Recurrence.kt`, `RepeatPreset.kt`, `Frequency.kt` (`TargetConversion`) |
+| Task templates, typed quick add | `TaskTemplate.kt`, `QuickAdd.kt` |
+| Leftover tasks, suggestions | `OutstandingReview.kt`, `PlanSuggestions.kt` |
+| Events, repeating events, event reminders | `PlanEvents.kt`, `EventReminders.kt` |
+| Pokémon that joins an event | `EventCompanions.kt` |
+| Events shown from elsewhere | `CalendarEvents.kt` (`CalendarEvent`) |
+| Day timeline and multi-day layout | `DayTimeline.kt`, `SpanLayout.kt`, `PlanCalendar.kt` |
+| Focus sessions and the allowed-app grace | `FocusSession.kt` (`FocusRules`), `FocusDuration.kt` |
+| Reminders, quiet hours, pick for me, mini-quests | `Reminders.kt`, `Nudges.kt` |
+| Streak and rest days | `Streak.kt` |
+| Notes: model, Markdown blocks, note files, quizzes | `notes/Note.kt`, `notes/Markdown.kt`, `notes/NoteFormat.kt`, `notes/Quiz.kt` |
+| Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
+| Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
+
+**Store:** `GameStore` (tasks, events, focus) and `NotesStore`, both in `app-core`.
+
+## care-core
+
+Package `app.pokeplan.care`. Rules for CARE: routines, calm, journal and dreamers.
+
+| Looking for | Where |
+|---|---|
+| Routines, diary card, journal, calm breaks, settings | `Care.kt` (`CareData`, `CareRules`) |
+| Skills and practice | `Skills.kt` |
+| Journal prompts, trends | `Prompts.kt`, `CareTrends.kt` |
+| Dream visitors and making friends | `Visitors.kt` |
+| Care Play with your own Pokémon | `CarePlay.kt` |
+
+**Store:** `CareStore`.
+
+## heal-core
+
+Package `app.pokeplan.heal`. Rules for HEAL.
+
+| Looking for | Where |
+|---|---|
+| All record types, settings, `HealData` | `HealData.kt` |
+| What is valid, what pays, units, the lines on Today | `HealRules.kt` |
+| Importing: matching, duplicates, which source wins | `HealImport.kt` (`HealImportPlan`) |
+| Insight sentences | `HealInsights.kt` |
+| Trend charts, comparisons, sleep days, cycles | `HealTrends.kt` |
+| Grouping of daily readings | `ReadingGroups.kt` |
+
+**Store:** `HealStore`. Huawei Health page parsing is in `integrations-core`.
+
+## mint-core
+
+Package `app.pokeplan.mint`. Rules for MINT. Amounts are whole minor units (`Money.kt`).
+
+| Looking for | Where |
+|---|---|
+| Accounts, categories, transactions, bills, settings, `MintData` | `MintData.kt` |
+| Balances, budgets, savings, available money, interest earned, what pays | `MintRules.kt` |
+| Overview totals and what they count | `Breakdown.kt`, `OverviewCounts.kt` |
+| Pay later and installment plans | `Installments.kt` |
+| Bills that group several installments | `MonthlyBills.kt` |
+| Card statement cycles | `CardCycles.kt` |
+| Paydays, Philippine holidays, days off | `Payday.kt` |
+| The review list, money insights and forecast | `ReviewInbox.kt`, `MintInsights.kt` |
+| Statement CSV import; the prompt for the AI reader | `StatementImport.kt` |
+| Reading bank notifications and SMS | `MintCapture.kt` (`CaptureSource`, `CaptureScope`) |
+
+An IOU is an income transaction with `iou = true`, not a table of its own. **Store:** `MintStore`.
+
+## base-core
+
+Package `app.pokeplan.base`. Rules for BASE.
+
+| Looking for | Where |
+|---|---|
+| Areas, chores, supplies, assets, upkeep, warranties, projects, settings, `BaseData` | `BaseData.kt` |
+| Chore schedules, quantities, due states, search, what pays | `BaseRules.kt` (`Schedules`, `Quantity`) |
+| Recipes, scaling, shopping lines | `Recipes.kt` (`RecipeRules`) |
+| Reading a recipe from a web page | `RecipeImport.kt` |
+| The Secret Base room and its decorations | `Room.kt` |
+| Berry plots | `Plots.kt` |
+
+**Store:** `BaseStore`. Owned decorations are shared state in `AppData.decorations`.
+
+## link-core
+
+Package `app.pokeplan.link`. Rules for LINK.
+
+| Looking for | Where |
+|---|---|
+| People, dates, follow-ups, memories, chapters, photos, settings, `LinkData` | `LinkData.kt` |
+| Next dates, follow-up state, groups, search, timeline filters, archive check, what pays | `LinkRules.kt` |
+| Profile answers and question sets | `Profile.kt` (`ProfileKit`) |
+| Contacts import | `ContactImport.kt` (`ContactImportPlan`) |
+| How detailed a memory is, gallery order | `MemoryRichness.kt`, `GalleryOrder.kt` |
+| Insights about people | `LinkInsights.kt` |
+| Western birth chart, places of birth | `Sky.kt`, `Birthplaces.kt` |
+| Chinese birth chart (tables are generated) | `BaZi.kt`, `BaZiTables.kt` |
+| Texts for charts and personality types | `LoreWestern.kt`, `LoreChinese.kt`, `LorePersonality.kt` |
+| When the Friend Safari is open | `SafariGate.kt` |
+
+**Store:** `LinkStore`.
+
+## world-core
+
+Package `app.pokeplan.world`. Rules and story for WORLD.
+
+| Looking for | Where |
+|---|---|
+| The saved state, teams, expeditions | `WorldData.kt` |
+| The offline simulation | `WorldSim.kt` (`settle`, `nextFloorAt`) |
+| Places and wild Pokémon | `Dungeons.kt`, and one file per region such as `KantoDungeons.kt` |
+| Region layers, regional forms | `Layers.kt`, `RegionalForms.kt` |
+| What happens on a floor, choices, results, modifiers | `FloorEvents.kt`, `Choices.kt`, `Outcomes.kt`, `DungeonModifiers.kt` |
+| Team advice, battle roles | `TeamAdvice.kt`, `BattleIdentity.kt` |
+| Gathering and battling | `Pursuits.kt` |
+| Jobs, legendary quests, evolution trials | `Missions.kt`, `Legends.kt`, `EvolutionTrialSites.kt` |
+| Town upgrades, research, cafe, dojo, swap shop | `Progression.kt` |
+| Kecleon Shop | `KecleonShop.kt` |
+| Explorer rank | `Rank.kt` |
+| Next-step hint, journal, scene moments | `WorldGuide.kt`, `Notebook.kt`, `WorldMoments.kt` |
+| Game Corner | `GameCorner.kt`, `GameCornerGames.kt` |
+| Story text, one file per arc or region | `story/`, listed in `story/StoryCatalog.kt` |
+| Story scene model and staging | `story/StoryModels.kt`, `story/SceneState.kt`, `story/ScriptDsl.kt` |
+| Economy simulation, printed story script | `./gradlew :world-core:simulateWorldEconomy`, `./gradlew :world-core:storyScript` |
+
+**Store:** `GameStore`, through the `world...` functions in `app-core` `world/WorldActions.kt`.
+
+## integrations-core
+
+Package `app.pokeplan.integrations`. Rules that join modules or read other apps. No Android code.
+
+| Looking for | Where |
+|---|---|
+| List of integrations and their status | `Integrations.kt` |
+| Two-way phone calendar sync | `CalendarSync.kt`, `CalendarEventMapping.kt`, `ProviderEdit.kt` |
+| Extras kept beside an event | `EventEnrichment.kt` (also `RecordRef`, `EventKeys`) |
+| Links between records of any module | `RecordLinks.kt` |
+| Day agenda, On this day, person timeline | `DayAgenda.kt`, `OnThisDay.kt` |
+| LINK dates in PLAN's calendar | `LinkInPlan.kt` |
+| Huawei Health: walking the pages, parsing them, what is supported | `huawei/HuaweiWalk.kt`, `huawei/HuaweiRecords.kt`, `huawei/HuaweiSources.kt` |
+| Huawei Health: screen capture model, buttons | `huawei/HuaweiProbe.kt`, `huawei/HuaweiControls.kt` |
+
+**Store:** `IntegrationStore`, in `app-core` `integrations/PlanPeople.kt`. The sync runner is `integrations/PlanCalendarSync.kt` beside it.
+
+## app-core
+
+Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, reminders and platform ports.
+
+| Looking for | Where |
+|---|---|
+| Any PLAN, Pokémon, Bag, quest or party action | `GameStore.kt` |
+| The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
+| Save migrations | `AppDataMigrations.kt` |
+| Module stores | `care/CareStore.kt`, `heal/HealStore.kt`, `mint/MintStore.kt`, `base/BaseStore.kt`, `link/LinkStore.kt`, `notes/NotesStore.kt` |
+| How a module pays | `World.kt` (`CareWorld`, `HealWorld`, `MintWorld`, `BaseWorld`, `LinkWorld`) |
+| One shape for paid life actions, egg meters, Pokémon methods | `life/LifeLedger.kt` |
+| Daily and weekly limits | `Counters.kt` |
+| Reward log, tutorial eggs, Mini-quest and quest rules | `RewardLog.kt`, `TutorialEggs.kt`, `plan/Nudges.kt`, `quest/Quests.kt` |
+| Where a Pokémon is: party, team, helper, PC | `Places.kt` |
+| PC sorting, spare copies | `PcView.kt`, `PcSpares.kt` |
+| Pokédex "Where to find", form Dex | `DexLocations.kt`, `FormDex.kt` |
+| Buddy reactions | `BuddyMood.kt` |
+| WORLD actions, alerts, digest | `world/WorldActions.kt`, `world/WorldAlerts.kt`, `world/WorldDigest.kt` |
+| GEAR helpers, timers, stopwatch | `gear/GearActions.kt`, `gear/GearTimers.kt` |
+| Tasks linked to chores | `plan/TaskLinks.kt` |
+| Which reminder may fire and when | `reminders/ReminderPolicy.kt`, `reminders/ReminderAdapters.kt` |
+| Each module's reminders | `CareReminders`, `HealReminders`, `MintReminders`, `BaseReminders`, `LinkReminders`, in the module's folder |
+| Opening, updating and recovering a document | `storage/SavedDocument.kt` |
+| The storage port, background writing, locks | `storage/Storage.kt`, `storage/StoreWrites.kt`, `storage/StoreLock.kt` |
+| Typed times and durations | `ExactInput.kt` |
+| Performance report, crash loop check | `diag/Diagnostics.kt`, `diag/PerfTally.kt`, `CrashLedger.kt` |
+
+**Platform ports** (`platform/`) are interfaces that `androidApp` fills in: `BackupAccess`, `CalendarSource`, `ContactSource`, `DeviceGate`, `HealthSource`, `MessageCapture`, `NoteFiles`, `ImageWorkshop`, `MediaWorkshop`, `ExifWorkshop`, `LocketProbe`, `SensorFeed`, `GearServices`, `Torch`. File, picture and app choosers and the AI key vault are in `platform/Integrations.kt`.
+
+## data
+
+Package `app.pokeplan.data`. SQLDelight on SQLite. Code shared by Android and desktop is in `commonMain` and `javaMain`.
+
+| Looking for | Where |
+|---|---|
+| The schema | `Data.sq` |
+| Numbered migrations; committed older schemas | `data/src/commonMain/sqldelight/migrations/`, `data/src/commonMain/sqldelight/databases/` |
+| Opening the database, transactions | `DataStore.kt` |
+| Documents to tables and back, one-time moves, backup snapshot | `LiveDocuments.kt` |
+| One module's tables | `PlanTables.kt`, `PokemonTables.kt`, `CareTables.kt`, `HealTables.kt`, `MintTables.kt`, `BaseTables.kt`, `LinkTables.kt` |
+| Sealing rows, locked-module errors | `RowCipher.kt`, `AesGcmCipher.kt` |
+| Android Keystore keys | `KeystoreMintKey.kt` (all of them) |
+| Backup file, sealed with a passphrase | `BackupBundle.kt`, `PassphraseSealer.kt`, `Pbkdf2Sealer.kt` |
+| Daily and off-phone backup copies | `LiveBackup.kt`, `OffPhoneBackup.kt`, `BackupRetention.kt` |
+| Typed rows for Pokémon and the reward ledger, used by `PokemonTables` | `PokemonRepository.kt`, `EconomyRepository.kt` |
+| Check of every migration | `./gradlew :data:jvmTest` |
+
+## composeApp
+
+Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is the entry point.
+
+### Shell and shared parts
+
+| Looking for | Where |
+|---|---|
+| Tabs, places the app can be sent to, the app's UI state | `App.kt` (`Tab`, `Place`, `AppModel`, `AppLaunch`) |
+| Loading a module's store when it is first needed | `ModuleHandle.kt`, `screens/ModuleGate.kt` (also the screen lock) |
+| List of modules, Modules tab, PLAN's sections, "Modules I use" | `screens/Modules.kt` (`Module`, `PlanSection`, `uses`) |
+| The **Sections** key, its sheet and the Jump to search | `screens/ModuleNav.kt` (`SectionsKey`, `NavSheet`, `jumpTargets`) |
+| Each module's list of sections | The `...Section` enum in its main file, such as `MintSection` |
+| Menus, section pages with Back, page transitions | `screens/Menu.kt` (`MenuGrid`, `SectionScaffold`, `ScreenSwitch`) |
+| Lead Pokémon scene of a module | `screens/ModuleStage.kt` (`ModuleLeadStage`) |
+| Home | `screens/Home.kt`, `HomeToday.kt`, `HomeAgenda.kt`, `HomeActions.kt`, `HomeOpportunities.kt` |
+| Me, app settings, backups, privacy, help | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt` |
+| Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
+| Onboarding, tutorials, quests | `screens/Onboarding.kt`, `screens/Tutorials.kt`, `screens/Quests.kt` |
+| New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` |
+| Quick fill | `screens/QuickFill.kt` |
+| Choice after a damaged database | `screens/RecoveryChoice.kt` |
+| Forms, date picker, typed times | `screens/Form.kt`, `screens/DatePicker.kt`, `screens/ExactFields.kt` |
+| Confirm, record rows, archived list, empty state | `screens/ModuleParts.kt`, `screens/Components.kt` |
+| Tabs, chips, dropdown, swipe row, pull-down search | `screens/Tabs.kt`, `screens/SwipeRow.kt`, `screens/PullReveal.kt` |
+| Colours, spacing, sizes | `theme/PixelTheme.kt` (`Pixel`, `Spacing`, `Sizes`) |
+| Module colours and scenes | `theme/RegionLook.kt` |
+| Keys, dialogue frame, fields, switches | `theme/Controls.kt`, `theme/DialogueFrame.kt`, `theme/Fields.kt`, `theme/PixelInputs.kt` |
+| Accordion, header, notices | `theme/ThemeWidgets.kt` |
+| Dialogue font | `theme/PmdFont.kt` |
+| Drawing sprites, animations, portraits, item icons | `Sprite.kt`, `AnimatedSprite.kt`, `Portrait.kt` |
+| Sound effects and cries | `Cries.kt` (`Sfx`), `CryVoice.kt`, `UiSound.kt` |
+| Background and scenes behind pages | `DayBackground.kt`, `AppBackdrop.kt`, `Background.kt`, `Scene.kt` |
+| Motion and Reduce motion | `Ease.kt`, `PixelMotion.kt`, `theme/Reveal.kt` |
+| Undo and message bar | `Feedback.kt` |
+| Photo viewer for every module | `media/PhotoViewerScreen.kt`, `media/MediaItem.kt` |
+| App updates and small patches | `updates/Updates.kt`, `updates/Patch.kt` |
+| Copying assets into the app | `prepareComposeAssets` in `composeApp/build.gradle.kts` |
+
+### Pages between modules (`integrations/`)
+
+| Looking for | Where |
+|---|---|
+| Linked records, opening one and going Back | `integrations/LinkedRecords.kt` |
+| "Start from" actions | `integrations/StartFrom.kt` |
+| Items on the agenda | `integrations/AgendaGather.kt` |
+| Calendar sync card | `integrations/CalendarSyncCard.kt` |
+| People and memories on an event | `integrations/EventPeople.kt`, `integrations/EventMemories.kt` |
+
+### Life modules, WORLD and the Pokémon tab
+
+| Looking for | Where |
+|---|---|
+| PLAN Today and quick add | `plan/Planner.kt` (`PlanOverview`, `PlanView`) |
+| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
+| PLAN Events: day, month, event forms | `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
+| PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
+| PLAN Notes: list, reader, editor, quiz | `plan/notes/Notes.kt`, `plan/notes/Reader.kt`, `plan/notes/Editor.kt`, `plan/notes/QuizScreen.kt` |
+| CARE | `care/Care.kt` (Today, routines, calm, trends), `care/CareDream.kt` (Dream, Care Play), `care/CareSpring.kt` (hot spring) |
+| HEAL Today, records, forms, settings | `heal/Heal.kt` |
+| HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
+| HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
+| MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
+| MINT accounts, card look, Receive money QR | `mint/Accounts.kt`, `mint/AccountList.kt`, `mint/CardColor.kt` |
+| MINT transactions, budgets, bills | `mint/Activity.kt`, `mint/Budgets.kt`, `mint/Bills.kt` |
+| MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
+| MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
+| MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
+| BASE | `base/Base.kt` (chores, things, upkeep, notes), `base/BaseProjects.kt`, `base/BaseRecipes.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
+| LINK people, reminders, settings | `link/Link.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt` |
+| LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
+| LINK contacts, OneDrive, video frame | `link/ContactImportView.kt`, `link/OneDrive.kt`, `link/VideoFramePicker.kt` |
+| WORLD pages, expeditions, teams | `world/World.kt` |
+| WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
+| WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
+| WORLD art, Game Corner | `world/WorldArt.kt`, `world/WorldGameCorner.kt`, `world/WorldGames2.kt` |
+| Pokémon tab and PC | `pokemon/Collection.kt` |
+| One Pokémon, Pokédex, Bag, Mart | `pokemon/PokemonDetail.kt`, `pokemon/Pokedex.kt`, `pokemon/Bag.kt`, `pokemon/Mart.kt` |
+| Parties, perks, Guardians, module methods | `pokemon/PartyPanel.kt`, `pokemon/PerksPanel.kt`, `pokemon/Guardians.kt`, `pokemon/MethodPanel.kt` |
+
+### GEAR (`gear/`)
+
+| Looking for | Where |
+|---|---|
+| GEAR's page, tool list and categories | `gear/Gear.kt`, `gear/ToolCatalog.kt` |
+| Calculator, everyday sums, units | `gear/CalcEngine.kt`, `gear/Everyday.kt`, `gear/UnitCatalog.kt` |
+| Currency, rates | `gear/GearCurrency.kt`, `gear/Currencies.kt`, `gear/Rates.kt` |
+| Timers, stopwatch, world clock | `gear/GearTime.kt`, `gear/GearClock.kt` |
+| Compass and level, flashlight | `gear/GearSensors.kt`, `gear/GearLight.kt` |
+| Waypoints, sound meter, QR codes, network | `gear/GearField.kt` |
+| Picker, coin | `gear/GearRandom.kt` |
+| Images, GIFs, media, EXIF | `gear/GearImages.kt`, `gear/GifEncoder.kt`, `gear/MediaPlan.kt`, `gear/GearExif.kt` |
+| Camera and its guides | `gear/GearCamera.kt`, `gear/CompositionGuides.kt`, `gear/CameraPlatform.kt` |
+| Locket photo dater | `gear/GearLocket.kt` |
+
+### Launcher (`launcher/`)
+
+| Looking for | Where |
+|---|---|
+| Launcher screen and what it needs from Android | `launcher/LauncherScreen.kt` (`LauncherHost`) |
+| Saved launcher settings | `launcher/LauncherModel.kt` (`LauncherPrefs`) |
+| Pages, widget grid, own widgets, other apps' widgets | `launcher/GridPage.kt`, `launcher/WidgetGrid.kt`, `launcher/LauncherWidgets.kt`, `launcher/HostedWidgets.kt` |
+| Side panel | `launcher/SidePanel.kt`, `launcher/PanelModel.kt`, `launcher/PanelTiles.kt`, `launcher/PanelEditors.kt` |
+| Pokémon walking in the town | `launcher/Town.kt`, `launcher/TownBehavior.kt`, `launcher/TownQuirks.kt` |
+| Dungeon floors, traps, tiles | `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
+| Town maps from the games | `launcher/TownMapFloor.kt` |
+| Weather and forecast | `launcher/Forecast.kt`, `launcher/ForecastPage.kt`, `launcher/WeatherLayer.kt` |
+| Launcher boxes, menus and settings lines | `launcher/PmdUi.kt`, `launcher/LauncherControls.kt` |
+
+## androidApp
+
+Package `app.pokeplan`. It wires the ports, the database and the system to `App()`. Classes the manifest names keep their package.
+
+| Looking for | Where |
+|---|---|
+| Start-up, shares, shortcuts, permissions | `MainActivity.kt` |
+| Opening the database, one-time moves, recovery | `LiveStore.kt` |
+| Which storage each store uses; stores for widgets | `SaveFile.kt` (`widgetStore`) |
+| Backups: restore, daily job, folder off the phone | `AndroidBackups.kt`, `BackupWorker.kt`, `OffPhone.kt`, `SafBackupFolder.kt` |
+| Erase everything | `DeviceReset.kt` |
+| Crash handling and launcher safe mode | `CrashGuard.kt`, `launcher/SafeMode.kt` |
+| LINK photo files | `AndroidPhotoFiles.kt` |
+| Launcher activity, weather requests | `launcher/LauncherActivity.kt`, `launcher/WeatherClient.kt` |
+| Camera from outside the app, Quick Settings tiles | `CameraActivity.kt`, `QuickTiles.kt` |
+| Home screen widgets | `widgets/GlanceWidgets.kt`, `widgets/WidgetArt.kt` |
+| Alarms and notification channels | `reminders/Alarms.kt` |
+| Every module's reminders | `reminders/SharedReminders.kt` |
+| Timer, streak and expedition alerts | `reminders/AppAlerts.kt` |
+| Focus notification | `reminders/FocusService.kt` |
+| Bank notifications and SMS | `capture/MintNotificationService.kt`, `capture/MintSmsReceiver.kt`, `capture/AlertReader.kt` |
+| Health Connect | `health/AndroidHealthConnect.kt` |
+| Huawei Health reader | `huawei/AndroidHuaweiReader.kt`, `huawei/HuaweiScreenService.kt` |
+| Locket reader | `locket/LocketService.kt`, `locket/LocketRunner.kt` |
+| Phone calendar, contacts, OneDrive | `platform/AndroidCalendars.kt`, `platform/AndroidContacts.kt`, `platform/AndroidOneDrive.kt` |
+| Sound, sensors, camera, updates and the other ports | `platform/`, one `Android...` class per port |
+| Performance recorder | `diag/AndroidPerfRecorder.kt` |
+| Permissions, services, share entries | `androidApp/src/main/AndroidManifest.xml` |
+
+## tools and assets
+
+`assets/` holds the game assets that ship. `rip/` holds raw Explorers of Sky files the tools cut from. The `game-assets` skill explains how to run the tools.
+
+| Looking for | Where |
+|---|---|
+| Generating the Dex JSON | `tools/species/generate.py`, `tools/species/custom_forms.txt` |
+| Which species each module's region holds | `tools/species/regions/` |
+| Fetching sprites, cries, items, scenes, sounds | `tools/sprites/fetch.py` and the other `fetch_` scripts |
+| Mystery Dungeon sprites and head points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py` |
+| Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
+| Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
+| Dungeon floor tiles | `tools/tiles/` |
+| Unpacking Explorers of Sky | `tools/rip/rip_sky.py` |
+| Weather tiles and colours | `tools/weather/` |
+| Dialogue font | `tools/fonts/` |
+| Chinese calendar tables | `tools/link/generate_bazi.py` |
+| Story placement sheets, trap GIFs | `tools/story/placement_sheets.py`, `tools/reel/trap_gifs.sh` |
+| Update patches and manifests | `tools/update/make_patch.py`, `tools/update/write_release_manifest.py` |
+| Accessibility check on a phone | `tools/ui-check/` |
+
+## Tests
+
+| Looking for | Where |
+|---|---|
+| Rule tests | `<module>/src/commonTest`, run with `./gradlew :<module>:jvmTest` |
+| Store tests and the fake clock | `app-core/src/commonTest` (`FakeClock`) |
+| Reading old saves | `app-core/src/commonTest/kotlin/app/pokeplan/app/SaveCompatibilityTest.kt`, `app-core/src/jvmTest/resources/fixtures/` |
+| Fixed results of the reward engine | `GoldenVectorTest` in `pokemon-core` |
+| Tables, migrations, sealing, backups | `data/src/jvmTest` |
+| Pictures of screens | `ScreenshotTest` in `composeApp/src/jvmTest`, output in `composeApp/build/screenshots/`; skipped unless named or run with `-Pscreenshots` |
+| Labels and touch sizes | `SemanticsTest` |
+| Bundled assets exist | `PmdAssetsTest`, `ItemIconAssetsTest`, `SfxAssetsTest`, `FloorAssetsTest` |
+| Android tests on the JVM (Robolectric) | `androidApp/src/test`, starting at `AndroidTestBase`; `./gradlew :androidApp:testDebugUnitTest` |
+| CI and releases | `.github/workflows/ci.yml`, `.github/workflows/release-apk.yml` |
+
+## Elsewhere
+
+`legacy-android/` is the original Java app, no longer developed; its skill explains it.

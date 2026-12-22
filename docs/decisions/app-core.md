@@ -84,6 +84,14 @@ StepWalk tracks a steps evolution from the phone's step counter (steps since it 
 
 An internal class over two lambdas, `nowMillis` and `today`: each migration takes an `AppData` and returns an `AppData`, and the clock is the only thing it reads, so a test can run one without a `GameStore`, storage or a real clock. Moved out of `GameStore` in 0.282.3 with no change in what any of them does.
 
+### AppDataMigrations.migratePoke
+
+World's old balance (`WorldData.legacyPoke`) is read once during the Poké merge and then set to 0 and never written again.
+
+### AppDataMigrations.migrateRoles
+
+Saves from before Pokémon roles were split used the buddy as Plan's lead. The buddy stays the global buddy and also becomes the lead of Plan's party if it is in that party, so nothing changes for the player; from then on the two are chosen separately. Care's lead already was a party lead.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/BuddyMood.kt`
 
 ### ReactionIcon
@@ -172,17 +180,9 @@ The module HOME was renamed BASE on 13 November 2026. A screen lock saved under 
 
 The Poké balance is `PlayerState.coins`, written by the ledger. World's rules hold no balance: what they earn arrives as `WorldData.pokeEarned`, which the store adds to the coins and clears in the same update, and the rules that spend are given the balance and charged by the store. `worldPay` reads pokeEarned itself in the same update for the reward log and the ledger note.
 
-### GameStore.migratePoke
-
-World's old balance (`WorldData.legacyPoke`) is read once during the Poké merge and then set to 0 and never written again.
-
 ### GameStore.exportJson
 
 The data export holds the player's own data, so it includes the Picker's list and what the Pokégear tools remember. It leaves out the calendars shown (device-specific) and the public exchange-rate cache.
-
-### GameStore.migrateRoles
-
-Saves from before Pokémon roles were split used the buddy as Plan's lead. The buddy stays the global buddy and also becomes the lead of Plan's party if it is in that party, so nothing changes for the player; from then on the two are chosen separately. Care's lead already was a party lead.
 
 ### GameStore.start
 
@@ -268,25 +268,13 @@ GameStore.CARE_LOG_PREFIX ("Care: ") starts every Care entry in the reward log. 
 
 GameStore.CARE_FRIEND_SOURCE is the reward-log source of a befriended Care visitor. It carries the Care prefix, and unlike a Pokémon the World gives, its gift really is an egg, so it keeps the hatch scene and hatch reaction (MODULES/CARE.md section 6).
 
-### GameStore.HEAL_DAILY_CAP
-
-GameStore.HEAL_DAILY_CAP is the shared world's own per-day limit for each HealKind, built from the HealRules constants. It is a backstop to the same limits that HEAL enforces itself, so the world pays at most this many of a kind a day whatever the module asks. Values are *(tune)* starting values.
-
 ### GameStore.HEAL_LOG_PREFIX
 
 GameStore.HEAL_LOG_PREFIX ("Heal: ") starts every HEAL entry in the reward log. The entry names only the kind of moment, never what it was, so the log carries no health detail.
 
-### GameStore.MINT_CAPS
-
-GameStore.MINT_CAPS is the shared world's own limit for each MintKind in its period, built from the MintRules constants: reconciled accounts per day, reviews per week. It is a backstop to the same limits that MINT enforces itself. Values are *(tune)* starting values.
-
 ### GameStore.MINT_LOG_PREFIX
 
 GameStore.MINT_LOG_PREFIX ("Mint: ") starts every MINT entry in the reward log. The entry names only the kind of moment, never what it was, so the log carries no figure, account or merchant.
-
-### GameStore.BASE_CAPS
-
-GameStore.BASE_CAPS is the shared world's own per-day limit for each BaseKind, built from the BaseRules constants. It is a backstop to the same limits that BASE enforces itself. Values are *(tune)* starting values.
 
 ### GameStore.BASE_LOG_PREFIX
 
@@ -295,10 +283,6 @@ GameStore.BASE_LOG_PREFIX ("Base: ") starts every BASE entry in the reward log. 
 ### GameStore.OLD_BASE_LOG_PREFIX
 
 GameStore.OLD_BASE_LOG_PREFIX ("Home: ") is what BASE reward-log entries started with before the module was renamed from Home (0.174.0). Entries with it in an old save are still recognised as BASE's, but new entries are never written with it.
-
-### GameStore.LINK_CAPS
-
-GameStore.LINK_CAPS is the shared world's own per-day limit for each LinkMoment, built from the LinkRules constants. It is a backstop to the same limit that LINK enforces itself. Values are *(tune)* starting values.
 
 ### GameStore.LINK_LOG_PREFIX
 
@@ -406,7 +390,7 @@ Care's reminder alarms are set only `DAYS_AHEAD` (2) days ahead; the app sets th
 
 ### CareStore.completeRoutine
 
-A routine ticked for today pays on the first tick of the day, up to `CareRules.ROUTINES_PAID_PER_DAY` routines a day; ticking again after an undo never pays twice. A routine may also be ticked for yesterday, but that only records the completion: nothing pays and no rhythm is counted for a day that is over. Any other day is ignored.
+A routine ticked for today pays on the first tick of the day; ticking again after an undo never pays twice. A routine may also be ticked for yesterday, but that only records the completion: nothing pays and no rhythm is counted for a day that is over. Any other day is ignored.
 
 ### CareStore.visitors
 
@@ -569,6 +553,108 @@ The search over days 0 to 8 always finds the target time because nine consecutiv
 ### Platform ports
 
 The 13 platform port files (backup, calendars, capabilities, contacts, device gate, file saver, haptics, integrations, message capture, motion, sensors, services, torch) are not UI, so they live in app-core and the stores can use them without depending on composeApp. `ui/media/MediaItem.kt` stayed in composeApp because `PhotoViewerConfig` takes the UI type `ModuleAccent`.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/BackupAccess.kt`
+
+### Automatic backups
+
+The app takes one automatic backup a day and keeps the newest three (`BackupAccess.automatic`).
+
+### eraseLeftovers scope
+
+A full-device erase must also remove what the stores do not write blank: the daily backups, the copies a migration or restore kept aside, held reminders, and the old `save.json` and `care.json` rollback files. `BackupAccess.eraseLeftovers` does this and is a no-op where the platform has none.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Calendars.kt`
+
+### CalendarSource is Android-only and blocking
+
+`CalendarSource` reads the phone's calendars read-only (Google Calendar's among them once its account syncs on the phone). Only the Android app provides one. The reads can take a moment, so callers run them off the main thread.
+
+### Calendar events filtering
+
+`CalendarSource.events` returns events of the given calendars that touch the days from to to, with recurring ones expanded. Declined and cancelled ones are left out.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/DeviceGate.kt`
+
+### DeviceGate.leftAt
+
+DeviceGate.leftAt returns when the app last went out of sight in epoch milliseconds, and 0 when it has not since the app started; callers compare it with the clock and the grace period, so 0 means no departure to measure.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/FileSaver.kt`
+
+### FileSaver.save return value
+
+FileSaver.save and ImageViewer.share return a short human-readable string: a note on what happened, or an error message in words. The caller shows it to the player as is; there is no separate error channel.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Integrations.kt`
+
+### HealthSource.granted
+
+HealthSource.granted reports the record types Android currently allows the app to read; it is rechecked on every call and never remembered by the app, because the player can revoke access in Android settings at any time.
+
+### HealthSource.request
+
+HealthSource.request opens Android's own permission screen. Android may show it only a limited number of times, so a request can return without the screen appearing; done receives the kinds now allowed either way.
+
+### HealthSource.read
+
+HealthSource.read is read-only and fetches at most the last 30 days of the chosen record kinds; done gets the records, or null and a reason in words.
+
+### HealthSource.revoke
+
+HealthSource.revoke takes back every permission the app holds in Health Connect, but records already imported into HEAL stay.
+
+### HuaweiReaderState.canSwitchItself
+
+HuaweiReaderState.canSwitchItself is true only when screen reading can be turned on for a single read without opening Android's settings, which needs WRITE_SECURE_SETTINGS granted over adb; otherwise the player turns it on by hand in Accessibility settings.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Motion.kt`
+
+### PhoneState.exactAlarms
+
+PhoneState.exactAlarms is false when the phone does not let the app set exact alarms, so reminders and timers can arrive minutes late; Settings then tells the player. It defaults to true on platforms without the restriction.
+
+### PhoneState.call
+
+PhoneState.call only opens the dialer with the number typed in; it never places the call, the player does. Message and email likewise only open the composer.
+
+### PhoneState.setAlarm
+
+PhoneState.setAlarm hands a wake-up alarm for the given hour and minute to the phone's own clock app, which shows it for the player to keep. It then rings with the phone's alarm sound, even in Doze or silent mode, which an in-app reminder could not do.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Torch.kt`
+
+### Torch.set
+
+Torch.set returns whether the light is on afterwards rather than echoing the request, because the camera may be in use by another app and the light then stays off.
+
+### Torch.observe
+
+Torch.observe calls its listener on the main thread whenever the light goes on or off, whoever did it (another app or the system as well), and returns a function that stops listening.
+
+### Torch.release
+
+Torch.release turns the light off only if this app turned it on; a light another app switched on is left alone. It is called when the tool or the app is left.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Capabilities.kt`
+
+### Capability detection
+
+What a Pokégear tool needs from the device is found out at run time on Android and never inferred from the phone model's name. Every other platform reports none, so a tool that needs one says it is not available there instead of faking a reading.
+
+### CapabilityStatus.granted
+
+`CapabilityStatus.granted` is null when the capability needs no permission, true or false otherwise.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/Sensors.kt`
+
+### SensorMath.Tilt signs
+
+`SensorMath.Tilt` is in degrees from gravity: `pitch` is positive when the top edge is up and `roll` is positive when the right edge is down.
+
+### Barometer removed
+
+The Barometer tool was removed on 29 November 2026 (`docs/pokelife/MODULES/GEAR.md 5.13`).
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/quest/Quests.kt`
 

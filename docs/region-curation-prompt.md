@@ -1,7 +1,7 @@
 # Curating a module region
 
 Every life module with a region (Plan, Care, Heal, Mint, Base, Link) has its own: a hand-curated dex of 150 to 200 species (every species is in exactly one), open to every
-player once the module ships ("Module regions" in [POKEMON_ECOSYSTEM.md](pokelife/FEATURES/POKEMON_ECOSYSTEM.md)). This kit is how a region's
+player once the module ships ("Pokédex and regions" in [POKEMON_ECOSYSTEM.md](pokelife/FEATURES/POKEMON_ECOSYSTEM.md)). This kit is how a region's
 list is chosen, in a separate chat or with Claude Code, and brought back. The lists live in `tools/species/regions/`
 (`plan.txt`, `care.txt`, `heal.txt`, `mint.txt`, `base.txt`, `link.txt`, one per `Region` entry). This kit is for changing one.
 

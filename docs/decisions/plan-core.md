@@ -26,14 +26,6 @@ The reward event of a completed session must be applied to a player state whose 
 
 ## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/Goal.kt`
 
-### Goal.hallOfFameParty for old goals
-
-A goal finished before 0.197.0 has an empty `hallOfFameParty`, because the Plan party was not recorded then; its Hall of Fame row shows no party.
-
-### GoalRules.reopenMilestone keeps rewarded
-
-Un-ticking a milestone keeps its `rewarded` mark, so ticking it again never pays the Super Candy twice.
-
 ## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/Habit.kt`
 
 ### Habit.paidOn
