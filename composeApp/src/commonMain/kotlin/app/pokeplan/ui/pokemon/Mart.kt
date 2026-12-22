@@ -49,6 +49,9 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
     val have = model.data.player.inventory[id]
     val room = (if (Items.category(id) == ItemCategory.CANDY) Inventory.MAX_CANDIES else Inventory.MAX_STACK) - have
     val afford = minOf(model.data.player.coins / price, room).coerceAtLeast(0)
+    var picking by remember(id) { mutableStateOf(false) }
+    var count by remember(id) { mutableStateOf(1) }
+    val shown = count.coerceIn(1, maxOf(1, afford))
     val buy = { n: Int ->
         val got = store.martBuy(id, n)
         if (got > 0) {
@@ -65,9 +68,18 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
             }
             Text("$price Poké", style = MaterialTheme.typography.titleMedium)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            listOf(1, 10).forEach { n -> PixelButton("Buy $n", { buy(n) }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = afford >= n) }
-            PixelButton(if (afford > 1) "Buy $afford" else "Buy max", { buy(afford) }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = afford > 1 && afford != 10)
+        if (!picking) PixelButton("Buy", { picking = true; count = 1 }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = afford >= 1)
+        else {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                PixelButton("-", { count = shown - 1 }, color = Pixel.InkSoft, compact = true, enabled = shown > 1)
+                Text("$shown", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                PixelButton("+", { count = shown + 1 }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
+                PixelButton("Max", { count = afford }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                PixelButton("Cancel", { picking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Buy $shown for ${shown * price}", { buy(shown); picking = false }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = afford >= 1, main = true)
+            }
         }
     }
 }

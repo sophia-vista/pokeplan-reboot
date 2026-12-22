@@ -601,7 +601,7 @@ internal fun MemoriesScreen(model: AppModel) {
                     onDone = { adding = false },
                 )
             }
-            else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+            else PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true, main = true)
         } else if (tab == 1) {
             if (eras.isEmpty()) EmptyState("No chapters yet")
             else TextBox {
@@ -620,7 +620,7 @@ internal fun MemoriesScreen(model: AppModel) {
                 }
             }
             if (adding) FormBox { EraForm(model, existing = null, onDone = { adding = false }) }
-            else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+            else PixelButton("Add an era", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true, main = true)
         } else {
             val gs = data.settings
             val columns = GalleryOrder.columns(gs.galleryColumns)

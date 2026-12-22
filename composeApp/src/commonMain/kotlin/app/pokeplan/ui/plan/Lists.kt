@@ -167,7 +167,7 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
                 PixelButton(if (list == null) "Add list" else "Save", {
                     if (list == null) done(store.addList(name, color, icon, kind, startFrom)?.let { made -> if (made.kind == ListKind.CHECKLIST && reset != ChecklistReset.NEVER) store.updateList(made.copy(reset = reset)); made.id })
                     else { store.updateList(list.copy(name = name, color = color, icon = icon, kind = kind, reset = reset, resetOn = list.resetOn ?: model.store.today)); done(list.id) }
-                }, Modifier.weight(1f), enabled = name.isNotBlank(), compact = true)
+                }, Modifier.weight(1f), enabled = name.isNotBlank(), compact = true, main = true)
                 PixelIconButton("close", "Cancel", { done(list?.id) }, Pixel.InkSoft)
             }
             if (list != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

@@ -58,6 +58,7 @@ import app.pokeplan.plan.TaskState
 import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.FieldLabel
@@ -302,7 +303,7 @@ private fun LinkOverview(model: AppModel) {
                 due.take(5).forEach { f ->
                     RecordRow(
                         f.title, followUpLine(data, f, today),
-                        lead = { PixelIconButton("check", "Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
+                        lead = { TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
                         onClick = { go(model, LinkSection.REMINDERS, f.id, 0) }, onClickLabel = "Open follow-ups",
                     )
                 }
@@ -458,7 +459,7 @@ private fun PeopleScreen(model: AppModel) {
         }
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (!adding) PixelButton("Add person", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true)
+                if (!adding) PixelButton("Add person", { adding = true }, Modifier.fillMaxWidth(), accent, compact = true, main = true)
                 else {
                     FormGroup {
                         PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Person", placeholder = "Add a person", singleLine = true, keyboardOptions = wordKeys)
@@ -547,7 +548,7 @@ private fun GroupsManager(model: AppModel) {
                         PixelButton("Save", {
                             val out = link.renameGroup(g.id, text)
                             if (out.record == null) message = out.refused else { renaming = null; message = null }
-                        }, Modifier.weight(1f), accent, compact = true, enabled = text.isNotBlank())
+                        }, Modifier.weight(1f), accent, compact = true, enabled = text.isNotBlank(), main = true)
                         PixelButton("Cancel", { renaming = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 } else {
@@ -758,7 +759,7 @@ private fun PersonNotes(model: AppModel, p: Person) {
         if (editing == n.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
             PixelField(draft, { draft = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 4, keyboardOptions = sentenceKeys)
             Actions {
-                PixelButton("Save", { if (link.updateNote(n.id, draft).record != null) editing = null }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true)
+                PixelButton("Save", { if (link.updateNote(n.id, draft).record != null) editing = null }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true, main = true)
                 PixelButton("Cancel", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note") { link.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
@@ -787,7 +788,7 @@ private fun PersonFollowUps(model: AppModel, p: Person) {
         val task = planTask(model, f)
         RecordRow(
             f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(", "),
-            lead = { if (task == null) PixelIconButton("check", "Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
+            lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
             onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
         )
         if (openId == f.id) FollowUpOptions(model, f) { openId = null }
@@ -1039,7 +1040,7 @@ private fun FollowUpsView(model: AppModel, jump: LinkJump?) {
                 else listOfNotNull(f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }, closedLine(f, today)).joinToString(", ")
                 RecordRow(
                     f.title, detail,
-                    lead = { if (f.status == FollowUpStatus.OPEN && task == null) PixelIconButton("check", "Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
+                    lead = { if (f.status == FollowUpStatus.OPEN && task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
                     trail = { if (f.status != FollowUpStatus.OPEN && task == null) PixelButton("Reopen", { link.reopen(f.id) }, color = Pixel.InkSoft, compact = true) },
                     onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
                 )

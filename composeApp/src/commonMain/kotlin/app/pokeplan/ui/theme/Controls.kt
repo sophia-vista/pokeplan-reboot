@@ -44,7 +44,17 @@ private fun contrast(a: Color, b: Color): Float {
 
 internal fun onFill(face: Color): Color = if (contrast(Color.White, face) >= contrast(Pixel.Outline, face)) Color.White else Pixel.Outline
 
-fun keyLook(key: Color, state: KeyState, selected: Boolean = false): KeyLook {
+/** [main] is the one filled key of a screen or form (Save, Pay, Start): the key colour inside a darker frame, which a selected tab does not have. */
+fun keyLook(key: Color, state: KeyState, selected: Boolean = false, main: Boolean = false): KeyLook {
+    if (main && !selected && state != KeyState.Disabled && state != KeyState.Loading) {
+        val fill = if (isNeutralKey(key)) Pixel.InkSoft else key
+        val face = when (state) {
+            KeyState.Pressed -> darker(fill)
+            KeyState.Hovered -> fill.copy(alpha = 0.88f).compositeOver(Pixel.Panel)
+            else -> fill
+        }
+        return KeyLook(face = face, edge = darker(fill), ink = onFill(face), tinted = false)
+    }
     val neutral = isNeutralKey(key)
     val edgeKey = if (neutral) Pixel.InkSoft else key
     val letters = if (neutral) Pixel.Ink else legible(key)
@@ -108,6 +118,7 @@ fun PixelKey(
     sound: Sfx? = null,
     horizontal: Dp = if (compact) 12.dp else 16.dp,
     preview: KeyPreview? = null,
+    main: Boolean = false,
     content: @Composable BoxScope.(KeyLook) -> Unit,
 ) {
     val ui = LocalUiSound.current
@@ -122,7 +133,7 @@ fun PixelKey(
         hovering -> KeyState.Hovered
         else -> KeyState.Rest
     }
-    val look = keyLook(key, state, selected)
+    val look = keyLook(key, state, selected, main)
     // In a wrapped row ([PillFlow]) a key fills its 48 dp target, so the gap a person sees between rows is the gap the row sets.
     val visible = if (fill || LocalWrappedKeys.current) null else if (compact) 32.dp else 38.dp
     val ringed = preview?.focused

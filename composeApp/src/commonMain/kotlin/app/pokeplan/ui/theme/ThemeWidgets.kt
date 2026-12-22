@@ -294,7 +294,7 @@ fun Accordion(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             // The title keeps its full width; the summary is the part that gives way (an ellipsis) when the text is large.
-            Text(if (count != null) "$title ($count)" else title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            PixelTitle(if (count != null) "$title ($count)" else title, maxLines = 1)
             if (!open && summary != null) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
             else Spacer(Modifier.weight(1f))
             app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)

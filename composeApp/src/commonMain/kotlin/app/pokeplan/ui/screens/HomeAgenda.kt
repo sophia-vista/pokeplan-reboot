@@ -9,6 +9,7 @@ import app.pokeplan.ui.integrations.onThisDayItems
 import app.pokeplan.ui.integrations.agendaRange
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.integrations.OnThisDay
+import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.integrations.completeChoreFromAgenda
 import androidx.compose.foundation.clickable
@@ -156,6 +157,6 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
         }
         Text(e.startMinute?.let { AppFormats.time(LocalTime(it / 60, it % 60)) } ?: "All day", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
         // A chore due today can be ticked here (REP-122); a bill opens in MINT, because paying needs an amount.
-        if (canTick && e.kind == "chore") PixelIconButton("check", "Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
+        if (canTick && e.kind == "chore") TickButton("Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
     }
 }

@@ -88,7 +88,7 @@ internal fun ProjectsView(model: AppModel) {
                         if (out.record == null) message = out.refused else { name = ""; budget = ""; message = null; adding = false; openId = null; model.haptic() }
                     }, accent, Modifier.weight(1f), enabled = name.isNotBlank())
                 }
-            } else PixelButton("Add a project", { adding = true }, Modifier.fillMaxWidth(), accent)
+            } else PixelButton("Add a project", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
             if (showForm && data.projects.isEmpty() && name.isEmpty()) ExampleChips(listOf("Air conditioner", "Paint the hall", "New sofa")) { name = it }
             projects.forEachIndexed { i, p ->

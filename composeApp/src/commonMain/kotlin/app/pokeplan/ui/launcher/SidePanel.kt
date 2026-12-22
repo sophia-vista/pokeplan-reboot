@@ -196,7 +196,7 @@ private fun Modifier.defaultMin(): Modifier = this.then(Modifier.height(Spacing.
 @Composable
 internal fun PanelIcon(glyph: String, description: String, selected: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).background(if (selected) Color.White.copy(alpha = 0.25f) else Color.Transparent)
+        Modifier.size(Spacing.Target).background(if (selected) Color.White.copy(alpha = 0.25f) else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Glyph(glyph, Color.White.copy(alpha = if (enabled) 1f else 0.35f), size = 24.dp) }
@@ -222,7 +222,7 @@ private fun EditableTile(c: PanelComponent, pe: PanelEnv, configOpen: Boolean, o
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Box(
-                Modifier.size(44.dp).background(if (held) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
+                Modifier.size(Spacing.Target).background(if (held) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
                     .semantics { contentDescription = "Reorder ${c.label.ifBlank { c.kind.label }}. Press and hold, then drag." }
                     .pointerInput(c.id) {
                         detectDragGesturesAfterLongPress(

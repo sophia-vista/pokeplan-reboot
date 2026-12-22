@@ -98,7 +98,7 @@ private fun ConnectionEditor(model: AppModel, c: PersonConnection, otherName: St
                 PixelButton("Save", {
                     val result = model.link.updateConnection(c.id, label)
                     if (result.record != null) onDone() else problem = result.refused
-                }, Modifier.weight(1f), accent, compact = true)
+                }, Modifier.weight(1f), accent, compact = true, main = true)
                 PixelButton("Remove", {
                     val before = model.linkData
                     model.link.removeConnection(c.id); onDone()
