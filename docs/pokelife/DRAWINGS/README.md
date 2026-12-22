@@ -29,7 +29,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `heal-food` | REP-060 (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
-| `base`, `base-more` | REP-198, REP-219 | `base/Base.kt`, `BaseRecipes.kt` | - |
+| `base`, `base-more` | REP-219 | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | REP-200 | `base/BaseRoom.kt` | The present decorations no longer fit |
 | `link`, `link-more` | Built | `link/` | No count or bar on the slambook (C in `link-more`) |
 | `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |

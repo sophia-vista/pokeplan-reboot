@@ -1928,6 +1928,65 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.HABITAT_EGG)
     }
 
+    private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, content: (@Composable (AppModel) -> Unit)? = null) {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val home = model.base
+        val today = model.store.today
+        val daily = app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.DAILY)
+        val weekly = app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.WEEKLY)
+        val kitchen = home.data.areas.first { it.name == "Kitchen" }.id
+        val bath = home.data.areas.first { it.name == "Bathroom" }.id
+        home.addChore("Wash the dishes", daily, today, areaId = kitchen)
+        home.addChore("Wipe the shelves", weekly, today.plus(6, DateTimeUnit.DAY), areaId = kitchen)
+        home.addChore("Scrub the shower", weekly, today.plus(2, DateTimeUnit.DAY), areaId = bath)
+        val towels = home.addChore("Wash the towels", weekly, today, areaId = bath).record!!
+        home.complete(towels.id)
+        home.addChore("Take out the bins", weekly, today.plus(-3, DateTimeUnit.DAY))
+        val fridge = home.addAsset("Fridge", brand = "Coolco", areaId = kitchen).record!!
+        home.addSchedule("Clean the filter", today.plus(-2, DateTimeUnit.DAY), app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.MONTHLY), assetId = fridge.id)
+        home.addSupply("Rice", "kg", 4500, 2000, areaId = kitchen)
+        home.addSupply("Eggs", "pieces", 2000, 2000, areaId = kitchen)
+        home.addSupply("Milk", "cartons", 3000, 1000, areaId = kitchen)
+        home.addSupply("Dish soap", "bottles", 1000, 1000)
+        home.addSupply("Batteries", "pieces", 8000, 2000)
+        home.addRestock("Tomatoes")
+        home.addRestock("Bread")
+        home.setInBasket(app.pokeplan.base.BaseRules.basketKey(app.pokeplan.base.BaseRules.restockList(home.data).first { it.name == "Bread" }), true)
+        listOf(Triple("Sinigang", 45, 4), Triple("Chicken curry", 50, 4), Triple("Garlic rice", 15, 2), Triple("Banana cake", 60, 8)).forEach { (title, minutes, serves) ->
+            home.addRecipe(app.pokeplan.base.Recipe("", title, servings = serves, cookMinutes = minutes, ingredients = listOf("2 cups rice"), steps = listOf("Cook for $minutes minutes.")))
+        }
+        store.markRewardsSeen()
+        model.module = app.pokeplan.ui.screens.Module.BASE
+        model.baseSection = section
+        render(name, fontScale = fontScale, height = height, width = 540) {
+            PixelTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    if (content == null) app.pokeplan.ui.screens.ModulesScreen(model, focusTab = false) {}
+                    else androidx.compose.foundation.layout.Column(Modifier.padding(20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { content(model) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun basePages() {
+        basePage("base-new-putaway", null, height = 900) { model ->
+            model.baseData.supplies.first { it.name == "Dish soap" }.let { model.base.setInBasket("s:${it.id}", true) }
+            app.pokeplan.ui.base.ShoppingPage(model, androidx.compose.runtime.remember { app.pokeplan.ui.base.ShoppingState().apply { asking = true } })
+        }
+        basePage("base-new-cook", null, height = 900) { model -> app.pokeplan.ui.base.CookView(model, model.baseData.recipes.first(), 4) {} }
+        basePage("base-new-donebefore", null, height = 900) { model -> app.pokeplan.ui.base.DoneBeforePage(model) }
+        val sections = listOf(null, app.pokeplan.ui.base.BaseSection.CHORES, app.pokeplan.ui.base.BaseSection.STOCK, app.pokeplan.ui.base.BaseSection.SHOPPING, app.pokeplan.ui.base.BaseSection.RECIPES)
+        sections.forEachIndexed { i, section ->
+            val name = section?.name?.lowercase() ?: "today"
+            basePage("base-new-$i-$name", section, height = 1500)
+            basePage("base-new-$i-$name-dark", section, height = 1500, dark = true)
+            basePage("base-new-$i-$name-large", section, height = 1900, fontScale = 1.3f)
+        }
+    }
+
     private fun household(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1500, homeParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, width: Int = 540, interact: (ImageComposeScene) -> Unit = {}) {
         val store = storeWithTeam()
         store.markRewardsSeen()
@@ -1945,7 +2004,6 @@ class ScreenshotTest {
             val fridge = home.addAsset("Fridge", brand = "Coolco", model = "C-200", areaId = kitchen).record!!
             home.addWarranty(fridge.id, provider = "Coolco", expiryDay = today.plus(20, DateTimeUnit.DAY))
             home.addSchedule("Clean the filter", today.plus(-2, DateTimeUnit.DAY), app.pokeplan.base.Recurrence(app.pokeplan.base.RepeatKind.MONTHLY), assetId = fridge.id)
-            home.addReference("Router settings", "Reset button is behind the shelf.")
             store.markRewardsSeen()
         }
         model.module = app.pokeplan.ui.screens.Module.BASE
@@ -1975,31 +2033,6 @@ class ScreenshotTest {
                 }
             }
         }
-    }
-
-    private fun baseProjects(name: String, dark: Boolean, empty: Boolean = false, edit: Boolean = false) {
-        val store = storeWithTeam()
-        store.markRewardsSeen()
-        val model = AppModel(store)
-        val home = model.base
-        if (!empty) {
-            val aircon = home.addProject("Replace the living room air conditioner and its wall bracket", "About 1,200 incl. fitting").record!!
-            home.updateProject(aircon.copy(status = app.pokeplan.base.ProjectStatus.PLANNED, areaId = home.data.areas.first().id, targetDay = model.store.today.plus(40, DateTimeUnit.DAY), mintRef = "gone"))
-            home.addProject("Paint the hall")
-            val sofa = home.addProject("New sofa", "600").record!!
-            home.setProjectStatus(sofa.id, app.pokeplan.base.ProjectStatus.DONE)
-        }
-        model.module = app.pokeplan.ui.screens.Module.BASE
-        model.baseSection = app.pokeplan.ui.base.BaseSection.PROJECTS
-        render(name, fontScale = 1.3f, height = if (edit) 2600 else 1700, width = 540) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
-    }
-
-    @Test
-    fun baseProjectsScreens() = listOf(false, true).forEach { dark ->
-        val d = if (dark) "dark" else "light"
-        baseProjects("base-projects-list-$d", dark)
-        baseProjects("base-projects-empty-$d", dark, empty = true)
-        baseProjects("base-projects-edit-$d", dark, edit = true)
     }
 
     @Test
@@ -2059,7 +2092,7 @@ class ScreenshotTest {
     fun baseExampleChips() = listOf(false, true).forEach { dark ->
         val d = if (dark) "dark" else "light"
         household("base-examples-chores-$d", app.pokeplan.ui.base.BaseSection.CHORES, height = 1100, empty = true, dark = dark, width = 480)
-        household("base-examples-maintenance-$d", app.pokeplan.ui.base.BaseSection.MAINTENANCE, height = 1100, empty = true, dark = dark, width = 480)
+        household("base-examples-stock-$d", app.pokeplan.ui.base.BaseSection.STOCK, height = 1100, empty = true, dark = dark, width = 480)
     }
 
     @Test
@@ -3156,25 +3189,10 @@ class ScreenshotTest {
     })
 
     @Test
-    fun baseNotesList() = household("base-notes-list", app.pokeplan.ui.base.BaseSection.NOTES, height = 900)
-
-    @Test
-    fun baseNotesListDark() = household("base-notes-list-dark", app.pokeplan.ui.base.BaseSection.NOTES, height = 900, dark = true)
-
-    @Test
-    fun baseNotesEmpty() = household("base-notes-empty", app.pokeplan.ui.base.BaseSection.NOTES, height = 900, empty = true)
-
-    @Test
     fun careJournalSearch() = care("care-journal-search", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, journalDraft = "Walked by the river after work.", journalEntries = 4, interact = ::pullToSearch)
 
     @Test
     fun careJournalSearchDark() = care("care-journal-search-dark", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, dark = true, journalDraft = "Walked by the river after work.", journalEntries = 4, interact = ::pullToSearch)
-
-    @Test
-    fun baseNotesSearch() = household("base-notes-search", app.pokeplan.ui.base.BaseSection.NOTES, height = 1300, interact = ::pullToSearch)
-
-    @Test
-    fun baseNotesSearchDark() = household("base-notes-search-dark", app.pokeplan.ui.base.BaseSection.NOTES, height = 1300, dark = true, interact = ::pullToSearch)
 
     @Test
     fun careJournal() = care("care-journal", app.pokeplan.ui.care.CareSection.DREAM, journalDraft = "Walked by the river after work.")

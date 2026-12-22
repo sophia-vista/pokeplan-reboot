@@ -242,7 +242,6 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 | Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
-| First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 
 Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, loading a very large archive in pages, and a description of the export format.
 

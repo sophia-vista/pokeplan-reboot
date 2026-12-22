@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +48,16 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.coroutines.launch
 
-private enum class Panel { LIST, NEW, IMPORT }
+internal enum class Panel { LIST, NEW, IMPORT }
+
+/** Which part of the recipe page is showing, held by the page so that the keys at its foot can change it. */
+internal class RecipesState(shared: String?) {
+    var panel by mutableStateOf(if (shared != null) Panel.IMPORT else Panel.LIST)
+    var link by mutableStateOf(shared.orEmpty())
+    var auto by mutableStateOf(shared != null)
+
+    fun openImport() { link = ""; auto = false; panel = Panel.IMPORT }
+}
 
 private const val SEARCH_FROM = 6
 
@@ -56,12 +66,9 @@ private val linkKeys = KeyboardOptions(keyboardType = KeyboardType.Uri)
 /** The Recipes tab of Belongings (`MODULES/BASE.md` 4.4B): the book, a cooking view, the form, and the import from a link. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> Unit) {
+internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, onOpen: (String?) -> Unit) {
     val home = model.base
     val data = model.baseData
-    var panel by remember { mutableStateOf(if (model.recipeLink != null) Panel.IMPORT else Panel.LIST) }
-    var link by remember { mutableStateOf(model.recipeLink.orEmpty()) }
-    var auto by remember { mutableStateOf(model.recipeLink != null) }
     var draft by remember { mutableStateOf<Recipe?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -70,11 +77,11 @@ internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> U
     // A link shared to Recipe (PokéLife) opens the import and fetches it once: sharing is the explicit action (4.4B).
     LaunchedEffect(model.recipeLink) {
         model.recipeLink?.let { shared ->
-            link = shared; auto = true; draft = null; editId = null; panel = Panel.IMPORT; onOpen(null)
+            state.link = shared; state.auto = true; draft = null; editId = null; state.panel = Panel.IMPORT; onOpen(null)
             model.recipeLink = null
         }
     }
-    fun backToList() { panel = Panel.LIST; draft = null; link = ""; auto = false }
+    fun backToList() { state.panel = Panel.LIST; draft = null; state.link = ""; state.auto = false }
     fun delete(id: String) {
         val before = model.baseData
         home.deleteRecipe(id)
@@ -87,14 +94,14 @@ internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> U
             RecipeEditor(model, pending, isNew = true, onSaved = { saved -> backToList(); onOpen(saved.id) }, onCancel = ::backToList)
             return
         }
-        panel == Panel.NEW -> {
+        state.panel == Panel.NEW -> {
             RecipeEditor(model, Recipe("", ""), isNew = true, onSaved = { saved -> backToList(); onOpen(saved.id) }, onCancel = ::backToList)
             return
         }
-        panel == Panel.IMPORT -> {
-            androidx.compose.runtime.key(link) {
+        state.panel == Panel.IMPORT -> {
+            androidx.compose.runtime.key(state.link) {
                 ImportPanel(
-                    model, link, auto,
+                    model, state.link, state.auto,
                     onFound = { draft = it },
                     onExisting = { id -> backToList(); onOpen(id); message = "That page is already in your book." },
                     onCancel = ::backToList,
@@ -112,13 +119,7 @@ internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> U
     }
     if (recipes.isEmpty()) {
         PixelTitle("No recipes yet")
-        PixelButton("Import from a link", { link = ""; auto = false; panel = Panel.IMPORT }, Modifier.fillMaxWidth(), accent)
-        PixelButton("Add a recipe", { panel = Panel.NEW }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         return
-    }
-    Actions {
-        PixelButton("Import from a link", { link = ""; auto = false; panel = Panel.IMPORT }, Modifier.weight(1f), accent, compact = true)
-        PixelButton("Add a recipe", { panel = Panel.NEW }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
     if (recipes.size >= SEARCH_FROM) PixelField(query, { query = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Search recipes", singleLine = true)
     if (categories.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -150,9 +151,12 @@ internal fun RecipesTab(model: AppModel, openId: String?, onOpen: (String?) -> U
 private fun RecipeView(model: AppModel, r: Recipe, onEdit: () -> Unit, onClose: () -> Unit, onDelete: () -> Unit) {
     var servings by remember(r.id, r.servings) { mutableStateOf(r.servings) }
     var picking by remember(r.id) { mutableStateOf(false) }
+    var cooking by rememberSaveable(r.id) { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     val lines = RecipeRules.scaled(r, servings)
+    if (cooking && r.steps.isNotEmpty()) { CookView(model, r, servings) { cooking = false }; return }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
+        if (r.steps.isNotEmpty()) PixelButton("Cook", { cooking = true }, Modifier.fillMaxWidth(), accent, main = true)
         val base = r.servings
         val now = servings
         if (base != null && now != null) FormGroup {

@@ -65,7 +65,7 @@ class MenuTest {
             Module.PLAN to listOf("Today", "Tasks", "Events", "Notes", "Settings"),
             Module.CARE to listOf("Today", "Routines", "Calm", "Dream"),
             Module.MINT to listOf("Today", "Accounts", "Activity", "Plans", "Settings"),
-            Module.BASE to listOf("Today", "Chores", "Things", "Notes", "Settings"),
+            Module.BASE to listOf("Today", "Chores", "Stock", "Things", "Recipes", "Settings"),
             Module.LINK to listOf("Today", "People", "Memories", "Reminders", "Settings"),
         )
         expected.forEach { (module, names) ->
