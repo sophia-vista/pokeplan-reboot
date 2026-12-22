@@ -127,6 +127,7 @@ internal fun Town(
     reactions: Boolean = true,
     activity: Int = TownBehavior.ACTIVITY_DEFAULT,
     layoutRoll: Int = 0,
+    collects: Boolean = true,
     floorEdit: ((DungeonFloor) -> DungeonFloor)? = null,
 ) {
     val data = model.data
@@ -163,7 +164,10 @@ internal fun Town(
         }
         val mask = mapMask
         val geo = if (mask != null && mapView != null) {
-            val floor = remember(mask, mapView, avoid.isEmpty()) { TownMapFloor.build(mask, mapView, soft) }
+            val floor = remember(mask, mapView, day, layoutRoll, home, avoid.size) {
+                val across = mapView.cols / screens
+                TownMapFloor.build(mask, mapView, soft, finds = 3, seed = TownTiles.seed(scene, day, layoutRoll), home = home * across until (home + 1) * across)
+            }
             remember(floor, screenPx, heightPx, pixel) { FloorGeometry.of(floor, pixel, screenPx, heightPx) }
         } else if (!dungeon) null else {
             val (perScreen, rows) = FloorGeometry.size(screenPx, heightPx, pixel)
@@ -178,7 +182,7 @@ internal fun Town(
         life.heads = heads
         SideEffect { life.floor = geo }
         val pickups = remember { FloorPickups() }
-        val finds = if (geo == null || mapView != null) emptyList() else remember(data.counters, day) { model.store.townFinds() }
+        val finds = if (geo == null || !collects) emptyList() else remember(data.counters, day) { model.store.townFinds() }
         fun collect(i: Int, heard: Boolean = true): Boolean {
             val g = geo ?: return false
             val find = finds.getOrNull(i) ?: return false
@@ -193,13 +197,11 @@ internal fun Town(
         }
         if (geo != null) {
             LaunchedEffect(geo.floor) { life.revealed.clear() }
-            if (mapView != null) TownMapBackdrop(scene, mapView, 0f, Modifier.fillMaxSize()) else {
-                FloorBackdrop(scene, geo.floor, pixel, weather, Modifier.fillMaxSize())
-                FloorThings(
-                    geo, pixel, life.revealed.keys, finds, onScreen = { c -> ((c.x + 0.5f) * geo.tilePx / screenPx).let { it >= home && it < home + 1 } },
-                    onCollect = ::collect, pickups = pickups, modifier = Modifier.fillMaxSize(),
-                )
-            }
+            if (mapView != null) TownMapBackdrop(scene, mapView, 0f, Modifier.fillMaxSize()) else FloorBackdrop(scene, geo.floor, pixel, weather, Modifier.fillMaxSize())
+            FloorThings(
+                geo, pixel, life.revealed.keys, finds, onScreen = { c -> ((c.x + 0.5f) * geo.tilePx / screenPx).let { it >= home && it < home + 1 } },
+                onCollect = ::collect, pickups = pickups, modifier = Modifier.fillMaxSize(), stairs = mapView == null,
+            )
         } else androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
             repeat(screens) { TownBackdrop(scene, Modifier.weight(1f).fillMaxHeight(), weather = weather) }
         }

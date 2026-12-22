@@ -53,5 +53,8 @@ object WeatherCodes {
     }
 }
 
-fun degrees(celsius: Double, fahrenheit: Boolean): String =
-    if (fahrenheit) "${(celsius * 9 / 5 + 32).roundToInt()} F" else "${celsius.roundToInt()} C"
+private fun shown(celsius: Double, fahrenheit: Boolean): Int = (if (fahrenheit) celsius * 9 / 5 + 32 else celsius).roundToInt()
+
+fun degrees(celsius: Double, fahrenheit: Boolean): String = "${shown(celsius, fahrenheit)} °${if (fahrenheit) "F" else "C"}"
+
+fun degreesShort(celsius: Double, fahrenheit: Boolean): String = "${shown(celsius, fahrenheit)}°"

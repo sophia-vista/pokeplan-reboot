@@ -2978,6 +2978,17 @@ The order of Me's sections is kept, so a section saved by number still names the
 
 The owner's decision of 12 December 2026: Plan is always on, the rest as the player picks, and Settings changes it later.
 
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/`
+
+### Saved launchers keep their old look
+`LauncherPrefs.encode` writes only values that differ from the defaults, so a change of defaults would silently restyle every saved launcher. Saved text without the `K look 2` line is read with the earlier defaults; no saved text at all is a new launcher.
+
+### Study and Gaming stay in `PanelMode`
+They are no longer offered, but layouts made from them are saved by name, so the enum values and their presets stay.
+
+### A preview town collects nothing
+The Look and feel preview passes `collects = false`, so looking at settings never picks up a find.
+
 ## CARE, 22 December 2026
 
 Settings is last in `CareSection`, so a place saved by number still names the same page. The routine export is its own tick, off until set, so routine names never leave with the tasks by accident.

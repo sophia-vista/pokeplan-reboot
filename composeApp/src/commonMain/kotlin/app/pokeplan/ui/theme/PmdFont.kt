@@ -1,6 +1,9 @@
 package app.pokeplan.ui.theme
 
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,7 +66,7 @@ class PmdGlyph(val x: Int, val y: Int, val w: Int, val h: Int, val dy: Int)
 class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
     private fun resolve(c: Char): Char? {
         val n = normalize(c)
-        if (n == ' ' || n in glyphs) return n
+        if (n == ' ' || n == DEGREE || n in glyphs) return n
         if (n in "()[]{}<>") return null
         if (n in "/\\|*#@~=^$") return '-'
         if (n == '&') return '+'
@@ -76,7 +79,7 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
 
     fun clean(text: String): String = buildString { text.forEach { c -> resolve(c)?.let { append(it) } } }
 
-    fun width(clean: String) = clean.sumOf { if (it == ' ') SPACE else glyphs.getValue(it).w }
+    fun width(clean: String) = clean.sumOf { when (it) { ' ' -> SPACE; DEGREE -> DEGREE_W; else -> glyphs.getValue(it).w } }
 
     fun fit(clean: String, limit: Int): String {
         if (width(clean) <= limit) return clean
@@ -104,6 +107,8 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
 
     companion object {
         const val SPACE = 4
+        const val DEGREE = '\u00b0'
+        const val DEGREE_W = 5
         const val LINE = 10
         const val BASELINE = 10
         private const val ACCENTED = "àáâãäåçèéêëìíîïñòóôõöøùúûüýÿ"
@@ -202,6 +207,12 @@ private fun PmdRun(f: PmdFont, shown: String, pixel: Int, density: Float, alpha:
         var cursor = 0
         for (ch in shown) {
             if (ch == ' ') { cursor += PmdFont.SPACE; continue }
+            if (ch == PmdFont.DEGREE) {
+                if (tint == null) degreeRing(cursor + 1, 2, pixel, if (onLight) Color.White else Color.Black, alpha)
+                degreeRing(cursor, 1, pixel, tint ?: if (onLight) Color.Black else Color.White, alpha)
+                cursor += PmdFont.DEGREE_W
+                continue
+            }
             val g = f.glyphs.getValue(ch)
             drawImage(
                 f.sheet, srcOffset = IntOffset(g.x, g.y), srcSize = IntSize(g.w, g.h),
@@ -213,6 +224,13 @@ private fun PmdRun(f: PmdFont, shown: String, pixel: Int, density: Float, alpha:
     }
 }
 
+
+private fun DrawScope.degreeRing(x: Int, y: Int, pixel: Int, color: Color, alpha: Float) {
+    val p = pixel.toFloat()
+    listOf(1 to 0, 2 to 0, 0 to 1, 3 to 1, 0 to 2, 3 to 2, 1 to 3, 2 to 3).forEach { (dx, dy) ->
+        drawRect(color, Offset((x + dx) * p, (y + dy) * p), Size(p, p), alpha = alpha)
+    }
+}
 
 @Composable
 fun PixelLabel(text: String, color: Color, modifier: Modifier = Modifier, small: Boolean = false, tinted: Boolean = false, maxLines: Int = 1) {

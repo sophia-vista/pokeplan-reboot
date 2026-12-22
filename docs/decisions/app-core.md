@@ -1108,6 +1108,12 @@ The World overview states each fact once: section rows keep only their own local
 
 The expected figure guards a past bug in which the quotient was divided twice and gave 238 instead of 16,438.36 a day.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/HealTargets.kt`
+
+### Meals from an AI file
+
+A saved food is reused only when the file says nothing different about it. A saved figure is never changed by an import, and Undo removes the food only if the import made it and nothing else uses it.
+
 ## CARE, 22 December 2026
 
 The daily check-in has its own switch: turning routine reminders off or on leaves it alone.

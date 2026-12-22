@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.IntSize
 import app.pokeplan.ui.rememberFadeIn
 import app.pokeplan.ui.rememberScene
 import app.pokeplan.ui.theme.Pixel
+import kotlin.random.Random
 
 object TownMaps {
     val all = listOf(
@@ -69,14 +70,34 @@ class MapView(val scale: Int, val offsetX: Int, val offsetY: Int, val cols: Int,
 }
 
 internal object TownMapFloor {
-    fun build(mask: MapMask, view: MapView, soft: (Cell) -> Boolean = { false }): DungeonFloor {
+    fun build(mask: MapMask, view: MapView, soft: (Cell) -> Boolean = { false }, finds: Int = 0, seed: Long = 0, home: IntRange = 0 until view.cols): DungeonFloor {
         val cells = Array(view.cols * view.rows) { i ->
             if (mask.chunkFree(view.offsetX + i % view.cols, view.offsetY + i / view.cols)) TownCell.GROUND else TownCell.WALL
         }
         val map = TownMap(view.cols, view.rows, cells)
-        return DungeonFloor(
-            map, listOf(DungeonFloor.Room(0, 0, view.cols, view.rows)), entrance(map), emptyMap(), emptyList(), organic = false, soft = soft,
-        )
+        val door = entrance(map)
+        val spots = if (finds == 0) emptyList() else {
+            val random = Random(seed)
+            val free = stretch(map, door).filter { it != door && !soft(it) }.sortedWith(compareBy({ it.y }, { it.x })).shuffled(random)
+            (free.filter { it.x in home } + free.filterNot { it.x in home }).take(finds)
+        }
+        return DungeonFloor(map, listOf(DungeonFloor.Room(0, 0, view.cols, view.rows)), door, emptyMap(), spots, organic = false, soft = soft)
+    }
+
+    private fun stretch(map: TownMap, from: Cell): List<Cell> {
+        if (map.at(from.x, from.y) != TownCell.GROUND) return emptyList()
+        val seen = hashSetOf(from)
+        val queue = ArrayDeque(listOf(from))
+        val out = ArrayList<Cell>()
+        while (queue.isNotEmpty()) {
+            val c = queue.removeFirst()
+            out += c
+            for (dy in -1..1) for (dx in -1..1) {
+                val n = Cell(c.x + dx, c.y + dy)
+                if (n.x in 0 until map.cols && n.y in 0 until map.rows && map.at(n.x, n.y) == TownCell.GROUND && seen.add(n)) queue += n
+            }
+        }
+        return out
     }
 
     fun entrance(map: TownMap): Cell {

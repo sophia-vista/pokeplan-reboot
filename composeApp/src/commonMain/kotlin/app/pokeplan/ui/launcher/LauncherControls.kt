@@ -1,5 +1,8 @@
 package app.pokeplan.ui.launcher
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,7 +88,7 @@ private fun PmdModal(pixel: Int, onClose: () -> Unit, content: @Composable () ->
     val none = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(Modifier.fillMaxSize().background(Pixel.Scrim.copy(alpha = 0.55f)).clickable(indication = null, interactionSource = none, onClick = onClose), contentAlignment = Alignment.Center) {
         PmdBox(pixel, Modifier.padding(horizontal = Spacing.XL).clickable(indication = null, interactionSource = none) {}) {
-            Column(Modifier.widthIn(min = 240.dp)) { content() }
+            Column(Modifier.widthIn(min = 240.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState())) { content() }
         }
     }
 }
