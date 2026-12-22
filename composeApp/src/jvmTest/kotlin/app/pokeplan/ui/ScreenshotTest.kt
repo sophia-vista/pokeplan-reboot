@@ -1761,6 +1761,7 @@ class ScreenshotTest {
             store.markRewardsSeen()
         }
         if (charts) seedHealCharts(model)
+        if (period) model.healData.periods.maxByOrNull { it.day }?.let { model.heal.setPeriodDays(it.day, 5) }
         model.module = app.pokeplan.ui.screens.Module.HEAL
         model.healSection = if (sleep) app.pokeplan.ui.heal.HealSection.WELLNESS else section
         model.healWellnessTab = if (sleep) 4 else wellness
