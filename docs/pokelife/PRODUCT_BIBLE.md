@@ -44,7 +44,7 @@ There are eight modules today. The set is open: a new one may be added when the 
 | CARE | Life | Self-care routines, calm tools, journal, diary card, visiting dreamers |
 | HEAL | Life | Activity, workouts, water, sleep, body measures, health records and their goals |
 | MINT | Life | Accounts, transactions, budgets, savings targets, bills, statements |
-| BASE | Life | Chores, supplies, belongings, upkeep, warranties, projects, household notes, the Secret Base room |
+| BASE | Life | Chores, upkeep, supplies, shopping, belongings, warranties, recipes, and the house that chores build |
 | LINK | Life | People, memories and eras, important dates, follow-ups |
 | WORLD | Game | Expeditions, jobs, story, town, finds |
 | GEAR | Tools | Calculators, timers, sensors and other phone tools |

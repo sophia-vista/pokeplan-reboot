@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-200.**
+- One row per item. Ids are never reused. **Next free id: REP-203.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -55,6 +55,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-197 | **Mint widgets hide amounts until tapped** | - |
 | REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
 | REP-199 | **Home projects and home notes leave BASE.** Household notes become PLAN notes. Open: what happens to the ones already written. Ask first, stored data | - |
+| REP-200 | **Chores build your house:** hut, building site, finished, then the other designs, with an inside for BASE's party. Replaces the Secret Base room and its decorations. Ask first, stored data. Rules in `MODULES/BASE.md`, "The house" | REP-191 |
+| REP-201 | **LINK's pages:** a memory first, portraits for people, one page of lines per person, large pictures by month, one list of reminders, follow-ups called To do | REP-191 |
+| REP-202 | **Remove OneDrive from LINK.** Photos already added stay, the sign-in is deleted | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -87,7 +90,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-051 | Map art for the six newest regions (none could be fetched). Hitmontop evolves by level, although its condition is Attack equal to Defense. The economy simulation leaves out module drops, the shop and the Egg and Items reward focus | - | - |
-| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). A Department Store that sells room decorations for Poké, and Mom sending them for MINT actions. The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
+| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
 | REP-128 | The economy simulation has not been run again since the buddy assist and the extra-berry find | - | - |
 | REP-136 | **Cosmetic forms.** The Pokédex page header, CARE's visitors and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 
@@ -138,7 +141,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-083 | **OneDrive photos:** clear and manage the cache, keep offline copies, show where a photo came from, and review Microsoft's terms and privacy duties | - | L3 |
 | REP-084 | **A shorter profile:** overview and contact first, then slambook, history, photos and connections, with secondary detail on demand. The person page still has two rows of tabs. Connections are missing from the export screen | - | L4 |
 | REP-089 | **Search speed** on a large archive: no index, no measurement | - | L7 |
 | REP-087 | **Home-screen widgets** for birthdays and important dates | REP-022 | L8 |
@@ -182,7 +184,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-034 | **Copy off the phone.** CARE (except the journal and diary), BASE and LINK travel readable in the backup file. No notification says that a copy is old | Ask first (sealing) | - |
+| REP-034 | **Seal LINK (with its photos) and the rest of CARE,** as HEAL and MINT are. BASE stays readable in the backup file. Also: no notification says that a copy is old | Ask first (sealing) | - |
 | REP-008 | One archive format that holds the database and its attachments, encrypted as a whole | REP-034 | T4.36 |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first | T4.34 |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |
@@ -217,7 +219,6 @@ Each question stands alone. Nothing changes until it is answered.
 7. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
 8. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
 9. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
-10. **REP-082.** Should LINK photos be sealed like HEAL and MINT? You already agreed to seal LINK's other records.
 11. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
 12. **REP-140.** Should town-map homes have pick-ups on the ground, as other towns do? It would change what the town pays.
 13. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.

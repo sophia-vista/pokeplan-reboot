@@ -120,7 +120,17 @@ Notes holds two views: `Notes | Recipes`.
 - What was read fills an ordinary form to check first. **Save** keeps it, **Cancel** keeps nothing.
 - A link already in the book opens that recipe instead. A failure says what happened and never loses what the player typed.
 
-### The Secret Base room
+### The house
+
+Not built (REP-200). It takes the place of the Secret Base room and its decorations below, which the owner found do not fit the Mystery Dungeon art.
+
+- BASE's scene shows a team base from Red Rescue Team. **Finished chores and upkeep build it:** a small hut, then a building site, then the finished house.
+- After that, more houses can be built, one for each of the game's 16 designs, and the player chooses which one stands.
+- Tapping the house opens its inside, where BASE's party stands. Inside and outside use the game's own pictures of that house and stage.
+- A view, never a place: it holds and moves no Pokémon. Nothing falls down, wears out or asks for a visit.
+- Open: how much work each stage takes, and what a save that already has decorations gets for them.
+
+### The Secret Base room (until the house is built)
 
 A Hoenn Secret Base room in Pokémon Emerald art, with BASE's party standing among the decorations the player placed.
 
@@ -183,7 +193,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - Household records show routines, belongings and where things are. All of it is private. It stays on the phone, with no sync, advertising or telemetry.
 - No title, area, supply, quantity, item, serial number, cost, note, warranty, project, recipe or file name reaches WORLD, the launcher, the reward service or a log. A reward event carries an opaque id, the module, a reference, a broad kind and a time.
 - No location, ever. Camera, photos and files are asked for only when used, through Android's own pickers, and refusing them never breaks BASE.
-- BASE is not sealed the way HEAL and MINT are. It is in the daily backup and follows the shared data rules.
+- BASE is not sealed the way HEAL and MINT are, which the owner confirmed. It is in the daily backup and follows the shared data rules.
 - The player can export everything or one kind, and erase one record, one kind or all of BASE. That never touches Pokémon, the Bag, PLAN or MINT. Erasing recipes keeps the shopping lines made from them.
 
 ### Outside BASE
@@ -212,13 +222,13 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | The pages as described above | REP-198 |
+| The house in place of the room and decorations | REP-200 |
 | Home projects and home notes leave BASE | REP-199 |
 | A widget to tick today's chores | REP-029 |
 | Side menu in place of the Sections key | REP-161 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
-| The room as today's picture, opening the full room with a tap; the common order | REP-163 |
-| Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter; decorations stay | REP-156 |
-| Decorations from the Department Store and from Mom, into the same owned set | REP-053 |
+| The common order of the today screen | REP-163 |
+| Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |
 | A PLAN shopping task from a supply, "last done" for an area | REP-041 |
 | Photos in the shared photo viewer | REP-100 |
 | A LINK person as a service provider | REP-168 |
@@ -226,9 +236,7 @@ Checked in the code at 0.389.0.
 ## Ideas
 
 - **Asked and not chosen:** expiry dates on supplies, photos of receipts and belongings, a meal plan for the week.
-- **The decorated room is open.** The Emerald decorations do not fit the Mystery Dungeon house (owner). What takes its place is not decided.
 - Barcode capture for supplies; household documents from an outside source the player picks.
 - A reward for a household upkeep milestone. It must be real finished work that cannot be split up to earn more.
 - For recipes: photos, tags, ratings, a timer from a step, unit conversion, importing a Paprika file.
-- The player's Johto bedroom as another room (`../FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). It bends "one room".
 - An extension most often meets three rules: one household, one person; no second task manager or money tracker; nothing household leaves the phone.

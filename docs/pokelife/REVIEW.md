@@ -16,7 +16,7 @@
 | 1. Structure | Tabs, what a module is, module home, navigation, settings, Home | Decided, not built |
 | 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Decided, not built |
 | 3. Pokémon | How real life brings Pokémon, rewards, party, buddy, collection, quests | Decided, not built |
-| 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | In progress, PLAN first |
+| 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | Done |
 | 5. WORLD | Expeditions, town, story, places | Waiting |
 | 6. GEAR | Tools and shelves | Waiting |
 | 7. Launcher | Launcher, widgets, quick tiles | Waiting |
@@ -74,8 +74,10 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 5. CARE | Done. Confirmed: three domains, gentle tone, the name Dream. Changed: its pages, one mood flow, steps in routines, scenes. Wanted: more calm tools, mood widget and reminder. Dropped: starter routines, looking back |
 | 6. HEAL | Done. Confirmed: three domains, reminders, rewards, Huawei Health as the main way in. Changed: pages as lists with scenes, icons and charts, one water target, gentle ideas. Wanted: food, symptoms, appointments and notes. Not chosen: live workouts |
 | 7. MINT | Done. Confirmed: a private notebook, cards and pay later, budgets and savings, bills and paydays, bank alerts. Changed: all its pages, widget amounts hidden until tapped, AI answers in place of its own reader. Wanted: charts |
-| 8. BASE | Done, except what takes the place of the decorated room. Confirmed: chores, upkeep, stock, shopping, recipes, items, warranties, berry plots. Changed: all its pages. Dropped: home projects, home notes. Wanted: a chores widget |
-| 9. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 8. BASE | Done. Confirmed: chores, upkeep, stock, shopping, recipes, items, warranties, berry plots. Changed: all its pages. Dropped: home projects, home notes. Chores build a house in place of the decorated room. Wanted: a chores widget |
+| 9. LINK | Done. Confirmed: slambook, personality and stars, chapters. Changed: all its pages, sealing for all records and photos. Dropped: OneDrive |
+| 10. WORLD | In progress |
+| 11. GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
@@ -85,23 +87,21 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 1. Which other screens look wrong?
 
 **Step 4, life modules**
-0. BASE: what takes the place of the decorated room, and what happens to the projects and notes already written?
-2. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
-3. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
-4. LINK: is a person's page one long page, or tabs?
-5. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
+2. BASE: what happens to the projects, notes and decorations already in a save?
+3. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
+4. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 
 **Step 5, WORLD**
-7. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
-8. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
-9. Does WORLD need a Settings page for so few options?
+5. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
+6. Are these the right places: Explore, Expeditions, Town (with Finds and Skills inside), Journal and Game Corner? Should Finds be on the first screen, Gather and Battle have places of their own, and jobs sit beside sending a team?
+7. Does WORLD need a Settings page for so few options?
 
 **Step 6, GEAR**
-10. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
+8. Are the seven shelf chips still needed beside search, favourites and recents? Should date sums move from World clock to Everyday sums?
 
 **Step 7, launcher**
-11. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
-12. Should finds appear in game towns?
+9. Does a new launcher start on the Meadow with 24 Pokémon, or on a PokéLife town with fewer?
+10. Should finds appear in game towns?
 
 **Step 8, the rest**
-13. Should the app take a backup by itself before it upgrades its database?
+11. Should the app take a backup by itself before it upgrades its database?

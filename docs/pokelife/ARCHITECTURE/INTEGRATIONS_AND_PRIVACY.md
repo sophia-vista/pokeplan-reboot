@@ -231,7 +231,7 @@ Not declared today: background location (REP-169 will need it), usage access, Bl
 | AI screenshot reader | Sends chosen screenshots | MINT | Official API. Built, off by default |
 | Bank and wallet accounts | Nothing | MINT | Unsupported. No verified personal-account access |
 | Contacts | Reads names, phones, emails, organisation and birthday; preview first | LINK | Android platform. Built |
-| OneDrive photos | Reads folders and chosen photos | LINK | Official API. Built, off until connected, needs the app id at build time |
+| OneDrive photos | Reads folders and chosen photos | LINK | Official API. Built, off until connected. To be removed (REP-202) |
 | Photos and files | Only what is picked | All | Android picker. Built |
 | Note and quiz files | `.md`, `.txt`, `.json`, `.zip`, or the share sheet | PLAN | User-assisted. Built |
 | Recipe link | One request to that page, with nothing about the player | BASE | User-assisted. Built |
@@ -275,7 +275,7 @@ It does not delete the sealed OneDrive sign-in (disconnect OneDrive first) or da
 
 ### Sealing
 
-Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and quizzes. Not sealed on the phone: the rest of PLAN and CARE, BASE, LINK, and the link list. They stay in the app's private storage.
+Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and quizzes. Not sealed on the phone: the rest of PLAN and CARE, BASE, LINK, and the link list. They stay in the app's private storage. Decided, not built: all of LINK with its photos and the rest of CARE will be sealed. BASE stays as it is (REP-034).
 
 ## Decided, not built
 
@@ -286,14 +286,12 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and qui
 | Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | Seal LINK's records (a schema step; ask the owner first) | REP-043 |
 | CARE's once-a-day diary reminder | REP-036 |
-| OneDrive: cache control, offline copies, Microsoft provider review. Not advertised until the review is done | REP-083 |
 | Barcode lookup for food, after a license, coverage and attribution review. Name no database until then | REP-060 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |
 | Check on the phone which Huawei records can be read, one metric at a time | REP-046 |
 
 ## Ideas
 
-- Should BASE and the rest of CARE be sealed too? Undecided (REP-034).
 - If Browse cannot read Huawei's Heart page either, reading a screenshot is the next option. It needs its own specification.
 - A bank connection could come through an official API or BSP Open Finance if it is ever open to an individual's app.
 - A new connection may bend "nothing leaves the phone" only as the screenshot reader does: off by default, asked before every send, and declared here. Local first, sealing and "private content never decides the game" do not bend without the owner.

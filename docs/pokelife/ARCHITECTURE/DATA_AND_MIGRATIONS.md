@@ -219,7 +219,7 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Ideas
 
-- Open question: should BASE, LINK and the rest of CARE be sealed too? REP-034 lists it. The same method would work.
+- Decided: LINK with its photos and the rest of CARE will be sealed by the same method. BASE will not (REP-034).
 - Open question: should a backup be made right before each schema migration?
 - With REP-104: move WORLD teams and GEAR helpers into the shared Pokémon place table, and keep a history of each Pokémon's evolutions.
 - A new kind of record needs an owner module, a decision on sealing, a table and a place in backup, export and erase. An idea that needs sync, a second process or a shared copy bends **One authority for each kind of data** or **Local and offline** and has to say so.

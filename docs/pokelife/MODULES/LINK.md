@@ -36,6 +36,15 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 - The box of recently added people and memories lists what the player added. It is not a score, and the Me card is left out.
 - Quick actions: person, memory, date, follow-up.
 
+**How the pages look** (not built, REP-201)
+
+- **Today:** the scene, a memory from this day in an earlier year with its picture, what is coming up, then the keys Memory, Person and To do.
+- **People** in their groups, each with a Pokémon portrait and when you last met.
+- **A person** is one page of lines without boxes: portrait and name, the keys Memory, Call and Message, birthday, last met, what is to do, a strip of photos, then a line each for likes and answers, personality and stars, notes, connections and Friend Safari.
+- **Memories** in months with large pictures.
+- **Reminders** is one list: to do first, then dates by month. On screen a follow-up is called **To do**.
+- Scenes: the town square for People, a sunset for Memories, Pelipper's post office for Reminders.
+
 **Search** covers people, notes, slambook answers, connections, memories, chapters, photo captions, dates and follow-ups. Results are grouped by kind, show a line of context and open the exact record. Filters: kind, category, person, chapter, year, and open or done. Search works offline and respects the module's lock.
 
 ### People
@@ -134,7 +143,7 @@ One place for dates, follow-ups and what is coming.
 - No background sync, upload or lookup. Taking the permission away deletes nothing.
 - Never ask for call logs, messages, notifications, accessibility, location or social accounts for LINK.
 
-**OneDrive** is the one cloud exception: an optional, read-only source of photos for a memory. `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` owns the sign-in, scope and tokens.
+**OneDrive leaves LINK** (not chosen by the owner, REP-202). Photos already added stay. Until then it is the one cloud exception: an optional, read-only source of photos for a memory. `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` owns the sign-in, scope and tokens.
 
 - Nothing is read before the player connects, and only while the OneDrive page is open.
 - LINK never creates, changes, moves or deletes anything there, and sends no LINK record to Microsoft.
@@ -214,17 +223,17 @@ Checked in the code at 0.389.0. Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
+| The pages | As described under "Today screen" | REP-201 |
+| OneDrive | Remove it. Photos already added stay | REP-202 |
 | Side menu and today order | The shared **Menu** key and the shared order of the today screen | REP-161, REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
-| Shorter person page | Overview and contact first, then slambook, then history (memories, dates, follow-ups), then photos and connections, with rare detail shown on request. Also a connections section in the export screen | REP-084 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |
 | Delibird mail | Finished follow-ups and reminders bring a Pokémon by Delibird, replacing the Postcard track. A design note comes first | REP-156 |
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
-| Sealing | Seal LINK rows like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
+| Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
 | Changed contacts | On a second import, let the player choose which value to keep when a field differs | REP-043 |
 | Contact groups, event people | Bring groups in from phone contacts; show linked people on the event's calendar row | REP-079 |
-| OneDrive, the rest | Clear cached thumbnails, optional offline copies, mark where a photo came from, and review Microsoft's terms and privacy notice | REP-083 |
 | Search speed | A local search index for a large archive | REP-089 |
 | First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 
