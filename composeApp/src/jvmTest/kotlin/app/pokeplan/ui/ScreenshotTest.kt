@@ -1714,7 +1714,7 @@ class ScreenshotTest {
         model.careSection = section
         if (calm) model.careSection = app.pokeplan.ui.care.CareSection.CALM
         model.journalDraft = journalDraft
-        model.carePage = if (page is app.pokeplan.ui.care.CarePage.Day) app.pokeplan.ui.care.CarePage.Day(care.today) else page
+        model.carePage = if (page is app.pokeplan.ui.care.CarePage.Day) app.pokeplan.ui.care.CarePage.Day(care.today) else if (page is app.pokeplan.ui.care.CarePage.History) app.pokeplan.ui.care.CarePage.History(care.data.routines.first().id) else page
         if (visiting) care.visitors().first().let { v -> care.startVisit(v.speciesId); care.visitAct(app.pokeplan.care.CareAction.WORDS) }
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
@@ -3152,6 +3152,17 @@ class ScreenshotTest {
         for (i in 0..3) page("pokemon-$i") { app.pokeplan.ui.pokemon.CollectionScreen(it, i) }
         page("pokemon-quests") { app.pokeplan.ui.pokemon.CollectionScreen(it, -1) }
         page("me") { app.pokeplan.ui.screens.MeScreen(it, -1) }
+    }
+
+    @Test
+    fun careNewPages() {
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 1.3f)) {
+            val tone = (if (dark) "dark" else "light") + if (scale > 1f) "-large" else ""
+            care("care-new-settings-$tone", app.pokeplan.ui.care.CareSection.SETTINGS, height = 1500, dark = dark, fontScale = scale)
+            care("care-new-calm-$tone", app.pokeplan.ui.care.CareSection.CALM, height = 3200, dark = dark, fontScale = scale)
+            care("care-new-first-$tone", app.pokeplan.ui.care.CareSection.ROUTINES, height = 1500, dark = dark, fontScale = scale, fresh = true)
+            care("care-new-history-$tone", app.pokeplan.ui.care.CareSection.ROUTINES, height = 1500, dark = dark, fontScale = scale, page = app.pokeplan.ui.care.CarePage.History(""))
+        }
     }
 
     @Test

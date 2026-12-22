@@ -117,7 +117,10 @@ object AiAnswers {
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
         appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
         appendLine("\"done\": true in the fields of such a change marks the task done.")
-        if (targets.any { it.edits != null }) {
+        if (targets.any { it.id == "care.routine" && it.edits != null }) {
+            appendLine("A routine in my export under routines changes the same way, with \"to\":\"care.routine\": name, days and time only.")
+        }
+        if (targets.any { it.id == "link.followup" && it.edits != null }) {
             appendLine("A to do in my export under linkTodos changes the same way, with \"to\":\"link.followup\": title, day and done only.")
             appendLine("A code in braces, such as {a1}, stands for a person. Keep it as it is.")
         }
@@ -168,7 +171,7 @@ object AiAnswers {
                 }
                 "update" -> {
                     if (to != PLAN_TASK) {
-                        val edit = (target.edits ?: throw AiRefused("Only a task or a Link to do can be changed.")).propose(item)
+                        val edit = (target.edits ?: throw AiRefused("Only a task, a routine or a Link to do can be changed.")).propose(item)
                         return AiProposal(edit.title, to, edit.detail, sensitive = done, change = item, asksDone = done)
                     }
                     val (task, next) = proposed(store, item)

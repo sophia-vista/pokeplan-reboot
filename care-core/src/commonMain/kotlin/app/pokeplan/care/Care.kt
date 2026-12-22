@@ -131,6 +131,8 @@ data class CareData(
 data class CareSettings(
     val reminders: Boolean = true,
     val urges: List<String> = emptyList(),
+    val breathVibrate: Boolean = false,
+    val checkInAt: LocalTime? = null,
 )
 
 object CareRules {

@@ -862,3 +862,7 @@ The window uses the page colour before the first Compose frame so opening never 
 ### Fake documents provider
 
 DocumentsContract method and extra names are hidden constants missing from the public android.jar, so the fake provider matches them as strings.
+
+## CARE, 22 December 2026
+
+The mood widget never shows which mood was chosen, because the home screen is for anyone to see. Without the phone's key it writes nothing.

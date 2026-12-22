@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,6 +100,16 @@ internal fun BreathPage(model: AppModel) {
 
     val into = (elapsed % BREATH_MILLIS).toInt()
     val inhale = into < BREATHE_IN_MILLIS
+    val vibrate = model.careData.settings.breathVibrate
+    LaunchedEffect(breath, inhale) {
+        if (!vibrate) return@LaunchedEffect
+        model.haptic()
+        if (!inhale) { delay(180); model.haptic() }
+    }
+    DisposableEffect(vibrate) {
+        if (vibrate) model.onBreathing?.invoke(true)
+        onDispose { if (vibrate) model.onBreathing?.invoke(false) }
+    }
     val count = 1 + (if (inhale) into else into - BREATHE_IN_MILLIS) / 1000
     val left = (seconds - (elapsed / 1000).toInt()).coerceAtLeast(0)
     val pixel = springPixel()

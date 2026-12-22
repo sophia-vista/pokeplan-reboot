@@ -2992,3 +2992,7 @@ They are no longer offered, but layouts made from them are saved by name, so the
 
 ### A preview town collects nothing
 The Look and feel preview passes `collects = false`, so looking at settings never picks up a find.
+
+## CARE, 22 December 2026
+
+Settings is last in `CareSection`, so a place saved by number still names the same page. The routine export is its own tick, off until set, so routine names never leave with the tasks by accident.
