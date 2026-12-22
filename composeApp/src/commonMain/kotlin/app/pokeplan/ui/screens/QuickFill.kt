@@ -273,7 +273,7 @@ fun QuickFillHomeCard(model: AppModel) {
     val counts = QuickFillSources.counts(model)
     val n = counts.values.sum()
     if (n == 0) return
-    TextBox {
+    HomeSection {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Quick fill", style = MaterialTheme.typography.bodyLarge)

@@ -13,6 +13,7 @@ import app.pokeplan.data.KeystoreHealKey
 import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.data.KeystoreNotesKey
 import app.pokeplan.data.LiveBackup
+import app.pokeplan.data.RetiredBaseRecords
 import app.pokeplan.data.LiveDocuments
 import app.pokeplan.data.NewerSchemaException
 import java.io.File
@@ -96,6 +97,7 @@ object LiveStore {
                 legacy(app, choice, "home.json")?.let { legacy -> if (!s.baseTables.isActive() && s.live.read("home") == null) s.live.write("home", legacy, now) }
                 s.live.moveBaseToTables(now)
             }.onFailure { Log.w(TAG, "Base tables not active this run: ${it.javaClass.simpleName}") }
+            runCatching { RetiredBaseRecords.erase(s, backups, now) }.onFailure { Log.w(TAG, "Old Base records not removed this run: ${it.javaClass.simpleName}") }
             runCatching {
                 legacy(app, choice, "link.json")?.let { legacy -> if (!s.linkTables.isActive() && s.live.read("link") == null) s.live.write("link", legacy, now) }
                 s.live.moveLinkToTables(now)

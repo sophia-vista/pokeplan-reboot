@@ -137,6 +137,7 @@ data class Warranty(
     val remind: Boolean = false,
 )
 
+/** Retired (REP-199). Kept so that old saves and backups still load; the rows are erased once a backup holds them. */
 @Serializable
 data class Reference(
     val id: String,
@@ -152,10 +153,7 @@ data class Reference(
 @Serializable
 enum class ProjectStatus(val label: String) { THINKING("Thinking"), PLANNED("Planned"), DONE("Done"), DROPPED("Dropped") }
 
-/**
- * A household project (`MODULES/BASE.md` 4.4A): a planned purchase or improvement. [budget] is text the player typed and [mintRef] is only
- * the id of a MINT transaction (never a figure); [offered] says the "Add as an asset" offer has been answered, and [assetId] is the item it made.
- */
+/** Retired (REP-199), like [Reference]. */
 @Serializable
 data class Project(
     val id: String,
@@ -224,6 +222,8 @@ data class BaseData(
     val plots: List<Plot> = emptyList(),
     val projects: List<Project> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
+    /** Shopping lines ticked into the basket and not yet put away, as [BaseRules.basketKey] keys. */
+    val basket: List<String> = emptyList(),
 )
 
 enum class BaseKinds(val label: String) {
@@ -231,9 +231,7 @@ enum class BaseKinds(val label: String) {
     CHORES("Chores and their history"),
     SUPPLIES("Supplies and the restocking list"),
     ASSETS("Belongings, maintenance and warranties"),
-    REFERENCES("Reference notes"),
     ROOM("Secret Base room"),
     PLOTS("Berry plots"),
-    PROJECTS("Household projects"),
     RECIPES("Recipes"),
 }
