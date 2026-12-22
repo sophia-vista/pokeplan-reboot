@@ -27,6 +27,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 - **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. A module page has no module switcher: tapping Modules again returns to the list.
 - **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, today from each domain, Quick actions, then the party with the box for found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
+- **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
 - **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Not built (REP-191):
 
 | Page | Place |
@@ -35,7 +36,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 | CARE | Healing Forest |
 | CARE, Calm | The Hot Spring of Explorers (`assets/sky-maps/P02P01A.png`) |
 | CARE, Dream | Mist Rise Forest |
-| HEAL | Mt. Discipline |
+| HEAL | Mt. Discipline. Shown in the mockup and accepted: Activity in Safari, Body at Waterfall Lake, Records at Turtleshell Pond |
 | MINT | Boulder Cave |
 | BASE | The team base. How it goes together with the decorated room is an open question |
 | LINK | Beau Plains |

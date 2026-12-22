@@ -48,7 +48,8 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Body** is one list without tabs. Each line has the last value, its day and a small chart, and opens that metric's own page. What comes from the watch is a group of its own, and Period is a line.
 - **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
 - **Records** opens on today's medicines by time of day, each with a tick, then those taken as needed, then all medicines.
-- How to make these pages feel less empty is an open question.
+- Each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
+- **Records** also holds visits, and symptoms and notes, below the medicines.
 
 ### Activity
 
@@ -83,7 +84,7 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - One date per cycle: its first day, and the cycle's length (15 to 90 days) once the next begins. No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
 - Period starts never enter Today, facts in words, CARE, WORLD or rewards.
 
-**Nutrition** (not built)
+**Nutrition** (not built). It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
 - Meals are breakfast, lunch, dinner and snacks, with labels the player can change. Foods have a portion and a unit. The player can save foods and meals and make a recipe of saved foods.
 - Fast: recent and frequent foods first, one tap each at the last portion; then search; then add a food. The meal is guessed from the time of day. Repeating a meal is one action. Drinks are logged on the same screen.
 - Accurate: every value shows its source (checked database, provider, estimate, typed by you). The per-serving basis is never rounded. An unknown nutrient reads "unknown", and a meal with one says its total is incomplete.
@@ -249,7 +250,6 @@ The nutrition records need a new sealed table, so the owner approves that migrat
 ## Ideas
 
 - **Where food data comes from.** Researched, not chosen. USDA FoodData Central is free to bundle, but holds generic US foods. Open Food Facts suits barcodes, asks for a credit and share-alike, and its coverage of the Philippines is unknown. The Philippine food tables fit best, but need written permission from their owner. The suggested order was: own foods plus a bundled USDA starter set, then barcodes, then the Philippine set.
-- **Open question:** what does the owner find limited in Huawei Health's food entry?
 - **Live workouts** (sets ticked while training, a rest timer, an exercise list, personal records). Planned earlier; the owner did not choose it when asked.
 - **More from the watch:** hourly steps, sleep stages, heart rate through the day, heart rate variability. The owner has put these off; each needs a new sealed record type.
 - **Other ways in:** Huawei's own export file, or its official Health Kit, which only the owner can apply for.
