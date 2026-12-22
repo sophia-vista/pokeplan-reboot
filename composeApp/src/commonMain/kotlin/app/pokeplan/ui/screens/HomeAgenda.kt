@@ -99,7 +99,8 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             val shown = ordered.take(max)
             val more = ordered.size - shown.size
             if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
-            shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
+            // Rows touch: each is already a full touch target tall.
+            Column { shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } } }
             if (more > 0 && week) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else if (more > 0) PixelButton("Show $more more", { all = true }, color = Pixel.InkSoft, compact = true)
         }
@@ -195,8 +196,8 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
                 "routine" -> e.id?.let { completeRoutineFromHome(model, it, e.title) }
                 else -> completeChoreFromAgenda(model, e)
             }
-        }, ModuleAccent.valueOf(e.module).accent)
-        else Box(Modifier.size(Spacing.Target), contentAlignment = Alignment.Center) { ItemIcon(module.icon, size = Sizes.IconS, description = null) }
+        }, ModuleAccent.valueOf(e.module).accent, modifier = Modifier.bleedStart(Spacing.M))
+        else Box(Modifier.bleedStart(Spacing.M).size(Spacing.Target), contentAlignment = Alignment.Center) { ItemIcon(module.icon, size = Sizes.IconS, description = null) }
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)

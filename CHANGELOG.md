@@ -7,7 +7,7 @@ release always has the newest merge).
 
 ## 0.406.0
 
-- **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, and the closed sections have no frame.
+- **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, the counts moved into a closed Today in numbers section, and the closed sections have no frame.
 - **Keys on module cards are gone.** Water is still one tap under More, and routines are ticked in Today.
 - **A locked Plan or World says only "Locked" on Home.** Not run on a phone.
 

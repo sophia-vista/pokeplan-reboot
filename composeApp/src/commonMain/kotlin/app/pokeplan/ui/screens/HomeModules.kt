@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import app.pokeplan.app.world.worldReport
@@ -60,7 +62,7 @@ internal fun OpenRow(
             .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
-        Box(Modifier.size(Spacing.Target), contentAlignment = Alignment.Center) { lead() }
+        Box(Modifier.bleedStart(Spacing.S).size(Spacing.Target), contentAlignment = Alignment.Center) { lead() }
         Column(Modifier.weight(1f)) { content() }
         trail()
     }
@@ -69,7 +71,7 @@ internal fun OpenRow(
 /** A closed section of Home under the module rows: a thin line, then the section, open on the page. */
 @Composable
 internal fun HomeSection(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(Modifier.fillMaxWidth()) {
         Rule()
         content()
     }
@@ -153,7 +155,7 @@ private fun ModuleRow(module: Module, line: String, onOpen: () -> Unit) {
         lead = { ItemIcon(module.icon, size = Sizes.Icon, description = null) },
         trail = { Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) },
     ) {
-        Text(module.label, style = MaterialTheme.typography.bodyLarge)
+        Text(module.label, style = MaterialTheme.typography.titleSmall)
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -323,4 +325,11 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
         }.toMap(),
     )
     return HomeOpportunities.byModule(live)
+}
+
+/** Pulls a lead left by its own inner padding, so what is drawn lines up with the titles. */
+internal fun Modifier.bleedStart(by: Dp) = layout { measurable, constraints ->
+    val px = by.roundToPx()
+    val placed = measurable.measure(constraints)
+    layout(placed.width - px, placed.height) { placed.place(-px, 0) }
 }

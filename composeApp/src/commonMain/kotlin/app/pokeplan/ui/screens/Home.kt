@@ -121,13 +121,17 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 HomeNotice.WhatsNew -> WhatsNewCard(model)
                 null -> {}
             }
-            TodayCard(model, go)
-            ModuleRows(model, go)
-            val hidden = data.settings.hiddenHomeBlocks
-            if (HomeBlock.ON_THIS_DAY.name !in hidden) OnThisDayCard(model)
-            if (HomeBlock.QUICK_FILL.name !in hidden) QuickFillHomeCard(model)
-            if (store.sees(Feature.MINI_QUESTS) && HomeBlock.MINI_QUESTS.name !in hidden) MiniQuestsCard(model, go)
-            if (HomeBlock.RECENT.name !in hidden) RecentCard(model, go)
+            TodayCard(model)
+            // The rows and closed sections share one column, so only their thin lines part them.
+            Column {
+                ModuleRows(model, go)
+                NumbersSection(model, go)
+                val hidden = data.settings.hiddenHomeBlocks
+                if (HomeBlock.ON_THIS_DAY.name !in hidden) OnThisDayCard(model)
+                if (HomeBlock.QUICK_FILL.name !in hidden) QuickFillHomeCard(model)
+                if (store.sees(Feature.MINI_QUESTS) && HomeBlock.MINI_QUESTS.name !in hidden) MiniQuestsCard(model, go)
+                if (HomeBlock.RECENT.name !in hidden) RecentCard(model, go)
+            }
         }
         HomeActionBar(model, go)
     }
@@ -136,9 +140,21 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
 /** The part of the Home header left clear of text for the buddy to stand in. */
 private val HEADER_BUDDY_ROOM = 112.dp
 
-/** The daily overview across modules (owner, 4 December 2026): one row per thing today that has something in it, each opening its module. */
+/** Today: what to do, ticked in place. The counts sit in their own closed section under the modules (owner, 22 December 2026). */
 @Composable
-private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
+private fun TodayCard(model: AppModel) {
+    val ahead = rememberAgendaAhead(model)
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("Today")
+            AgendaContent(model, ahead)
+        }
+    }
+}
+
+/** The day's counts across modules: one for each thing today that has something in it, each opening its place. Closed, and gone when there is none. */
+@Composable
+private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     val data = model.data
     // A module the player does not use (9A) adds no Today row, as a locked one does not.
@@ -168,20 +184,17 @@ private fun TodayCard(model: AppModel, go: (Place) -> Unit) {
         teamsOut = if (Module.WORLD.name in locked) 0 else world.teams.count { it.expedition != null }, jobsReady = if (Module.WORLD.name in locked) 0 else world.missions.count { it.done },
     )
     val rows = HomeToday.rows(facts)
-    // One section (owner, 7 December 2026): the Today rows, then under a thin divider the day or week agenda.
-    val ahead = rememberAgendaAhead(model)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Today")
-            // What to do comes first; the counts are a small block under it (owner, 22 December 2026: 2A).
-            AgendaContent(model, ahead)
-            if (rows.isNotEmpty()) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
-            // Very large text gets one count a row, so a word is never cut in two.
-            val across = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
-            rows.chunked(across).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    pair.forEach { row -> key(row.label) { TodayCount(row, Modifier.weight(1f)) { openToday(model, go, row) } } }
-                    if (pair.size < across) Spacer(Modifier.weight(1f))
+    if (rows.isEmpty()) return
+    // Very large text gets one count a row, so a word is never cut in two.
+    val across = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+    HomeSection {
+        app.pokeplan.ui.theme.Accordion("Today in numbers", count = rows.size, startOpen = false, memory = model.homeOpen) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                rows.chunked(across).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        pair.forEach { row -> key(row.label) { TodayCount(row, Modifier.weight(1f)) { openToday(model, go, row) } } }
+                        if (pair.size < across) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
