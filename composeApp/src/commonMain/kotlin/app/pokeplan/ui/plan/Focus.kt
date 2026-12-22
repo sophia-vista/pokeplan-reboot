@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.SceneStage
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.Spacing
@@ -54,7 +55,6 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.Emotion
 import app.pokeplan.ui.ItemIcon
-import app.pokeplan.ui.Stage
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelBar
@@ -225,13 +225,13 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         top()
-        Stage("bw11", 168.dp) {
+        SceneStage("route", 168.dp) {
             // The PLAN lead waits beside the egg, both standing on the same ground.
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
-                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 112.dp, animate = !settings.reduceMotion, ground = 0.dp)
+                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, size = 80.dp, animate = !settings.reduceMotion, ground = 0.dp)
                 }
-                ItemIcon("mystery-egg", size = 64.dp, modifier = Modifier.graphicsLayer { rotationZ = tilt?.value ?: 0f })
+                ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
         }
         // Twice the pixel font's own size, so it stays sharp.
