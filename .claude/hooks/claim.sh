@@ -3,6 +3,7 @@ set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}"
 if [ "${1:-}" = "--release" ]; then
   shift
+  case "$(git rev-parse --abbrev-ref HEAD)" in main|HEAD) echo "release: not on main." >&2; exit 1 ;; esac
   git commit -q --allow-empty -m "release: ${*:-chunk given back}" || exit 1
   git push -q -u origin HEAD && echo "Released." && exit 0
   echo "release: the push failed; the release commit is local only." >&2; exit 1
@@ -11,6 +12,7 @@ WHAT="${*:-}"
 [ -n "$WHAT" ] || { echo "usage: claim.sh \"<backlog id> <topic>\"" >&2; exit 1; }
 git fetch -q --prune origin || echo "claim: could not reach origin; the check below may be out of date." >&2
 ME="$(git rev-parse --abbrev-ref HEAD)"
+case "$ME" in main|HEAD) echo "claim: switch to a session branch first; a claim on $ME would push to main." >&2; exit 1 ;; esac
 SINCE=$(( $(date +%s) - ${IN_FLIGHT_DAYS:-3} * 86400 ))
 
 clash=""
