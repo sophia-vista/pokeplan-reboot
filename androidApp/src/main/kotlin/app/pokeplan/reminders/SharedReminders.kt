@@ -85,6 +85,7 @@ object SharedReminders {
                     if (care.data.routines.any { it.id == id && !it.doneOn(day) }) { care.completeRoutine(id, day); care.data.routines.any { it.id == id && it.doneOn(day) } } else false
                 },
             ),
+            restDays = { game.data.restDays },
         )
         val focus = ReminderPolicy.focusWindow(game.data.focus)
         return Live(coordinator, game.data.settings.quietHours, focus)
