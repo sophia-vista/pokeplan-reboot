@@ -47,24 +47,22 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-203 | **WORLD's pages:** Today with the team in its dungeon and what waits, Map with the place below it, sending on one page, the town square to tap, games as a list. Menu: Today, Map, Teams, Town, Journal, Game Corner | REP-191 |
 | REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
 | REP-205 | **GEAR's pages:** every tool on one page with a fitting Pokémon's portrait, tools without boxes, large keys, timers started with one tap | - |
-| REP-206 | **The launcher's look:** town square with 8 Pokémon at first, the town filling the screen, plain bands for clock, apps and widgets, a Look and feel group in its settings, the same three finds a day in towns | - |
 | REP-207 | **The Pokédex page:** three bars (every Pokémon, every form, every shiny form) and a grid with marks for normal and shiny. The buddy scene leaves the Pokémon tab, which keeps its menu list | - |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
 | REP-212 | **PLAN's other screens:** quick add in one line, From before one at a time, the repeat page in words, the Focus start page, Suggest times in the menu, templates under More | REP-181, REP-211 |
-| REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
+| REP-215 | **A test that failed once:** `ScreenshotTest.planSettingsNotes` failed while closing ("LayoutNode not found in RectList"). Six repeat runs passed, so the cause is still unknown | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
 | REP-218 | **WORLD's other pages:** one Kecleon shop, a team picked from pictures, the journal as a diary, one frame for all ten games, story scenes that fill the screen. Rules in `MODULES/WORLD.md`, "Places" | REP-203 |
 | REP-219 | **BASE's record pages:** shopping, a supply, an item, a chore, a recipe. Rules in `MODULES/BASE.md`, "How the pages look" | REP-211 |
 | REP-220 | **Empty, locked, reminders and dark:** an empty module shows its scene, one sentence and one key; a locked one keeps its colour and scene; reminders as one list with a line when the phone blocks them; dark mode with thin lines and dimmed scenes. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
-| REP-222 | **The launcher's side panel:** plain dark without frames, quick actions first, editing on its own pages, ready layouts Daily life, Work and Travel. Rules in `FEATURES/LAUNCHER.md`, "Side panel" | Layouts already saved keep their parts |
 | REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
-| REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original, the forecast page. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`, `MODULES/WORLD.md` and `FEATURES/LAUNCHER.md` | A real place for each type, shown to the owner first |
+| REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
 | REP-225 | **The camera's new look.** Rules in `MODULES/GEAR.md`, "Composition camera" | - |
 | REP-226 | **The Backups page, and one key to save a file.** Every saved file asks for a passphrase, so it opens on any phone; Save a copy without one goes. Older files still restore. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | - |
-| REP-227 | **Calendar widget:** dots only where they mean something. Rule in `FEATURES/LAUNCHER.md`. Also seen on the phone: today's number is hard to read on red | The rest of the widget's look: the owner did not pick the drawing |
+| REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-232 | **AI files for BASE, edits:** change open shopping lines and chores. Adding is built | - |
@@ -170,7 +168,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-045 | Module widgets on the launcher's grid, landmarks that open modules, remembered positions, changing a widget's setup and cleaning up removed ones, launcher settings in the backup, and a first-run guide | REP-160 | T3.30 |
 | REP-022 | **Upcoming birthdays on the launcher:** opt-in, first names only, generic words when locked | - | T3.30 |
-| REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads, and the three finds a day (REP-206) | - | T3.30b |
+| REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads | - | T3.30b |
 | REP-052 | **Town traps.** Red Rescue Team's own warp, sleep and status animations (Explorers of Sky art stands in), and the Hurt pose facing away. The length of a turn is derived, not read from the game | - | - |
 | REP-126 | **Side panel extras:** weather at the trip's destination, and saved travel places | - | - |
 
