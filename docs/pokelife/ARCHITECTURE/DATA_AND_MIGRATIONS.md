@@ -39,7 +39,7 @@ It does not own what a record means (the module files), what an action pays (`do
 | Routines, diary, journal, calm breaks, skills, visitors | CARE |
 | Activity, sleep, hydration, body, medication, vitals, periods | HEAL |
 | Accounts, transactions, budgets, bills | MINT |
-| Chores, supplies, belongings, projects, recipes, household records | BASE |
+| Chores, supplies, belongings, recipes, household records | BASE |
 | People, their notes, dates, follow-ups, memories | LINK |
 | Story, dungeons, expeditions, jobs, town | WORLD |
 | Tool preferences and history kept on purpose | GEAR |
@@ -135,7 +135,7 @@ Checked at 0.389.0. **Schema version 17** (16 numbered migrations). Backup forma
 | HEAL | `heal_*`: activity, hydration, sleep, measurements, goals, steps, vitals, medications, doses, periods, state | Yes, every row |
 | MINT | `mint_*`: accounts, categories, transactions, budgets, bills, payments, reconciliations, reviews, state | Yes, every row |
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most) | Yes, with MINT's key |
-| BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references, room, plots, projects, recipes, state | No |
+| BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired, REP-199), room, plots, recipes, state | No |
 | LINK | `link_*`: people, notes, dates, follow-ups, state (which holds the memories and photo records). Photo images are files in `link-photos/` | No |
 | WORLD, GEAR, settings, reward history | Inside the `save` document | No |
 | Links between modules | The `integrations` document | No |
