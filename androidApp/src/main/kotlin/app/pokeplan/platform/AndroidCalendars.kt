@@ -138,9 +138,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
         }
     }
 
-    // The two-way sync of PLAN's own events (PLAN 8.1). Only calendars the player may write to are offered, only the rows
-    // PokéLife made are ever touched, and every call here returns quietly (null or false) if the permission is gone.
-
     override fun writableCalendars(): List<TargetCalendar> {
         if (!permitted()) return emptyList()
         val columns = arrayOf(
@@ -194,10 +191,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
         return out
     }
 
-    /**
-     * The events the player made in this calendar: they are its organizer (an invite is someone else's), whole (not one edited
-     * occurrence of a series), and not a series that has edited occurrences (PLAN would lose them), not deleted or cancelled.
-     */
     override fun importable(calendarId: Long): List<ProviderRow> {
         if (!permitted()) return emptyList()
         val columns = arrayOf(
@@ -299,7 +292,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
         }
     }
 
-    /** A repeating row carries DURATION and no DTEND, a single one the opposite; the provider rejects a row with both. */
     private fun values(e: ProviderEvent) = ContentValues().apply {
         put(CalendarContract.Events.TITLE, e.title)
         put(CalendarContract.Events.DTSTART, e.startMillis)

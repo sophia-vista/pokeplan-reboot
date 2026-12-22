@@ -125,7 +125,6 @@ internal fun MintSettingsView(model: AppModel) {
                             if (k == MintKinds.ACCOUNTS) "Erase all accounts and the records that belong to them? This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
                             "Erase", "Keep them", onConfirm = {
                                 mint.erase(k)
-                                // A waiting bank alert is MINT data too: erasing records must not leave one to come back.
                                 if (k == MintKinds.ACCOUNTS || k == MintKinds.TRANSACTIONS) model.capture?.let { c -> scope.launch { c.erase() } }
                                 asking = null
                             }, onKeep = { asking = null },
@@ -143,21 +142,14 @@ internal fun MintSettingsView(model: AppModel) {
     }
 }
 
-/**
- * Turning MINT's reading of bank alerts on and off (MINT.md 10.4, INTEGRATIONS_AND_PRIVACY.md 7.3). Each source is its
- * own switch, off until the player turns it on, and Android's own permission is asked for first: nothing is read while
- * it is off, and what is read never leaves the phone.
- */
 @Composable
 private fun CaptureSettings(model: AppModel) {
-    // Desktop and web have no bank alert to read: the whole box is Android's.
     val capture = model.capture ?: return
     val mint = model.mint
     val settings = model.mintData.settings
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
     var erasing by remember { mutableStateOf(false) }
-    // Android binds a notification listener and wakes a receiver only while their part is switched on.
     val readScope = remember(model.mintData.accounts) { app.pokeplan.mint.CaptureScope.of(model.mintData.accounts) }
     LaunchedEffect(settings.captureNotifications, settings.captureMessages, readScope) {
         capture.watch(settings.captureNotifications, settings.captureMessages, readScope)

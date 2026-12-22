@@ -57,5 +57,4 @@ private fun shown(celsius: Double, fahrenheit: Boolean): Int = (if (fahrenheit) 
 
 fun degrees(celsius: Double, fahrenheit: Boolean): String = "${shown(celsius, fahrenheit)} °${if (fahrenheit) "F" else "C"}"
 
-/** A day's high or low, without the unit. */
 fun degreesShort(celsius: Double, fahrenheit: Boolean): String = "${shown(celsius, fahrenheit)}°"

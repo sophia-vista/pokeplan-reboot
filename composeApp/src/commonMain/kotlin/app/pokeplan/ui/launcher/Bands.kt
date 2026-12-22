@@ -39,7 +39,6 @@ import app.pokeplan.ui.titleCased
 
 internal fun bandColor(shade: BandShade): Color = Pixel.Night.copy(alpha = shade.alpha)
 
-/** The clock, the date and the next thing, in a plain dark band at the top of the home page. */
 @Composable
 internal fun ClockBand(env: WidgetEnv, modifier: Modifier = Modifier) {
     val model = env.model
@@ -67,7 +66,6 @@ internal fun ClockBand(env: WidgetEnv, modifier: Modifier = Modifier) {
 
 private class DockItem(val label: String, val item: String, val key: String?, val open: () -> Unit)
 
-/** Four apps in a plain dark band at the bottom: the phone's own dialer, messages and camera, and PokéLife. */
 @Composable
 internal fun AppBand(env: WidgetEnv, modifier: Modifier = Modifier) {
     val roles = remember(env.apps) { env.host.dockApps() }

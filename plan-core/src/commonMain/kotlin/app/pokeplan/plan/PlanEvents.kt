@@ -25,10 +25,8 @@ data class PlanEvent(
     val companionId: String? = null,
     val companionSince: Long = 0L,
     val paid: Set<LocalDate> = emptySet(),
-    /** Where and what, in the player's words; both sync to the calendar with the event (PLAN 8.2). */
     val description: String = "",
     val location: String = "",
-    /** Minutes before the start to remind, or null for no reminder. PLAN's own: it is never written to a phone calendar. */
     val reminderMinutes: Int? = null,
 ) {
     init {
@@ -40,7 +38,6 @@ data class PlanEvent(
 
     val endDay: LocalDate get() = if (allDay) lastDay ?: day else day
 
-    /** Whether a month shows a dot for this event: all but an all-day one that repeats by the day or the week (REP-227). */
     val marksDay: Boolean get() = !allDay || repeat == null || repeat == EventRepeat.MONTHLY || repeat == EventRepeat.YEARLY
 
     val spanDays: Int get() = day.daysUntil(endDay)
@@ -117,11 +114,8 @@ enum class EventRepeat(val label: String) {
 
 val CalendarEvent.isOwn: Boolean get() = calendarId == PlanEvent.OWN_CALENDAR
 
-/** An entry an integration adds (its calendar id is below PLAN's own): read-only here, and the integration decides what a tap opens. */
 val CalendarEvent.isOverlay: Boolean get() = calendarId < PlanEvent.OWN_CALENDAR
 
-/** Whether a tap on this entry does anything: PLAN's own opens the editor, an integration's opens what it points at, a phone calendar's opens its details. */
 val CalendarEvent.isOpenable: Boolean get() = isOwn || isOverlay || isDevice
 
-/** An event read from a phone calendar: its details open, with the player's own additions, and it is editable only in the synced calendar (PLAN 8.1B). */
 val CalendarEvent.isDevice: Boolean get() = calendarId >= 0

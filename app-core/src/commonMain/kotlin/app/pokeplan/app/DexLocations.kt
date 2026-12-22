@@ -8,24 +8,13 @@ import app.pokeplan.world.DungeonDef
 import app.pokeplan.world.Legends
 import app.pokeplan.world.Missions
 
-/**
- * Where a species can be found, for the Pokédex entry (the "Area" box of the games' Pokédexes).
- * A view over rules that already exist: the module regions' egg lists, WORLD's wild lists, rescue missions and legend quests.
- * It never reads the player's save, so it can say where to look for a species that is only seen.
- */
 object DexLocations {
-    /** One line of the box: [place] is the heading (a region or a WORLD layer), [how] says what to do there. */
     data class Spot(val place: String, val how: String)
 
     fun of(speciesId: Int): List<Spot> = eggSpots(speciesId) + questSpots(speciesId) + rescueSpots(speciesId) + wildSpots(speciesId)
 
-    /** The module region whose list holds this species: every species is in exactly one, and no line is split. */
     fun moduleRegion(speciesId: Int): Region? = Region.entries.firstOrNull { it.isModule && Dex.regionDex(it).any { s -> s.id == speciesId } }
 
-    /**
-     * How a module gives a Pokémon, as a verb phrase (MODULES specs, POKEMON_ECOSYSTEM.md 10.1): only PLAN hatches eggs; every other
-     * module has its own method. The rarity still applies to all of them, since each rolls within its own region's list.
-     */
     fun method(region: Region): String = when (region) {
         Region.PLAN -> "hatches from a Focus Egg or Task Egg"
         Region.CARE -> "arrives through Care"
@@ -67,7 +56,6 @@ object DexLocations {
             .entries.sortedBy { it.key.ordinal }
             .map { (layer, places) -> Spot(layer.label, places.joinToString("\n")) }
 
-    /** The floors of [dungeon] where the species appears, as "floor 3" or "floors 3 to 9"; null when it never does. */
     private fun floorsIn(dungeon: DungeonDef, speciesId: Int): String? {
         val entries = dungeon.wild.filter { it.speciesId == speciesId }
         if (entries.isEmpty()) return null

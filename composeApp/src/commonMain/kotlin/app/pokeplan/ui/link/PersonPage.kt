@@ -43,15 +43,12 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
-/** The pages a person's lines open. A null page is the person's own. */
 private enum class PersonSub(val title: String) {
-    LIKES("likes"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
+    LIKES("answers"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
 }
 
-/** The number a jump carries: 1 is what is written about them, 2 their notes, 3 what is to do. */
 private fun subOf(tab: Int): PersonSub? = when (tab) { 1 -> PersonSub.LIKES; 2 -> PersonSub.NOTES; 3 -> PersonSub.TODO; else -> null }
 
-/** A person on one page of lines, without boxes or tabs (REP-201): who they are, the three keys, then one line for each thing kept. */
 @Composable
 internal fun PersonScreen(model: AppModel, personId: String) {
     val p = model.linkData.people.firstOrNull { it.id == personId }
@@ -63,12 +60,19 @@ internal fun PersonScreen(model: AppModel, personId: String) {
     var choosing by remember(p.id) { mutableStateOf(false) }
     var sub by remember(p.id) { mutableStateOf(subOf(model.linkPersonTab)) }
     var editing by remember(p.id) { mutableStateOf(false) }
+    var asked by remember(p.id) { mutableStateOf<String?>(null) }
     val name = LinkRules.displayName(p)
     val first = name.substringBefore(' ').let { if (it.length > 14) "Person" else it }
     val title = if (p.isMe) "My profile" else sub?.let { "$first, ${it.title}" } ?: first
     SectionScaffold(
         title, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
-        trailing = { if (!editing && !choosing && sub == null) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true) },
+        trailing = {
+            if (sub != null) LinkMenuKey(model)
+            else if (!editing && !choosing) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true)
+        },
+        foot = if (sub != PersonSub.LIKES || asked != null) null else nextQuestion(model, p)?.let { q ->
+            { PixelButton("Ask the next question", { asked = q }, Modifier.weight(1f), ModuleAccent.LINK.accent, main = true) }
+        },
     ) {
         if (choosing) { PersonPicture(model, p) { choosing = false }; return@SectionScaffold }
         if (editing) { UpTo { editing = false }; TextBox { PersonForm(model, p) { editing = false } }; return@SectionScaffold }
@@ -77,7 +81,7 @@ internal fun PersonScreen(model: AppModel, personId: String) {
         else {
             UpTo { sub = null }
             when (page) {
-                PersonSub.LIKES -> PersonProfileTab(model, p, firstTab = 0)
+                PersonSub.LIKES -> AnswersPage(model, p, asked) { asked = it }
                 PersonSub.STARS -> PersonProfileTab(model, p, firstTab = 1)
                 PersonSub.NOTES -> PersonNotes(model, p)
                 PersonSub.TODO -> PersonFollowUps(model, p)
@@ -119,7 +123,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     var keepFollowUps by remember(p.id) { mutableStateOf(true) }
     val dates = LinkRules.datesOf(data, p.id)
     if (asking) {
-        val nd = dates.count { it.partnerId == null } // a shared anniversary stays with the partner
+        val nd = dates.count { it.partnerId == null }
         val nf = data.followUps.count { it.personId == p.id }
         Text("Delete ${LinkRules.displayName(p)} and their notes?", style = MaterialTheme.typography.bodyLarge)
         if (data.connections.any { it.involves(p.id) }) Text("Their connections go; nobody else changes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
@@ -206,7 +210,20 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
         LinkColumn {
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
-            listOf("Phone" to p.phone, "Email" to p.email).filter { it.second.isNotBlank() }.forEach { (k, v) -> LinkLine(k, v); Rule() }
+            val severalPhones = p.phones.size > 1
+            p.phones.forEachIndexed { i, number ->
+                if (!severalPhones) LinkLine("Phone", number)
+                else {
+                    val detail = if (i == 0) "Main number. Call and Message use it" else "Phone"
+                    if (i == 0 || contact == null) RecordRow(number, detail)
+                    else RecordRow(number, detail, trail = { PixelButton("Call", { contact.call(number) }, color = Pixel.InkSoft, compact = true) })
+                }
+                Rule()
+            }
+            p.emails.forEachIndexed { i, address ->
+                if (p.emails.size == 1) LinkLine("Email", address) else RecordRow(address, if (i == 0) "Main email" else "Email")
+                Rule()
+            }
             if (p.address.isNotBlank()) {
                 val maps = LinkRules.mapsUrl(p.address)
                 RecordRow(p.address, "Address", onClick = maps?.let { url -> { uri.openUri(url) } }, onClickLabel = "Open the address in Google Maps"); Rule()
@@ -219,7 +236,6 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
             app.pokeplan.ui.integrations.PersonTimeline(model, p.id)
             Actions {
                 PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                // A PLAN event with this person already tied to it; a person is not a link end, so nothing else is linked (REP-122).
                 if (canStart(model, Module.PLAN)) PixelButton(
                     "Plan a catch-up", { startEvent(model, null, catchUpTitle(LinkRules.displayName(p).substringBefore(' ')), today, listOf(p.id), allDay = false) },
                     Modifier.weight(1f), Pixel.InkSoft, compact = true,

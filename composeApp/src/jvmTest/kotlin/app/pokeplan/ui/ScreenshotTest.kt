@@ -1740,6 +1740,9 @@ class ScreenshotTest {
             ).record
             if (med != null) heal.logDose(med.id, model.store.today, kotlinx.datetime.LocalTime(8, 0), app.pokeplan.heal.DoseStatus.TAKEN)
             heal.addMedication("Vitamin D", startDay = model.store.today, supplyLeft = 5)
+            heal.saveAppointment(app.pokeplan.heal.Appointment("", "Dental cleaning", model.store.today, kotlinx.datetime.LocalTime(14, 30), "Smile Clinic"))
+            heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, model.store.today, app.pokeplan.heal.Severity.MILD))
+            heal.saveHealthNote(app.pokeplan.heal.HealthNote("", model.store.today, "Slept better with the window open"))
             if (section == app.pokeplan.ui.heal.HealSection.WELLNESS && wellness == 2) {
                 val t = clock.millis
                 val p = "huawei-screen"; val app_ = "com.huawei.health"
@@ -1761,6 +1764,7 @@ class ScreenshotTest {
             store.markRewardsSeen()
         }
         if (charts) seedHealCharts(model)
+        if (period) model.healData.periods.maxByOrNull { it.day }?.let { model.heal.setPeriodDays(it.day, 5) }
         model.module = app.pokeplan.ui.screens.Module.HEAL
         model.healSection = if (sleep) app.pokeplan.ui.heal.HealSection.WELLNESS else section
         model.healWellnessTab = if (sleep) 4 else wellness
@@ -1869,6 +1873,19 @@ class ScreenshotTest {
 
     @Test
     fun healMenuDark() = heal("heal-menu-dark", null, height = 2400, healParty = 3, dark = true)
+
+    @Test
+    fun healSymptomForm() {
+        val store = storeWithTeam()
+        val model = AppModel(store)
+        model.heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, store.today, app.pokeplan.heal.Severity.MILD))
+        render("heal-symptom-form", height = 1700) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.heal.RecordFormPage(model, app.pokeplan.ui.heal.RecordForm.Symptom(model.healData.symptoms.single())) {} } }
+        }
+    }
+
+    @Test
+    fun healRecordsBelowTheMedicines() = heal("heal-records-all", app.pokeplan.ui.heal.HealSection.RECORDS, height = 2200)
 
     @Test
     fun healReadings() = heal("heal-readings", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, wellness = 3)
@@ -2383,6 +2400,44 @@ class ScreenshotTest {
         link("link-person-xl", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 2200, fontScale = 1.3f, prepare = { m -> filled(m); m.linkPersonId = m.link.data.people.first().id })
         link("link-settings-reminders", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, prepare = on)
         link("link-settings-reminders-dark", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, dark = true, prepare = on)
+    }
+
+    @Test
+    fun linkAlbumSearchAndAnswers() {
+        fun prepared(model: AppModel) {
+            val ana = model.linkData.people.first { it.name == "Ana Reyes" }
+            val era = model.link.addEra("College years", app.pokeplan.link.PartialDate(2020), app.pokeplan.link.PartialDate(2024)).record!!
+            for ((title, year) in listOf("Lunch by the choir room" to 2024, "Ramen after the recital" to 2023)) {
+                model.link.addMemory(title, app.pokeplan.link.PartialDate(year, 3, 14), personIds = listOf(ana.id), eraIds = listOf(era.id))
+            }
+            model.link.updateProfile(ana.id, app.pokeplan.link.Profile(answers = listOf(app.pokeplan.link.Answer("Nickname", "Annie"), app.pokeplan.link.Answer("Favourite food", "Kare-kare")), mbti = "INFP"))
+        }
+        for (dark in listOf(false, true)) {
+            val tag = if (dark) "-dark" else ""
+            val scale = if (dark) 1f else 1.3f
+            link("link-chapter$tag", app.pokeplan.ui.link.LinkSection.MEMORIES, fontScale = scale, dark = dark, prepare = { m -> prepared(m); app.pokeplan.ui.link.openChapter(m, m.linkData.eras.single().id) })
+            link("link-search$tag", null, fontScale = scale, dark = dark, prepare = { m -> prepared(m); m.linkSearchRequest = "choir" })
+            link("link-answers$tag", app.pokeplan.ui.link.LinkSection.PEOPLE, fontScale = scale, dark = dark, height = 2200, prepare = { m -> prepared(m); app.pokeplan.ui.link.openPerson(m, m.linkData.people.first { it.name == "Ana Reyes" }.id, 1) })
+            link("link-settings$tag", app.pokeplan.ui.link.LinkSection.SETTINGS, fontScale = scale, dark = dark, height = 2400)
+        }
+    }
+
+    @Test
+    fun linkSeveralNumbers() {
+        val card = app.pokeplan.link.ContactCard("a", "Ana Reyes", listOf("0922 555 0199"), listOf("ana@example.com"), "Northside Music School")
+        for (dark in listOf(false, true)) {
+            val model = AppModel(storeWithTeam())
+            val ana = model.link.addPerson("Ana Reyes", phone = "0917 555 0142", organization = "Northside Choir").record!!
+            model.link.updatePerson(ana.copy(morePhones = listOf("0922 555 0111"), moreEmails = listOf("ana.r@school.example"), email = "ana@old.example"))
+            val tag = if (dark) "-dark" else ""
+            render("link-import-changed$tag", height = 1500, fontScale = if (dark) 1f else 1.3f) {
+                val found = model.link.contactChanges(listOf(card), mapOf("a" to ana.id)).single()
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.link.ChangedPerson(model, found) {} } } } } }
+            }
+            render("link-person-edit-numbers$tag", height = 1500) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.PersonForm(model, model.linkData.people.first { it.id == ana.id }) {} } } }
+            }
+        }
     }
 
     @Test
@@ -3386,7 +3441,6 @@ class ScreenshotTest {
         val store = started()
         listOf(1, 4, 7, 39, 52).forEach { store.grantPokemon(it, "test") }
         val model = AppModel(store)
-        // A saved launcher from before the new look: it has the shortcuts widget these gestures move.
         var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages").withGridMode(true))
         val env = {
             app.pokeplan.ui.launcher.WidgetEnv(
@@ -3759,6 +3813,48 @@ class ScreenshotTest {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    fun linkEventRowsAndExport() {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val today = store.today
+        val ids = listOf("Ana Reyes", "Ben Cruz", "Cy Lim").map { model.link.addPerson(it).record!!.id }
+        val lunch = store.addEvent("Lunch", today, kotlinx.datetime.LocalTime(12, 0), 90)
+        val choir = store.addAllDayEvent("Choir weekend", today)
+        model.integrations.setPeople(lunch.id, ids)
+        model.integrations.setPeople(choir.id, ids.take(1))
+        for ((name, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f))) {
+            render("event-rows-day-$name", height = 2000, fontScale = scale) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}) } }
+            }
+            render("ai-export-$name", height = 900, fontScale = scale) {
+                PixelTheme(dark = dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) {
+                        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { app.pokeplan.ui.plan.ExportForAi(model) {} }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun addToPokeLifeChangesALinkToDo() = listOf(false, true).forEach { dark ->
+        val model = AppModel(storeWithTeam())
+        val ana = model.link.addPerson("Ana Reyes").record!!.id
+        val photos = model.link.addFollowUp("Send the choir photos", ana, kotlinx.datetime.LocalDate(2026, 12, 20)).record!!.id
+        val tent = model.link.addFollowUp("Return the tent", null, null).record!!.id
+        val call = model.link.addFollowUp("Call Ella", null, null).record!!.id
+        val file = """{"pokelife":1,"items":[
+            {"op":"update","to":"link.followup","id":"$photos","was":{"day":"2026-12-20"},"fields":{"day":"2027-01-01"}},
+            {"op":"update","to":"link.followup","id":"$tent","was":{},"fields":{"done":true}},
+            {"op":"update","to":"link.followup","id":"$call","was":{"title":"Ring Ella"},"fields":{"title":"Call Ella soon"}}]}"""
+        model.pendingShare = app.pokeplan.ui.PendingShare(file)
+        render("share-link-todo-${if (dark) "dark" else "light"}", height = 1400) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
         }
     }
 

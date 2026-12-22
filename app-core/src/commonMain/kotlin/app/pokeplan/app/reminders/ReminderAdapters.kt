@@ -15,6 +15,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import app.pokeplan.app.AppData
 import app.pokeplan.app.care.CareReminders
+import app.pokeplan.app.heal.MedicationReminder
 import app.pokeplan.app.plan.NudgeText
 import app.pokeplan.app.plan.Nudges
 import app.pokeplan.app.upcomingReminders
@@ -83,7 +84,6 @@ class PlanReminderAdapter(
             eventRequests(nowMillis, zone) +
             if (clock != null) nudgeRequests(nowMillis, zone) else emptyList()
 
-    /** One reminder per occurrence of a PLAN event that asked for one (PLAN 8.2). */
     private fun eventRequests(nowMillis: Long, zone: TimeZone): List<ReminderRequest> {
         val data = app()
         if (!data.settings.reminders) return emptyList()
@@ -199,7 +199,7 @@ sealed interface FireDecision {
     data object Drop : FireDecision
 }
 
-class ReminderCoordinator(adapters: List<ReminderSourceAdapter>) {
+class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val restDays: () -> Set<LocalDate> = { emptySet() }) {
     private val byModule = adapters.associateBy { it.module }
     val router = ReminderRouter(adapters)
 
@@ -209,6 +209,7 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>) {
     ): List<Pair<ReminderRequest, Long>> {
         val kept = held.filter { byModule[it.module]?.isStillWanted(it) == true }
         return ReminderPolicy.plan(router.rebuild(nowMillis, zone) + kept, nowMillis, quiet, zone, focus, horizonMillis)
+            .filterNot { (request, at) -> rests(request, at, zone) }
     }
 
     fun missed(
@@ -217,10 +218,14 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>) {
         if (sinceMillis >= nowMillis) return emptyList()
         val upcoming = router.rebuild(nowMillis, zone).map { it.id }.toSet()
         return ReminderPolicy.plan(router.rebuild(sinceMillis, zone), sinceMillis, quiet, zone, focus, horizonMillis = nowMillis)
+            .filterNot { (request, at) -> rests(request, at, zone) }
             .map { it.first }
             .filter { deliveredKey(it) !in delivered && it.id !in upcoming && byModule[it.module]?.isStillWanted(it) == true }
             .groupBy { Triple(it.module, it.sourceRef, it.kind) }.values.map { it.last() }
     }
+
+    private fun rests(request: ReminderRequest, atMillis: Long, zone: TimeZone): Boolean =
+        request.kind != MedicationReminder.KIND_DOSE && request.kind != MedicationReminder.KIND_LOW && atMillis.toLocalDateTime(zone).date in restDays()
 
     fun deliveredKey(request: ReminderRequest): String = "${request.id}@${request.atMillis}"
 
@@ -229,6 +234,7 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>) {
         if (!adapter.isStillWanted(request)) return FireDecision.Drop
         val at = ReminderPolicy.deliverAt(request.copy(atMillis = nowMillis), quiet, zone, focus)
         if (at > nowMillis) return FireDecision.Defer(at)
+        if (rests(request, nowMillis, zone)) return FireDecision.Drop
         return adapter.present(request)?.let { FireDecision.Show(it) } ?: FireDecision.Drop
     }
 

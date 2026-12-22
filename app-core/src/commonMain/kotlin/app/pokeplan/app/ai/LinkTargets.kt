@@ -1,5 +1,15 @@
 package app.pokeplan.app.ai
 
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
+import app.pokeplan.link.FollowUpStatus
 import app.pokeplan.app.link.LinkStore
 import app.pokeplan.kit.Check
 import app.pokeplan.link.DateKind
@@ -10,7 +20,6 @@ import app.pokeplan.link.Memory
 import app.pokeplan.link.PartialDate
 import kotlinx.datetime.LocalDate
 
-/** What shared text or an AI file can add to Link: a memory, a date and a follow-up (`FEATURES/AI_FORMAT.md`). */
 fun linkTargets(store: () -> LinkStore): List<AiTarget> = listOf(MemoryTarget(store), DateTarget(store), FollowUpTarget(store))
 
 private fun personField(store: () -> LinkStore) = AiField("person", "Person", AiKind.CHOICE, choices = {
@@ -59,7 +68,6 @@ private class MemoryTarget(private val store: () -> LinkStore) : AiTarget {
     override fun add(values: Map<String, String>): AiAdded {
         val m = parse(values)
         val link = store()
-        // The same save the memory form uses, so a new memory pays as one typed by hand.
         val out = link.saveMemory(null, m.title, m.date, m.note, personIds = m.personIds)
         val made = out.record ?: throw AiRefused(out.refused ?: "That memory was not saved.")
         return AiAdded(made.title, undo = {
@@ -120,11 +128,12 @@ private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
         personField(store),
     )
 
+    override val edits: AiEdits = FollowUpEdits(store)
+
     private fun parse(values: Map<String, String>): FollowUp {
         val v = clean(values)
         val f = FollowUp("", v.getValue("title"), v["person"], day(v["day"]))
         require(LinkRules.checkFollowUp(f))
-        // Only an open one counts: the same thing may be followed up again once the last one is done.
         val there = store().openFollowUps().any { same(it.title, f.title) && it.due == f.due && it.personId == f.personId }
         if (there) throw AiRefused("That to do is already there.")
         return f
@@ -142,6 +151,96 @@ private class FollowUpTarget(private val store: () -> LinkStore) : AiTarget {
             val s = store()
             val untouched = s.data.followUps.any { it == made } && s.planTask(made.id) == null
             if (untouched) s.deleteFollowUp(made.id)
+            untouched
+        })
+    }
+}
+
+private class FollowUpEdits(private val store: () -> LinkStore) : AiEdits {
+    override val key = "linkTodos"
+
+    private fun editable(): List<FollowUp> = store().let { s -> s.data.followUps.filter { it.status == FollowUpStatus.OPEN && s.planTask(it.id) == null } }
+
+    private fun coded(text: String): String {
+        val names = store().data.people.flatMap { p ->
+            listOf(p.name, p.preferred, p.name.substringBefore(' '), p.preferred.substringBefore(' ')).map { it.trim() to p.id }
+        }.filter { it.first.length >= 2 }.distinctBy { it.first.lowercase() }.sortedByDescending { it.first.length }
+        return names.fold(text) { acc, (name, id) ->
+            acc.replace(Regex("(?<![\\p{L}\\p{N}{])" + Regex.escape(name) + "(?![\\p{L}\\p{N}}])", RegexOption.IGNORE_CASE)) { "{$id}" }
+        }
+    }
+
+    private fun named(text: String): String {
+        val people = store().data.people.associateBy { it.id }
+        return Regex("\\{([^{}]*)\\}").replace(text) { m ->
+            val p = people[m.groupValues[1]] ?: throw AiRefused("It names a person PokéLife does not know.")
+            LinkRules.displayName(p).substringBefore(' ')
+        }
+    }
+
+    override fun export(): JsonArray = buildJsonArray {
+        editable().forEach { f ->
+            add(buildJsonObject {
+                put("id", f.id)
+                put("title", coded(f.title))
+                f.due?.let { put("day", it.toString()) }
+                f.personId?.let { put("person", "{$it}") }
+            })
+        }
+    }
+
+    private class Change(val old: FollowUp, val next: FollowUp, val done: Boolean)
+
+    private fun read(item: JsonObject): Change {
+        val id = text(item["id"])
+        val old = editable().firstOrNull { it.id == id } ?: throw AiRefused("That to do is no longer open here.")
+        val fields = item["fields"] as? JsonObject ?: throw AiRefused("It has no fields.")
+        if (fields.keys.any { it !in setOf("title", "day", "done") }) throw AiRefused("Only the title, the day and done can change.")
+        val was = item["was"] as? JsonObject
+        var next = old
+        if ("title" in fields) {
+            if (text(was?.get("title")) != coded(old.title)) throw AiRefused("You changed it after the export.")
+            next = next.copy(title = named(text(fields["title"]) ?: throw AiRefused("The title is empty.")).trim())
+        }
+        if ("day" in fields) {
+            val before = was?.get("day") ?: throw AiRefused("It does not say what \"day\" was.")
+            if (text(before)?.ifEmpty { null } != old.due?.toString()) throw AiRefused("You changed it after the export.")
+            val value = fields.getValue("day")
+            next = next.copy(due = if (value == JsonNull) null else day(text(value) ?: throw AiRefused("A date could not be read.")))
+        }
+        require(LinkRules.checkFollowUp(next))
+        return Change(old, next, "done" in fields)
+    }
+
+    private fun text(v: JsonElement?): String? = (v as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    override fun propose(item: JsonObject): AiEdit {
+        val c = read(item)
+        val who = store().data.people.firstOrNull { it.id == c.old.personId }?.let { LinkRules.displayName(it) }
+        val detail = listOfNotNull(
+            who,
+            "Title: ${c.next.title.take(60)}".takeIf { c.next.title != c.old.title },
+            "Day ${c.old.due ?: "none"} to ${c.next.due ?: "none"}".takeIf { c.next.due != c.old.due },
+            "Mark as done".takeIf { c.done },
+        ).joinToString(". ")
+        return AiEdit(c.old.title, detail)
+    }
+
+    override fun apply(item: JsonObject): AiChange {
+        val c = read(item)
+        val s = store()
+        var saved = c.old
+        if (c.next != c.old) saved = s.updateFollowUp(c.next).let { it.record ?: throw AiRefused(it.refused ?: "That to do was not saved.") }
+        if (c.done) {
+            s.complete(c.old.id).let { if (it.record == null) throw AiRefused(it.refused ?: "That to do was not marked done.") }
+            return AiChange(saved.title, AiOutcome.CHANGED, "Marked done", undo = {
+                val now = store().data.followUps.firstOrNull { it.id == c.old.id }
+                (now?.status == FollowUpStatus.COMPLETED).also { if (it) store().reopen(c.old.id) }
+            })
+        }
+        return AiChange(saved.title, AiOutcome.CHANGED, undo = {
+            val untouched = store().data.followUps.firstOrNull { it.id == c.old.id } == saved
+            if (untouched) store().updateFollowUp(c.old)
             untouched
         })
     }

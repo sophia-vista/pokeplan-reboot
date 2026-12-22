@@ -11,6 +11,7 @@ enum class Sort { NAME, RECENT, MANUAL, GROUP }
 object LinkRules {
     const val NAME_MAX = 80
     const val FIELD_MAX = 120
+    const val MORE_MAX = 4
     const val NOTE_MAX = 4000
     const val TAGS_MAX = 10
     const val TAG_MAX = 24
@@ -19,27 +20,16 @@ object LinkRules {
 
     const val DATES_SOON_DAYS = 30
 
-    /**
-     * The main categories (Colleagues added, owner's Sprint list, 28 November 2026). The player no longer makes new ones; a category a person
-     * already carries from before, as a word of their own, stays on them and is still offered ([categories]).
-     */
     val STARTING_CATEGORIES = listOf("Family", "Friends", "Colleagues", "Work", "School", "Services")
 
-    /** The words a category could have held before 0.240.0 turned categories into groups, used once to give it back. */
     val LEGACY_CATEGORIES = listOf("Family", "Friends", "Work", "School", "Services", "Friend", "Colleague", "Service provider")
 
-    /** Suggested first groups; none is made until the player taps one. */
     val STARTING_GROUPS = listOf("Family", "Friends", "Work", "School", "Services")
 
     const val GROUPS_MAX = 30
     const val CONNECTION_LABEL_MAX = 30
-    /** Words offered when recording a connection; the player may write any other. */
     val CONNECTION_SUGGESTIONS = listOf("Family", "Partner", "Friend", "Colleague", "Neighbour", "Classmate")
 
-    /**
-     * The Google Maps search link for a person's address (the player taps it; nothing is sent before that), or null for a blank
-     * address. The text is percent-encoded as UTF-8, so a line break or `&` in an address cannot change the link.
-     */
     fun mapsUrl(address: String): String? {
         val text = address.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
         if (text.isEmpty()) return null
@@ -58,9 +48,18 @@ object LinkRules {
         else -> Check.Ok
     }
 
+    fun withLine(data: LinkData, ids: List<String>, shown: Int = 2): String? {
+        val names = ids.mapNotNull { id -> data.people.firstOrNull { it.id == id } }.map { displayName(it).substringBefore(' ') }
+        if (names.isEmpty()) return null
+        val rest = names.size - shown
+        return "with " + names.take(shown).joinToString(", ") + if (rest > 0) " and $rest more" else ""
+    }
+
     fun checkPerson(p: Person): Check {
         (checkName(p.name) as? Check.Refused)?.let { return it }
         if (listOf(p.preferred, p.phone, p.email, p.organization, p.role, p.address, p.category).any { it.length > FIELD_MAX }) return Check.Refused("One of those lines is too long.")
+        if (p.morePhones.size > MORE_MAX || p.moreEmails.size > MORE_MAX) return Check.Refused("Keep to $MORE_MAX other numbers and emails.")
+        if ((p.morePhones + p.moreEmails).any { it.length > FIELD_MAX }) return Check.Refused("One of those lines is too long.")
         if (p.tags.size > TAGS_MAX || p.tags.any { it.length > TAG_MAX }) return Check.Refused("Keep to $TAGS_MAX short tags.")
         return Check.Ok
     }
@@ -82,7 +81,6 @@ object LinkRules {
 
     const val MEMORY_TITLE_MAX = 120
 
-    /** The problem with a partial date, or null when it is a date the player could know. */
     fun dateProblem(d: PartialDate): String? {
         if (d.day != null && d.month == null) return "Choose a month with that day."
         if (d.month != null && d.year == null) return "Choose a year with that month."
@@ -96,12 +94,6 @@ object LinkRules {
         return null
     }
 
-    /**
-     * A memory may be incomplete (owner's Sprint 1 list): a title, a note, a date or a photo alone is enough, so a
-     * photo-only or date-only moment can be kept now and finished later. [photoCount] is how many photos the memory
-     * will hold once the save lands. Place and time alone are not enough: they only describe something.
-     */
-    /** A connection needs two different, existing people and a word; the same pair may carry several words but not the same word twice. */
     fun checkConnection(data: LinkData, aId: String, bId: String, label: String, exceptId: String? = null): Check {
         if (aId == bId) return Check.Refused("Choose another person.")
         if (data.people.none { it.id == aId } || data.people.none { it.id == bId }) return Check.Refused("That person is not here any more.")
@@ -112,11 +104,6 @@ object LinkRules {
         return Check.Ok
     }
 
-    /**
-     * The archive with one birthday per person (owner, 8 December 2026: "if two bdays delete"): when a person has several, the one that
-     * knows its year stays (else the oldest), takes the reminder and note of a deleted one if it has none, and the others are deleted.
-     * Birthdays with no person are not touched; nothing changes when nobody has two.
-     */
     fun withOneBirthday(d: LinkData): LinkData {
         val extra = d.dates.filter { it.kind == DateKind.BIRTHDAY && it.personId != null }.groupBy { it.personId }.values.filter { it.size > 1 }
         if (extra.isEmpty()) return d
@@ -135,25 +122,17 @@ object LinkRules {
         return d.copy(dates = d.dates.mapNotNull { if (it.id in drop) null else keep[it.id] ?: it })
     }
 
-    /** The connection words that make two people a couple (case ignored); a couple shares one anniversary. */
     val PARTNER_WORDS = setOf("partner", "spouse", "husband", "wife")
 
     fun isPartnerWord(label: String) = label.trim().lowercase() in PARTNER_WORDS
 
-    /** The people [personId] is connected to as a partner, by name. */
     fun partnersOf(data: LinkData, personId: String): List<Person> = connectionsOf(data, personId).filter { isPartnerWord(it.first.label) }.map { it.second }.distinctBy { it.id }
 
-    /** The dates that belong to [personId]: their own, and the anniversaries they share with a partner. */
     fun datesOf(data: LinkData, personId: String): List<ImportantDate> = data.dates.filter { it.involves(personId) }
 
-    /** Who a date is about, for a list: "Ana", or "Ana & Ben" for a shared anniversary; null when it names no one. */
     fun dateWho(data: LinkData, d: ImportantDate): String? =
         listOfNotNull(d.personId, d.partnerId).mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }.takeIf { it.isNotEmpty() }?.joinToString(" & ")
 
-    /**
-     * What [next] may not be, given the archive: a person has one birthday, and a couple has one anniversary. [old] is the saved date
-     * being edited (null for a new one); a partner that was already saved on it is not asked to be connected again.
-     */
     fun checkDateIn(data: LinkData, next: ImportantDate, old: ImportantDate? = null): Check {
         val me = next.personId
         fun name(id: String) = data.people.firstOrNull { it.id == id }?.let(::displayName) ?: "They"
@@ -170,7 +149,6 @@ object LinkRules {
         return Check.Ok
     }
 
-    /** A person's connections as (connection, the other person), the other person's name first; a connection whose other person is gone is left out. */
     fun connectionsOf(data: LinkData, personId: String): List<Pair<PersonConnection, Person>> =
         data.connections.filter { it.involves(personId) }
             .mapNotNull { c -> data.people.firstOrNull { it.id == c.otherThan(personId) }?.let { c to it } }
@@ -187,10 +165,6 @@ object LinkRules {
         return Check.Ok
     }
 
-    /**
-     * What to call a memory in a list or a picker when it may have no title: its title, else the first line of its
-     * note, else its date, else what it holds. Never empty.
-     */
     fun memoryLabel(m: Memory, photoCount: Int = 0): String {
         m.title.trim().takeIf { it.isNotEmpty() }?.let { return it }
         m.note.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.let { return if (it.length > 60) it.take(59).trimEnd() + "…" else it }
@@ -207,10 +181,8 @@ object LinkRules {
         return Check.Ok
     }
 
-    /** A number that orders partial dates by what they know; a blank date sorts after every known one. */
     fun dateKey(d: PartialDate): Int = (d.year ?: 0) * 10_000 + (d.month ?: 0) * 100 + (d.day ?: 0)
 
-    /** A partial date as the player knows it ("14 Mar 2024", "Mar 2024", "2024", "Around 2024", "Unknown date"). */
     fun dateLabel(d: PartialDate): String {
         val year = d.year ?: return "Unknown date"
         val body = when {
@@ -223,7 +195,6 @@ object LinkRules {
 
     private val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    /** The weekday a memory's date fell on, only when the date is a full, exact one (a year, a month and a day, not "around"); else null. */
     fun weekdayLabel(d: PartialDate): String? {
         val year = d.year ?: return null
         val month = d.month ?: return null
@@ -233,7 +204,6 @@ object LinkRules {
         return WEEKDAYS[date.dayOfWeek.ordinal]
     }
 
-    /** A timeline row's date line: the date as the player knows it, then the weekday when the date is a full one ("28 Nov 2026 · Saturday"). */
     fun timelineDateLine(d: PartialDate): String = listOfNotNull(dateLabel(d), weekdayLabel(d)).joinToString(", ")
 
     fun eraRangeLabel(e: Era): String {
@@ -247,13 +217,10 @@ object LinkRules {
         }
     }
 
-    /** A chapter's latest known date: its end, or its start when it has no end; 0 when it knows neither. */
     fun eraKey(e: Era): Int = if (e.end.known) dateKey(e.end) else dateKey(e.start)
 
-    /** Chapters newest first by their latest known date; chapters with no date come last, then by title. */
     fun eraOrder(eras: List<Era>): List<Era> = eras.sortedWith(compareByDescending<Era> { eraKey(it) }.thenBy { it.title.lowercase() })
 
-    /** Memories newest first by what their date knows; a memory with no known year comes after the dated ones. */
     fun memoryOrder(memories: List<Memory>): List<Memory> =
         memories.sortedWith(
             compareByDescending<Memory> { it.date.year ?: Int.MIN_VALUE }
@@ -262,7 +229,6 @@ object LinkRules {
                 .thenByDescending { it.createdMillis },
         )
 
-    /** The timeline's years, newest first, with the memories that know no year last. */
     fun yearGroups(memories: List<Memory>): List<Pair<Int?, List<Memory>>> {
         val groups = linkedMapOf<Int?, MutableList<Memory>>()
         memoryOrder(memories).forEach { groups.getOrPut(it.date.year) { mutableListOf() } += it }
@@ -274,26 +240,22 @@ object LinkRules {
 
     fun memoriesInEra(data: LinkData, eraId: String): List<Memory> = memoryOrder(data.memories.filter { eraId in it.eraIds })
 
-    /** The memories from this calendar day in an earlier year, newest first. */
     fun onThisDay(data: LinkData, today: LocalDate): List<Memory> = memoryOrder(
         data.memories.filter { m ->
             m.date.year != null && m.date.month == today.monthNumber && m.date.day == today.dayOfMonth && m.date.year < today.year
         },
     )
 
-    /** The latest day the player recorded a memory with this person, if any memory knows its full date. */
     fun metUpOf(data: LinkData, personId: String): LocalDate? = memoryOrder(memoriesOf(data, personId))
         .firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
         ?.let { LocalDate(it.date.year!!, it.date.month!!, it.date.day!!) }
 
-    /** "Last met 14 Mar 2024": the fact on a Reminders row for a person (REP-087). A date, never a count of days, never a nudge. */
     fun lastMetLine(data: LinkData, personId: String?): String? =
         personId?.let { metUpOf(data, it) }?.let { "Last met ${dateLabel(PartialDate(it.year, it.monthNumber, it.dayOfMonth))}" }
 
     const val PHOTO_CAPTION_MAX = 200
     const val PHOTOS_PER_MEMORY_MAX = 9
 
-    /** The picker keeps an image at or under this many base64 characters (the same budget as MINT's receive QR). */
     const val PHOTO_MAX_CHARS = 1_400_000
 
     val PHOTO_MIMES = listOf("image/png", "image/jpeg", "image/webp")
@@ -301,18 +263,12 @@ object LinkRules {
     fun photosOf(data: LinkData, memoryId: String): List<MemoryPhoto> =
         data.photos.filter { it.memoryId == memoryId }.sortedBy { it.addedMillis }
 
-    /** The photo that stands for a memory in previews: the one the player chose as its cover, else its first photo, else none. */
     fun coverOf(data: LinkData, memoryId: String): MemoryPhoto? {
         val photos = photosOf(data, memoryId)
         val chosen = data.memories.firstOrNull { it.id == memoryId }?.coverId
         return photos.firstOrNull { it.id == chosen } ?: photos.firstOrNull()
     }
 
-    /**
-     * The photos a person is in. In a memory naming them, a photo the player tagged with them counts; once any photo of that memory is
-     * tagged, the untagged ones and those tagged with other people do not (the memory lists everyone, the picture may not). A memory with no
-     * tagged photo still gives all its photos, so nothing recorded before tagging disappears. In the order the photos were added.
-     */
     fun photosOfPerson(data: LinkData, personId: String): List<MemoryPhoto> {
         val memories = data.memories.filter { personId in it.personIds }.map { it.id }.toSet()
         val inMemories = data.photos.filter { it.memoryId in memories }
@@ -320,11 +276,9 @@ object LinkRules {
         return inMemories.filter { it.memoryId !in tagged || personId in it.personIds }.sortedBy { it.addedMillis }
     }
 
-    /** The people tagged in a photo, by name, in the order tagged; people who are gone are left out. */
     fun photoPeople(data: LinkData, photo: MemoryPhoto): List<String> =
         photo.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
 
-    /** [stored] is a photo whose bytes are kept in a file outside the document (empty `data`, `MODULES/LINK.md` 3.3A): only its caption, type and count are checked, since its image was checked when it was added. */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     fun checkPhoto(p: MemoryPhoto, existing: Int = 0, stored: Boolean = false): Check {
         if (existing >= PHOTOS_PER_MEMORY_MAX) return Check.Refused("A memory keeps up to $PHOTOS_PER_MEMORY_MAX photos.")
@@ -364,10 +318,8 @@ object LinkRules {
         return Upcoming(d, day, today.daysUntil(day), year?.let { y - it }?.takeIf { it > 0 })
     }
 
-    /** The ids of the people put away; a date or follow-up that belongs only to them stops showing and reminding. */
     fun archivedIds(data: LinkData): Set<String> = data.people.filter { it.archived }.map { it.id }.toSet()
 
-    /** A date is quiet when every person it names is put away (a date with no person is never quiet). */
     fun dateQuiet(date: ImportantDate, archived: Set<String>): Boolean {
         val named = listOfNotNull(date.personId, date.partnerId)
         return named.isNotEmpty() && named.all { it in archived }
@@ -376,10 +328,6 @@ object LinkRules {
     fun upcoming(data: LinkData, today: LocalDate, withinDays: Int = DATES_SOON_DAYS): List<Upcoming> =
         archivedIds(data).let { gone -> data.dates.filterNot { dateQuiet(it, gone) } }.mapNotNull { next(it, today) }.filter { it.daysAway <= withinDays }.sortedWith(compareBy<Upcoming> { it.daysAway }.thenBy { it.date.title.lowercase() })
 
-    /**
-     * When a person was last met, short, for the People list (`MODULES/LINK.md`, "People"): "Met Aug" this year, "Met Dec 2025" last year,
-     * "Met 2023" before that. A date, never a count of days.
-     */
     fun metShort(data: LinkData, personId: String, today: LocalDate): String? = metUpOf(data, personId)?.let { day ->
         val month = Calendars.monthName(day.monthNumber, short = true)
         when {
@@ -389,7 +337,6 @@ object LinkRules {
         }
     }
 
-    /** "A year ago, with Ana and Ben": what an "On this day" memory says under its title. */
     fun onThisDayLine(data: LinkData, m: Memory, today: LocalDate): String {
         val years = m.date.year?.let { today.year - it } ?: 0
         val ago = if (years == 1) "A year ago" else "$years years ago"
@@ -397,26 +344,19 @@ object LinkRules {
         return if (who.isEmpty()) ago else "$ago, with $who"
     }
 
-    /** "Ana", "Ana and Ben", "Ana, Ben and Cy"; empty when the ids name nobody. */
     fun peopleNames(data: LinkData, ids: List<String>): String {
         val names = ids.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }
         return if (names.size < 2) names.firstOrNull().orEmpty() else names.dropLast(1).joinToString(", ") + " and " + names.last()
     }
 
-    /** A date's own title, except one left as its kind ("Birthday"), which takes the person's name: "Ana's birthday". */
     fun dateTitle(data: LinkData, d: ImportantDate): String {
         val who = dateWho(data, d)
         return if (who != null && d.title == d.kind.label) "$who's ${d.title.lowercase()}" else d.title
     }
 
-    /** The timeline under month headings, in the order given. A memory with no month is under its year, one with no year last. */
     fun monthGroups(memories: List<Memory>): List<Pair<Pair<Int?, Int?>, List<Memory>>> =
         memories.groupBy { it.date.year to (if (it.date.year == null) null else it.date.month) }.toList()
 
-    /**
-     * The dates on the Reminders page (`MODULES/LINK.md`, "Reminders"), by the month they next fall in. The last group, under a null month,
-     * holds what is not coming up: passed one-time dates, then the dates of archived people, which stay there so they can still be opened.
-     */
     fun reminderMonths(data: LinkData, today: LocalDate): List<Pair<Pair<Int, Int>?, List<Pair<ImportantDate, Upcoming?>>>> {
         val gone = archivedIds(data)
         val (quiet, live) = allDates(data, today).partition { dateQuiet(it.first, gone) }
@@ -475,7 +415,6 @@ object LinkRules {
                 (!favoritesOnly || p.favorite) &&
                 (q.isEmpty() || matches(p, q))
         }
-        // The lowercase name is made once per person, not once per comparison.
         val ordered = when (sort) {
             Sort.RECENT -> found.sortedByDescending { it.updatedMillis }
             Sort.MANUAL -> manual(data, found)
@@ -486,28 +425,20 @@ object LinkRules {
         return ordered.filter { it.isMe } + ordered.filterNot { it.isMe }
     }
 
-    /** The first group the person is in, in the player's group order, or null when they are in none. */
     fun groupOf(data: LinkData, p: Person): String? = firstGroupIndex(data, p)?.let { data.settings.groups[it].name }
 
     private fun firstGroupIndex(data: LinkData, p: Person): Int? =
         p.groupIds.mapNotNull { id -> data.settings.groups.indexOfFirst { it.id == id }.takeIf { it >= 0 } }.minOrNull()
 
-    /** Where the person's first group sits in the player's group order; people in no group come after every group. */
     private fun groupRank(data: LinkData, p: Person): Int = firstGroupIndex(data, p) ?: Int.MAX_VALUE
 
-    /** The player's own order: listed people first in their listed order, the rest by name. Only the player moves anyone. */
     private fun manual(data: LinkData, people: List<Person>): List<Person> {
         val rank = data.settings.order.withIndex().associate { it.value to it.index }
         return people.sortedWith(compareBy<Person> { rank[it.id] ?: Int.MAX_VALUE }.thenBy { displayName(it).lowercase() })
     }
 
-    /** The full "My order" list: the saved order for people who still exist, then everyone else by name. */
     fun fullOrder(data: LinkData): List<String> = manual(data, data.people).map { it.id }
 
-    /**
-     * The saved order after moving [id] one place up (`-1`) or down (`+1`) among [visible] (the people the screen
-     * shows, in screen order): it swaps places with its neighbour there and everyone else keeps their place.
-     */
     fun moved(data: LinkData, visible: List<String>, id: String, step: Int): List<String> {
         val full = fullOrder(data).toMutableList()
         val at = visible.indexOf(id)
@@ -532,13 +463,6 @@ object LinkRules {
     fun groupNames(data: LinkData, p: Person): List<String> =
         p.groupIds.mapNotNull { id -> data.settings.groups.firstOrNull { it.id == id }?.name }
 
-    /**
-     * Gives the main category back to people a group replaced it for: 0.240.0 turned the old single category into a group
-     * once and cleared it. On the first run of this version, a person with no category who is in exactly one group named
-     * like a category ("Family", "Friends", "Friend", ...) takes that word as their main category and keeps the group.
-     * A person in two such groups, or in none, is left without one. Runs once (the settings flag records it), so a
-     * category the player later clears stays cleared.
-     */
     fun withCategoriesBack(data: LinkData): LinkData {
         if (data.settings.categoriesRestored) return data
         val people = data.people.map { p ->
@@ -557,11 +481,11 @@ object LinkRules {
     private fun digits(s: String) = s.filter { it.isDigit() }
 
     private fun matches(p: Person, q: String): Boolean {
-        if (listOf(p.name, p.preferred, p.organization, p.role, p.category, p.email, p.address, p.phone, p.tags.joinToString(" ")).any { it.lowercase().contains(q) }) return true
+        if (listOf(p.name, p.preferred, p.organization, p.role, p.category, p.address, *(p.emails + p.phones).toTypedArray(), p.tags.joinToString(" ")).any { it.lowercase().contains(q) }) return true
         val pr = p.profile
         if ((pr.socials.flatMap { listOf(it.platform, it.handle) } + pr.likes + pr.dislikes + pr.answers.map { it.answer } + pr.mbti).any { it.lowercase().contains(q) }) return true
         val d = digits(q)
-        return d.length >= 3 && digits(p.phone).contains(d)
+        return d.length >= 3 && p.phones.any { digits(it).contains(d) }
     }
 
     fun possibleDuplicates(data: LinkData, name: String, phone: String = "", email: String = "", exceptId: String? = null): List<Person> {
@@ -571,8 +495,8 @@ object LinkRules {
         return data.people.filter { p ->
             p.id != exceptId && (
                 (n.isNotEmpty() && (p.name.trim().lowercase() == n || p.preferred.trim().lowercase() == n)) ||
-                    (d.length >= 7 && digits(p.phone) == d) ||
-                    (e.isNotEmpty() && p.email.trim().lowercase() == e)
+                    (d.length >= 7 && p.phones.any { digits(it) == d }) ||
+                    (e.isNotEmpty() && p.emails.any { it.trim().lowercase() == e })
                 )
         }
     }
@@ -585,7 +509,6 @@ object LinkRules {
         fun wanted(kind: HitKind) = filter.kinds.isEmpty() || kind in filter.kinds
         val hits = mutableListOf<Hit>()
         if (wanted(HitKind.PERSON)) data.people.filter { matches(it, query.text) }.forEach { p ->
-            // When a slambook answer is what matched, the line shows that question and answer.
             val answer = p.profile.answers.firstOrNull { it.answer.lowercase().contains(query.text) && !has(p.name, p.preferred, p.organization) }
             hits += Hit(HitKind.PERSON, p.id, displayName(p), answer?.let { "${it.question}: ${it.answer}".take(80) } ?: p.organization.ifBlank { p.category }, personIds = listOf(p.id))
         }
@@ -603,7 +526,6 @@ object LinkRules {
             val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
             hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size), personIds = memory.personIds, eraIds = memory.eraIds, year = memory.date.year)
         }
-        // A connection is found by its word or either name; it opens the first person's profile, where the Connections section is (REP-084).
         if (wanted(HitKind.CONNECTION)) data.connections.filter { has(it.label, person(it.aId), person(it.bId)) && person(it.aId) != null && person(it.bId) != null }.forEach { c ->
             hits += Hit(HitKind.CONNECTION, c.aId, "${person(c.aId)}, ${c.label}, ${person(c.bId)}", "", personIds = listOf(c.aId, c.bId))
         }
@@ -617,7 +539,6 @@ object LinkRules {
         return kept.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 
-    /** [data] is only needed for the words to find to reach the people's names and the photo captions; without it only the memory's own text is searched. */
     fun filterTimeline(memories: List<Memory>, f: TimelineFilter, data: LinkData? = null): List<Memory> = memories.filter { m ->
         matchesWords(m, f.query, data) &&
             (f.personId == null || f.personId in m.personIds) &&
@@ -639,28 +560,22 @@ object LinkRules {
         return text.any { needle in it.lowercase() }
     }
 
-    /** The people most recently added, newest first (the Me card is not "recent"). Only the order records were created in; nothing is counted. */
     fun recentPeople(data: LinkData, limit: Int = RECENT_SHOWN): List<Person> = data.people.filter { !it.isMe && it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
 
-    /** The memories most recently added, newest first, by when they were kept (not by the day they are about). */
     fun recentMemories(data: LinkData, limit: Int = RECENT_SHOWN): List<Memory> = data.memories.filter { it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
 
     const val RECENT_SHOWN = 3
 
-    /** The years the archive's memories fall in, newest first: what the search's Year filter offers. */
     fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 
-    /** The line that tells two memories apart in a list: its date, its place and who was there. */
     fun memoryContext(data: LinkData, m: Memory): String {
         val people = m.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }.joinToString(", ")
         return listOf(if (m.date.year != null) dateLabel(m.date) else "", m.place, people).filter { it.isNotBlank() }.joinToString(", ")
     }
 
-    /** Whether the archive holds anything at all, so LINK shows its search: a memory-only archive counts. */
     fun hasRecords(data: LinkData): Boolean =
         data.people.isNotEmpty() || data.dates.isNotEmpty() || data.followUps.isNotEmpty() || data.memories.isNotEmpty() || data.eras.isNotEmpty()
 
-    /** Looks for references to people, chapters, memories and groups that are no longer there, and for repeated ids. Reads ids only. */
     fun integrity(d: LinkData): IntegrityReport {
         val people = d.people.map { it.id }.toSet()
         val eras = d.eras.map { it.id }.toSet()
@@ -680,10 +595,6 @@ object LinkRules {
         )
     }
 
-    /**
-     * The archive with every reference to something that is gone dropped. A record is never deleted for this except a connection (it
-     * needs both people) and a note (it belongs to one person); orphan photos are not touched here (the store re-homes them).
-     */
     fun withoutDanglingLinks(d: LinkData): LinkData {
         val people = d.people.map { it.id }.toSet()
         val eras = d.eras.map { it.id }.toSet()
@@ -694,7 +605,6 @@ object LinkRules {
             dates = d.dates.map { dt ->
                 val me = dt.personId?.takeIf { it in people }
                 val partner = dt.partnerId?.takeIf { it in people }
-                // A shared anniversary whose first person is gone stays with the other one.
                 if (me == dt.personId && partner == dt.partnerId) dt else if (me == null && partner != null) dt.copy(personId = partner, partnerId = null) else dt.copy(personId = me, partnerId = partner.takeIf { me != null })
             },
             followUps = d.followUps.map { if (it.personId != null && it.personId !in people) it.copy(personId = null) else it },

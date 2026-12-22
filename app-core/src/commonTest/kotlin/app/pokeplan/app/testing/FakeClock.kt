@@ -2,7 +2,6 @@ package app.pokeplan.app.testing
 
 import app.pokeplan.app.storage.Clock
 
-/** The clock every store test drives by hand; 1_793_000_000_000 is mid-November 2026. */
 class FakeClock(var millis: Long = 1_793_000_000_000L) : Clock {
     override fun nowMillis() = millis
 

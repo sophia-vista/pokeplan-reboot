@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What a "start one from another" action may hand to the new record's form (REP-121, INTEGRATIONS_AND_PRIVACY 8.1A rule 6). */
 class StartFromTest {
     @Test fun aMemoryStartedFromAJournalEntryCarriesItsDayAndNothingElse() {
         val p = journalMemoryPreset(LocalDate(2026, 12, 3))
@@ -35,7 +34,6 @@ class StartFromTest {
     }
 
     @Test fun theSourceOfALinkIsAnOpaqueRef() {
-        // The request carries a module and an id, so what is stored when the new record is saved is only that pair.
         val from = RecordRef(RecordRef.BILL, "b1")
         assertEquals("bill", from.module); assertEquals("b1", from.id)
     }

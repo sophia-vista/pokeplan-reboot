@@ -19,7 +19,6 @@ internal sealed interface Beat {
     data class Roam(val legs: Int, val short: Boolean = false) : Beat
 }
 
-/** How a tapped Pokémon answers. The last five come from its own nature: a timid one is startled, a fast one plays, a slow one is puzzled, a rooted one grumbles, the buddy is fond. */
 internal enum class TapReaction { HOP, HAPPY, TURN, FLUSTERED, STARTLED, PLAYFUL, PUZZLED, GRUMPY, FOND }
 
 internal enum class Feeling { ENJOYS, DISLIKES }
@@ -27,39 +26,24 @@ internal enum class Feeling { ENJOYS, DISLIKES }
 internal object TownBehavior {
     private const val TAN_22_5 = 0.4142f
 
-    /**
-     * The ground engine's pace. Its scripts give every walk a speed in 8.8 fixed point, pixels a frame: 0.5 a slow shuffle, 0.7969 (204/256) an ordinary
-     * walking NPC, 1.0 and 1.2 a brisker walk, 2.0 a run (`rip/sky/scripts`: `Move2PositionMark(2.0, ...)`; the waits that follow the long moves fit 1 pixel a frame
-     * at speed 1.0). A town square is 24 sprite pixels and the Nintendo DS ground engine runs at 59.83 frames a second.
-     */
     const val ENGINE_FPS = 59.83f
     const val WALK_SPEED = 0.7969f
     const val SQUARE_PX = 24f
 
-    /** [n] frames of the Game Boy Advance dungeon engine (59.7275 a second), in milliseconds. */
     fun frames(n: Int): Int = (n * 1000f / 59.7275f).toInt()
 
-    /** One game turn on the town floor: one square's walk at the ordinary pace (503 ms). The status counters of the games are in turns. */
     val TURN_MILLIS: Long = stepMillis(1f, 1f).toLong()
 
-    /** A Slumber Trap's sleep: `gSleepTurnRange` {3, 7} turns (Red Rescue Team and Explorers of Sky alike). */
     fun sleepMillis(random: Random): Long = random.nextInt(3, 8) * TURN_MILLIS
 
-    /** A Slow Trap's slowdown: `gSpeedLowerTurnRange` {6, 8} turns, plus the one the game adds. */
     fun slowedMillis(random: Random): Long = (random.nextInt(6, 9) + 1) * TURN_MILLIS
 
-    /** How long a walk over [squares] town squares takes at [speed], a multiple of an ordinary walk (1 = the engine's 0.7969 pixels a frame): 503 ms a square. */
     fun stepMillis(squares: Float, speed: Float): Int = (squares * SQUARE_PX * 1000f / (ENGINE_FPS * WALK_SPEED * speed)).toInt()
 
-    /**
-     * How many sprite pixels above the bottom of a Pokémon's sprite box a bubble's bottom edge sits. With the form's head [headUp] pixels above the bottom of its idle sheet
-     * the bubble floats [gap] above the head, as the game anchors its status marks; a form without one keeps the old guess from the frame's height.
-     */
     fun bubbleRise(frameHeight: Int, headUp: Int?, gap: Int, cell: Int): Int =
         if (headUp != null) (headUp + gap).coerceIn(-8, 96)
         else ((frameHeight * 0.8f).toInt()).coerceIn(16, 52) - (cell - 16) / 2
 
-    /** Which of the five walk rows (the left ones mirror the right) a step of ([dx], [dy]) plays: the game's eight facings, cut every 45 degrees. */
     fun walkFor(dx: Float, dy: Float): SpriteAction {
         val ax = kotlin.math.abs(dx)
         val ay = kotlin.math.abs(dy)
@@ -71,7 +55,6 @@ internal object TownBehavior {
         }
     }
 
-    /** The standing row a Pokémon settles into after a walk: a diagonal walk stands on the straight row of its up or down half. */
     fun idleAfter(walk: SpriteAction?): SpriteAction = when (walk) {
         SpriteAction.WALK_SIDE -> SpriteAction.IDLE_SIDE
         SpriteAction.WALK_UP, SpriteAction.WALK_DIAG_UP -> SpriteAction.IDLE_UP
@@ -207,7 +190,6 @@ internal object TownBehavior {
 
     fun exit(from: Offset, home: Int): Offset = Offset(if (from.x < home + 0.5f) home - 0.25f else home + 1.25f, from.y)
 
-    /** Tapped over and over, any Pokémon is flustered; otherwise its [quirk] (or being the [buddy]) colours about half its answers. */
     fun tapReaction(random: Random, recentTaps: Int, quirk: Quirk? = null, buddy: Boolean = false): TapReaction {
         if (recentTaps >= 3) return TapReaction.FLUSTERED
         val own = if (buddy) TapReaction.FOND else when (quirk) {

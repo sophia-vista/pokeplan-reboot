@@ -40,6 +40,10 @@ The `regions` Dex table maps a region name to its ordered species ids and also h
 
 `EvolutionRules.trialId` gives one id per evolution row: two rows between the same pair of species (Mr. Mime and Galarian Mr. Mime) differ in the form they require or give, so the id includes the required and evolved form.
 
+### Default form keeps generic rows
+
+The default form keeps every generic evolution row beside its own form rows, so that Wormadam's cloak rows do not shadow Burmy's generic branch to Mothim.
+
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/EvolutionTrials.kt`
 
 ### TrialNeed.Stats sign
@@ -91,6 +95,10 @@ Evolving keeps IVs, EVs, nature, friendship and shininess; the ability keeps its
 ### PerkContext.taskRank
 
 `PerkContext.taskRank` is the finished task difficulty rank as 1 (E) to 5 (A).
+
+### Legend bonus scaling
+
+A legend's bonus doubles linearly from level 1 to level 100, rounded down (owner, 26 November 2026).
 
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/Rules.kt`
 
@@ -198,6 +206,26 @@ Care, Field, Ledger, Habitat and Postcard Eggs are rolled like a Task Egg from t
 
 Only deliberate Heal moments (an activity, the first drink) can drop an item. Step payments (up to five a day) and imports (up to three a day) would otherwise drop one most days.
 
+### Kept record events
+
+A module record that earns nothing else still pays a small flat reward (owner, 12 December 2026). The event carries only the module and an opaque id, never a figure, name or word.
+
+### Buddy find
+
+The buddy's small find is a chance of one extra berry on a paid event, with no daily limit and nothing stored.
+
+### Trainer point floor
+
+Every paid module action gives at least 1 trainer point (owner, 12 December 2026).
+
+### Playing with a Pokémon
+
+Playing is not a life action, so it keeps a single point.
+
+### Mint shiny rolls
+
+Shiny rolls are a fixed property of the rare action. A streak or how often the player showed up never changes a reward.
+
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/Safari.kt`
 
 ### SafariRules.PEOPLE_CAP
@@ -222,6 +250,10 @@ The signed Long literal in `SafariRules.seed` is the FNV-1a 64-bit offset basis 
 
 The games' regions (Kanto and the others) are retired: every released region is open at any rank, and eggs go to the module regions, with the Plan Region as the default.
 
+### Feature reveal
+
+Utilities and what rewards already hand out are shown from the start (owner, 12 December 2026). Mythical quests start at Trainer rank and each legendary quest keeps its own higher rank.
+
 ## `pokemon-core/src/commonTest/kotlin/app/pokeplan/core/reward/RewardFocusTest.kt`
 
 ### RewardFocusTest.candies
@@ -233,3 +265,43 @@ In an achievement outcome the task's own candy rolls come before its Poké rewar
 ### GoldenVectorTest
 
 `golden.json` holds one fixed input and the exact JSON the reward engine must give for it, so any change to the reward rules is deliberate. After a deliberate rule change regenerate it with `UPDATE_GOLDEN=1 ./gradlew :pokemon-core:jvmTest --tests "*GoldenVectorTest*"`; new outcomes need a new `RewardRules.VERSION`, and regenerating refuses to write them under the version already in the file.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/dex/HatchRules.kt`
+
+### Region pools are cached
+
+Pools by rarity are built once per region, in Dex order. Rebuilding them on every call blocked the main thread for about 5 seconds on a screen of LINK people.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/life/LifeModule.kt`
+
+### Modules are equal
+
+The six life modules are equals (owner, 22 December 2026). Each rule reads a module's row and none names PLAN. GEAR pays no Pokémon and WORLD is the game itself.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/life/Methods.kt`
+
+### Method encounters
+
+Encounters never expire. Progress beyond the waiting limit is kept and pays out when one is met. A bulk import opens at most one encounter and its remainder never reaches a second.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/CosmeticForms.kt`
+
+### Cosmetic forms
+
+Cosmetic forms are a side collection, never part of the form dex or of Pokédex completion. Gender differences are not a find of their own.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/FormRoutes.kt`
+
+### Forms that never count
+
+Battle forms, ride modes and Totem or boss forms are runtime state, not owned identity, and are never counted.
+
+### Variant roll
+
+A species with natural variants picks uniformly among them and the base form. One with only rare variants gets one at RARE_ODDS. A species without variants draws nothing from the random source, so existing rolls are unchanged.
+
+## `pokemon-core/src/commonTest/kotlin/app/pokeplan/core/pokemon/PerksTest.kt`
+
+### Early Bird
+
+Early Bird is a flat candy perk, because no reward may depend on the hour or on the first task of the day.

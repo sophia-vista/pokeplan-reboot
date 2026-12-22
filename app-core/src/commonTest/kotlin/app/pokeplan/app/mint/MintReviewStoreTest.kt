@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The review inbox, and what the player puts off (MINT.md 9.1). */
 class MintReviewStoreTest {
 
     private val utc = TimeZone.UTC
@@ -71,8 +70,8 @@ class MintReviewStoreTest {
     fun quickFillSetsTheCategoryAndPaysOncePerRecord() {
         val (m, _) = store()
         val a = assertNotNull(m.addAccount("BPI", AccountType.BANK, "PHP", 100_000).record)
-        val tx = assertNotNull(m.record(TxType.EXPENSE, 2_000, a.id, payee = "Coffee").record)
-        val cat = assertNotNull(m.addCategory("Food", app.pokeplan.mint.CategoryKind.EXPENSE))
+        val tx = assertNotNull(m.record(TxType.INCOME, 2_000, a.id, payee = "Refunded lunch").record)
+        val cat = assertNotNull(m.addCategory("Gifts", app.pokeplan.mint.CategoryKind.INCOME))
         val first = m.fillCategory(tx.id, cat.id)
         assertEquals(cat.id, first.record?.categoryId)
         assertTrue(first.rewards.isNotEmpty(), "the flat record-logged pay")

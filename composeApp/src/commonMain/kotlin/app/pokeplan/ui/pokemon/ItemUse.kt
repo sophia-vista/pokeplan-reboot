@@ -25,7 +25,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.titleCased
 
-/** What the Bag can do with [id] at the player's rank: null when it has no key to press (a lure, or an item whose rank is not reached). */
 internal fun bagAction(store: GameStore, id: String): String? {
     val guide = ItemGuides.of(id)
     val training = Items.category(id).let { it == ItemCategory.TRAINING || it == ItemCategory.TERA }
@@ -38,7 +37,6 @@ internal fun bagAction(store: GameStore, id: String): String? {
     }
 }
 
-/** Whether the Bag item [id] can be used on [p] right now, by the rule of its kind. */
 internal fun fitsPokemon(store: GameStore, id: String, p: OwnedPokemon): Boolean = when (ItemGuides.of(id).kind) {
     ItemUseKind.USE -> bagAction(store, id) != null && store.canUse(id, p)
     ItemUseKind.FEED -> p.canFeed
@@ -49,7 +47,6 @@ internal fun fitsPokemon(store: GameStore, id: String, p: OwnedPokemon): Boolean
 
 internal fun needsChoice(id: String): Boolean = id == Items.BOTTLE_CAP || id == Items.NATURE_MINT
 
-/** Feeds [count] Exp. Candies to [p] and offers Undo; returns how many were used (Exp. Candy undo is all-or-nothing, POKEMON_ECOSYSTEM 8.2). */
 internal fun feedCandy(model: AppModel, p: OwnedPokemon, count: Int, say: Boolean = false): Int {
     val used = model.store.feedRareCandy(p.id, count)
     if (used > 0) {
@@ -60,7 +57,6 @@ internal fun feedCandy(model: AppModel, p: OwnedPokemon, count: Int, say: Boolea
     return used
 }
 
-/** Uses [id] on [p] and says so. */
 internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = ItemUse.Plain(id)): Boolean {
     val before = model.store.data.player.pokemon.firstOrNull { it.id == p.id }
     val ok = model.store.useItem(use, p.id)
@@ -72,7 +68,6 @@ internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = 
     return ok
 }
 
-/** The stat (Bottle Cap) or nature (Nature Mint) the player picks after choosing whom. */
 @Composable
 internal fun ItemChoice(model: AppModel, id: String, who: OwnedPokemon, used: (Boolean) -> Unit) {
     val soft = MaterialTheme.typography.bodyMedium

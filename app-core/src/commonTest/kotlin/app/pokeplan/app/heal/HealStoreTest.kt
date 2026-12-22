@@ -6,6 +6,10 @@ import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.heal.ActivityType
+import app.pokeplan.heal.Appointment
+import app.pokeplan.heal.HealthNote
+import app.pokeplan.heal.Severity
+import app.pokeplan.heal.SymptomRecord
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
 import app.pokeplan.heal.GoalStatus
@@ -571,5 +575,37 @@ class HealStoreTest {
         assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
         s.heal.unmarkPeriodStart(day)
         assertTrue(s.heal.data.periods.isEmpty())
+    }
+
+    @Test
+    fun thePeriodLengthIsKeptWithinItsBoundsAndCanBeTakenBack() {
+        val s = setup()
+        val day = s.heal.today
+        s.heal.markPeriodStart(day)
+        s.heal.setPeriodDays(day, 40)
+        assertEquals(14, s.heal.data.periods.single().periodDays)
+        s.heal.setPeriodDays(day, null)
+        assertNull(s.heal.data.periods.single().periodDays)
+        assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
+    }
+
+    @Test
+    fun symptomsVisitsAndNotesAreKeptEditedErasedAndPayNothing() {
+        val s = setup()
+        val symptom = assertNotNull(s.heal.saveSymptom(SymptomRecord("", "Headache", saturday - 3_600_000L, s.heal.today, Severity.MILD)).record)
+        assertNotNull(s.heal.saveSymptom(symptom.copy(severity = Severity.STRONG)).record)
+        assertEquals(listOf(Severity.STRONG), s.heal.data.symptoms.map { it.severity })
+        assertNull(s.heal.saveSymptom(symptom.copy(endMillis = symptom.startMillis - 1)).record)
+        assertNull(s.heal.saveSymptom(symptom.copy(id = "", startMillis = saturday + 60_000)).record)
+        assertNull(s.heal.saveAppointment(Appointment("", "  ", s.heal.today)).record)
+        assertNotNull(s.heal.saveAppointment(Appointment("", "Dentist", s.heal.today, place = "Clinic")).record)
+        assertNotNull(s.heal.saveHealthNote(HealthNote("", s.heal.today, "Slept with the window open")).record)
+        assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
+        val export = s.heal.export(setOf(HealKinds.SYMPTOMS))
+        assertTrue("Headache" in export && "Dentist" !in export)
+        s.heal.erase(HealKinds.APPOINTMENTS)
+        assertTrue(s.heal.data.appointments.isEmpty() && s.heal.data.symptoms.size == 1)
+        s.heal.eraseAll()
+        assertTrue(s.heal.data.symptoms.isEmpty() && s.heal.data.healthNotes.isEmpty())
     }
 }

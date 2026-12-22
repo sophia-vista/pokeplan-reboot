@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** A menu or section icon is a real item sprite: a name with no picture draws nothing and leaves a gap (Gear's "star" and "clock", 0.381.2). */
 class ItemIconAssetsTest {
     private val named = Regex("""\b(?:SectionLabel|EmptyState|ItemIcon)\([^\n]*?icon = "([a-z0-9-]+)"|\bItemIcon\("([a-z0-9-]+)"""")
     private val meRow = Regex("""\b[A-Z_]+\("[^"]+", "([a-z0-9-]+)"\)""")

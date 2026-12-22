@@ -21,7 +21,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** An IOU is income someone owes the player back (MINT.md 5.8A): it takes its amount off the spending it was for, is no income, pays nothing, and moves the balance only once received. */
 class MintIouTest {
 
     private val utc = TimeZone.UTC

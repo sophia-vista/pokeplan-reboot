@@ -9,7 +9,6 @@ import kotlin.math.roundToLong
 
 enum class MediaKind { VIDEO, GIF, AUDIO }
 
-/** What the Media Converter can write with the bundled LGPL ffmpeg build (GEAR 5.22). */
 enum class MediaTarget(val label: String, val extension: String, val mime: String, val kind: MediaKind) {
     MP4("MP4", "mp4", "video/mp4", MediaKind.VIDEO),
     MKV("MKV", "mkv", "video/x-matroska", MediaKind.VIDEO),
@@ -21,7 +20,6 @@ enum class MediaTarget(val label: String, val extension: String, val mime: Strin
     FLAC("FLAC (lossless audio)", "flac", "audio/flac", MediaKind.AUDIO),
 }
 
-/** How much data each picture gets; also the audio bit rate. */
 enum class MediaQuality(val label: String, val bitsPerPixel: Double, val audioKbps: Int) {
     HIGH("High", 0.14, 192),
     MEDIUM("Medium", 0.08, 128),
@@ -41,10 +39,6 @@ enum class MediaFlip(val label: String, val filter: String?) {
     UP_DOWN("Top to bottom", "vflip"),
 }
 
-/**
- * Everything a person can set. [lengthMs] 0 means to the end; [height] 0 keeps the size; [fps] 0 keeps the rate; [targetMb] 0 uses
- * [quality]. [copy] writes the same streams into another container without re-encoding, so it cannot also resize or change speed.
- */
 data class MediaOptions(
     val target: MediaTarget = MediaTarget.MP4,
     val copy: Boolean = false,
@@ -60,7 +54,6 @@ data class MediaOptions(
     val speed: Double = 1.0,
 )
 
-/** The finished command and what it will make. */
 class MediaPlan(val args: List<String>, val outWidth: Int, val outHeight: Int, val outDurationMs: Long, val estimatedBytes: Long, val notes: List<String>)
 
 sealed interface MediaOutcome {
@@ -68,10 +61,6 @@ sealed interface MediaOutcome {
     class Refused(val reason: String) : MediaOutcome
 }
 
-/**
- * Builds the ffmpeg argument list ([MediaPlan]) for one conversion from typed options (never from typed text), and says when the file or the
- * build cannot do what was asked. Pure, so it is tested without ffmpeg or a phone.
- */
 object MediaCommand {
     val HEIGHTS = listOf(0, 1080, 720, 480, 360)
     val FRAME_RATES = listOf(0, 30, 24, 15, 10)
@@ -86,7 +75,6 @@ object MediaCommand {
     private const val H264 = "h264_mediacodec"
     private const val MPEG4 = "mpeg4"
 
-    /** Seconds with milliseconds, the way ffmpeg reads them: 1500 ms is "1.500". */
     fun seconds(ms: Long): String = "${ms / 1000}.${(ms % 1000).toString().padStart(3, '0')}"
 
     fun build(info: MediaInfo, o: MediaOptions, encoders: Set<String>): MediaOutcome {
@@ -125,7 +113,6 @@ object MediaCommand {
         }
     }
 
-    /** The size the picture has after turning and scaling, with even sides (video codecs need them). */
     private fun outSize(info: MediaInfo, o: MediaOptions, defaultHeight: Int = 0): Pair<Int, Int> {
         val turned = o.turn == MediaTurn.CLOCKWISE || o.turn == MediaTurn.COUNTER
         val w = if (turned) info.height else info.width

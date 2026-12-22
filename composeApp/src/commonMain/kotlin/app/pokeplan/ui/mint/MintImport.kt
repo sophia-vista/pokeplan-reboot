@@ -48,10 +48,6 @@ import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.shortDate
 
-/**
- * What the Import page holds between a file being chosen and "Add": kept by the model, in memory only (never saved), so a screen lock,
- * a rotation or the picker's own round trip does not drop the file the person just chose.
- */
 internal class MintImportDraft {
     var accountId by mutableStateOf<String?>(null)
     var fileName by mutableStateOf("")
@@ -59,13 +55,11 @@ internal class MintImportDraft {
     var columns by mutableStateOf<StatementImport.Columns?>(null)
     var order by mutableStateOf<StatementImport.DateOrder?>(null)
     var flipped by mutableStateOf<Set<Int>>(emptySet())
-    /** Counts files loaded, so the page can scroll to a new one. */
     var loads by mutableStateOf(0)
         private set
 
     fun load(name: String, body: String) { text = body; fileName = name; columns = null; order = null; flipped = emptySet(); loads++ }
 
-    /** Puts the file away; [forgetAccount] also forgets which account it was for. */
     fun clear(forgetAccount: Boolean = false) { text = null; fileName = ""; columns = null; order = null; flipped = emptySet(); if (forgetAccount) accountId = null }
 }
 
@@ -78,7 +72,6 @@ internal fun MintImportView(model: AppModel) {
     val draft = model.mintImportDraft
     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE }
     var asking by remember { mutableStateOf<String?>(null) }
-    // Always one account in hand: a disabled key with no reason is what "nothing happens" feels like (MINT.md 5.3).
     val chosen = accounts.firstOrNull { it.id == draft.accountId } ?: accounts.firstOrNull()
     val toRead = remember { BringIntoViewRequester() }
     fun tell(text: String, error: Boolean = false) = model.say(text, if (error) FeedbackKind.ERROR else FeedbackKind.SAVED)
@@ -86,7 +79,6 @@ internal fun MintImportView(model: AppModel) {
         draft.load(name, body)
         tell("Read ${name.ifBlank { "the CSV" }}. Check it below.")
     }
-    // The preview opens under the keys, often below the fold: bring it up so a load is seen to have happened.
     LaunchedEffect(draft.loads) { if (draft.loads > 0 && draft.text != null) runCatching { toRead.bringIntoView() } }
 
     if (accounts.isEmpty()) {
@@ -114,7 +106,6 @@ internal fun MintImportView(model: AppModel) {
             }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = chosen != null)
             if (chooser != null) PixelButton(if (draft.text == null) "Import a CSV file" else "Choose another file", {
                 chooser.choose { name, body, problem ->
-                    // A cancelled picker answers with nothing at all: that is the person's choice, not a failure.
                     if (body != null) loaded(name.orEmpty(), body)
                     else if (problem != null) tell(problem, error = true)
                 }

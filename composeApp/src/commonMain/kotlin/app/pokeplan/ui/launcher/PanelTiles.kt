@@ -58,7 +58,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
-/** What a shortcut (a quick action, module, app or link) shows and does; shared by its own tile and by a group's tiles. */
 internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val hint: String = "", val onClick: () -> Unit)
 
 @Composable
@@ -106,7 +105,6 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
     }
 }
 
-/** Shortcuts as icons with their names under them, four to a row. */
 @Composable
 internal fun IconRow(items: List<Shortcut>, pe: PanelEnv) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -140,7 +138,6 @@ internal fun PanelChip(pe: PanelEnv, text: String, selected: Boolean = false, mo
     ) { PmdText(text, pe.pixel) }
 }
 
-/** One component in its resting state: what the panel shows when it is not being edited. */
 @Composable
 internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
     val half = c.size == PanelSize.HALF
@@ -173,7 +170,6 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
     }
 }
 
-/** True while the component has something to show; a "When relevant" component is left out of the panel when this is false. */
 internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c.kind) {
     PanelKind.NEXT -> nextUp(pe.model) != null
     PanelKind.AGENDA -> pe.todayCount() > 0
@@ -192,7 +188,6 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
 
 @Composable
 private fun GroupTile(c: PanelComponent, pe: PanelEnv) {
-    // Open, as icons: nothing hides behind a chevron.
     Column(Modifier.fillMaxWidth()) {
         PanelCard(pe) {
             PmdText(c.label.ifBlank { "Group" }, pe.pixel, alpha = 0.7f)
@@ -405,7 +400,6 @@ private fun ActivityTile(c: PanelComponent, pe: PanelEnv) {
     }
 }
 
-/** The Plan list a checklist component points at (by id, then by name) with its open tasks, or null when there is no such list. */
 internal fun checklistOf(c: PanelComponent, pe: PanelEnv): Pair<app.pokeplan.plan.TaskList, List<app.pokeplan.plan.Task>>? {
     val data = pe.model.data
     val list = data.lists.firstOrNull { !it.archived && it.id == c.arg } ?: data.lists.firstOrNull { !it.archived && c.arg.isNotBlank() && it.name.equals(c.arg, ignoreCase = true) } ?: return null
@@ -463,7 +457,6 @@ private fun DiceTile(c: PanelComponent, pe: PanelEnv) {
     }
 }
 
-/** The unit converter's pair, read from "category:from>category:to"; the default is kilometres to miles. */
 internal fun unitPair(arg: String): Pair<app.pokeplan.ui.gear.UnitInfo, app.pokeplan.ui.gear.UnitInfo> {
     val parts = arg.split('>')
     val a = parts.getOrNull(0)?.let { app.pokeplan.ui.gear.UnitCatalog.unit(it) }

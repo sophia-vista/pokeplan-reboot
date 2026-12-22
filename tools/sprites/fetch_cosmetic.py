@@ -18,7 +18,7 @@ import urllib.request
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SPECIES = os.path.join(ROOT, 'pokemon-core/src/commonMain/resources/dex/species.json')
 OUT = os.path.join(ROOT, 'assets/cosmetic')
-SPRITES_COMMIT = '7a7d66b1620e646f69afd48dc1273da9033ede9c'  # the same pin as fetch.py
+SPRITES_COMMIT = '7a7d66b1620e646f69afd48dc1273da9033ede9c'
 BASE = f'https://raw.githubusercontent.com/PokeAPI/sprites/{SPRITES_COMMIT}/sprites/pokemon/'
 
 

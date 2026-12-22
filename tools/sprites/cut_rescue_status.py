@@ -19,7 +19,6 @@ from PIL import Image
 
 ROM_SHA1 = "9f4cfc5b5f4859d17169a485462e977c7aac2b89"
 OUT = Path(__file__).resolve().parents[2] / "assets" / "status"
-# strip name -> (graphic, palette bank, frame size)
 STRIPS = {"poison": ("poisoned", 7, 16)}
 
 

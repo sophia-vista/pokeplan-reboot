@@ -35,7 +35,6 @@ class AddTaskTile : OpenAppTile("Add task", R.drawable.ic_tile_check, "PLANNER",
 
 class FocusTile : OpenAppTile("Focus", R.drawable.ic_tile_timer, "FOCUS", addTask = false)
 
-/** The quick-settings tile for PokéLife Camera (GEAR 5.24A.4). A locked phone is unlocked first; the lock screen's own camera shortcut opens the secure camera instead. */
 class CameraTile : TileService() {
     override fun onStartListening() {
         qsTile?.apply {

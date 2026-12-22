@@ -162,7 +162,6 @@ interface LauncherHost {
     fun pickDocument(onPicked: (uri: String, name: String) -> Unit) {}
     val canPickDocument: Boolean get() = false
     fun expandNotifications() {}
-    /** The packages that handle calls, messages and photos here, in that order; null where the phone has none. */
     fun dockApps(): List<String?> = emptyList()
 }
 
@@ -577,7 +576,6 @@ private fun HomePage(env: WidgetEnv, isDefault: Boolean, underClock: Boolean, ov
     }
 }
 
-/** The safe area of the home page, less the edges a band already covers. */
 @Composable
 internal fun Modifier.homeInsets(underClock: Boolean, overApps: Boolean): Modifier {
     var sides = androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
@@ -1014,7 +1012,6 @@ private val WEATHER_NOTES = mapOf(
     Weather.CLEAR to "Always a clear sky.",
 )
 
-/** The town as these settings draw it, with the bands over it; it moves but pays and picks up nothing. */
 @Composable
 private fun LookPreview(model: AppModel, prefs: LauncherPrefs, pixel: Int) {
     Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clipToBounds().semantics { contentDescription = "Preview of the town" }) {

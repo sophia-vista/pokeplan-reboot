@@ -55,10 +55,8 @@ internal fun Actions(content: @Composable RowScope.() -> Unit) {
 internal fun RecordRow(
     title: String, detail: String = "", warn: Boolean = false, lead: @Composable () -> Unit = {}, trail: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null, onClickLabel: String? = null,
-    /** The widest the trail may be, as a share of the row, before it drops under the text. */
     trailShare: Float = 0.4f,
 ) {
-    // Lead, text column and trail on one line; a trail that would take over 40% of the row (large text) drops under the text, so the name keeps its width.
     Layout(
         content = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             lead()
@@ -86,7 +84,6 @@ internal fun RecordRow(
     }
 }
 
-/** The "Archived (n)" key under a list and, once opened, its put-away records each with Restore and Delete. */
 @Composable
 internal fun <T> ArchivedRecords(
     items: List<T>, shown: Boolean, onToggle: () -> Unit, name: (T) -> String, accent: Color,
@@ -123,10 +120,6 @@ internal fun DateField(label: String, value: LocalDate?, onChange: (LocalDate?) 
     }
 }
 
-/**
- * A label and its figure. On one line when both fit; when they do not (a long figure, a long label or a large text size) the figure drops under the label,
- * right-aligned, so neither is squeezed into a few letters per line ("Medica/tions", "Electricit/y" at the largest text size, 17 December 2026).
- */
 @Composable
 internal fun LabelValueRow(label: String, value: String, soft: Boolean = false, plainValue: Boolean = false, valueColor: Color = Pixel.Ink) {
     Layout(
@@ -154,6 +147,5 @@ internal fun LabelValueRow(label: String, value: String, soft: Boolean = false, 
     }
 }
 
-/** A label on the left and its figure on the right, one line. */
 @Composable
 internal fun StatRow(label: String, value: String) = LabelValueRow(label, value, plainValue = true)

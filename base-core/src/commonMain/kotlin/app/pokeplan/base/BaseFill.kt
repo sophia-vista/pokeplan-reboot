@@ -3,7 +3,6 @@ package app.pokeplan.base
 import app.pokeplan.kit.FillCard
 import app.pokeplan.kit.FillEntry
 
-/** Quick fill cards for BASE (REP-119): a supply whose amount on hand was never entered. Typed, never guessed. */
 object BaseFill {
     const val MAX_CARDS = 30
 

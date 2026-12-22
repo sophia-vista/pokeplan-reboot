@@ -63,7 +63,6 @@ class LinkStore(
 
     val data: LinkData get() = document.value
 
-    /** Gives the main category back to people a group replaced it for, once (0.243.0), and keeps one birthday per person (0.352.0); nothing to do after that. */
     private fun migrate() {
         val next = LinkRules.withOneBirthday(LinkRules.withCategoriesBack(document.value))
         if (next != document.value) document.update { next }
@@ -89,12 +88,10 @@ class LinkStore(
     private fun pay(id: String, ref: String): List<Reward>? =
         if (!data.settings.postcardTrail) null else world.link(LinkEvent("link:followup:$id", LinkMoment.FOLLOW_UP, nowMillis, ref))
 
-    /** A created record pays the small flat "record kept" reward once; the id holds only the kind and the random record id (LINK 9.2). */
     private fun keptRewards(kind: String, recordId: String): List<Reward> =
         if (!data.settings.postcardTrail) emptyList()
         else world.kept(KeptEvent("link:$kind:$recordId", KeptModule.LINK, nowMillis)).orEmpty()
 
-    /** A brand-new memory pays once, by how much it holds; editing, importing or re-saving it never pays again (LINK 9.6). */
     private fun payMemory(m: Memory, photoCount: Int): List<Reward>? {
         if (!data.settings.postcardTrail) return null
         val details = MemoryRichness.details(m, photoCount)
@@ -116,7 +113,6 @@ class LinkStore(
 
     fun safariToday(personId: String): SafariDay = world.safariDay(safariEvent(personId).id)
 
-    /** A person's Safari is open for visits once their card holds enough filled-in details ([SafariGate]). */
     fun safariReady(personId: String): Boolean = SafariGate.ready(data, personId)
 
     fun safariMissing(personId: String): Int = SafariGate.missing(data, personId)
@@ -140,8 +136,12 @@ class LinkStore(
 
     fun updatePerson(p: Person): Logged<Person> {
         val old = data.people.firstOrNull { it.id == p.id } ?: return Logged(null, "That person is gone.")
+        fun others(main: String, more: List<String>) = (listOf(main) + more).map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        val phones = others(p.phone, p.morePhones)
+        val emails = others(p.email, p.moreEmails)
         val next = old.copy(
-            name = p.name.trim(), preferred = p.preferred.trim(), phone = p.phone.trim(), email = p.email.trim(), organization = p.organization.trim(),
+            name = p.name.trim(), preferred = p.preferred.trim(), phone = phones.firstOrNull().orEmpty(), email = emails.firstOrNull().orEmpty(),
+            morePhones = phones.drop(1), moreEmails = emails.drop(1), organization = p.organization.trim(),
             role = p.role.trim(), address = p.address.trim(), category = p.category.trim(), tags = Names.distinct(p.tags),
             favorite = p.favorite, updatedMillis = nowMillis,
             groupIds = p.groupIds.filter { id -> data.settings.groups.any { it.id == id } }.distinct(),
@@ -176,7 +176,6 @@ class LinkStore(
 
     fun setAvatar(id: String, speciesId: Int) = update { d -> d.copy(people = d.people.map { if (it.id == id) it.copy(avatar = speciesId.coerceAtLeast(0)) else it }) }
 
-    /** Puts a person away or brings them back; the Me card cannot be archived. Their records stay, their reminders stop. */
     fun setArchived(id: String, archived: Boolean) = update { d -> d.copy(people = d.people.map { if (it.id == id && !it.isMe) it.copy(archived = archived) else it }) }
 
     fun setFavorite(id: String, favorite: Boolean) = update { d -> d.copy(people = d.people.map { if (it.id == id) it.copy(favorite = favorite) else it }) }
@@ -186,7 +185,6 @@ class LinkStore(
     fun directory(query: String = "", category: String? = null, tag: String? = null, favoritesOnly: Boolean = false, sort: Sort = Sort.NAME, group: String? = null, archivedOnly: Boolean = false) =
         LinkRules.directory(data, query, category, tag, favoritesOnly, sort, group, archivedOnly)
 
-    /** Makes a group (a suggested one or the player's own); a name already used is refused. */
     fun addGroup(name: String): Logged<LinkGroup> {
         (LinkRules.checkGroup(data, name) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val group = LinkGroup(newId(), name.trim())
@@ -202,14 +200,12 @@ class LinkStore(
         return Logged(next)
     }
 
-    /** Moves a group one place up (-1) or down (+1) in the player's order; the order is what the directory's Group sort follows. Membership is untouched. */
     fun moveGroup(id: String, step: Int) = settings { s ->
         val from = s.groups.indexOfFirst { it.id == id }
         val to = from + step
         if (from < 0 || to !in s.groups.indices) s else s.copy(groups = s.groups.toMutableList().also { it.add(to, it.removeAt(from)) })
     }
 
-    /** Deletes the group only: nobody is deleted, they just stop being in it. */
     fun deleteGroup(id: String) = update { d ->
         d.copy(
             people = d.people.map { p -> if (id in p.groupIds) p.copy(groupIds = p.groupIds - id) else p },
@@ -222,7 +218,6 @@ class LinkStore(
         d.copy(people = d.people.map { if (it.id == personId) it.copy(groupIds = groupIds.filter { g -> g in known }.distinct(), updatedMillis = nowMillis) else it })
     }
 
-    /** "My order": move a person one place up or down among the people the screen shows. Only the player arranges anyone. */
     fun moveInOrder(personId: String, visible: List<String>, step: Int) {
         val order = LinkRules.moved(data, visible, personId, step)
         if (order != data.settings.order) settings { it.copy(order = order) }
@@ -232,7 +227,6 @@ class LinkStore(
         d.copy(
             people = d.people.filterNot { it.id == id },
             notes = d.notes.filterNot { it.personId == id },
-            // A couple's anniversary is also the other person's, so it stays with them whatever is chosen here.
             dates = d.dates.mapNotNull { dt ->
                 when {
                     dt.partnerId == id -> dt.copy(partnerId = null)
@@ -273,7 +267,6 @@ class LinkStore(
     fun addDate(kind: DateKind, title: String, month: Int, day: Int, year: Int? = null, annual: Boolean = true, personId: String? = null, note: String = "", remindDays: Int? = null, partnerId: String? = null): Logged<ImportantDate> {
         val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
         val me = personId?.takeIf { id -> data.people.any { it.id == id } }
-        // An anniversary of someone with exactly one partner is that couple's anniversary, so it is saved once for both.
         val partner = if (kind != DateKind.ANNIVERSARY || me == null) null
         else partnerId ?: LinkRules.partnersOf(data, me).singleOrNull()?.id
         val d = ImportantDate(newId(), kind, title.trim(), month, day, year, annual, me, note.trim(), nowMillis, remind, partner)
@@ -301,7 +294,6 @@ class LinkStore(
 
     fun connectionsOf(personId: String): List<Pair<PersonConnection, Person>> = LinkRules.connectionsOf(data, personId)
 
-    /** Records how two people are connected, on both profiles; refused for the same person, a missing one, a blank or a repeated word. */
     fun addConnection(aId: String, bId: String, label: String): Logged<PersonConnection> {
         (LinkRules.checkConnection(data, aId, bId, label) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val c = PersonConnection(newId(), aId, bId, label.trim(), nowMillis)
@@ -317,11 +309,6 @@ class LinkStore(
         return Logged(c)
     }
 
-    /**
-     * Two people who just became partners share one anniversary instead of two: each one's own anniversary on the same day becomes a
-     * single record held by both (the older one, with its year and reminder), and a lone anniversary of either becomes theirs together.
-     * Different days are left alone for the player to settle, and a couple that already has a shared anniversary changes nothing.
-     */
     private fun shareAnniversary(d: LinkData, c: PersonConnection): LinkData {
         if (!LinkRules.isPartnerWord(c.label)) return d
         if (d.dates.any { it.kind == DateKind.ANNIVERSARY && it.partnerId != null && it.involves(c.aId) && it.involves(c.bId) }) return d
@@ -381,16 +368,8 @@ class LinkStore(
         return Logged(next)
     }
 
-    /** A picture waiting in a form for Save: [image] is base64, as the picture pickers give it. */
     data class NewPhoto(val image: String, val mime: String = "image/png", val caption: String = "", val personIds: List<String> = emptyList(), val cover: Boolean = false)
 
-    /**
-     * Saves a memory and every photo change the form staged as ONE write (owner's Sprint 1 list): the text, the added
-     * pictures, the removed pictures and the edited captions all land together or not at all, so a refusal anywhere
-     * (a picture that is too big, a memory with nothing in it) leaves the archive exactly as it was, and Cancel is
-     * simply not calling this. [id] null makes a new memory. Photos of other memories are never touched: a removal
-     * or a caption edit naming a picture that is not this memory's is ignored.
-     */
     fun saveMemory(
         id: String?, title: String, date: PartialDate = PartialDate(), note: String = "", time: String = "", place: String = "",
         personIds: List<String> = emptyList(), eraIds: List<String> = emptyList(),
@@ -399,17 +378,14 @@ class LinkStore(
     ): Logged<Memory> {
         val old = id?.let { want -> data.memories.firstOrNull { it.id == want } ?: return Logged(null, "That memory is gone.") }
         val memoryId = old?.id ?: newId()
-        // A photo can only show people the memory names: an untick in the memory takes the tag off its pictures too.
         val here = personIds.filter { pid -> data.people.any { it.id == pid } }.distinct()
         fun tags(wanted: List<String>) = wanted.filter { it in here }.distinct()
         val kept = data.photos.filter { it.memoryId == memoryId && it.id !in removePhotoIds }
             .map { p -> (captions[p.id]?.let { p.copy(caption = it.trim()) } ?: p).let { it.copy(personIds = tags(photoPeople[p.id] ?: it.personIds)) } }
         val added = addPhotos.map { MemoryPhoto(newId(), memoryId, it.caption.trim(), it.mime, it.image, nowMillis, personIds = tags(it.personIds)) }
-        // The cover: a new picture marked as cover, else the named one ("" clears it; null leaves the memory's choice), and only a photo the memory keeps.
         val wanted = addPhotos.indexOfFirst { it.cover }.takeIf { it >= 0 }?.let { added[it].id } ?: (coverPhotoId ?: old?.coverId).takeIf { !it.isNullOrEmpty() }
         val cover = wanted?.takeIf { w -> (kept + added).any { it.id == w } }
         if (kept.size + added.size > LinkRules.PHOTOS_PER_MEMORY_MAX) return Logged(null, "A memory keeps up to ${LinkRules.PHOTOS_PER_MEMORY_MAX} photos.")
-        // A kept photo whose bytes live in a file has empty data here; its image was checked when it was added.
         (kept + added).forEach { p -> (LinkRules.checkPhoto(p, 0, stored = p.data.isEmpty() && p in kept) as? Check.Refused)?.let { return Logged(null, it.reason) } }
         val next = Memory(
             memoryId, title.trim(), note.trim(), date, time.trim(), place.trim(),
@@ -434,12 +410,10 @@ class LinkStore(
 
     fun photosOf(memoryId: String): List<MemoryPhoto> = LinkRules.photosOf(data, memoryId)
 
-    /** A memory's name in a list or picker: its title, else its note, date or what it holds (a memory may have no title). */
     fun memoryLabel(m: Memory): String = LinkRules.memoryLabel(m, LinkRules.photosOf(data, m.id).size)
 
     fun photosOfPerson(personId: String): List<MemoryPhoto> = LinkRules.photosOfPerson(data, personId)
 
-    /** Adds a picture to a memory; [image] is the base64 the picture picker gave the UI. */
     fun addPhoto(memoryId: String, image: String, mime: String = "image/png", caption: String = ""): Logged<MemoryPhoto> {
         if (data.memories.none { it.id == memoryId }) return Logged(null, "That memory is gone.")
         val p = MemoryPhoto(newId(), memoryId, caption.trim(), mime, image, nowMillis)
@@ -457,7 +431,6 @@ class LinkStore(
         return Logged(next)
     }
 
-    /** Keeps the photo turned [turns] quarter turns clockwise (any integer; stored as 0 to 3). The image itself is untouched. */
     fun setPhotoRotation(id: String, turns: Int): Logged<MemoryPhoto> {
         val old = data.photos.firstOrNull { it.id == id } ?: return Logged(null, "That picture is gone.")
         val next = old.copy(rotation = ((turns % 4) + 4) % 4)
@@ -480,7 +453,6 @@ class LinkStore(
         return Logged(next)
     }
 
-    /** Deletes the era only: its memories stay, without it. */
     fun deleteEra(id: String) = update { d ->
         d.copy(
             eras = d.eras.filterNot { it.id == id },
@@ -494,7 +466,58 @@ class LinkStore(
 
     fun planImport(cards: List<app.pokeplan.link.ContactCard>) = app.pokeplan.link.ContactImport.plan(data, cards)
 
-    fun importContacts(picks: List<app.pokeplan.link.ImportPick>, remindDays: Int? = null): app.pokeplan.link.ImportResult {
+    fun contactChanges(cards: List<app.pokeplan.link.ContactCard>, links: Map<String, String> = emptyMap()): List<app.pokeplan.link.PersonChanges> =
+        cards.mapNotNull { c ->
+            val p = data.people.firstOrNull { it.id == links[c.sourceId] } ?: data.people.firstOrNull { c.sourceId.isNotBlank() && it.sourceId == c.sourceId }
+                ?: return@mapNotNull null
+            val found = app.pokeplan.link.ContactImport.changes(p, c, data.dates.any { it.personId == p.id && it.kind == DateKind.BIRTHDAY })
+            if (found.isEmpty()) null else app.pokeplan.link.PersonChanges(p.id, c, found)
+        }
+
+    fun applyContactChanges(
+        found: app.pokeplan.link.PersonChanges, choices: List<app.pokeplan.link.ChangeChoice>, remindDays: Int? = null,
+    ): Int {
+        val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
+        val picks = found.changes.zip(choices).filter { (change, choice) -> if (change.extra) choice.keepOther else choice.useTheirs || choice.keepOther }
+        if (picks.isEmpty()) return 0
+        var count = 0
+        update { d0 ->
+            count = 0
+            val p = d0.people.firstOrNull { it.id == found.personId } ?: return@update d0
+            val next = app.pokeplan.link.ContactImport.apply(p, picks, nowMillis)
+            if ((LinkRules.checkPerson(next) as? Check.Refused) != null) return@update d0
+            var d = d0.copy(people = d0.people.map { if (it.id == p.id) next else it })
+            count = picks.count { it.first.field != app.pokeplan.link.ContactField.BIRTHDAY }
+            val b = found.card.birthday
+            if (b != null && picks.any { it.first.field == app.pokeplan.link.ContactField.BIRTHDAY } && d.dates.none { it.personId == p.id && it.kind == DateKind.BIRTHDAY }) {
+                val date = ImportantDate(newId(), DateKind.BIRTHDAY, "Birthday", b.month, b.day, b.year, true, p.id, "", nowMillis, remind)
+                if (LinkRules.checkDate(date) == Check.Ok) {
+                    d = d.copy(dates = d.dates + date, settings = if (remind != null) d.settings.copy(reminders = true) else d.settings)
+                    count++
+                }
+            }
+            d
+        }
+        return count
+    }
+
+    private fun joinGroups(d: LinkData, p: Person, names: List<String>): LinkData {
+        var groups = d.settings.groups
+        var ids = p.groupIds
+        for (raw in names) {
+            val name = Names.tidy(raw, LinkRules.TAG_MAX)
+            if (name.isBlank()) continue
+            val group = groups.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: LinkGroup(newId(), name).also { groups = groups + it }
+            if (group.id !in ids) ids = ids + group.id
+        }
+        if (ids == p.groupIds && groups == d.settings.groups) return d
+        return d.copy(
+            settings = d.settings.copy(groups = groups),
+            people = d.people.map { if (it.id == p.id) it.copy(groupIds = ids, updatedMillis = nowMillis) else it },
+        )
+    }
+
+    fun importContacts(picks: List<app.pokeplan.link.ImportPick>, remindDays: Int? = null, withGroups: Boolean = false): app.pokeplan.link.ImportResult {
         val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
         var added = 0; var linked = 0; var birthdays = 0; var skipped = 0
         update { d0 ->
@@ -515,6 +538,7 @@ class LinkStore(
                     d = d.copy(people = d.people + p); added++
                     p
                 }
+                if (withGroups) d = joinGroups(d, person, c.groups)
                 val b = c.birthday
                 if (b != null && d.dates.none { it.personId == person.id && it.kind == DateKind.BIRTHDAY }) {
                     val date = ImportantDate(newId(), DateKind.BIRTHDAY, "Birthday", b.month, b.day, b.year, true, person.id, "", nowMillis, remind)
@@ -609,12 +633,13 @@ class LinkStore(
 
     fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
-    /** Adds a word of the player's own to the main category list, beside the starting ones. */
-    /** The slambook questions offered for a category (blank for the general set): the player's own set, else the starting one. */
     fun questionsFor(category: String): List<String> = ProfileKit.questionsFor(data.settings, category)
 
-    /** Saves the player's version of a category's question set; answers already written are untouched, and no other set changes. */
     fun setQuestions(category: String, questions: List<String>) = settings { ProfileKit.withQuestions(it, category, questions) }
+
+    fun pickQuestions(personId: String, set: String) = update { d ->
+        d.copy(people = d.people.map { if (it.id == personId) it.copy(questionSet = set.ifBlank { "General" }, updatedMillis = nowMillis) else it })
+    }
 
     fun resetQuestions(category: String) = settings { ProfileKit.withQuestions(it, category, null) }
 
@@ -634,13 +659,8 @@ class LinkStore(
         change(id) { it.copy(remind = on) }
     }
 
-    /** Counts references to things that are gone; changes nothing. */
     fun checkIntegrity(): app.pokeplan.link.IntegrityReport = LinkRules.integrity(data)
 
-    /**
-     * Drops references to what is gone and keeps every photo: photos whose memory is gone move, nine at a time, into new "Recovered photos"
-     * memories. Returns what was found before the repair, so the screen can say what it fixed; one write, all or nothing.
-     */
     fun repair(): app.pokeplan.link.IntegrityReport {
         val found = LinkRules.integrity(data)
         if (found.fixable == 0) return found
@@ -660,10 +680,8 @@ class LinkStore(
         return found
     }
 
-    /** The export carries every photo's bytes inline as base64, wherever the store keeps them. */
     fun export(kinds: Set<LinkKinds> = LinkKinds.entries.toSet()): String = LinkExport.json(withPhotoBytes(data), kinds)
 
-    /** A photo's image: the inline base64 when it has one (added this session), otherwise the file the store keeps it in; null when neither exists. */
     @OptIn(ExperimentalEncodingApi::class)
     fun photoBytes(photo: MemoryPhoto): ByteArray? =
         if (photo.data.isNotEmpty()) runCatching { Base64.decode(photo.data) }.getOrNull() else storage.photo(photo.id)
@@ -673,7 +691,6 @@ class LinkStore(
         if (d.photos.none { it.data.isEmpty() }) d
         else d.copy(photos = d.photos.map { p -> if (p.data.isNotEmpty()) p else storage.photo(p.id)?.let { p.copy(data = Base64.encode(it)) } ?: p })
 
-    /** Erasing is final (no Undo), so the files of photos no longer in the data go at once instead of after the usual grace. */
     private fun dropPhotoFiles() = storage.sweepPhotos(data.photos.map { it.id }.toSet(), 0L)
 
     fun erase(kind: LinkKinds) { update { LinkExport.without(it, kind) }; if (kind == LinkKinds.MEMORIES) dropPhotoFiles() }
@@ -702,7 +719,6 @@ object LinkExport {
     fun json(data: LinkData, kinds: Set<LinkKinds>): String {
         val all = LinkStore.json.encodeToJsonElement(LinkData.serializer(), data) as JsonObject
         val chosen = all.filterKeys { key -> fields.any { (kind, names) -> kind in kinds && key in names } }
-        // The group names go with the people, since each person's groups are ids into this list.
         val groups = if (LinkKinds.PEOPLE in kinds) mapOf("groups" to LinkStore.json.encodeToJsonElement(ListSerializer(LinkGroup.serializer()), data.settings.groups)) else emptyMap()
         return pretty.encodeToString(JsonObject.serializer(), JsonObject(mapOf("format" to JsonPrimitive("pokelife-link-export")) + chosen + groups))
     }

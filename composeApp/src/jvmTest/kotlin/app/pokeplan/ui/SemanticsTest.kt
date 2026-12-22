@@ -22,16 +22,6 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/**
- * The semantics/accessibility gate (docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md 13): every interactive control on every
- * main screen must carry a label a screen reader can announce, and an icon-only control (a label with no visible text)
- * must be at least the 48 dp touch target. Screens are rendered at the normal scale and at fontScale 1.3, so the large
- * text case is walked too.
- *
- * The walk reads the Compose semantics tree of the whole app (`ImageComposeScene.semanticsOwners`), not pixels: it can
- * prove a label and a touch target exist; it cannot prove TalkBack's spoken order or that a custom control is pleasant
- * to use. Those stay in the on-device checklist (`tools/ui-check/device-accessibility.md`).
- */
 private fun SemanticsNode.semanticsTree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.semanticsTree() }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -53,7 +43,6 @@ class SemanticsTest {
             config.contains(SemanticsProperties.Role) ||
             config.contains(SemanticsActions.SetProgress)
 
-    /** What a screen reader would get for this control: its own or a nearby descendant's words. */
     private fun SemanticsNode.label(depth: Int = 0): String {
         val description = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         val text = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
@@ -68,7 +57,6 @@ class SemanticsTest {
 
     @Test
     fun everyMainScreenHasLabelledControlsAtNormalAndLargeText() {
-        // Rendering one place per scene keeps the walk honest (a screen that was never drawn has no semantics).
         for (fontScale in listOf(1f, 1.3f)) {
             for (place in places()) {
                 val problems = renderPlace(place, fontScale)
@@ -81,15 +69,13 @@ class SemanticsTest {
 
     @Test
     fun iconOnlyControlsAreAtLeastTheTouchTarget() {
-        val minimum = Spacing.Target.value * density // 48 dp in px at the test density
+        val minimum = Spacing.Target.value * density
         for (place in places()) {
             val small = mutableListOf<String>()
             sceneFor(place, 1f) { root ->
                 root.nodes.filter { it.isInteractive }.forEach { node ->
                     val label = node.label()
                     val hasVisibleText = node.config.getOrNull(SemanticsProperties.Text).orEmpty().isNotEmpty()
-                    // Only controls that are actually laid out on the screen: a merged child or a popup node with no
-                    // size is not a touch target by itself, and a progress bar (SetProgress only) is not one either.
                     val clickable = node.config.contains(SemanticsActions.OnClick)
                     val bounds = node.touchBoundsInRoot
                     if (clickable && !hasVisibleText && label.isNotEmpty() && bounds.width > 1f && bounds.height > 1f) {
@@ -114,7 +100,6 @@ class SemanticsTest {
         return problems
     }
 
-    /** Renders one place directly (the app's own start route), so `/` and module screens are the real screens. */
     private fun sceneFor(place: Place, fontScale: Float, block: (ComposeSceneRoot) -> Unit) {
         val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))

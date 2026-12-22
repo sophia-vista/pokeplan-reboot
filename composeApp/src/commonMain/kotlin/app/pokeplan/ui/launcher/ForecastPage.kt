@@ -43,7 +43,6 @@ import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-/** The town under today's sky with the temperature over it, then the days as plain lines. */
 @Composable
 internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int, calm: Boolean, onPlace: () -> Unit, onClose: () -> Unit) {
     val density = LocalDensity.current.density

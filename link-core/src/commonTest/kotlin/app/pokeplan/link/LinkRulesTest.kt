@@ -469,13 +469,11 @@ class LinkRulesTest {
     @Test
     fun movingSwapsWithTheNeighbourOnScreenAndNobodyElseMoves() {
         val d = groupData()
-        // No saved order yet: the full order is by name, Ana Bea Mo Zed.
         assertEquals(listOf("2", "4", "3", "1"), LinkRules.fullOrder(d))
         val shown = LinkRules.directory(d, sort = Sort.MANUAL).map { it.id }
         assertEquals(listOf("4", "2", "3", "1"), LinkRules.moved(d, shown, "4", -1), "Bea up one swaps with Ana")
         assertEquals(listOf("4", "2", "3", "1"), LinkRules.moved(d, shown, "2", +1), "Ana down one swaps with Bea")
         assertEquals(LinkRules.fullOrder(d), LinkRules.moved(d, shown, "2", -1), "the first person cannot move up")
-        // Moving inside a group view swaps with the neighbour in that view; people outside it keep their places.
         val club = LinkRules.directory(d, group = "g-club", sort = Sort.MANUAL).map { it.id }
         assertEquals(listOf("2", "4", "1", "3"), LinkRules.moved(d, club, "3", +1), "Mo and Zed swap, Ana and Bea stay")
     }
@@ -672,5 +670,13 @@ class LinkRulesTest {
         assertEquals(setOf("year", "solo", "none1", "none2", "ann"), out.dates.map { it.id }.toSet())
         assertEquals(3, out.dates.first { it.id == "year" }.remindDays, "it keeps the reminder of the one deleted")
         assertEquals(out, LinkRules.withOneBirthday(out), "a second pass changes nothing")
+    }
+
+    @Test
+    fun anEventRowNamesTwoPeopleByFirstNameAndCountsTheRest() {
+        val data = LinkData(people = listOf(Person("a", "Ana Reyes"), Person("b", "Benito Cruz", preferred = "Ben"), Person("c", "Cy"), Person("d", "Dee")))
+        assertEquals("with Ana", LinkRules.withLine(data, listOf("a")))
+        assertEquals("with Ana, Ben and 2 more", LinkRules.withLine(data, listOf("a", "b", "c", "d")))
+        assertEquals(null, LinkRules.withLine(data, listOf("gone")))
     }
 }

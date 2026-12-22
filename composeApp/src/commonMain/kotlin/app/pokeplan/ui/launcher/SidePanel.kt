@@ -58,7 +58,6 @@ import kotlinx.datetime.toLocalDateTime
 
 internal class PanelStart(val layoutId: String? = null, val editing: Boolean = false, val layouts: Boolean = false, val adding: Boolean = false, val configId: String? = null)
 
-/** What every tile and editor of the side panel needs: the launcher's widget environment, the layout being shown and the ways to change it. */
 internal class PanelEnv(
     val w: WidgetEnv, val layoutId: String, val editing: Boolean,
     val edit: ((PanelState) -> PanelState) -> Unit,
@@ -71,27 +70,20 @@ internal class PanelEnv(
     val state: PanelState get() = w.prefs.panelState
     val layout: PanelLayout get() = state.layouts.firstOrNull { it.id == layoutId } ?: state.active
 
-    /** Events and open tasks today: what the Agenda card would list. */
     fun todayCount(): Int {
         val today = model.store.today
         return model.store.todayTasks().count { it.state == TaskState.OPEN } + model.data.events.sumOf { it.occurrences(today, today).size } + w.today.device.count { it.isOn(today) }
     }
 
-    /** The moment as the schedule reads it: epoch day, ISO weekday, minute of the day. */
     fun clock(): Triple<Long, Int, Int> {
         val at = Instant.fromEpochMilliseconds(model.store.nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
         return Triple(at.date.toEpochDays().toLong(), at.date.dayOfWeek.ordinal + 1, at.hour * 60 + at.minute)
     }
 }
 
-/**
- * The side panel over the launcher (`FEATURES/LAUNCHER.md` 8.5). [progress] is 0 (closed) to 1 (open); the launcher moves it with the edge drag,
- * the handle and the gesture job, and this layer draws the dimmed page, the sliding panel and everything in it. Nothing is composed while closed.
- */
 @Composable
 internal fun PanelLayer(
     w: WidgetEnv, progress: Animatable<Float, AnimationVector1D>, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, onClose: () -> Unit,
-    /** Where the panel starts: the screenshots open it already editing, with a layout, a settings box or the picker showing. */
     start: PanelStart = PanelStart(),
 ) {
     val visible by remember { derivedStateOf { progress.value > 0.001f } }
@@ -138,7 +130,6 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
         edit { it.remove(layout.id, c.id) }
         partId = null
     }
-    // Back steps out of a page before it closes the panel.
     BackHandler(enabled = part != null || actionsOpen || layoutsOpen || adding || editing) {
         if (part != null) partId = null else if (adding) adding = false else if (actionsOpen) actionsOpen = false else if (layoutsOpen) layoutsOpen = false else editing = false
     }
@@ -189,7 +180,6 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
     }
 }
 
-/** The resting panel: the quick actions as one row of icons, then each part as plain lines under its heading. */
 @Composable
 private fun PanelParts(pe: PanelEnv) {
     val components = pe.layout.components.filter { it.visibility != PanelVisibility.HIDDEN && (it.visibility != PanelVisibility.RELEVANT || panelHasContent(it, pe)) }
@@ -211,7 +201,6 @@ private fun PanelParts(pe: PanelEnv) {
     }
 }
 
-/** One line for each part: hold and drag to move it, tap it for its options. */
 @Composable
 private fun EditList(pe: PanelEnv, onPart: (String) -> Unit, onActions: () -> Unit, onAdd: () -> Unit) {
     val units = PanelUnits.of(pe.layout.components)
@@ -258,7 +247,6 @@ private fun DragLine(pe: PanelEnv, name: String, value: String, onMove: (Int) ->
     ) { PanelLine(pe, name, value, grip = true, onClick = onClick) }
 }
 
-/** A part's options on their own page. */
 @Composable
 private fun PartPage(c: PanelComponent, pe: PanelEnv, onRemove: () -> Unit) {
     PanelLine(pe, "Show", c.visibility.label) { pe.edit { it.setVisibility(pe.layoutId, c.id, PanelVisibility.entries[(c.visibility.ordinal + 1) % PanelVisibility.entries.size]) } }
@@ -269,7 +257,6 @@ private fun PartPage(c: PanelComponent, pe: PanelEnv, onRemove: () -> Unit) {
     PanelLine(pe, "Remove", "", tint = Pixel.Yellow, onClick = onRemove)
 }
 
-/** A line of the panel: its name, its value on the right, a rule under it. */
 @Composable
 internal fun PanelLine(pe: PanelEnv, name: String, value: String, grip: Boolean = false, tint: Color? = null, chevron: Boolean = true, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.BoxX)) {
@@ -286,7 +273,6 @@ internal fun PanelLine(pe: PanelEnv, name: String, value: String, grip: Boolean 
     }
 }
 
-/** A word that does something, as the header's Edit and Done. */
 @Composable
 private fun PanelText(pe: PanelEnv, text: String, onClick: () -> Unit) {
     Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.S), contentAlignment = Alignment.Center) { PmdText(text, pe.pixel) }

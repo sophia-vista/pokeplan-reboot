@@ -94,7 +94,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var editEstimate by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var openKey by remember { mutableStateOf<String?>(null) }
-    var partial by remember { mutableStateOf<String?>(null) } // null until typed; the row's own figure stands in
+    var partial by remember { mutableStateOf<String?>(null) }
     val hide = data.settings.hideValues
     var paidOn by remember { mutableStateOf<LocalDate?>(null) }
     var manage by remember { mutableStateOf(startManage) }
@@ -106,7 +106,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var incomeCategory by remember { mutableStateOf<String?>(null) }
     var recordKey by remember { mutableStateOf<String?>(null) }
     var recordAccount by remember { mutableStateOf<String?>(null) }
-    // A bill opened from a link or the agenda (REP-122): its options open on the next occurrence, or its edit form when none is coming up.
     val wanted = remember { model.openRequest?.takeIf { it.module == RecordRef.BILL }?.id }
     androidx.compose.runtime.LaunchedEffect(wanted) {
         if (wanted == null) return@LaunchedEffect
@@ -163,7 +162,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     Text("Paid/Received settles reminder only.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text("Record it to update balance.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     LinkedRecordsSection(model, RecordRef(RecordRef.BILL, o.bill.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.CHORE))
-                    // A calendar event started from this bill: its day and the title "Bill due", never the name or an amount (REP-121).
                     if (canStart(model, app.pokeplan.ui.screens.Module.PLAN)) PixelButton(
                         "Add to calendar", { startEvent(model, RecordRef(RecordRef.BILL, o.bill.id), BILL_EVENT_TITLE, o.dueDay) },
                         Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
@@ -281,7 +279,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 }
                 if (editId == b.id) {
                     val scheduleOpen = data.billPayments.none { it.billId == b.id }
-                    // Blank, typed by the player, means the amount varies.
                     val typed = editAmount
                     val minor = if (untouched(typed, hide)) b.expectedMinor else if (typed.isNullOrBlank()) null else Money.parse(typed, b.currency)
                     FormStack(Modifier.padding(bottom = Spacing.S)) {

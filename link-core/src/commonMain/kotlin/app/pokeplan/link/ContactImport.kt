@@ -12,6 +12,7 @@ data class ContactCard(
     val emails: List<String> = emptyList(),
     val organization: String = "",
     val birthday: ContactBirthday? = null,
+    val groups: List<String> = emptyList(),
 )
 
 enum class ImportKind(val label: String) { NEW("New"), KNOWN("Already in Link"), MAYBE("Maybe already in Link") }
@@ -23,6 +24,14 @@ data class ContactImportPlan(val rows: List<ImportRow>, val unnamed: Int = 0)
 data class ImportPick(val card: ContactCard, val linkTo: String? = null)
 
 data class ImportResult(val added: Int = 0, val linked: Int = 0, val birthdays: Int = 0, val skipped: Int = 0)
+
+enum class ContactField(val label: String) { PHONE("Number"), EMAIL("Email"), COMPANY("Company"), BIRTHDAY("Birthday") }
+
+data class ContactChange(val field: ContactField, val mine: String, val theirs: String, val extra: Boolean = false)
+
+data class ChangeChoice(val useTheirs: Boolean = false, val keepOther: Boolean = false)
+
+data class PersonChanges(val personId: String, val card: ContactCard, val changes: List<ContactChange>)
 
 object ContactImport {
     fun parseBirthday(raw: String): ContactBirthday? {
@@ -58,19 +67,81 @@ object ContactImport {
         return ContactImportPlan(rows, cards.count { it.name.isBlank() })
     }
 
-    fun newPerson(c: ContactCard, id: String, nowMillis: Long): Person = Person(
-        id = id, name = Names.tidy(c.name, LinkRules.NAME_MAX), phone = Names.tidy(c.phones.firstOrNull().orEmpty(), LinkRules.FIELD_MAX),
-        email = Names.tidy(c.emails.firstOrNull().orEmpty(), LinkRules.FIELD_MAX), organization = Names.tidy(c.organization, LinkRules.FIELD_MAX),
-        createdMillis = nowMillis, updatedMillis = nowMillis, sourceId = c.sourceId,
-    )
+    private fun phoneKey(v: String): String = v.filter { it.isDigit() }.ifEmpty { v.trim() }
+    private fun emailKey(v: String): String = v.trim().lowercase()
+
+    private fun tidied(values: List<String>, key: (String) -> String): List<String> =
+        values.map { Names.tidy(it, LinkRules.FIELD_MAX) }.filter { it.isNotBlank() }.distinctBy(key)
+
+    fun newPerson(c: ContactCard, id: String, nowMillis: Long): Person {
+        val phones = tidied(c.phones, ::phoneKey)
+        val emails = tidied(c.emails, ::emailKey)
+        return Person(
+            id = id, name = Names.tidy(c.name, LinkRules.NAME_MAX), phone = phones.firstOrNull().orEmpty(), email = emails.firstOrNull().orEmpty(),
+            organization = Names.tidy(c.organization, LinkRules.FIELD_MAX), createdMillis = nowMillis, updatedMillis = nowMillis, sourceId = c.sourceId,
+            morePhones = phones.drop(1).take(LinkRules.MORE_MAX), moreEmails = emails.drop(1).take(LinkRules.MORE_MAX),
+        )
+    }
 
     fun fill(p: Person, c: ContactCard, nowMillis: Long): Person {
         val next = p.copy(
-            phone = p.phone.ifBlank { Names.tidy(c.phones.firstOrNull().orEmpty(), LinkRules.FIELD_MAX) },
-            email = p.email.ifBlank { Names.tidy(c.emails.firstOrNull().orEmpty(), LinkRules.FIELD_MAX) },
+            phone = p.phone.ifBlank { tidied(c.phones, ::phoneKey).firstOrNull().orEmpty() },
+            email = p.email.ifBlank { tidied(c.emails, ::emailKey).firstOrNull().orEmpty() },
             organization = p.organization.ifBlank { Names.tidy(c.organization, LinkRules.FIELD_MAX) },
             sourceId = p.sourceId.ifBlank { c.sourceId },
         )
         return if (next == p) p else next.copy(updatedMillis = nowMillis)
+    }
+
+    fun changes(p: Person, c: ContactCard, hasBirthday: Boolean): List<ContactChange> {
+        val out = mutableListOf<ContactChange>()
+        fun many(field: ContactField, main: String, held: List<String>, theirs: List<String>, key: (String) -> String) {
+            val have = held.map(key).toSet()
+            tidied(theirs, key).forEachIndexed { i, v ->
+                if (key(v) !in have) out += if (i == 0) ContactChange(field, main, v) else ContactChange(field, main, v, extra = true)
+            }
+        }
+        many(ContactField.PHONE, p.phone, p.phones, c.phones, ::phoneKey)
+        many(ContactField.EMAIL, p.email, p.emails, c.emails, ::emailKey)
+        val company = Names.tidy(c.organization, LinkRules.FIELD_MAX)
+        if (company.isNotBlank() && !company.equals(p.organization.trim(), ignoreCase = true)) out += ContactChange(ContactField.COMPANY, p.organization, company)
+        val b = c.birthday
+        if (b != null && !hasBirthday) out += ContactChange(ContactField.BIRTHDAY, "", listOfNotNull(b.day, b.month, b.year).joinToString("/"))
+        return out
+    }
+
+    fun startingChoice(change: ContactChange): ChangeChoice = ChangeChoice(useTheirs = !change.extra && change.mine.isBlank())
+
+    fun apply(p: Person, picks: List<Pair<ContactChange, ChangeChoice>>, nowMillis: Long): Person {
+        var next = p
+        for ((change, choice) in picks) {
+            val kept = change.extra && choice.keepOther
+            next = when (change.field) {
+                ContactField.PHONE -> {
+                    val (main, more) = merged(next.phone, next.morePhones, change, choice, kept)
+                    next.copy(phone = main, morePhones = more)
+                }
+                ContactField.EMAIL -> {
+                    val (main, more) = merged(next.email, next.moreEmails, change, choice, kept)
+                    next.copy(email = main, moreEmails = more)
+                }
+                ContactField.COMPANY -> if (choice.useTheirs) next.copy(organization = change.theirs) else next
+                ContactField.BIRTHDAY -> next
+            }
+        }
+        return if (next == p) p else next.copy(updatedMillis = nowMillis)
+    }
+
+    private fun merged(main: String, more: List<String>, change: ContactChange, choice: ChangeChoice, extra: Boolean): Pair<String, List<String>> {
+        var first = main
+        var rest = more
+        if (change.extra) {
+            if (extra) rest = rest + change.theirs
+        } else if (choice.useTheirs) {
+            if (choice.keepOther && first.isNotBlank()) rest = listOf(first) + rest
+            first = change.theirs
+        } else if (choice.keepOther) rest = rest + change.theirs
+        if (first.isBlank() && rest.isNotEmpty()) { first = rest.first(); rest = rest.drop(1) }
+        return first to rest.filter { it != first }.distinct().take(LinkRules.MORE_MAX)
     }
 }

@@ -89,7 +89,6 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
         return out.trimEnd() + "..."
     }
 
-    /** Greedy word wrap to [maxLines] lines of at most [limit] art pixels; the last line is cut with "..." only if it still does not fit. */
     fun wrap(clean: String, limit: Int, maxLines: Int): List<String> {
         val lines = mutableListOf<String>()
         var line = ""
@@ -108,7 +107,6 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
 
     companion object {
         const val SPACE = 4
-        /** The game's sheet has no degree sign, so this one character is a small ring drawn in code. */
         const val DEGREE = '\u00b0'
         const val DEGREE_W = 5
         const val LINE = 10
@@ -227,7 +225,6 @@ private fun PmdRun(f: PmdFont, shown: String, pixel: Int, density: Float, alpha:
 }
 
 
-/** A four by four ring with its corners off, at art pixel [x], [y]. */
 private fun DrawScope.degreeRing(x: Int, y: Int, pixel: Int, color: Color, alpha: Float) {
     val p = pixel.toFloat()
     listOf(1 to 0, 2 to 0, 0 to 1, 3 to 1, 0 to 2, 3 to 2, 1 to 3, 2 to 3).forEach { (dx, dy) ->

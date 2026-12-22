@@ -1,59 +1,56 @@
 package app.pokeplan.app.ai
 
-/** How a field is typed and shown. Every value travels as text: DATE `2027-01-04`, TIME `09:30`, DATETIME `2027-01-04T17:00`. */
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
 enum class AiKind { TEXT, NUMBER, DATE, TIME, DATETIME, CHOICE }
 
-/**
- * One thing a new record can hold. [choices] are (value, label) pairs for CHOICE: the screen stores the value, and a file
- * may give either the value or the label (a name of the player's own is matched on the phone, never exported).
- */
 data class AiField(
     val key: String,
     val label: String,
     val kind: AiKind = AiKind.TEXT,
     val required: Boolean = false,
-    /** The key of a field that must be filled before this one means anything (a time needs a day). */
     val needs: String? = null,
-    /** What the prompt for an AI says it takes. Fixed values only: never a name from the player's records. */
     val hint: String = "",
     val choices: () -> List<Pair<String, String>> = { emptyList() },
 )
 
-/** What adding made: how to say it, and how to take it back. [undo] is false when the record was changed since. */
 data class AiAdded(val title: String, val detail: String = "", val undo: (() -> Boolean)? = null)
 
-/** Thrown by [AiTarget.check] and [AiTarget.add] with a line the player can read. */
+data class AiEdit(val title: String, val detail: String)
+
+interface AiEdits {
+    val key: String
+
+    fun export(): JsonArray
+
+    fun propose(item: JsonObject): AiEdit
+
+    fun apply(item: JsonObject): AiChange
+}
+
 class AiRefused(val why: String, val field: String? = null) : Exception(why)
 
-/**
- * One kind of record that shared text or an AI file can add (`FEATURES/AI_FORMAT.md`). It only adds. Implementations use
- * the module store's own add function, so rewards and limits are those of a record typed by hand, and they never log a value.
- */
 interface AiTarget {
-    /** The file's `to`, such as `base.shopping`. */
     val id: String
 
-    /** PLAN, CARE, HEAL, MINT, BASE or LINK. */
     val module: String
 
-    /** The word on the "As" button. */
     val label: String
 
-    /** Money and health: left unticked until the player ticks them. */
     val sensitive: Boolean get() = false
 
     val fields: List<AiField>
 
-    /** The field a line of shared text fills; null when this kind cannot start from text. */
     val textField: String?
 
-    /** Throws [AiRefused] when [values] cannot be added. Writes nothing. */
     fun check(values: Map<String, String>)
 
     fun add(values: Map<String, String>): AiAdded
+
+    val edits: AiEdits? get() = null
 }
 
-/** Turns [values] into each field's stored form (choice labels become values) and refuses unknown or missing ones. */
 fun AiTarget.clean(values: Map<String, String>): Map<String, String> {
     val known = fields.associateBy { it.key }
     values.keys.firstOrNull { it !in known }?.let { throw AiRefused("It has a field PokéLife does not know.") }

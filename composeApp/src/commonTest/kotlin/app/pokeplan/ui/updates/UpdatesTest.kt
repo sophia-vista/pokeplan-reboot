@@ -87,7 +87,6 @@ class UpdatesTest {
         assertNull(parseUpdateManifest(manifest(apk = "../pokeplan.apk")))
         assertNull(parseUpdateManifest(manifest(apk = "other.bin")))
         assertNull(parseUpdateManifest(manifest(build = -1)))
-        // No checksum at all is a release from before the manifest carried one, not a damaged one.
         assertNotNull(parseUpdateManifest(manifest(sha256 = "")))
     }
 
@@ -99,7 +98,6 @@ class UpdatesTest {
         assertEquals(121_591_547L, release.sizeBytes)
         assertEquals(UPDATE_TAG, release.tag)
         assertNull(parseReleaseApi("""{"name":"Latest build","assets":[]}"""))
-        // A versioned release has an APK named after the version, so the fallback does not guess.
         assertNull(parseReleaseApi("""{"name":"PokéPlan v0.230.0","assets":[{"name":"pokeplan-v0.230.0.apk"}]}"""))
     }
 
@@ -120,7 +118,6 @@ class UpdatesTest {
         assertTrue(isNewerRelease(release("0.229.0", 340), "0.229.0", 339))
         assertFalse(isNewerRelease(release("0.229.0", 339), "0.229.0", 339))
         assertFalse(isNewerRelease(release("0.228.9", 999), "0.229.0", 1))
-        // A local build says "dev" (build 0) and is never older than the release of its own version.
         assertTrue(isNewerRelease(release("0.229.0", 339), "0.229.0", 0))
     }
 

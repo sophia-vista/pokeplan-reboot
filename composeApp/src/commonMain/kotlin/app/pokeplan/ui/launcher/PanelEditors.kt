@@ -31,7 +31,6 @@ private fun Chips(content: @Composable () -> Unit) {
 
 private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-/** The layouts on their own page: when each opens, a new one, and for the one shown its name, schedule, copy and delete. */
 @Composable
 internal fun LayoutsPage(pe: PanelEnv, onShown: (String) -> Unit) {
     val layout = pe.layout
@@ -94,7 +93,6 @@ private fun TimeStepper(pe: PanelEnv, label: String, minute: Int, onChange: (Int
     }
 }
 
-/** The settings of one component: its name, when it shows, and what it points at. */
 @Composable
 internal fun PanelEditor(c: PanelComponent, pe: PanelEnv) {
     PanelCard(pe) {
@@ -141,7 +139,6 @@ private fun TripEditor(c: PanelComponent, pe: PanelEnv) {
     val t = PanelTrip.decode(c.arg)
     var zoneQuery by remember(c.id) { mutableStateOf("") }
     var curQuery by remember(c.id) { mutableStateOf("") }
-    // The text fields keep what was typed, spaces included; the saved copy is trimmed.
     var name by remember(c.id) { mutableStateOf(t.name) }
     var language by remember(c.id) { mutableStateOf(t.language) }
     var start by remember(c.id) { mutableStateOf(t.start) }

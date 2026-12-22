@@ -5,31 +5,18 @@ import app.pokeplan.world.NextStep
 import app.pokeplan.world.WorldGuide
 import app.pokeplan.world.WorldLayer
 
-/**
- * The one overview the WORLD menu shows: what is happening now, each fact once. The menu draws it, the section rows
- * keep only their own local detail, and nothing here repeats a count that another row already states.
- */
 data class WorldDigest(
-    /** Teams out right now on any pursuit (Exploring, Gathering, Battling), with the floor or fight they are on. */
     val out: List<TeamAway>,
-    /** One line per pursuit: its rank, what unlocks it while it is locked, and how many of its teams are out or ready (WORLD 3.9). */
     val pursuits: List<PursuitLine> = emptyList(),
-    /** Jobs finished and waiting to be reported (only when the board is open). */
     val jobsReady: Int,
-    /** Finds waiting to be met; they stay until the player decides. */
     val finds: Int,
-    /** Expeditions waiting on a floor event choice. */
     val choices: Int,
-    /** Teams with members resting at camp, able to go out. */
     val ready: Int,
     val slots: Int,
-    /** The next place worth exploring; only offered when there is nothing else waiting to be done first. */
     val nextStep: NextStep?,
-    /** A save that has not sent a team or cleared a dungeon yet: the menu may point at the first adventure. */
     val fresh: Boolean,
 ) {
     val idle: Boolean get() = out.none { it.job == app.pokeplan.world.Pursuit.EXPLORE } && jobsReady == 0 && finds == 0 && choices == 0
-    /** Whether anything on the menu needs the player: used for the block's title. */
     val needsYou: Boolean get() = jobsReady > 0 || finds > 0 || choices > 0
 
     companion object {
@@ -79,7 +66,6 @@ data class TeamAway(
     val id: Int, val title: String, val dungeonId: String, val floor: Int, val floors: Int,
     val job: app.pokeplan.world.Pursuit = app.pokeplan.world.Pursuit.EXPLORE, val placeName: String = "",
 ) {
-    /** Where the team is, in the words of its pursuit: a floor, or a fight on a ladder. */
     val progress: String get() = "${if (job == app.pokeplan.world.Pursuit.BATTLE) "fight" else "floor"} $floor of $floors"
 }
 

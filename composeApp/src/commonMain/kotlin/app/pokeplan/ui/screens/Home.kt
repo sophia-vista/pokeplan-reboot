@@ -86,11 +86,9 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
     val store = model.store
     val data = model.data
     val points = data.player.trainerPoints
-    // Every time Home opens (owner, 27 November 2026): ask for the newest build, so the "Update" cue on Me and the notification stay current.
     LaunchedEffect(Unit) { if (model.updates != null) model.checkForUpdate() }
 
     Column(Modifier.fillMaxSize()) {
-        // The buddy's scene covers the whole header (owner, 5 December 2026); the name, rank bar and chips sit over it on a translucent chrome panel, and the buddy stands in the part below.
         val hasBuddy = data.player.buddy != null
         Box(Modifier.fillMaxWidth().clip(StairShape(intArrayOf(4, 2, 1, 0), roundTop = false))) {
             if (hasBuddy) HomeBuddyStage(model, compact = true, flush = true, modifier = Modifier.matchParentSize()) { data.player.buddyId?.let(openPokemon) }
@@ -122,7 +120,6 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 null -> {}
             }
             TodayCard(model)
-            // The rows and closed sections share one column, so only their thin lines part them.
             Column {
                 ModuleRows(model, go)
                 NumbersSection(model, go)
@@ -137,10 +134,8 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
     }
 }
 
-/** The part of the Home header left clear of text for the buddy to stand in. */
 private val HEADER_BUDDY_ROOM = 112.dp
 
-/** Today: what to do, ticked in place. The counts sit in their own closed section under the modules (owner, 22 December 2026). */
 @Composable
 private fun TodayCard(model: AppModel) {
     val ahead = rememberAgendaAhead(model)
@@ -152,12 +147,10 @@ private fun TodayCard(model: AppModel) {
     }
 }
 
-/** The day's counts across modules: one for each thing today that has something in it, each opening its place. Closed, and gone when there is none. */
 @Composable
 private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     val data = model.data
-    // A module the player does not use (9A) adds no Today row, as a locked one does not.
     val locked = data.settings.lockedModules + data.settings.hiddenModules
     val day = store.today
     val mintOn = Module.MINT.name !in locked && !model.mintData.settings.gate
@@ -185,7 +178,6 @@ private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     )
     val rows = HomeToday.rows(facts)
     if (rows.isEmpty()) return
-    // Very large text gets one count a row, so a word is never cut in two.
     val across = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
     HomeSection {
         app.pokeplan.ui.theme.Accordion("Today in numbers", count = rows.size, startOpen = false, memory = model.homeOpen) {
@@ -201,7 +193,6 @@ private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     }
 }
 
-/** One count of the day, half the box wide: its name over its number, tapping opens its place. */
 @Composable
 private fun TodayCount(row: TodayRow, modifier: Modifier, onOpen: () -> Unit) {
     Row(
@@ -301,7 +292,6 @@ internal fun NextUp(
     task: Task, onDone: () -> Unit, onFocus: (() -> Unit)?, onChoose: (() -> Unit)?,
     picked: Boolean = false, day: kotlinx.datetime.LocalDate? = null, boxed: Boolean = true,
 ) {
-    // `boxed = false` lets the PLAN home keep the next task inside its Quick actions box, as PLAN.md 3 asks.
     val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (picked) Text("Picked for you: +10% candies", style = MaterialTheme.typography.labelMedium, color = Pixel.Green)
@@ -387,7 +377,6 @@ private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
 
 private enum class HomeNotice { WelcomeBack, RankUp, WhatsNew }
 
-/** The one notice card due now, in order: welcome back, rank up, what's new. */
 private fun dueNotice(model: AppModel): HomeNotice? {
     model.data
     val version = AppVersion.NAME

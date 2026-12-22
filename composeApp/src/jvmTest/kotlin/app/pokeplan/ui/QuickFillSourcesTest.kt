@@ -11,7 +11,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Quick fill's sources and saving (REP-119, DESIGN_SYSTEM 12D), through the PLAN cards that need no module store. */
 class QuickFillSourcesTest {
     private val clock = object : Clock { override fun nowMillis() = 1_700_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25) })

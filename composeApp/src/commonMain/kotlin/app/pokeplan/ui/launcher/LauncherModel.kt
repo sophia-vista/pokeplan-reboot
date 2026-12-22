@@ -44,7 +44,6 @@ fun defaultWidgets(clock: Boolean = true, status: Boolean = true): List<WidgetSl
     add(WidgetSlot(WidgetArea.TODAY, WidgetKind.AGENDA))
 }
 
-/** A new launcher's widgets: none on the home page, where the bands are; the Today page as before. */
 fun newWidgets(): List<WidgetSlot> = listOf(WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR), WidgetSlot(WidgetArea.TODAY, WidgetKind.AGENDA))
 
 data class GeoPlace(val name: String, val latitude: Double, val longitude: Double)
@@ -105,7 +104,6 @@ enum class AppCategory(val label: String, val icon: String) {
     }
 }
 
-/** How dark the bands behind the clock, the apps and the widgets are (`FEATURES/LAUNCHER.md`, "How it looks"). */
 enum class BandShade(val label: String, val alpha: Float) { DARK("Dark", 0.65f), LIGHT("Light", 0.4f), NONE("None", 0f) }
 
 enum class ClockStyle(val label: String) { LARGE("Large"), SMALL("Small"), DATE_ONLY("Date only") }
@@ -114,7 +112,6 @@ enum class Movement(val label: String) { STILL("Still"), CALM("Calm"), LIVELY("L
 
 private const val LIVELY_ACTIVITY = 8
 
-/** The parts of a day that can each have a scene of their own; night runs past midnight. */
 enum class DayPart(val label: String, private val from: Int) {
     MORNING("Morning", 5), AFTERNOON("Afternoon", 12), NIGHT("Night", 18);
 
@@ -155,7 +152,6 @@ data class LauncherPrefs(
     val showSeconds: Boolean = false,
     val layout: List<WidgetSlot>? = null,
     val grid: List<GridWidget>? = null,
-    /** The side panel's layouts (8.5); null until the user first changes them, which reads as the Daily life preset. */
     val panel: PanelState? = null,
     val panelHandle: Boolean = true,
     val clockBand: Boolean = true,
@@ -164,7 +160,6 @@ data class LauncherPrefs(
     val appNames: Boolean = true,
     val bigIcons: Boolean = false,
     val clockStyle: ClockStyle = ClockStyle.LARGE,
-    /** A scene for a part of the day; a part without one shows [scene]. */
     val dayScenes: Map<DayPart, String> = emptyMap(),
 ) {
     fun sceneAt(hour: Int): String = dayScenes[DayPart.at(hour)] ?: scene
@@ -334,7 +329,6 @@ data class LauncherPrefs(
     fun nextTownSize() = copy(townSize = when (townSize) { 8 -> 16; 16 -> 24; else -> 8 })
     fun withoutPins() = copy(pinned = emptyList(), icons = emptyMap())
 
-    /** The home screen starts with no widget of its own: the bands carry the clock and the apps. */
     fun reset() = LauncherPrefs(pinned = pinned, hidden = hidden, moved = moved, icons = icons, launches = launches, place = place)
 
     fun withIcon(key: String, item: String?) = if (item == null) copy(icons = icons - key) else if (item in LauncherIcons.items) copy(icons = icons + (key to item)) else this
@@ -431,10 +425,6 @@ data class LauncherPrefs(
             return if (text == null || text.lineSequence().any { it == LOOK }) read else read.keepingOldLook(text)
         }
 
-        /**
-         * A launcher saved before the new look (REP-206) wrote only what differed from the old defaults, so what it left out
-         * is filled in as it was: the Meadow, 24 Pokémon, the old widgets and no bands.
-         */
         private fun LauncherPrefs.keepingOldLook(text: String): LauncherPrefs {
             val lines = text.lines()
             return copy(
@@ -485,7 +475,6 @@ object LauncherList {
 
 object TownScenes {
     const val DEFAULT = "meadow"
-    /** Where a new launcher starts: the town square of the games. */
     const val NEW = "map:pokemon-square"
     val scenes = listOf(
         "meadow" to "Meadow", "city" to "City", "route" to "Route", "forest" to "Forest", "mountain" to "Mountain", "beach" to "Beach",

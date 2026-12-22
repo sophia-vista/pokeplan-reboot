@@ -129,21 +129,68 @@ private val accent: Color @Composable get() = ModuleAccent.LINK.accent
 private val wordKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
 private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
-/** The tab of the Chapters view: the number a jump carries to open it. */
 internal const val MEMORIES_CHAPTERS = 1
 private const val MEMORIES_GALLERY = 2
 
 private const val NO_YEAR = "No year"
 private const val NO_MONTH = "Month"
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit, onBack: () -> Unit, onMemory: (String) -> Unit) {
+    val link = model.link
+    val data = model.linkData
+    var adding by rememberSaveable(era.id) { mutableStateOf(false) }
+    var editing by remember(era.id) { mutableStateOf(false) }
+    val memories = link.memoriesInEra(era.id)
+    SectionScaffold(
+        era.title, null, onBack = onBack, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
+        trailing = { LinkMenuKey(model) },
+        foot = if (adding || editing) null else { { PixelButton("Add a memory", { adding = true }, Modifier.weight(1f), accent, main = true) } },
+    ) {
+        if (adding) {
+            UpTo { adding = false }
+            FormBox { MemoryForm(model, existing = null, presetEraId = era.id, onDone = { adding = false }) }
+            return@SectionScaffold
+        }
+        if (editing) {
+            UpTo { editing = false }
+            FormBox { EraForm(model, era, onDone = { editing = false }) }
+            return@SectionScaffold
+        }
+        val cover = memories.firstNotNullOfOrNull { LinkRules.coverOf(data, it.id) }
+        if (cover != null) PhotoTile(cover, Modifier.fillMaxWidth().aspectRatio(1.8f)) { onMemory(cover.memoryId) }
+        else LinkScene(model, LinkPlaceArt.MEMORIES, openPokemon)
+        Text(eraLine(data, era), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (era.note.isNotBlank()) Text(era.note, style = MaterialTheme.typography.bodyMedium)
+        val who = memories.flatMap { it.personIds }.distinct().mapNotNull { id -> data.people.firstOrNull { it.id == id } }
+        if (who.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            who.forEach { p ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Avatar(p.avatar, 48.dp, "Open ${LinkRules.displayName(p)}") { openPerson(model, p.id) }
+                    Text(LinkRules.displayName(p).substringBefore(' '), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        LinkRules.yearGroups(memories).forEach { (year, group) ->
+            Heading(year?.toString() ?: "No year")
+            LinkColumn {
+                group.forEach { m ->
+                    val label = link.memoryLabel(m)
+                    RecordRow(label, LinkRules.memoryContext(data, m), lead = { MemoryLead(data, m, label, 48.dp) }, onClick = { onMemory(m.id) }, onClickLabel = "Open the memory")
+                }
+            }
+        }
+        PixelButton("Edit chapter", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
+}
+
 private fun eraLine(data: LinkData, era: Era): String {
     val count = LinkRules.memoriesInEra(data, era.id).size
-    // The body font has no en dash, so the range reads with a hyphen.
-    val range = LinkRules.eraRangeLabel(era).replace('–', '-')
+    val range = LinkRules.eraRangeLabel(era).replace(Regex("\\s*–\\s*"), " to ")
     return listOf(range, if (count == 1) "1 memory" else "$count memories").joinToString(", ")
 }
 
-/** The MIME type a picture's first bytes say it is; the picker hands back PNG, JPEG or WebP. */
 private fun photoMime(bytes: ByteArray): String = when {
     bytes.size > 4 && bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() && bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte() -> "image/png"
     bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte() -> "image/jpeg"
@@ -157,30 +204,19 @@ private fun decodePhoto(data: String): ImageBitmap? =
 
 private fun decodePhotoBytes(bytes: ByteArray?): ImageBitmap? = bytes?.let { runCatching { decodePicture(it) }.getOrNull() }
 
-/**
- * Where a stored photo's bytes come from (`MODULES/LINK.md` 3.3A): the app provides one that reads the inline text of a photo added this session and the photo's
- * file otherwise. Called off the main thread. The default reads only inline text, which is all a store with no photo files has.
- */
 @OptIn(ExperimentalEncodingApi::class)
 internal val LocalPhotoBytes = androidx.compose.runtime.staticCompositionLocalOf<(MemoryPhoto) -> ByteArray?> {
     { p -> if (p.data.isEmpty()) null else runCatching { Base64.decode(p.data) }.getOrNull() }
 }
 
-/** Longest side, in pixels, of a thumbnail kept for the lists, and of the larger tiles of a memory's photo grid. */
 private const val THUMB_EDGE = 320
 private const val GRID_EDGE = 512
 private const val LARGE_EDGE = 960
 
-/** At most two photos are decoded at once, so a long list never holds a pile of full-size bitmaps in memory together. */
 private val decodeGate = Semaphore(2)
 
-/** Thumbnails already made, shared by every list; the stored photo is never changed. */
 private val thumbs = BitmapCache(CacheBudget.PHOTO_THUMBS)
 
-/**
- * The thumbnail of [photo], null while it is being made. The photo is decoded (a stored one can be a megabyte of base64), shrunk to
- * [edge] pixels and turned off the main thread, then kept for every list that shows it, so scrolling and coming back never decode it again.
- */
 @Composable
 private fun rememberPhotoThumb(photo: MemoryPhoto, edge: Int = THUMB_EDGE): ImageBitmap? {
     val bytesOf = LocalPhotoBytes.current
@@ -188,21 +224,18 @@ private fun rememberPhotoThumb(photo: MemoryPhoto, edge: Int = THUMB_EDGE): Imag
         decodeGate.withPermit {
             withContext(Dispatchers.Default) {
                 val shrunk = decodePhotoBytes(bytesOf(photo))?.fitted(edge)
-                // A turn that cannot be drawn leaves the photo as it is rather than losing the thumbnail.
                 shrunk?.let { runCatching { it.turned(photo.rotation) }.getOrDefault(it) }
             }
         }
     }
 }
 
-/** A photo at thumbnail size; tapping it opens the full view when [onClick] is given. */
 @Composable
 internal fun PhotoThumb(photo: MemoryPhoto, size: Dp = 96.dp, onClick: (() -> Unit)? = null) {
     val bitmap = rememberPhotoThumb(photo)
     PhotoImage(bitmap, photo.caption.ifBlank { "Photo" }, Modifier.size(size), onClick, "Open the photo")
 }
 
-/** A photo cropped to fill whatever tile it is given. */
 @Composable
 internal fun PhotoTile(photo: MemoryPhoto, modifier: Modifier, onClick: (() -> Unit)? = null) {
     PhotoImage(rememberPhotoThumb(photo, LARGE_EDGE), photo.caption.ifBlank { "Photo" }, modifier, onClick, "Open the photo")
@@ -216,11 +249,6 @@ private fun PhotoImage(bitmap: ImageBitmap?, description: String?, modifier: Mod
     else Box(box.background(Pixel.Shade))
 }
 
-/**
- * Opens [photos] in the shared viewer (`ui/media/`), starting at [start]: swipe between them, pinch to zoom, caption and date in the bar.
- * The viewer is a dialog over the current screen, so Back returns to the same page and scroll position. [onOpenMemory], when given,
- * adds an "Open memory" key that closes the viewer and opens the memory the photo on show belongs to.
- */
 internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: MemoryPhoto, onOpenMemory: ((String) -> Unit)? = null) {
     val link = model.link
     val items = photos.map { p ->
@@ -236,14 +264,12 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
     val memoryOf = photos.associate { it.id to it.memoryId }
     val config = PhotoViewerConfig(
         showMetadata = true, module = ModuleAccent.LINK, shareLabel = "photo",
-        // A turn is kept with the photo (the stored image is never changed), so thumbnails and the gallery show it too.
         onRotate = { item, turns -> link.setPhotoRotation(item.id, turns) },
         actions = if (onOpenMemory == null) emptyList() else listOf(ViewerAction("Open memory") { item -> memoryOf[item.id]?.let(onOpenMemory) }),
     )
     model.photoViewer.open(items, photos.indexOfFirst { it.id == start.id }.coerceAtLeast(0), config)
 }
 
-/** A plain square with the first letter of [text], the stand-in where there is no picture. */
 @Composable
 internal fun InitialTile(text: String, size: Dp) {
     Box(Modifier.size(size).clip(PixelShape).background(Pixel.Shade), contentAlignment = Alignment.Center) {
@@ -251,17 +277,12 @@ internal fun InitialTile(text: String, size: Dp) {
     }
 }
 
-/** The square that leads a memory in a list: its cover photo (`LinkRules.coverOf`), or a plain tile with its title's first letter. */
 @Composable
 internal fun MemoryLead(data: LinkData, memory: Memory, title: String, size: Dp) {
     val photo = LinkRules.coverOf(data, memory.id)
     if (photo != null) PhotoThumb(photo, size) else InitialTile(title, size)
 }
 
-/**
- * One memory of the timeline: its pictures large (the cover first, two side by side when there are more), then its title and, under it,
- * the day and who was there. A memory with no photo is its two lines alone.
- */
 @Composable
 private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: () -> Unit) {
     val cover = LinkRules.coverOf(data, memory.id)
@@ -280,7 +301,6 @@ private fun TimelineRow(data: LinkData, memory: Memory, title: String, onOpen: (
     }
 }
 
-/** "Mon 22, with Ana": the day inside its month and the people, whichever are known. */
 private fun memoryDayLine(data: LinkData, memory: Memory): String {
     val d = memory.date
     val full = if (d.year != null && d.month != null && d.day != null) runCatching { kotlinx.datetime.LocalDate(d.year!!, d.month!!, d.day!!) }.getOrNull() else null
@@ -289,10 +309,6 @@ private fun memoryDayLine(data: LinkData, memory: Memory): String {
     return listOfNotNull(day, who.takeIf { it.isNotEmpty() }?.let { if (day == null) "With $it" else "with $it" }).joinToString(", ")
 }
 
-/**
- * The timeline's years: a row of year keys that jumps to that year's heading (the newest year is the one on show to begin with), then
- * the memories under a heading for each year, a hairline between rows. Shown only when more than one year is listed.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, years: Boolean, search: (() -> Unit)?, onOpen: (String) -> Unit) {
@@ -301,7 +317,6 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, y
     val allYears = groups.map { it.first.first }.distinct()
     val jumps = remember(allYears) { allYears.associateWith { BringIntoViewRequester() } }
     var viewing by remember(allYears) { mutableStateOf(allYears.first()) }
-    // The year chips come out with the search, so the page opens on its pictures.
     if (years && allYears.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         allYears.forEach { year ->
             ChoiceChip(year?.toString() ?: NO_YEAR, viewing == year, { viewing = year; scope.launch { jumps[year]?.bringIntoView() } }, key = accent)
@@ -324,7 +339,6 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, y
     }
 }
 
-/** The gallery's view keys: fewer / more columns, titles on or off, what to sort by and which way. The pinch is the same as the columns keys. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GalleryControls(
@@ -352,10 +366,6 @@ private fun GalleryControls(
     }
 }
 
-/**
- * The archive's gallery as an even grid of square tiles, [columns] across. Pinching out makes fewer, bigger tiles and pinching in more,
- * smaller ones (one step each time the pinch passes about 1.25x or 0.8x); a single finger is never taken, so the page still scrolls.
- */
 @Composable
 private fun GalleryGrid(
     photos: List<MemoryPhoto>, columns: Int, titles: Boolean, onColumns: (Int) -> Unit,
@@ -391,7 +401,6 @@ private fun GalleryGrid(
     }
 }
 
-/** Steps the column count when two fingers pinch; one finger is left alone (and unconsumed) so vertical scrolling and taps still work. */
 private fun Modifier.pinchColumns(columns: androidx.compose.runtime.State<Int>, onColumns: androidx.compose.runtime.State<(Int) -> Unit>): Modifier =
     pointerInput(Unit) {
         awaitEachGesture {
@@ -409,11 +418,6 @@ private fun Modifier.pinchColumns(columns: androidx.compose.runtime.State<Int>, 
         }
     }
 
-/**
- * A memory's photos as an even grid (Memory Detail): two columns on a phone, three on a wide screen, every tile the same square with its
- * caption in two reserved lines, and the whole tile (image and caption) is the key that opens the photo. The last row keeps the same
- * tile width, so a lone photo does not stretch.
- */
 @Composable
 internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -438,10 +442,6 @@ internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit)
     }
 }
 
-/**
- * One stored photo in the memory form. Nothing here writes: a caption edit or a removal is staged in the form
- * ([onCaption], [onRemove]) and only Save applies it, so Cancel leaves the photo exactly as it was.
- */
 @Composable
 private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) -> Unit, onRemove: () -> Unit, candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit, isCover: Boolean, onCover: () -> Unit) {
     var editing by remember(photo.id) { mutableStateOf(false) }
@@ -468,14 +468,12 @@ private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) ->
     }
 }
 
-/** A photo picked in the form and not saved yet; it joins the memory only when Save applies the whole form. */
 private class StagedPhoto(val mime: String, val data: String, caption: String = "") {
     var caption by mutableStateOf(caption)
     var people by mutableStateOf<List<String>>(emptyList())
     var cover by mutableStateOf(false)
 }
 
-/** "In this photo": chips for the memory's people; the player says who is in the picture, nothing is guessed. Shown only when the memory names someone. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WhoIsIn(candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit) {
@@ -512,13 +510,11 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
     val data = model.linkData
     val memories = remember(data) { link.memories() }
     val eras = link.eras()
-    // A jump from search, a person's page or a quick action arrives with what to open: a memory (its Memory Detail), a chapter, or the add form.
     val jump = remember { takeJump(LinkSection.MEMORIES) }
     var tab by remember { mutableStateOf(jump?.tab ?: 0) }
     var detailId by remember { mutableStateOf(jump?.id?.takeIf { jump.tab != MEMORIES_CHAPTERS }) }
     var editingDetail by remember { mutableStateOf(false) }
     var openEraId by remember { mutableStateOf(jump?.id?.takeIf { jump.tab == MEMORIES_CHAPTERS }) }
-    // A memory started from another record (a journal entry, a chore): the form opens filled in and links on save (REP-121).
     val start = remember { model.startRequest as? StartMemory }
     var adding by rememberSaveable { mutableStateOf(model.addMemoryRequested || start != null) }
     androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false; if (start != null) model.startRequest = null }
@@ -527,13 +523,15 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
     if (detailId != null && detail == null) androidx.compose.runtime.LaunchedEffect(detailId) { detailId = null; editingDetail = false }
     val scroll = rememberScrollState()
     var filter by remember { mutableStateOf(TimelineFilter()) }
-    // Pages of the long lists: more rows open on a key, and a new filter or sort starts again from the first page.
     var timelinePages by remember(filter) { mutableStateOf(1) }
     val reveal = rememberPullReveal(scroll, keepOpen = { !filter.isEmpty }, onClose = { filter = TimelineFilter() })
-    // The pull-down holds the Timeline's search and filters and the Gallery's view keys; another tab, or a memory's page, puts it away.
     val pullOn = (tab == 0 || tab == MEMORIES_GALLERY) && detail == null
     androidx.compose.runtime.LaunchedEffect(tab, pullOn) { reveal.close() }
-    // The read-first page of one memory replaces the lists while it is open; its Edit key opens the form in the same place.
+    val era = openEraId?.takeIf { tab == MEMORIES_CHAPTERS && detail == null }?.let { id -> eras.firstOrNull { it.id == id } }
+    if (era != null) {
+        ChapterPage(model, era, openPokemon, onBack = { openEraId = null }, onMemory = { detailId = it })
+        return
+    }
     SectionScaffold(
         LinkSection.MEMORIES.label, null, onBack = { model.linkSection = null }, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
         scrollState = scroll, bodyModifier = if (pullOn) Modifier.pullReveal(reveal) else Modifier,
@@ -573,7 +571,6 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
         if (tab == 0) {
             val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }
             val shown = remember(filtered, timelinePages) { filtered.take(timelinePages * TIMELINE_PAGE) }
-            // Search and filters stay put away until the page is pulled down at its top (the pull-down the People list uses).
             if (memories.size > 1) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                 SearchFieldRow(filter.query, { filter = filter.copy(query = it) }, reveal::close, "Search memories", 40)
                 TimelineFilters(model, filter) { filter = it }
@@ -589,15 +586,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             else {
                 LinkColumn {
                     eras.forEach { era ->
-                        RecordRow(
-                            era.title, eraLine(data, era),
-                            onClick = { openEraId = if (openEraId == era.id) null else era.id },
-                            onClickLabel = if (openEraId == era.id) "Close the chapter" else "Open the chapter",
-                        )
-                        if (openEraId == era.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-                            link.memoriesInEra(era.id).forEach { m -> RecordRow(link.memoryLabel(m), LinkRules.dateLabel(m.date), onClick = { detailId = m.id }, onClickLabel = "Open the memory") }
-                            EraForm(model, era, onDone = { openEraId = null })
-                        }
+                        RecordRow(era.title, eraLine(data, era), onClick = { openEraId = era.id }, onClickLabel = "Open the chapter")
                     }
                 }
             }
@@ -612,7 +601,6 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             val photos = remember(allPhotos, galleryPages) { allPhotos.take(galleryPages * GALLERY_PAGE) }
             if (allPhotos.isEmpty()) EmptyState("No photos yet")
             else {
-                // The view keys stay put away until the page is pulled down at its top; the last choice is remembered (LinkSettings).
                 PullRevealSlot(reveal, model.data.settings.reduceMotion) {
                     GalleryControls(
                         columns, gs.galleryTitles, sort, gs.galleryDescending,
@@ -632,7 +620,6 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
     }
 }
 
-/** The typed parts of a partial date, so a form can edit one without inventing what the player left blank. */
 private class DateInput(initial: PartialDate) {
     var year by mutableStateOf(initial.year?.toString().orEmpty())
     var month by mutableStateOf(initial.month)
@@ -647,7 +634,6 @@ private class DateInput(initial: PartialDate) {
     )
 }
 
-/** A year, a month and a day, any of which the player can leave unknown; the rules judge what is missing. */
 @Composable
 private fun PartialDateEditor(input: DateInput, label: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -671,14 +657,13 @@ private fun PartialDateEditor(input: DateInput, label: String) {
     }
 }
 
-/** What a memory form starts with when it is made from something else (a PLAN event, REP-088): the player can change all of it. */
 internal data class MemoryPreset(val title: String, val date: PartialDate, val personIds: List<String> = emptyList(), val place: String = "")
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalEncodingApi::class)
 @Composable
 internal fun MemoryForm(
     model: AppModel, existing: Memory?, presetPersonId: String? = null, preset: MemoryPreset? = null,
-    onSaved: ((Memory) -> Unit)? = null, onDone: () -> Unit,
+    onSaved: ((Memory) -> Unit)? = null, presetEraId: String? = null, onDone: () -> Unit,
 ) {
     val link = model.link
     val data = model.linkData
@@ -689,18 +674,15 @@ internal fun MemoryForm(
     var place by rememberSaveable(key) { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
     var time by rememberSaveable(key) { mutableStateOf(existing?.time.orEmpty()) }
     var personIds by remember(key) { mutableStateOf(existing?.personIds ?: preset?.personIds ?: listOfNotNull(presetPersonId)) }
-    var eraIds by remember(key) { mutableStateOf(existing?.eraIds.orEmpty()) }
+    var eraIds by remember(key) { mutableStateOf(existing?.eraIds ?: listOfNotNull(presetEraId)) }
     var message by remember(key) { mutableStateOf<String?>(null) }
-    /**
-     * Everything photo-related is staged here until Save (owner's Sprint 1 list): added pictures, removed stored ones
-     * and edited captions. Save applies them with the text in one write; Cancel simply closes, so nothing is left behind.
-     */
+
+
     val stored = existing?.let { link.photosOf(it.id) }.orEmpty()
     val staged = remember(key) { mutableStateListOf<StagedPhoto>() }
     var removed by remember(key) { mutableStateOf(setOf<String>()) }
     val captions = remember(key) { mutableStateMapOf<String, String>() }
     val photoPeople = remember(key) { mutableStateMapOf<String, List<String>>() }
-    // The photo that stands for this memory in previews: one stored photo (its id) or one staged here; choosing one lets go of the other, choosing it again clears it.
     var coverId by remember(key) { mutableStateOf(existing?.coverId) }
     val inThisMemory = data.people.filter { it.id in personIds }
     val shown = stored.filter { it.id !in removed }
@@ -713,7 +695,6 @@ internal fun MemoryForm(
         }
     }
 
-    /** Several pictures from the system gallery or the system file picker, staged in this form. */
     fun pickPhotos(chooser: PhotoBatchChooser?, max: Int) {
         if (chooser == null) return
         chooser.choose(max) { bytes, why ->

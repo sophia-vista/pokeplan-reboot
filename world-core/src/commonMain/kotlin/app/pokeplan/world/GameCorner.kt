@@ -5,7 +5,6 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
-/** WORLD 3.8: the Game Corner's optional minigames credit extra elapsed expedition time; nothing here pays anything. */
 object GameCorner {
     const val MAX_POINTS = 5
     const val BASE_MINUTES = 3
@@ -20,13 +19,11 @@ object GameCorner {
 
     fun recentPlays(rounds: List<GameRound>, now: Long): Int = rounds.count { it.at in (now - WINDOW_MILLIS)..now }
 
-    /** The first [FULL_PLAYS] rounds in an hour pay in full; each further one pays [EASE] of the one before, never below [EASE_FLOOR]. */
     fun multiplier(recent: Int): Double = if (recent < FULL_PLAYS) 1.0 else max(EASE_FLOOR, EASE.pow(recent - FULL_PLAYS + 1))
 
     fun creditMillis(points: Int, recent: Int): Long = (minutes(points) * 60_000L * multiplier(recent)).roundToLong()
 }
 
-/** Voltorb Flip: a 5×5 board of ×1, ×2, ×3 and Voltorb cards. A Voltorb ends the round and keeps what was banked. */
 object VoltorbFlip {
     const val SIZE = 5
     const val VOLTORBS = 6
@@ -58,7 +55,6 @@ object VoltorbFlip {
         fun takeIt(): Round = if (over) this else copy(tookIt = true)
     }
 
-    /** The same seed always gives the same board. One ×1 card starts face up, so no round begins with a blind guess. */
     fun board(seed: Long): Board {
         val rng = Random(seed)
         val cells = (List(VOLTORBS) { 0 } + List(TWOS) { 2 } + List(THREES) { 3 } + List(SIZE * SIZE - VOLTORBS - TWOS - THREES) { 1 }).shuffled(rng)
@@ -69,7 +65,6 @@ object VoltorbFlip {
     fun start(seed: Long): Round = Round(board(seed))
 }
 
-/** Who's That Pokémon?: five silhouettes, four choices each. Species are Dex numbers 1 to [LAST], the range of the bundled Showdown sprites. */
 object SilhouetteQuiz {
     const val LAST = 649
     const val ROUNDS = 5
@@ -77,7 +72,6 @@ object SilhouetteQuiz {
 
     data class Question(val answer: Int, val choices: List<Int>)
 
-    /** [seen] are the species the player has met; answers come from them when there are enough, otherwise from any species. */
     fun questions(seed: Long, seen: Set<Int>): List<Question> {
         val rng = Random(seed)
         val all = (1..LAST).toList()

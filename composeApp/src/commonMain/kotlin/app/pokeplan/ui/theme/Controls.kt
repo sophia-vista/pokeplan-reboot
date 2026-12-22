@@ -44,7 +44,6 @@ private fun contrast(a: Color, b: Color): Float {
 
 internal fun onFill(face: Color): Color = if (contrast(Color.White, face) >= contrast(Pixel.Outline, face)) Color.White else Pixel.Outline
 
-/** [main] is the one filled key of a screen or form (Save, Pay, Start): the key colour inside a darker frame, which a selected tab does not have. */
 fun keyLook(key: Color, state: KeyState, selected: Boolean = false, main: Boolean = false): KeyLook {
     if (main && !selected && state != KeyState.Disabled && state != KeyState.Loading) {
         val fill = if (isNeutralKey(key)) Pixel.InkSoft else key
@@ -73,7 +72,6 @@ fun keyLook(key: Color, state: KeyState, selected: Boolean = false, main: Boolea
 
 fun Modifier.pixelFrame(face: Color, edge: Color, visible: Dp? = null): Modifier = drawBehind {
     val p = 2.dp.toPx()
-    // A key whose label grew past the 48 dp target (large text, a long label) draws its plate over all of it; only a key at its minimum floats inside the target.
     val h = if (visible == null || size.height > Spacing.Target.toPx()) size.height else minOf(size.height, visible.toPx())
     val top = (size.height - h) / 2
     drawPath(stairRect(p, 0f, top, size.width, top + h, intArrayOf(1, 0)), edge)
@@ -82,14 +80,8 @@ fun Modifier.pixelFrame(face: Color, edge: Color, visible: Dp? = null): Modifier
 
 class KeyPreview(val state: KeyState, val focused: Boolean = false)
 
-/** True inside a [PillFlow]: keys there fill their 48 dp target instead of floating inside it (DESIGN_SYSTEM.md 5, keys in wrapped rows). */
 val LocalWrappedKeys = androidx.compose.runtime.compositionLocalOf { false }
 
-/**
- * A wrapping row of keys (pills, chips, small buttons). Keys in it fill their 48 dp target, so the space between two rows is the
- * `verticalArrangement` and nothing hidden: a compact key used to sit 32 dp tall inside a 48 dp target, which left 16 dp of invisible
- * space between wrapped rows on top of the gap. Use it wherever keys wrap; spacing is [Spacing.S] both ways unless set.
- */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PillFlow(
@@ -103,7 +95,6 @@ fun PillFlow(
     }
 }
 
-/** Rows of keys under each other: each key fills its 48 dp target, as in [PillFlow], so the gap between rows equals the gap between keys. */
 @Composable
 fun KeyStack(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalWrappedKeys provides true) {
@@ -142,7 +133,6 @@ fun PixelKey(
         else -> KeyState.Rest
     }
     val look = keyLook(key, state, selected, main)
-    // In a wrapped row ([PillFlow]) a key fills its 48 dp target, so the gap a person sees between rows is the gap the row sets.
     val visible = if (fill || LocalWrappedKeys.current) null else if (compact) 32.dp else 38.dp
     val ringed = preview?.focused
     Box(
@@ -160,7 +150,6 @@ fun PixelKey(
             }
             .semantics {
                 if (role == Role.Tab || selected) this.selected = selected
-                // The key holds its label while the loading pixels show, so the action keeps its name for TalkBack (5.6).
                 if (loading) stateDescription = "Working"
             }
             .padding(PaddingValues(horizontal = horizontal, vertical = Spacing.S)),
@@ -169,7 +158,6 @@ fun PixelKey(
 }
 
 @Composable
-/** [lines] above 1 lets a long label wrap; the key then needs `fill = true` so it grows with it. */
 fun KeyLabel(text: String, look: KeyLook, lines: Int = 1) = PixelLabel(text, look.ink, small = true, tinted = look.tinted, maxLines = lines)
 
 fun Modifier.pixelPlate(face: Color = Color.Unspecified, edge: Color = Pixel.Border): Modifier =

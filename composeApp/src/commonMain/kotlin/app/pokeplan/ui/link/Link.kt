@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import app.pokeplan.ui.integrations.catchUpTitle
 import app.pokeplan.ui.integrations.startEvent
 import app.pokeplan.ui.integrations.aboutPrompt
@@ -146,19 +148,15 @@ internal fun go(model: AppModel, section: LinkSection, id: String? = null, tab: 
     model.linkSection = section
 }
 
-/** Opens a memory's Memory Detail from anywhere in LINK. */
 internal fun openMemory(model: AppModel, id: String) = go(model, LinkSection.MEMORIES, id)
 
-/** Opens the Chapters view of Memories with one chapter open. */
 internal fun openChapter(model: AppModel, eraId: String) = go(model, LinkSection.MEMORIES, eraId, MEMORIES_CHAPTERS)
 
-/** Opens People with the add form already open (Home's and LINK's Quick actions). */
 internal fun addPersonNow(model: AppModel) {
     model.addPersonRequested = true
     go(model, LinkSection.PEOPLE)
 }
 
-/** Opens Memories with the add form already open (Home's and LINK's Quick actions). */
 internal fun addMemoryNow(model: AppModel) {
     model.addMemoryRequested = true
     go(model, LinkSection.MEMORIES)
@@ -170,7 +168,6 @@ internal fun openPerson(model: AppModel, id: String, tab: Int = 0) {
     model.linkSection = LinkSection.PEOPLE
 }
 
-/** Opens Reminders on its Follow-ups tab, or on its Dates tab. */
 internal fun openReminders(model: AppModel, dates: Boolean) = go(model, LinkSection.REMINDERS, tab = if (dates) REMINDERS_DATES else 0)
 
 internal fun takeJump(section: LinkSection): LinkJump? = pendingLinkJump?.takeIf { it.section == section }?.also { pendingLinkJump = null }
@@ -206,7 +203,6 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
     }
     when (section) {
         LinkSection.PEOPLE -> PeopleScreen(model, openPokemon)
-        // Memories draws its own scaffold: its timeline opens a search and filters on a pull down, which needs the scroll state.
         LinkSection.MEMORIES -> MemoriesScreen(model, openPokemon)
         LinkSection.REMINDERS -> RemindersPage(model, openPokemon)
         LinkSection.SETTINGS -> SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) { LinkSettingsView(model) }
@@ -229,12 +225,12 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.LINK.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = onBack, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) })
+        ScreenHeader(if (query.isBlank()) Module.LINK.label else "Search", mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = if (query.isBlank()) onBack else reveal::close, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { LinkSearch(model, query, { query = it }, reveal::close) }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            if (query.isBlank()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
                 FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
                 LinkToday(model)
@@ -258,21 +254,55 @@ internal fun dueText(f: FollowUp, today: LocalDate): String? = f.due?.let { if (
 internal fun closedLine(f: FollowUp, today: LocalDate): String =
     "${if (f.status == FollowUpStatus.COMPLETED) "Done" else "Cancelled"}, ${(f.completedMillis?.let(::dayOf) ?: f.completedDay ?: today).short()}"
 
-/** Results shown per kind before the search stops listing; the player narrows the words instead of paging. */
 private const val HITS_PER_KIND = 5
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit, onDone: () -> Unit) {
     var filter by remember { mutableStateOf(app.pokeplan.link.SearchFilter()) }
+    var filtersOpen by remember { mutableStateOf(false) }
     val hits = remember(model.linkData, query, filter) { model.link.search(query, filter) }
     SearchFieldRow(query, onQuery, onDone, "Search Link", 40)
-    if (query.isNotBlank()) SearchFilters(model, filter) { filter = it }
-    if (query.isNotBlank() && hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    // Grouped by what each result is, with the context that tells two of them apart; each opens its exact record.
+    if (query.isBlank()) return
+    val people = setOf(HitKind.PERSON)
+    val memories = setOf(HitKind.MEMORY, HitKind.ERA, HitKind.PHOTO)
+    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceChip("All", filter.kinds.isEmpty(), { filter = filter.copy(kinds = emptySet()) }, key = accent)
+        ChoiceChip("People", filter.kinds == people, { filter = filter.copy(kinds = people) }, key = accent)
+        ChoiceChip("Memories", filter.kinds == memories, { filter = filter.copy(kinds = memories) }, key = accent)
+        ChoiceChip("Filter", filtersOpen, { filtersOpen = !filtersOpen }, key = accent)
+    }
+    if (filtersOpen) SearchFilters(model, filter) { filter = it }
+    if (hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     hits.groupBy { it.kind }.forEach { (kind, group) ->
         SectionLabel(if (group.size > HITS_PER_KIND) "${kind.plural}, ${group.size}" else kind.plural)
-        group.take(HITS_PER_KIND).forEach { h ->
-            RecordRow(h.title, h.detail, onClick = { openHit(model, h.kind, h.id); onDone() }, onClickLabel = "Open")
+        group.take(HITS_PER_KIND).forEach { h -> HitRow(model, h, query.trim()) { openHit(model, h.kind, h.id); onDone() } }
+    }
+}
+
+@Composable
+private fun HitRow(model: AppModel, h: app.pokeplan.link.Hit, query: String, onClick: () -> Unit) {
+    val data = model.linkData
+    val person = if (h.kind == HitKind.PERSON || h.kind == HitKind.NOTE || h.kind == HitKind.CONNECTION) data.people.firstOrNull { it.id == h.id } else null
+    val memory = if (h.kind == HitKind.MEMORY || h.kind == HitKind.PHOTO) data.memories.firstOrNull { it.id == h.id } else null
+    val wash = accent.copy(alpha = 0.25f)
+    fun marked(text: String) = buildAnnotatedString {
+        append(text)
+        var at = if (query.isEmpty()) -1 else text.indexOf(query, ignoreCase = true)
+        while (at >= 0) {
+            addStyle(SpanStyle(background = wash), at, at + query.length)
+            at = text.indexOf(query, at + query.length, ignoreCase = true)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick).padding(vertical = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (person != null) Avatar(person.avatar, 48.dp, LinkRules.displayName(person))
+        if (memory != null) MemoryLead(data, memory, h.title, 48.dp)
+        Column(Modifier.weight(1f)) {
+            Text(marked(h.title), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+            if (h.detail.isNotBlank()) Text(marked(h.detail), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
@@ -372,7 +402,6 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         } else if (!reveal.open) LinkScene(model, LinkPlaceArt.PEOPLE, openPokemon)
         if (data.people.isEmpty() && !adding) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                // Grouped, the word Search sits on the first group's line; in any other order it has a line of its own.
                 val search: (() -> Unit)? = if (reveal.open) null else { -> reveal.show() }
                 if (data.people.isNotEmpty() && sort != Sort.GROUP && search != null) SearchHeading("", search)
                 if (data.people.isNotEmpty()) {
@@ -403,7 +432,6 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                             } else null
                             val met = LinkRules.metShort(data, p.id, model.store.today).orEmpty()
                             if (moveKeys == null) PersonTile(p, sub, met) { openPerson(model, p.id) }
-                            // The keys sit under the tile, not beside it: a name keeps its whole row at any text size.
                             else Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                                 PersonTile(p, sub, met) { openPerson(model, p.id) }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { moveKeys() }
@@ -557,6 +585,8 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var preferred by rememberSaveable(p.id) { mutableStateOf(p.preferred) }
     var phone by rememberSaveable(p.id) { mutableStateOf(p.phone) }
     var email by rememberSaveable(p.id) { mutableStateOf(p.email) }
+    var morePhones by rememberSaveable(p.id) { mutableStateOf(ArrayList(p.morePhones)) }
+    var moreEmails by rememberSaveable(p.id) { mutableStateOf(ArrayList(p.moreEmails)) }
     var organization by rememberSaveable(p.id) { mutableStateOf(p.organization) }
     var role by rememberSaveable(p.id) { mutableStateOf(p.role) }
     var address by rememberSaveable(p.id) { mutableStateOf(p.address) }
@@ -570,10 +600,8 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     FormStack {
         FormGroup {
             PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(phone, { phone = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Phone", singleLine = true, keyboardOptions = phoneKeys)
-                PixelField(email, { email = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Email", singleLine = true, keyboardOptions = emailKeys)
-            }
+            SeveralFields("phone", "a phone", phone, morePhones, phoneKeys) { main, more -> phone = main; morePhones = ArrayList(more) }
+            SeveralFields("email", "an email", email, moreEmails, emailKeys) { main, more -> email = main; moreEmails = ArrayList(more) }
             val categoryList = LinkRules.categories(data)
             PixelDropdown(
                 listOf<String?>(null) + categoryList, if (category.isBlank()) null else (categoryList.firstOrNull { it.equals(category, ignoreCase = true) } ?: category),
@@ -608,11 +636,29 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
         }
         if (similar.isNotEmpty()) Text("This may be ${similar.joinToString(" or ") { LinkRules.displayName(it) }}, already in your list. Nothing is merged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
         FormSave("Save", {
-            val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, organization = organization, role = role, address = address, category = category, groupIds = groupIds, tags = LinkRules.tags(tags)))
+            val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, morePhones = morePhones, moreEmails = moreEmails, organization = organization, role = role, address = address, category = category, groupIds = groupIds, tags = LinkRules.tags(tags)))
             if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
         }, accent, enabled = name.isNotBlank())
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
+    }
+}
+
+@Composable
+private fun SeveralFields(
+    what: String, aWhat: String, main: String, more: List<String>, keys: KeyboardOptions, onChange: (String, List<String>) -> Unit,
+) {
+    val title = what.replaceFirstChar { it.uppercase() }
+    PixelField(main, { onChange(it.take(LinkRules.FIELD_MAX), more) }, Modifier.fillMaxWidth(), label = if (more.isEmpty()) title else "$title, main", singleLine = true, keyboardOptions = keys)
+    more.forEachIndexed { i, value ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+            PixelField(value, { v -> onChange(main, more.toMutableList().also { it[i] = v.take(LinkRules.FIELD_MAX) }) }, Modifier.weight(1f), label = "Another $what", singleLine = true, keyboardOptions = keys)
+            PixelButton("Make main", { onChange(value, more.toMutableList().also { it[i] = main }) }, color = Pixel.InkSoft, enabled = value.isNotBlank(), compact = true)
+            PixelButton("Remove", { onChange(main, more.filterIndexed { j, _ -> j != i }) }, color = Pixel.InkSoft, compact = true)
+        }
+    }
+    if (main.isNotBlank() && more.size < LinkRules.MORE_MAX && more.all { it.isNotBlank() }) {
+        PixelButton("Add $aWhat", { onChange(main, more + "") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -654,7 +700,6 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
             FormGroup {
                 ToggleRow("Every year", annual) { annual = it }
                 PersonPicker(data.people.filter { !it.archived || it.id == personId }, personId) { personId = it; partnerId = null }
-                // A couple has one anniversary: with one partner it is theirs together without asking; with several the player picks.
                 val partners = personId?.let { id -> LinkRules.partnersOf(data, id) }.orEmpty()
                 if (kind == DateKind.ANNIVERSARY && partners.size > 1) {
                     PixelChoice(listOf<String?>(null) + partners.map { it.id }, partnerId, { id -> partners.firstOrNull { it.id == id }?.let(LinkRules::displayName) ?: "Just them" }, { partnerId = it }, label = "Together with", key = accent)
@@ -705,7 +750,6 @@ internal fun PersonPicker(people: List<Person>, selected: String?, onPick: (Stri
     }
 }
 
-/** What a Reminders jump asks for: a to do (0), the finished list, a date, or the form for a new to do. */
 internal const val REMINDERS_DONE = 1
 internal const val REMINDERS_DATES = 2
 internal const val REMINDERS_ADD_TODO = 3
@@ -751,7 +795,6 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
             val now = data.followUps.firstOrNull { it.id == f.id }?.remind == true
             PixelButton(if (now) "Reminder on" else "Remind me on the day", { link.setFollowUpRemind(f.id, !now) }, Modifier.fillMaxWidth(), if (now) accent else Pixel.InkSoft, compact = true)
         }
-        // A journal entry about this follow-up: its title is the prompt; a follow-up is not a link end, so nothing is linked (REP-122).
         if (canStart(model, Module.CARE)) PixelButton("Write about this", { startJournal(model, null, aboutPrompt(f.title)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (f.status == FollowUpStatus.OPEN) {
             if (task == null) PixelButton("Make it a Plan task", { model.link.convertToPlan(f.id); model.haptic() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -795,6 +838,7 @@ private fun LinkSettingsView(model: AppModel) {
             Accordion("Export") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (files != null) {
+                        Text("Everything includes people, notes, groups, connections, memories, dates and to dos.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         PixelButton("Export everything", { note = files.save("pokelife-link.json", link.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
                         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             LinkKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-link-${k.name.lowercase()}.json", link.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
@@ -807,7 +851,7 @@ private fun LinkSettingsView(model: AppModel) {
               Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             LinkKinds.entries.forEach { k ->
                 if (asking == k) Confirm(
-                    if (k == LinkKinds.PEOPLE) "Erase all people and their notes? Dates, to dos and memories stay, with no person on them. This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
+                    if (k == LinkKinds.PEOPLE) "Erase all people, their notes, groups and connections? Dates, to dos and memories stay, with no person on them. This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
                     "Erase", "Keep them", onConfirm = { link.erase(k); asking = null }, onKeep = { asking = null },
                 ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }

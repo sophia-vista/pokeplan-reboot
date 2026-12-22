@@ -24,7 +24,15 @@ When a pause ends, the time added to `pausedMillis` is `now - pause start` clamp
 
 The reward event of a completed session must be applied to a player state whose Plan lead is `leadIdAtStart`, so the perks used are the ones locked in when the session started.
 
+### Focus allowances
+
+Opening an allowed app from Focus gets a longer away allowance. That allowance and the break offered after a hatch are tuning values.
+
 ## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/Goal.kt`
+
+### Retired goals
+
+PLAN has had no goals since 0.384.0 (owner, 22 December 2026). The classes only read older saves so that backups keep them, and GoalExport copies them into a note once.
 
 ## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/Habit.kt`
 
@@ -55,6 +63,10 @@ PokéPlan's own events carry the calendar id -1 on the timeline, because device 
 ### EventRepeat anchoring
 
 Each `EventRepeat` rule follows the event's first day: Weekly on its weekday, Monthly on its date (the last day in shorter months), Yearly on its day and month. An event never repeats more often than daily.
+
+### Event reminder and external calendars
+
+The reminder offset is PLAN's own and is never written to a phone calendar. Integration entries are read only, and phone calendar events are edited only in the synced calendar.
 
 ## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/QuickAdd.kt`
 
@@ -99,3 +111,81 @@ Rest days are capped at 14 per month (tune) so they stay a pause and not a way t
 ### TaskViews.outstanding grouping
 
 `TaskViews.outstanding` puts tasks in no list, or in a list that is no longer in the given list order, into the Inbox group first, then the lists in order. The filter narrows by search, list and difficulty but its status is ignored (only open tasks); within a group the filter order applies (by day, undated last) and empty groups are left out.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/EventReminders.kt`
+
+### Reminder timing
+
+Quiet hours move a reminder to when they end, and one that would then fall after the start is dropped. All day events count from 09:00.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/Nudges.kt`
+
+### Hidden module quests
+
+A quest belonging to a hidden module keeps its words but loses its record link, so it is ticked by hand.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/PlanSuggestions.kt`
+
+### Suggestions are proposals
+
+Planning suggestions are pure and deterministic. Nothing is scheduled until the player accepts, and no task is moved or paid by them.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/RepeatPreset.kt`
+
+### Saved repeats
+
+A saved repeat holds only the Repeat, with no start, end, time or title, and is never paid. A weekly repeat must name its days, because there is no start to read them from.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/TaskBulk.kt`
+
+### Bulk actions
+
+Bulk actions never pay. Deleting skips tasks owned by another module, which are removed from that module, and affected ids are returned so that Undo restores exactly them.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/TaskRules.kt`
+
+### No minimum task age
+
+A task added and ticked at once still pays (owner, 12 December 2026).
+
+### Archive keeps paid
+
+Archiving pays nothing and keeps the paid flag, so restoring can never pay a second time.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/TaskTemplate.kt`
+
+### Templates
+
+A template keeps no day, deadline, reminder, link or step done marks, so each task from it is fresh. Saving under an existing name, ignoring case, replaces it.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/notes/Markdown.kt`
+
+### Lossless round trip
+
+Reveal, quiz and unknown blocks keep their original lines, so reading and writing a note changes nothing that was not edited.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/notes/Note.kt`
+
+### Retired writing reward field
+
+The once a day writing reward field is no longer used since rules version 45. It is kept so older saves read the same.
+
+### Notes settings
+
+Notes settings are stored in the sealed notes document, so backups carry them.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/notes/NoteFormat.kt`
+
+### Broken quiz at import
+
+A broken quiz block is refused at import, not at study time.
+
+## `plan-core/src/commonMain/kotlin/app/pokeplan/plan/notes/Quiz.kt`
+
+### Editing a question
+
+Editing one question leaves everything else in the note, including unknown quiz fields, unchanged.
+
+### Quiz results
+
+A quiz run is held in memory only and no results are kept.

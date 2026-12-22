@@ -221,7 +221,6 @@ internal fun FloorThings(
         key(p) {
             val rise = remember { Animatable(0f) }
             LaunchedEffect(Unit) { rise.animateTo(1f, tween(1_100)); pickups.list.remove(p) }
-            // above every Pokémon (they sort by depth, 0 to 1), as the games draw a pick-up's name over the monsters
             Box(Modifier.zIndex(PICKUP_LAYER).offset { IntOffset((p.cell.x * tile).toInt() - tile.toInt(), (p.cell.y * tile - rise.value * tile * 1.2f).toInt()) }.graphicsLayer { alpha = 1f - rise.value * rise.value }) {
                 if (items != null && p.column >= 0) Canvas(Modifier.offset(x = ((tile + (tile - 16 * pixel) / 2) / density).dp).size((16 * pixel / density).dp)) {
                     drawImage(items, IntOffset(p.column * 16, 0), IntSize(16, 16), IntOffset.Zero, IntSize(16 * pixel, 16 * pixel), filterQuality = FilterQuality.None)
@@ -232,7 +231,6 @@ internal fun FloorThings(
     }
 }
 
-/** Layers above the Pokémon, which sort by depth in 0 to 1: a pick-up's name, then a trap's effect, then the weather (10). */
 internal const val PICKUP_LAYER = 4f
 internal const val TRAP_FX_LAYER = 5f
 
@@ -244,11 +242,6 @@ internal class FloorPickups {
     }
 }
 
-/**
- * A trap's own animation from Red Rescue Team, as `tools/sprites/cut_rescue_effects.py` puts it together from the game's effect files (`efob135` Gust, `efob128`
- * Spin, `efob056` Poison, `efob006` Slow): frame size, the point drawn at the Pokémon's position (the game's `pixelPos`, the middle of its square) and each
- * frame's length in game frames.
- */
 internal enum class TrapFx(val file: String, val width: Int, val height: Int, val originX: Int, val originY: Int, val ticks: List<Int>) {
     SPIN("trap-spin", 16, 16, 8, 12, listOf(1, 1, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1)),
     GUST("trap-gust", 52, 94, 26, 81, listOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
@@ -286,12 +279,6 @@ internal fun TrapEffect(fx: TrapFx, feet: () -> Offset, pixel: Int, onDone: () -
     }
 }
 
-/**
- * A trap's lasting status, as the games set it, counted in turns (a turn is a square's walk, `TownBehavior.TURN_MILLIS`): Red Rescue Team's `gConfusionTurnRange` {6, 12}
- * (+1 turn) and `gPoisonTurnRange` {127, 127}, the counter the code reads as "until cured" (Explorers of Sky's overlay 10 holds the same pairs). The home screen keeps poison
- * to 21 turns, three of the game's poison ticks (`gPoisonDmgCountdown`: it hurts on its first turn and every 10th after), instead of the game's 127. A confused Pokémon also
- * turns a random way every turn (`roamFloor`); poison does not slow it.
- */
 internal enum class Condition(val icon: StatusKind, val minTurns: Int, val maxTurns: Int, val extraTurns: Int, val pace: Float, val tickEvery: Int = 0) {
     CONFUSED(StatusKind.DUCKS, 6, 12, 1, 1f), POISONED(StatusKind.SKULL, 21, 21, 0, 1f, tickEvery = 10);
 

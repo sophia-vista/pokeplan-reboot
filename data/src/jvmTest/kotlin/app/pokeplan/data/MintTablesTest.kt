@@ -140,7 +140,6 @@ class MintTablesTest {
         mint.setHideValues(true)
         assertEquals(2L, writes(s))
         mint.updateTransaction(mint.data.transactions.first().copy(note = "x"))
-        // The transaction row, and the short history entry the edit leaves in the document's own state row.
         assertEquals(4L, writes(s), "only the changed transaction row and the history were written")
     }
 
@@ -263,8 +262,6 @@ class MintTablesTest {
         mint.setHideValues(true)
         val raw = rawText(s)
         assertTrue(raw.contains("m1."), "rows are sealed")
-        // A sealed cell is random base64, in which a short secret such as "PHP" turns up by chance about once in a hundred runs, so
-        // only what is left outside the sealed cells is searched: that is where a figure, name or date would be in the clear.
         val clear = raw.replace(Regex("m1\\.[A-Za-z0-9_=+/-]+"), "m1.")
         assertTrue(clear.length < raw.length, "the sealed cells were found and set aside")
         for (secret in listOf("Savings", "Wallet", "Market", "Internet", "100000", "2500", "PHP", "2026-", "hideValues", "Salary")) assertFalse(secret in clear, "a row holds $secret in clear: ..." + clear.substring((clear.indexOf(secret) - 80).coerceAtLeast(0), (clear.indexOf(secret) + 80).coerceAtMost(clear.length)))

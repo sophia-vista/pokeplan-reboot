@@ -62,7 +62,6 @@ class PhotoViewerEngineTest {
 
     @Test
     fun aQuarterTurnSwapsTheSidesAndFillCoversExactlyTheViewport() {
-        // A 200 x 100 picture in a 100 x 100 viewport: fit draws 100 x 50; turned a quarter it draws 50 x 100.
         assertEquals(100f to 50f, ViewerMath.drawnSize(100f, 100f, 200f, 100f, ImageFitMode.FIT_CENTER, 0))
         assertEquals(50f to 100f, ViewerMath.drawnSize(100f, 100f, 200f, 100f, ImageFitMode.FIT_CENTER, 1))
         assertEquals(100f to 50f, ViewerMath.drawnSize(100f, 100f, 200f, 100f, ImageFitMode.FIT_CENTER, 2))
@@ -98,7 +97,6 @@ class PhotoViewerEngineTest {
     fun zoomingAboutAPointKeepsThatPointStill() {
         val z = ZoomState()
         z.transform(40f, 0f, 2f, 0f, 0f, 400f, 400f, 100f, 100f)
-        // The point 40 right of centre stays 40 right of centre: tx = 40 - 2 * 40 = -40.
         assertEquals(-40f, z.tx)
     }
 
@@ -130,7 +128,6 @@ class PhotoViewerEngineTest {
         assertEquals(listOf<Byte>(1, 2, 3), MediaSources.base64("AQID").read()!!.toList())
     }
 
-    /** A 2 x 1 picture, red then blue, turned clockwise: the cell each colour lands in is the proof. */
     @Test
     fun turnedMovesPixelsClockwise() {
         val src = ImageBitmap(2, 1)

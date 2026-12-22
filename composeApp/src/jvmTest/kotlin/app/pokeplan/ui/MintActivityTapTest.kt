@@ -21,7 +21,6 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 
-/** Taps rows of Mint's Activity list (manual and imported) and its page keys in a real scene; each tap must change the picture. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintActivityTapTest {
     @Test
@@ -50,13 +49,10 @@ class MintActivityTapTest {
         val start = bytes()
         settle()
         kotlin.test.assertEquals(start, bytes(), "the page holds still, so a changed picture is the tap's doing")
-        // A manual row (Shop 1) opens its options, and a second tap closes them again.
         tap(200f, 806f); val opened = bytes(); shot("mintact-manual")
         kotlin.test.assertNotEquals(start, opened, "a manual row opens")
-        // An imported row (an imported row) does the same.
         tap(200f, 2090f); val importedOpen = bytes(); shot("mintact-imported")
         kotlin.test.assertNotEquals(start, importedOpen, "an imported row opens")
-        // Next shows the second page, whose rows open too.
         tap(420f, 511f); val second = bytes(); shot("mintact-page2")
         kotlin.test.assertNotEquals(start, second, "Next shows the next page")
         tap(200f, 680f)

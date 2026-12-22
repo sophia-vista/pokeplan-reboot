@@ -425,7 +425,6 @@ class LauncherGestureTest {
 
 private const val MARK = "K look\t2\n"
 
-/** A launcher saved before the new look, with nothing changed. */
 private fun old() = LauncherPrefs.decode("")
 
 class LauncherLookTest {

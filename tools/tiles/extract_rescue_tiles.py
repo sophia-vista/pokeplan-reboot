@@ -164,7 +164,6 @@ def atlas(cex, chunks, tiles, colors):
     return out
 
 
-# The eight neighbours of a square as the Explorers of Sky tool numbers them (extract_sky_tiles.py), and the game's own bit for each in `mask` above.
 SKY_BITS = {1: (0, -1), 2: (1, -1), 4: (1, 0), 8: (1, 1), 16: (0, 1), 32: (-1, 1), 64: (-1, 0), 128: (-1, -1)}
 
 
@@ -182,7 +181,7 @@ def auto_atlas(cex, chunks, tiles, colors):
     """The tileset's full autotile set: 47 columns by six rows (the wall's three variants, then the water's), the chunks the game's own rule picks."""
     masks = blob_masks()
     out = Image.new("RGB", (TILE * len(masks), TILE * 6))
-    for k, kind in enumerate((0, 2)):  # the game's cell types: 0 wall, 1 floor, 2 water
+    for k, kind in enumerate((0, 2)):
         for col, m in enumerate(masks):
             grid = [[1] * 3 for _ in range(3)]
             grid[1][1] = kind

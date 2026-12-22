@@ -49,8 +49,6 @@ private object BuildConfigVersion {
 }
 
 class PokeLifeApp : Application() {
-    // Installed here, before the app's content providers start (they run before onCreate): a 0.376.0 report showed
-    // crashes at update time in the background that left no crash log (12 December 2026).
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         CrashGuard.install(this)
@@ -60,14 +58,10 @@ class PokeLifeApp : Application() {
         super.onCreate()
         app.pokeplan.diag.AndroidPerfRecorder.install(this)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            // Catch a disk, SQLite or Keystore call that slips back onto the UI thread during development; a debug
-            // violation is logged, never crashes the app.
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().penaltyLog().build(),
             )
         }
-        // WorkManager's own database is opened by the first getInstance(); doing the two enqueues on every process start
-        // (a widget or reminder wake included) is avoidable. The periodic work survives restarts, so once per install is enough.
         val workers = getSharedPreferences("workers", MODE_PRIVATE)
         if (!workers.getBoolean("scheduled", false)) {
             try {
@@ -76,7 +70,6 @@ class PokeLifeApp : Application() {
                 OffPhone.schedule(this)
                 workers.edit().putBoolean("scheduled", true).apply()
             } catch (e: Exception) {
-                // WorkManager could not start: the daily job is tried again at the next start.
             }
         }
     }

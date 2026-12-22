@@ -37,19 +37,12 @@ internal inline fun <T> orNull(block: () -> T): T? = try {
     null
 }
 
-/**
- * A bundled picture read and decoded off the UI dispatcher. Compose resources are plain files and `decodeToImageBitmap` is
- * CPU work: doing it in the composition coroutine made a screen with many first-seen sprites (the Pokédex, the PC, the
- * Town) drop frames while a dozen PNGs were decoded one after another on the main thread.
- */
 internal suspend fun decodeAsset(path: String): ImageBitmap? = withContext(Dispatchers.Default) {
     orNull { Res.readBytes(path).decodeToImageBitmap() }
 }
 
-/** The real game icon of a bag item (Rare Candy, a berry, an evolution stone...). Draws nothing if there is no icon for [itemId]. */
 @Composable
 fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, description: String? = app.pokeplan.core.pokemon.Items.name(itemId)) {
-    // A Mega Stone has no item icon in the sprite set: it shows the Mega form it unlocks.
     if (itemId.startsWith("mega-stone-")) {
         val form = app.pokeplan.core.pokemon.Items.megaStoneForm(itemId)
         if (form != null) {
@@ -57,7 +50,6 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
             return
         }
     }
-    // A form item has no icon in the sprite set either: it shows the form it unlocks.
     app.pokeplan.core.pokemon.FormRoutes.formItem(itemId)?.let { item ->
         val form = item.forms.values.firstNotNullOfOrNull { app.pokeplan.core.dex.Dex.form(it) }
         if (form != null) {
@@ -101,16 +93,11 @@ fun Glyph(name: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 2
     }
 }
 
-/**
- * A Pokémon's sprite. A [cosmetic] art key (`CosmeticForms.artKey`: Unown's letter, a Vivillon pattern) draws that variant's
- * own still sprite when there is one, and the form's sprite otherwise.
- */
 @Composable
 fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = 96.dp, silhouette: Color? = null, cosmetic: String? = null) {
     val art by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
     val variant = art
     if (cosmetic != null && (variant == null || cosmetic in variant)) {
-        // The variant's still, or an empty box while the table of variants is read for the first time.
         val name = if (variant != null) "cosmetic/$cosmetic" + if (shiny && variant.getValue(cosmetic)) "-shiny" else "" else null
         val bitmap = name?.let { n -> rememberCachedImage(cache, n) { decodeAsset("files/$n.png") } }
         Box(modifier.size(size)) {
@@ -156,7 +143,6 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
 
 private var cosmeticArt: Map<String, Boolean>? = null
 
-/** The cosmetic variants that have art (`assets/cosmetic/manifest.tsv`), each with whether it has a shiny. */
 internal suspend fun cosmeticArt(): Map<String, Boolean> {
     cosmeticArt?.let { return it }
     val read = withContext(Dispatchers.Default) {

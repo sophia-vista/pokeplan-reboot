@@ -320,7 +320,6 @@ private fun ForecastWidget(env: WidgetEnv, size: WidgetSize) {
     }
 }
 
-/** A dot marks a timed event, a task, or an all-day entry that happens once or only by the month or year. */
 internal fun hasDot(day: LocalDate, events: List<PlanEvent>, device: List<CalendarEvent>, open: List<Task>): Boolean =
     events.any { it.marksDay && it.isOn(day) } || device.any { !(it.allDay && it.dailyOrWeekly) && it.isOn(day) } || open.any { it.planned == day || it.due?.date == day }
 

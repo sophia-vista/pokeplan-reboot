@@ -4,6 +4,9 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.link.LinkStore
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.testing.FakeClock
+import app.pokeplan.link.FollowUpStatus
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -59,5 +62,34 @@ class LinkTargetsTest {
         assertEquals(1, s.data.followUps.size)
         assertTrue(assertNotNull(added.undo)())
         assertTrue(s.data.followUps.isEmpty())
+    }
+
+    @Test
+    fun aToDoIsExportedWithCodesChangedOnlyByApplyAndUndone() {
+        val s = link()
+        val ana = assertNotNull(s.addPerson("Ana Reyes").record)
+        val f = assertNotNull(s.addFollowUp("Send Ana the photos", ana.id, null).record)
+        val edits = assertNotNull(s.target("link.followup").edits)
+        val exported = edits.export().toString()
+        assertTrue("Ana" !in exported && "Reyes" !in exported)
+        assertTrue("Send {${ana.id}} the photos" in exported)
+
+        fun item(was: String, fields: String) =
+            Json.parseToJsonElement("""{"op":"update","to":"link.followup","id":"${f.id}","was":$was,"fields":$fields}""") as JsonObject
+
+        val move = item("""{"day":null}""", """{"day":"2026-11-13"}""")
+        edits.propose(move)
+        assertEquals(f, s.data.followUps.single())
+        val changed = edits.apply(move)
+        assertEquals(13, s.data.followUps.single().due?.dayOfMonth)
+        assertFailsWith<AiRefused> { edits.apply(move) }
+        assertTrue(assertNotNull(changed.undo)())
+        assertEquals(null, s.data.followUps.single().due)
+
+        val renamed = item("""{"title":"Send {${ana.id}} the photos"}""", """{"title":"Print photos for {${ana.id}}","done":true}""")
+        edits.apply(renamed)
+        assertEquals("Print photos for Ana", s.data.followUps.single().title)
+        assertEquals(FollowUpStatus.COMPLETED, s.data.followUps.single().status)
+        assertFailsWith<AiRefused> { edits.apply(renamed) }
     }
 }

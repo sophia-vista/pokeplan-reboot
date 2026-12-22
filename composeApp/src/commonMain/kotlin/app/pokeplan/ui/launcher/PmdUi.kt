@@ -98,7 +98,6 @@ internal fun PmdBox(
 
 internal val LocalGridFill = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** On the home pages a box is a plain dark band of this colour, without the frame (REP-206); null keeps the frame. */
 internal val LocalPlainBand = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 private const val ROW_X = 6
@@ -108,7 +107,6 @@ internal fun pmdRowPad(pixel: Int, density: Float) = (ROW_X * pixel / density).d
 private const val TOP = 3
 private const val SIDE = 7
 
-/** The room the frame takes above (or below) a box's content, as [PmdBox] pads it on the widget grid: in dp for this [pixel] size. */
 internal fun pmdBoxRoomY(pixel: Int, density: Float, inset: Int = 3) = ((TOP + inset) * pixel / density).dp
 
 private fun DrawScope.pmdFrame(pixel: Int, tone: PmdTone) = dialogueFrame(pixel.toFloat(), PmdPalette.Fill, sideBand = 5, topBand = 1, edge = tone.edge, band = tone.band, deep = tone.deep)
@@ -136,7 +134,6 @@ internal fun PmdMenuLine(text: String, pixel: Int, modifier: Modifier = Modifier
     }
 }
 
-/** A box's title line: the look of a dim [PmdMenuLine], but a heading for TalkBack, with no click and no sound. */
 @Composable
 internal fun PmdTitle(text: String, pixel: Int, modifier: Modifier = Modifier, icon: String? = null) {
     val density = LocalDensity.current.density

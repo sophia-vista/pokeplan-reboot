@@ -14,12 +14,7 @@ import app.pokeplan.ui.rememberScene
 import app.pokeplan.ui.theme.Pixel
 import kotlin.random.Random
 
-/**
- * A real game town as the launcher home (`FEATURES/LAUNCHER.md` 4.6, REP-140): the game's own ground map, drawn at a whole-number scale,
- * with the game's own collision layer deciding where a Pokémon may walk.
- */
 object TownMaps {
-    /** Scene name (a ground map, as the story and the page backgrounds name them) to its picker label. */
     val all = listOf(
         "map:pokemon-square" to "Pokémon Square (Rescue Team)",
         "map:sky-t00p01" to "Treasure Town (Explorers)",
@@ -32,19 +27,15 @@ object TownMaps {
     internal fun maskPath(name: String) = "files/maps-collision/${name.removePrefix("map:")}.txt"
 }
 
-/** The game's collision layer: one value per 8 px tile of the picture, free or blocked (`tools/sprites/extract_map_collision.py`). */
 class MapMask(val tilesWide: Int, val tilesHigh: Int, private val blocked: BooleanArray) {
-    /** The picture's size in game pixels. */
     val pixelsWide: Int get() = tilesWide * TILE_PX
     val pixelsHigh: Int get() = tilesHigh * TILE_PX
 
-    /** The grid of squares the floor uses: the game's 3 x 3 tile chunk (24 px). */
     val chunksWide: Int get() = tilesWide / CHUNK
     val chunksHigh: Int get() = tilesHigh / CHUNK
 
     fun isBlocked(tx: Int, ty: Int) = tx !in 0 until tilesWide || ty !in 0 until tilesHigh || blocked[ty * tilesWide + tx]
 
-    /** A square is free only when all nine of its tiles are, so a Pokémon never stands half in a wall. */
     fun chunkFree(cx: Int, cy: Int): Boolean {
         for (dy in 0 until CHUNK) for (dx in 0 until CHUNK) if (isBlocked(cx * CHUNK + dx, cy * CHUNK + dy)) return false
         return true
@@ -54,7 +45,6 @@ class MapMask(val tilesWide: Int, val tilesHigh: Int, private val blocked: Boole
         const val TILE_PX = 8
         const val CHUNK = 3
 
-        /** Reads the file: a "# width height" line, then one line per tile row, '.' free and '#' blocked. */
         fun parse(text: String): MapMask? {
             val lines = text.lines().filter { it.isNotBlank() }
             val head = lines.firstOrNull()?.removePrefix("#")?.trim()?.split(' ')?.mapNotNull { it.toIntOrNull() } ?: return null
@@ -66,13 +56,8 @@ class MapMask(val tilesWide: Int, val tilesHigh: Int, private val blocked: Boole
     }
 }
 
-/** How a map sits behind the home pages: the scale and which squares of the map the world shows. */
 class MapView(val scale: Int, val offsetX: Int, val offsetY: Int, val cols: Int, val rows: Int) {
     companion object {
-        /**
-         * The smallest whole-number scale, not below [minimum], at which the map covers the whole world ([widthPx] across all the pages, [heightPx] tall).
-         * The world shows the middle of the map across and its bottom edge down (extra height is cropped from the top, as for a scene).
-         */
         fun of(mask: MapMask, widthPx: Float, heightPx: Float, minimum: Int): MapView {
             var scale = minimum.coerceAtLeast(1)
             while (scale * mask.pixelsWide < widthPx || scale * mask.pixelsHigh < heightPx) scale++
@@ -85,12 +70,6 @@ class MapView(val scale: Int, val offsetX: Int, val offsetY: Int, val cols: Int,
 }
 
 internal object TownMapFloor {
-    /**
-     * The floor of a town map: free squares are ground, every other square is wall, and the whole of it is one open area where a Pokémon may rest anywhere
-     * (no rooms and corridors, no water, no traps). The day's [finds] lie on free squares of the biggest stretch, away from [soft]
-     * ones and on the [home] columns when it has room, placed by [seed] as on a dungeon floor. Guardians come and go by the free square nearest the middle of the top edge, in the
-     * largest connected stretch of free ground; nothing is drawn there.
-     */
     fun build(mask: MapMask, view: MapView, soft: (Cell) -> Boolean = { false }, finds: Int = 0, seed: Long = 0, home: IntRange = 0 until view.cols): DungeonFloor {
         val cells = Array(view.cols * view.rows) { i ->
             if (mask.chunkFree(view.offsetX + i % view.cols, view.offsetY + i / view.cols)) TownCell.GROUND else TownCell.WALL
@@ -105,7 +84,6 @@ internal object TownMapFloor {
         return DungeonFloor(map, listOf(DungeonFloor.Room(0, 0, view.cols, view.rows)), door, emptyMap(), spots, organic = false, soft = soft)
     }
 
-    /** Every free square joined to [from] by edge or corner. */
     private fun stretch(map: TownMap, from: Cell): List<Cell> {
         if (map.at(from.x, from.y) != TownCell.GROUND) return emptyList()
         val seen = hashSetOf(from)
@@ -122,7 +100,6 @@ internal object TownMapFloor {
         return out
     }
 
-    /** The free square nearest the middle of the top edge in the biggest stretch of free ground (squares touch by edge or corner). */
     fun entrance(map: TownMap): Cell {
         val seen = BooleanArray(map.cols * map.rows)
         var best = emptyList<Cell>()
@@ -149,7 +126,6 @@ internal object TownMapFloor {
     }
 }
 
-/** The game's picture drawn whole-number scaled and without smoothing, the world's squares lining up with the game's own 24 px chunks. */
 @Composable
 internal fun TownMapBackdrop(scene: String, view: MapView, darkness: Float, modifier: Modifier = Modifier) {
     val image = rememberScene(scene)

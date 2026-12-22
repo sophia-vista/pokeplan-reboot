@@ -2,10 +2,6 @@ package app.pokeplan.heal
 
 import kotlinx.datetime.LocalDate
 
-/**
- * Heal's readings as modules (owner, 21 November 2026): one tile per [ReadingGroup], and tapping it opens that group's own list, one line per day. Heart rate, blood oxygen
- * and skin temperature are a range for the day (lowest to highest), never one entry per reading. Values are shown as read and never called good, bad, high or low.
- */
 enum class ReadingGroup(val label: String, val icon: String, val types: List<VitalType>) {
     STEPS("Steps", "x-speed", emptyList()),
     HEART("Heart rate", "hp-up", listOf(VitalType.HEART_RATE, VitalType.HEART_RATE_LOW, VitalType.HEART_RATE_HIGH, VitalType.RESTING_HEART_RATE)),
@@ -15,21 +11,17 @@ enum class ReadingGroup(val label: String, val icon: String, val types: List<Vit
     STRESS("Stress", "star-piece", listOf(VitalType.STRESS)),
 }
 
-/** One day of a [ReadingGroup]: its date and the line to show, plus how many readings it holds (to delete the day). */
 data class DailyReading(val day: LocalDate, val line: String, val count: Int)
 
 object ReadingGroups {
-    /** The groups that have anything saved, in menu order. */
     fun withData(data: HealData): List<ReadingGroup> = ReadingGroup.entries.filter { g -> if (g == ReadingGroup.STEPS) data.steps.isNotEmpty() else data.vitals.any { it.type in g.types } }
 
-    /** One line per day for [group], newest day first. */
     fun daily(data: HealData, group: ReadingGroup): List<DailyReading> {
         if (group == ReadingGroup.STEPS) return data.steps.sortedByDescending { it.day }.map { DailyReading(it.day, thousands(it.steps) + " steps", 1) }
         val byDay = data.vitals.filter { it.type in group.types }.groupBy { it.day }
         return byDay.entries.sortedByDescending { it.key }.map { (day, list) -> DailyReading(day, line(group, list), list.size) }
     }
 
-    /** The newest day's line, for the tile; null when the group has nothing. */
     fun latest(data: HealData, group: ReadingGroup): DailyReading? = daily(data, group).firstOrNull()
 
     private fun line(group: ReadingGroup, list: List<VitalReading>): String {

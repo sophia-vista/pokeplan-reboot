@@ -10,14 +10,9 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/**
- * The Android entry point builds the save, the stores and the Dex tables off the UI thread while the startup screen is
- * up (`App(asyncModel = true)`), so its pixels keep moving instead of the first real frame freezing the last drawn one.
- * This renders that entry the way the app opens: the startup screen first, then the app itself.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 class StartupScreenTest {
-    private val paper = 0xF7F5F0 // Pixel.Paper in the light palette, the startup screen's whole background
+    private val paper = 0xF7F5F0
 
     private fun corner(bytes: ByteArray): Int =
         ImageIO.read(ByteArrayInputStream(bytes)).getRGB(4, 4) and 0xFFFFFF

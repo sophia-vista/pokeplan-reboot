@@ -19,40 +19,28 @@ import kotlinx.serialization.json.put
 
 enum class AiOutcome { ADDED, CHANGED, LEFT_OUT }
 
-/** One item of an answer file before anything is written. [problem] says why it cannot be applied. */
 data class AiProposal(
     val title: String,
     val to: String,
     val detail: String = "",
     val problem: String? = null,
-    /** Money, health and marking done: left unticked until the player ticks them. */
     val sensitive: Boolean = false,
-    /** The record to add, or null for a change. */
     val values: Map<String, String>? = null,
-    /** The file's item, kept for a change so it is checked again when applied. */
     internal val change: JsonObject? = null,
     val asksDone: Boolean = false,
-    /** An add that could not go as written, for the player to finish by hand. */
     val unfinished: Map<String, String>? = null,
 ) {
     val isAdd: Boolean get() = values != null
 }
 
-/** What happened to one applied item. */
 data class AiChange(
     val title: String,
     val outcome: AiOutcome,
     val detail: String = "",
-    /** PLAN, CARE and so on, for the group and its colour. */
     val module: String = "",
-    /** Takes it back; false when the record was changed since. */
     val undo: (() -> Boolean)? = null,
 )
 
-/**
- * AI answer files (`FEATURES/AI_FORMAT.md`). The text is untrusted: [preview] writes nothing and [apply] does only what the
- * player ticked. It adds records and changes open tasks; it never deletes or sets a reward.
- */
 object AiAnswers {
     const val MAX_CHARS = 200_000
     const val PLAN_TASK = "plan.task"
@@ -61,16 +49,13 @@ object AiAnswers {
     private const val MAX_NOTES = 10_000
     private val FIELDS = listOf("title", "notes", "rank", "list", "planned", "time", "evening", "due", "estimateMinutes")
 
-    /** True when [text] is meant to be an answer file, so it is not imported as a note or a new task. */
     fun looksLike(text: String): Boolean = body(text).let { it.startsWith("{") && "\"pokelife\"" in it }
 
-    /** An AI app often wraps the JSON in a code block. */
     private fun body(text: String): String {
         val t = text.trim()
         return if (t.startsWith("```")) t.substringAfter('\n', "").substringBeforeLast("```").trim() else t
     }
 
-    /** What the file holds, item by item. A refused file is one item that says why. Writes nothing. */
     fun preview(store: GameStore, targets: List<AiTarget>, text: String): List<AiProposal> {
         if (text.length > MAX_CHARS) return refused("That file is too big.")
         val root = runCatching { Json.parseToJsonElement(body(text)) as JsonObject }.getOrNull() ?: return refused("That file could not be read.")
@@ -81,7 +66,6 @@ object AiAnswers {
         return items.map { item -> one(store, targets, item) }
     }
 
-    /** Adds or changes each of [chosen], checking again. [complete] marks a task done, the player's tick being the yes. */
     fun apply(store: GameStore, targets: List<AiTarget>, chosen: List<AiProposal>, complete: (String) -> Unit = { store.completeTask(it) }): List<AiChange> =
         chosen.filter { it.problem == null }.map { p ->
             val module = targets.firstOrNull { it.id == p.to }?.module.orEmpty()
@@ -91,34 +75,35 @@ object AiAnswers {
                     target.check(p.values)
                     val added = target.add(p.values)
                     AiChange(added.title, AiOutcome.ADDED, added.detail, target.module, added.undo)
-                } else {
+                } else if (p.to == PLAN_TASK) {
                     update(store, p.change!!, complete).copy(module = "PLAN")
+                } else {
+                    val target = targets.first { it.id == p.to }
+                    target.edits!!.apply(p.change!!).copy(module = target.module)
                 }
             } catch (e: AiRefused) {
                 AiChange(p.title, AiOutcome.LEFT_OUT, e.why, module)
             } catch (e: Exception) {
-                // No message from the exception: it can hold the record's own words.
                 AiChange(p.title, AiOutcome.LEFT_OUT, "It could not be applied.", module)
             }
         }
 
-    /** Open tasks the player may hand to an AI app, with the prompt. Lists are codes only: their names stay on the phone. */
-    fun export(store: GameStore, about: String): String = buildJsonObject {
+    fun export(store: GameStore, about: String, tasks: Boolean = true, others: List<AiEdits> = emptyList()): String = buildJsonObject {
         put("pokelife", 1)
         put("about", about)
         put("today", store.today.toString())
         put("lists", buildJsonArray { store.data.lists.filter { !it.archived }.forEach { l -> add(buildJsonObject { put("code", l.id) }) } })
         put("tasks", buildJsonArray {
-            store.data.tasks.filter { editable(it) }.forEach { t ->
+            store.data.tasks.filter { tasks && editable(it) }.forEach { t ->
                 add(buildJsonObject {
                     put("id", t.id)
                     FIELDS.forEach { f -> current(t, f).takeIf { it != JsonNull }?.let { put(f, it) } }
                 })
             }
         })
+        others.forEach { put(it.key, it.export()) }
     }.toString()
 
-    /** What to paste into an AI app. Names of the player's own (accounts, people, lists) are not in it. */
     fun prompt(targets: List<AiTarget>): String = buildString {
         appendLine("When I ask you to add or change something in my PokéLife app, reply with one downloadable .json file and nothing else.")
         appendLine("If you cannot make a file, reply with only one code block. Otherwise chat normally.")
@@ -132,6 +117,10 @@ object AiAnswers {
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
         appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
         appendLine("\"done\": true in the fields of such a change marks the task done.")
+        if (targets.any { it.edits != null }) {
+            appendLine("A to do in my export under linkTodos changes the same way, with \"to\":\"link.followup\": title, day and done only.")
+            appendLine("A code in braces, such as {a1}, stands for a person. Keep it as it is.")
+        }
     }.trim()
 
     private fun refused(why: String) = listOf(AiProposal("Nothing can be added", "", problem = why))
@@ -164,7 +153,7 @@ object AiAnswers {
             to = string(item["to"]).orEmpty()
             val target = targets.firstOrNull { it.id == to } ?: throw AiRefused("PokéLife cannot take \"${to.take(40)}\".")
             if (name == "An item") name = target.label
-            val done = fields["done"]?.let { if (to != PLAN_TASK || bool(it) != true || string(item["op"]) != "update") throw AiRefused("Only a task you already have can be marked done.") else true } ?: false
+            val done = fields["done"]?.let { if ((to != PLAN_TASK && target.edits == null) || bool(it) != true || string(item["op"]) != "update") throw AiRefused("Only a task you already have can be marked done.") else true } ?: false
             when (string(item["op"])) {
                 "add" -> {
                     val values = fields.filterKeys { it != "done" }.filterValues { it != JsonNull }
@@ -178,7 +167,10 @@ object AiAnswers {
                     AiProposal(name, to, detail, sensitive = target.sensitive, values = clean)
                 }
                 "update" -> {
-                    if (to != PLAN_TASK) throw AiRefused("Only a task can be changed.")
+                    if (to != PLAN_TASK) {
+                        val edit = (target.edits ?: throw AiRefused("Only a task or a Link to do can be changed.")).propose(item)
+                        return AiProposal(edit.title, to, edit.detail, sensitive = done, change = item, asksDone = done)
+                    }
                     val (task, next) = proposed(store, item)
                     val detail = (fields.keys - "done").joinToString(", ") { "$it: ${show(current(next, it))}" }
                     AiProposal(task.title, to, listOfNotNull(detail.ifEmpty { null }, "mark done".takeIf { done }).joinToString(", "), sensitive = done, change = item, asksDone = done)
@@ -190,7 +182,6 @@ object AiAnswers {
         }
     }
 
-    /** The task a change is for and what it would become, or [AiRefused] when it no longer matches the export. */
     private fun proposed(store: GameStore, item: JsonObject): Pair<Task, Task> {
         val id = string(item["id"])
         val task = store.data.tasks.firstOrNull { it.id == id && editable(it) } ?: throw AiRefused("That task is no longer open here.")
@@ -210,16 +201,13 @@ object AiAnswers {
         if (next != task) store.updateTask(next)
         if (done) {
             complete(task.id)
-            // The completion has its own Undo window.
             return AiChange(next.title, AiOutcome.CHANGED, "Marked done", undo = { store.undoCompletion(task.id) })
         }
         return AiChange(next.title, AiOutcome.CHANGED, undo = {
-            // A task the player touched since is theirs now.
             (store.data.tasks.firstOrNull { it.id == task.id } == next).also { if (it) store.restoreTaskStates(listOf(task)) }
         })
     }
 
-    /** The PLAN task target: what an add, from a file or from shared text, can set. */
     fun planTask(store: GameStore): AiTarget = object : AiTarget {
         override val id = PLAN_TASK
         override val module = "PLAN"
@@ -290,7 +278,6 @@ object AiAnswers {
     private fun <T> read(v: JsonElement, parse: (String) -> T): T =
         string(v)?.let { s -> runCatching { parse(s) }.getOrNull() } ?: throw AiRefused("A date or time could not be read.")
 
-    /** An empty note and none are the same thing, and so is evening left out of the export. */
     private fun same(was: JsonElement, now: JsonElement): Boolean =
         was == now || (now == JsonNull && string(was) == "") || (was == JsonNull && now == JsonPrimitive(false))
 
