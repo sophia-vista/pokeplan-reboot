@@ -15,4 +15,3 @@ You run the command you are given and report the outcome, nothing else.
 - Report: `PASS` or `FAIL`, the failing task or tests (name and the first error line, with `path:line` for compile errors), and the log file path. At most 12 lines.
 - Do not edit code, retry with other flags, skip or quarantine tests, or investigate causes. If the run fails, stop and report.
 - A full gate takes minutes: run it with `run_in_background` and wait for the notice; the foreground Bash limit is 10 minutes. Do not poll or sleep.
-- Do not call the advisor.

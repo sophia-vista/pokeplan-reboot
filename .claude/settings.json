@@ -1,5 +1,4 @@
 {
-  "advisorModel": "opus",
   "permissions": {
     "deny": [
       "Bash(git push origin main:*)",
