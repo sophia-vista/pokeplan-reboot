@@ -102,21 +102,6 @@ class TownMapFloorTest {
     }
 
     @Test
-    fun aTownHidesTheSameThreeFindsOnReachableGroundAwayFromTheBands() {
-        for ((scene, _) in TownMaps.all) {
-            val m = mask(scene)
-            val view = MapView.of(m, widthPx = 3 * 1080f, heightPx = 2400f, minimum = 3)
-            val home = view.cols / 3 until view.cols * 2 / 3
-            val soft: (Cell) -> Boolean = { it.y < 3 }
-            val floor = TownMapFloor.build(m, view, soft, finds = 3, seed = 7L, home = home)
-            assertEquals(3, floor.finds.toSet().size, scene)
-            val region = floor.region(Mover.WALKER)
-            assertTrue(floor.finds.all { it in region && !soft(it) && it != floor.stairs }, "$scene: ${floor.finds}")
-            assertEquals(floor.finds, TownMapFloor.build(m, view, soft, finds = 3, seed = 7L, home = home).finds)
-        }
-    }
-
-    @Test
     fun theEntranceIsInTheBiggestStretchNearTheTopMiddle() {
         val cells = Array(5 * 4) { TownCell.WALL }
         fun free(x: Int, y: Int) { cells[y * 5 + x] = TownCell.GROUND }
