@@ -88,18 +88,14 @@ BASE tracks what is owned and its household state. MINT owns financial facts. An
 
 ## 3. Information architecture
 
-Use a compact navigation structure with five primary destinations, plus a focused overview:
+**Domains (owner, 22 December 2026; REP-156): chores, things, notes.** **Specified, not built:** the app still has the Overview, Chores, Belongings, Maintenance, Projects, Notes and Room places (9.7).
 
-1. **Overview** — actionable household status and quick capture.
-2. **Chores** — household responsibilities, schedules and history.
-3. **Inventory** — supplies, durable items, quantities and restocking.
-4. **Maintenance** — assets, maintenance records, schedules and warranties.
-5. **Reference** — searchable household notes and practical information.
-6. **Room** — the Secret Base room, a view of Base's party among earned decorations (section 9.5; a menu card, not a tab).
+1. **Overview** — the Secret Base room (9.5) is the view, with actionable household status and quick capture. There is no separate Room place.
+2. **Chores** — `Chores | Upkeep`: household responsibilities, schedules and history, and maintenance records, schedules and warranties.
+3. **Things** (was Belongings) — `Stock | Shopping | Items | Projects`.
+4. **Notes** — `Notes | Recipes`: searchable household notes and the recipe book (4.4B). BASE keeps household notes; a PLAN note may link to one.
 
-**Shown as:** the app labels the Inventory destination **Belongings** (four tabs: **Stock**, **Shopping**, **Items**, **Recipes**) and Reference **Notes**, so consumables, the shopping list and durable items are one destination rather than items living under Maintenance (the as-built list in 9.7 uses the shipped names).
-
-Search is available from the BASE shell and covers all BASE-owned record types. Settings remain a secondary destination, not a primary tab.
+Search is available from the BASE shell and covers all BASE-owned record types. Settings remain a secondary destination, not a primary tab. Sections 3.2 to 3.5 describe what each view holds.
 
 ### 3.1 Overview
 
@@ -442,6 +438,8 @@ Household information can reveal routines, possessions, property details, room l
 The progression event contract in Section 9 is the only permitted BASE-to-shared-reward boundary. It contains no human-readable household content.
 
 ## 9. Pokémon progression — Habitat Discovery
+
+> **Pokémon methods (owner, 22 December 2026; REP-156; specified, not built).** Each feature gets its own way to Pokémon (`FEATURES/POKEMON_ECOSYSTEM.md` 10.1): chores bring a Secret Base visitor, upkeep a Rotom form, restocking a rock that may hold a fossil, and recipes a Pokéblock that attracts a Pokémon. They replace the Habitat Egg meter; decorations stay. Until BASE's methods are built, the mechanics described below are what runs.
 
 **Habitat Discovery is BASE's approved Pokémon acquisition identity.** It is distinct from HEAL's Field Research and from PLAN's planning/focus rewards. BASE frames eligible household upkeep as caring for a habitat: meaningful activity contributes to discoveries in BASE's regional pool.
 

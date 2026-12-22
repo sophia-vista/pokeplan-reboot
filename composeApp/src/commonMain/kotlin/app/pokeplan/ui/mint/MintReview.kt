@@ -52,7 +52,7 @@ import app.pokeplan.ui.screens.short
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MintReviewView(model: AppModel) {
+internal fun MintReviewView(model: AppModel, reports: Boolean) {
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
@@ -60,7 +60,7 @@ internal fun MintReviewView(model: AppModel) {
     val (from, end) = MintRules.periodOf(BudgetPeriod.MONTHLY, today)
     val spent = MintRules.spent(data, from, end, currency)
     val earned = MintRules.earned(data, from, end, currency)
-    SectionGroup {
+    if (reports) SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("This month")
@@ -125,7 +125,7 @@ internal fun MintReviewView(model: AppModel) {
         }
     }
     }
-    SectionGroup {
+    if (!reports) SectionGroup {
     if (data.accounts.any { it.status == AccountStatus.ACTIVE }) FormBox { Accordion("Balance check and reconciliation") { ReconcileCard(model) } }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

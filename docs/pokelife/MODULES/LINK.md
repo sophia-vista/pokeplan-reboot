@@ -55,6 +55,8 @@ No contact is ever contacted, notified or messaged by PokéLife. No photo is ide
 
 ## 2. Information architecture
 
+**Domains (owner, 22 December 2026; REP-156): people, memories, dates.** The three destinations below already match them.
+
 LINK has three primary destinations (owner, 25 November 2026; `../FEATURES/DESIGN_SYSTEM.md` 6.7): **People**, **Memories** and **Reminders**. **Settings** and the less-used set-up places (contacts import, the optional OneDrive source, export and erase) sit after them in the same Sections key. Keep navigation shallow: a person page and the link a memory makes to its people and eras should reach the relevant records without a detour, and anything the player is unlikely to need sits one step further in.
 
 The three places read one archive: a memory belongs to people and eras; a person's page gathers their reminders, memories and photos; search spans all of it (2.5).
@@ -493,6 +495,8 @@ No online lookup is needed to add, edit, search or export LINK records. Import o
 ---
 
 ## 9. Optional Pokémon acquisition: Postcard Trail
+
+> **Pokémon methods (owner, 22 December 2026; REP-156; specified, not built).** Each feature gets its own way to Pokémon (`FEATURES/POKEMON_ECOSYSTEM.md` 10.1): memories use Pokémon Snap, people keep the Friend Safari (9.5), and finished reminders and follow-ups bring Delibird mail. They replace the Postcard Egg track. 9.4 still holds: nothing pays for how often anyone is contacted. Until LINK's methods are built, the mechanics described below are what runs.
 
 LINK's optional acquisition identity is **Postcard Trail**. It evokes correspondence and places remembered without turning real people into collectible objectives.
 

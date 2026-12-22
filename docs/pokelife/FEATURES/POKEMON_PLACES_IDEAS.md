@@ -1,6 +1,6 @@
 # Pokémon influence in the modules: open ideas and places (proposals)
 
-**Status:** proposals. **An idea is not a rule.** It becomes one only when the owner approves it and it is written into the owning module file (`MODULES/*.md`) or `POKEMON_ECOSYSTEM.md`. Backlog: REP-053. Built so far: the Secret Base room (`MODULES/BASE.md` 9.5) and goal badges with the Hall of Fame (`MODULES/PLAN.md` 9.1); only what is still open is listed here.
+**Status:** proposals. **An idea is not a rule.** It becomes one only when the owner approves it and it is written into the owning module file (`MODULES/*.md`) or `POKEMON_ECOSYSTEM.md`. The owner's per-feature acquisition methods (owner, 22 December 2026; REP-156) are in `POKEMON_ECOSYSTEM.md` 10.1; where an idea below differs, that table wins. Backlog: REP-053. Built so far: the Secret Base room (`MODULES/BASE.md` 9.5) and goal badges with the Hall of Fame (`MODULES/PLAN.md` 9.1); only what is still open is listed here.
 
 Each module already has its own way to get Pokémon (Focus and Task Eggs, Care Play, Field Research, Ledger Research, Habitat Discovery, Postcard Trail, Exploration Finds). This file is about what Pokémon and the games' world do in a module *after* that.
 

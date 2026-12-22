@@ -47,13 +47,27 @@ internal fun rememberScene(name: String): ImageBitmap? {
 }
 
 @Composable
-fun SceneImage(name: String, modifier: Modifier = Modifier, darkness: Float = 0f, crisp: Boolean = false) {
+fun SceneImage(
+    name: String, modifier: Modifier = Modifier, darkness: Float = 0f, crisp: Boolean = false,
+    /** Screen pixels for one art pixel, so a scene and the sprites on it share a grid; [drop] art pixels are cut off the bottom. */
+    scale: Int? = null, drop: Int = 0,
+) {
     val image = rememberScene(name)
     val fade by rememberFadeIn(image != null)
     Canvas(modifier) {
         val scene = image ?: return@Canvas drawRect(Color(0xFF8FCB7F))
         val cover = max(size.width / scene.width, size.height / scene.height)
-        if (crisp) {
+        if (scale != null) {
+            val whole = max(scale, kotlin.math.ceil(size.width / scene.width).toInt())
+            val tall = scene.height - drop
+            val srcW = kotlin.math.ceil(size.width / whole).toInt().coerceAtMost(scene.width)
+            val srcH = kotlin.math.ceil(size.height / whole).toInt().coerceAtMost(tall)
+            drawImage(
+                scene,
+                srcOffset = IntOffset((scene.width - srcW) / 2, tall - srcH), srcSize = IntSize(srcW, srcH),
+                dstOffset = IntOffset((size.width.toInt() - srcW * whole) / 2 / whole * whole, size.height.toInt() - srcH * whole), dstSize = IntSize(srcW * whole, srcH * whole), alpha = fade, filterQuality = FilterQuality.None,
+            )
+        } else if (crisp) {
             val whole = kotlin.math.ceil(cover).toInt().coerceAtLeast(1)
             val srcW = kotlin.math.ceil(size.width / whole).toInt().coerceAtMost(scene.width)
             val srcH = kotlin.math.ceil(size.height / whole).toInt().coerceAtMost(scene.height)

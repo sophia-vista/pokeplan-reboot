@@ -156,10 +156,13 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true }; model.mintFilterQuery?.let { f.query = it }; model.mintFilterCategory?.let { f.category = it; f.showFilter = true }; model.mintFilterRange?.let { f.range = it } } }
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
     LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
+    val place = when (section) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> section }
     SectionScaffold(
-        section.label, null, onBack = { model.mintSection = null }, icon = section.icon, color = Module.MINT.look.header,
+        place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
     ) {
+        if (place == MintSection.ACCOUNTS) Halves(model, section, "Accounts" to MintSection.ACCOUNTS, "Reconcile" to MintSection.REVIEW)
+        if (place == MintSection.ACTIVITY && model.textFiles != null) Halves(model, section, "Transactions" to MintSection.ACTIVITY, "Import" to MintSection.IMPORT)
         when (section) {
             MintSection.ACCOUNTS -> AccountsView(model)
             MintSection.ACTIVITY -> ActivityView(
@@ -167,22 +170,35 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
                 startAccount = model.mintStartAccount, startCategory = model.mintStartCategory,
             )
             MintSection.PLANS -> PlansPlace(model)
-            MintSection.REVIEW -> MintReviewView(model)
+            MintSection.REVIEW -> MintReviewView(model, reports = false)
             MintSection.IMPORT -> MintImportView(model)
             MintSection.SETTINGS -> MintSettingsView(model)
         }
     }
 }
 
-/** Plans is one place with two halves (MINT.md 3): the budgets, and the bills and income. */
+/** The pills of a place whose second view keeps its own section id, so links to it still work (MINT.md 3). */
+@Composable
+private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<String, MintSection>) {
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        views.forEach { (label, section) -> TabButton(label, current == section, { model.mintSection = section }, Modifier.weight(1f)) }
+    }
+}
+
+/** Plans is one place with three views (MINT.md 3): the budgets, the bills and income, and the reports. */
 @Composable
 private fun PlansPlace(model: AppModel) {
-    val bills = model.mintPlansTab == 1
+    val tab = model.mintPlansTab
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Budgets", !bills, { model.mintPlansTab = 0 }, Modifier.weight(1f))
-        TabButton("Bills and income", bills, { model.mintPlansTab = 1 }, Modifier.weight(1f))
+        TabButton("Budgets", tab == 0, { model.mintPlansTab = 0 }, Modifier.weight(1f))
+        TabButton("Bills", tab == 1, { model.mintPlansTab = 1 }, Modifier.weight(1f))
+        TabButton("Reports", tab == 2, { model.mintPlansTab = 2 }, Modifier.weight(1f))
     }
-    if (bills) BillsView(model) else BudgetsView(model)
+    when (tab) {
+        1 -> BillsView(model)
+        2 -> MintReviewView(model, reports = true)
+        else -> BudgetsView(model)
+    }
 }
 
 @Composable
@@ -195,9 +211,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         MenuEntry(MintSection.ACCOUNTS.name, MintSection.ACCOUNTS.icon, "Accounts", if (data.accounts.isEmpty()) "add one" else "${data.accounts.count { it.status == AccountStatus.ACTIVE }} open", tint = ModuleAccent.MINT.accent),
         MenuEntry(MintSection.ACTIVITY.name, MintSection.ACTIVITY.icon, "Activity", if (data.transactions.isEmpty()) "add a purchase" else "${data.transactions.size} records", tint = ModuleAccent.MINT.accent),
         MenuEntry(MintSection.PLANS.name, MintSection.PLANS.icon, "Plans", plansDetail, tint = ModuleAccent.MINT.accent),
-        MenuEntry(MintSection.REVIEW.name, MintSection.REVIEW.icon, "Review", reviewDetail(model), tint = ModuleAccent.MINT.accent),
     ) + listOfNotNull(
-        MenuEntry(MintSection.IMPORT.name, MintSection.IMPORT.icon, "Import", if (imports == 0) "CSV from a file or paste" else "$imports imports", tint = ModuleAccent.MINT.accent),
         MenuEntry(MintSection.SETTINGS.name, MintSection.SETTINGS.icon, "Settings", "Privacy and data", tint = Pixel.InkSoft),
     )
     Column(Modifier.fillMaxSize()) {

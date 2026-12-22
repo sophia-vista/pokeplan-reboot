@@ -328,7 +328,6 @@ class AppModel(
     var healSection: HealSection? by mutableStateOf(null)
 
     /** Which half of Heal's Activity place is shown: the exercise and activity log (0) or sleep (1). */
-    var healActivityTab: Int by mutableStateOf(0)
 
     /** Which view of Heal's Wellness place is shown: the overview of every metric (0), hydration (1), body measurements (2) or readings (3). */
     var healWellnessTab: Int by mutableStateOf(0)
@@ -491,6 +490,16 @@ class AppModel(
         private set
     var notesLocked by mutableStateOf(false)
         private set
+    val notesOpen: Boolean get() = module == Module.PLAN && planSection == PlanSection.NOTES
+
+    /** A checklist lives on the task engine; Notes only points to it. */
+    fun openChecklist(listId: String) {
+        checklistToShow = listId
+        tasksView = app.pokeplan.ui.plan.TasksView.ALL
+        planSection = PlanSection.TASKS
+    }
+    var checklistToShow: String? by mutableStateOf(null)
+
     var notesAt: app.pokeplan.ui.plan.notes.NotesAt by mutableStateOf(app.pokeplan.ui.plan.notes.NotesAt.Listing)
     /** Files picked or shared in, waiting to be imported one at a time. */
     var incomingNotes: List<app.pokeplan.app.platform.NoteFile> by mutableStateOf(emptyList())
@@ -557,8 +566,6 @@ class AppModel(
     var careSection: CareSection? by mutableStateOf(null)
     var reflectJournal: Boolean by mutableStateOf(false)
 
-    /** Which half of Care's Practice place is shown: the routines (false) or the calm break and its skills (true). */
-    var carePracticeCalm: Boolean by mutableStateOf(false)
     var worldSection: WorldSection? by mutableStateOf(null)
 
     /** Which half of World's Explore place is shown: the Atlas (false) or the Guild's requests (true). */
@@ -1026,6 +1033,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             }
         }
         }
+        if (tab == Tab.MODULES && model.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(model)
     }
     CutsceneHost(model)
     app.pokeplan.ui.media.PhotoViewerHost(model)

@@ -1582,8 +1582,8 @@ class ScreenshotTest {
                 "quiz" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
                 else -> app.pokeplan.ui.plan.notes.NotesAt.Listing
             }
-            render("plan-notes-$state-${if (dark) "dark" else "light"}", height = 1600) {
-                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
+            render("plan-notes-$state-${if (dark) "dark" else "light"}", height = 1100) {
+                PixelTheme(dark) { app.pokeplan.ui.plan.notes.NotesFullScreen(model) }
             }
         }
     }
@@ -1618,7 +1618,7 @@ class ScreenshotTest {
         }
         model.module = app.pokeplan.ui.screens.Module.CARE
         model.careSection = section
-        model.carePracticeCalm = calm
+        if (calm) model.careSection = app.pokeplan.ui.care.CareSection.CALM
         model.journalDraft = journalDraft
         if (visiting) care.visitors().first().let { v -> care.startVisit(v.speciesId); care.visitAct(app.pokeplan.care.CareAction.WORDS) }
         render(name, fontScale = fontScale, height = height, interact = interact) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
@@ -1667,9 +1667,8 @@ class ScreenshotTest {
         }
         if (charts) seedHealCharts(model)
         model.module = app.pokeplan.ui.screens.Module.HEAL
-        model.healSection = section
-        model.healActivityTab = if (sleep) 1 else 0
-        model.healWellnessTab = wellness
+        model.healSection = if (sleep) app.pokeplan.ui.heal.HealSection.WELLNESS else section
+        model.healWellnessTab = if (sleep) 4 else wellness
         model.healReadingGroup = group
         model.healPeriodOpen = period
         range?.let { model.healChartRange = it }
@@ -2950,13 +2949,13 @@ class ScreenshotTest {
     fun careVisit() = care("care-visit", app.pokeplan.ui.care.CareSection.DREAM, height = 3800, careParty = 3, visiting = true)
 
     @Test
-    fun careRoutines() = care("care-routines", app.pokeplan.ui.care.CareSection.PRACTICE)
+    fun careRoutines() = care("care-routines", app.pokeplan.ui.care.CareSection.ROUTINES)
 
     @Test
-    fun careCalm() = care("care-calm", app.pokeplan.ui.care.CareSection.PRACTICE, calm = true)
+    fun careCalm() = care("care-calm", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true)
 
     @Test
-    fun careSkillGuide() = care("care-skill-guide", app.pokeplan.ui.care.CareSection.PRACTICE, calm = true, interact = { scene ->
+    fun careSkillGuide() = care("care-skill-guide", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true, interact = { scene ->
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(200f, 945f))
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, androidx.compose.ui.geometry.Offset(200f, 945f))
     })
@@ -2965,27 +2964,27 @@ class ScreenshotTest {
     fun careFirstUse() = listOf(false, true).forEach { dark ->
         val tone = if (dark) "dark" else "light"
         care("care-first-use-$tone", null, height = 1500, fontScale = 1.3f, dark = dark, fresh = true)
-        care("care-first-use-diary-$tone", app.pokeplan.ui.care.CareSection.REFLECT, height = 1500, fontScale = 1.3f, dark = dark, fresh = true)
+        care("care-first-use-diary-$tone", app.pokeplan.ui.care.CareSection.DREAM, height = 1500, fontScale = 1.3f, dark = dark, fresh = true)
     }
 
     @Test
-    fun careDiaryUnlogged() = care("care-diary-unlogged", app.pokeplan.ui.care.CareSection.REFLECT, unlogged = true)
+    fun careDiaryUnlogged() = care("care-diary-unlogged", app.pokeplan.ui.care.CareSection.DREAM, unlogged = true)
 
     @Test
-    fun careDiary() = care("care-diary", app.pokeplan.ui.care.CareSection.REFLECT)
+    fun careDiary() = care("care-diary", app.pokeplan.ui.care.CareSection.DREAM)
 
     @Test
-    fun careJournalList() = care("care-journal-list", app.pokeplan.ui.care.CareSection.REFLECT, height = 1300, journalEntries = 3, interact = { scene -> tap(scene, 390f, 168f) })
+    fun careJournalList() = care("care-journal-list", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, journalEntries = 3, interact = { scene -> tap(scene, 390f, 168f) })
 
     @Test
-    fun careJournalListDark() = care("care-journal-list-dark", app.pokeplan.ui.care.CareSection.REFLECT, height = 1300, dark = true, journalEntries = 3, interact = { scene -> tap(scene, 390f, 168f) })
+    fun careJournalListDark() = care("care-journal-list-dark", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, dark = true, journalEntries = 3, interact = { scene -> tap(scene, 390f, 168f) })
 
     @Test
-    fun careJournalPrompt() = care("care-journal-prompt", app.pokeplan.ui.care.CareSection.REFLECT, height = 1300, journalDraft = "Walked by the river.", journalEntries = 2, interact = { scene -> tap(scene, 270f, 330f) })
+    fun careJournalPrompt() = care("care-journal-prompt", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, journalDraft = "Walked by the river.", journalEntries = 2, interact = { scene -> tap(scene, 270f, 330f) })
 
     /** A row held half-way through a swipe to the left: the trash mark shows behind it. */
     @Test
-    fun careJournalSwipe() = care("care-journal-swipe", app.pokeplan.ui.care.CareSection.REFLECT, height = 1300, journalDraft = "Walked by the river.", journalEntries = 2, interact = { scene ->
+    fun careJournalSwipe() = care("care-journal-swipe", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, journalDraft = "Walked by the river.", journalEntries = 2, interact = { scene ->
         val to = androidx.compose.ui.input.pointer.PointerType.Touch
         var x = 470f
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, 855f), type = to)
@@ -3002,10 +3001,10 @@ class ScreenshotTest {
     fun baseNotesEmpty() = household("base-notes-empty", app.pokeplan.ui.base.BaseSection.NOTES, height = 900, empty = true)
 
     @Test
-    fun careJournalSearch() = care("care-journal-search", app.pokeplan.ui.care.CareSection.REFLECT, height = 1300, journalDraft = "Walked by the river after work.", journalEntries = 4, interact = ::pullToSearch)
+    fun careJournalSearch() = care("care-journal-search", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, journalDraft = "Walked by the river after work.", journalEntries = 4, interact = ::pullToSearch)
 
     @Test
-    fun careJournalSearchDark() = care("care-journal-search-dark", app.pokeplan.ui.care.CareSection.REFLECT, height = 1300, dark = true, journalDraft = "Walked by the river after work.", journalEntries = 4, interact = ::pullToSearch)
+    fun careJournalSearchDark() = care("care-journal-search-dark", app.pokeplan.ui.care.CareSection.DREAM, height = 1300, dark = true, journalDraft = "Walked by the river after work.", journalEntries = 4, interact = ::pullToSearch)
 
     @Test
     fun baseNotesSearch() = household("base-notes-search", app.pokeplan.ui.base.BaseSection.NOTES, height = 1300, interact = ::pullToSearch)
@@ -3014,7 +3013,7 @@ class ScreenshotTest {
     fun baseNotesSearchDark() = household("base-notes-search-dark", app.pokeplan.ui.base.BaseSection.NOTES, height = 1300, dark = true, interact = ::pullToSearch)
 
     @Test
-    fun careJournal() = care("care-journal", app.pokeplan.ui.care.CareSection.REFLECT, journalDraft = "Walked by the river after work.")
+    fun careJournal() = care("care-journal", app.pokeplan.ui.care.CareSection.DREAM, journalDraft = "Walked by the river after work.")
 
     @Test
     fun careTrends() = me("care-trends", 3)
@@ -3453,11 +3452,11 @@ class ScreenshotTest {
     }
 
     @Test
-    fun careRoutinesSkipped() = listOf(false, true).forEach { dark -> care("care-routines-skipped-${if (dark) "dark" else "light"}", app.pokeplan.ui.care.CareSection.PRACTICE, height = 1500, dark = dark, skipOne = true) }
+    fun careRoutinesSkipped() = listOf(false, true).forEach { dark -> care("care-routines-skipped-${if (dark) "dark" else "light"}", app.pokeplan.ui.care.CareSection.ROUTINES, height = 1500, dark = dark, skipOne = true) }
 
     @Test
     fun careRoutinesYesterday() = listOf(false, true).forEach { dark ->
-        care("care-routines-yesterday-${if (dark) "dark" else "light"}", app.pokeplan.ui.care.CareSection.PRACTICE, height = 1000, dark = dark, skipOne = true, interact = { scene ->
+        care("care-routines-yesterday-${if (dark) "dark" else "light"}", app.pokeplan.ui.care.CareSection.ROUTINES, height = 1000, dark = dark, skipOne = true, interact = { scene ->
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(374f, 285f))
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, androidx.compose.ui.geometry.Offset(374f, 285f))
         })

@@ -4,8 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,20 +29,21 @@ import app.pokeplan.plan.notes.Quizzes
 import app.pokeplan.plan.notes.Response
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.PixelDropdown
-import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
 /** The quiz shell, and the same questions as flashcards. A run lives here only: leaving forgets it. */
 @Composable
 internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, cards: Boolean) {
     val body = store.note(id)?.body.orEmpty()
     val quiz = remember(body) { (Quizzes.of(body) as? QuizRead.Ok)?.quiz }
-    if (quiz == null) return EmptyState("No quiz here", action = "Back" to { model.notesAt = NotesAt.Reading(id) })
-    if (cards) Flashcards(model, id, quiz.questions) else Run(model, store, id, quiz.questions)
+    NotePage(if (cards) "Flashcards" else "Quiz", { model.notesAt = NotesAt.Reading(id) }) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.L)) {
+            if (quiz == null) Text("No quiz here") else if (cards) Flashcards(model, id, quiz.questions) else Run(model, store, id, quiz.questions)
+        }
+    }
 }
 
 @Composable
@@ -49,7 +54,7 @@ private fun Flashcards(model: AppModel, id: String, questions: List<Question>) {
     val card = deck[at.coerceIn(deck.indices)]
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Text("Card ${at + 1} of ${deck.size}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        TextBox {
+        Column {
             Column(Modifier.fillMaxWidth().heightIn(min = 160.dp).clickable(onClickLabel = "Turn the card") { turned = !turned }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(card.q, style = MaterialTheme.typography.titleMedium)
                 if (turned) {
@@ -75,7 +80,7 @@ private fun Run(model: AppModel, store: NotesStore, id: String, questions: List<
     val question = session.current
     if (question == null) {
         LaunchedEffect(Unit) { model.rewarded(store.quizFinished(session.questions.size)) }
-        TextBox {
+        Column {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("${session.right} of ${session.questions.size} right", style = MaterialTheme.typography.titleMedium)
                 if (session.missed.isNotEmpty()) PixelButton("Retry the ${session.missed.size} missed", { session = QuizSession.start(session.missed) }, Modifier.fillMaxWidth())
@@ -87,7 +92,7 @@ private fun Run(model: AppModel, store: NotesStore, id: String, questions: List<
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Text("Question ${session.at + 1} of ${session.questions.size}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        TextBox {
+        Column {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(question.q, style = MaterialTheme.typography.titleMedium)
                 val given = session.response

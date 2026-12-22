@@ -401,16 +401,44 @@ The acquisition identity of each module is in the matrix of section 10.1; each m
 
 ### 10.1 Acquisition identity matrix
 
-| Module | Acquisition identity | Canonical output | Important boundary |
+**One method per feature (owner, 22 December 2026; REP-156).** Each feature of a life module gets Pokémon in its own way, taken from the games where there is one with real art. "Do something in real life, get a Pokémon." The methods replace the Care, Field, Ledger, Habitat and Postcard egg meters and the egg a Care visitor leaves. **Specified, not built:** a module keeps its current loop until its own method ships. Each method's loop, pace, odds and scene are agreed with the owner in a short design note before it is built.
+
+| Module (domains) | Feature | Method | State |
 |---|---|---|---|
-| PLAN | Focus Eggs; Task Eggs | Shared Egg record, plus approved PLAN rewards | Reward eligible completed focus/task events only; preserve approved duration/rarity/meter rules |
-| CARE | Care Play; visitor befriending; Care Eggs | Shared Egg or rare direct recruitment | No sensitive CARE content in eligibility or outcome |
-| HEAL | Field Research | Approved egg/discovery/reward event | Participation only; no body/medical outcomes or biometric inputs |
-| MINT | Ledger Research | Approved egg/discovery/reward event | Abstract admin activity only; no amounts, balances, merchant or account data |
-| BASE | Habitat Discovery | Approved egg/discovery/reward event | Qualifying upkeep only; no household contents/notes/property identifiers |
-| LINK | Postcard Trail; Friend Safari (LINK.md 9.5) | Approved egg/discovery/reward event | Distinct follow-up completions; no contact identifiers or message content |
-| GEAR | None | No Pokémon, egg, XP, currency or item rewards | Helper Pokémon are visual-only; Ranger-style capture minigame is entertainment only |
-| WORLD | Exploration Finds, encounters, expeditions, story/Guardian recruitment | Find record and/or canonical owned instance | WORLD owns adventure progress and Exploration Rank |
+| PLAN (tasks, events, notes) | Focus sessions | Focus Egg | Built |
+| PLAN | Tasks | Task Egg | Built |
+| PLAN | Countdowns and one-off events | Mystery Gift: a gift waits on Calendar until opened, once each; repeating and device-calendar events give none | Specified |
+| PLAN | Notes | Unown: writing a note finds a letter; the letters fill the Unown set | Specified |
+| CARE (routines, calm, dream) | Routines | Honey Tree: a routine spreads honey; a Pokémon is there later and waits | Specified |
+| CARE | Calm breaks and skills | Lavaridge hot spring: a Pokémon strolls in and joins after a few breaks | Specified |
+| CARE | Journal and Diary Card | Dream World: writing lets the player befriend a dreaming Pokémon | Specified |
+| HEAL (activity, body, records) | Steps | Safari Zone walk: steps walk the zone and Pokémon appear along the way | Specified |
+| HEAL | Workouts | Poké Radar: a patch of grass rustles; pick one to catch | Specified |
+| HEAL | Sleep | Pokémon Sleep: one gathers by the bed for a logged night | Specified |
+| HEAL | Water | Fishing rod: a drink casts a line | Specified |
+| HEAL | Health records and medications | Pokémon Center: the nurse hands over an egg to care for | Specified |
+| MINT (accounts, activity, plans) | Logging a transaction | Gimmighoul coins: each record gives a coin; enough coins bring a Pokémon | Specified |
+| MINT | Paying a bill | In-game trade: a trader makes an offer | Specified |
+| MINT | Reconciling and weekly review | Mass outbreak | Built (`MODULES/MINT.md` 16.2A) |
+| BASE (chores, things, notes) | Chores | Secret Base visitor dropping into the room | Specified |
+| BASE | Upkeep | Rotom: a maintained appliance brings a Rotom form | Specified |
+| BASE | Stock and items | Rock digging (Emerald art): restocking breaks a rock that may hold a fossil | Specified |
+| BASE | Recipes | Pokéblocks: a recipe makes a block that attracts a Pokémon | Specified |
+| LINK (people, memories, dates) | Memories | Pokémon Snap: a memory lets the player photograph and keep one | Specified |
+| LINK | People | Friend Safari (`MODULES/LINK.md` 9.5) | Built |
+| LINK | Finished reminders and follow-ups | Delibird mail | Specified |
+| GEAR | None | No Pokémon, egg, XP, currency or item rewards; helpers are visual only | Unchanged |
+| WORLD | Exploration | Finds, encounters, expeditions, story and Guardian recruitment | Unchanged |
+
+Rules every method keeps:
+
+- Nothing expires and nothing is lost by waiting; no attendance input (10.0).
+- One record or occurrence pays once; undo, edit, import and restore never pay again.
+- No method reads record text, an amount, a balance or a health value (13).
+- Candy, Poké and trainer points stay as they are.
+- A normal active day should still find at least one Pokémon in a module the player uses (10.0); exact numbers come with each method's design note.
+- Eggs already waiting still hatch. Unfinished points on a retired meter are dropped. The First Pokémon egg (10.2.1) stays.
+- Real assets only; a method with no usable art is changed, not drawn.
 
 The WORLD row's rarer identities: **regional forms arrive as Finds of their home layer** (an Alolan form is found in Alola, a Galarian form in Galar, a Hisuian form in Hisui, a Paldean form in Paldea; recruiting the Find grants the form); **the three Galarian birds are Galar legend quests** (Galarian Articuno, Zapdos and Moltres, three clears each, no Guardian gate); and **Mega Stones are items**, always sold at the Kecleon Shop on their own shelf and sometimes found in silver and gold treasure boxes. Legendaries and mythicals never appear as ordinary floor Finds; quests and Guardians give them.
 

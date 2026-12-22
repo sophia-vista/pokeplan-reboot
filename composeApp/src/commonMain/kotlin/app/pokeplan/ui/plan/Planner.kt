@@ -165,7 +165,11 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
     ) {
         when (section) {
             PlanSection.CALENDAR -> DayView(model, pendingIds, startWeek)
-            PlanSection.TASKS -> TasksWorkspace(model, onFocus, filter, { filter = it }, reveal)
+            PlanSection.TASKS -> {
+                app.pokeplan.ui.screens.TaskDomainPills(model, onFocus != null)
+                LaunchedEffect(model.checklistToShow) { model.checklistToShow?.let { filter = TaskFilter(listId = it); model.checklistToShow = null } }
+                TasksWorkspace(model, onFocus, filter, { filter = it }, reveal)
+            }
             PlanSection.SETTINGS -> app.pokeplan.ui.screens.PlanSettings(model)
             else -> {}
         }
@@ -233,7 +237,10 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
         null
     }
     // Filed for today, so the task shows on the "today" card right above it (owner, 12 December 2026: 6A).
-    QuickAddBox(model, AddTo.TODAY, titled = true, footer = nextFooter)
+    QuickAddBox(model, AddTo.TODAY, titled = true, footer = {
+        nextFooter?.invoke()
+        app.pokeplan.ui.theme.PixelButton("New note", { model.notesAt = app.pokeplan.ui.plan.notes.NotesAt.Editing(model.newNoteId()); model.planSection = PlanSection.NOTES }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true)
+    })
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.animation.AnimatedVisibility
@@ -78,7 +80,7 @@ val hideableModules: List<Module> = Module.entries - Module.PLAN
 fun AppModel.uses(m: Module): Boolean = m == Module.PLAN || m.name !in data.settings.hiddenModules
 
 enum class PlanSection(val label: String, val icon: String) {
-    TASKS("Tasks", "journal"), CALENDAR("Calendar", "town-map"), FOCUS("Focus", "mystery-egg"), GOALS("Goals", "star-piece"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
+    TASKS("Tasks", "journal"), CALENDAR("Events", "town-map"), FOCUS("Focus", "mystery-egg"), GOALS("Goals", "star-piece"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
 }
 
 private fun focusOn(model: AppModel, task: Task) { model.focusTaskId = task.id; model.planSection = PlanSection.FOCUS }
@@ -161,7 +163,7 @@ private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean, 
             BackHandler(enabled = true, onBack = back)
             FocusScreen(model, openPokemon, onBack = back)
         }
-        PlanSection.NOTES -> SectionScaffold(section.label, null, onBack = back, icon = section.icon, color = Module.PLAN.look.header) { app.pokeplan.ui.plan.notes.NotesView(model) }
+        PlanSection.NOTES -> {} // Full screen, drawn over the tabs by the app (NotesFullScreen).
         PlanSection.GOALS -> SectionScaffold(section.label, null, onBack = back, icon = section.icon, color = Module.PLAN.look.header) { GoalsView(model) }
         else -> PlanView(model, section, onBack = back, open = { model.planSection = it }, onFocus = if (focusTab) ({ t -> focusOn(model, t) }) else null)
     }
@@ -173,11 +175,10 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
     val store = model.store
     val session = data.focus
     val open = planTasks(model).count { it.isOpen }
-    val sections = listOfNotNull(
-        MenuEntry(PlanSection.TASKS.name, PlanSection.TASKS.icon, PlanSection.TASKS.label, tint = ModuleAccent.PLAN.accent, count = if (open > 0) "$open" else ""),
+    // PLAN's three domains (owner, 22 December 2026): tasks (with Focus), events and notes.
+    val sections = listOf(
+        MenuEntry(PlanSection.TASKS.name, PlanSection.TASKS.icon, PlanSection.TASKS.label, badge = if (session != null) 1 else 0, tint = ModuleAccent.PLAN.accent, count = if (open > 0) "$open" else ""),
         MenuEntry(PlanSection.CALENDAR.name, PlanSection.CALENDAR.icon, PlanSection.CALENDAR.label, tint = ModuleAccent.PLAN.accent),
-        if (!focusTab) null else MenuEntry(PlanSection.FOCUS.name, PlanSection.FOCUS.icon, PlanSection.FOCUS.label, badge = if (session != null) 1 else 0, tint = ModuleAccent.PLAN.accent, count = if (session != null) "on" else ""),
-        if (!store.sees(Feature.GOALS)) null else MenuEntry(PlanSection.GOALS.name, PlanSection.GOALS.icon, PlanSection.GOALS.label, tint = ModuleAccent.PLAN.accent, count = if (data.goals.isEmpty()) "" else "${data.goals.size}"),
         MenuEntry(PlanSection.NOTES.name, PlanSection.NOTES.icon, PlanSection.NOTES.label, tint = ModuleAccent.PLAN.accent),
         MenuEntry(PlanSection.SETTINGS.name, PlanSection.SETTINGS.icon, PlanSection.SETTINGS.label, tint = app.pokeplan.ui.theme.Pixel.InkSoft),
     )
@@ -197,5 +198,15 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             QuickFillEntry(model, Module.PLAN)
             PlanPartyPanel(model, openPokemon)
         }
+    }
+}
+
+/** The views of the tasks domain: the list and Focus. PLAN has no Goals (owner, 22 December 2026; REP-156): saved goals are kept, not shown. */
+@Composable
+internal fun TaskDomainPills(model: AppModel, focusTab: Boolean) {
+    val views = listOfNotNull(PlanSection.TASKS, PlanSection.FOCUS.takeIf { focusTab })
+    if (views.size < 2) return
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        views.forEach { s -> TabButton(s.label, model.planSection == s, { model.planSection = s }, Modifier.weight(1f)) }
     }
 }
