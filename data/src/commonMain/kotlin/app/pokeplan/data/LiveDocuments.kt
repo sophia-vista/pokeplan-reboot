@@ -27,7 +27,7 @@ class LiveDocuments(private val store: DataStore) {
         name == HEAL && inTables(name) -> store.healTables.readOrNull()
         name == MINT && inTables(name) -> store.mintTables.readOrNull()
         name == BASE && inTables(name) -> store.baseTables.read()
-        name == LINK && inTables(name) -> store.linkTables.read()
+        name == LINK && inTables(name) -> store.linkTables.readOrNull()
         planSplit(name) -> store.transaction { assembleSave() }
         name == NOTES -> q.liveRead(name).executeAsOneOrNull()?.let { if (RowCipher.isSealed(it)) store.notesCipher?.open(it) ?: throw NotesLockedException() else it }
         else -> q.liveRead(name).executeAsOneOrNull()
@@ -182,6 +182,7 @@ class LiveDocuments(private val store: DataStore) {
 
     private fun asideText(name: String, json: String): String = when {
         name == MINT -> store.mintCipher!!.seal(json)
+        name == LINK && store.linkTables.isSealed() -> (store.linkCipher ?: throw LinkLockedException()).seal(json)
         name == NOTES -> (store.notesCipher ?: throw NotesLockedException()).seal(json)
         name == CARE && store.careTables.isSealed() -> (store.careCipher ?: throw CareLockedException()).seal(json)
         name == HEAL && store.healTables.isSealed() -> (store.healCipher ?: throw HealLockedException()).seal(json)
@@ -193,6 +194,7 @@ class LiveDocuments(private val store: DataStore) {
         HEAL -> store.healCipher
         CARE -> store.careCipher
         NOTES -> store.notesCipher
+        LINK -> store.linkCipher
         else -> null
     }
 
@@ -201,14 +203,20 @@ class LiveDocuments(private val store: DataStore) {
         q.holdDeleteAll()
     }
 
-    fun names(): List<String> = (q.liveNames().executeAsList() + listOfNotNull(CARE.takeIf { store.careTables.isActive() && store.careTables.readOrNull() != null }, HEAL.takeIf { store.healTables.isActive() && store.healTables.readOrNull() != null }, MINT.takeIf { store.mintTables.isActive() && store.mintTables.readOrNull() != null }, BASE.takeIf { store.baseTables.isActive() && store.baseTables.read() != null }, LINK.takeIf { store.linkTables.isActive() && store.linkTables.read() != null })).distinct().sorted()
+    fun names(): List<String> = (q.liveNames().executeAsList() + listOfNotNull(CARE.takeIf { store.careTables.isActive() && store.careTables.readOrNull() != null }, HEAL.takeIf { store.healTables.isActive() && store.healTables.readOrNull() != null }, MINT.takeIf { store.mintTables.isActive() && store.mintTables.readOrNull() != null }, BASE.takeIf { store.baseTables.isActive() && store.baseTables.read() != null }, LINK.takeIf { store.linkTables.isActive() && store.linkTables.readOrNull() != null })).distinct().sorted()
 
-    fun snapshot(): Map<String, String> = store.transaction {
+    /**
+     * Every document as a copy carries it: the sealed ones sealed with this phone's key. LINK can be large with its photos, so a backup
+     * that seals each whole file itself passes [linkClear] rather than seal it twice; nothing else may.
+     */
+    fun snapshot(linkClear: Boolean = false): Map<String, String> = store.transaction {
         val docs = q.liveNames().executeAsList().filter { !it.startsWith(ASIDE) }.associateWith { q.liveRead(it).executeAsOne() }.toMutableMap()
         if (store.careTables.isActive()) store.careTables.snapshot()?.let { docs[CARE] = it }
         if (store.healTables.isActive()) store.healTables.snapshot()?.let { docs[HEAL] = it }
         if (store.baseTables.isActive()) store.baseTables.read()?.let { docs[BASE] = it }
-        if (store.linkTables.isActive()) store.linkTables.snapshot()?.let { docs[LINK] = it }
+        if (store.linkTables.isActive() && !(store.linkTables.isSealed() && store.linkCipher == null)) {
+            store.linkTables.snapshot()?.let { docs[LINK] = if (linkClear || !store.linkTables.isSealed()) it else store.linkCipher!!.seal(it) }
+        }
         if (store.mintTables.isActive()) store.mintTables.sealedSnapshot()?.let { docs[MINT] = it }
         if (store.planTables.isActive()) assembleSave()?.let { docs[SAVE] = it }
         docs
@@ -221,7 +229,7 @@ class LiveDocuments(private val store: DataStore) {
                 // Notes are kept aside as they are stored, so a copy this phone cannot open is kept too.
                 if (name == NOTES) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
                 else read(name)?.let { keepAside(name, it, nowMillis) }
-                val json = if ((name == MINT || name == HEAL || name == CARE || name == NOTES) && RowCipher.isSealed(json0)) {
+                val json = if ((name == MINT || name == HEAL || name == CARE || name == NOTES || name == LINK) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
                 write(name, if (pokemonSplit(name)) normalizer?.invoke(json, nowMillis) ?: json else json, nowMillis)

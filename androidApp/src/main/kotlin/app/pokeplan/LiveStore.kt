@@ -10,6 +10,7 @@ import app.pokeplan.data.DataStore
 import app.pokeplan.data.KeystoreBackupKey
 import app.pokeplan.data.KeystoreCareKey
 import app.pokeplan.data.KeystoreHealKey
+import app.pokeplan.data.KeystoreLinkKey
 import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.data.KeystoreNotesKey
 import app.pokeplan.data.LiveBackup
@@ -104,10 +105,17 @@ object LiveStore {
             }.onFailure { Log.w(TAG, "Link tables not active this run: ${it.javaClass.simpleName}") }
             // LINK photos stored inline move to files once (a copy of the old text is kept aside first); a failure leaves the document as it was and is tried again at the next start.
             runCatching { s.live.moveLinkPhotosToFiles(now) }.onFailure { Log.w(TAG, "Link photos not moved this run: ${it.javaClass.simpleName}") }
+            // After the photos are files: LINK's records and photos are sealed once, and the old clear copies go (REP-043).
+            val linkSealedNow = runCatching {
+                val sealedNow = s.linkTables.seal(now)
+                if (s.linkTables.needsScrub() && !s.linkTables.scrub()) Log.w(TAG, "The Link file scrub did not finish; it is tried again at the next start")
+                if (s.linkTables.isSealed()) File(app.filesDir, "link.json").delete()
+                sealedNow
+            }.onFailure { Log.w(TAG, "Link not sealed this run: ${it.javaClass.simpleName}") }.getOrDefault(false)
             runCatching { s.linkTables.sweepPhotoFiles(now, 24 * 60 * 60 * 1000L) }
             runCatching { s.live.moveMintToTables(now) }.onFailure { s.mintCipher = null; Log.w(TAG, "Mint tables not active this run: ${it.javaClass.simpleName}") }
             runCatching { s.live.movePokemonToTables(now) }.onFailure { Log.w(TAG, "Pokémon tables not active this run: ${it.javaClass.simpleName}") }
-            if (healSealedNow || careSealedNow) runCatching { backups.refreshAfterSealing(s.live, now) }.onFailure { Log.w(TAG, "backup refresh failed: ${it.javaClass.simpleName}") }
+            if (healSealedNow || careSealedNow || linkSealedNow) runCatching { backups.refreshAfterSealing(s.live, now) }.onFailure { Log.w(TAG, "backup refresh failed: ${it.javaClass.simpleName}") }
             // The daily copy is WorkManager's job (BackupWorker.runSoon at start, and its daily periodic run): taking it here
             // would put AES sealing of every document on whichever thread first opened the store, often the main one.
             backupStore = backups
@@ -225,6 +233,7 @@ object LiveStore {
         if (s.mintCipher == null) runCatching { s.mintCipher = KeystoreMintKey.cipher() }.onFailure { Log.w(TAG, "no Mint key this run: ${it.javaClass.simpleName}") }
         if (s.healCipher == null) runCatching { s.healCipher = KeystoreHealKey.cipher() }.onFailure { Log.w(TAG, "no Heal key this run: ${it.javaClass.simpleName}") }
         if (s.careCipher == null) runCatching { s.careCipher = KeystoreCareKey.cipher() }.onFailure { Log.w(TAG, "no Care key this run: ${it.javaClass.simpleName}") }
+        if (s.linkCipher == null) runCatching { s.linkCipher = KeystoreLinkKey.cipher() }.onFailure { Log.w(TAG, "no Link key this run: ${it.javaClass.simpleName}") }
         if (s.notesCipher == null) runCatching { s.notesCipher = KeystoreNotesKey.cipher() }.onFailure { Log.w(TAG, "no Notes key this run: ${it.javaClass.simpleName}") }
     }
 

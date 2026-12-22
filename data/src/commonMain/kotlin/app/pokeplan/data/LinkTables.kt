@@ -1,5 +1,6 @@
 package app.pokeplan.data
 
+import app.cash.sqldelight.db.QueryResult
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
@@ -14,9 +15,74 @@ class LinkTables(private val store: DataStore) {
     private val q get() = store.db.dataQueries
     private val rows = RecordRows(store)
 
+    /** The rows as last opened, so a save or a read does not make one Android Keystore call per row (as `CareTables`). */
+    private class Cache(val cipher: Any?, val fingerprint: List<Pair<Long, Long>>, val records: Map<String, List<RecordRows.Row>>, val state: Map<String, String>)
+
+    @Volatile private var cache: Cache? = null
+
+    @Volatile private var openChecked = false
+
+    private fun fingerprint(): List<Pair<Long, Long>> = (SLICES.map { it.table } + STATE).map { t ->
+        var n = 0L; var len = 0L
+        store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0) FROM $t", { c -> if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L }; QueryResult.Unit }, 0)
+        n to len
+    }
+
+    private fun validCache(): Cache? {
+        val kept = cache ?: return null
+        if (kept.cipher === store.linkCipher && kept.fingerprint == fingerprint()) return kept
+        cache = null
+        return null
+    }
+
+    /** Set once by [seal] and never cleared, not even by [clear]. */
+    fun isSealed(): Boolean = q.meta(META_LINK_SEALED).executeAsOneOrNull() == SEALED
+
+    private fun codec(): RecordRows.Codec? {
+        if (!isSealed()) return null
+        val c = store.linkCipher ?: throw LinkLockedException()
+        return RecordRows.Codec({ c.seal(it) }, { c.open(it) ?: throw LinkLockedException() })
+    }
+
+    /** Every table's rows and the state fields, opened. */
+    private fun opened(): Pair<Map<String, List<RecordRows.Row>>, Map<String, String>> {
+        validCache()?.let { return it.records to it.state }
+        val codec = codec()
+        val records = SLICES.associate { it.table to rows.records(it.table, codec) }
+        val state = rows.state(STATE, codec)
+        if (codec != null) cache = Cache(store.linkCipher, fingerprint(), records, state)
+        return records to state
+    }
+
+    /**
+     * The photo files as the rest of this class sees them: opened on the way out, and sealed on the way in once the rows are. A file says itself
+     * whether it is sealed, so a seal that was interrupted leaves every picture readable.
+     */
+    private fun photos(): PhotoFiles? {
+        val inner = store.photoFiles ?: return null
+        return object : PhotoFiles by inner {
+            override fun put(id: String, bytes: ByteArray) {
+                if (!isSealed()) return inner.put(id, bytes)
+                inner.put(id, (store.linkCipher as? BlobCipher ?: throw LinkLockedException()).sealBytes(bytes))
+            }
+
+            override fun get(id: String): ByteArray? {
+                val raw = inner.get(id) ?: return null
+                return if (BlobCipher.isSealed(raw)) (store.linkCipher as? BlobCipher)?.openBytes(raw) else raw
+            }
+
+            override fun size(id: String): Long? = if (isSealed()) get(id)?.size?.toLong() else inner.size(id)
+        }
+    }
+
     fun isActive(): Boolean = q.meta(META_LINK_TABLES).executeAsOneOrNull() == ACTIVE
 
     fun read(): String? = store.transaction { assembleText(inlinePhotos = false) }
+
+    /** The document, or null when it is empty or locked, for the callers that must not fail inside a transaction. */
+    fun readOrNull(): String? = store.transaction {
+        try { assembleText(inlinePhotos = false) } catch (e: LinkLockedException) { null }
+    }
 
     /**
      * The document as text, put together from the stored rows as they are (each row and each state value is already valid JSON), without parsing every row
@@ -24,9 +90,10 @@ class LinkTables(private val store: DataStore) {
      * phone out of memory (OutOfMemoryError in the JSON writer, 9 December 2026 diagnostics report). Same content and key order as [assemble].
      */
     private fun assembleText(inlinePhotos: Boolean): String? {
-        val records = SLICES.map { slice -> slice to rows.records(slice.table) }.filter { it.second.isNotEmpty() }
+        val (tables, allState) = opened()
+        val records = SLICES.map { slice -> slice to tables.getValue(slice.table) }.filter { it.second.isNotEmpty() }
         val taken = records.map { it.first.field }.toSet()
-        val state = rows.state("link_state").filterKeys { it !in taken }
+        val state = allState.filterKeys { it !in taken }
         if (state.isEmpty() && records.isEmpty()) return null
         var size = 2L
         state.forEach { (k, v) -> size += k.length + v.length + 6 }
@@ -35,7 +102,7 @@ class LinkTables(private val store: DataStore) {
         out.append('{')
         var first = true
         fun key(name: String) { if (!first) out.append(','); first = false; out.append(JsonPrimitive(name).toString()).append(':') }
-        val files = store.photoFiles.takeIf { inlinePhotos }
+        val files = photos().takeIf { inlinePhotos }
         for ((k, v) in state) { key(k); out.append(if (k == "photos" && files != null) inlineText(files, v) else v) }
         for ((slice, recs) in records) {
             key(slice.field)
@@ -47,16 +114,109 @@ class LinkTables(private val store: DataStore) {
     }
 
     fun write(document: String) {
+        if (isSealed() && store.linkCipher == null) throw LinkLockedException() // before any photo file is written
         val parsed = externalized(parse(document))
-        store.transaction { replaceRows(parsed) }
+        var written: Pair<Map<String, List<RecordRows.Row>>, Map<String, String>>? = null
+        try {
+            store.transaction {
+                if (isSealed() && !openChecked) { if (locked()) keepLockedAside(); openChecked = true }
+                written = replaceRows(parsed)
+            }
+        } catch (e: Throwable) { cache = null; throw e }
+        if (isSealed()) written?.let { (records, state) -> cache = Cache(store.linkCipher, fingerprint(), records, state) }
     }
+
+    /** Whether sealed rows hold one this phone's key cannot open. */
+    fun locked(): Boolean {
+        if (!isSealed()) return false
+        val c = store.linkCipher ?: return true
+        if (validCache() != null) return false
+        return SLICES.any { s -> rows.records(s.table).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
+    }
+
+    /** Rows another key sealed are kept as they are, still sealed, and the tables start empty. */
+    private fun keepLockedAside() {
+        cache = null
+        val raw = JsonObject(SLICES.associate { s -> s.table to JsonArray(rows.records(s.table).map { JsonPrimitive(it.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
+        val text = JSON.encodeToString(JsonElement.serializer(), raw)
+        q.liveWrite("aside:link:locked:" + Sha256.hex(text).take(16), text, 0L)
+        for (t in SLICES.map { it.table } + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
+    }
+
+    /**
+     * Seals LINK once (REP-043): first each photo file, then, in one transaction, every row and state field, the copies kept aside and the marker,
+     * after which the document must read back equal. Returns false when it is already sealed, the tables are not active or there is no key.
+     * A file that does not read back equal stops it before any row changes.
+     */
+    fun seal(nowMillis: Long): Boolean {
+        if (isSealed() || !isActive()) return false
+        val c = store.linkCipher ?: return false
+        sealPhotoFiles(c as? BlobCipher ?: return false)
+        cache = null
+        store.transaction {
+            val before = assembleText(inlinePhotos = false)
+            for (slice in SLICES) {
+                for (row in rows.records(slice.table)) if (!RowCipher.isSealed(row.json)) {
+                    store.driver.execute(null, "UPDATE ${slice.table} SET json = ?, day = NULL WHERE key = ?", 2) { bindString(0, c.seal(row.json)); bindString(1, row.key) }
+                }
+            }
+            for ((key, json) in rows.state(STATE)) if (!RowCipher.isSealed(json)) {
+                store.driver.execute(null, "UPDATE $STATE SET json = ? WHERE key = ?", 2) { bindString(0, c.seal(json)); bindString(1, key) }
+            }
+            sealKeptAside(c)
+            q.setMeta(META_LINK_SEALED, SEALED)
+            q.setMeta(META_LINK_SEALED_AT, nowMillis.toString())
+            cache = null
+            check(assembleText(inlinePhotos = false) == before) { "the Link records did not read back equal after sealing" }
+            check(SLICES.all { s -> rows.records(s.table).all { RowCipher.isSealed(it.json) && it.day == null } } && rows.state(STATE).values.all(RowCipher::isSealed)) { "a Link row is still in clear" }
+        }
+        cache = null
+        return true
+    }
+
+    private fun sealPhotoFiles(cipher: BlobCipher) {
+        val files = store.photoFiles ?: return
+        files.clearPartial()
+        for ((id, _) in files.list()) {
+            val plain = files.get(id) ?: error("a Link photo could not be read")
+            if (BlobCipher.isSealed(plain)) continue
+            val sealed = cipher.sealBytes(plain)
+            check(cipher.openBytes(sealed)?.contentEquals(plain) == true) { "a Link photo did not open again" }
+            files.put(id, sealed)
+        }
+    }
+
+    /** One copy at a time: a kept copy of LINK holds its photos and can be large. */
+    private fun sealKeptAside(c: RowCipher) {
+        val names = mutableListOf<String>()
+        store.driver.executeQuery(null, "SELECT name FROM live_document WHERE name LIKE 'aside:link:%'", { cur ->
+            while (cur.next().value) names += cur.getString(0)!!
+            QueryResult.Unit
+        }, 0)
+        for (name in names) {
+            if (name.startsWith("aside:link:locked:")) continue
+            val json = q.liveRead(name).executeAsOneOrNull() ?: continue
+            if (!RowCipher.isSealed(json)) q.liveWrite(name, c.seal(json), 0L)
+        }
+    }
+
+    /** After [seal]: clears what the old plaintext left in the file's free pages and write-ahead log. Retried at the next start if it fails. */
+    fun scrub(): Boolean {
+        val vacuumed = runCatching { store.driver.execute(null, "VACUUM", 0) }.isSuccess
+        val checkpointed = runCatching { store.driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { cur -> while (cur.next().value) Unit; QueryResult.Unit }, 0) }.isSuccess
+        if (!vacuumed || !checkpointed) return false
+        runCatching { q.setMeta(META_LINK_SCRUBBED, SCRUBBED) }
+        return true
+    }
+
+    fun needsScrub(): Boolean = isSealed() && q.meta(META_LINK_SCRUBBED).executeAsOneOrNull() != SCRUBBED
 
     /** The document as a backup, an export or a kept copy carries it: every photo's bytes back inline as base64 (`MODULES/LINK.md` 3.3A). */
     fun snapshot(): String? = store.transaction { assembleText(inlinePhotos = true) }
 
     /** A document text (as read from the live tables) with the photos' bytes put back inline, for a copy kept aside; unchanged when it has no photo files to put back. */
     fun withPhotosInline(document: String): String {
-        val files = store.photoFiles ?: return document
+        val files = photos() ?: return document
         val parsed = runCatching { parse(document) }.getOrNull() ?: return document
         val array = parsed["photos"] as? JsonArray ?: return document
         if (array.none { needsBytes(it) }) return document
@@ -64,7 +224,7 @@ class LinkTables(private val store: DataStore) {
     }
 
     /** The bytes of a photo kept as a file, or null. */
-    fun photoBytes(id: String): ByteArray? = store.photoFiles?.get(id)
+    fun photoBytes(id: String): ByteArray? = photos()?.get(id)
 
     private fun needsBytes(photo: JsonElement): Boolean {
         val o = photo as? JsonObject ?: return false
@@ -84,7 +244,7 @@ class LinkTables(private val store: DataStore) {
      * With no [PhotoFiles] set the document is returned as it is.
      */
     private fun externalized(document: JsonObject): JsonObject {
-        val files = store.photoFiles ?: return document
+        val files = photos() ?: return document
         val array = document["photos"] as? JsonArray ?: return document
         if (array.none { hasInlineBytes(it) }) return document
         return JsonObject(document + ("photos" to JsonArray(array.map { slimmed(files, it) ?: it })))
@@ -113,8 +273,8 @@ class LinkTables(private val store: DataStore) {
      * move is tried again at the next start).
      */
     fun movePhotosToFiles(keepAside: (String) -> Unit): Boolean {
-        val files = store.photoFiles ?: return false
-        if (!isActive() || q.meta(META_LINK_PHOTOS).executeAsOneOrNull() == FILES) return false
+        val files = photos() ?: return false
+        if (isSealed() || !isActive() || q.meta(META_LINK_PHOTOS).executeAsOneOrNull() == FILES) return false
         val state = store.transaction { rows.state("link_state") }
         val text = state["photos"]
         val array = text?.let { runCatching { JSON.parseToJsonElement(it) as? JsonArray }.getOrNull() }
@@ -138,7 +298,7 @@ class LinkTables(private val store: DataStore) {
      */
     fun sweepPhotoFiles(nowMillis: Long, graceMillis: Long) {
         val files = store.photoFiles ?: return
-        val text = store.transaction { rows.state("link_state")["photos"] }
+        val text = try { store.transaction { opened().second["photos"] } } catch (e: LinkLockedException) { return }
         val referenced = if (text == null) emptySet() else runCatching {
             (JSON.parseToJsonElement(text) as JsonArray).mapNotNull { ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull }.toSet()
         }.getOrNull() ?: return
@@ -172,7 +332,7 @@ class LinkTables(private val store: DataStore) {
 
     fun readKind(field: String): String {
         val slice = SLICES.firstOrNull { it.field == field } ?: error("unknown kind of LINK record: $field")
-        return store.transaction { JSON.encodeToString(JsonElement.serializer(), JsonArray(rows.records(slice.table).map { JSON.parseToJsonElement(it.json) })) }
+        return store.transaction { JSON.encodeToString(JsonElement.serializer(), JsonArray(opened().first.getValue(slice.table).map { JSON.parseToJsonElement(it.json) })) }
     }
 
     fun erase(field: String) {
@@ -181,6 +341,7 @@ class LinkTables(private val store: DataStore) {
     }
 
     fun clear() {
+        cache = null
         store.transaction {
             for (slice in SLICES) store.driver.execute(null, "DELETE FROM ${slice.table}", 0)
             store.driver.execute(null, "DELETE FROM link_state", 0)
@@ -188,10 +349,20 @@ class LinkTables(private val store: DataStore) {
         store.photoFiles?.let { files -> for ((id, _) in files.list()) runCatching { files.delete(id) } }
     }
 
-    private fun replaceRows(document: JsonObject) {
-        for (slice in SLICES) rows.diffRecords(slice.table, rowsOf(slice, document[slice.field] as? JsonArray))
+    /** Writes the rows that differ and returns them as they now stand, opened. */
+    private fun replaceRows(document: JsonObject): Pair<Map<String, List<RecordRows.Row>>, Map<String, String>> {
+        val codec = codec()
+        val known = validCache()
+        val records = SLICES.associate { slice ->
+            val built = rowsOf(slice, document[slice.field] as? JsonArray)
+            rows.diffRecords(slice.table, built, codec, known?.records?.get(slice.table)?.associateBy { it.key })
+            // As [RecordRows.records] would give them back: a sealed row keeps no date beside it.
+            slice.table to if (codec == null) built else built.map { RecordRows.Row(it.key, it.position, null, it.json) }
+        }
         val state = document.filterKeys { key -> SLICES.none { it.field == key && document[key] is JsonArray } }
-        rows.diffState("link_state", state.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) })
+            .mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) }
+        rows.diffState(STATE, state, codec, known?.state)
+        return records to state
     }
 
     private fun rowsOf(slice: Slice, array: JsonArray?): List<RecordRows.Row> {
@@ -205,11 +376,12 @@ class LinkTables(private val store: DataStore) {
     }
 
     private fun assemble(): JsonObject? {
+        val (tables, state) = opened()
         val fields = mutableMapOf<String, JsonElement>()
-        for ((key, json) in rows.state("link_state")) fields[key] = JSON.parseToJsonElement(json)
+        for ((key, json) in state) fields[key] = JSON.parseToJsonElement(json)
         var any = fields.isNotEmpty()
         for (slice in SLICES) {
-            val records = rows.records(slice.table).map { JSON.parseToJsonElement(it.json) }
+            val records = tables.getValue(slice.table).map { JSON.parseToJsonElement(it.json) }
             if (records.isNotEmpty()) { fields[slice.field] = JsonArray(records); any = true }
         }
         return if (any) JsonObject(fields) else null
@@ -230,6 +402,12 @@ class LinkTables(private val store: DataStore) {
         const val ACTIVE = "tables"
         const val META_LINK_PHOTOS = "link_photos"
         const val FILES = "files"
+        const val META_LINK_SEALED = "link_sealed"
+        const val META_LINK_SEALED_AT = "link_sealed_since"
+        const val META_LINK_SCRUBBED = "link_scrubbed"
+        const val SEALED = "sealed"
+        const val SCRUBBED = "done"
+        private const val STATE = "link_state"
 
         private val JSON = Json { encodeDefaults = true }
 

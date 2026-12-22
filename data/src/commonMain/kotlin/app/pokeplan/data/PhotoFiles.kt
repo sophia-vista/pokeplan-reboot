@@ -15,6 +15,9 @@ interface PhotoFiles {
 
     fun delete(id: String)
 
+    /** Removes half-written files a crash left behind. */
+    fun clearPartial() {}
+
     /** Every stored photo id with the time its file was last written, in milliseconds. */
     fun list(): List<Pair<String, Long>>
 }

@@ -229,7 +229,7 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 - **People on an event's row** (day, week, month list and Home's coming days) read "with Ana, Ben and 2 more", first names, in the app only. Nothing shows while LINK is locked, and nothing reaches the phone's calendar or the launcher widget.
 - **Search** reads everything on each keystroke, with no index: 12 to 29 ms on a desktop with 500 people and 5,000 memories (REP-089). Not timed on a phone.
 - **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
-- **Sealing.** LINK rows and photo files are not sealed. They rely on the app's private storage.
+- **Sealing (REP-043).** Every LINK record and photo file is sealed on the phone with LINK's own Keystore key; existing ones are sealed once, at the first start of the update. Without the key LINK shows as locked. A copy you save or send off the phone carries LINK only sealed, so it opens on another phone only with the passphrase. LINK's own export stays a readable file.
 
 ## Decided, not built
 
@@ -241,7 +241,6 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Delibird mail | Finished follow-ups and reminders bring a Pokémon by Delibird, replacing the Postcard track. A design note comes first | REP-156 |
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
-| Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
 
 Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, loading a very large archive in pages, and a description of the export format.
 

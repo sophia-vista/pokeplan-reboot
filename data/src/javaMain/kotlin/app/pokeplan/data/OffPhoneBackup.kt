@@ -33,7 +33,7 @@ class OffPhoneBackup(private val folder: BackupFolder, private val keep: Int = K
         val docs = try { live.snapshot() } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
         if (docs.isEmpty()) return Result.Failed("There is nothing to copy yet.")
         val portable = BackupBundle.portable(docs, devices, passphrase, sealer)
-            ?: return Result.Failed("Mint, Heal, Care or Notes could not be opened on this phone, so no copy was made.")
+            ?: return Result.Failed("Mint, Heal, Care, Link or Notes could not be opened on this phone, so no copy was made.")
         val text = BackupBundle.encode(portable, schema, nowMillis)
         val name = nameOf(nowMillis)
         if (name in folder.names()) return Result.Done(nowMillis)
