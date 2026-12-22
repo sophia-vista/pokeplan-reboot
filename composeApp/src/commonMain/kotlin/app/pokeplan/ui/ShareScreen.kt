@@ -68,7 +68,7 @@ import app.pokeplan.ui.theme.Reveal
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.ToggleRow
+import app.pokeplan.ui.theme.CheckRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -413,7 +413,7 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text:
                         }
                     } else {
                         val words = listOfNotNull(target?.label, masked(model, p.to, readable(p.detail)).ifEmpty { null }).joinToString(". ")
-                        ToggleRow(p.title, ticked(i), detail = words, color = LocalFrameTone.current?.band ?: Pixel.Green) { choice[i] = it }
+                        CheckRow(p.title, ticked(i), detail = words, color = LocalFrameTone.current?.band ?: Pixel.Green) { choice[i] = it }
                         moved(targets, p)?.let { (other, place) -> PixelButton("Move to $place", { changed[i] = other }, color = Pixel.InkSoft, compact = true) }
                     }
                 }
