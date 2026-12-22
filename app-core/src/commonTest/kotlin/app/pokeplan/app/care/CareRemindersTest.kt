@@ -78,4 +78,13 @@ class CareRemindersTest {
     }
 
     private fun LocalDate.plusDays(n: Int) = LocalDate.fromEpochDays(toEpochDays() + n)
+
+    @Test
+    fun yesterdaysLateRoutineHeldByQuietHoursIsStillDueThisMorning() {
+        val late = Routine("l", "Wind down", time = LocalTime(23, 30), createdOn = monday)
+        val morning = at(monday.plusDays(1), 1)
+        val first = CareReminders.upcoming(CareData(routines = listOf(late)), app, morning, utc).first()
+        assertEquals(monday, first.day)
+        assertTrue(first.atMillis > morning && first.atMillis < at(monday.plusDays(1), 12))
+    }
 }

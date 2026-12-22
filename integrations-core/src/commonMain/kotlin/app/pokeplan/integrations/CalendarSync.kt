@@ -108,6 +108,8 @@ object CalendarSync {
         events: List<PlanEvent>, state: CalendarSyncState, writer: CalendarWriter, zone: TimeZone, today: LocalDate, newId: () -> String = { error("no id source") },
     ): SyncOutcome? {
         val calendar = state.calendarId ?: return null
+        // A calendar that was removed reads as empty, which is not the player deleting every event in it.
+        if (writer.writableCalendars().none { it.id == calendar }) return null
         val remote = writer.read(calendar, state.links.map { it.providerId }.toSet()) ?: return null
         val byId = events.associateBy { it.id }
         val links = mutableListOf<SyncLink>()

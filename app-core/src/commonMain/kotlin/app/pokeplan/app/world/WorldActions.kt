@@ -140,7 +140,8 @@ fun GameStore.worldSettle(): WorldReport? {
     val worked = !report.isEmpty || report.memberFloors.isNotEmpty() || report.data.gatherXp != before.gatherXp || report.data.battleXp != before.battleXp ||
         report.data.items != before.items || report.data.pokeEarned != before.pokeEarned
     if (!worked) {
-        if (report.data.teams != before.teams) update { it.copy(world = it.world.copy(teams = report.data.teams)) }
+        // All of it, not only the teams: the rewind mark is what stops the same hours paying twice.
+        if (report.data.teams != before.teams || report.data.rewoundFrom != before.rewoundFrom) update { it.copy(world = report.data) }
         worldGuardian()
         worldLegends()
         return null

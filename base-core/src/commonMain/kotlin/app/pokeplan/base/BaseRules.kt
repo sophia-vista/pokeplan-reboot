@@ -381,7 +381,10 @@ object BaseRules {
 
     fun trimEntries(entries: List<ChoreEntry>, today: LocalDate): List<ChoreEntry> {
         val cutoff = today.minus(ENTRY_KEEP_DAYS, DateTimeUnit.DAY)
-        return if (entries.any { it.day < cutoff }) entries.filter { it.day >= cutoff } else entries
+        if (entries.none { it.day < cutoff }) return entries
+        // A chore's newest entry is what says it was done: dropping it would bring a finished chore back.
+        val newest = entries.groupBy { it.choreId }.values.map { of -> of.maxBy { it.day } }.toSet()
+        return entries.filter { it.day >= cutoff || it in newest }
     }
 
     fun search(data: BaseData, text: String): List<Hit> {

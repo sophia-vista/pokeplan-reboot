@@ -25,7 +25,8 @@ object CareReminders {
         if (!care.settings.reminders) return emptyList()
         val focus = ReminderPolicy.focusWindow(app.focus)
         val today = nowMillis.toLocalDateTime(zone).date
-        return (0..DAYS_AHEAD).flatMap { offset ->
+        // From yesterday: quiet hours can push a late routine's reminder into this morning.
+        return (-1..DAYS_AHEAD).flatMap { offset ->
             val day = today.plus(DatePeriod(days = offset))
             care.routines.filter { it.time != null && it.plannedOn(day) && !it.doneOn(day) }.map { r -> reminder(r, day, app.settings.quietHours, zone, focus) }
         }.filter { it.atMillis > nowMillis }.sortedBy { it.atMillis }
