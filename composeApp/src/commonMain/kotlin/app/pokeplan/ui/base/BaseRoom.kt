@@ -164,7 +164,7 @@ private fun DecorationImage(id: String, centre: Int, bottom: Int, scale: Int) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHeld: String? = null) {
+internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHeld: String? = null, berries: Boolean = true) {
     val owned = model.data.decorations
     val data = model.baseData
     val placed = data.room.filter { it.id in owned }
@@ -217,5 +217,5 @@ internal fun RoomView(model: AppModel, startArranging: Boolean = false, startHel
         }
     }
     }
-    BerryPlotsView(model)
+    if (berries) BerryPlotsView(model)
 }

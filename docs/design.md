@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The formulas and tables behind the Pokémon game, as the code runs them at 0.389.0. The rules they serve are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, and that file wins where they differ. Amounts paid and prices are in `economy.md`. How focus, tasks and habits work is in `pokelife/MODULES/PLAN.md`; screens are in `pokelife/FEATURES/DESIGN_SYSTEM.md`; WORLD's numbers are in `pokelife/MODULES/WORLD.md`.
+The formulas and tables behind the Pokémon game, as the code runs them at 0.409.0. The rules they serve are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, and that file wins where they differ. Amounts paid and prices are in `economy.md`. How focus, tasks and habits work is in `pokelife/MODULES/PLAN.md`; screens are in `pokelife/FEATURES/DESIGN_SYSTEM.md`; WORLD's numbers are in `pokelife/MODULES/WORLD.md`.
 
 Numbers marked *(tune)* are starting values.
 
@@ -15,7 +15,7 @@ Numbers marked *(tune)* are starting values.
 
 ## Stats
 
-- HP = ⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + level + 10
+- HP = ⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + level + 10 (a species with base HP 1 always has 1)
 - Any other = ⌊(⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + 5) × nature⌋, where nature is 1.1, 0.9 or 1
 - IVs are 0 to 31, rolled at hatching. EVs come only from vitamins, 10 at a time: 252 a stat, 510 in all.
 - There are 25 natures. Five change nothing.
@@ -49,15 +49,17 @@ Each of the games' conditions has one that can be met alone.
 | Stone or item | That item |
 | Trade | A Link Cord, holding the item if one is needed |
 | Friendship | 220 or more, and a Super Candy |
-| Day or night | 6:00 to 18:00, or the rest |
-| Gender, a known move, a held item, the party, stats, nature | Checked at once |
+| Day, dusk or night | Day 6:00 to 17:00, dusk 17:00 to 19:00, night the rest |
+| Gender, a known move, a held item, the party (every Pokémon of that party, PC included), stats, nature | Checked at once, and a Super Candy (a gender evolution by item spends the item) |
 | Special amounts | 400 Exp. Candy (Meltan), 999 Gimmighoul Coins (Gimmighoul) |
-| Turning the device | Inkay: phone upside down for 1.5 seconds. Milcery with a Strawberry Sweet, by day: a full turn, laid flat, within 5 seconds |
+| Turning the device | Inkay: phone upside down for 1.5 seconds. Milcery with a Strawberry Sweet, by day: a full turn about the screen's axis within 5 seconds |
 | Walking | 1,000 steps on the phone's counter, or a WORLD trip of 5 floors (Pawmo, Bramblin, Rellor) |
 | A battle, a place or weather | A trial: reach a floor of a WORLD dungeon in that evolution's own region. The Pokémon's page names it |
 | By chance (Wurmple) | Decided at hatching |
 
-One known gap: Hitmontop evolves by level, not by equal Attack and Defense (REP-051).
+Inkay also needs level 30. Turning, walking, trials and Wurmple spend a Super Candy too, unless the trial spends something else.
+
+One known gap: Hitmontop evolves by level, not by equal Attack and Defense.
 
 ## Rarity and hatching
 
@@ -70,12 +72,12 @@ One known gap: Hitmontop evolves by level, not by equal Attack and Defense (REP-
 
 ## Module regions
 
-Six lists hold all 1,025 species once each. A test fails if one is missing, doubled or split from its line, or if a rarity is empty. To change one, edit `tools/species/regions/`, then see the `game-assets` skill.
+Six lists hold all 1,025 species once each. A test fails if one is missing or doubled, or if a rarity is empty. None checks that a line stays together. To change one, edit `tools/species/regions/`, then see the `game-assets` skill.
 
 | Region | Starters | Character | Patrons |
 |---|---|---|---|
 | Plan | Unova, Paldea | Everyday routes, workers, thinkers | Uxie, Mesprit, Azelf |
-| Care | Kanto | Soft Fairy, Grass, Water, Normal | Cresselia, Shaymin |
+| Care | Kanto, and Rowlet and Popplio | Soft Fairy, Grass, Water, Normal | Cresselia, Shaymin |
 | Heal | Hoenn, Galar, and Litten | Fighting, Fire, Water, fast runners | Raikou, Entei, Suicune |
 | Mint | Sinnoh | Steel, Rock, Ground, fossils, gems, hoarders | Diancie, Melmetal |
 | Base | Johto | Kitchen, garden, hearth, closet, pets | Tapu Bulu, Ogerpon |
@@ -97,10 +99,10 @@ Six lists hold all 1,025 species once each. A test fails if one is missing, doub
 
 - **A lead's type** gives up to 15%, by half its level and half the matching stat (250 is full), times up to 1.2 for friendship, and 1.1 or 0.9 for nature. A second type gives half.
 - **A quarter** of that comes from each of the other five and from the buddy.
-- **Held items** give the lead 4% (Amulet Coin 10%). **Abilities** give 3% to 10%. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
-- **Magic Guard** on the lead saves the egg of one failed session a week. It pays as a session of the minutes done.
+- **Held items** give the lead 4% (Amulet Coin 10%). **Abilities** give 3% to 10%, times the friendship factor. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
+- **Magic Guard** on the lead saves the egg of one failed session a week, if 5 minutes or more were done. It pays as a session of the minutes done.
 - **A Mega Stone** held by the matching lead raises its Egg luck and Shiny hunter by a quarter for a focus session.
-- Focus reads the lead chosen when the session starts. Tasks read the lead when ticked.
+- Focus reads the lead chosen when the session starts. Tasks read the lead when the reward is paid, after the 10-second undo.
 
 **The other modules' kinds of help** depend on type, level and friendship, not on stats, items or abilities.
 
@@ -135,18 +137,18 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 | Mesprit | A routine or repeating task on 21 days, 21 active days | Veteran |
 | Azelf | 10 Deep Focus sessions, or 30 things outside PLAN; 10 bigger things; 7 active days | Veteran |
 | Other legendaries | 5, 8 or 12 Deep Focus sessions, or three times as many things outside PLAN; 8, 15 or 25 bigger things; 14, 21 or 30 active days | Veteran, Elite or Master, with 50, 60 or 70% of its region caught |
-| Mythicals | 45 active days; 120 things in any module; 1,200 focus minutes, or 120 things outside PLAN | Trainer |
+| Mythicals | 45 active days; 120 things in any module; 1,200 focus minutes, or 120 things outside PLAN | Trainer (but the Quests menu shows only from Veteran) |
 
 - The strength of the Pokémon chooses among the three sizes.
 - For "or" lines, one module that suits the Pokémon counts double.
-- A bigger thing is a B or A task, a workout, a chore, a calm break or a follow-up.
+- A bigger thing is a B or A task, or any action outside PLAN that is not a quick one (a workout, a chore, a calm break, a skill, upkeep, a MINT check or review, a memory, a follow-up and the like).
 - Legendaries that WORLD gives have no quest here.
 
 ## Days and small rules
 
 - The day turns at 4:00.
 - One missed day a week does not break the run of days. A run is history: Home shows active days, which never fall.
-- **Rest days:** up to 14 a month. Reminders are quiet, habits skip and nothing is lost.
+- **Rest days:** up to 14 a month. PLAN's task and event reminders are quiet. Other modules' reminders still ring, and repeating tasks and routines do not skip.
 - **Mini-quests:** three a day from a pool of about 30, with one reroll. Ticking is on trust.
 
 ## What there is to collect
@@ -154,7 +156,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 | Collection | Complete with |
 |---|---|
 | Pokédex | Every species |
-| Forms | Every form, normal and shiny. Mega and item forms count while the item is held, and stay counted |
+| Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted |
 | Shiny | A shiny of each species |
 | Cosmetic looks | A side collection of what is owned now |
 
