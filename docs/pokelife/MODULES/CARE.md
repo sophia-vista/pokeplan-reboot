@@ -26,13 +26,15 @@ It is not a performance system, a diagnosis, therapy or a crisis service, and it
 
 ### Today
 
-The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". CARE's Today holds the next useful action, today's routines with quiet progress, and a mood key. Quick actions start with Calm, then **Check in** and writing an entry. On first use the only invitation is **Add a routine**.
+The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". CARE's Today holds the next useful action, today's routines with quiet progress, and a mood key. Its scene comes first, then the routines, without a Skip key on the row. Quick actions are the mood words, Calm and Write. Not built (REP-188). On first use the only invitation is **Add a routine**.
 
 ### Routines
 
 - Add, edit, skip, archive, restore and delete. Yesterday can still be ticked. A tick can be undone.
 - A routine has a name, the days it is for and, if wanted, a time. A reminder is optional and set per routine.
 - A missed day is not shown as a failure and changes nothing.
+- **Skip** is inside the routine, not on its row (REP-188).
+- **Steps, if wanted.** A routine can have steps, gone through one by one, with a timer only on the steps the player chooses. Not built (REP-189).
 
 ### Calm
 
@@ -44,7 +46,13 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 
 ### Dream
 
-Dream is where the player writes. The page has one form for one day and one **Save**: the text, Feelings, Urges, Skills used and tags.
+Dream is where the player writes. Its name is to change, see "Ideas".
+
+- **It opens on the days,** newest first, under the scene. **Write** and **Check in** are pages of their own.
+- **Check in** has one tap for each feeling, 0 to 5, then rows for Urges, Skills used, Tags and writing. Everything can be left out, and it saves by itself.
+- **Mood is one flow.** A mood word on Today is saved with one tap, and **Add more** then opens Check in for that day.
+
+These three are not built (REP-188). Today one long form with one **Save** holds the text, Feelings, Urges, Skills used and tags:
 
 - Text saves a journal entry. A rating or skill that was touched saves that day's Diary Card. Writing alone never makes a card.
 - Feelings starts open. The other sections start closed.
@@ -116,12 +124,15 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
+| A calmer Today, Dream as days, one-tap Check in, one mood flow | REP-188 |
+| Steps in a routine, with an optional timer | REP-189 |
 | An optional diary reminder, once a day | REP-036 |
 | Grounding (5-4-3-2-1), a body scan, a History place, a readable journal export, a quick mood widget | REP-036 |
 | Starter routines, history per routine, a cue for breathing with eyes closed, own journal tags, a visitor's notebook, Care Play through the scene's gestures | REP-030 |
 
 ## Ideas
 
+- **Open question:** a better name for Dream, and a scene that fits it. The owner finds the hot spring random beside a Dream World theme.
 - Activity tags that show what goes with better days, on the phone only (REP-036; needs a spec first).
 - Decorating the Dream scene.
 - Cooking for the Care party (Poffins or Pokéblocks), one moment and no hunger.
