@@ -73,17 +73,18 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 ### AI
 
-**Answers from any AI app** (REP-195, built for PLAN tasks only)
+**Answers from any AI app** (REP-195, built; what is left is in the backlog)
 
 - PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back. A file made in the chat can be shared straight to PokéLife. No Drive or server is needed. The file format is `FEATURES/AI_FORMAT.md`.
 - Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
 - There is one prompt for everything, where the player ticks the modules, and a short one on each module's page.
-- **Items are added at once, each with Undo. Money and health wait for the player's yes.**
+- **Everything shared opens one screen, Add to PokéLife, and nothing is saved until the player taps Add** (owner, 22 December 2026). Each item shows where it goes and can be unticked. Each added item has Undo. **Money and health start unticked.**
+- A module the player locked opens on that screen only after the phone's own screen lock.
 - **An answer can also change what is already there.** The player exports the modules they tick and gives that file to the AI app. It is sent only by the player's own tap.
 - **HEAL and MINT are never exported,** so an answer can only add to them. LINK's names and contacts are coded or left out.
-- An answer never deletes. A change is applied at once, with Undo. **Marking something done waits for the player's yes,** so a file never earns a reward by itself.
+- An answer never deletes. A change has Undo. **Marking something done waits for the player's yes,** so a file never earns a reward by itself.
 - A change to an item that was edited after the export waits, with the reason.
-- What cannot be read and what looks like a double is not added. It waits on the same page with the reason, and the rest is added.
+- What cannot be read and what looks like a double is not added. It is listed on the same screen with the reason and can be filled in by hand. The rest is added.
 - **The player's own names** (accounts, categories, folders, people) are hidden behind codes in the prompt. Only the phone knows what a code means. What hint goes with a code is an open question.
 - An answer is untrusted text: it only fills records of the kinds above and runs nothing.
 
@@ -194,7 +195,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 
 **Small parts the rules above do not name**
 
-- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files. "AI changes (PokéLife)" takes an answer file (`FEATURES/AI_FORMAT.md`, PLAN tasks only), which the other entries also recognise.
+- **One share entry, PokéLife,** for text, links and files. It opens **Add to PokéLife**: the module, then what to add it as. A web link offers BASE's recipe import, a note or zip file PLAN's note import, and an AI answer file lists its items (`FEATURES/AI_FORMAT.md`).
 - **App update:** a notification when a new version is ready, and an Update mark in Me.
 - **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
 
@@ -241,7 +242,6 @@ Not declared today: background location (REP-169 will need it), usage access, Bl
 | AI screenshot reader | Sends chosen screenshots | MINT | Official API. Built, off by default |
 | Bank and wallet accounts | Nothing | MINT | Unsupported. No verified personal-account access |
 | Contacts | Reads names, phones, emails, organisation and birthday; preview first | LINK | Android platform. Built |
-| OneDrive photos | Reads folders and chosen photos | LINK | Official API. Built, off until connected. To be removed (REP-202) |
 | Photos and files | Only what is picked | All | Android picker. Built |
 | Note and quiz files | `.md`, `.txt`, `.json`, `.zip`, or the share sheet | PLAN | User-assisted. Built |
 | Recipe link | One request to that page, with nothing about the player | BASE | User-assisted. Built |
@@ -253,8 +253,6 @@ Not declared today: background location (REP-169 will need it), usage access, Bl
 **Calendar sync.** Writes only events PokéLife made or brought in, plus an edit or deletion the player makes by hand to any event in that one calendar (deletion always asks first). Events the player made there become PLAN events and pay only through a companion the player assigns. If both sides changed, the calendar wins and **Undo** offers PLAN's version. Companions, people, rewards, tasks and LINK dates never go out. No Google sign-in or token. Limits and details are in `../MODULES/PLAN.md`.
 
 **Private additions to an event** (people, tasks, checklist, notes, links) stay in PokéLife and are never written to the phone's calendar.
-
-**OneDrive.** Read-only (`Files.Read offline_access`), signed in through the browser with PKCE and no client secret. Tokens are sealed in their own file, outside the save and backups, and deleted on disconnect. It loads only while the player is in it. Limits: 4 MB a folder listing, 2 MB a thumbnail, 20 MB a photo. An added photo becomes a normal LINK photo and stays after disconnect.
 
 **Bank alerts.** Until MINT has been opened once after an update, the whole built-in bank list applies. After that, only the player's accounts decide. An alert that fits no account waits under **To confirm** until the player picks one.
 
@@ -281,7 +279,7 @@ Neither a direct link to the Huawei watch nor Huawei's own Health Kit is availab
 
 ### Known gap in Erase this device
 
-It does not delete the sealed OneDrive sign-in (disconnect OneDrive first) or damaged database copies, which go after 30 days (REP-166).
+It does not delete damaged database copies, which go after 30 days (REP-166).
 
 ### Sealing
 

@@ -60,14 +60,13 @@ Outside the database, on the phone:
 | Weather for the launcher | Preferences file `weather`, kept by `WeatherClient` |
 | Camera choices from outside the app | Preferences file `camera_prefs`, `CameraPrefsFile` |
 | Waiting bank alerts, and which banks to read | `mint-capture.sealed` (`MintCaptureBox`), `mint-capture-scope.sealed` (`MintCaptureScopeBox`) |
-| OneDrive sign-in | `onedrive-tokens.bin`, sealed, `AndroidOneDrive` |
 | AI reader key | Preferences file `pokelife_ai_reader`, sealed, `AndroidAiKeyVault` |
 | Daily backups on the phone | `filesDir/backups/`, `LiveBackup` |
 | Backup folder and its passphrase | Preferences file `offphone`, `OffPhone` |
 | Crash record, performance run | `CrashGuard` (`crash_guard`), `AndroidPerfRecorder` (`diagnostics`) |
 | Downloaded app updates | `filesDir/updates/`, `AndroidUpdates` |
 
-Every Keystore key is in `data/src/androidMain/kotlin/app/pokeplan/data/KeystoreMintKey.kt`, except the OneDrive one in `AndroidOneDrive.kt`.
+Every Keystore key is in `data/src/androidMain/kotlin/app/pokeplan/data/KeystoreMintKey.kt`.
 
 ## kit-core
 
@@ -265,7 +264,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | Any PLAN, Pokémon, Bag, quest or party action | `GameStore.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
-| AI answer files: parse, apply, Undo, export | `ai/AiAnswers.kt` (sheet and settings in composeApp `plan/AiChangesUi.kt`) |
+| AI answer files: parse, preview, apply, export; what each module can take | `ai/AiAnswers.kt`, `ai/AiTarget.kt`, `ai/<Module>Targets.kt` (screen in composeApp `ShareScreen.kt`, results and settings in `plan/AiChangesUi.kt`) |
 | Module stores | `care/CareStore.kt`, `heal/HealStore.kt`, `mint/MintStore.kt`, `base/BaseStore.kt`, `link/LinkStore.kt`, `notes/NotesStore.kt` |
 | How a module pays | `World.kt` (`CareWorld`, `HealWorld`, `MintWorld`, `BaseWorld`, `LinkWorld`) |
 | One shape for paid life actions, egg meters, Pokémon methods | `life/LifeLedger.kt` |
@@ -376,7 +375,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | BASE | `base/Base.kt` (chores, things, upkeep, notes), `base/BaseProjects.kt`, `base/BaseRecipes.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
 | LINK people, reminders, settings | `link/Link.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
-| LINK contacts, OneDrive, video frame | `link/ContactImportView.kt`, `link/OneDrive.kt`, `link/VideoFramePicker.kt` |
+| LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
@@ -438,7 +437,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Health Connect | `health/AndroidHealthConnect.kt` |
 | Huawei Health reader | `huawei/AndroidHuaweiReader.kt`, `huawei/HuaweiScreenService.kt` |
 | Locket reader | `locket/LocketService.kt`, `locket/LocketRunner.kt` |
-| Phone calendar, contacts, OneDrive | `platform/AndroidCalendars.kt`, `platform/AndroidContacts.kt`, `platform/AndroidOneDrive.kt` |
+| Phone calendar, contacts | `platform/AndroidCalendars.kt`, `platform/AndroidContacts.kt` |
 | Sound, sensors, camera, updates and the other ports | `platform/`, one `Android...` class per port |
 | Performance recorder | `diag/AndroidPerfRecorder.kt` |
 | Permissions, services, share entries | `androidApp/src/main/AndroidManifest.xml` |

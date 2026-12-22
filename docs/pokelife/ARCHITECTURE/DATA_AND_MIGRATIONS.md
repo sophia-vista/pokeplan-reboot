@@ -146,7 +146,7 @@ Checked at 0.389.0. **Schema version 17** (16 numbered migrations). Backup forma
 
 A copy of the database file therefore shows PLAN, BASE, LINK, WORLD and CARE's routines in clear.
 
-Preferences that belong to this phone, such as the launcher layout, are outside the database and are not in a backup. The passphrase for off-phone copies, the AI reader's key and the OneDrive sign-in are also outside it, each sealed with its own Keystore key.
+Preferences that belong to this phone, such as the launcher layout, are outside the database and are not in a backup. The passphrase for off-phone copies and the AI reader's key are also outside it, each sealed with its own Keystore key.
 
 ### How a record is stored
 
@@ -203,7 +203,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 
 ### Erase
 
-**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. **Gap:** it does not delete damaged database copies or the sealed OneDrive sign-in.
+**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. **Gap:** it does not delete damaged database copies.
 
 ### Not proven on a phone
 

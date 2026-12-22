@@ -1652,17 +1652,33 @@ class ScreenshotTest {
     }
 
     @Test
-    fun aiChanges() = listOf(false, true).forEach { dark ->
+    fun addToPokeLife() = listOf(false, true).forEach { dark ->
         val store = started()
         val call = store.addTask("Call the landlord", Rank.C).id
-        val model = AppModel(store)
-        model.takeAiAnswer(
-            """{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04","time":"09:30"}},
+        val file = """{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04","time":"09:30"}},
+               {"op":"add","to":"base.shopping","fields":{"name":"Oat milk"}},
                {"op":"update","to":"plan.task","id":"$call","was":{},"fields":{"done":true}},
-               {"op":"add","to":"mint.expense","fields":{"title":"Lunch"}}]}""",
-        )
-        render("ai-changes-${if (dark) "dark" else "light"}", height = 1080) {
-            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.AiChangesSheet(model) } }
+               {"op":"add","to":"mint.expense","fields":{"amount":"120"}}]}"""
+        val refused = "{\"pokelife\":9}"
+        listOf("text" to "Buy oat milk", "ai" to file, "bad" to refused).forEach { (name, shared) ->
+            val model = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare(shared) }
+            render("share-$name-${if (dark) "dark" else "light"}", height = 1200, minBytes = 2_000) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+            }
+        }
+        val large = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare("Buy oat milk\nThe unsweetened one") }
+        render("share-large-${if (dark) "dark" else "light"}", height = 1200, fontScale = 1.3f) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(large) } }
+        }
+        val results = AppModel(store).also {
+            it.aiChanges = listOf(
+                app.pokeplan.app.ai.AiChange("Book the dentist", app.pokeplan.app.ai.AiOutcome.ADDED, "2027-01-04, 09:30, rank C", "PLAN", undo = { true }),
+                app.pokeplan.app.ai.AiChange("Oat milk", app.pokeplan.app.ai.AiOutcome.ADDED, "", "BASE", undo = { true }),
+                app.pokeplan.app.ai.AiChange("Expense", app.pokeplan.app.ai.AiOutcome.LEFT_OUT, "Account is needed.", "MINT"),
+            )
+        }
+        render("share-results-${if (dark) "dark" else "light"}", height = 1200) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.AiChangesSheet(results) } }
         }
     }
 
@@ -2042,12 +2058,12 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.POSTCARD_EGG)
     }
 
-    private fun link(name: String, section: app.pokeplan.ui.link.LinkSection?, height: Int = 1500, linkParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, prepare: (AppModel) -> Unit = {}, interact: (androidx.compose.ui.ImageComposeScene) -> Unit = {}, contacts: ContactSource? = null, oneDrive: OneDriveSource? = FakeOneDrive()) {
+    private fun link(name: String, section: app.pokeplan.ui.link.LinkSection?, height: Int = 1500, linkParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, prepare: (AppModel) -> Unit = {}, interact: (androidx.compose.ui.ImageComposeScene) -> Unit = {}, contacts: ContactSource? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(linkParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.LINK) }
         val noBatch = object : app.pokeplan.app.platform.PhotoBatchChooser { override fun choose(max: Int, done: (List<ByteArray>?, String?) -> Unit) {} }
-        val model = AppModel(store, images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }, galleryPhotos = noBatch, filePhotos = noBatch, contacts = contacts, oneDrive = oneDrive)
+        val model = AppModel(store, images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }, galleryPhotos = noBatch, filePhotos = noBatch, contacts = contacts)
         if (!empty) {
             val link = model.link
             val today = model.store.today
@@ -2077,37 +2093,6 @@ class ScreenshotTest {
             drawCircle(w * 0.24f, h * 0.3f, h * 0.16f, org.jetbrains.skia.Paint().apply { color = 0xFFFFF3C4.toInt() })
         }
         return kotlin.io.encoding.Base64.encode(surface.makeImageSnapshot().encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes)
-    }
-
-    /** A stand-in for the optional OneDrive source: two folders and four photos, all answered on the spot. */
-    private class FakeOneDrive(private var current: OneDriveState = OneDriveState.CONNECTED) : OneDriveSource {
-        private val folders = listOf(
-            OneDriveItem("folder-1", "Camera roll", folder = true, childCount = 120),
-            OneDriveItem("folder-2", "Choir", folder = true, childCount = 8),
-        )
-        private val photos = listOf(
-            OneDriveItem("photo-1", "Choir room window.png", mime = "image/png", sizeBytes = 41_000),
-            OneDriveItem("photo-2", "Ramen after the recital.png", mime = "image/png", sizeBytes = 52_000),
-            OneDriveItem("photo-3", "Sunset over the campus.png", mime = "image/png", sizeBytes = 63_000),
-            OneDriveItem("photo-4", "The long bus home.png", mime = "image/png", sizeBytes = 38_000),
-        )
-        private val colours = mapOf(
-            "photo-1" to (0xFF9BD3F0.toInt() to 0xFF6E8F52.toInt()),
-            "photo-2" to (0xFFF5C58A.toInt() to 0xFF8C5A3C.toInt()),
-            "photo-3" to (0xFF7E6BC4.toInt() to 0xFF3B2E63.toInt()),
-            "photo-4" to (0xFFBFE3B4.toInt() to 0xFF3E5B3A.toInt()),
-        )
-        private fun bytes(itemId: String): ByteArray {
-            val (sky, ground) = colours[itemId] ?: (0xFF9BD3F0.toInt() to 0xFF6E8F52.toInt())
-            return onedrivePhoto(sky, ground)
-        }
-        override fun state() = current
-        override fun connect(done: (OneDriveState, String?) -> Unit) { current = OneDriveState.CONNECTED; done(current, null) }
-        override fun disconnect(done: (OneDriveState, String?) -> Unit) { current = OneDriveState.DISCONNECTED; done(current, null) }
-        override fun children(folderId: String?, done: (List<OneDriveItem>?, String?) -> Unit) =
-            done(if (folderId == null) folders + photos else photos.drop(if (folderId == "folder-2") 2 else 0), null)
-        override fun thumbnail(itemId: String, done: (ByteArray?, String?) -> Unit) = done(bytes(itemId), null)
-        override fun download(itemId: String, done: (ByteArray?, String?) -> Unit) = done(bytes(itemId), null)
     }
 
     @Test
@@ -2317,29 +2302,6 @@ class ScreenshotTest {
 
     @Test
     fun linkMenuDark() = link("link-menu-dark", null, height = 2600, linkParty = 3, dark = true)
-
-    @Test
-    fun linkOneDrive() {
-        fun seed(m: AppModel) {
-            m.link.addMemory("Lunch by the choir room", app.pokeplan.link.PartialDate(2024, 3, 14), place = "Choir room")
-            m.link.addMemory("Ramen after the recital", app.pokeplan.link.PartialDate(2023), place = "Kichitora")
-        }
-        // The connected browser: folder rows, then the photo thumbnails.
-        link("link-onedrive", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 1500, prepare = ::seed)
-        link("link-onedrive-dark", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 1500, dark = true, prepare = ::seed)
-        // One folder open, so the Up key and the breadcrumb show too.
-        link("link-onedrive-folder", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 1500, prepare = ::seed, interact = { scene ->
-            tapAt(scene, 120f, 375f)
-        })
-        // The add-to-memory panel over the browser.
-        link("link-onedrive-photo", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 2100, prepare = ::seed, interact = { scene ->
-            tapAt(scene, 152f, 700f)
-        })
-        // A source that needs the player's Microsoft sign-in: just the connect key.
-        link("link-onedrive-disconnected", app.pokeplan.ui.link.LinkSection.ONEDRIVE, height = 1100, oneDrive = FakeOneDrive(OneDriveState.DISCONNECTED))
-        // The LINK side menu, which has no row for the optional place: it is reached from Settings.
-        link("link-onedrive-menu", null, height = 1400, interact = { scene -> tapAt(scene, 465f, 52f) })
-    }
 
     @Test
     fun linkReminders() {
@@ -3902,15 +3864,4 @@ class ScreenshotTest {
         val model = AppModel(store)
         render("methods-home", height = 2300) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.HomeScreen(model, {}) {} } } }
     }
-}
-
-/** A small PNG for the fake OneDrive source, drawn the way [ScreenshotTest.photo64] draws LINK's photos. */
-private fun onedrivePhoto(sky: Int, ground: Int, w: Int = 96, h: Int = 72): ByteArray {
-    val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
-    surface.canvas.apply {
-        clear(sky)
-        drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, h * 0.62f, w.toFloat(), h * 0.38f), org.jetbrains.skia.Paint().apply { color = ground })
-        drawCircle(w * 0.24f, h * 0.3f, h * 0.16f, org.jetbrains.skia.Paint().apply { color = 0xFFFFF3C4.toInt() })
-    }
-    return surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
 }
