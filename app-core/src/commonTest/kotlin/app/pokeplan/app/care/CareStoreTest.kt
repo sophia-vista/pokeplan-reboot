@@ -120,10 +120,10 @@ class CareStoreTest {
         val water = s.care.addRoutine("Drink water")
         val before = s.points
         assertTrue(s.care.completeRoutine(water.id).any { it is Reward.Friendship })
-        assertEquals(before + 1, s.points)
+        assertEquals(before + app.pokeplan.core.life.LifeWeight.QUICK.points, s.points)
         s.care.undoRoutine(water.id)
         assertTrue(s.care.completeRoutine(water.id).isEmpty())
-        assertEquals(before + 1, s.points)
+        assertEquals(before + app.pokeplan.core.life.LifeWeight.QUICK.points, s.points)
         assertEquals("Care: a routine", s.game.data.rewardLog.last().source, "the log never names the routine")
     }
 
@@ -132,7 +132,7 @@ class CareStoreTest {
         val s = setup()
         val before = s.points
         repeat(10) { s.care.completeRoutine(s.care.addRoutine("R$it").id) }
-        assertEquals(before + 10, s.points, "no daily cap on routines")
+        assertEquals(before + 10 * app.pokeplan.core.life.LifeWeight.QUICK.points, s.points, "no daily cap on routines")
         assertEquals(10, s.care.data.routines.count { it.doneOn(s.care.today) })
     }
 
@@ -152,7 +152,7 @@ class CareStoreTest {
         val stretch = s.care.addRoutine("Stretch")
         repeat(3) { s.care.completeRoutine(stretch.id); s.clock.advanceDays(1) }
         val rewards = s.care.completeRoutine(stretch.id)
-        assertEquals(1 + 3, rewards.count { it is Reward.ItemDrop } + rewards.count { it is Reward.Friendship }, "a routine and three rhythm berries")
+        assertEquals(3, rewards.count { it is Reward.ItemDrop }, "three rhythm berries")
         assertEquals(1, s.care.data.rhythmWeeks.size)
         s.clock.advanceDays(1)
         assertTrue(s.care.completeRoutine(stretch.id).none { it is Reward.ItemDrop }, "the rhythm pays once a week")
@@ -220,7 +220,7 @@ class CareStoreTest {
         s.care.practiseSkill("observe")
         s.care.practiseSkill("tipp")
         s.care.practiseSkill("dear-man")
-        assertEquals(before + 4, s.points, "four different skills pay: no daily total; the repeat of stop paid nothing")
+        assertEquals(before + 4 * app.pokeplan.core.life.LifeWeight.DONE.points, s.points, "four different skills pay: no daily total; the repeat of stop paid nothing")
         assertEquals(5, s.care.data.practices.size, "every practice is kept")
         assertEquals("Care: a skill practised", s.game.data.rewardLog.last().source, "the log never names the skill")
         assertTrue(s.care.practiseSkill("paced-breathing").isEmpty(), "paced breathing is practised as a calm break")

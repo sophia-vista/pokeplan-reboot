@@ -17,12 +17,13 @@ class MintBatchPayTest {
     private fun game() = GameStore(MemoryStorage(), FakeClock(1_794_000_000_000L), TimeZone.UTC, Random(7)).also { it.start("Sophia", 25) }
     private fun logged(n: Int) = (1..n).map { MintEvent("mint:logged:r$it", MintKind.LOGGED, 1_794_000_000_000L, "r$it") }
 
-    @Test fun aBatchPaysEveryEventOnceInOneCallAndCountsTheEggMeter() {
+    @Test fun aBatchPaysEveryEventOnceInOneCallAndFillsTheCoins() {
         val g = game()
         val before = g.data.player.coins
         val rewards = assertNotNull(g.mintAll(logged(9)))
         assertEquals(9, g.data.mintPaid.size)
-        assertEquals(1, g.mintEggMeter(), "9 points on a meter of 4 leaves 1")
+        assertEquals(1, g.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS), "9 records at 4 each: two found, 1 left over")
+        assertEquals(2, g.encounters(app.pokeplan.core.life.LifeModule.MINT).size)
         assertTrue(g.data.player.coins >= before + 9 * 10, "10 Poké a row")
         assertTrue(rewards.isNotEmpty())
         assertNull(g.mintAll(logged(9)), "the same ids pay nothing a second time")
@@ -39,6 +40,6 @@ class MintBatchPayTest {
         val g = game()
         assertNotNull(g.mint(logged(1).single()))
         assertNull(g.mint(logged(1).single()))
-        assertEquals(1, g.mintEggMeter())
+        assertEquals(1, g.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS))
     }
 }

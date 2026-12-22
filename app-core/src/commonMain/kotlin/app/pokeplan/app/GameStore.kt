@@ -59,6 +59,16 @@ import app.pokeplan.core.reward.MintKind
 import app.pokeplan.heal.HealRules
 import app.pokeplan.care.CareRules
 import app.pokeplan.core.reward.EffortEvent
+import app.pokeplan.core.reward.Outcome
+import app.pokeplan.core.life.Encounter
+import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.life.LifeWeight
+import app.pokeplan.core.life.Methods
+import app.pokeplan.core.life.PokemonMethod
+import app.pokeplan.app.life.LifeEvent
+import app.pokeplan.app.life.LifeLedger
+import app.pokeplan.app.life.LifeOrigin
+import app.pokeplan.app.life.ModuleLoops
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.core.reward.DropTable
@@ -68,7 +78,6 @@ import app.pokeplan.plan.EventCompanions
 import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.plan.ChecklistReset
 import app.pokeplan.plan.ListKind
-import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.LinkKind
 import app.pokeplan.plan.TaskLink
 import app.pokeplan.plan.TaskBulk
@@ -77,19 +86,14 @@ import app.pokeplan.plan.FocusEvent
 import app.pokeplan.plan.FocusRecord
 import app.pokeplan.plan.FocusRules
 import app.pokeplan.plan.FocusSession
-import app.pokeplan.plan.Goal
 import app.pokeplan.plan.PlanInsights
-import app.pokeplan.plan.GoalPartyMember
-import app.pokeplan.plan.GoalRules
 import app.pokeplan.plan.Habit
 import app.pokeplan.plan.EventRepeat
 import app.pokeplan.plan.PlanCalendar
 import app.pokeplan.plan.PlanEvent
-import app.pokeplan.plan.Milestone
 import app.pokeplan.plan.MiniQuest
 import app.pokeplan.plan.MiniQuests
 import app.pokeplan.plan.PickForMe
-import app.pokeplan.plan.MilestoneResult
 import app.pokeplan.plan.TargetConversion
 import app.pokeplan.plan.FrequencyProgress
 import app.pokeplan.plan.FrequencyTarget
@@ -183,7 +187,7 @@ class GameStore(
     val nowMillis: Long get() = clock.nowMillis()
     val now: LocalDateTime get() = nowMillis.toLocalDateTime(zone)
     val today: LocalDate get() = now.date
-    private val epochDay: Long get() = today.toEpochDays()
+    private val epochDay: Long get() = streakDay.toEpochDays()
 
     val startOfTodayMillis: Long get() = LocalDateTime(today, kotlinx.datetime.LocalTime(0, 0)).toEpochMillis(zone)
 
@@ -226,8 +230,8 @@ class GameStore(
 
     fun changeSettings(change: (Settings) -> Settings) = update { it.copy(settings = change(it.settings).clamped()) }
 
-    private fun log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null): AppData =
-        RewardLog.add(d, nowMillis, source, rewards, seen, origin)
+    private fun log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null, help: String? = null): AppData =
+        RewardLog.add(d, nowMillis, source, rewards, seen, origin, help)
 
     internal fun noted(before: AppData, after: AppData, id: String, module: String, ref: String, kind: String, at: Long, extraPoke: Int = 0): AppData =
         RewardLog.noted(before, after, id, module, ref, kind, at, extraPoke)
@@ -239,56 +243,100 @@ class GameStore(
         d.copy(rewardLog = d.rewardLog.map { e -> if (e.rewards.any { it is Reward.Hatched && it.pokemon.id == pokemonId }) e.copy(scenePlayed = true) else e })
     }
 
-    private fun achieve(d: AppData, tier: Int, source: String, eventId: String, ref: String, onTime: Boolean = false, focusedOnIt: Boolean = false, picked: Boolean = false, focus: RewardFocus = RewardFocus.EXP): AppData {
+    private fun achieve(d: AppData, tier: Int, source: String, eventId: String, ref: String, onTime: Boolean = false, focusedOnIt: Boolean = false, picked: Boolean = false, focus: RewardFocus = RewardFocus.EXP, doneAtMillis: Long = nowMillis): AppData {
         val event = AchievementEvent(
             tier = tier, region = d.settings.region.open, onTime = onTime,
             focusedOnIt = focusedOnIt, picked = picked, newPokemonId = newId(), nowMillis = nowMillis, focus = focus,
         )
         val outcome = RewardEngine.achievement(d.player, event, rng)
-        return noted(d, log(source, outcome.rewards, d.copy(player = outcome.state, activeDays = d.activeDays + streakDay)), eventId, "PLAN", ref, "task", nowMillis)
+        val lived = LifeLedger.lived(d.copy(player = outcome.state), LifeEvent(eventId, LifeModule.PLAN, "task", LifeWeight.ofTask(tier), doneAtMillis, ref), zone)
+        return noted(d, log(source, outcome.rewards, lived, help = outcome.helpFrom(d.player.planLead)), eventId, "PLAN", ref, "task", nowMillis)
     }
 
     val careBuddy: OwnedPokemon? get() = data.player.careLead
 
     val streakDay: LocalDate get() = Streaks.streakDay(now)
 
-    override fun care(event: CareEvent): List<Reward>? {
-        if (!data.onboarded) return null
-        val tally = Counters.care(event.kind)
-        val paidToday = tally.get(data.counters, today)
-        val outcome = RewardEngine.care(data.player, event, rng)
-        val meter = careEggMeter() + RewardEngine.CARE_EGG_POINTS.getValue(event.kind)
-        val egg = if (meter >= RewardEngine.CARE_EGG_METER_SIZE) RewardEngine.careEgg(outcome.state, newId(), nowMillis, rng) else null
-        val rewards = outcome.rewards + egg?.rewards.orEmpty()
-        update { d ->
-            val counters = tally.set(d.counters, today, paidToday + 1) + (Counters.CARE_EGG_METER to meter % RewardEngine.CARE_EGG_METER_SIZE)
-            val kind = event.kind.name.lowercase()
-            noted(d, log(CARE_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters), origin = Origin(Origin.How.CARE_EGG, Region.CARE)), "care:$kind:${today.toEpochDays()}:${paidToday + 1}", "CARE", "$kind:${today.toEpochDays()}", kind, event.nowMillis)
-        }
+    /** Whether [module] gives Pokémon rewards now. PLAN and CARE keep their switch here; the other stores check their own before they ask. */
+    fun earns(module: LifeModule): Boolean = data.onboarded && module.id !in data.settings.rewardsOff
+
+    fun setRewards(module: LifeModule, on: Boolean) = changeSettings { it.copy(rewardsOff = if (on) it.rewardsOff - module.id else it.rewardsOff + module.id) }
+
+    private fun Outcome.helpFrom(lead: OwnedPokemon?): String? = if (helped > 0 && lead != null) "${lead.nickname} added $helped Exp. Candy" else null
+
+    /**
+     * Pays one life action, by the same steps for every module: the module's own payment [outcome], its egg meter where a feature
+     * still has one, its Pokémon method, the day book, the log and the ledger. [extra] and [change] are what only one module adds.
+     */
+    private fun settle(
+        d: AppData, event: LifeEvent, source: String, outcome: Outcome,
+        extra: List<Reward> = emptyList(), advanceMethod: Boolean = true, change: (AppData) -> AppData = { it },
+    ): Pair<AppData, List<Reward>> {
+        val loop = ModuleLoops.of(event.module)
+        val meter = (d.counters[loop.meterKey] ?: 0) + event.eggPoints
+        val egg = if (meter >= loop.meterSize) RewardEngine.moduleEgg(outcome.state, event.module, newId(), nowMillis, rng) else null
+        val rewards = outcome.rewards + egg?.rewards.orEmpty() + extra
+        var next = change(d.copy(player = (egg ?: outcome).state))
+        next = next.copy(counters = next.counters + (loop.meterKey to meter % loop.meterSize))
+        next = LifeLedger.lived(next, event, zone)
+        if (advanceMethod) next = LifeLedger.advance(next, PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
+        next = log(source, rewards, next, origin = Origin(loop.eggOrigin, event.module.region), help = outcome.helpFrom(d.player.lead(event.module.partyId)))
+        return noted(d, next, event.id, event.module.id, event.ref, event.kind, event.doneAtMillis) to rewards
+    }
+
+    /** Runs [pay] in one save and ticks the mini-quest the action meets. */
+    private fun settleNow(event: LifeEvent, pay: (AppData) -> Pair<AppData, List<Reward>>): List<Reward> {
+        var rewards: List<Reward> = emptyList()
+        update { d -> pay(d).also { rewards = it.second }.first }
+        meetMiniQuest(event.module, event.kind)
         return rewards
     }
 
+    override fun care(event: CareEvent): List<Reward>? {
+        if (!earns(LifeModule.CARE)) return null
+        val tally = Counters.care(event.kind)
+        val day = streakDay
+        val n = tally.get(data.counters, day) + 1
+        val kind = event.kind.name.lowercase()
+        val outcome = RewardEngine.care(data.player, event, rng)
+        if (event.kind == CareKind.PLAY) {
+            // Playing with a Pokémon is not a life action: it pays its small reward and marks no day.
+            update { d -> noted(d, log(CARE_SOURCES.getValue(event.kind), outcome.rewards, d.copy(player = outcome.state, counters = tally.set(d.counters, day, n))), "care:$kind:${day.toEpochDays()}:$n", "CARE", "$kind:${day.toEpochDays()}", kind, event.nowMillis) }
+            return outcome.rewards
+        }
+        val life = LifeEvent(
+            "care:$kind:${day.toEpochDays()}:$n", LifeModule.CARE, kind, LifeWeight.of(event.kind), event.nowMillis, "$kind:${day.toEpochDays()}",
+            methodActions = if (event.kind == CareKind.ROUTINE) 1 else 0, eggPoints = RewardEngine.CARE_EGG_POINTS.getValue(event.kind),
+        )
+        return settleNow(life) { d -> settle(d, life, CARE_SOURCES.getValue(event.kind), outcome) { it.copy(counters = tally.set(it.counters, day, n)) } }
+    }
+
     override fun heal(event: HealEvent): List<Reward>? {
-        if (!data.onboarded || event.id in data.healPaid) return null
+        if (!earns(LifeModule.HEAL) || event.id in data.healPaid) return null
         val tally = Counters.heal(event.kind)
-        val paidToday = tally.get(data.counters, today)
+        val day = streakDay
+        val paidToday = tally.get(data.counters, day)
         if (event.kind == HealKind.PARTICIPATION && paidToday >= HealRules.PARTICIPATION_PAID_PER_DAY) return null
         val outcome = RewardEngine.heal(data.player, event, rng)
-        val meter = healEggMeter() + RewardEngine.HEAL_EGG_POINTS.getValue(event.kind)
-        val egg = if (meter >= RewardEngine.HEAL_EGG_METER_SIZE) RewardEngine.healEgg(outcome.state, newId(), nowMillis, rng) else null
-        val rewards = outcome.rewards + egg?.rewards.orEmpty()
-        update { d ->
-            val counters = tally.set(d.counters, today, paidToday + 1) + (Counters.HEAL_EGG_METER to meter % RewardEngine.HEAL_EGG_METER_SIZE)
-            noted(d, log(HEAL_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, healPaid = (d.healPaid + event.id).takeLast(HEAL_PAID_KEPT)), origin = Origin(Origin.How.FIELD_EGG, Region.HEAL)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
+        val life = LifeEvent(
+            event.id, LifeModule.HEAL, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.doneAtMillis ?: event.nowMillis, event.ref,
+            methodActions = if (event.kind == HealKind.ACTIVITY) 1 else 0, eggPoints = RewardEngine.HEAL_EGG_POINTS.getValue(event.kind),
+        )
+        return settleNow(life) { d ->
+            settle(d, life, HEAL_SOURCES.getValue(event.kind), outcome) {
+                it.copy(counters = tally.set(it.counters, day, paidToday + 1), healPaid = (it.healPaid + event.id).takeLast(HEAL_PAID_KEPT))
+            }
         }
-        return rewards
     }
 
     override fun mint(event: MintEvent): List<Reward>? = mintAll(listOf(event))
 
-    /** Pays several Mint events in one save (an import pays one per row); each event id still pays once, in the order given. */
+    /**
+     * Pays several Mint events in one save; each event id pays once, in the order given. Rows of a bulk import each pay their candy
+     * and Poké, but together they bring at most one Pokémon and mark no active day (owner, 22 December 2026).
+     */
     override fun mintAll(events: List<MintEvent>): List<Reward>? {
-        if (!data.onboarded) return null
+        if (!earns(LifeModule.MINT)) return null
         val fresh = events.distinctBy { it.id }.filter { it.id !in data.mintPaid }
         if (fresh.isEmpty()) return null
         val paid = mutableListOf<Reward>()
@@ -297,21 +345,65 @@ class GameStore(
             var d = start
             for (event in fresh) {
                 val tally = Counters.mint(event.kind)
-                val period = if (event.kind == MintKind.REVIEW) Periods.weekStartOf(today) else today
-                val paidInPeriod = tally.get(d.counters, period)
+                val period = if (event.kind == MintKind.REVIEW) weekStart else streakDay
                 val outcome = RewardEngine.mint(d.player, event, rng)
-                val meter = (d.counters[Counters.MINT_EGG_METER] ?: 0) + RewardEngine.MINT_EGG_POINTS.getValue(event.kind)
-                val egg = if (meter >= RewardEngine.MINT_EGG_METER_SIZE) RewardEngine.mintEgg(outcome.state, newId(), nowMillis, rng) else null
-                val rewards = outcome.rewards + egg?.rewards.orEmpty()
-                val outbreak = RewardEngine.mintOutbreak((egg ?: outcome).state, event, newId(), rng)
-                val counters = tally.set(d.counters, period, paidInPeriod + 1) + (Counters.MINT_EGG_METER to meter % RewardEngine.MINT_EGG_METER_SIZE)
-                val pending = (d.outbreaks + listOfNotNull(outbreak)).takeLast(RewardEngine.MAX_PENDING_OUTBREAKS)
-                d = noted(d, log(MINT_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, outbreaks = pending, mintPaid = (d.mintPaid + event.id).takeLast(MINT_PAID_KEPT)), origin = Origin(Origin.How.LEDGER_EGG, Region.MINT)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
+                val life = LifeEvent(
+                    event.id, LifeModule.MINT, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
+                    if (event.bulk) LifeOrigin.BULK else LifeOrigin.TYPED,
+                    methodActions = if (event.kind == MintKind.LOGGED) 1 else 0, eggPoints = RewardEngine.MINT_EGG_POINTS.getValue(event.kind),
+                )
+                val (next, rewards) = settle(d, life, MINT_SOURCES.getValue(event.kind), outcome, advanceMethod = !event.bulk) {
+                    it.copy(counters = tally.set(it.counters, period, tally.get(it.counters, period) + 1), mintPaid = (it.mintPaid + event.id).takeLast(MINT_PAID_KEPT))
+                }
+                val outbreak = RewardEngine.mintOutbreak(next.player, event, newId(), rng)
+                d = next.copy(outbreaks = (next.outbreaks + listOfNotNull(outbreak)).takeLast(RewardEngine.MAX_PENDING_OUTBREAKS))
                 paid += rewards
             }
-            d
+            val rows = fresh.count { it.bulk && it.kind == MintKind.LOGGED }
+            if (rows > 0) LifeLedger.advance(d, PokemonMethod.GIMMIGHOUL_COINS, rows, nowMillis, rng, bulk = true) { newId() } else d
         }
+        fresh.filterNot { it.bulk }.map { it.kind }.distinct().forEach { meetMiniQuest(LifeModule.MINT, it.name.lowercase()) }
         return paid.toList()
+    }
+
+    /** The Pokémon [module]'s method brought, ready ones first. */
+    fun encounters(module: LifeModule): List<Encounter> = LifeLedger.waiting(data, module).sortedBy { it.readyAtMillis }
+
+    fun readyEncounters(): List<Encounter> = data.encounters.filter { it.isReady(nowMillis) }
+
+    fun methodProgress(method: PokemonMethod): Int = LifeLedger.progress(data, method)
+
+    /** Meets one of the Pokémon an encounter offers; it joins that module's party, or the PC when the party is full. */
+    fun meet(encounterId: String, speciesId: Int): List<Reward>? {
+        val encounter = data.encounters.firstOrNull { it.id == encounterId } ?: return null
+        val outcome = Methods.claim(data.player, encounter, speciesId, newId(), nowMillis, rng) ?: return null
+        val method = encounter.method
+        val loop = ModuleLoops.of(method.module)
+        update { d ->
+            val met = d.copy(player = outcome.state, encounters = d.encounters.filterNot { it.id == encounterId })
+            val next = LifeLedger.advance(met, method, 0, nowMillis, rng) { newId() }
+            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(loop.methodOrigin, method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
+        }
+        return outcome.rewards
+    }
+
+    // The two lists compared by identity: the save replaces them whole, and tick runs twice a second.
+    private var giftCheck: Pair<List<PlanEvent>, LocalDate>? = null
+
+    /** A one-off event seen while it was still ahead brings one Mystery Gift when its day comes (`MODULES/PLAN.md` 8.7). */
+    private fun settleGifts() {
+        val day = streakDay
+        val checked = giftCheck
+        if (checked != null && checked.first === data.events && checked.second == day) return
+        val oneOff = data.events.filter { it.repeat == null && it.id !in data.giftsGiven }
+        val ahead = oneOff.filter { it.day > day }.map { it.id }
+        val reached = oneOff.filter { it.day <= day && it.id in data.countdowns }.map { it.id }
+        val countdowns = ahead.toSet()
+        if (countdowns != data.countdowns) update { d ->
+            val next = d.copy(countdowns = countdowns, giftsGiven = (d.giftsGiven + reached).takeLast(GIFTS_KEPT))
+            if (reached.isEmpty() || !earns(LifeModule.PLAN)) next else LifeLedger.advance(next, PokemonMethod.MYSTERY_GIFT, reached.size, nowMillis, rng) { newId() }
+        }
+        giftCheck = data.events to day
     }
 
     fun claimOutbreak(outbreakId: String, speciesId: Int): List<Reward>? {
@@ -324,38 +416,43 @@ class GameStore(
     }
 
     override fun base(event: BaseEvent): List<Reward>? {
-        if (!data.onboarded || event.id in data.basePaid) return null
+        if (!earns(LifeModule.BASE) || event.id in data.basePaid) return null
         val tally = Counters.base(event.kind)
-        val paidToday = tally.get(data.counters, today)
+        val day = streakDay
         val outcome = RewardEngine.base(data.player, event, rng)
-        val meter = homeEggMeter() + RewardEngine.HOME_EGG_POINTS.getValue(event.kind)
-        val egg = if (meter >= RewardEngine.HOME_EGG_METER_SIZE) RewardEngine.homeEgg(outcome.state, newId(), nowMillis, rng) else null
         val step = Decorations.advance(decorationMeter(), if (event.kind == BaseKind.CHORE) Decorations.CHORE_POINTS else Decorations.MAINTENANCE_POINTS, Decorations.missing(data.decorations).isEmpty())
         val decoration = if (step.found) Decorations.pick(data.decorations, event.id) else null
-        val rewards = outcome.rewards + egg?.rewards.orEmpty() + listOfNotNull(decoration?.let { Reward.Decoration(it.id) })
-        update { d ->
-            val counters = tally.set(d.counters, today, paidToday + 1) + (Counters.HOME_EGG_METER to meter % RewardEngine.HOME_EGG_METER_SIZE) + (Counters.HOME_DECOR_METER to step.points)
-            noted(d, log(BASE_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, decorations = d.decorations + listOfNotNull(decoration?.id), basePaid = (d.basePaid + event.id).takeLast(HOME_PAID_KEPT)), origin = Origin(Origin.How.HABITAT_EGG, Region.BASE)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
+        val life = LifeEvent(
+            event.id, LifeModule.BASE, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
+            methodActions = if (event.kind == BaseKind.CHORE) 1 else 0, eggPoints = RewardEngine.HOME_EGG_POINTS.getValue(event.kind),
+        )
+        return settleNow(life) { d ->
+            settle(d, life, BASE_SOURCES.getValue(event.kind), outcome, extra = listOfNotNull(decoration?.let { Reward.Decoration(it.id) })) {
+                it.copy(
+                    counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) + (Counters.HOME_DECOR_METER to step.points),
+                    decorations = it.decorations + listOfNotNull(decoration?.id), basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
+                )
+            }
         }
-        return rewards
     }
 
     override fun link(event: LinkEvent): List<Reward>? {
-        if (!data.onboarded || event.id in data.linkPaid) return null
+        if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
         if (event.kind == LinkMoment.FOLLOW_UP && linkedTask(LinkKind.LINK_FOLLOW_UP, event.ref) != null) return null
         val outcome = RewardEngine.link(data.player, event, rng)
-        val meter = linkEggMeter() + RewardEngine.LINK_EGG_POINTS.getValue(event.kind)
-        val egg = if (meter >= RewardEngine.LINK_EGG_METER_SIZE) RewardEngine.linkEgg(outcome.state, newId(), nowMillis, rng) else null
-        val rewards = outcome.rewards + egg?.rewards.orEmpty()
-        update { d ->
-            val counters = d.counters + (Counters.LINK_EGG_METER to meter % RewardEngine.LINK_EGG_METER_SIZE)
-            noted(d, log(LINK_SOURCES.getValue(event.kind), rewards, d.copy(player = (egg ?: outcome).state, counters = counters, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.POSTCARD_EGG, Region.LINK)), event.id, event.module, event.ref, event.kind.name.lowercase(), event.nowMillis)
+        val life = LifeEvent(
+            event.id, LifeModule.LINK, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
+            methodActions = if (event.kind == LinkMoment.FOLLOW_UP) 0 else 1, eggPoints = RewardEngine.LINK_EGG_POINTS.getValue(event.kind),
+        )
+        return settleNow(life) { d ->
+            settle(d, life, LINK_SOURCES.getValue(event.kind), outcome) { it.copy(linkPaid = (it.linkPaid + event.id).takeLast(LINK_PAID_KEPT)) }
         }
-        return rewards
     }
 
     override fun kept(event: KeptEvent): List<Reward>? {
         if (!data.onboarded) return null
+        val module = LifeModule.of(event.module)
+        if (module != null && !earns(module)) return null
         var paid: List<Reward>? = null
         // Read, pay and record in one update, so two calls for the same record cannot both pay.
         // The shared save keeps an opaque key, never the module's record id (13.1: no source record id leaves its module's store).
@@ -364,14 +461,16 @@ class GameStore(
             if (key in d.keptPaid) return@update d.also { paid = null }
             val outcome = RewardEngine.kept(d.player)
             paid = outcome.rewards
-            val counted = d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT))
+            var counted = d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT))
+            if (module != null) counted = LifeLedger.lived(counted, LifeEvent(key, module, "kept", LifeWeight.QUICK, event.nowMillis), zone)
             noted(d, log(KEPT_SOURCES.getValue(event.module), outcome.rewards, counted), key, event.module.name.lowercase(), key, "kept", event.nowMillis)
         }
+        if (paid != null && module != null) meetMiniQuest(module, "kept")
         return paid
     }
 
     override fun safari(event: SafariEvent): List<Reward>? {
-        if (!data.onboarded || event.id in data.linkPaid) return null
+        if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
         val outcome = RewardEngine.safariVisit(data.player, event, newId(), rng) ?: return null
         update { d ->
             noted(d, log(SAFARI_SOURCE, outcome.rewards, d.copy(player = outcome.state, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.SAFARI, Region.LINK)), event.id, event.module, event.ref, "safari", event.nowMillis)
@@ -473,7 +572,7 @@ class GameStore(
     override fun befriendsLeft(): Int = if (!data.onboarded) 0 else Int.MAX_VALUE
 
     override fun befriend(event: BefriendEvent): List<Reward>? {
-        if (!data.onboarded) return null
+        if (!earns(LifeModule.CARE)) return null
         val outcome = RewardEngine.befriend(data.player, event, rng)
         update { d ->
             noted(d, log(CARE_FRIEND_SOURCE, outcome.rewards, d.copy(player = outcome.state),
@@ -885,11 +984,11 @@ class GameStore(
         val (updated, pays) = TaskRules.completeSubtask(task, subtaskId, nowMillis)
         update { d ->
             val withTask = d.copy(tasks = d.tasks.map { if (it.id == taskId) updated else it })
-            if (!pays) withTask else {
+            if (!pays || !earns(LifeModule.PLAN)) withTask else {
                 val (bag, overflow) = withTask.player.inventory.addCapped(Items.RARE_CANDY, TaskRules.SUBTASK_RARE_CANDIES)
                 val rewards = listOf(Reward.Candies(app.pokeplan.core.reward.CandyType.RARE, TaskRules.SUBTASK_RARE_CANDIES))
                 noted(withTask, log("Step: ${task.subtasks.first { it.id == subtaskId }.title}", rewards,
-                    withTask.copy(player = withTask.player.copy(inventory = bag, coins = withTask.player.coins + overflow))), "plan:step:$taskId:$subtaskId", "PLAN", taskId, "step", nowMillis)
+                    LifeLedger.lived(withTask.copy(player = withTask.player.copy(inventory = bag, coins = withTask.player.coins + overflow)), LifeEvent("plan:step:$taskId:$subtaskId", LifeModule.PLAN, "step", LifeWeight.QUICK, nowMillis), zone)), "plan:step:$taskId:$subtaskId", "PLAN", taskId, "step", nowMillis)
             }
         }
         return pays
@@ -1001,6 +1100,7 @@ class GameStore(
         // Most ticks have nothing to settle; checking the small lists first avoids building date/occurrence lists 2x a second.
         if (data.pending.isNotEmpty()) settlePending()
         if (data.events.any { it.companionId != null && !it.allDay }) settleEvents()
+        settleGifts()
         tickFocus()
     }
 
@@ -1012,7 +1112,7 @@ class GameStore(
             for (x in due) {
                 next = next.copy(events = next.events.map { e -> if (e.id == x.eventId) e.copy(paid = e.paid + x.date) else e })
                 val pokemon = next.player.pokemon.firstOrNull { it.id == x.companionId }
-                if (pokemon == null || !pokemon.inParty || pokemon.partyId != PartyIds.PLAN || !pokemon.canFeed) continue
+                if (!earns(LifeModule.PLAN) || pokemon == null || !pokemon.inParty || pokemon.partyId != PartyIds.PLAN || !pokemon.canFeed) continue
                 val candies = x.candies
                 val partner = next.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level }
                 val grown = pokemon.gainXp(candies * CandyRules.XP_PER_CANDY, partner ?: pokemon.level)
@@ -1061,88 +1161,11 @@ class GameStore(
             var next = d.copy(pending = d.pending - due.toSet())
             for (p in due) {
                 val picked = p.done.id == next.pickedTaskId
-                if (p.pays) next = achieve(next, p.tier, "Task: ${p.done.title}", "plan:task:${p.done.id}:complete", p.done.id, p.onTime, p.focusedOnIt, picked, p.done.reward)
+                if (p.pays && earns(LifeModule.PLAN)) next = achieve(next, p.tier, "Task: ${p.done.title}", "plan:task:${p.done.id}:complete", p.done.id, p.onTime, p.focusedOnIt, picked, p.done.reward, p.done.completedAtMillis ?: nowMillis)
                 if (picked) next = next.copy(pickedTaskId = null)
             }
             next
         }
-    }
-
-    fun addGoal(title: String, targetDate: LocalDate? = null): Goal {
-        val goal = Goal(newId(), title.trim(), targetDate, createdAtMillis = nowMillis)
-        update { it.copy(goals = it.goals + goal) }
-        return goal
-    }
-
-    fun editGoal(goalId: String, title: String, targetDate: LocalDate?) {
-        update { d -> d.copy(goals = d.goals.map { g -> if (g.id == goalId) g.copy(title = title.trim().ifEmpty { g.title }, targetDate = targetDate) else g }) }
-    }
-
-    fun setGoalStatus(goalId: String, status: PlanGoalStatus) {
-        update { d -> d.copy(goals = d.goals.map { if (it.id == goalId) GoalRules.withStatus(it, status) else it }) }
-    }
-
-    fun goalOf(taskId: String): Goal? = data.goals.firstOrNull { taskId in it.linkedTaskIds }
-
-    fun linkTaskToGoal(taskId: String, goalId: String?) {
-        if (data.tasks.none { it.id == taskId }) return
-        update { d ->
-            d.copy(goals = d.goals.map { g ->
-                val linked = g.linkedTaskIds - taskId
-                g.copy(linkedTaskIds = if (g.id == goalId) linked + taskId else linked)
-            })
-        }
-    }
-
-    fun deleteGoal(goalId: String) {
-        update { d -> d.copy(goals = d.goals.filterNot { it.id == goalId }) }
-    }
-
-    fun renameMilestone(goalId: String, milestoneId: String, title: String) {
-        val clean = title.trim().ifEmpty { return }
-        update { d -> d.copy(goals = d.goals.map { g -> if (g.id == goalId) g.copy(milestones = g.milestones.map { m -> if (m.id == milestoneId) m.copy(title = clean) else m }) else g }) }
-    }
-
-    fun deleteMilestone(goalId: String, milestoneId: String) {
-        update { d -> d.copy(goals = d.goals.map { g -> if (g.id == goalId) g.copy(milestones = g.milestones.filterNot { it.id == milestoneId }) else g }) }
-    }
-
-    fun addMilestone(goalId: String, title: String) {
-        val clean = title.trim().ifEmpty { return }
-        update { d -> d.copy(goals = d.goals.map { g -> if (g.id == goalId) GoalRules.addMilestone(g, Milestone(newId(), clean, nowMillis)) else g }) }
-    }
-
-    fun reopenMilestone(goalId: String, milestoneId: String) =
-        update { d -> d.copy(goals = d.goals.map { if (it.id == goalId) GoalRules.reopenMilestone(it, milestoneId) else it }) }
-
-    fun restoreGoals(goals: List<Goal>) = update { it.copy(goals = goals) }
-
-    fun completeMilestone(goalId: String, milestoneId: String): MilestoneResult {
-        val goal = data.goals.first { it.id == goalId }
-        check(GoalRules.canTick(goal)) { "an archived goal cannot be ticked" }
-        val party = data.player.pokemon.filter { it.inParty && it.partyId == PartyIds.PLAN }
-            .sortedBy { if (it.id == data.player.planLeadId) 0 else 1 }.take(OwnedPokemon.PARTY_SIZE)
-            .map { GoalPartyMember(it.form.id, it.level, it.isShiny) }
-        val result = GoalRules.completeMilestone(goal, milestoneId, nowMillis, party)
-        update { d ->
-            var next = d.copy(goals = d.goals.map { if (it.id == goalId) result.goal else it })
-            val gifts = buildList {
-                if (result.pays) add(Items.SUPER_CANDY to GoalRules.SUPER_CANDIES_PER_MILESTONE)
-                result.bonusItem?.let { add(it to 1) }
-            }
-            if (result.pays) next = next.copy(activeDays = next.activeDays + streakDay)
-            if (gifts.isNotEmpty()) {
-                var bag = next.player.inventory
-                var coins = next.player.coins
-                gifts.forEach { (item, n) -> bag.addCapped(item, n).let { (b, over) -> bag = b; coins += over } }
-                val rewards = gifts.map { (item, n) ->
-                    if (item == Items.SUPER_CANDY) Reward.Candies(app.pokeplan.core.reward.CandyType.SUPER, n) else Reward.ItemDrop(item, n)
-                }
-                next = noted(next, log("Goal: ${goal.title}", rewards, next.copy(player = next.player.copy(inventory = bag, coins = coins))), "plan:milestone:$goalId:$milestoneId", "PLAN", goalId, "milestone", nowMillis)
-            }
-            next
-        }
-        return result
     }
 
     val weekStart: LocalDate
@@ -1155,7 +1178,7 @@ class GameStore(
         return pick
     }
 
-    fun miniQuests(): List<MiniQuest> = MiniQuests.forDay(streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay))
+    fun miniQuests(): List<MiniQuest> = MiniQuests.forDay(streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = data.settings.hiddenModules)
 
     fun miniQuestDone(id: String): Boolean = Counters.MINI_QUEST.isSet(data.counters, streakDay, id)
 
@@ -1183,6 +1206,12 @@ class GameStore(
             ), seen = true), "plan:quest:${day.toEpochDays()}:$id", "PLAN", id, "mini-quest", nowMillis)
         }
         return true
+    }
+
+    /** A record that is the very thing a mini-quest asks for ticks it: logged once, seen twice (audit L4). */
+    private fun meetMiniQuest(module: LifeModule, kind: String) {
+        if (!TrainerRank.isVisible(Feature.MINI_QUESTS, data.player.trainerPoints)) return
+        miniQuests().filter { it.record?.let { r -> r.module == module.name && kind in r.kinds } == true }.forEach { completeMiniQuest(it.id) }
     }
 
     fun miniQuestRewards(): List<Reward> {
@@ -1245,7 +1274,7 @@ class GameStore(
     fun acceptQuest(id: String): Boolean {
         val quest = Quests.get(id) ?: return false
         if (id in data.quests || Quests.lockedReason(quest, data) != null || activeQuests.size >= Quests.MAX_ACTIVE) return false
-        update { it.copy(quests = it.quests + (id to QuestState(nowMillis))) }
+        update { it.copy(quests = it.quests + (id to QuestState(nowMillis, before = it.lifeDays[streakDay].orEmpty()))) }
         return true
     }
 
@@ -1294,7 +1323,7 @@ class GameStore(
         return session
     }
 
-    private fun emergencyPausesToday(): Int = if (data.emergencyPausesDay == today) data.emergencyPausesUsed else 0
+    private fun emergencyPausesToday(): Int = if (data.emergencyPausesDay == streakDay) data.emergencyPausesUsed else 0
 
     fun focusEvent(event: FocusEvent): FocusResult? {
         val session = data.focus ?: return null
@@ -1313,16 +1342,18 @@ class GameStore(
     private fun settleFocus(): FocusResult? {
         val session = data.focus ?: return null
         val used = session.emergencyPausesUsed
-        if (used > emergencyPausesToday()) update { it.copy(emergencyPausesDay = today, emergencyPausesUsed = used) }
+        if (used > emergencyPausesToday()) update { it.copy(emergencyPausesDay = streakDay, emergencyPausesUsed = used) }
         return when (val phase = session.phase) {
             is Phase.Completed -> {
                 val minutes = (session.durationMillis / 60_000L).toInt()
                 val event: EffortEvent = session.toEffortEvent(newId(), nowMillis, epochDay).let { it.copy(region = it.region.open) }
                 val player = data.player
-                val outcome = RewardEngine.effort(player.atStartOf(session), event, rng)
+                val earns = earns(LifeModule.PLAN)
+                val outcome = if (earns) RewardEngine.effort(player.atStartOf(session), event, rng) else Outcome(player.atStartOf(session), emptyList())
                 update { d ->
-                    noted(d, log("Focus: $minutes min", outcome.rewards, d.copy(
-                        player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null, activeDays = d.activeDays + streakDay, lastFocusEnd = FocusEnd(nowMillis, true, minutes = minutes, plannedMinutes = minutes, taskId = session.taskId, deepFocus = session.deepFocus),
+                    val lived = if (!earns) d else LifeLedger.lived(d, LifeEvent("plan:focus:${event.newPokemonId}", LifeModule.PLAN, "focus", if (session.deepFocus) LifeWeight.RARE else LifeWeight.DONE, nowMillis), zone)
+                    noted(d, log("Focus: $minutes min", outcome.rewards, lived.copy(
+                        player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null, lastFocusEnd = FocusEnd(nowMillis, true, minutes = minutes, plannedMinutes = minutes, taskId = session.taskId, deepFocus = session.deepFocus),
                         focusHistory = d.focusHistory + session.record(minutes, completed = true),
                         tasks = d.tasks.map { if (it.id == session.taskId) it.copy(focusedMinutes = it.focusedMinutes + minutes) else it },
                     ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "focus", nowMillis)
@@ -1346,7 +1377,7 @@ class GameStore(
 
     private fun magicGuard(session: FocusSession, reason: FailReason, minutes: Int): FocusResult? {
         val player = data.player.atStartOf(session)
-        if (minutes < Egg.MIN_MINUTES || Counters.MAGIC_GUARD.isSet(data.counters, weekStart)) return null
+        if (!earns(LifeModule.PLAN) || minutes < Egg.MIN_MINUTES || Counters.MAGIC_GUARD.isSet(data.counters, weekStart)) return null
         if (!Perks.total(player.planLead, player.party, guardians = listOfNotNull(player.guardianOf(PartyIds.PLAN)), companion = player.buddy).keepsFailedEgg) return null
         val event = EffortEvent(minutes, false, session.region.open, session.lure, epochDay, newId(), nowMillis)
         val outcome = RewardEngine.effort(player, event, rng)
@@ -1756,6 +1787,8 @@ class GameStore(
         const val MAX_SUBTASKS = 5
 
         const val EVENT_MILLIS = 5 * 60_000L
+
+        const val GIFTS_KEPT = 500
 
         const val MINI_QUEST_SOURCE = "Mini-quest"
 

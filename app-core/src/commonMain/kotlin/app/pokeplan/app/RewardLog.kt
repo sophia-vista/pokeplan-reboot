@@ -8,10 +8,10 @@ internal object RewardLog {
     const val LEDGER_NOTES_KEPT = 50
 
     /** Adds one entry to the log, and the origin of each Pokémon that hatched in it. */
-    fun add(d: AppData, nowMillis: Long, source: String, rewards: List<Reward>, seen: Boolean = false, origin: Origin? = null): AppData {
+    fun add(d: AppData, nowMillis: Long, source: String, rewards: List<Reward>, seen: Boolean = false, origin: Origin? = null, help: String? = null): AppData {
         val joined = rewards.filterIsInstance<Reward.Hatched>()
             .associate { it.pokemon.id to (origin ?: Origin(Origin.How.TASK_EGG, d.settings.region.open)) }
-        return d.copy(rewardLog = (d.rewardLog + RewardEntry(nowMillis, source, rewards, seen)).takeLast(LOG_SIZE), origins = d.origins + joined)
+        return d.copy(rewardLog = (d.rewardLog + RewardEntry(nowMillis, source, rewards, seen, help = help)).takeLast(LOG_SIZE), origins = d.origins + joined)
     }
 
     /** A ledger note of what [after] paid over [before] (coins and items), or [after] unchanged when nothing moved. */

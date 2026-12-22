@@ -220,7 +220,6 @@ class ScreenshotTest {
         val store = started()
         val task = store.addTask("Write the report", planned = store.today)
         store.addSubtask(task.id, "Outline it")
-        store.linkTaskToGoal(task.id, store.addGoal("Get promoted").id)
         val finished = store.addTask("Reply to mail", planned = store.today)
         store.completeTask(finished.id)
         val model = AppModel(store)
@@ -1423,10 +1422,6 @@ class ScreenshotTest {
 
     private fun meStore(name: String, prepare: (AppModel) -> Unit = {}, height: Int = 1080, fontScale: Float = 1f, dark: Boolean = false, interact: (ImageComposeScene) -> Unit = {}, content: @Composable (AppModel) -> Unit) {
         val store = storeWithTeam()
-        store.addGoal("Learn guitar").also { g ->
-            store.addMilestone(g.id, "Buy a guitar")
-            store.addMilestone(g.id, "Learn three chords")
-        }
         val t = store.addTask("Write the report", Rank.B, planned = store.today)
         clock.millis += 11 * 60_000L
         store.completeTask(t.id)
@@ -1550,25 +1545,6 @@ class ScreenshotTest {
 
     @Test
     fun planGrowth() = me("plan-growth", 2)
-
-    @Test
-    fun planGoals() = modules("plan-goals", app.pokeplan.ui.screens.Module.PLAN, app.pokeplan.ui.screens.PlanSection.GOALS)
-
-    @Test
-    fun planGoalsBadges() = listOf(false, true).forEach { dark ->
-        val store = storeWithTeam()
-        val long = store.addGoal("Learn guitar")
-        (1..10).forEach { store.addMilestone(long.id, "Chord $it") }
-        val finished = store.addGoal("Run a 10k")
-        listOf("Run 5 km", "Run 10 km").forEach { store.addMilestone(finished.id, it) }
-        clock.millis += 2 * 24 * 60 * 60_000L
-        store.data.goals.first { it.id == long.id }.milestones.take(6).forEach { store.completeMilestone(long.id, it.id) }
-        store.data.goals.first { it.id == finished.id }.milestones.forEach { store.completeMilestone(finished.id, it.id) }
-        val model = AppModel(store).also { it.module = app.pokeplan.ui.screens.Module.PLAN; it.planSection = app.pokeplan.ui.screens.PlanSection.GOALS }
-        render("plan-goals-badges-${if (dark) "dark" else "light"}", height = 2400) {
-            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
-        }
-    }
 
     @Test
     fun planNotes() = listOf(false, true).forEach { dark ->

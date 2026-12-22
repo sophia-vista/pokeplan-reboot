@@ -78,7 +78,7 @@ class TaskLinksTest {
         assertEquals(1, s.home.data.entries.count { it.choreId == chore.id })
         assertTrue(s.home.data.entries.single().paid)
         assertEquals(TaskState.DONE, s.tasks.single().state)
-        assertEquals(before.second, s.game.data.activeDays)
+        assertEquals(before.second + s.game.streakDay, s.game.data.activeDays, "the chore itself makes the day active, once")
         assertTrue(s.game.data.rewardLog.none { it.source.startsWith("Task:") })
     }
 

@@ -201,7 +201,7 @@ class GameStoreTest {
         val day = s.today
         val habit = app.pokeplan.plan.Habit("h1", "Read", Rank.D, HabitTarget.PerWeek(3), day.minus(DatePeriod(days = 10)),
             completions = setOf(day.minus(DatePeriod(days = 2)), day.minus(DatePeriod(days = 1))), paidOn = day.minus(DatePeriod(days = 1)))
-        val goal = s.addGoal("Learn")
+        val goal = app.pokeplan.plan.Goal("g1", "Learn", createdAtMillis = 0)
         val old = s.data.copy(habits = listOf(habit), goals = listOf(goal.copy(linkedHabitIds = setOf("h1"))))
         val storage = MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), old))
         val coins = old.player.coins
@@ -492,82 +492,6 @@ class GameStoreTest {
         clock.advance(10_001)
         s.tick()
         assertEquals(1, s.streak.current)
-    }
-
-    @Test
-    fun aMilestonePaysASuperCandyOnceItIsADayOld() {
-        val (s, clock) = started()
-        val goal = s.addGoal("Learn guitar")
-        s.addMilestone(goal.id, "First chord")
-        val milestone = s.data.goals.single().milestones.single()
-        clock.advance(25 * 3_600_000L)
-        val result = s.completeMilestone(goal.id, milestone.id)
-        assertTrue(result.pays)
-        assertTrue(result.goalCompleted)
-        assertEquals(1, s.data.player.inventory[Items.SUPER_CANDY])
-        assertNotNull(s.data.goals.single().completedAtMillis)
-        assertTrue(s.data.rewardLog.last().rewards.size >= 2, "the goal bonus item comes with it")
-    }
-
-    @Test
-    fun aGoalAndItsMilestonesCanBeEditedAndRemoved() {
-        val (s, _) = started()
-        val goal = s.addGoal("Learn guitar")
-        s.addMilestone(goal.id, "First chord")
-        s.addMilestone(goal.id, "Second chord")
-        val target = s.today.plus(DatePeriod(days = 40))
-        s.editGoal(goal.id, "  Learn the guitar ", target)
-        assertEquals("Learn the guitar", s.data.goals.single().title)
-        assertEquals(target, s.data.goals.single().targetDate)
-        s.editGoal(goal.id, " ", null)
-        assertEquals("Learn the guitar", s.data.goals.single().title, "a blank title keeps the old one")
-        assertEquals(null, s.data.goals.single().targetDate)
-        val first = s.data.goals.single().milestones.first()
-        s.renameMilestone(goal.id, first.id, "First chord, A minor")
-        assertEquals("First chord, A minor", s.data.goals.single().milestones.first().title)
-        s.deleteMilestone(goal.id, first.id)
-        assertEquals(1, s.data.goals.single().milestones.size)
-        s.deleteGoal(goal.id)
-        assertTrue(s.data.goals.isEmpty())
-    }
-
-    @Test
-    fun aMilestoneTickedStraightAwayPaysNothing() {
-        val (s, _) = started()
-        val goal = s.addGoal("Learn guitar")
-        s.addMilestone(goal.id, "First chord")
-        val result = s.completeMilestone(goal.id, s.data.goals.single().milestones.single().id)
-        assertFalse(result.pays)
-        assertEquals(0, s.data.player.inventory[Items.SUPER_CANDY])
-    }
-
-    @Test
-    fun goalsAndMilestonesCanBeEditedRemovedAndUnticked() {
-        val (s, clock) = started()
-        val goal = s.addGoal("Learn guitar")
-        s.addMilestone(goal.id, "First chord")
-        s.addMilestone(goal.id, "Second chord")
-        val first = s.data.goals.single().milestones.first()
-        s.editGoal(goal.id, "  Learn the guitar ", s.today)
-        assertEquals("Learn the guitar", s.data.goals.single().title)
-        assertEquals(s.today, s.data.goals.single().targetDate)
-        s.editGoal(goal.id, "   ", null)
-        assertEquals("Learn the guitar", s.data.goals.single().title, "a blank title changes nothing")
-        s.renameMilestone(goal.id, first.id, "G chord")
-        assertEquals("G chord", s.data.goals.single().milestones.first().title)
-        clock.advance(25 * 3_600_000L)
-        assertTrue(s.completeMilestone(goal.id, first.id).pays)
-        s.reopenMilestone(goal.id, first.id)
-        assertFalse(s.data.goals.single().milestones.first().isDone)
-        assertFalse(s.completeMilestone(goal.id, first.id).pays)
-        assertEquals(1, s.data.player.inventory[Items.SUPER_CANDY])
-        val before = s.data.goals
-        s.deleteMilestone(goal.id, first.id)
-        assertEquals(1, s.data.goals.single().milestones.size)
-        s.restoreGoals(before)
-        assertEquals(2, s.data.goals.single().milestones.size)
-        s.deleteGoal(goal.id)
-        assertTrue(s.data.goals.isEmpty())
     }
 
     @Test
@@ -909,25 +833,6 @@ class GameStoreTest {
         s.deleteList(groceries.id)
         assertTrue(s.data.lists.isEmpty())
         assertTrue(s.data.tasks.none { it.listId != null })
-    }
-
-    @Test
-    fun a_task_links_to_one_goal_at_a_time_and_the_link_pays_nothing() {
-        val (s, _) = started()
-        val guitar = s.addGoal("Learn guitar")
-        val fit = s.addGoal("Get fit")
-        val task = s.addTask("Practise chords")
-        val coins = s.data.player.coins
-        s.linkTaskToGoal(task.id, guitar.id)
-        assertEquals(guitar.id, s.goalOf(task.id)?.id)
-        s.linkTaskToGoal(task.id, fit.id)
-        assertEquals(fit.id, s.goalOf(task.id)?.id)
-        assertTrue(s.data.goals.first { it.id == guitar.id }.linkedTaskIds.isEmpty())
-        s.linkTaskToGoal(task.id, null)
-        assertNull(s.goalOf(task.id))
-        s.linkTaskToGoal("no-such-task", fit.id)
-        assertTrue(s.data.goals.all { it.linkedTaskIds.isEmpty() })
-        assertEquals(coins, s.data.player.coins)
     }
 
     @Test

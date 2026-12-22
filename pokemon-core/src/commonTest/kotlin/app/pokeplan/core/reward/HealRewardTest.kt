@@ -33,7 +33,7 @@ class HealRewardTest {
         assertEquals(FriendshipRules.START, out.state.buddy!!.friendship, "the global buddy is never warmed by a module")
         assertTrue(out.rewards.any { it == Reward.Candies(CandyType.RARE, RewardEngine.HEAL_CANDIES.getValue(HealKind.ACTIVITY)) })
         assertTrue(out.rewards.any { it is Reward.ItemDrop })
-        assertEquals(10 + RewardEngine.HEAL_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.DONE.points, out.state.trainerPoints)
     }
 
     @Test
@@ -67,7 +67,7 @@ class HealRewardTest {
 
     @Test
     fun aFieldEggJoinsHealsPartyAndLeadsItWhenItHasNoLead() {
-        val out = RewardEngine.healEgg(PlayerState(), "egg1", 1_000L, Random(2))
+        val out = RewardEngine.moduleEgg(PlayerState(), app.pokeplan.core.life.LifeModule.HEAL, "egg1", 1_000L, Random(2))
         val p = out.state.pokemon.single()
         assertEquals(PartyIds.HEAL, p.partyId)
         assertTrue(p.inParty)
@@ -80,13 +80,13 @@ class HealRewardTest {
         val first = pokemon(Ids.PIKACHU).copy(inParty = true, partyId = PartyIds.HEAL)
         val implicit = PlayerState(pokemon = listOf(first))
         assertEquals(first.id, implicit.healLead?.id)
-        val egg = RewardEngine.healEgg(implicit, "egg1", 1_000L, Random(2)).state
+        val egg = RewardEngine.moduleEgg(implicit, app.pokeplan.core.life.LifeModule.HEAL, "egg1", 1_000L, Random(2)).state
         assertEquals(2, egg.partyOf(PartyIds.HEAL).size)
         assertEquals(first.id, egg.healLead?.id, "the lead did not change when a new Pokémon arrived")
         assertEquals(first.id, egg.healLeadId, "and it is now the stored lead")
         val chosen = pokemon(Ids.EEVEE).copy(inParty = true, partyId = PartyIds.HEAL)
         val withChoice = PlayerState(pokemon = listOf(first, chosen), healLeadId = chosen.id)
-        assertEquals(chosen.id, RewardEngine.healEgg(withChoice, "egg2", 1_000L, Random(3)).state.healLead?.id, "a chosen lead stays too")
+        assertEquals(chosen.id, RewardEngine.moduleEgg(withChoice, app.pokeplan.core.life.LifeModule.HEAL, "egg2", 1_000L, Random(3)).state.healLead?.id, "a chosen lead stays too")
     }
 
     @Test

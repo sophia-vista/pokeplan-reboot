@@ -31,7 +31,7 @@ class BaseRewardTest {
         assertTrue(out.state.baseLead!!.friendship > FriendshipRules.START)
         assertEquals(FriendshipRules.START, out.state.buddy!!.friendship, "the global buddy is never warmed by a module")
         assertTrue(out.rewards.any { it is Reward.Candies && it.amount >= RewardEngine.HOME_CANDIES.getValue(BaseKind.CHORE) })
-        assertEquals(10 + RewardEngine.HOME_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.DONE.points, out.state.trainerPoints)
     }
 
     @Test
@@ -65,7 +65,7 @@ class BaseRewardTest {
 
     @Test
     fun aHabitatEggJoinsBasesPartyAndLeadsItWhenItHasNoLead() {
-        val out = RewardEngine.homeEgg(PlayerState(), "egg1", 1_000L, Random(2))
+        val out = RewardEngine.moduleEgg(PlayerState(), app.pokeplan.core.life.LifeModule.BASE, "egg1", 1_000L, Random(2))
         val p = out.state.pokemon.single()
         assertEquals(PartyIds.BASE, p.partyId)
         assertTrue(p.inParty)

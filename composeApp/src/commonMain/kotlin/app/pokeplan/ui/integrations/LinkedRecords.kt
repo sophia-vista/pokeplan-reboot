@@ -26,7 +26,6 @@ import app.pokeplan.mint.PlanStatus
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.RecordStatus
 import app.pokeplan.plan.PlanEvent
-import app.pokeplan.plan.PlanGoalStatus
 import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.link.openMemory
@@ -69,8 +68,9 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         }
         own + phone
     }, exists = { EventKeys.isDevice(it) }),
+    // An older save's goal: a link made to it still shows its name, but none is offered and it opens nothing (PLAN 9).
     RecordRef.GOAL to LinkSource({ !model.locked(Module.PLAN) }, {
-        model.data.goals.map { LinkEntry(it.id, it.title, archived = it.status == PlanGoalStatus.ARCHIVED) }
+        model.data.goals.map { LinkEntry(it.id, it.title, archived = true) }
     }),
     RecordRef.JOURNAL to LinkSource({ !model.locked(Module.CARE) && model.careReady }, {
         model.careData.journal.map { LinkEntry(it.id, "Journal entry", it.day) }
@@ -91,7 +91,7 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
 
 /**
  * Opens a linked record in the module that owns it, on the record itself where its screen can show one (REP-122): a memory, a chore, a
- * journal entry, a bill and a PLAN event open at the record; a goal opens its section. The module's own lock still applies, and this
+ * journal entry, a bill and a PLAN event open at the record. The module's own lock still applies, and this
  * reads and shows nothing of the record. A phone-calendar event opens the calendar on the day it was last seen.
  */
 internal fun openRecord(model: AppModel, ref: RecordRef, from: RecordRef? = null) = jump(model, from) { openRecordHere(model, ref) }
@@ -117,7 +117,6 @@ private fun openRecordHere(model: AppModel, ref: RecordRef) {
     when (ref.module) {
         RecordRef.MEMORY -> { model.open(Place.LINK, false); openMemory(model, ref.id) }
         RecordRef.EVENT -> { model.openRequest = ref; model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }
-        RecordRef.GOAL -> { model.open(Place.PLAN, false); model.planSection = PlanSection.GOALS }
         RecordRef.JOURNAL -> { model.openRequest = ref; model.open(Place.CARE, false); model.careSection = CareSection.DREAM }
         RecordRef.BILL -> { model.openRequest = ref; model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         RecordRef.CHORE -> { model.open(Place.BASE, false); openChore(model, ref.id) }

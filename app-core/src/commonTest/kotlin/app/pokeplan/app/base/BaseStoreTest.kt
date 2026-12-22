@@ -644,31 +644,26 @@ class BaseStoreTest {
     }
 
     @Test
-    fun enoughPaidChoresFindAHabitatEggIntoBasesPartyAndTheMeterWraps() {
+    fun fivePaidChoresFindASecretBaseAndMeetingItsPokemonStartsBasesParty() {
         val s = setup()
         val c = s.chore("Dishes", daily)
-        val points = RewardEngine.HOME_EGG_POINTS.getValue(BaseKind.CHORE)
-        val needed = RewardEngine.HOME_EGG_METER_SIZE / points
-        assertEquals(0, s.game.data.player.partyOf(PartyIds.BASE).size)
-        for (day in 1..needed) {
-            val entry = assertNotNull(s.home.complete(c.id).record)
-            assertTrue(entry.paid, "day $day pays")
-            if (day < needed) {
-                assertEquals(day * points, s.game.homeEggMeter())
-                assertEquals(0, s.game.data.player.partyOf(PartyIds.BASE).size, "no egg yet on day $day")
-                s.clock.advanceDays(1)
-            }
+        val method = app.pokeplan.core.life.PokemonMethod.SECRET_BASE
+        val base = app.pokeplan.core.life.LifeModule.BASE
+        for (day in 1..method.needed) {
+            assertTrue(assertNotNull(s.home.complete(c.id).record).paid, "day $day pays")
+            assertEquals(if (day < method.needed) day else 0, s.game.methodProgress(method))
+            assertEquals(if (day < method.needed) 0 else 1, s.game.encounters(base).size, "day $day")
+            s.clock.advanceDays(1)
         }
-        val egg = s.game.data.player.partyOf(PartyIds.BASE).single()
-        assertEquals(Origin.How.HABITAT_EGG, s.game.data.origins[egg.id]?.how)
-        assertEquals(Region.BASE, s.game.data.origins[egg.id]?.region)
-        assertEquals(egg.id, s.game.data.player.baseLead?.id)
-        assertEquals(0, s.game.homeEggMeter(), "the meter wraps")
-        s.clock.advanceDays(1)
-        assertTrue(assertNotNull(s.home.complete(c.id).record).paid)
-        assertEquals(points, s.game.homeEggMeter())
-        assertEquals(1, s.game.data.player.partyOf(PartyIds.BASE).size)
+        assertEquals(0, s.game.homeEggMeter(), "a chore no longer fills the Habitat Egg meter")
+        val found = s.game.encounters(base).single()
+        assertNotNull(s.game.meet(found.id, found.options.single().speciesId))
+        val met = s.game.data.player.partyOf(PartyIds.BASE).single()
+        assertEquals(Origin.How.SECRET_BASE, s.game.data.origins[met.id]?.how)
+        assertEquals(Region.BASE, s.game.data.origins[met.id]?.region)
+        assertEquals(met.id, s.game.data.player.baseLead?.id)
     }
+
 
     @Test
     fun aRecordOfWorkAndAWarrantyCanBeCorrected() {

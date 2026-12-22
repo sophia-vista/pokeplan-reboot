@@ -44,7 +44,7 @@ class LauncherDestination(val label: String, val icon: String, val place: Place,
 object LauncherSearch {
     val destinations: List<LauncherDestination> = listOf(
         LauncherDestination("PokéLife", "town-map", Place.HOME, listOf("overview", "today", "start")),
-        LauncherDestination("Plan", "journal", Place.PLAN, listOf("tasks", "planner", "goals", "review", "habits")),
+        LauncherDestination("Plan", "journal", Place.PLAN, listOf("tasks", "planner", "review", "habits")),
         LauncherDestination("Focus", "mystery-egg", Place.FOCUS, listOf("timer", "pomodoro", "egg")),
         LauncherDestination("Care", "soothe-bell", Place.CARE, listOf("mood", "routine", "calm", "diary", "meadow")),
         LauncherDestination("Heal", "potion", Place.HEAL, listOf("health", "water", "sleep", "activity", "hydration", "exercise")),

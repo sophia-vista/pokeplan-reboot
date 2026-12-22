@@ -30,14 +30,14 @@ class GuardiansTest {
     @Test
     fun theLakeTrioFollowTheirLoreNotTheirType() {
         assertEquals(mapOf(PerkBucket.SUPER_CANDY_CHANCE to Guardians.SIGNATURE_PERCENT), Guardians.signature(guardian("uxie")))
-        assertEquals(mapOf(PerkBucket.STREAK_KEEPER to Guardians.SIGNATURE_PERCENT), Guardians.signature(guardian("mesprit")))
+        assertEquals(mapOf(PerkBucket.EGG_WARMTH to Guardians.SIGNATURE_PERCENT), Guardians.signature(guardian("mesprit")))
         assertEquals(mapOf(PerkBucket.CANDY_YIELD to Guardians.SIGNATURE_PERCENT), Guardians.signature(guardian("azelf")))
     }
 
     @Test
     fun otherGuardiansFollowTheirTypesWithASecondTypeGivingHalf() {
         val hoOh = Guardians.signature(guardian("ho-oh"))
-        assertEquals(Guardians.SIGNATURE_PERCENT, hoOh.getValue(PerkBucket.STREAK_KEEPER), 1e-9)
+        assertEquals(Guardians.SIGNATURE_PERCENT, hoOh.getValue(PerkBucket.EGG_WARMTH), 1e-9)
         assertEquals(Guardians.SIGNATURE_PERCENT * Guardians.SECOND_TYPE_SHARE, hoOh.getValue(PerkBucket.EGG_LUCK), 1e-9)
     }
 

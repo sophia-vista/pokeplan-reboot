@@ -34,7 +34,7 @@ class CareRewardTest {
         val out = care(CareKind.ROUTINE, careState(Nature.BOLD))
         assertEquals(FriendshipRules.START + 2, out.state.careLead!!.friendship, "a comfort-loving lead doubles a routine's friendship")
         assertEquals(listOf(Reward.Friendship(2), Reward.Candies(CandyType.RARE, RewardEngine.CARE_CANDIES.getValue(CareKind.ROUTINE)), Reward.Coins(RewardEngine.MODULE_POKE)), out.rewards)
-        assertEquals(10 + RewardEngine.CARE_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.QUICK.points, out.state.trainerPoints)
     }
 
     private fun withCareLead(lead: OwnedPokemon): PlayerState {
@@ -84,7 +84,7 @@ class CareRewardTest {
         val out = care(CareKind.SKILL, careState(Nature.HASTY))
         assertEquals(FriendshipRules.START + 2, out.state.careLead!!.friendship, "a presence-loving lead doubles a practised skill")
         assertEquals(1, out.rewards.filterIsInstance<Reward.ItemDrop>().size)
-        assertEquals(10 + RewardEngine.CARE_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.DONE.points, out.state.trainerPoints)
     }
 
     @Test
@@ -92,7 +92,7 @@ class CareRewardTest {
         val out = care(CareKind.WEEKLY_RHYTHM)
         assertEquals(RewardEngine.RHYTHM_BERRIES, out.rewards.filterIsInstance<Reward.ItemDrop>().size)
         assertEquals(FriendshipRules.START, out.state.buddy!!.friendship)
-        assertEquals(10 + RewardEngine.RHYTHM_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.RARE.points, out.state.trainerPoints)
     }
 
     @Test
@@ -109,7 +109,7 @@ class CareRewardTest {
 
     @Test
     fun aCareEggHatchesFromTheCareRegionIntoCaresPartyAndPaysANewSpecies() {
-        val out = RewardEngine.careEgg(state(), "egg", 1_000L, Random(4))
+        val out = RewardEngine.moduleEgg(state(), app.pokeplan.core.life.LifeModule.CARE, "egg", 1_000L, Random(4))
         val egg = out.state.pokemon.first { it.id == "egg" }
         assertEquals(PartyIds.CARE, egg.partyId)
         assertEquals(egg.id, out.state.careLeadId, "the first member of Care's party leads")

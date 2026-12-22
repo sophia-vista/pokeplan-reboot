@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.app.GameStore
 import app.pokeplan.plan.MonthlyRule
 import app.pokeplan.plan.PlanDays
-import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.instanceDay
 import app.pokeplan.plan.movedOccurrence
 import app.pokeplan.plan.words
@@ -728,7 +727,6 @@ private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: (
             FormGroup {
                 DifficultyPicker(rank) { rank = it }
                 PixelChoice(app.pokeplan.core.reward.RewardFocus.entries.toList(), reward, { it?.label ?: "" }, { r -> if (r != null) reward = r }, label = "Reward")
-                GoalChoice(model, task)
             }
         }
         val commit by rememberUpdatedState {
@@ -778,19 +776,6 @@ private fun TaskEditTab(model: AppModel, task: Task, more: Boolean, onDeleted: (
             }
         }
     }
-}
-
-@Composable
-private fun GoalChoice(model: AppModel, task: Task) {
-    val store = model.store
-    val linked = store.goalOf(task.id)
-    val goals = model.data.goals.filter { (it.completedAtMillis == null && it.status != PlanGoalStatus.ARCHIVED) || it.id == linked?.id }
-    if (goals.isEmpty()) return
-    PixelDropdown(
-        listOf<String?>(null) + goals.map { it.id }, linked?.id,
-        { id -> if (id == null) "None" else goals.firstOrNull { it.id == id }?.title ?: "" },
-        { store.linkTaskToGoal(task.id, it) }, Modifier.fillMaxWidth(), label = "Goal",
-    )
 }
 
 private val Repeat.every: Int get() = when (this) {

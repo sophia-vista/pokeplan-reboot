@@ -29,8 +29,6 @@ internal object Counters {
 
     val EVENT_CANDIES = PeriodCounter("event-candies-")
 
-    val MILESTONES = PeriodCounter("milestones:")
-
     val WELCOME = PeriodCounter("welcome-")
 
     val MAGIC_GUARD = PeriodCounter("magic-guard-")

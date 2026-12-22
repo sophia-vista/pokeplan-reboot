@@ -31,7 +31,7 @@ class LinkRewardTest {
         assertTrue(out.state.linkLead!!.friendship > FriendshipRules.START)
         assertEquals(FriendshipRules.START, out.state.buddy!!.friendship, "the global buddy is never warmed by a module")
         assertTrue(out.rewards.any { it is Reward.Candies && it.amount >= RewardEngine.LINK_CANDIES.getValue(LinkMoment.FOLLOW_UP) })
-        assertEquals(10 + RewardEngine.LINK_POINTS, out.state.trainerPoints)
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.DONE.points, out.state.trainerPoints)
     }
 
     @Test
@@ -63,7 +63,7 @@ class LinkRewardTest {
 
     @Test
     fun aPostcardEggJoinsLinksPartyAndLeadsItWhenItHasNoLead() {
-        val out = RewardEngine.linkEgg(PlayerState(), "egg1", 1_000L, Random(2))
+        val out = RewardEngine.moduleEgg(PlayerState(), app.pokeplan.core.life.LifeModule.LINK, "egg1", 1_000L, Random(2))
         val p = out.state.pokemon.single()
         assertEquals(PartyIds.LINK, p.partyId)
         assertTrue(p.inParty)
@@ -73,8 +73,8 @@ class LinkRewardTest {
 
     @Test
     fun aNewcomerDoesNotTakeTheLeadOfAPartyThatHasOne() {
-        val first = RewardEngine.linkEgg(PlayerState(), "egg1", 1_000L, Random(2)).state
-        assertEquals("egg1", RewardEngine.linkEgg(first, "egg2", 2_000L, Random(3)).state.linkLeadId)
+        val first = RewardEngine.moduleEgg(PlayerState(), app.pokeplan.core.life.LifeModule.LINK, "egg1", 1_000L, Random(2)).state
+        assertEquals("egg1", RewardEngine.moduleEgg(first, app.pokeplan.core.life.LifeModule.LINK, "egg2", 2_000L, Random(3)).state.linkLeadId)
     }
 
     @Test

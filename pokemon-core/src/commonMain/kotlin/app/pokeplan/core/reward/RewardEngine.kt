@@ -7,6 +7,8 @@ import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.Rarity
+import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.life.LifeWeight
 import app.pokeplan.core.pokemon.FriendshipRules
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.Hatching
@@ -64,6 +66,17 @@ data class PlayerState(
         return members.firstOrNull { it.id == chosen } ?: members.firstOrNull()
     }
 
+    /** This player with [id] leading [partyId]'s party. */
+    fun withLead(partyId: String, id: String?): PlayerState = when (partyId) {
+        PartyIds.PLAN -> copy(planLeadId = id)
+        PartyIds.CARE -> copy(careLeadId = id)
+        PartyIds.HEAL -> copy(healLeadId = id)
+        PartyIds.MINT -> copy(mintLeadId = id)
+        PartyIds.BASE -> copy(baseLeadId = id)
+        PartyIds.LINK -> copy(linkLeadId = id)
+        else -> this
+    }
+
     val planLead: OwnedPokemon? get() = lead(PartyIds.PLAN)
 
     val careLead: OwnedPokemon? get() = lead(PartyIds.CARE)
@@ -112,8 +125,15 @@ sealed interface Reward {
     data class Exp(val points: Int, val name: String) : Reward
 }
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
-data class Outcome(val state: PlayerState, val rewards: List<Reward>)
+data class Outcome(
+    val state: PlayerState,
+    val rewards: List<Reward>,
+    /** Exp. Candy the party's perks added, already inside [rewards]. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val helped: Int = 0,
+)
 
 @Serializable
 data class EffortEvent(
@@ -191,6 +211,9 @@ data class HealEvent(
     val ref: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val module: String = MODULE,
+    /** When it happened, for a record read in later; null means [nowMillis]. A time only, never a value. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val doneAtMillis: Long? = null,
 ) {
     companion object { const val MODULE = "heal" }
 }
@@ -211,6 +234,9 @@ data class MintEvent(
     val ref: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val module: String = MODULE,
+    /** One row of a statement import. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val bulk: Boolean = false,
 ) {
     companion object { const val MODULE = "mint" }
 }
@@ -393,6 +419,8 @@ object RewardEngine {
     const val DROP_PER_TIER_PERCENT = 2
 
     const val EGG_METER_SIZE = 5
+    /** One task can fill the meter more than once; points beyond this many eggs wait for the next task. */
+    const val MAX_TASK_EGGS = 2
 
     const val FOCUS_CANDY_PERCENT = 50
 
@@ -406,11 +434,12 @@ object RewardEngine {
 
     const val PICKED_BONUS = 1.10
 
-    const val CARE_POINTS = 1
+    /** Playing with a Pokémon is not a life action, so it keeps its single point. */
+    const val PLAY_POINTS = 1
 
     val CARE_CANDIES: Map<CareKind, Int> = mapOf(CareKind.ROUTINE to 3, CareKind.CALM_BREAK to 4, CareKind.SKILL to 4, CareKind.WEEKLY_RHYTHM to 15, CareKind.PLAY to 1)
 
-    val CARE_EGG_POINTS: Map<CareKind, Int> = mapOf(CareKind.ROUTINE to 1, CareKind.CALM_BREAK to 2, CareKind.SKILL to 2, CareKind.WEEKLY_RHYTHM to 0, CareKind.PLAY to 0)
+    val CARE_EGG_POINTS: Map<CareKind, Int> = mapOf(CareKind.ROUTINE to 0, CareKind.CALM_BREAK to 2, CareKind.SKILL to 2, CareKind.WEEKLY_RHYTHM to 0, CareKind.PLAY to 0)
     const val CARE_EGG_METER_SIZE = 3
 
     const val BEFRIEND_POINTS = 3
@@ -419,31 +448,25 @@ object RewardEngine {
     const val BEFRIEND_DIRECT_JOIN_PERCENT = 10.0
     const val BEFRIEND_LUCK_JOIN_SHARE = 0.2
     const val BEFRIEND_JOIN_FRIENDSHIP = 150
-    const val RHYTHM_POINTS = 5
     const val RHYTHM_BERRIES = 3
 
     val HEAL_CANDIES: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 4, HealKind.PARTICIPATION to 1, HealKind.STEPS to 1, HealKind.IMPORT to 1)
 
-    val HEAL_EGG_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 2, HealKind.PARTICIPATION to 1, HealKind.STEPS to 0, HealKind.IMPORT to 0)
+    val HEAL_EGG_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 0, HealKind.PARTICIPATION to 1, HealKind.STEPS to 0, HealKind.IMPORT to 0)
     const val HEAL_EGG_METER_SIZE = 4
-    const val HEAL_POINTS = 1
 
     // Every paid module action gives at least 1 trainer point (owner, 12 December 2026: 5A).
-    val HEAL_TRAINER_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to HEAL_POINTS, HealKind.PARTICIPATION to HEAL_POINTS, HealKind.STEPS to HEAL_POINTS, HealKind.IMPORT to HEAL_POINTS)
 
     val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1)
 
-    val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 2, MintKind.REVIEW to 3, MintKind.LOGGED to 1)
+    val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 2, MintKind.REVIEW to 3, MintKind.LOGGED to 0)
     const val MINT_EGG_METER_SIZE = 4
-    const val MINT_POINTS = 1
 
-    val MINT_TRAINER_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to MINT_POINTS, MintKind.REVIEW to MINT_POINTS, MintKind.LOGGED to MINT_POINTS)
 
     val HOME_CANDIES: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 2, BaseKind.MAINTENANCE to 4)
 
-    val HOME_EGG_POINTS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 1, BaseKind.MAINTENANCE to 2)
+    val HOME_EGG_POINTS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 0, BaseKind.MAINTENANCE to 2)
     const val HOME_EGG_METER_SIZE = 5
-    const val HOME_POINTS = 1
 
     /** A new memory pays by how much it holds (LINK 9.6): every memory pays something, a fuller one pays more. *(tune)* */
     val LINK_CANDIES: Map<LinkMoment, Int> = mapOf(
@@ -451,10 +474,9 @@ object RewardEngine {
     )
 
     val LINK_EGG_POINTS: Map<LinkMoment, Int> = mapOf(
-        LinkMoment.FOLLOW_UP to 1, LinkMoment.MEMORY to 1, LinkMoment.MEMORY_RICH to 1, LinkMoment.MEMORY_VIVID to 2,
+        LinkMoment.FOLLOW_UP to 1, LinkMoment.MEMORY to 0, LinkMoment.MEMORY_RICH to 0, LinkMoment.MEMORY_VIVID to 0,
     )
     const val LINK_EGG_METER_SIZE = 3
-    const val LINK_POINTS = 1
 
     private fun scaled(base: Int, multiplier: Double): Int = maxOf(base, (base * multiplier).roundToInt())
 
@@ -533,10 +555,14 @@ object RewardEngine {
         if (e.onTime) multiplier *= ON_TIME_BONUS
         if (e.focusedOnIt) multiplier *= FOCUSED_BONUS
         if (e.picked) multiplier *= PICKED_BONUS
+        val alone = multiplier / perks.multiplier(PerkBucket.CANDY_YIELD)
+        var helped = 0
         var overflow = 0
         for (roll in CandyRewards.rates(tier).roll(rng, perks[PerkBucket.SUPER_CANDY_CHANCE].roundToInt())) {
             val full = scaled(roll.amount, multiplier)
-            val amount = if (e.focus == RewardFocus.EXP) full else maxOf(1, full * FOCUS_CANDY_PERCENT / 100)
+            fun kept(n: Int) = if (e.focus == RewardFocus.EXP) n else maxOf(1, n * FOCUS_CANDY_PERCENT / 100)
+            val amount = kept(full)
+            if (roll.type == CandyType.RARE) helped += amount - kept(scaled(roll.amount, alone))
             val candyId = if (roll.type == CandyType.SUPER) Items.SUPER_CANDY else Items.RARE_CANDY
             val (afterCandy, extra) = inventory.addCapped(candyId, amount)
             inventory = afterCandy
@@ -561,15 +587,19 @@ object RewardEngine {
 
         var pokemon = state.pokemon.map { p -> if (p.id == buddy?.id) p.gainFriendship(FriendshipRules.Source.TASK) else p }
 
-        var meter = state.eggMeter + if (e.focus == RewardFocus.EGG) kotlin.math.ceil(tier * EGG_FOCUS_POINT_FACTOR).toInt() else tier
+        val warmth = perks[PerkBucket.EGG_WARMTH]
+        val warmed = if (warmth > 0 && rng.nextDouble() * 100 < warmth) 1 else 0
+        var meter = state.eggMeter + warmed + if (e.focus == RewardFocus.EGG) kotlin.math.ceil(tier * EGG_FOCUS_POINT_FACTOR).toInt() else tier
         var caught = state.caught + state.pokemon.map { it.speciesId }
-        if (meter >= EGG_METER_SIZE) {
+        for (n in 0 until MAX_TASK_EGGS) {
+            if (meter < EGG_METER_SIZE) break
             meter -= EGG_METER_SIZE
             val partySize = pokemon.count { it.inParty && it.partyId == PartyIds.PLAN }
             val rarity = luckyBump(Egg.rates(TASK_EGG_MINUTES, false).roll(rng), perks[PerkBucket.EGG_LUCK], rng)
-            val known = state.caught + pokemon.map { it.speciesId }
+            val known = caught
             val option = HatchRules.rollWeighted(e.region, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-            val egg = Hatching.create(e.newPokemonId, option, partySize, e.nowMillis, TASK_EGG_MINUTES, rng, perks.multiplier(PerkBucket.SHINY_HUNTER))
+            val eggId = if (n == 0) e.newPokemonId else "${e.newPokemonId}-${n + 1}"
+            val egg = Hatching.create(eggId, option, partySize, e.nowMillis, TASK_EGG_MINUTES, rng, perks.multiplier(PerkBucket.SHINY_HUNTER))
             pokemon = pokemon + egg
             caught = known + egg.speciesId
             rewards += Reward.Hatched(egg, fromTask = true)
@@ -583,7 +613,7 @@ object RewardEngine {
                 pokemon = pokemon, inventory = inventory, coins = coins, eggMeter = meter,
                 trainerPoints = state.trainerPoints + TrainerRank.pointsForAchievement(tier), caught = caught,
             ),
-            rewards,
+            rewards, helped,
         ), rng)
     }
 
@@ -631,19 +661,25 @@ object RewardEngine {
         return Outcome(next, listOf(Reward.Hatched(p, fromTask = true)) + newRewards)
     }
 
-    fun careEgg(state: PlayerState, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
+    /** A Pokémon joins its party (or the PC): the lead when there was none, the Pokédex entry, and the first-of-its-kind bonus. The same for every module. */
+    fun join(state: PlayerState, p: OwnedPokemon, fromTask: Boolean): Outcome {
         val known = state.caught + state.pokemon.map { it.speciesId }
-        var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
-        while (rarity.ordinal > 0 && HatchRules.pool(Region.CARE, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.rollWeighted(Region.CARE, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-        val careParty = state.partyOf(PartyIds.CARE).size
-        val p = Hatching.create(newPokemonId, option, careParty, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = PartyIds.CARE)
-        val lead = state.careLead?.id ?: p.id.takeIf { p.inParty }
+        val lead = state.lead(p.partyId)?.id ?: p.id.takeIf { p.inParty }
         val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
         return Outcome(
-            state.copy(pokemon = state.pokemon + p, careLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId),
-            listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
+            state.copy(pokemon = state.pokemon + p, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId).withLead(p.partyId, lead),
+            listOf(Reward.Hatched(p, fromTask)) + newRewards,
         )
+    }
+
+    /** The egg a module's meter hatches, by the same rule in every module (`POKEMON_ECOSYSTEM.md` 10.1A). */
+    fun moduleEgg(state: PlayerState, module: LifeModule, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
+        val known = state.caught + state.pokemon.map { it.speciesId }
+        var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
+        while (rarity.ordinal > 0 && HatchRules.pool(module.region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
+        val option = HatchRules.rollWeighted(module.region, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
+        val size = state.partyOf(module.partyId).size
+        return join(state, Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = module.partyId), fromTask = true)
     }
 
     fun care(state: PlayerState, e: CareEvent, rng: Random): Outcome {
@@ -688,24 +724,9 @@ object RewardEngine {
         val poke = when (e.kind) { CareKind.PLAY -> 0; CareKind.WEEKLY_RHYTHM -> RHYTHM_POKE; else -> MODULE_POKE }
         coins += poke
         if (poke > 0) rewards += Reward.Coins(poke)
-        val points = if (e.kind == CareKind.WEEKLY_RHYTHM) RHYTHM_POINTS else CARE_POINTS
+        val points = if (e.kind == CareKind.PLAY) PLAY_POINTS else LifeWeight.of(e.kind).points
         return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = inventory, coins = coins, trainerPoints = state.trainerPoints + points), rewards), ModuleDrops.Module.CARE, rng)
     }
-    fun healEgg(state: PlayerState, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
-        val known = state.caught + state.pokemon.map { it.speciesId }
-        var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
-        while (rarity.ordinal > 0 && HatchRules.pool(Region.HEAL, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.rollWeighted(Region.HEAL, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-        val size = state.partyOf(PartyIds.HEAL).size
-        val p = Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = PartyIds.HEAL)
-        val lead = state.healLead?.id ?: p.id.takeIf { p.inParty }
-        val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
-        return Outcome(
-            state.copy(pokemon = state.pokemon + p, healLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId),
-            listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
-        )
-    }
-
     fun heal(state: PlayerState, e: HealEvent, rng: Random): Outcome {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
@@ -738,23 +759,8 @@ object RewardEngine {
         val poke = if (e.kind == HealKind.STEPS || e.kind == HealKind.IMPORT) 0 else MODULE_POKE
         coins += poke
         if (poke > 0) rewards += Reward.Coins(poke)
-        val paid = Outcome(state.copy(pokemon = pokemon, inventory = inventory, coins = coins, trainerPoints = state.trainerPoints + HEAL_TRAINER_POINTS.getValue(e.kind)), rewards)
+        val paid = Outcome(state.copy(pokemon = pokemon, inventory = inventory, coins = coins, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards)
         return if (e.kind == HealKind.STEPS || e.kind == HealKind.IMPORT) paid else ModuleDrops.add(paid, ModuleDrops.Module.HEAL, rng)
-    }
-
-    fun mintEgg(state: PlayerState, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
-        val known = state.caught + state.pokemon.map { it.speciesId }
-        var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
-        while (rarity.ordinal > 0 && HatchRules.pool(Region.MINT, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.rollWeighted(Region.MINT, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-        val size = state.partyOf(PartyIds.MINT).size
-        val p = Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = PartyIds.MINT)
-        val lead = state.mintLead?.id ?: p.id.takeIf { p.inParty }
-        val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
-        return Outcome(
-            state.copy(pokemon = state.pokemon + p, mintLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId),
-            listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
-        )
     }
 
     fun mint(state: PlayerState, e: MintEvent, rng: Random): Outcome {
@@ -770,10 +776,11 @@ object RewardEngine {
             if (grown.friendship > lead.friendship) rewards += Reward.Friendship(grown.friendship - lead.friendship)
         }
         val second = perks[MintBucket.CANDY_FINDER] ?: 0.0
-        val candies = MINT_CANDIES.getValue(e.kind) + if (second > 0 && rng.nextDouble() * 100 < second) 1 else 0
+        val helped = if (second > 0 && rng.nextDouble() * 100 < second) 1 else 0
+        val candies = MINT_CANDIES.getValue(e.kind) + helped
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candies)
         rewards += Reward.Candies(CandyType.RARE, candies)
-        return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + MINT_TRAINER_POINTS.getValue(e.kind)), rewards + Reward.Coins(MODULE_POKE)), ModuleDrops.Module.MINT, rng, if (e.kind == MintKind.REVIEW) Items.NATURE_MINT else null)
+        return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards + Reward.Coins(MODULE_POKE), helped), ModuleDrops.Module.MINT, rng, if (e.kind == MintKind.REVIEW) Items.NATURE_MINT else null)
     }
 
     val MINT_OUTBREAK_ROLLS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 2, MintKind.REVIEW to 3)
@@ -836,21 +843,6 @@ object RewardEngine {
         )
     }
 
-    fun homeEgg(state: PlayerState, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
-        val known = state.caught + state.pokemon.map { it.speciesId }
-        var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
-        while (rarity.ordinal > 0 && HatchRules.pool(Region.BASE, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.rollWeighted(Region.BASE, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-        val size = state.partyOf(PartyIds.BASE).size
-        val p = Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = PartyIds.BASE)
-        val lead = state.baseLead?.id ?: p.id.takeIf { p.inParty }
-        val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
-        return Outcome(
-            state.copy(pokemon = state.pokemon + p, baseLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId),
-            listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
-        )
-    }
-
     fun base(state: PlayerState, e: BaseEvent, rng: Random): Outcome {
         val rewards = mutableListOf<Reward>()
         var pokemon = state.pokemon
@@ -864,25 +856,11 @@ object RewardEngine {
             if (grown.friendship > lead.friendship) rewards += Reward.Friendship(grown.friendship - lead.friendship)
         }
         val second = perks[BaseBucket.CANDY_FINDER] ?: 0.0
-        val candies = HOME_CANDIES.getValue(e.kind) + if (second > 0 && rng.nextDouble() * 100 < second) 1 else 0
+        val helped = if (second > 0 && rng.nextDouble() * 100 < second) 1 else 0
+        val candies = HOME_CANDIES.getValue(e.kind) + helped
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candies)
         rewards += Reward.Candies(CandyType.RARE, candies)
-        return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + HOME_POINTS), rewards + Reward.Coins(MODULE_POKE)), ModuleDrops.Module.BASE, rng)
-    }
-
-    fun linkEgg(state: PlayerState, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
-        val known = state.caught + state.pokemon.map { it.speciesId }
-        var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
-        while (rarity.ordinal > 0 && HatchRules.pool(Region.LINK, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.rollWeighted(Region.LINK, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-        val size = state.partyOf(PartyIds.LINK).size
-        val p = Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = PartyIds.LINK)
-        val lead = state.linkLead?.id ?: p.id.takeIf { p.inParty }
-        val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
-        return Outcome(
-            state.copy(pokemon = state.pokemon + p, linkLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId),
-            listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
-        )
+        return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards + Reward.Coins(MODULE_POKE), helped), ModuleDrops.Module.BASE, rng)
     }
 
     /** A record kept (4A): a small flat reward, the same everywhere: [KEPT_CANDIES] Rare Candy, [KEPT_POKE] Poké and [KEPT_POINTS] trainer point (5A), nothing else. */
@@ -893,7 +871,7 @@ object RewardEngine {
 
     const val KEPT_CANDIES = 1
     const val KEPT_POKE = 5
-    const val KEPT_POINTS = 1
+    val KEPT_POINTS: Int = LifeWeight.QUICK.points
 
     fun link(state: PlayerState, e: LinkEvent, rng: Random): Outcome {
         val rewards = mutableListOf<Reward>()
@@ -908,9 +886,10 @@ object RewardEngine {
             if (grown.friendship > lead.friendship) rewards += Reward.Friendship(grown.friendship - lead.friendship)
         }
         val second = perks[LinkBucket.CANDY_FINDER] ?: 0.0
-        val candies = LINK_CANDIES.getValue(e.kind) + if (second > 0 && rng.nextDouble() * 100 < second) 1 else 0
+        val helped = if (second > 0 && rng.nextDouble() * 100 < second) 1 else 0
+        val candies = LINK_CANDIES.getValue(e.kind) + helped
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candies)
         rewards += Reward.Candies(CandyType.RARE, candies)
-        return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LINK_POINTS), rewards + Reward.Coins(MODULE_POKE)), ModuleDrops.Module.LINK, rng)
+        return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards + Reward.Coins(MODULE_POKE), helped), ModuleDrops.Module.LINK, rng)
     }
 }

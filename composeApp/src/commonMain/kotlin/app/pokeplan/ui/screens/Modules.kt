@@ -59,7 +59,6 @@ import app.pokeplan.ui.mint.MintScreen
 import app.pokeplan.ui.mint.mintSubtitle
 import app.pokeplan.ui.plan.AddTo
 import app.pokeplan.ui.plan.FocusScreen
-import app.pokeplan.ui.plan.GoalsView
 import app.pokeplan.ui.plan.PlanActionItems
 import app.pokeplan.ui.plan.PlanOverview
 import app.pokeplan.ui.plan.PlanView
@@ -80,7 +79,7 @@ val hideableModules: List<Module> = Module.entries - Module.PLAN
 fun AppModel.uses(m: Module): Boolean = m == Module.PLAN || m.name !in data.settings.hiddenModules
 
 enum class PlanSection(val label: String, val icon: String) {
-    TASKS("Tasks", "journal"), CALENDAR("Events", "town-map"), FOCUS("Focus", "mystery-egg"), GOALS("Goals", "star-piece"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
+    TASKS("Tasks", "journal"), CALENDAR("Events", "town-map"), FOCUS("Focus", "mystery-egg"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
 }
 
 private fun focusOn(model: AppModel, task: Task) { model.focusTaskId = task.id; model.planSection = PlanSection.FOCUS }
@@ -164,7 +163,6 @@ private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean, 
             FocusScreen(model, openPokemon, onBack = back)
         }
         PlanSection.NOTES -> {} // Full screen, drawn over the tabs by the app (NotesFullScreen).
-        PlanSection.GOALS -> SectionScaffold(section.label, null, onBack = back, icon = section.icon, color = Module.PLAN.look.header) { GoalsView(model) }
         else -> PlanView(model, section, onBack = back, open = { model.planSection = it }, onFocus = if (focusTab) ({ t -> focusOn(model, t) }) else null)
     }
 }

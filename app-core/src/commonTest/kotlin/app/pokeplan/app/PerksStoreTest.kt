@@ -181,17 +181,4 @@ class PerksStoreTest {
         clock.advance(2 * 60_000L)
         assertIs<FocusResult.Failed>(s.focusEvent(FocusEvent.GaveUp))
     }
-
-    @Test
-    fun theStreakKeeperPerkForgivesASecondMissedDay() {
-        val days = listOf(19, 20, 21, 24).map { LocalDate(2026, 10, it) }.toSet()
-        clock.millis = LocalDateTime(2026, 10, 24, 12, 0).toInstant(utc).toEpochMilliseconds()
-        edit { it.copy(activeDays = days) }
-        assertEquals(1, s.streak.current, "one free miss a week: the streak restarts on Saturday")
-        give("leftovers")
-        s.holdItem(buddy.id, "leftovers")
-        editBuddy { it.withAbility("Regenerator").withTeraType(PokemonType.WATER).copy(level = 50, friendship = 255) }
-        assertEquals(1, s.perks.extraForgivenDays)
-        assertEquals(4, s.streak.current)
-    }
 }

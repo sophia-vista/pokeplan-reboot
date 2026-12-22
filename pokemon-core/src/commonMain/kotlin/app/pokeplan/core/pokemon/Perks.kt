@@ -10,7 +10,7 @@ enum class PerkBucket {
     SUPER_CANDY_CHANCE,
     ITEM_FINDER,
     SHINY_HUNTER,
-    STREAK_KEEPER,
+    EGG_WARMTH,
     COINS,
 }
 
@@ -23,7 +23,7 @@ object HeldItems {
         "star-piece" to HeldPerk(PerkBucket.SUPER_CANDY_CHANCE, 4.0),
         "scope-lens" to HeldPerk(PerkBucket.ITEM_FINDER, 4.0),
         "shiny-charm" to HeldPerk(PerkBucket.SHINY_HUNTER, 4.0),
-        "leftovers" to HeldPerk(PerkBucket.STREAK_KEEPER, 4.0),
+        "leftovers" to HeldPerk(PerkBucket.EGG_WARMTH, 4.0),
         "amulet-coin" to HeldPerk(PerkBucket.COINS, 10.0),
     )
 
@@ -67,9 +67,9 @@ object AbilityPerks {
         "Forewarn" to AbilityPerk(PerkBucket.ITEM_FINDER, 4.0),
         "Illuminate" to AbilityPerk(PerkBucket.SHINY_HUNTER, 5.0),
         "Magnet Pull" to AbilityPerk(PerkBucket.SHINY_HUNTER, 3.0),
-        "Natural Cure" to AbilityPerk(PerkBucket.STREAK_KEEPER, 4.0),
-        "Shed Skin" to AbilityPerk(PerkBucket.STREAK_KEEPER, 4.0),
-        "Regenerator" to AbilityPerk(PerkBucket.STREAK_KEEPER, 4.0),
+        "Natural Cure" to AbilityPerk(PerkBucket.EGG_WARMTH, 4.0),
+        "Shed Skin" to AbilityPerk(PerkBucket.EGG_WARMTH, 4.0),
+        "Regenerator" to AbilityPerk(PerkBucket.EGG_WARMTH, 4.0),
         "Synchronize" to AbilityPerk(PerkBucket.SUPER_CANDY_CHANCE, 3.0),
         "Magic Guard" to AbilityPerk(keepsFailedEgg = true),
     )
@@ -82,7 +82,7 @@ object TypePerks {
         PokemonType.PSYCHIC, PokemonType.DRAGON, PokemonType.GHOST -> PerkBucket.SUPER_CANDY_CHANCE
         PokemonType.GRASS, PokemonType.BUG, PokemonType.DARK -> PerkBucket.ITEM_FINDER
         PokemonType.ELECTRIC, PokemonType.ICE -> PerkBucket.SHINY_HUNTER
-        PokemonType.WATER, PokemonType.FIRE, PokemonType.POISON -> PerkBucket.STREAK_KEEPER
+        PokemonType.WATER, PokemonType.FIRE, PokemonType.POISON -> PerkBucket.EGG_WARMTH
     }
 
     fun stat(bucket: PerkBucket): Stat? = when (bucket) {
@@ -91,7 +91,7 @@ object TypePerks {
         PerkBucket.SUPER_CANDY_CHANCE -> Stat.SP_ATTACK
         PerkBucket.ITEM_FINDER -> Stat.DEFENSE
         PerkBucket.SHINY_HUNTER -> Stat.SP_DEFENSE
-        PerkBucket.STREAK_KEEPER -> Stat.HP
+        PerkBucket.EGG_WARMTH -> Stat.HP
         PerkBucket.COINS -> null
     }
 }
@@ -108,8 +108,6 @@ data class PerkBonuses(
 ) {
     operator fun get(bucket: PerkBucket): Double = percent[bucket] ?: 0.0
 
-    val extraForgivenDays: Int get() = if (this[PerkBucket.STREAK_KEEPER] >= Perks.STREAK_KEEPER_THRESHOLD) 1 else 0
-
     fun multiplier(bucket: PerkBucket): Double = 1.0 + this[bucket] / 100.0
 }
 
@@ -122,7 +120,6 @@ object Perks {
     const val BUCKET_CAP = 25.0
 
     const val MEGA_BOOST = 1.25
-    const val STREAK_KEEPER_THRESHOLD = 10.0
     private const val STAT_REFERENCE = 250.0
     private const val MAX_ASSISTS = 5
 
@@ -240,10 +237,10 @@ object Guardians {
 
     private val lore: Map<String, PerkBucket> = mapOf(
         "uxie" to PerkBucket.SUPER_CANDY_CHANCE,
-        "mesprit" to PerkBucket.STREAK_KEEPER,
+        "mesprit" to PerkBucket.EGG_WARMTH,
         "azelf" to PerkBucket.CANDY_YIELD,
         "jirachi" to PerkBucket.EGG_LUCK,
-        "celebi" to PerkBucket.STREAK_KEEPER,
+        "celebi" to PerkBucket.EGG_WARMTH,
     )
 
     fun canBe(p: OwnedPokemon): Boolean = p.species.isSpecial

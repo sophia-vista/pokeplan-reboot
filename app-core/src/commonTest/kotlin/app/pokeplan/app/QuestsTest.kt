@@ -49,7 +49,7 @@ class QuestsTest {
     fun theLakeTrioHaveLoreQuestsAboutKnowledgeEmotionAndWillpower() {
         val uxie = Quests.get("uxie")!!
         assertEquals("The Being of Knowledge", uxie.title)
-        assertTrue(uxie.requirements.any { it.kind == RequirementKind.MILESTONES_DONE })
+        assertTrue(uxie.requirements.any { it.kind == RequirementKind.NOTE_DAYS })
         assertTrue(Quests.get("mesprit")!!.requirements.any { it.kind == RequirementKind.HABIT_DAYS })
         val azelf = Quests.get("azelf")!!
         assertTrue(azelf.requirements.any { it.kind == RequirementKind.DEEP_FOCUS_SESSIONS })

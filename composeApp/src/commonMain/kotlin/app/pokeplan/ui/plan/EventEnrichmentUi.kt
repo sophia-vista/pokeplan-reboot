@@ -34,7 +34,6 @@ import app.pokeplan.ui.integrations.EventMemoryDraft
 import app.pokeplan.ui.integrations.EventMemoryLinks
 import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.app.integrations.enrichmentOf
-import app.pokeplan.plan.PlanGoalStatus
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.integrations.EventPeoplePicker
@@ -71,7 +70,7 @@ internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.
 }
 
 /**
- * "Your additions" (PLAN 8.4): people, related tasks, a checklist, private notes and a linked goal, for any calendar event.
+ * "Your additions" (PLAN 8.4): people, related tasks, a checklist and private notes, for any calendar event.
  * Everything here is kept in PokéLife under [key], apart from the event, so editing or refreshing the event never touches it.
  * [snapshot] is what the source looks like now; it is stored with the first addition so a note can say what it was about if the event goes.
  */
@@ -114,22 +113,6 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
                     matches.forEach { t -> PixelButton(t.title, { store.linkTask(key, t.id, snapshot); query = "" }, color = Pixel.InkSoft, compact = true) }
                 }
             }
-        }
-
-        // Linked goals (other modules' records join the same list as each module offers a picker).
-        val goals = model.data.goals
-        val linkedGoals = saved?.records.orEmpty().filter { it.module == GOAL }.mapNotNull { r -> goals.firstOrNull { it.id == r.id }?.let { r to it } }
-        if (goals.isNotEmpty()) {
-            FieldLabel("Goals")
-            if (linkedGoals.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                linkedGoals.forEach { (r, g) -> PixelButton("${g.title}  ×", { store.unlinkRecord(key, r) }, color = Pixel.Tone, compact = true) }
-            }
-            val open = goals.filter { g -> linkedGoals.none { it.second.id == g.id } && g.completedAtMillis == null && g.status != PlanGoalStatus.ARCHIVED }
-            if (open.isNotEmpty() && linkedGoals.size < IntegrationStore.MAX_LINKS) PixelDropdown(
-                listOf<String?>(null) + open.map { it.id }, null,
-                { id -> if (id == null) "Link a goal" else open.firstOrNull { it.id == id }?.title ?: "" },
-                { id -> if (id != null) store.linkRecord(key, RecordRef(GOAL, id), snapshot) }, Modifier.fillMaxWidth(), label = "Goal",
-            )
         }
 
         // Memories (REP-088): Save as Memory after the event, or attach one the player already keeps.
@@ -176,7 +159,6 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
     }
 }
 
-private const val GOAL = "goal"
 
 /**
  * Notes whose event is no longer in the calendar (PLAN 8.4): kept, never deleted for the player. Opening one shows what it was and

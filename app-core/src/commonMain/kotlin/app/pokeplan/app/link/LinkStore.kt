@@ -112,7 +112,7 @@ class LinkStore(
         if (data.people.none { it.id == personId }) emptyList() else SafariRules.pool(LinkRules.safariRef(personId), LinkRules.safariSpread(data))
 
     private fun safariEvent(personId: String) =
-        SafariEvent("link:safari:${LinkRules.safariRef(personId)}:${today.toEpochDays()}", nowMillis, LinkRules.safariRef(personId), LinkRules.safariSpread(data))
+        SafariEvent("link:safari:${LinkRules.safariRef(personId)}:${app.pokeplan.app.life.LifeLedger.gameDay(nowMillis, zone).toEpochDays()}", nowMillis, LinkRules.safariRef(personId), LinkRules.safariSpread(data))
 
     fun safariToday(personId: String): SafariDay = world.safariDay(safariEvent(personId).id)
 
