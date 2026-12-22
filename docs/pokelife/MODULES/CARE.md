@@ -64,10 +64,10 @@ These three are not built (REP-188). Today one long form with one **Save** holds
 
 ### The scenes
 
-- **Dream's scene is Mt. Moonview,** a moonlit hill, with the lead asleep and only its dreaming Pokémon around it.
-- **The Lavaridge hot spring belongs to Calm.** Visitors and Care Play live there.
+- **Dream's scene is Mist Rise Forest,** a glowing stump in the mist, with the lead asleep and only its dreaming Pokémon around it.
+- **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there.
 
-Not built (REP-190): today the hot spring is at the top of Dream, with the lead asleep in the middle and up to four visitors around it. Both scenes follow these rules:
+Not built (REP-190): today the Lavaridge hot spring is at the top of Dream, with the lead asleep in the middle and up to four visitors around it. Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
@@ -129,7 +129,7 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
 | A calmer Today, Dream as days, one-tap Check in, one mood flow | REP-188 |
 | Steps in a routine, with an optional timer | REP-189 |
-| Mt. Moonview for Dream; the hot spring, visitors and Care Play in Calm | REP-190 |
+| Mist Rise Forest for Dream; the hot spring, visitors and Care Play in Calm | REP-190 |
 | Grounding (5-4-3-2-1), a body scan, a vibration cue for breathing with eyes closed | REP-036 |
 | A mood widget, and an optional daily reminder to check in | REP-036 |
 | A History place, a readable journal export (not asked again yet) | REP-036 |
