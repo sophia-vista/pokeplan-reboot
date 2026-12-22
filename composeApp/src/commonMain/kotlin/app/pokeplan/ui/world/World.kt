@@ -254,7 +254,7 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
             }
             // Gathering and Battling sit beside Exploring (WORLD 3.9): each shows its own rank, or what unlocks it.
             digest.pursuits.filter { it.job != app.pokeplan.world.Pursuit.EXPLORE }.forEach { line ->
-                val detail = line.lock ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
+                val detail = line.lock?.substringBefore(". ")?.removeSuffix(".") ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
                 OverviewRow(line.job.label, detail, "Open ${line.job.pill}") { model.worldPursuit = line.job; go(WorldSection.TEAMS) }
             }
             if (digest.choices > 0) OverviewRow("A team is waiting", if (digest.choices == 1) "One expedition has found a fork in the floor and needs your choice." else "${digest.choices} expeditions need a choice.", "Choose") { go(WorldSection.TEAMS) } // copy-ok: game

@@ -10,6 +10,7 @@ import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.frameToneOf
 import app.pokeplan.ui.theme.dialogueBox
 import app.pokeplan.ui.theme.spoken
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.AnimatedSprite
@@ -580,7 +581,7 @@ private fun TaskWhenTab(model: AppModel, task: Task) {
     var open by remember(task.id) { mutableStateOf<String?>(null) }
     val timed = Reminders.baseTime(task) != null
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ScheduleRow("Day", task.planned?.let { PlanDays.word(it, store.today) } ?: "No date", open, { open = it }) {
+        ScheduleRow("Day", task.planned?.let { dayWord(it, store.today) } ?: "No date", open, { open = it }) {
             PixelDateField(
                 task.planned, store.today, Pixel.Tone,
                 { day -> store.updateTask(task.copy(planned = day, plannedTime = if (day == null) null else task.plannedTime)) },
@@ -594,18 +595,20 @@ private fun TaskWhenTab(model: AppModel, task: Task) {
         ScheduleRow("Time", task.plannedTime?.let { clock(it) } ?: "Any time", open, { open = it }) { PlannedTime(model, task) }
         ScheduleRow(
             "Deadline",
-            task.due?.let { d -> PlanDays.word(d.date, store.today) + (d.time.takeIf { it != LocalTime(23, 59) }?.let { ", " + clock(it) } ?: "") } ?: "No deadline",
+            task.due?.let { d -> dayWord(d.date, store.today) + (d.time.takeIf { it != LocalTime(23, 59) }?.let { ", " + clock(it) } ?: "") } ?: "No deadline",
             open, { open = it },
         ) { DeadlineField(model, task) }
         ScheduleRow(
             "Reminder",
             if (timed) task.reminders.joinToString(", ") { it.label }.ifEmpty { "No reminder" }
-            else task.nudge?.let { PlanDays.word(it.date, store.today) + ", " + clock(it.time) } ?: "No reminder",
+            else task.nudge?.let { dayWord(it.date, store.today) + ", " + clock(it.time) } ?: "No reminder",
             open, { open = it },
         ) { RemindMe(model, task) }
         RepeatRow(model, task)
     }
 }
+
+private fun dayWord(day: LocalDate, today: LocalDate): String = PlanDays.presets(today).firstOrNull { it.second < 2 && today.plus(it.second, kotlinx.datetime.DateTimeUnit.DAY) == day }?.first ?: day.short()
 
 @Composable
 private fun ScheduleRow(label: String, value: String, openLabel: String?, onOpen: (String?) -> Unit, content: @Composable () -> Unit) {
@@ -662,12 +665,13 @@ private fun TaskStepsTab(model: AppModel, task: Task) {
                     }, Pixel.InkSoft)
                 }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                TickButton(
+                    if (sub.done) "Untick step: ${sub.title}" else "Step done: ${sub.title}",
+                    { if (sub.done) store.reopenSubtask(task.id, sub.id) else store.completeSubtask(task.id, sub.id) },
+                    Pixel.Green, done = sub.done, enabled = task.state == TaskState.OPEN,
+                )
                 Text(sub.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (sub.done) Pixel.InkSoft else Pixel.Ink)
-                if (task.state == TaskState.OPEN) {
-                    PixelIconButton("pencil", "Edit step", { editing = sub.id }, Pixel.Tone)
-                    if (sub.done) PixelIconButton("undo", "Untick step", { store.reopenSubtask(task.id, sub.id) }, Pixel.InkSoft)
-                    else PixelButton("Step done", { store.completeSubtask(task.id, sub.id) }, color = Pixel.Tone, compact = true)
-                }
+                if (task.state == TaskState.OPEN) PixelIconButton("pencil", "Edit step", { editing = sub.id }, Pixel.Tone)
             }
         }
         if (task.state == TaskState.OPEN && task.subtasks.size < GameStore.MAX_SUBTASKS) {

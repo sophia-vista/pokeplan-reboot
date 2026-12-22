@@ -9,6 +9,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.pokeplan.core.pokemon.Inventory
@@ -64,12 +68,11 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
             ItemIcon(id, size = Sizes.IconL)
             Column(Modifier.weight(1f)) {
                 Text(Items.name(id), style = MaterialTheme.typography.bodyLarge)
-                Text("In the Bag: $have", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("$price Poké, $have in the Bag", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            Text("$price Poké", style = MaterialTheme.typography.titleMedium)
+            if (!picking) PixelButton("Buy", { picking = true; count = 1 }, color = Pixel.Tone, compact = true, enabled = afford >= 1)
         }
-        if (!picking) PixelButton("Buy", { picking = true; count = 1 }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = afford >= 1)
-        else {
+        if (picking) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("-", { count = shown - 1 }, color = Pixel.InkSoft, compact = true, enabled = shown > 1)
                 Text("$shown", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)

@@ -269,8 +269,8 @@ private fun QuickActions(model: AppModel) {
             }
             // Sleep and medication had a line on Today but no add key; the keys open the form's own page (HEAL.md 2.2).
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -280,7 +280,7 @@ private fun QuickActions(model: AppModel) {
 private fun QuickRow(addLabel: String, onAdd: () -> Unit, color: androidx.compose.ui.graphics.Color, repeatLabel: String?, onRepeat: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton(addLabel, onAdd, Modifier.weight(1f), color, compact = true)
-        if (repeatLabel != null) PixelButton(repeatLabel, onRepeat, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        if (repeatLabel != null) PixelButton(repeatLabel, onRepeat, Modifier.weight(if (repeatLabel.length > 14) 1.5f else 1f), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -375,9 +375,9 @@ private fun ActivityView(model: AppModel) {
     LaunchedEffect(open) { val i = all.indexOfFirst { it.id == open }; if (i >= shown) shown = i + 1 }
     if (all.isEmpty()) EmptyState("Nothing logged yet", icon = HealSection.ACTIVITY.icon)
     else {
-        Accordion("History", summary = entries(all.size), startOpen = wanted != null) {
+        TextBox { Accordion("History", summary = entries(all.size), startOpen = wanted != null) {
           Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        HistoryBox {
+        Column {
             all.take(shown).forEachIndexed { i, a ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 ActivityRow(a) { open = if (open == a.id) null else a.id }
@@ -386,7 +386,7 @@ private fun ActivityView(model: AppModel) {
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
           }
-        }
+        } }
     }
     val savedTemplates = model.healData.workoutTemplates
     if (savedTemplates.isNotEmpty()) Accordion("Templates", summary = entries(savedTemplates.size)) {
@@ -649,9 +649,9 @@ private fun SleepView(model: AppModel) {
     if (nights.isEmpty()) EmptyState("No nights logged", icon = HealSection.ACTIVITY.icon)
     else {
         var openNight by remember { mutableStateOf<String?>(null) }
-        Accordion("History", summary = entries(nights.size)) {
+        TextBox { Accordion("History", summary = entries(nights.size)) {
           Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        HistoryBox {
+        Column {
             nights.take(shown).forEachIndexed { i, s ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 NightRow(model, s, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
@@ -659,7 +659,7 @@ private fun SleepView(model: AppModel) {
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
           }
-        }
+        } }
     }
     if (adding || nights.isEmpty()) {
         FormBox {
@@ -745,7 +745,7 @@ private fun BodyView(model: AppModel) {
     else {
         var shown by remember { mutableStateOf(10) }
         var openMeasure by remember { mutableStateOf<String?>(null) }
-        Accordion("History", summary = entries(data.measurements.size)) {
+        TextBox { Accordion("History", summary = entries(data.measurements.size)) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         MeasureType.entries.forEach { t ->
             val own = data.measurements.filter { it.type == t }
@@ -754,7 +754,7 @@ private fun BodyView(model: AppModel) {
             own.map { it.unit }.distinct().forEach { u ->
                 HealRules.trendText(data, t, u)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             }
-            HistoryBox {
+            Column {
                 own.sortedByDescending { it.atMillis }.take(shown).forEachIndexed { i, m ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id }
@@ -763,7 +763,7 @@ private fun BodyView(model: AppModel) {
         }
         if (MeasureType.entries.any { t -> data.measurements.count { it.type == t } > shown }) ShowOlder { shown += PAGE }
         }
-        }
+        } }
     }
     if (adding || data.measurements.isEmpty()) {
         FormBox {
@@ -1337,5 +1337,5 @@ private fun HealSettingsView(model: AppModel) {
 @Composable
 private fun InsightLine(model: AppModel, view: InsightView) {
     val text = HealInsights.forView(view, model.healData, model.store.today, model.data.settings.weekStart) ?: return
-    Text(text, Modifier.fillMaxWidth().padding(bottom = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    TextBox { Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
 }

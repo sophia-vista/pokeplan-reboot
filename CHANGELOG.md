@@ -5,6 +5,20 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.383.0
+
+Design review of 22 December 2026, the rest of it (REP-155). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.
+
+- **One filled key a screen**: Save, Pay, Start, Add and Level up are drawn filled in a darker frame; every other key stays an outline.
+- **An empty box until it is done**: tasks, steps, routines, chores, follow-ups and milestones show a box that fills with a tick.
+- **Home's Today opens with the agenda**, with the day's counts in a small two-column block under it.
+- **A task's Schedule tab** is one row each for day, time, deadline and reminder, opening on a tap.
+- **Poké Mart**: one Buy key an item, which opens an amount to choose, with the price on the key.
+- **World**: the region is a dropdown, and what unlocks Gathering and Battling is one short line.
+- **Heal**: quick actions sit in pairs and History is in a box. **Care**: the five moods fit one row. **Plan**: Quick fill comes after Quick actions.
+- **Colours**: gold for starred, shiny and complete, blue for Pokédex progress (it was red), the module's own colour for Add event. Box and accordion titles use the game's font.
+- **The lead's happy face** no longer covers its name on the short stage; the launcher side panel's keys are full size; the camera's keys and the Today widget's rank badge are square like the rest.
+
 ## 0.382.1
 
 Design review of 22 December 2026, first batch (REP-155; `docs/archive/design-review-2026-12-22.md`). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.
