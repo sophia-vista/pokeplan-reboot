@@ -78,7 +78,7 @@ val hideableModules: List<Module> = Module.entries - Module.PLAN
 fun AppModel.uses(m: Module): Boolean = m == Module.PLAN || m.name !in data.settings.hiddenModules
 
 enum class PlanSection(val label: String, val icon: String) {
-    TASKS("Tasks", "journal"), CALENDAR("Calendar", "town-map"), FOCUS("Focus", "mystery-egg"), GOALS("Goals", "star-piece"), SETTINGS("Settings", "oaks-letter"),
+    TASKS("Tasks", "journal"), CALENDAR("Calendar", "town-map"), FOCUS("Focus", "mystery-egg"), GOALS("Goals", "star-piece"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
 }
 
 private fun focusOn(model: AppModel, task: Task) { model.focusTaskId = task.id; model.planSection = PlanSection.FOCUS }
@@ -161,6 +161,7 @@ private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean, 
             BackHandler(enabled = true, onBack = back)
             FocusScreen(model, openPokemon, onBack = back)
         }
+        PlanSection.NOTES -> SectionScaffold(section.label, null, onBack = back, icon = section.icon, color = Module.PLAN.look.header) { app.pokeplan.ui.plan.notes.NotesView(model) }
         PlanSection.GOALS -> SectionScaffold(section.label, null, onBack = back, icon = section.icon, color = Module.PLAN.look.header) { GoalsView(model) }
         else -> PlanView(model, section, onBack = back, open = { model.planSection = it }, onFocus = if (focusTab) ({ t -> focusOn(model, t) }) else null)
     }
@@ -177,6 +178,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
         MenuEntry(PlanSection.CALENDAR.name, PlanSection.CALENDAR.icon, PlanSection.CALENDAR.label, tint = ModuleAccent.PLAN.accent),
         if (!focusTab) null else MenuEntry(PlanSection.FOCUS.name, PlanSection.FOCUS.icon, PlanSection.FOCUS.label, badge = if (session != null) 1 else 0, tint = ModuleAccent.PLAN.accent, count = if (session != null) "on" else ""),
         if (!store.sees(Feature.GOALS)) null else MenuEntry(PlanSection.GOALS.name, PlanSection.GOALS.icon, PlanSection.GOALS.label, tint = ModuleAccent.PLAN.accent, count = if (data.goals.isEmpty()) "" else "${data.goals.size}"),
+        MenuEntry(PlanSection.NOTES.name, PlanSection.NOTES.icon, PlanSection.NOTES.label, tint = ModuleAccent.PLAN.accent),
         MenuEntry(PlanSection.SETTINGS.name, PlanSection.SETTINGS.icon, PlanSection.SETTINGS.label, tint = app.pokeplan.ui.theme.Pixel.InkSoft),
     )
     Column(Modifier.fillMaxSize()) {

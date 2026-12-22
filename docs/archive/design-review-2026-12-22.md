@@ -42,7 +42,7 @@ Priority: P0 unreadable or misleading, P1 breaks a written rule or hides the mai
 | K2 | P2 | "Level up" is dark yellow on white, the weakest text on the page for its main action | `PokemonDetail.kt:311` | Follows question 1 |
 | G1 | P1 | Three missing icons leave a blank gap: Favourites, Recent, Diagnostics. The names are line glyphs, asked for as game items | `Gear.kt:116,121`, `Me.kt:44` | Draw them as glyphs or pick real items |
 | G2 | P2 | The camera uses round shapes throughout ("nothing is round", 5.1) | `GearCamera.kt:299-517` | Stair shapes, or record an exception |
-| S1 | P1 | Help is wrong: a task must exist a while before it pays (removed 12 December), a session counts for a streak, feed the buddy a berry | `Help.kt:37,55,63,91` | Rewrite those answers |
+| S1 | P1 | Help is wrong: a task must exist a while before it pays (removed 12 December), a session counts for a streak (feeding the buddy a berry, listed here first, is right: the Buddy widget has the key) | `Help.kt:55,63` | Rewrite those answers |
 | N1 | P2 | Launcher side panel keys are 44 dp, under the 48 dp rule | `SidePanel.kt:199,225` | `Spacing.Target` |
 | N2 | P2 | Today widget: round rank badges ("never circles") | `GlanceWidgets.kt:253` | Square badge |
 

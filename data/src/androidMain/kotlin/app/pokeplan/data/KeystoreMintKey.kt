@@ -47,3 +47,7 @@ internal object KeystoreKeys {
         return AesGcmCipher(store.getKey(alias, null) as SecretKey, context)
     }
 }
+
+object KeystoreNotesKey {
+    fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.notes.v1", "pokelife-notes")
+}

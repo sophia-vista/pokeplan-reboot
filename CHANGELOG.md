@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.381.3
+## 0.382.1
 
 Design review of 22 December 2026, first batch (REP-155; `docs/archive/design-review-2026-12-22.md`). No new saved field, no migration; `RewardRules.VERSION` is unchanged. Rendered on the desktop only, not run on a phone.
 
@@ -18,6 +18,17 @@ Design review of 22 December 2026, first batch (REP-155; `docs/archive/design-re
 - **Help:** the answers about tasks that do not pay and about leaving a focus session say what the app does today.
 - **No middle dots between facts:** commas everywhere (`MiddleDotTest`).
 - **Home leaves out the Budget row** until Mint has an account.
+
+## 0.382.0
+
+PLAN Notes, REP-152 (`MODULES/PLAN.md` 9A). No schema migration; `RewardRules.VERSION` is now 43. Not run on a phone.
+
+- **Notes** is a new PLAN place in the Sections key: folders, tags, pin, search, Archive and Trash with restore, and a reader.
+- **Editor.** Heading, bold, italic, bullet, numbered, check and reveal lines; Markdown it does not know, and quiz blocks, are kept as written.
+- **Import and export.** By file picker (`.md`, `.txt`, `.json` quiz, `.zip`) and by Share ("Note (PokéLife)"); a known `id` asks Replace or Keep both. One note exports as `.md`, all as a `.zip`, after a warning that the files are not encrypted. **Copy format for AI** copies the example in `FEATURES/NOTES_FORMAT.md`.
+- **Quiz and flashcards.** Questions and choices are shuffled, missed questions can be retried, and no results are kept.
+- **Sealed.** Notes are encrypted with a Keystore key of their own, in backups too.
+- **Reward.** Writing a note (20 characters in a day) and finishing a quiz of 5 or more questions each pay 1 Rare Candy, 5 Poké and 1 trainer point once a day; imports never pay.
 
 ## 0.381.2
 

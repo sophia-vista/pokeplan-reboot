@@ -148,6 +148,9 @@ class AppModel(
     val gate: DeviceGate? = null,
     val health: HealthSource? = null,
     val textFiles: TextFileChooser? = null,
+    val noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
+    /** Null when the phone cannot seal notes on this run: they are then locked, never kept in clear. */
+    private val notesStorage: Storage? = null,
     /** Mint's opt-in AI screenshot reader: its switch and sealed key; null where there is no Keystore (desktop, web). */
     val aiKeys: app.pokeplan.app.platform.AiKeyVault? = null,
     val huawei: HuaweiReader? = null,
@@ -482,6 +485,37 @@ class AppModel(
 
     var sharedText: String? by mutableStateOf(null)
 
+    var notes: app.pokeplan.app.notes.NotesStore? by mutableStateOf(null)
+        private set
+    var notesData: app.pokeplan.plan.notes.NotesData by mutableStateOf(app.pokeplan.plan.notes.NotesData())
+        private set
+    var notesLocked by mutableStateOf(false)
+        private set
+    var notesAt: app.pokeplan.ui.plan.notes.NotesAt by mutableStateOf(app.pokeplan.ui.plan.notes.NotesAt.Listing)
+    /** Files picked or shared in, waiting to be imported one at a time. */
+    var incomingNotes: List<app.pokeplan.app.platform.NoteFile> by mutableStateOf(emptyList())
+
+    fun openNotes(): app.pokeplan.app.notes.NotesStore? {
+        notes?.let { return it }
+        val storage = notesStorage
+        val opened = if (storage == null) null else runCatching {
+            app.pokeplan.app.notes.NotesStore(storage, store, now = { kotlin.time.Clock.System.now().toEpochMilliseconds() }, today = { store.today.toString() })
+        }.getOrNull()
+        if (opened == null) { notesLocked = true; return null }
+        notesData = opened.data
+        opened.observe { notesData = it }
+        notes = opened
+        return opened
+    }
+
+    fun openSharedNotes(files: List<app.pokeplan.app.platform.NoteFile>) {
+        incomingNotes = files
+        open(Place.PLAN, false)
+        planSection = app.pokeplan.ui.screens.PlanSection.NOTES
+    }
+
+    fun newNoteId(): String = kotlin.random.Random.nextLong().toULong().toString(16)
+
     /** A web address shared to Recipe (PokéLife): the Recipes tab of Belongings takes it, fetches it once and clears it (`MODULES/BASE.md` 4.4B). */
     var recipeLink: String? by mutableStateOf(null)
 
@@ -646,6 +680,7 @@ class AppModel(
         if (mintHandle.ready) mint.reload()
         if (baseHandle.ready) base.reload()
         if (linkHandle.ready) link.reload()
+        notes?.reload()
     }
 
     /** Opens every module, for the screens that read all of them (Settings, the backup and export lists). */
@@ -654,7 +689,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null, val fromLauncher: Boolean = false)
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val recipeLink: String? = null, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList())
 
 @Composable
 fun App(
@@ -665,6 +700,9 @@ fun App(
     baseStorage: Storage? = null,
     linkStorage: Storage? = null,
     integrationsStorage: Storage? = null,
+    notesStorage: Storage? = MemoryStorage(),
+    noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
+    startNotes: List<app.pokeplan.app.platform.NoteFile> = emptyList(),
     focusTab: Boolean = true,
     motion: MotionSource? = null,
     start: Place = Place.HOME,
@@ -726,12 +764,13 @@ fun App(
             health = health, textFiles = textFiles, aiKeys = aiKeys, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
             filePhotos = filePhotos, imageViewer = imageViewer, oneDrive = oneDrive, appLauncher = appLauncher, updates = updates, capture = capture,
             integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
-            lazyModules = asyncModel, lockedModules = lockedModules,
+            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, notesStorage = notesStorage,
         )
     }
     fun AppModel.startHere() {
         openPokemonId = startPokemon
         addTaskRequested = startAddTask
+        if (startNotes.isNotEmpty()) openSharedNotes(startNotes)
         if (startFromLauncher) entrance = 1
         sharedText = startSharedText
         open(start, focusTab)
@@ -897,6 +936,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             model.openPokemonId = launch.pokemon
             model.addTaskRequested = launch.addTask
             model.sharedText = launch.sharedText
+            if (launch.notes.isNotEmpty()) model.openSharedNotes(launch.notes)
             if (launch.fromLauncher) model.entrance++
             launch.place?.let(go)
             launch.target?.let { name -> app.pokeplan.ui.launcher.PanelTarget.of(name)?.let { app.pokeplan.ui.launcher.applyPanelTarget(model, it) } }
