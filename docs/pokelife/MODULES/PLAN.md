@@ -443,17 +443,22 @@ Project progress derives only from relevant tasks/milestones. Archived tasks are
 
 **A note** has a title (optional), a body, one folder, tags, a pinned flag, created and edited times, and optional links to tasks, goals, events and other modules' records. A link never copies the record (section 1); sealed Heal and Mint data is never copied into a note.
 
-**Format (owner, 22 December 2026).** A body is stored as Markdown and edited visually: a toolbar applies headings, lists and check lines, and the user never has to see or type the symbols. Exports are Markdown. There are no text colours or highlighting. The reviewer's hidden answer needs a marker of our own, which other apps show as plain text.
+**Format (owner, 22 December 2026).** A body is stored as Markdown and edited visually: a toolbar applies headings, lists and check lines, and the user never has to see or type the symbols. Exports are Markdown. There are no text colours or highlighting. A reviewer's hidden answer is `<details><summary>Question</summary>Answer</details>`, which other apps also read. The file an outside AI agent writes (note, reviewer and quiz in one) is `../FEATURES/NOTES_FORMAT.md`.
 
-**Build order:**
+**Local first.** Import and export come first: the owner writes reviewers and quizzes with outside agents and the app is the shell that reads, shows, asks and gives them back. The app makes no AI call for notes and sends nothing off the phone.
 
-1. **Capture and keep (REP-152):** headings, bold and italic, bullet, numbered and check lines; folders, tags, pin, search, archive and a Trash with restore; quick capture from the page, a launcher shortcut and Android's share sheet; export and backup, which ship in this first chunk because a local-only notes app must not be the only copy.
-2. **Documents (REP-153):** images and file attachments (the shared `attachment` record), tables, links between notes, templates, import of text, Markdown and PDF files. A **reviewer** template lets an answer be hidden and tapped to reveal.
-3. **Record sheets (REP-154):** ready-made tables first, such as certifications (status, exam date, expiry, an optional countdown from 8.6). A sheet holds facts and may link a row to its item on a Tracker list (3.5A), which stays the thing to finish; the sheet never ticks or copies it.
+**Build order** (owner, 22 December 2026):
+
+1. **Store, import and export, reader, quiz (REP-152):** sealed storage and backup; import by file picker (`.md`, `.txt`, `.json` quiz, `.zip`) and by Android's Share ("Note (PokéLife)"), where a known `id` asks Replace or Keep both; export one note as `.md` or all as a `.zip` with folders; folders, search, reader; the quiz shell.
+2. **Visual editor (REP-152):** headings, bold and italic, bullet, numbered, check and reveal lines; new note, tags, pin, archive, Trash with restore. Markdown the editor does not know, and quiz blocks, are kept unchanged.
+3. **Documents (REP-153):** images and file attachments, tables, links between notes, templates, PDF files.
+4. **Record sheets (REP-154):** ready-made tables first, such as certifications (status, exam date, expiry, an optional countdown from 8.6). A sheet holds facts and may link a row to its item on a Tracker list (3.5A), which stays the thing to finish; the sheet never ticks or copies it.
+
+**The quiz shell.** Questions and choices are shuffled; an answer is followed by the right one and its explanation; the end shows the score and offers the missed questions again. The same questions can be flipped through as flashcards. **Nothing about results is kept** (owner, 22 December 2026): no history, no scheduling, no card states.
 
 A check line in a note is part of the note: it is not a task, pays nothing and does not replace the Checklist list kind (3.5A).
 
-**Reward.** The first time on a local day that the user writes into a note (at least 20 new characters, counted by length only, or an attachment) pays the flat record-kept reward, 1 Rare Candy, 5 Poké and 1 trainer point *(tune)*, **once a day** however many notes are written. This limit is the owner's choice for notes and does not put caps back on other rewards. Import, restore and undo never pay. The reward event carries no note content (12.3). Building it bumps `RewardRules.VERSION`.
+**Reward.** The first time on a local day that the user writes into a note (at least 20 new characters, counted by length only, or an attachment) pays the flat record-kept reward, 1 Rare Candy, 5 Poké and 1 trainer point *(tune)*, **once a day** however many notes are written. Finishing a quiz of at least 5 answered questions, whatever the score, pays the same **once a day** on its own. This limit is the owner's choice for notes and quizzes and does not put caps back on other rewards. Import, restore and undo never pay. The reward event carries no note content (12.3). Building it bumps `RewardRules.VERSION`.
 
 **Data.** Local only; in backup, export and erase. **Sealed (owner, 22 December 2026):** every note, its attachments and every backup of them are encrypted like Mint and Heal (AES-256-GCM with a Keystore key of its own, fail closed; `../ARCHITECTURE/DATA_AND_MIGRATIONS.md` 10.4.1), and search reads them only in memory. So that a lost phone does not lose them, they are part of the passphrase backup; a Markdown export is readable by anyone and says so first. Handwriting and drawing are not wanted. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
 
