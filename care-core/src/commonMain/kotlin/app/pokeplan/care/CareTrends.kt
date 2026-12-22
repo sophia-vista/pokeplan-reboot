@@ -23,6 +23,35 @@ object CareTrends {
         }
     }
 
+    /** One month of Trends (CARE.md): each day's mood, and the figures behind the four lines. Days after today count for nothing. */
+    data class Month(
+        val first: LocalDate,
+        val days: List<LocalDate>,
+        val moods: Map<LocalDate, Int>,
+        val routineDaysDone: Int,
+        val routineDaysPlanned: Int,
+        val calmTimes: Int,
+        val calmMinutes: Int,
+        val entries: Int,
+    )
+
+    fun month(data: CareData, anyDay: LocalDate, today: LocalDate): Month {
+        val first = LocalDate(anyDay.year, anyDay.month, 1)
+        val next = first.plus(DatePeriod(months = 1))
+        val days = generateSequence(first) { d -> d.plus(DatePeriod(days = 1)).takeIf { it < next } }.toList()
+        val past = days.filter { it <= today }
+        val done = past.filter { d -> data.routines.any { d in it.completions } }
+        // A day counts as planned when a routine was on it, or when one was done on it (it may be put away since).
+        val planned = past.filter { d -> d in done || data.routines.any { it.plannedOn(d) } }
+        val breaks = data.breaks.filter { it.day >= first && it.day < next && it.day <= today }
+        return Month(
+            first, days,
+            data.diary.filter { it.day >= first && it.day < next }.mapNotNull { c -> c.mood?.let { c.day to it } }.toMap(),
+            done.size, planned.size, breaks.size, breaks.sumOf { it.seconds } / 60,
+            data.journal.count { it.day >= first && it.day < next },
+        )
+    }
+
     fun skillsLast7Days(data: CareData, today: LocalDate): Int {
         val from = today.plus(DatePeriod(days = -6))
         fun inRange(d: LocalDate) = d >= from && d <= today
