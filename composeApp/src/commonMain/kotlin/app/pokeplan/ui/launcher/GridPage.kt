@@ -173,7 +173,7 @@ private fun EditFrame(
                         action("Remove") { removeIt(env, w) },
                     )
                 },
-        ) { PmdText(title, env.pixel, Modifier.align(Alignment.BottomStart).padding(start = Spacing.XS, bottom = Spacing.XS).background(Pixel.Night.copy(alpha = 0.8f)).padding(horizontal = Spacing.XS), alpha = 0.95f) }
+        ) { PmdText(title, env.pixel, Modifier.padding(start = Spacing.XS, top = Spacing.XS).background(Pixel.Night.copy(alpha = 0.8f)).padding(horizontal = Spacing.XS), alpha = 0.95f) }
         Box(
             Modifier.align(Alignment.TopEnd).size(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Remove $title") { removeIt(env, w) },
             contentAlignment = Alignment.Center,

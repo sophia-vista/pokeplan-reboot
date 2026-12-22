@@ -276,10 +276,17 @@ private fun ActionsWidget(env: WidgetEnv) {
                 PmdMenuLine("Widgets", env.pixel, Modifier.fillMaxWidth(), center = true, icon = "pa-grid-2x2-2", onClick = env.onWidgets)
                 PmdMenuLine("Gear", env.pixel, Modifier.fillMaxWidth(), center = true, icon = "pa-sliders", onClick = env.onGear)
             } else {
-                Row(Modifier.fillMaxWidth()) {
-                    PmdMenuLine("All apps", env.pixel, Modifier.weight(1f), center = true, onClick = env.onAllApps)
-                    PmdMenuLine("Widgets", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
-                    PmdMenuLine("Gear", env.pixel, Modifier.weight(1f), center = true, onClick = env.onGear)
+                val density = LocalDensity.current.density
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val oneRow = maxWidth >= (180 * env.pixel / density).dp
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth()) {
+                            PmdMenuLine("All apps", env.pixel, Modifier.weight(1f), center = true, onClick = env.onAllApps)
+                            PmdMenuLine("Widgets", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
+                            if (oneRow) PmdMenuLine("Gear", env.pixel, Modifier.weight(1f), center = true, onClick = env.onGear)
+                        }
+                        if (!oneRow) PmdMenuLine("Gear", env.pixel, Modifier.fillMaxWidth(), center = true, onClick = env.onGear)
+                    }
                 }
             }
         }

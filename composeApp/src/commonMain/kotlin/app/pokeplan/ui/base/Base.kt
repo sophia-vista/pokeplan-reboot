@@ -524,9 +524,7 @@ private fun ChoresView(model: AppModel) {
                     if (rows.isEmpty()) PixelTitle(if (data.chores.isEmpty()) "No chores yet" else if (tab == 0) "Nothing due" else "Nothing coming up")
                     if (data.chores.isEmpty() && tab == 0) {
                         Text("Start with a common one:", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            BaseRules.STARTER_CHORES.forEach { t -> ChoiceChip(t, false, { if (model.base.addChore(t).record != null) model.haptic() }, key = accent) }
-                        }
+                        ExampleChips(BaseRules.STARTER_CHORES) { t -> if (model.base.addChore(t).record != null) model.haptic() }
                     }
                     rows.forEachIndexed { i, v ->
                         if (i > 0) Rule()

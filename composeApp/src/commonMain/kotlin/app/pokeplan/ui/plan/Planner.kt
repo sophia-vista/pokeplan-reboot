@@ -200,15 +200,15 @@ internal fun PlanOverview(model: AppModel) {
                     Text("$done of ${tasks.size + done} done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 val next = nextTask(model, tasks, late)
-                val rest = tasks.filter { it.id != next?.id }
-                rest.take(HOME_TASK_ROWS).forEach { t ->
+                val rows = listOfNotNull(next) + tasks.filter { it.id != next?.id }
+                rows.take(HOME_TASK_ROWS).forEach { t ->
                     RecordRow(
                         t.title, if (t in late) "From before" else "", warn = t in late,
                         lead = { TickButton("Mark ${t.title} done", { model.completeTask(t.id) }, Pixel.Green) },
                         onClick = openToday, onClickLabel = "Open today's tasks",
                     )
                 }
-                if (rest.size > HOME_TASK_ROWS) PixelButton("All ${tasks.size} tasks", openToday, color = Pixel.InkSoft, compact = true)
+                if (rows.size > HOME_TASK_ROWS) PixelButton("All ${tasks.size} tasks", openToday, color = Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -221,20 +221,8 @@ internal fun PlanActionItems(model: AppModel, onFocus: ((Task) -> Unit)?) {
     val tasks = store.openTodayTasks()
     val late = TaskViews.overdue(tasks, store.now).toSet()
     val next = nextTask(model, tasks, late)
-    // The overview above already lists the next tasks, so this row shows only the one the player had picked (REP-158).
-    val nextFooter: (@Composable () -> Unit)? = if (next != null && next.id == data.pickedTaskId) {
-        ({
-            NextUp(
-                task = next,
-                onDone = { model.completeTask(next.id) },
-                onFocus = onFocus?.let { f -> { f(next) } },
-                onChoose = if (tasks.size > 1 || data.pickedTaskId != next.id) ({ store.pickForMe() }) else null,
-                picked = next.id == data.pickedTaskId,
-                day = store.today,
-                boxed = false,
-            )
-        })
-    } else if (tasks.size > 1) {
+    // The overview above lists today's tasks, next first, so nothing is named again here (REP-158).
+    val nextFooter: (@Composable () -> Unit)? = if (tasks.size > 1) {
         ({ app.pokeplan.ui.theme.PixelButton("Pick for me", { store.pickForMe() }, Modifier.fillMaxWidth(), app.pokeplan.ui.theme.Pixel.InkSoft, compact = true) })
     } else {
         null
