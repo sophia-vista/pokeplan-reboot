@@ -34,8 +34,8 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - A routine has a name, the days it is for and, if wanted, a time. A reminder is optional and set per routine.
 - A missed day is not shown as a failure and changes nothing.
 - **Skip** is inside the routine, not on its row.
-- **Steps, if wanted.** A routine can have steps, gone through one by one, with a timer only on the steps the player chooses. Not built (REP-189).
-- **The routine editor** is one page in the shared form style: name, time, seven day keys in one row, steps, Save at the bottom. Not built (REP-228).
+- **Steps, if wanted.** A routine can have steps, gone through one by one, with a timer only on the steps the player chooses. Up to 12 steps, a timer of 1 to 60 minutes. **Done** on the last step ticks the routine; leaving early changes nothing. Editing the steps never unticks a day.
+- **The routine editor** is one page in the shared form style: name, time, seven day keys in one row, steps, Save at the bottom. With no routine yet, the same form is already on the Routines page.
 
 ### Calm
 
@@ -45,7 +45,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - Text typed into a prompt stays on that page. It is never saved, logged, exported or sent.
 - A step that carries a health risk says so on the step. Cold water (TIPP): skip it with a heart condition or a medicine that slows the heart, and ask a doctor first.
 
-**How they look** (not built, REP-213). A breathing break shows only the scene, the breath in words, the count and what is left, with **End** at the foot. A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
+**How they look.** A breathing break (in for 4, out for 6) shows only the scene, the breath in words, the count and what is left, with **End** at the foot. A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
 
 ### Dream
 
@@ -59,14 +59,14 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 - Earlier entries and cards can be searched, edited, deleted and exported.
 - The player chooses which urges to track.
 - Home offers **Check in** while today has no card.
-- **Trends are in Me, not here.** They open on a month coloured by mood, then one line each for routines, calm, journal, and feelings and urges (not built, REP-213).
+- **Trends are in Me, not here.** They open on a month coloured by mood, then one line each for routines, calm, journal, and feelings and urges. Each line says its figure for that month and opens to more.
 
 ### The scenes
 
 - **Dream's scene is Mist Rise Forest,** a glowing stump in the mist, with the lead asleep and only its dreaming Pokémon around it.
 - **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there.
 
-Not built (REP-190): today the Lavaridge hot spring is at the top of Dream, with the lead asleep in the middle and up to four visitors around it. Both scenes follow these rules:
+No dreaming Pokémon come yet (REP-156), so in Dream the lead sleeps alone. At the hot spring the lead and up to four visitors are awake. The Lavaridge spring stays behind the lead on CARE's Today until its scene is changed (REP-191). Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
@@ -116,10 +116,9 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 
 - **Journal prompts:** a question to write about, with Another question and Not this. Kept, but behind one small key, so the page stays empty for writing (REP-223).
 - **Tracked urges** on the diary card can be added and stopped.
-- **Care trends in Me:** how days felt, and feelings week by week.
+- **Care trends in Me:** the month of moods, and each feeling or urge week by week.
 
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
-- Until Calm gets the hot spring (REP-190), Dream shows it, and a "Spend time" line under it opens the visitors' page.
 - Visitors still give the egg described above, and calm breaks and skills still fill a Care Egg meter, until the methods below replace them.
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told. Whether to show this or drop it is an open question.
 - Routines, breaks and visitors are not sealed yet and travel readable in a backup file. Decided: all of CARE will be sealed (REP-034).
@@ -128,13 +127,10 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 
 | What | Backlog |
 |---|---|
-| Breathing break, skill and trends pages | REP-213 |
 | The shared order of Today, and a Settings page for CARE | REP-163, REP-162 |
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
-| Steps in a routine, with an optional timer | REP-189 |
-| Mist Rise Forest for Dream; the hot spring, visitors and Care Play in Calm | REP-190 |
 | Grounding (5-4-3-2-1), a body scan, a vibration cue for breathing with eyes closed | REP-036 |
 | A mood widget, and an optional daily reminder to check in | REP-036 |
 | A History place, a readable journal export (not asked again yet) | REP-036 |
