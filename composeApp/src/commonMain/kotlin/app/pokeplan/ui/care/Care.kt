@@ -173,7 +173,8 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             when (page) {
-                null -> Module.CARE.label
+                // Dream keeps its own name (CARE.md); the other sections stay under Care.
+                null -> if (section == CareSection.DREAM) section.label else Module.CARE.label
                 is CarePage.CheckIn -> "Check in"
                 is CarePage.Write -> "Write"
                 is CarePage.Day -> page.day.dayMonth()
@@ -265,7 +266,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
         PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
         PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
     }
-    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE)
+    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true)
     CarePartyPanel(model, openPokemon)
 }
 
