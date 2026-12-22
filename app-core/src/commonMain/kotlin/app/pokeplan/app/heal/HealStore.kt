@@ -21,7 +21,10 @@ import app.pokeplan.kit.Check
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
 import app.pokeplan.heal.GoalStatus
+import app.pokeplan.heal.Appointment
 import app.pokeplan.heal.HealData
+import app.pokeplan.heal.HealthNote
+import app.pokeplan.heal.SymptomRecord
 import app.pokeplan.heal.HealGoal
 import app.pokeplan.heal.HealImport
 import app.pokeplan.heal.HealKindOf
@@ -206,6 +209,39 @@ class HealStore(
     fun unmarkPeriodStart(day: LocalDate) = update { d -> d.copy(periods = d.periods.filterNot { it.day == day }) }
 
     fun deletePeriod(id: String) = update { d -> d.copy(periods = d.periods.filterNot { it.id == id }) }
+
+    /** Adds or replaces a symptom (by id; a blank id is new). Records pay nothing (HEAL.md "Symptoms, appointments and notes"). */
+    fun saveSymptom(s: SymptomRecord): Logged<SymptomRecord> {
+        val name = Names.tidy(s.name, HealRules.SYMPTOM_NAME_MAX)
+        if (name.isBlank()) return Logged(null, "Say what it is.")
+        if (s.startMillis > nowMillis) return Logged(null, "The start is still to come.")
+        if (s.endMillis != null && s.endMillis!! < s.startMillis) return Logged(null, "The end is before the start.")
+        val next = s.copy(id = s.id.ifBlank { newId() }, name = name, day = dayOf(s.startMillis), note = s.note.trim().take(HealRules.NOTE_MAX))
+        update { d -> d.copy(symptoms = d.symptoms.filterNot { it.id == next.id } + next) }
+        return Logged(next)
+    }
+
+    fun deleteSymptom(id: String) = update { d -> d.copy(symptoms = d.symptoms.filterNot { it.id == id }) }
+
+    fun saveAppointment(a: Appointment): Logged<Appointment> {
+        val name = Names.tidy(a.name, HealRules.SYMPTOM_NAME_MAX)
+        if (name.isBlank()) return Logged(null, "Say what the visit is.")
+        val next = a.copy(id = a.id.ifBlank { newId() }, name = name, place = Names.tidy(a.place, HealRules.PLACE_MAX), note = a.note.trim().take(HealRules.NOTE_MAX))
+        update { d -> d.copy(appointments = d.appointments.filterNot { it.id == next.id } + next) }
+        return Logged(next)
+    }
+
+    fun deleteAppointment(id: String) = update { d -> d.copy(appointments = d.appointments.filterNot { it.id == id }) }
+
+    fun saveHealthNote(n: HealthNote): Logged<HealthNote> {
+        val text = n.text.trim().take(HealRules.NOTE_MAX)
+        if (text.isBlank()) return Logged(null, "Write something first.")
+        val next = n.copy(id = n.id.ifBlank { newId() }, text = text)
+        update { d -> d.copy(healthNotes = d.healthNotes.filterNot { it.id == next.id } + next) }
+        return Logged(next)
+    }
+
+    fun deleteHealthNote(id: String) = update { d -> d.copy(healthNotes = d.healthNotes.filterNot { it.id == id }) }
 
     /** Deletes a day of a reading group (every reading of its types on that day), or that day's steps. */
     fun deleteReadingDay(group: app.pokeplan.heal.ReadingGroup, day: kotlinx.datetime.LocalDate) = update { d ->
@@ -509,6 +545,9 @@ object HealExport {
         HealKinds.VITALS -> d.copy(vitals = emptyList())
         HealKinds.MEDICATIONS -> d.copy(medications = emptyList(), doses = emptyList())
         HealKinds.PERIODS -> d.copy(periods = emptyList())
+        HealKinds.SYMPTOMS -> d.copy(symptoms = emptyList())
+        HealKinds.APPOINTMENTS -> d.copy(appointments = emptyList())
+        HealKinds.NOTES -> d.copy(healthNotes = emptyList())
     }
 
 }

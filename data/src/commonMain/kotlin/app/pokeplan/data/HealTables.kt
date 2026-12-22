@@ -269,6 +269,9 @@ class HealTables(private val store: DataStore) {
             Slice("medications", "heal_medication", "startDay"),
             Slice("doses", "heal_dose", "day"),
             Slice("periods", "heal_period", "day"),
+            Slice("symptoms", "heal_symptom", "day"),
+            Slice("appointments", "heal_appointment", "day"),
+            Slice("healthNotes", "heal_note", "day"),
         )
 
         val KINDS: List<String> = SLICES.map { it.field }
