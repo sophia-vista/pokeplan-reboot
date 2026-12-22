@@ -203,6 +203,10 @@ data class HealSettings(
     val reminders: Boolean = true,
     /** The one switch for the suggestions tied to the player's own targets (HEAL.md "Gentle ideas"). */
     val gentleIdeas: Boolean = true,
+    /** The player's own names for the four meals; a slot without one keeps its default. */
+    val mealLabels: Map<MealSlot, String> = emptyMap(),
+    /** Optional daily figures the player set themselves. Off until set; the app never suggests one. */
+    val foodTargets: Map<Nutrient, Double> = emptyMap(),
 ) {
     companion object { const val MAX_REMINDERS = 3; const val MARK_DAYS = 45 }
 }
@@ -223,6 +227,9 @@ data class HealData(
     val symptoms: List<SymptomRecord> = emptyList(),
     val appointments: List<Appointment> = emptyList(),
     val healthNotes: List<HealthNote> = emptyList(),
+    val foods: List<Food> = emptyList(),
+    val savedMeals: List<SavedMeal> = emptyList(),
+    val meals: List<MealEntry> = emptyList(),
     /** Saved workouts. Not a record table: it is kept with the sealed state fields, so no migration. */
     val workoutTemplates: List<WorkoutTemplate> = emptyList(),
 )
@@ -327,4 +334,6 @@ enum class HealKinds(val fields: List<String>, val label: String) {
     SYMPTOMS(listOf("symptoms"), "Symptoms"),
     APPOINTMENTS(listOf("appointments"), "Appointments"),
     NOTES(listOf("healthNotes"), "Health notes"),
+    FOODS(listOf("foods", "savedMeals"), "Foods and saved meals"),
+    MEALS(listOf("meals"), "Meals"),
 }

@@ -202,7 +202,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - **Steps are the one count that pays by amount,** because they are movement and not a reading of the body.
 - Paid: an activity of 10 minutes or more that ended within the last 12 hours, the day's first drink, today's steps, and reading a new kind of record in, once a day per kind.
 - A workout read from Huawei Health pays like one logged by hand if it ended within 8 days and is not flagged as a repeat. A Health Connect workout never pays as a workout. The same session never pays twice, and older history never pays.
-- Drinks and meals pay at most once a day, so that rewards never push the player to log more.
+- Drinks and meals pay at most once a day, together: the day's first drink or meal logged pays and nothing after it does, so that rewards never push the player to log more. Saving a food or a meal pays nothing.
 - Any other record typed by the player pays the flat "record kept" reward once, the same whatever it says. For a dose, "taken" and "skipped" pay the same. Templates and period starts pay nothing.
 - The buddy may react to a finished activity or a find. It never comments on weight, food, sleep or readings.
 

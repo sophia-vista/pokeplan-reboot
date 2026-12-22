@@ -2,6 +2,11 @@ package app.pokeplan.app.ai
 
 import app.pokeplan.app.Logged
 import app.pokeplan.app.heal.HealStore
+import app.pokeplan.heal.Food
+import app.pokeplan.heal.FoodRules
+import app.pokeplan.heal.MealSlot
+import app.pokeplan.heal.Nutrient
+import app.pokeplan.heal.Nutrients
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.MeasureType
@@ -173,7 +178,50 @@ fun healTargets(
         }
     }
 
-    return listOf(water, weight, sleep, activity)
+    val meal = HealTarget(
+        "heal.meal", "Food eaten",
+        listOf(
+            AiField("meal", "Meal", AiKind.CHOICE, required = true, hint = MealSlot.entries.joinToString(", ") { it.name }, choices = { MealSlot.entries.map { it.name to it.label } }),
+            AiField("food", "Food", required = true),
+            AiField("serving", "One serving is", hint = "such as 1 cup"),
+            AiField("portions", "Servings", AiKind.NUMBER, hint = "number"),
+        ) + Nutrient.entries.map { AiField(it.name.lowercase(), "${it.label} (${it.unit}) in one serving", AiKind.NUMBER, hint = "number, empty if unknown") } + listOf(date, time),
+        textField = null,
+    ) { v ->
+        val slot = MealSlot.valueOf(v.getValue("meal"))
+        val name = Names.tidy(v.getValue("food"), FoodRules.NAME_MAX)
+        if (name.isBlank()) throw AiRefused("Food is empty.")
+        fun decimal(key: String, label: String, range: ClosedFloatingPointRange<Double>): Double? = v[key]?.let { raw ->
+            raw.replace(',', '.').toDoubleOrNull()?.takeIf { it in range } ?: throw AiRefused("$label is not a number in range.")
+        }
+        val portions = decimal("portions", "Servings", FoodRules.PORTIONS) ?: 1.0
+        val figures = Nutrient.entries.mapNotNull { n -> decimal(n.name.lowercase(), n.label, FoodRules.FIGURE)?.let { n to it } }.toMap()
+        val serving = Names.tidy(v["serving"].orEmpty(), FoodRules.SERVING_MAX)
+        val day = dayOf(v)
+        val at = momentOf(day, timeOf(v, "time", "Time"))
+        if (store().data.meals.any { it.day == day && it.slot == slot && it.portions == portions && it.name.equals(name, ignoreCase = true) }) {
+            throw AiRefused("That food is already there.")
+        }
+        return@HealTarget {
+            val s = store()
+            // A saved food of this name is used only when the file says nothing different about it; a saved figure is never changed.
+            val kept = s.data.foods.firstOrNull { f ->
+                f.name.equals(name, ignoreCase = true) && (serving.isBlank() || f.serving.equals(serving, ignoreCase = true)) && figures.all { f.nutrients[it.key] == it.value }
+            }
+            val food = kept ?: saved(s.saveFood(Food("", name, serving, Nutrients(figures))))
+            val record = saved(s.logFood(food.id, portions, slot, at))
+            AiAdded(name, "${slot.label}, $day") {
+                (s.data.meals.firstOrNull { it.id == record.id } == record).also {
+                    if (it) {
+                        s.deleteMeal(record.id)
+                        if (kept == null && s.data.meals.none { m -> m.foodId == food.id }) s.deleteFood(food.id)
+                    }
+                }
+            }
+        }
+    }
+
+    return listOf(water, weight, sleep, activity, meal)
 }
 
 private fun refuse(check: Check) {

@@ -95,6 +95,10 @@ internal fun WellnessOverview(model: AppModel) {
             BodyLines(model, watch)
         }
         SettingLine(
+            "Food", data.meals.maxByOrNull { it.atMillis }?.let { "Last ${it.day.short()}" }.orEmpty(),
+            { model.healWellnessTab = 5 }, placeholder = "Not logged",
+        )
+        SettingLine(
             "Period", data.periods.maxByOrNull { it.day }?.let { "Started ${it.day.short()}" }.orEmpty(),
             { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 }, placeholder = "Not logged",
         )

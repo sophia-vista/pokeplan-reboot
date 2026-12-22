@@ -68,6 +68,10 @@ import app.pokeplan.heal.Medication
 import app.pokeplan.heal.MedicationStatus
 import app.pokeplan.heal.SleepRecord
 import app.pokeplan.heal.TodayMetric
+import app.pokeplan.heal.FoodRules
+import app.pokeplan.heal.MealSlot
+import app.pokeplan.heal.Nutrient
+import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.heal.ReadingGroup
 import app.pokeplan.heal.ReadingGroups
@@ -184,6 +188,7 @@ private fun bodyTitle(model: AppModel) = when (model.healWellnessTab) {
     2 -> "Measures"
     3 -> if (model.healPeriodOpen) "Period" else model.healReadingGroup?.label ?: HealSection.WELLNESS.label
     4 -> "Sleep"
+    5 -> "Food"
     else -> HealSection.WELLNESS.label
 }
 
@@ -239,12 +244,14 @@ internal fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
 @Composable
 private fun WellnessPlace(model: AppModel) {
     val tab = model.healWellnessTab
-    if (tab != 0) UpTo { model.healWellnessTab = 0; model.healReadingGroup = null; model.healPeriodOpen = false; model.healAdd = false }
+    // Food has pages of its own, so it says itself where Back goes.
+    if (tab != 0 && tab != 5) UpTo { model.healWellnessTab = 0; model.healReadingGroup = null; model.healPeriodOpen = false; model.healAdd = false }
     when (tab) {
         1 -> { LaunchedEffect(Unit) { model.healAdd = false }; HydrationView(model) }
         2 -> BodyView(model)
         3 -> ReadingsView(model)
         4 -> SleepView(model)
+        5 -> FoodView(model)
         else -> WellnessOverview(model)
     }
 }
@@ -1256,6 +1263,27 @@ private fun HealSettingsView(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Body")
             PixelChoice(listOf("kg", "lb"), settings.weightUnit, { it ?: "" }, { u -> if (u != null) heal.setWeightUnit(u) }, label = "Weight unit", key = ModuleAccent.HEAL.accent)
+        }
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Food")
+            Accordion("Names of the meals") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    MealSlot.entries.forEach { m ->
+                        var label by remember { mutableStateOf(FoodRules.slotLabel(settings, m)) }
+                        PixelField(label, { label = it.take(FoodRules.LABEL_MAX); heal.setMealLabel(m, label) }, Modifier.fillMaxWidth(), label = m.label, singleLine = true)
+                    }
+                }
+            }
+            Accordion("Daily targets, if you want them") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Nutrient.entries.forEach { n ->
+                        var value by remember { mutableStateOf(settings.foodTargets[n]?.let { figure(it) }.orEmpty()) }
+                        DecimalField(value, { value = it; heal.setFoodTarget(n, it.replace(',', '.').toDoubleOrNull()) }, 8, Modifier.fillMaxWidth(), label = "${n.label} (${n.unit})")
+                    }
+                }
+            }
         }
     }
     TextBox {

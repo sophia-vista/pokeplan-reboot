@@ -93,8 +93,11 @@ object HealRules {
         (activity.source == SourceKind.IMPORTED && activity.provenance?.let { it.provider in HealImport.PAYING_PROVIDERS && it.possibleDuplicateOf == null } == true)
 
     fun participationPays(entry: HydrationEntry, nowMillis: Long, paidToday: Int): Boolean =
-        entry.source == SourceKind.MANUAL && entry.atMillis <= nowMillis + FUTURE_SLACK_MILLIS &&
-            entry.atMillis >= nowMillis - FRESH_MILLIS && paidToday < PARTICIPATION_PAID_PER_DAY
+        entry.source == SourceKind.MANUAL && participationPays(entry.atMillis, nowMillis, paidToday)
+
+    /** A drink or a meal the player logs shares one daily payment, so neither is a reason to log more (HEAL.md "Pokémon"). */
+    fun participationPays(atMillis: Long, nowMillis: Long, paidToday: Int): Boolean =
+        atMillis <= nowMillis + FUTURE_SLACK_MILLIS && atMillis >= nowMillis - FRESH_MILLIS && paidToday < PARTICIPATION_PAID_PER_DAY
 
     const val STEPS_PER_REWARD = 2_000
 
@@ -129,7 +132,7 @@ object HealRules {
     fun stepsPaidOn(data: HealData, day: LocalDate): Int =
         maxOf(data.steps.filter { it.day == day }.maxOfOrNull { it.paidBuckets } ?: 0, data.settings.paidMarks.maxOfOrNull { m -> m.split('|').let { if (it[0] == "steps" && it.getOrNull(1) == day.toString()) it.getOrNull(2)?.toIntOrNull() ?: 0 else 0 } } ?: 0)
 
-    fun participationPaidOn(data: HealData, day: LocalDate): Int = data.hydration.count { it.day == day && it.paid }
+    fun participationPaidOn(data: HealData, day: LocalDate): Int = data.hydration.count { it.day == day && it.paid } + data.meals.count { it.day == day && it.paid }
 
     fun activeMinutes(data: HealData, day: LocalDate): Int? =
         data.activities.filter { it.day == day }.takeIf { it.isNotEmpty() }?.sumOf { it.minutes }
