@@ -5,10 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.417.0
+## 0.418.0
 
 - **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.
 - **The Secret Base room and its decorations are gone.** They are removed from your save for good, only after a backup holding them is written.
+
+## 0.417.0
+
+- **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.
+- **Meals from an AI file (REP-234).** Add only, with Undo.
+- The day's first drink or meal pays, once between them. Encrypted like the rest of Heal. Database migration 18. Not run on a phone.
 
 ## 0.416.0
 

@@ -1833,6 +1833,29 @@ class ScreenshotTest {
     fun healMenuDark() = heal("heal-menu-dark", null, height = 2400, healParty = 3, dark = true)
 
     @Test
+    fun healFoodPages() {
+        val store = storeWithTeam()
+        val model = AppModel(store)
+        fun food(name: String, serving: String, kcal: Double, protein: Double?) = model.heal.saveFood(
+            app.pokeplan.heal.Food("", name, serving, app.pokeplan.heal.Nutrients(listOfNotNull(app.pokeplan.heal.Nutrient.KCAL to kcal, protein?.let { app.pokeplan.heal.Nutrient.PROTEIN to it }).toMap())),
+        ).record!!
+        val rice = food("Garlic rice", "1 cup", 242.0, 4.4)
+        val adobo = food("Chicken adobo", "1 serving", 412.0, null)
+        model.heal.logFood(rice.id, 1.0, app.pokeplan.heal.MealSlot.BREAKFAST)
+        model.heal.logFood(adobo.id, 1.0, app.pokeplan.heal.MealSlot.LUNCH)
+        model.heal.logFood(rice.id, 2.0, app.pokeplan.heal.MealSlot.LUNCH)
+        model.heal.saveMealOf("Usual lunch", model.healData.meals)
+        listOf(
+            "day" to app.pokeplan.ui.heal.FoodScreen.Day,
+            "add" to app.pokeplan.ui.heal.FoodScreen.Add,
+            "portion" to app.pokeplan.ui.heal.FoodScreen.Portion(rice.id),
+            "new" to app.pokeplan.ui.heal.FoodScreen.Edit(null),
+        ).forEach { (name, screen) ->
+            render("heal-food-$name", height = 1300) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.heal.FoodView(model, screen) } } }
+        }
+    }
+
+    @Test
     fun healSymptomForm() {
         val store = storeWithTeam()
         val model = AppModel(store)

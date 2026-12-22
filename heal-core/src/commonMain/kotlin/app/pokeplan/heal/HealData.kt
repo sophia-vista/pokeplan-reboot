@@ -186,6 +186,8 @@ data class HealSettings(
     val showInsights: Boolean = true,
     val reminders: Boolean = true,
     val gentleIdeas: Boolean = true,
+    val mealLabels: Map<MealSlot, String> = emptyMap(),
+    val foodTargets: Map<Nutrient, Double> = emptyMap(),
 ) {
     companion object { const val MAX_REMINDERS = 3; const val MARK_DAYS = 45 }
 }
@@ -206,6 +208,9 @@ data class HealData(
     val symptoms: List<SymptomRecord> = emptyList(),
     val appointments: List<Appointment> = emptyList(),
     val healthNotes: List<HealthNote> = emptyList(),
+    val foods: List<Food> = emptyList(),
+    val savedMeals: List<SavedMeal> = emptyList(),
+    val meals: List<MealEntry> = emptyList(),
     val workoutTemplates: List<WorkoutTemplate> = emptyList(),
 )
 
@@ -300,4 +305,6 @@ enum class HealKinds(val fields: List<String>, val label: String) {
     SYMPTOMS(listOf("symptoms"), "Symptoms"),
     APPOINTMENTS(listOf("appointments"), "Appointments"),
     NOTES(listOf("healthNotes"), "Health notes"),
+    FOODS(listOf("foods", "savedMeals"), "Foods and saved meals"),
+    MEALS(listOf("meals"), "Meals"),
 }

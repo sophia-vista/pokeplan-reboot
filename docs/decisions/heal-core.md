@@ -143,3 +143,17 @@ Reminders and insights are on by default so an older save keeps them. Weight is 
 ### Heart rate and cycles
 
 Heart rate is kept as a range per day, not one entry per reading (owner, 21 November 2026); the single reading type stays for older saves and other providers. A period start is a date and nothing more: no flow, symptoms, prediction or reward (owner, 30 November 2026).
+
+## `heal-core/src/commonMain/kotlin/app/pokeplan/heal/Food.kt`
+
+### Unknown is never zero
+
+A missing nutrient stays missing. A total is the sum of the known figures and names which are incomplete. A recipe figure that any part does not know is unknown for the whole recipe, since a partial sum would read as the whole. Values are stored as typed, never rounded.
+
+### A logged meal is a copy
+
+An entry copies the food's name, serving and figures, so changing or deleting a saved food never rewrites a past day.
+
+### One daily payment for drinks and meals
+
+The day's first drink or meal logged pays, together, so neither is a reason to log more (`docs/pokelife/MODULES/HEAL.md`, "Pokémon"). Saved foods and meals pay nothing.

@@ -65,7 +65,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-232 | **AI files for BASE, edits:** change open shopping lines and chores. Adding is built | - |
 | REP-233 | **AI files for CARE, edits:** change routines and export them. Adding is built. Journal entries and Diary Cards are never in a file, in or out (owner, 22 December 2026) | - |
-| REP-234 | **AI files for HEAL, meals:** add only, after meals have storage. Water, weight, sleep and activity are built. No medicines (owner, 22 December 2026) | Meal storage (REP-060, a new sealed table, ask first) |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
 
 ## Open work
@@ -118,7 +117,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-060, REP-147 | **Nutrition, fast and accurate.** Recent foods in one tap, portions, repeat a meal, saved foods and meals, a recipe from saved foods, water on the same surface. An unknown is never shown as zero. The smallest slice is meal totals with a new sealed table (ask first). A barcode lookup comes later, where only the barcode leaves the phone; searching by text only if that is not enough. The nutrition insight waits for this | Licence, region and credit review for the food data, before any online database is chosen. `MODULES/HEAL.md` holds the sources found | B3 |
+| REP-060, REP-147 | **Nutrition leftovers.** A barcode lookup, the Philippine food tables on the phone, icons and a scene on the Food pages, and the nutrition insight | Licence, region and credit review for the food data | B3 |
 | REP-040 | **More goals and Health Connect kinds.** Goals for workout frequency, walking, strength and nutrition. Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
 
 ### MINT
