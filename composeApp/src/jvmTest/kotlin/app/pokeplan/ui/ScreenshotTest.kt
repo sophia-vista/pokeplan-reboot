@@ -1512,8 +1512,8 @@ class ScreenshotTest {
 
     @Test
     fun sideMenu() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
-        val open: (ImageComposeScene) -> Unit = { scene -> tapAt(scene, 488f, 52f) }
-        for (module in listOf(app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
+        val open: (ImageComposeScene) -> Unit = { scene -> tapClock = frameNanos; tapAt(scene, 488f, 52f); frameNanos = tapClock }
+        for (module in listOf(app.pokeplan.ui.screens.Module.PLAN, app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
             meStore("side-menu-${module.name.lowercase()}-$tone", prepare = { it.module = module }, fontScale = scale, dark = dark, interact = open) { model ->
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
             }
@@ -1549,7 +1549,7 @@ class ScreenshotTest {
     @Test
     fun sectionsSheet() = meStore("sections-sheet", prepare = { it.module = app.pokeplan.ui.screens.Module.HEAL }) { model ->
         app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
-        val rows = app.pokeplan.ui.heal.HealSection.entries.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
+        val rows = app.pokeplan.ui.heal.HealSection.menu.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
         app.pokeplan.ui.screens.NavSheet("Heal", {}) { app.pokeplan.ui.screens.MenuRows(rows) {} }
     }
 
@@ -1800,6 +1800,16 @@ class ScreenshotTest {
         }
         heal.importFromProvider(app.pokeplan.heal.ProviderRead(read, 0, model.store.nowMillis))
         heal.markHuaweiRead()
+    }
+
+    /** REP-161, REP-192: the four HEAL pages as lists, light, dark and large text. */
+    @Test
+    fun healLists() = listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("large", false, 1.3f)).forEach { (tone, dark, scale) ->
+        val h = if (scale > 1f) 1500 else 1100
+        heal("heal-list-today-$tone", null, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-activity-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-records-$tone", app.pokeplan.ui.heal.HealSection.RECORDS, height = h, fontScale = scale, dark = dark)
     }
 
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
@@ -2092,7 +2102,7 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.POSTCARD_EGG)
     }
 
-    private fun link(name: String, section: app.pokeplan.ui.link.LinkSection?, height: Int = 1500, linkParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, prepare: (AppModel) -> Unit = {}, interact: (androidx.compose.ui.ImageComposeScene) -> Unit = {}, contacts: ContactSource? = null) {
+    private fun link(name: String, section: app.pokeplan.ui.link.LinkSection?, height: Int = 1500, linkParty: Int = 3, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, prepare: (AppModel) -> Unit = {}, interact: (androidx.compose.ui.ImageComposeScene) -> Unit = {}, contacts: ContactSource? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(linkParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.LINK) }
@@ -2344,6 +2354,21 @@ class ScreenshotTest {
             m.link.data.dates.firstOrNull()?.let { m.link.setDateRemind(it.id, 3) }
             m.link.data.followUps.firstOrNull { it.due != null }?.let { m.link.setFollowUpRemind(it.id, true) }
         }
+        val filled: (AppModel) -> Unit = { m ->
+            on(m)
+            val today = m.store.today
+            m.link.addDate(app.pokeplan.link.DateKind.CUSTOM, "Climbing club day", 1, 9)
+            m.link.addFollowUp("Return the tent", m.link.data.people.first { it.name == "Ben Cruz" }.id)
+            m.link.addMemory("Anniversary picnic", app.pokeplan.link.PartialDate(today.year - 1, today.monthNumber, today.dayOfMonth), personIds = listOf(m.link.data.people.first().id))
+        }
+        link("link-reminders", app.pokeplan.ui.link.LinkSection.REMINDERS, height = 1600, prepare = filled)
+        link("link-reminders-dark", app.pokeplan.ui.link.LinkSection.REMINDERS, height = 1600, dark = true, prepare = filled)
+        link("link-reminders-xl", app.pokeplan.ui.link.LinkSection.REMINDERS, height = 2000, fontScale = 1.3f, prepare = filled)
+        link("link-today-xl", null, height = 2600, fontScale = 1.3f, prepare = filled)
+        link("link-today-filled", null, height = 1600, prepare = filled)
+        link("link-people-xl", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1600, fontScale = 1.3f, prepare = filled)
+        link("link-memories-xl", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1800, fontScale = 1.3f, prepare = filled)
+        link("link-person-xl", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 2200, fontScale = 1.3f, prepare = { m -> filled(m); m.linkPersonId = m.link.data.people.first().id })
         link("link-settings-reminders", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, prepare = on)
         link("link-settings-reminders-dark", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, dark = true, prepare = on)
     }
@@ -2423,6 +2448,8 @@ class ScreenshotTest {
     fun mintActivityAndAccounts() {
         mint("mint-activity", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2800)
         mint("mint-accounts", app.pokeplan.ui.mint.MintSection.ACCOUNTS, height = 2200)
+        for (dark in listOf(false, true)) mint("mint-add${if (dark) "-dark" else ""}", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2200, dark = dark, settings = { it.mintStartType = app.pokeplan.mint.TxType.EXPENSE })
+        mint("mint-add-xl", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2600, fontScale = 1.3f, settings = { it.mintStartType = app.pokeplan.mint.TxType.EXPENSE })
     }
 
     @Test
@@ -2824,7 +2851,7 @@ class ScreenshotTest {
     fun careRoutineEditor() {
         val model = AppModel(storeWithTeam())
         val r = model.care.addRoutine("Drink a glass of water", kotlinx.datetime.LocalTime(9, 0), setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.FRIDAY))
-        render("care-routine-edit-xl", fontScale = 1.3f, height = 1500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.care.RoutineOptions(model, model.careData.routines.single { it.id == r.id }, startEditing = true) {} } } } }
+        render("care-routine-edit-xl", fontScale = 1.3f, height = 1500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.care.RoutinePage(model, app.pokeplan.ui.care.CarePage.Edit(r.id)) } } }
     }
 
     @Test
@@ -3029,6 +3056,39 @@ class ScreenshotTest {
         }
     }
 
+    /** REP-213, REP-228, REP-189 and REP-190: the editor, a step, the break, a skill and the month. */
+    @Test
+    fun careMore() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        for ((suffix, scale) in listOf("" to 1f, "-xl" to 1.3f)) {
+            val store = storeWithTeam()
+            store.markRewardsSeen()
+            val model = AppModel(store)
+            val care = model.care
+            val steps = listOf(app.pokeplan.care.RoutineStep("Dim the lights"), app.pokeplan.care.RoutineStep("Stretch your shoulders", 2), app.pokeplan.care.RoutineStep("Read a page"))
+            val routine = care.addRoutine("Wind down", kotlinx.datetime.LocalTime(22, 0), steps = steps)
+            care.completeRoutine(care.addRoutine("Drink a glass of water").id)
+            (0 until 12).forEach { i -> care.saveDiary(mapOf(app.pokeplan.care.Emotion.JOY to 1 + i % 5), note = null, forDay = care.today.minus(kotlinx.datetime.DatePeriod(days = i))) }
+            (0 until 12).forEach { i -> care.data.diary.getOrNull(i)?.let { c -> care.restore(care.data.copy(diary = care.data.diary.map { if (it.id == c.id) it.copy(mood = 1 + i % 5) else it })) } }
+            care.write("Tea with a friend.", tags = setOf("People"))
+            model.module = app.pokeplan.ui.screens.Module.CARE
+            fun shot(name: String, height: Int = 800, content: @androidx.compose.runtime.Composable () -> Unit) =
+                render("care2-$name-$tone$suffix", fontScale = scale, height = height) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } } }
+            shot("edit", 1100) { app.pokeplan.ui.care.RoutinePage(model, app.pokeplan.ui.care.CarePage.Edit(routine.id)) }
+            shot("step") { app.pokeplan.ui.care.RoutineStepsPage(model, app.pokeplan.ui.care.CarePage.Steps(routine.id)) }
+            shot("skill") { app.pokeplan.ui.care.SkillPage(model, app.pokeplan.care.Skills.byId("stop")!!) {} }
+            care.arrive()
+            render("care2-skillstep-$tone$suffix", fontScale = scale, height = 800 * 3 / 2, interact = { scene -> tap(scene, 270f, 1150f); tap(scene, 360f, 1150f) }) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.care.SkillPage(model, app.pokeplan.care.Skills.all.first { it.name == "Non-judgemental stance" }) {} } }
+            }
+            model.calmBreakSeconds = 120
+            model.calmBreakStartedAt = model.now - 21_000
+            shot("breath") { app.pokeplan.ui.care.BreathPage(model) }
+            model.calmBreakStartedAt = null
+            shot("trends", 1100) { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.care.CareTrendsView(model) } }
+        }
+    }
+
     @Test
     fun careDreamFull() = care("care-full", app.pokeplan.ui.care.CareSection.DREAM, height = 3600, careParty = 3)
 
@@ -3039,7 +3099,7 @@ class ScreenshotTest {
     fun careRoutines() = care("care-routines", app.pokeplan.ui.care.CareSection.ROUTINES)
 
     @Test
-    fun careCalm() = care("care-calm", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true)
+    fun careCalm() = care("care-calm", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true, height = 1400)
 
     @Test
     fun careSkillGuide() = care("care-skill-guide", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true, interact = { scene ->

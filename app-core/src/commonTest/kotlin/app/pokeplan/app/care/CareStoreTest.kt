@@ -223,6 +223,15 @@ class CareStoreTest {
     }
 
     @Test
+    fun routineStepsAreKeptWithoutBlanksAndSurviveATick() {
+        val s = setup()
+        val made = s.care.addRoutine("Wind down", steps = listOf(app.pokeplan.care.RoutineStep(" Dim the lights "), app.pokeplan.care.RoutineStep("  "), app.pokeplan.care.RoutineStep("Stretch", 90)))
+        assertEquals(listOf("Dim the lights" to null, "Stretch" to 60), made.steps.map { it.text to it.minutes })
+        s.care.completeRoutine(made.id)
+        assertEquals(2, s.care.data.routines.single().steps.size)
+    }
+
+    @Test
     fun aSkillPaysOnceADayAndEveryDifferentSkillPaysWithNoDailyTotal() {
         val s = setup()
         val before = s.points

@@ -29,7 +29,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
 - **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
 - **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area.
-- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Not built (REP-191):
+- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for LINK; the rest not built (REP-191):
 
 | Page | Place |
 |---|---|
@@ -41,9 +41,12 @@ A module may change its layout and density. It may not change type, spacing, bor
 | MINT | Boulder Cave |
 | BASE | The team base. How it goes together with the decorated room is an open question |
 | LINK | Beau Plains |
+| LINK, People | The Pokémon square |
+| LINK, Memories | A sunset at the summit |
+| LINK, Reminders | Pelipper's post office |
 
 - **Quick actions** are things done often (add a task, a drink, an expense). Setting up a routine or an account is not one.
-- **Side menu.** One key named **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back.
+- **Side menu.** One key named **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back. It is a flat panel with no frame: the module's name on a band in its colour, ruled rows each with a line icon (not item sprites), the current row marked by a colour bar and a bold title, and Settings at the foot. It slides in from the right and out again, with no motion under Reduce motion.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
 
 | Module | Domains in its menu |

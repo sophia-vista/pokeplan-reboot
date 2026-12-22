@@ -43,6 +43,7 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.screens.short
 
 private class AccountGroup(val name: String, val rows: List<AccountBalance>)
 
@@ -59,38 +60,51 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
     val rest = balances.filter { it.account.status != AccountStatus.ACTIVE }
     if (active.isEmpty() && rest.isEmpty()) return
     var arranging by remember { mutableStateOf(startArranging) }
-    val groups = groupsOf(active)
+    // Have first, then owe; each keeps the player's own groups, and arranging moves within one side.
+    val sides = listOf(false, true).map { owed -> groupsOf(active.filter { it.account.type.liability == owed }) }
     val headed = active.any { it.account.group.isNotBlank() }
     val mode = arranging && balances.size >= 2
-    fun apply(next: List<AccountGroup>) { mint.arrangeAccounts(next.flatMap { g -> g.rows.map { it.account.id } }) }
-    fun moveGroup(i: Int, by: Int) { apply(groups.toMutableList().also { it.add(i + by, it.removeAt(i)) }) }
-    fun moveRow(gi: Int, ri: Int, by: Int) {
-        apply(groups.mapIndexed { k, g -> if (k != gi) g else AccountGroup(g.name, g.rows.toMutableList().also { it.add(ri + by, it.removeAt(ri)) }) })
+    fun apply(side: Int, next: List<AccountGroup>) {
+        val both = sides.mapIndexed { k, groups -> if (k == side) next else groups }
+        mint.arrangeAccounts(both.flatten().flatMap { g -> g.rows.map { it.account.id } })
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (balances.size >= 2) PixelButton(if (mode) "Done" else "Arrange", { arranging = !arranging }, Modifier, Pixel.InkSoft, compact = true)
-        TextBox {
-            Column {
-                var first = true
-                groups.forEachIndexed { gi, g ->
-                    if (headed) {
-                        if (!first) HorizontalDivider(color = Pixel.Border)
-                        first = false
-                        GroupHeading(model, g, mode, gi > 0, gi < groups.lastIndex, { moveGroup(gi, -1) }, { moveGroup(gi, 1) })
-                    }
-                    g.rows.forEachIndexed { ri, b ->
-                        if (!first) HorizontalDivider(color = Pixel.Border)
-                        first = false
-                        AccountRow(model, b, open, setOpen, mode, ri > 0, ri < g.rows.lastIndex, { moveRow(gi, ri, -1) }, { moveRow(gi, ri, 1) })
-                    }
-                }
-                rest.forEach { b ->
-                    if (!first) HorizontalDivider(color = Pixel.Border)
-                    first = false
-                    AccountRow(model, b, open, setOpen, false, false, false, {}, {})
+    fun moveGroup(side: Int, i: Int, by: Int) { apply(side, sides[side].toMutableList().also { it.add(i + by, it.removeAt(i)) }) }
+    fun moveRow(side: Int, gi: Int, ri: Int, by: Int) {
+        apply(side, sides[side].mapIndexed { k, g -> if (k != gi) g else AccountGroup(g.name, g.rows.toMutableList().also { it.add(ri + by, it.removeAt(ri)) }) })
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        sides.forEachIndexed { side, groups ->
+            if (groups.isEmpty()) return@forEachIndexed
+            val owed = side == 1
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                HeadedFigure(
+                    if (owed) "What you owe" else "What you have",
+                    MintRules.sideTotals(balances, owed).entries.joinToString(", ") { (c, m) -> mint.show(m, c) },
+                )
+                Column {
+                        var first = true
+                        groups.forEachIndexed { gi, g ->
+                            if (headed) {
+                                if (!first) HorizontalDivider(color = Pixel.Border)
+                                first = false
+                                GroupHeading(model, g, mode, gi > 0, gi < groups.lastIndex, { moveGroup(side, gi, -1) }, { moveGroup(side, gi, 1) })
+                            }
+                            g.rows.forEachIndexed { ri, b ->
+                                if (!first) HorizontalDivider(color = Pixel.Border)
+                                first = false
+                                AccountRow(model, b, open, setOpen, mode, ri > 0, ri < g.rows.lastIndex, { moveRow(side, gi, ri, -1) }, { moveRow(side, gi, ri, 1) })
+                            }
+                        }
                 }
             }
         }
+        if (rest.isNotEmpty()) Column {
+                rest.forEachIndexed { i, b ->
+                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    AccountRow(model, b, open, setOpen, false, false, false, {}, {})
+                }
+        }
+        if (balances.size >= 2) TextLink(if (mode) "Done arranging" else "Arrange", { arranging = !arranging })
     }
 }
 
@@ -134,12 +148,19 @@ private fun AccountRow(
         },
         onClick = if (arranging) null else ({ setOpen(if (open == a.id) null else a.id) }), onClickLabel = "Show options",
     ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        app.pokeplan.ui.ItemIcon(accountIcon(a.type), size = 28.dp, description = null)
+        Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            // The player's own colour for the account stays beside its name.
             Box(Modifier.size(10.dp).background(accountColor(a.card)))
             Text(a.name, style = MaterialTheme.typography.bodyLarge)
         }
+        // A card with a limit says when it is due and how much it may hold; its used part is the bar under the row.
+        val due = if (a.type.liability && a.limitMinor > 0) mint.cardObligationsWithin(60).firstOrNull { it.first.id == a.id }?.second?.dueDay else null
+        val cardLine = if (a.type.liability && a.limitMinor > 0) listOfNotNull(due?.let { "Due " + it.short() }, "limit " + mint.show(a.limitMinor, a.currency)).joinToString(", ") else null
         val meta = listOfNotNull(
-            (if (a.suffix.isNotEmpty()) "···${a.suffix}" else a.type.label) + (MintRules.leftToSpend(a, b.postedMinor)?.let { ", ${mint.show(it, a.currency)} left" } ?: ""),
+            (cardLine ?: if (a.suffix.isNotEmpty()) "···${a.suffix}" else a.type.label) + (MintRules.leftToSpend(a, b.postedMinor)?.let { ", ${mint.show(it, a.currency)} left" } ?: ""),
             a.status.name.lowercase().takeIf { a.status != AccountStatus.ACTIVE },
             "pending ${mint.show(b.pendingMinor, a.currency)}".takeIf { b.pendingMinor != 0L },
             "not in total".takeIf { a.hideFromTotal },
@@ -152,6 +173,12 @@ private fun AccountRow(
             fresh?.lastChecked?.let { add("checked " + agoText(it, model.store.today)) }
         }.joinToString(", ")
         if (seen.isNotEmpty()) Text(seen, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        }
+    }
+    if (a.limitMinor > 0 && a.type.liability && !model.mintData.settings.hideValues && !arranging) {
+        val used = (b.postedMinor.coerceAtLeast(0).toFloat() / a.limitMinor).coerceIn(0f, 1f)
+        app.pokeplan.ui.theme.PixelBar(used, color = ModuleAccent.MINT.accent, label = "${a.name}: ${(used * 100).toInt()} percent of the limit used")
     }
     if (open == a.id && !arranging) AccountOptions(model, a) { setOpen(null) }
 }

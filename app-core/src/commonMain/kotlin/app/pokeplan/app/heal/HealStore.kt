@@ -306,7 +306,7 @@ class HealStore(
     /** The one switch for HEAL's plain-fact lines (HEAL.md 2.4A). Only the choice is stored; no record changes. */
     fun setShowInsights(on: Boolean) = settings { it.copy(showInsights = on) }
 
-    fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in 100..20_000 }) }
+    fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in WATER_TARGET_ML }) }
 
     fun setShowMeasurementsOnToday(on: Boolean) = settings { it.copy(showMeasurementsOnToday = on) }
 
@@ -317,8 +317,8 @@ class HealStore(
     }
 
     /** Repeat-last (HEAL.md 2.2A): a new record like the newest one, now, through the ordinary log call so the same checks and caps apply. */
-    fun repeatActivity(): Logged<ActivityRecord> =
-        HealRules.lastActivity(data)?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters, exercises = it.exercises, templateId = it.templateId) } ?: Logged(null, "Nothing to repeat.")
+    fun repeatActivity(source: ActivityRecord? = HealRules.lastActivity(data)): Logged<ActivityRecord> =
+        source?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters, exercises = it.exercises, templateId = it.templateId) } ?: Logged(null, "Nothing to repeat.")
 
     fun repeatDrink(): Logged<HydrationEntry> =
         HealRules.lastDrink(data)?.let { logDrink(it.ml, it.drink) } ?: Logged(null, "Nothing to repeat.")
@@ -447,7 +447,23 @@ class HealStore(
     companion object {
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-        internal fun tidy(d: HealData): HealData {
+        /**
+         * HEAL has one water target (HEAL.md "Water"). An active "Drinks a day" goal fills the target only while it is empty, and is
+         * archived in the same step, so clearing the target later never fills it again. Nothing is deleted.
+         */
+        private fun adoptDrinkGoal(d: HealData): HealData {
+            if (d.settings.hydrationTargetMl != null) return d
+            val goal = d.goals.firstOrNull { it.kind == GoalKind.DAILY_HYDRATION && it.status == GoalStatus.ACTIVE && it.target in WATER_TARGET_ML } ?: return d
+            return d.copy(
+                settings = d.settings.copy(hydrationTargetMl = goal.target),
+                goals = d.goals.map { if (it.id == goal.id) it.copy(status = GoalStatus.ARCHIVED) else it },
+            )
+        }
+
+        private val WATER_TARGET_ML = 100..20_000
+
+        internal fun tidy(input: HealData): HealData {
+            val d = adoptDrinkGoal(input)
             val s = d.settings
             val reminders = s.hydrationReminders.distinct().sorted().take(HealSettings.MAX_REMINDERS)
             return if (reminders == s.hydrationReminders) d else d.copy(settings = s.copy(hydrationReminders = reminders))

@@ -40,7 +40,7 @@ object HomeToday {
         f.choresDue?.takeIf { it > 0 }?.let { add(TodayRow(Module.BASE, "Chores", "$it due")) }
         f.routinesTotal?.takeIf { it > 0 }?.let { add(progress(Module.CARE, "Routines", f.routinesDone, it)) }
         f.journalWritten?.let { add(TodayRow(Module.CARE, "Journal", if (it) "Written" else "Not yet", done = it)) }
-        f.dreamers?.takeIf { it > 0 }?.let { add(TodayRow(Module.CARE, "Dream World", count(it, "visitor", "visitors"))) }
+        f.dreamers?.takeIf { it > 0 }?.let { add(TodayRow(Module.CARE, "Hot spring", count(it, "visitor", "visitors"))) }
         val ml = f.waterMl
         val target = f.waterTargetMl
         if (target != null && target > 0) {
@@ -51,7 +51,7 @@ object HomeToday {
         val follow = f.followUps ?: 0
         val dates = f.dates ?: 0
         if (follow > 0 || dates > 0) {
-            add(TodayRow(Module.LINK, "Follow-ups", listOfNotNull(follow.takeIf { it > 0 }?.let { "$it due" }, dates.takeIf { it > 0 }?.let { count(it, "date", "dates") + " this week" }).joinToString(", ")))
+            add(TodayRow(Module.LINK, "To do", listOfNotNull(follow.takeIf { it > 0 }?.let { "$it due" }, dates.takeIf { it > 0 }?.let { count(it, "date", "dates") + " this week" }).joinToString(", ")))
         }
         f.safariVisits?.takeIf { it > 0 }?.let { add(TodayRow(Module.LINK, "Friend Safari", count(it, "visit", "visits"))) }
         val out = f.teamsOut ?: 0

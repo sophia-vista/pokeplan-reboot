@@ -212,7 +212,7 @@ internal fun NotificationSettings(model: AppModel) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ToggleRow("Care routines", model.careData.settings.reminders) { on -> model.care.changeSettings { it.copy(reminders = on) } }
                 ToggleRow("Base chores and upkeep", model.baseData.settings.reminders) { model.base.setReminders(it) }
-                ToggleRow("Link dates and follow-ups", model.linkData.settings.reminders) { model.link.setReminders(it) }
+                ToggleRow("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
                 ToggleRow("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
             }
         }

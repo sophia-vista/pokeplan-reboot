@@ -175,6 +175,9 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
             when (page) {
                 // Dream keeps its own name (CARE.md); the other sections stay under Care.
                 null -> if (section == CareSection.DREAM) section.label else Module.CARE.label
+                is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
+                is CarePage.Steps -> "Steps"
+                is CarePage.Skill -> "Skill"
                 is CarePage.CheckIn -> "Check in"
                 is CarePage.Write -> "Write"
                 is CarePage.Day -> page.day.dayMonth()
@@ -189,8 +192,13 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.CheckIn -> CheckInPage(model, page)
                 is CarePage.Write -> WritePage(model, page)
                 is CarePage.Day -> androidx.compose.runtime.key(page.day) { DayPage(model, page) }
-                CarePage.Visitors -> CareScroll { DreamView(model, openPokemon, visitors = true) }
-                null -> ScreenSwitch(section) { shown -> SectionPage(model, shown, openPokemon) }
+                CarePage.Visitors -> CareScroll { CareScene(model, openPokemon, CareStage.VISITORS) }
+                is CarePage.Edit -> androidx.compose.runtime.key(page.id) { RoutinePage(model, page) }
+                is CarePage.Steps -> androidx.compose.runtime.key(page.id) { RoutineStepsPage(model, page) }
+                is CarePage.Skill -> Skills.byId(page.id)?.let { skill -> SkillPage(model, skill) { model.carePage = page.from } }
+                // A running break takes the whole page: the scene, the breath, the count, what is left and End.
+                null -> if (section == CareSection.CALM && model.calmBreakStartedAt != null) BreathPage(model)
+                else ScreenSwitch(section) { shown -> SectionPage(model, shown, openPokemon) }
             }
         }
     }
@@ -218,8 +226,8 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
                 when (page) {
                     null -> TodayView(model, openPokemon)
                     CareSection.ROUTINES -> RoutinesView(model)
-                    CareSection.CALM -> CalmView(model)
-                    CareSection.DREAM -> DreamView(model, openPokemon) {
+                    CareSection.CALM -> CalmView(model, openPokemon)
+                    CareSection.DREAM -> CareScene(model, openPokemon, CareStage.DREAM) {
                         if (pulling && !reveal.open) PixelButton("Search the journal", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         DreamDays(model, journalQuery, reveal::close)
                     }
@@ -271,12 +279,9 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
 }
 
 @Composable
-private fun CalmView(model: AppModel) {
-    var skillId by remember { mutableStateOf<String?>(null) }
-    val skill = skillId?.let { Skills.byId(it) }
-    if (skill != null) { UpTo { skillId = null }; SkillGuide(model, skill) { skillId = null }; return }
-    CalmBreakView(model)
-    if (model.calmBreakStartedAt == null) SkillsList(model) { skillId = it }
+private fun CalmView(model: AppModel, openPokemon: (String) -> Unit) {
+    CalmStage(model, openPokemon)
+    SkillsList(model) { model.carePage = CarePage.Skill(it) }
 }
 
 @Composable
@@ -342,36 +347,15 @@ private val WEEKDAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDN
 private fun RoutinesView(model: AppModel) {
     val care = model.care
     val data = model.careData
-    var title by rememberSaveable { mutableStateOf("") }
-    var more by rememberSaveable { mutableStateOf(false) }
-    var adding by rememberSaveable { mutableStateOf(data.routines.none { !it.archived }) }
-    var time by remember { mutableStateOf<LocalTime?>(null) }
-    var days by remember { mutableStateOf(emptySet<DayOfWeek>()) }
     var open by remember { mutableStateOf<String?>(null) }
     var yesterday by remember { mutableStateOf(false) }
     val shownDay = if (yesterday) care.today.minus(DatePeriod(days = 1)) else care.today
-    fun add() {
-        if (title.isBlank()) return
-        care.addRoutine(title, time, days)
-        title = ""; more = false; time = null; days = emptySet(); adding = false
-    }
-
     val (archived, active) = data.routines.partition { it.archived }
     SectionGroup {
-        if (!adding) PixelButton("Add routine", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
-        else FormBox {
-            FormStack {
-                PixelField(
-                    title, { title = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, label = "New routine",
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { add() }),
-                )
-                FormDisclosure("Additional details", more, { more = !more }) { RoutineFields(time, { time = it }, days, { days = it }) }
-                FormSave("Add routine", ::add, ModuleAccent.CARE.accent, enabled = title.isNotBlank())
-            }
-        }
+        // With none yet the form is already here; after that one key opens it.
+        if (active.isEmpty()) FirstRoutineForm(model)
+        else PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
 
-        if (active.isEmpty()) EmptyState("No routines yet", icon = CareSection.ROUTINES.icon, addAbove = "Add a routine")
         val sorted = active.sortedWith(compareBy(nullsLast()) { it.time })
         if (sorted.isNotEmpty()) TextBox {
             Column {
@@ -403,45 +387,13 @@ private fun RoutinesView(model: AppModel) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RoutineFields(time: LocalTime?, onTime: (LocalTime?) -> Unit, days: Set<DayOfWeek>, onDays: (Set<DayOfWeek>) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelTimeField(time, onTime, ModuleAccent.CARE.accent, label = "Time", noneLabel = "No time")
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            FormLabel("Days")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                DayOfWeek.entries.forEach { d -> TabButton(dayNames[d.ordinal], d in days, { onDays(if (d in days) days - d else days + d) }) }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RoutineOptions(model: AppModel, routine: Routine, startEditing: Boolean = false, framed: Boolean = true, onDone: () -> Unit) {
+internal fun RoutineOptions(model: AppModel, routine: Routine, framed: Boolean = true, onDone: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    var editing by remember(routine.id) { mutableStateOf(startEditing) }
-    var title by remember(routine.id) { mutableStateOf(routine.title) }
-    var time by remember(routine.id) { mutableStateOf(routine.time) }
-    var days by remember(routine.id) { mutableStateOf(routine.days) }
-    if (editing) {
-        val body: @Composable () -> Unit = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(
-                    title, { title = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, label = "Edit routine",
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                )
-                RoutineFields(time, { time = it }, days, { days = it })
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    PixelIconButton("check", "Save", { model.care.updateRoutine(routine.copy(title = title.trim(), time = time, days = days)); editing = false; onDone() }, enabled = title.isNotBlank())
-                    PixelIconButton("close", "Cancel", { editing = false; title = routine.title; time = routine.time; days = routine.days }, Pixel.InkSoft)
-                }
-            }
-        }
-        if (framed) TextBox { body() } else Box(Modifier.padding(vertical = Spacing.S)) { body() }
-        return
-    }
     val today = model.care.today
+    if (!asking && !routine.archived && routine.steps.isNotEmpty()) {
+        PixelButton("Go through ${routine.steps.size} ${if (routine.steps.size == 1) "step" else "steps"}", { onDone(); model.carePage = CarePage.Steps(routine.id) }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
+    }
     if (!asking && !routine.archived && routine.isDueOn(today) && !routine.doneOn(today) && !routine.skippedOn(today)) {
         PixelButton("Skip today", { model.care.skipRoutine(routine.id); onDone() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
@@ -451,105 +403,12 @@ internal fun RoutineOptions(model: AppModel, routine: Routine, startEditing: Boo
             PixelIconButton("trash", "Delete", { model.care.deleteRoutine(routine.id); onDone() }, Pixel.Danger)
             PixelButton("Keep", { asking = false }, color = Pixel.InkSoft, compact = true)
         } else {
-            PixelIconButton("pencil", "Edit", { editing = true }, Pixel.Tone)
+            PixelIconButton("pencil", "Edit", { onDone(); model.carePage = CarePage.Edit(routine.id) }, Pixel.Tone)
             PixelButton(if (routine.archived) "Bring back" else "Put away", { model.care.archiveRoutine(routine.id, !routine.archived); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelIconButton("trash", "Delete", { asking = true }, Pixel.InkSoft)
         }
     }
 }
-
-private const val BREATHE_IN_MILLIS = 4_000
-private const val BREATH_MILLIS = 10_000
-
-@Composable
-private fun CalmBreakView(model: AppModel) {
-    val care = model.care
-    val reduce = model.data.settings.reduceMotion
-    var seconds by model::calmBreakSeconds
-    var startedAt by model::calmBreakStartedAt
-    var result by remember { mutableStateOf<String?>(null) }
-    val buddy = model.store.careBuddy
-    var wake by remember { mutableStateOf(0) }
-    var waking by remember { mutableStateOf(false) }
-    var breathing by remember { mutableStateOf(false) }
-
-    fun finish(length: Int) {
-        val short = length < CareRules.BREAK_MIN_SECONDS
-        val paid = care.finishCalmBreak(length).isNotEmpty()
-        startedAt = null
-        buddy?.let { model.cry(it) }
-        if (paid) model.effect(Sfx.CALM_BREAK_END)
-        if (!reduce) { waking = true; wake++ }
-        result = when {
-            paid -> "A calm break, done. Well rested."
-            short -> "That one was under a minute, so it doesn't earn anything. It still counts in Trends." // copy-ok: result
-            else -> "This one earned nothing this time. It still counts in Trends." // copy-ok: result
-        }
-    }
-
-    val start = startedAt
-    val elapsed = if (start == null) 0L else (model.now - start).coerceAtLeast(0)
-    val timeUp = start != null && elapsed >= seconds * 1000L
-    LaunchedEffect(timeUp) { if (timeUp) { if (elapsed > (seconds + 600) * 1000L) startedAt = null else finish(seconds) } }
-
-    val breath = if (start == null) -1L else elapsed / BREATH_MILLIS
-    LaunchedEffect(breath) { if (breath >= 0 && !reduce) { breathing = true; wake++ } }
-    val pixel = springPixel()
-    if (buddy != null) Box(Modifier.fillMaxWidth().height(200.dp).clip(PixelShape).border(1.dp, Pixel.Border, PixelShape)) {
-        SceneImage(CARE_SPRING, Modifier.matchParentSize(), scale = pixel, drop = SPRING_SHORT)
-        AnimatedSprite(
-            buddy.form.id, buddy.isShiny, if (start != null) "${buddy.nickname}, resting" else buddy.nickname,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XXL).clickable(enabled = start == null, onClickLabel = "Hear ${buddy.nickname}", role = Role.Button) {
-                model.haptic(); model.cry(buddy)
-                if (!reduce) { waking = true; wake++ }
-            },
-            size = 120.dp, animate = !reduce, fixedScale = pixel,
-            action = when {
-                start != null && breathing -> SpriteAction.DEEP_BREATH
-                start != null -> SpriteAction.SLEEP
-                waking -> SpriteAction.WAKE
-                else -> SpriteAction.IDLE
-            },
-            actionKey = wake, onActionDone = { waking = false; breathing = false }, cosmetic = CosmeticForms.artKey(buddy),
-        )
-        if (start != null) StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XXL + 96.dp).offset(x = 36.dp), loop = true, animate = !reduce)
-    }
-    if (start == null) {
-        result?.let { line -> TextBox { Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
-        FormBox {
-            FormStack {
-                PixelChoice(listOf(60, 120), seconds, { if (it == 60) "1 minute" else "2 minutes" }, { s -> if (s != null) seconds = s }, label = "How long", key = ModuleAccent.CARE.accent)
-                FormSave("Start", { result = null; waking = false; model.haptic(); model.effect(Sfx.CALM_BREAK_START); startedAt = model.now }, ModuleAccent.CARE.accent)
-            }
-        }
-    } else {
-        val inhale = elapsed % BREATH_MILLIS < BREATHE_IN_MILLIS
-        val left = (seconds - (elapsed / 1000).toInt()).coerceAtLeast(0)
-        TextBox {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                BreathCircle(inhale, still = reduce)
-                Text(if (inhale) "Breathe in" else "Breathe out", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                Text("${left / 60}:${(left % 60).toString().padStart(2, '0')} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelButton("End now", { finish((elapsed / 1000).toInt()) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BreathCircle(inhale: Boolean, still: Boolean) {
-    val target = if (still || inhale) 1f else 0.55f
-    val scale by animateFloatAsState(target, tween(if (still) 0 else if (inhale) BREATHE_IN_MILLIS else BREATH_MILLIS - BREATHE_IN_MILLIS))
-    val fill = Pixel.Tone.copy(alpha = 0.18f)
-    val edge = Pixel.Tone
-    Canvas(Modifier.size(160.dp).semantics { contentDescription = if (inhale) "Breathe in" else "Breathe out" }) {
-        val radius = size.minDimension / 2 * (if (still) 0.8f else scale)
-        val center = Offset(size.width / 2, size.height / 2)
-        drawPixelDisc(fill, center, radius)
-        drawPixelRing(edge, center, radius, 4.dp.toPx())
-    }
-}
-
 
 @Composable
 private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
@@ -568,56 +427,6 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
                         Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SkillGuide(model: AppModel, skill: Skill, onClose: () -> Unit) {
-    val care = model.care
-    model.careData
-    val practised = skill.id in care.practisedToday()
-    var page by remember(skill.id) { mutableStateOf(0) }
-    // What you type on a step stays on this page of the walk-through only: never saved, logged or sent (skills responses are private).
-    val answers = remember(skill.id) { mutableStateMapOf<Int, String>() }
-    val steps = skill.steps.size
-    val end = steps + 1
-    val where = when (page) { 0 -> skill.name; end -> "${skill.name}: the last page"; else -> "${skill.name}: step $page of $steps" }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelBar(page.toFloat() / end, color = Pixel.Tone, label = where)
-            when (page) {
-                0 -> {
-                    Text(skill.name, style = MaterialTheme.typography.titleLarge)
-                    Text(skill.group.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Text(skill.use, style = MaterialTheme.typography.bodyLarge)
-                    Text("From ${skill.source}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                end -> {
-                    Text(if (skill.calmBreak) "Ready to breathe?" else "That was the last step.", style = MaterialTheme.typography.titleLarge) // copy-ok: result
-                    if (practised) Text("Practised today.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                else -> {
-                    Text("Step $page", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                    val step = skill.steps[page - 1]
-                    Text(step.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    step.detail?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                    step.prompt?.let { ask ->
-                        PixelField(
-                            answers[page] ?: "", { answers[page] = it.take(280) }, Modifier.fillMaxWidth(), label = ask,
-                            helper = "Only for you, on this page. Nothing is saved.", minLines = 2,
-                        )
-                    }
-                }
-            }
-            if (page == end) {
-                if (skill.calmBreak) PixelButton("Start the breathing", onClose, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
-                else PixelButton(if (practised) "Practised again" else "I practised this", { model.effect(Sfx.LEARN); model.haptic(); care.practiseSkill(skill.id); onClose() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
-            } else PixelButton(if (page == 0) "Begin" else "Next", { model.haptic(); page++ }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                if (page > 0) PixelButton("Back", { page-- }, color = Pixel.InkSoft, compact = true)
-                PixelButton("All skills", onClose, color = Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -653,64 +462,6 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
                 PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft)
                 FormSave("Save", { model.care.editEntry(e.id, text, at, tags); model.say("Saved."); onDone() }, ModuleAccent.CARE.accent, Modifier.weight(1f), enabled = text.isNotBlank())
-            }
-        }
-    }
-}
-
-@Composable
-internal fun CareTrendsView(model: AppModel) = app.pokeplan.ui.theme.ModuleTone(ModuleAccent.CARE) { TrendsView(model) }
-
-@Composable
-private fun TrendsView(model: AppModel) {
-    val care = model.care
-    model.careData
-    var emotion by remember { mutableStateOf(Emotion.JOY) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("The last 7 days")
-            listOf(
-                "Routines" to "${care.routinesLast7Days()}",
-                "Skills" to "${care.skillsLast7Days()}",
-                "Calm breaks" to "${care.calmMinutesLast7Days()} min",
-                "Best week" to "${care.bestWeek()}",
-            ).forEach { (label, value) ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text(value, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-    }
-    val moods = care.moodDays(14)
-    if (moods.any { it.second != null }) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("How days felt")
-            moods.filter { it.second != null }.asReversed().forEach { (day, level) ->
-                val name = moodNames[level!! - 1]
-                Column(Modifier.semantics(mergeDescendants = true) {}) {
-                    Text("${day.dayMonth()}: $name", style = MaterialTheme.typography.bodyMedium)
-                    PixelBar(level / 5f, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, label = name)
-                }
-            }
-        }
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Feelings, week by week")
-            val weeks = care.feelingWeeks(8)
-            if (weeks.all { it.cards == 0 }) {
-                Text("No ratings yet", style = MaterialTheme.typography.bodyLarge)
-                return@Column
-            }
-            PixelDropdown(Emotion.entries.toList(), emotion, { it?.label ?: "" }, { e -> if (e != null) emotion = e }, Modifier.fillMaxWidth(), label = "Feeling")
-            weeks.asReversed().filter { it.averages[emotion] != null }.forEach { w ->
-                val avg = w.averages[emotion]
-                val label = if (avg == null) "not rated" else "${emotion.label} ${(avg * 10).roundToInt() / 10.0} of 5, ${w.cards} card${if (w.cards == 1) "" else "s"}"
-                Column(Modifier.semantics(mergeDescendants = true) {}) {
-                    Text("Week of ${w.weekStart.dayMonth()}: $label", style = MaterialTheme.typography.bodyMedium)
-                    if (avg != null) PixelBar((avg / 5).toFloat(), Modifier.fillMaxWidth(), Pixel.Tone, label = label)
-                }
             }
         }
     }

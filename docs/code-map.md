@@ -167,6 +167,7 @@ Package `app.pokeplan.mint`. Rules for MINT. Amounts are whole minor units (`Mon
 | Looking for | Where |
 |---|---|
 | Accounts, categories, transactions, bills, settings, `MintData` | `MintData.kt` |
+| The item art for categories and accounts, and the keys and share bar of MINT's pages (`ui/mint`) | `MintPages.kt` |
 | Balances, budgets, savings, available money, interest earned, what pays | `MintRules.kt` |
 | Overview totals and what they count | `Breakdown.kt`, `OverviewCounts.kt` |
 | Pay later and installment plans | `Installments.kt` |
@@ -362,8 +363,9 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | PLAN Events: day, month, event forms | `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
-| CARE | `care/Care.kt` (Today, routines, calm, trends), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareDream.kt` (Dream, Care Play), `care/CareSpring.kt` (hot spring) |
-| HEAL Today, records, forms, settings | `heal/Heal.kt` |
+| CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |
+| HEAL Activity, records, forms, settings | `heal/Heal.kt` |
+| HEAL Today list and footed pages | `heal/HealToday.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
@@ -373,7 +375,8 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
 | MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
 | BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
-| LINK people, reminders, settings | `link/Link.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt` |
+| LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
+| LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` |
@@ -454,6 +457,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Mystery Dungeon sprites and head points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py` |
 | Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
+| Scene crops for pages | `tools/sprites/compose_hot_spring.py`, `tools/sprites/compose_link_scenes.py` |
 | Dungeon floor tiles | `tools/tiles/` |
 | Unpacking Explorers of Sky | `tools/rip/rip_sky.py` |
 | Weather tiles and colours | `tools/weather/` |
