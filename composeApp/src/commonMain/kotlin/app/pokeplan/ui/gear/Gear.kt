@@ -109,6 +109,8 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
         SectionScaffold(
             tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
+            // The camera fills the page itself, so its guides and shutter stay on screen.
+            scroll = tool != GearTool.COMPOSITION,
             trailing = { if (tool == GearTool.CALCULATOR && !history) PixelKey({ history = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("History", it) } },
         ) {
             val onUse: () -> Unit = { used++ }
@@ -133,9 +135,9 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.MEDIA -> MediaConverterTool(model, onUse)
                 GearTool.EXIF -> ExifTool(model, onUse)
                 GearTool.LOCKET -> LocketTool(model, onUse)
-                GearTool.COMPOSITION -> CompositionCameraTool(model, onUse)
+                GearTool.COMPOSITION -> CompositionCameraTool(model, onUse) { HelperBar(model, tool, used) }
             }
-            HelperBar(model, tool, used)
+            if (tool != GearTool.COMPOSITION) HelperBar(model, tool, used)
         }
     }
 }

@@ -17,6 +17,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.theme.ToggleRow
+import app.pokeplan.ui.theme.focusRing
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -94,14 +99,18 @@ import kotlin.math.min
 
 /** GEAR 5.24: the Composition Camera as a GEAR tool. It reads and writes the app's own save; the camera screen itself is [CompositionCamera]. */
 @Composable
-internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit) {
+internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit, extras: @Composable () -> Unit = {}) {
     val host = model.camera
     if (host == null || !host.hasCamera()) return Missing("No camera on this device")
     val prefs = model.data.gear.camera
     val settings = model.data.settings
     LaunchedEffect(host, prefs, settings.haptics, settings.reduceMotion) { host.keepPrefs(prefs, settings.haptics, settings.reduceMotion) }
-    CameraPermission(host) {
-        CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, settings.reduceMotion, onUse)
+    PixelTheme(dark = true) {
+        Box(Modifier.fillMaxSize().background(Pixel.Night).padding(Spacing.S)) {
+            CameraPermission(host) {
+                CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, settings.reduceMotion, onUse, extras = extras)
+            }
+        }
     }
 }
 
@@ -143,9 +152,10 @@ fun CameraScreen(
     onOpenApp: (() -> Unit)?,
     startFront: Boolean,
 ) {
-    PixelTheme(dark) {
+    // The camera is dark whatever the app's look is ([dark] is the app's, and the view needs none of it).
+    PixelTheme(dark = true) {
         CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
-            Column(Modifier.fillMaxSize().background(Pixel.Paper).systemBarsPadding().verticalScroll(rememberScrollState()).padding(Spacing.M)) {
+            Box(Modifier.fillMaxSize().background(Pixel.Night).systemBarsPadding().padding(Spacing.S)) {
                 CameraPermission(host) { CompositionCamera(host, prefs, change, sensors, hapticsOn, reduceMotion, onOpenApp = onOpenApp, startFront = startFront) }
             }
         }
@@ -168,6 +178,8 @@ fun CompositionCamera(
     onUse: () -> Unit = {},
     onOpenApp: (() -> Unit)? = null,
     startFront: Boolean = false,
+    /** What the screen around the camera adds under Camera settings (GEAR's helper and star). */
+    extras: @Composable () -> Unit = {},
 ) {
     val foreground = rememberInForeground()
     val locked = host.locked
@@ -184,8 +196,7 @@ fun CompositionCamera(
     var status by remember { mutableStateOf(CameraStatus()) }
     var filter by remember { mutableStateOf(GuideFilter.entries.firstOrNull { it.sceneId != null && it.sceneId == prefs.scene } ?: GuideFilter.ALL) }
     var note by remember { mutableStateOf<String?>(null) }
-    var info by remember { mutableStateOf(false) }
-    var panel by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf(CameraSheet.NONE) }
     var saving by remember { mutableStateOf(false) }
     var blink by remember { mutableStateOf(false) }
     var lastPhoto by remember { mutableStateOf<PhotoSaved?>(null) }
@@ -263,90 +274,146 @@ fun CompositionCamera(
     val measurer = rememberTextMeasurer()
     val labelSize = MaterialTheme.typography.labelLarge.fontSize
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(aspect).background(Color.Black)) {
-            host.Viewfinder(CameraSettings(front, shape, portrait, enhance), Modifier.fillMaxSize(), { controller = it }, { status = it })
-            Canvas(
-                Modifier.fillMaxSize()
-                    .pointerInput(controller) {
-                        detectTapGestures { p ->
-                            val nx = (p.x / size.width).coerceIn(0f, 1f); val ny = (p.y / size.height).coerceIn(0f, 1f)
-                            focus = Offset(nx, ny); exposure = 0f
-                            controller?.focus(nx, ny); controller?.setExposure(0)
+    val openSheet = { next: CameraSheet -> sheet = if (sheet == next) CameraSheet.NONE else next }
+    // Sideways the window is too short for a fixed column, so the page scrolls instead.
+    val fixed = portrait
+    Column(
+        Modifier.fillMaxSize().then(if (fixed) Modifier else Modifier.verticalScroll(rememberScrollState())),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TopKey(flash.label, enabled = status.hasFlash, onClick = { save { it.copy(flash = flash.next().name) } }, modifier = upright) {
+                Glyph("zap", if (!status.hasFlash) Pixel.Border else if (flash != CameraFlash.OFF) Pixel.Yellow else Color.White, size = Sizes.Icon)
+            }
+            TopKey("Photo shape ${shape.label}", onClick = { save { it.copy(shape = shape.next().name) } }, modifier = upright) {
+                Text(shape.label, color = Color.White, style = MaterialTheme.typography.titleSmall)
+            }
+            TopKey(if (levelOn) "Level line on" else "Level line off", onClick = { save { it.copy(levelLine = !levelOn) } }, modifier = upright) {
+                Text("Level", color = if (levelOn) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall)
+            }
+            TopKey("Camera settings", onClick = { openSheet(CameraSheet.SETTINGS) }, modifier = upright) {
+                Glyph("settings-cog", if (sheet == CameraSheet.SETTINGS) Pixel.Yellow else Color.White, size = Sizes.Icon)
+            }
+        }
+
+        Box((if (fixed) Modifier.weight(1f) else Modifier.height(SIDEWAYS_VIEW)).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.aspectRatio(aspect).background(Color.Black)) {
+                host.Viewfinder(CameraSettings(front, shape, portrait, enhance), Modifier.fillMaxSize(), { controller = it }, { status = it })
+                Canvas(
+                    Modifier.fillMaxSize()
+                        .pointerInput(controller) {
+                            detectTapGestures { p ->
+                                val nx = (p.x / size.width).coerceIn(0f, 1f); val ny = (p.y / size.height).coerceIn(0f, 1f)
+                                focus = Offset(nx, ny); exposure = 0f
+                                controller?.focus(nx, ny); controller?.setExposure(0)
+                            }
                         }
+                        .pointerInput(controller) {
+                            detectTransformGestures { _, _, zoom, _ ->
+                                if (zoom != 1f) { val s = latest; controller?.setZoom((s.zoom * zoom).coerceIn(s.zoomMin, s.zoomMax.coerceAtLeast(s.zoomMin))) }
+                            }
+                        }
+                        .pointerInput(focus != null, controller) {
+                            if (focus != null) detectVerticalDragGestures { _, dy ->
+                                exposure = (exposure - dy / (size.height * 0.5f)).coerceIn(-1f, 1f)
+                                val s = latest
+                                controller?.setExposure(FrameFit.exposureIndex(exposure, s.exposureLow, s.exposureHigh))
+                            }
+                        },
+                ) {
+                    if (template != null) drawGuides(DeviceTurns.onWindow(template.guides(orientation, guideAspect), turns), Color.White, 2.dp.toPx(), measurer, labelSize, turns)
+                    if (levelOn) roll?.let { drawLevel(it, turns, measurer, labelSize) }
+                    focus?.let { drawFocus(it, exposure) }
+                }
+                if (blink) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
+                note?.let {
+                    Text(
+                        it,
+                        Modifier.align(Alignment.TopCenter).padding(Spacing.S).then(upright).background(Color.Black.copy(alpha = 0.6f), PixelShape).padding(horizontal = Spacing.M, vertical = Spacing.S)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                    )
+                }
+                status.problem?.let {
+                    Text(it, Modifier.align(Alignment.Center).padding(Spacing.L).then(upright), color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                }
+                val chips = ZoomChips.build(status.zoomMin, status.zoomMax, status.zoom)
+                if (chips.size > 1 && sheet == CameraSheet.NONE) Row(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S).background(Color.Black.copy(alpha = 0.4f), PixelShape).padding(horizontal = Spacing.XS),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    chips.forEach { chip ->
+                        Box(
+                            Modifier.sizeIn(minWidth = Spacing.Target, minHeight = Spacing.Target)
+                                .clickable(role = Role.Button, onClickLabel = "Zoom ${chip.label}") { controller?.setZoom(chip.ratio) }
+                                .semantics { selected = chip.selected; contentDescription = "Zoom ${chip.label}" },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(chip.label, upright, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
                     }
-                    .pointerInput(controller) {
-                        detectTransformGestures { _, _, zoom, _ ->
-                            if (zoom != 1f) { val s = latest; controller?.setZoom((s.zoom * zoom).coerceIn(s.zoomMin, s.zoomMax.coerceAtLeast(s.zoomMin))) }
-                        }
-                    }
-                    .pointerInput(focus != null, controller) {
-                        if (focus != null) detectVerticalDragGestures { _, dy ->
-                            exposure = (exposure - dy / (size.height * 0.5f)).coerceIn(-1f, 1f)
-                            val s = latest
-                            controller?.setExposure(FrameFit.exposureIndex(exposure, s.exposureLow, s.exposureHigh))
-                        }
-                    },
-            ) {
-                if (template != null) drawGuides(DeviceTurns.onWindow(template.guides(orientation, guideAspect), turns), Color.White, 2.dp.toPx(), measurer, labelSize, turns)
-                if (levelOn) roll?.let { drawLevel(it, turns, measurer, labelSize) }
-                focus?.let { drawFocus(it, exposure) }
-            }
-            if (blink) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
-            note?.let {
-                Text(
-                    it,
-                    Modifier.align(Alignment.TopCenter).padding(Spacing.S).then(upright).background(Color.Black.copy(alpha = 0.6f), PixelShape).padding(horizontal = Spacing.M, vertical = Spacing.S)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
-                )
-            }
-            status.problem?.let {
-                Text(it, Modifier.align(Alignment.Center).padding(Spacing.L).then(upright), color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-            }
-            val chips = ZoomChips.build(status.zoomMin, status.zoomMax, status.zoom)
-            if (chips.size > 1) Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S).background(Color.Black.copy(alpha = 0.4f), PixelShape).padding(horizontal = Spacing.XS),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                chips.forEach { chip ->
-                    Box(
-                        Modifier.sizeIn(minWidth = Spacing.Target, minHeight = Spacing.Target)
-                            .clickable(role = Role.Button, onClickLabel = "Zoom ${chip.label}") { controller?.setZoom(chip.ratio) }
-                            .semantics { selected = chip.selected; contentDescription = "Zoom ${chip.label}" },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(chip.label, upright, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.titleSmall) }
                 }
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            if (status.hasFlash) PixelIconButton("zap", flash.label, { save { it.copy(flash = flash.next().name) } }, if (flash != CameraFlash.OFF) Pixel.Tone else Pixel.InkSoft, modifier = upright)
-            PixelIconButton("sliders", if (levelOn) "Level line on" else "Level line off", { save { it.copy(levelLine = !levelOn) } }, if (levelOn) Pixel.Tone else Pixel.InkSoft, modifier = upright)
-            PixelButton(shape.label, { save { it.copy(shape = shape.next().name) } }, upright, color = Pixel.InkSoft, compact = true)
-            PixelIconButton("reload", if (front) "Use the back camera" else "Use the front camera", { front = !front }, modifier = upright)
-            PixelIconButton("settings-cog", "Camera settings", { panel = !panel }, if (panel) Pixel.Tone else Pixel.InkSoft, modifier = upright)
+        if (sheet == CameraSheet.SETTINGS) Column(
+            (if (fixed) Modifier.weight(1.6f).verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Text("Camera settings", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+            SettingSwitch("Buzz and blink", "When a photo is taken and level is reached. Buzzing also follows the Haptics switch in Settings.", prefs.feedback) { on -> save { it.copy(feedback = on) } }
+            SettingSwitch("Shutter sound", "Silent when the phone is, except where the law asks for it", prefs.shutterSound) { on -> save { it.copy(shutterSound = on) } }
+            SettingSwitch("Level line", null, levelOn) { on -> save { it.copy(levelLine = on) } }
+            SettingSwitch("Zoom to suit the guide", null, prefs.suggestZoom) { on -> save { it.copy(suggestZoom = on) } }
+            if (status.enhancements.isNotEmpty()) {
+                val options = listOf(CameraEnhance.OFF) + status.enhancements
+                SettingLine("Enhance", if (enhance == CameraEnhance.OFF) "Off" else enhance.label, { save { it.copy(enhance = options[(options.indexOf(enhance) + 1).mod(options.size)].name) } })
+            }
+            if (!locked) {
+                SettingSwitch("Add location", "The last place the phone knew", prefs.location) { on -> save { it.copy(location = on) } }
+                if (onOpenApp != null) PixelButton("Open PokéLife", onOpenApp, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            }
+            extras()
         }
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelIconButton(
-                    "heart", if (starred) "Remove ${template?.name} from favourites" else "Add the guide to favourites",
-                    { template?.let { t -> save { p -> p.copy(favourites = if (t.id in p.favourites) p.favourites - t.id else p.favourites + t.id) } } },
-                    if (starred) Pixel.Tone else Pixel.InkSoft, enabled = template != null, modifier = upright,
-                )
-                PixelIconButton("info-box", "About this guide", { info = !info }, if (info) Pixel.Tone else Pixel.InkSoft, enabled = template != null, modifier = upright)
+        val strip = CompositionGuides.strip(filter, prefs.favourites)
+        if (sheet == CameraSheet.GUIDES) Column(
+            (if (fixed) Modifier.weight(1.4f).verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                GuideFilter.entries.forEach { f -> PixelButton(f.label, { pick(f) }, color = if (f == filter) Pixel.Yellow else Pixel.InkSoft, compact = true) }
             }
-            Shutter(enabled = controller != null && status.ready && !saving) {
-                val c = controller ?: return@Shutter
-                saving = true
-                if (!reduceMotion) scope.launch { blink = true; delay(120); blink = false }
-                c.capture { saved, problem ->
-                    saving = false
-                    if (saved != null) { lastPhoto = saved; note = "Saved"; onUse() } else note = problem ?: "The photo could not be saved."
+            if (strip.isEmpty()) Text("No favourites yet. Tap the heart on a guide you like.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            (listOf<GuideTemplate?>(null) + strip).chunked(GUIDES_PER_ROW).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    row.forEach { t -> GuideCell(t, t?.id.orEmpty() == prefs.template, t != null && t.id in prefs.favourites) { choose(t) } }
+                    repeat(GUIDES_PER_ROW - row.size) { Spacer(Modifier.width(GUIDE_WIDTH)) }
                 }
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (template != null) {
+                HorizontalDivider(color = Pixel.Border)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(template.name, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+                        Text(template.tip, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                    }
+                    TopKey(
+                        if (starred) "Remove ${template.name} from favourites" else "Add the guide to favourites",
+                        onClick = { save { p -> p.copy(favourites = if (template.id in p.favourites) p.favourites - template.id else p.favourites + template.id) } },
+                    ) { Glyph("heart", if (starred) Pixel.Yellow else Color.White, size = Sizes.Icon) }
+                }
+                Text(template.description, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                if (template.orientations > 1) Text("Tap the guide again to change it (${template.orientations} ways).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("Common photographic practice; the lines are drawn on screen and never saved in the photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
+
+        if (sheet == CameraSheet.NONE) LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            item(key = "none") { GuideCell(null, prefs.template.isEmpty(), false) { choose(null) } }
+            items(strip, key = { it.id }) { t -> GuideCell(t, t.id == prefs.template, t.id in prefs.favourites) { choose(t) } }
+        }
+
+        if (sheet != CameraSheet.SETTINGS) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 val shot = lastPhoto
                 val picture = thumb
                 if (shot != null && picture != null) {
@@ -358,47 +425,51 @@ fun CompositionCamera(
                     )
                 }
             }
-        }
-
-        if (panel) TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text("Camera settings", style = MaterialTheme.typography.titleSmall)
-                PixelButton(if (prefs.feedback) "Feedback: on" else "Feedback: off", { save { it.copy(feedback = !prefs.feedback) } }, color = Pixel.InkSoft, compact = true)
-                Text("A small buzz when you take a photo, when it is saved and when the level line reaches level (it also follows the Haptics switch in Settings), and a short blink.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelButton(if (prefs.shutterSound) "Shutter sound: on" else "Shutter sound: off", { save { it.copy(shutterSound = !prefs.shutterSound) } }, color = Pixel.InkSoft, compact = true)
-                Text("The sound follows the phone's silent mode, and always plays where the law asks for it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelButton(if (prefs.suggestZoom) "Suggest a zoom: on" else "Suggest a zoom: off", { save { it.copy(suggestZoom = !prefs.suggestZoom) } }, color = Pixel.InkSoft, compact = true)
-                if (status.enhancements.isNotEmpty()) {
-                    val options = listOf(CameraEnhance.OFF) + status.enhancements
-                    PixelButton(enhance.label, { save { it.copy(enhance = options[(options.indexOf(enhance) + 1).mod(options.size)].name) } }, color = Pixel.InkSoft, compact = true)
+            Shutter(enabled = controller != null && status.ready && !saving) {
+                val c = controller ?: return@Shutter
+                saving = true
+                if (!reduceMotion) scope.launch { blink = true; delay(120); blink = false }
+                c.capture { saved, problem ->
+                    saving = false
+                    if (saved != null) { lastPhoto = saved; note = "Saved"; onUse() } else note = problem ?: "The photo could not be saved."
                 }
-                if (!locked) {
-                    PixelButton(if (prefs.location) "Add location: on" else "Add location: off", { save { it.copy(location = !prefs.location) } }, color = Pixel.InkSoft, compact = true)
-                    Text("Adds the phone's last known place to each photo. Off by default; nothing is looked up for it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                if (onOpenApp != null && !locked) PixelButton("Open PokéLife", onOpenApp, color = Pixel.InkSoft, compact = true)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                PixelIconButton("reload", if (front) "Use the back camera" else "Use the front camera", { front = !front }, modifier = upright)
             }
         }
 
-        if (info && template != null) TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text(template.name, style = MaterialTheme.typography.titleSmall)
-                Text(template.tip, style = MaterialTheme.typography.bodyMedium)
-                Text(template.description, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                if (template.orientations > 1) Text("Tap the guide again to change it (${template.orientations} ways).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Text("Common photographic practice; the lines are drawn on screen and never saved in the photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-        }
+        if (sheet != CameraSheet.SETTINGS) PixelButton(
+            when { sheet == CameraSheet.GUIDES -> "Close all guides"; filter == GuideFilter.ALL -> "All guides"; else -> "${filter.label}, all guides" },
+            { openSheet(CameraSheet.GUIDES) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+        )
+    }
+}
 
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            GuideFilter.entries.forEach { f -> PixelButton(f.label, { pick(f) }, color = if (f == filter) Pixel.Tone else Pixel.InkSoft, compact = true) }
-        }
-        val strip = CompositionGuides.strip(filter, prefs.favourites)
-        if (strip.isEmpty()) Text("No favourites yet. Tap the heart on a guide you like.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            item(key = "none") { GuideCell(null, prefs.template.isEmpty(), false) { choose(null) } }
-            items(strip, key = { it.id }) { t -> GuideCell(t, t.id == prefs.template, t.id in prefs.favourites) { choose(t) } }
-        }
+/** What is pulled up over the foot of the camera. */
+private enum class CameraSheet { NONE, GUIDES, SETTINGS }
+
+private const val GUIDES_PER_ROW = 4
+private val GUIDE_WIDTH = 76.dp
+private val SIDEWAYS_VIEW = 240.dp
+
+/** A key of the row above the view: a word or a glyph on the dark, no box round it. */
+@Composable
+private fun TopKey(description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    Box(
+        modifier.sizeIn(minWidth = Spacing.Target, minHeight = Spacing.Target).focusRing(PixelShape)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** One setting as a line: its name, what it does, and a switch. */
+@Composable
+private fun SettingSwitch(label: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) {
+    Column {
+        ToggleRow(label, on, detail = detail, onChange = onChange)
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
@@ -419,18 +490,18 @@ private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
 private fun GuideCell(template: GuideTemplate?, selected: Boolean, starred: Boolean, onClick: () -> Unit) {
     val name = template?.name ?: "None"
     Column(
-        Modifier.width(76.dp)
+        Modifier.width(GUIDE_WIDTH)
             .clickable(role = Role.Button, onClickLabel = "Use $name", onClick = onClick)
             .semantics { this.selected = selected; contentDescription = if (template == null) "No guide" else "$name. ${template.description}" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        Box(Modifier.size(76.dp, 100.dp).background(Pixel.Night).border(if (selected) 3.dp else 1.dp, if (selected) Pixel.Tone else Pixel.Border), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(GUIDE_WIDTH, 100.dp).background(Pixel.Night).border(if (selected) 3.dp else 1.dp, if (selected) Pixel.Yellow else Pixel.Border), contentAlignment = Alignment.Center) {
             if (template != null) Canvas(Modifier.fillMaxSize().padding(Spacing.XS)) { drawGuides(template.guides(0, 0.75f), Color.White, 1.2.dp.toPx(), null, TextUnit.Unspecified) }
             else Text("Off", color = Color.White, style = MaterialTheme.typography.titleSmall)
             if (selected) Glyph("check", Color.White, Modifier.align(Alignment.TopEnd).padding(Spacing.Tight), size = 18.dp)
             if (starred) Glyph("heart", Pixel.Yellow, Modifier.align(Alignment.TopStart).padding(Spacing.Tight), size = 16.dp)
         }
-        Text(name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, color = if (selected) Pixel.Ink else Pixel.InkSoft)
+        Text(name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, color = if (selected) Pixel.Yellow else Pixel.InkSoft)
     }
 }
 

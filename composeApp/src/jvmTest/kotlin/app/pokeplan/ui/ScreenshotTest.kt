@@ -136,6 +136,50 @@ class ScreenshotTest {
         }
     }
 
+    /** The camera with a drawn-in-code view, so the screen's layout can be pictured where there is no camera. */
+    private class PicturedCamera : app.pokeplan.ui.gear.CameraHost {
+        override fun hasCamera() = true
+        override fun granted() = true
+        override fun ask(then: (Boolean) -> Unit) = then(true)
+        override fun openSettings() {}
+        override fun view(uri: String) {}
+
+        @androidx.compose.runtime.Composable
+        override fun Viewfinder(
+            settings: app.pokeplan.ui.gear.CameraSettings, modifier: Modifier,
+            onController: (app.pokeplan.ui.gear.CameraController?) -> Unit, onStatus: (app.pokeplan.ui.gear.CameraStatus) -> Unit,
+        ) {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                onController(object : app.pokeplan.ui.gear.CameraController {
+                    override fun setZoom(ratio: Float) {}
+                    override fun setFlash(mode: app.pokeplan.ui.gear.CameraFlash) {}
+                    override fun focus(x: Float, y: Float) {}
+                    override fun setExposure(index: Int) {}
+                    override fun capture(done: (app.pokeplan.ui.gear.PhotoSaved?, String?) -> Unit) {}
+                    override fun setFeedback(haptics: Boolean, sound: Boolean) {}
+                    override fun feedback(effect: app.pokeplan.ui.gear.CameraEffect) {}
+                    override fun setLocation(on: Boolean, result: (Boolean) -> Unit) {}
+                })
+                onStatus(app.pokeplan.ui.gear.CameraStatus(zoomMin = 0.6f, zoomMax = 5f, hasFlash = true, ready = true))
+            }
+            Box(modifier.background(androidx.compose.ui.graphics.Color(0xFF3A4A3A)))
+        }
+    }
+
+    @Test
+    fun compositionCamera() {
+        val host = PicturedCamera()
+        val prefs = app.pokeplan.app.CameraPrefs(template = app.pokeplan.ui.gear.CompositionGuides.strip(app.pokeplan.ui.gear.GuideFilter.FOOD, emptyList()).first().id, scene = "food")
+        render("camera") { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+        for ((name, x, y) in listOf(Triple("camera-settings", 492f, 48f), Triple("camera-guides", 270f, 1032f))) {
+            var tapped = false
+            render(name, interact = { scene -> if (!tapped) { tapped = true; tap(scene, x, y) } }) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+        }
+        val model = AppModel(started(), camera = host)
+        render("camera-in-gear") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = app.pokeplan.core.pokemon.GearTool.COMPOSITION) {} } } }
+        render("camera-xl", fontScale = 1.3f) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+    }
+
     private fun millisNow(plus: Long) { clock.millis += plus }
 
     @Test
