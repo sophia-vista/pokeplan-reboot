@@ -1,14 +1,21 @@
 package app.pokeplan.ui.heal
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import app.pokeplan.heal.HealData
+import app.pokeplan.heal.HealRules
+import app.pokeplan.heal.HealUnits
+import app.pokeplan.heal.MeasureType
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.theme.SectionLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -28,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pokeplan.heal.HealTrends
 import app.pokeplan.heal.ReadingGroup
@@ -47,96 +53,88 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import kotlinx.datetime.LocalDate
 
 /*
- * The Wellness overview (owner, 8 December 2026; HEAL.md 2.4E): one compact card per metric with its newest value, the day it belongs to and a miniature of the last 28 days. A
+ * The Body page (owner, 8 December 2026; HEAL.md 2.4E): one compact card per metric with its newest value, the day it belongs to and a miniature of the last 28 days. A
  * card opens the metric's own page. Nothing is hidden by it: the Water, Body and Readings views are unchanged behind their tabs. A metric with too little logged shows "Not
  * enough yet" and still opens (the page is where it is logged); a day with nothing is never a zero.
  */
 
-private class OverviewCard(val title: String, val view: TrendView?, val group: ReadingGroup?, val open: () -> Unit)
+private class BodyLine(val title: String, val view: TrendView?, val group: ReadingGroup?, val open: () -> Unit)
 
+/**
+ * Body as one list (HEAL.md "How the pages look"): each metric's last value, its day and a small chart, a group for what comes from the watch,
+ * and Period as a line. One Add key at the foot asks what to add.
+ */
 @Composable
 internal fun WellnessOverview(model: AppModel) {
     val data = model.healData
-    val today = model.store.today
     val groups = ReadingGroups.withData(data)
-    fun reading(g: ReadingGroup): () -> Unit = { model.healReadingGroup = g; model.healPeriodOpen = false; model.healWellnessTab = 3 }
-    val cards = buildList<OverviewCard> {
-        add(OverviewCard("Water", TrendView.HYDRATION, null) { model.healWellnessTab = 1 })
-        add(OverviewCard("Weight", TrendView.WEIGHT, null) { model.healWellnessTab = 2 })
-        if (ReadingGroup.STEPS in groups) add(OverviewCard("Steps", TrendView.STEPS, ReadingGroup.STEPS, reading(ReadingGroup.STEPS)))
-        if (ReadingGroup.HEART in groups) add(OverviewCard("Heart rate", TrendView.HEART, ReadingGroup.HEART, reading(ReadingGroup.HEART)))
-        if (ReadingGroup.SPO2 in groups) add(OverviewCard("Blood oxygen", TrendView.SPO2, ReadingGroup.SPO2, reading(ReadingGroup.SPO2)))
-        if (ReadingGroup.SKIN_TEMPERATURE in groups) add(OverviewCard("Skin temperature", TrendView.SKIN_TEMPERATURE, ReadingGroup.SKIN_TEMPERATURE, reading(ReadingGroup.SKIN_TEMPERATURE)))
-        if (ReadingGroup.STRESS in groups) add(OverviewCard("Stress", TrendView.STRESS, ReadingGroup.STRESS, reading(ReadingGroup.STRESS)))
-        add(OverviewCard("Sleep", TrendView.SLEEP, null) { model.healWellnessTab = 4; model.healSection = HealSection.WELLNESS })
-        add(OverviewCard("Exercise", TrendView.ACTIVITY, null) { model.healSection = HealSection.ACTIVITY })
-        if (data.periods.isNotEmpty()) add(OverviewCard("Period", null, null) { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 })
-    }
-    cards.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            pair.forEach { c -> if (c.view == null) PeriodCard(model, c, Modifier.weight(1f).fillMaxHeight()) else MetricCard(model, c, Modifier.weight(1f).fillMaxHeight()) }
-            if (pair.size == 1) Column(Modifier.weight(1f)) {}
+    fun reading(g: ReadingGroup) = BodyLine(if (g == ReadingGroup.SKIN_TEMPERATURE) "Skin" else g.label, readingTrend(g), g) { model.healReadingGroup = g; model.healPeriodOpen = false; model.healWellnessTab = 3 }
+    var choosing by remember { mutableStateOf(false) }
+    FootedPage(
+        foot = {
+            if (choosing) {
+                PixelButton("Water", { model.openHealForm(HealSection.WELLNESS, 1) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Sleep", { model.openHealForm(HealSection.WELLNESS, 4) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Measure", { model.openHealForm(HealSection.WELLNESS, 2) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            } else PixelButton("Add", { choosing = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+        },
+    ) {
+        val main = listOfNotNull(
+            BodyLine("Water", TrendView.HYDRATION, null) { model.healWellnessTab = 1 },
+            BodyLine("Sleep", TrendView.SLEEP, null) { model.healWellnessTab = 4 },
+            BodyLine("Weight", TrendView.WEIGHT, null) { model.healWellnessTab = 2 },
+            if (ReadingGroup.STEPS in groups) reading(ReadingGroup.STEPS) else null,
+        )
+        BodyLines(model, main)
+        val watch = groups.filter { it != ReadingGroup.STEPS }.map(::reading)
+        if (watch.isNotEmpty()) Column {
+            SectionLabel("From your watch")
+            BodyLines(model, watch)
         }
-    }
-    SyncBox(model)
-}
-
-/** Where Huawei Health was last read from, and the key that reads it again; the only place the overview speaks of the source (each chart says its own). */
-@Composable
-private fun SyncBox(model: AppModel) {
-    val s = model.healData.settings
-    val reader = model.huawei != null
-    if (!reader && s.huaweiLastReadMillis == 0L && s.healthLastSyncMillis == 0L) return
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(
-                if (s.huaweiLastReadMillis > 0) "Huawei Health last read ${s.huaweiLastReadMillis.shortDate()}" else if (reader) "Huawei Health not read yet" else "Last read ${s.healthLastSyncMillis.shortDate()}",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (s.huaweiLastReadMillis > 0 && s.healthLastSyncMillis > 0) Text("Health Connect last read ${s.healthLastSyncMillis.shortDate()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (reader) PixelButton(if (s.huaweiLastReadMillis > 0) "Read Huawei Health again" else "Read Huawei Health", { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        data.periods.maxByOrNull { it.day }?.let { latest ->
+            SettingLine("Period", "Started ${latest.day.short()}", { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 })
         }
     }
 }
 
 @Composable
-private fun MetricCard(model: AppModel, c: OverviewCard, modifier: Modifier) {
+private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
     val data = model.healData
     val today = model.store.today
-    val trend = remember(data, today, c.view) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW) } }
-    val index = trend?.lastIndex
-    val day = index?.let { trend.values[it] }
-    val fallback = c.group?.let { ReadingGroups.latest(data, it) }
-    val value = day?.let(trend::valueLabel) ?: fallback?.line ?: "Not enough yet"
-    val caption = if (index != null) dayName(trend.days[index], today) else fallback?.day?.short().orEmpty()
-    CardFrame(c.title, value, caption, modifier, c.open) {
-        if (trend != null) MiniTrend(trend, Modifier.fillMaxWidth().height(32.dp))
-    }
-}
-
-@Composable
-private fun PeriodCard(model: AppModel, c: OverviewCard, modifier: Modifier) {
-    val data = model.healData
-    val latest = data.periods.maxByOrNull { it.day } ?: return
-    val finished = HealTrends.cycles(data)?.lastOrNull()
-    CardFrame(c.title, "Started ${latest.day.short()}", finished?.let { "Last finished cycle: ${it.days} days" } ?: "", modifier, c.open) {}
-}
-
-@Composable
-private fun CardFrame(title: String, value: String, caption: String, modifier: Modifier, open: () -> Unit, mini: @Composable () -> Unit) {
-    TextBox(
-        modifier.clickable(onClickLabel = "Open $title", role = Role.Button, onClick = open),
-        contentPadding = PaddingValues(horizontal = Spacing.M, vertical = Spacing.M),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(degreeSafe(value), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            mini()
+    Column {
+        lines.forEachIndexed { i, c ->
+            if (i > 0) HorizontalDivider(color = Pixel.Border)
+            val trend = remember(data, today, c.view) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW) } }
+            val index = trend?.lastIndex
+            val value = index?.let { trend.values[it] }?.let(trend::valueLabel)
+            val fallback = c.group?.let { ReadingGroups.latest(data, it) }
+            val latest = latestOf(data, c.view)
+            val shown = value ?: fallback?.line ?: latest?.first ?: "Not logged"
+            val caption = if (index != null) dayName(trend.days[index], today) else (fallback?.day ?: latest?.second)?.let { dayName(it, today) }.orEmpty()
+            Row(
+                Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open ${c.title}", role = Role.Button, onClick = c.open).padding(vertical = Spacing.S),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+            ) {
+                Text(c.title, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Text(degreeSafe(shown), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+                    if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                }
+                Box(Modifier.weight(0.8f)) { if (trend != null) MiniTrend(trend, Modifier.fillMaxWidth().height(32.dp)) }
+            }
         }
     }
+}
+
+/** The newest record, and its day, of a metric whose chart has too little to draw or is switched off, so a first drink or weight still shows. */
+private fun latestOf(data: HealData, view: TrendView?): Pair<String, LocalDate>? = when (view) {
+    TrendView.HYDRATION -> HealRules.lastDrink(data)?.let { d -> HealRules.hydrationOn(data, d.day)?.let { "$it ml" to d.day } }
+    TrendView.SLEEP -> HealRules.latestSleep(data)?.let { HealRules.duration(it.minutes) to it.day }
+    TrendView.WEIGHT -> HealRules.latestMeasurement(data, MeasureType.WEIGHT)?.let { HealUnits.show(it, data.settings.weightUnit) to it.day }
+    else -> null
 }
 
 /**

@@ -326,6 +326,8 @@ class AppModel(
         private set
 
     var healSection: HealSection? by mutableStateOf(null)
+    /** Set by a key that opens a HEAL page with its add form showing; the page clears it. */
+    var healAdd: Boolean by mutableStateOf(false)
 
     /** Which half of Heal's Activity place is shown: the exercise and activity log (0) or sleep (1). */
 
