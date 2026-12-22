@@ -5,8 +5,6 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.397.0
-
 ## 0.398.0
 
 - **Heal's pages are lists (REP-161, REP-192).** Each line on Today has its own key, Body is one list, Activity shows the week by day with Again on each activity, and Records shows today's medicines by time of day. The menu is Today, Activity, Body, Records and Settings.
