@@ -422,11 +422,12 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(color))
         Text(
-            e.shownTitle, Modifier.weight(1f, fill = false).padding(start = Spacing.S), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            e.shownTitle, Modifier.padding(start = Spacing.S), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = Pixel.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         // With room for it, the bar says where the event comes from; a narrow one says it to a screen reader.
-        if (source != null) Text(source, Modifier.padding(horizontal = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
+        // The title is measured first, so a long one is never cut short to make room for the source.
+        if (source != null) Text(source, Modifier.weight(1f).padding(horizontal = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
