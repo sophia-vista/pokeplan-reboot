@@ -65,6 +65,17 @@ class MintPagesTest {
     }
 
     @Test
+    fun eachPageHasItsOwnPlaceAndTheAddFormHasNone() {
+        for ((section, resident) in listOf(MintSection.ACTIVITY to "Kecleon", MintSection.ACCOUNTS to "Shellder", MintSection.PLANS to "Xatu")) page(section) { p ->
+            assertTrue(p.shows(resident), "$section has $resident")
+        }
+        page(MintSection.ACTIVITY) { p ->
+            p.tap("Add")
+            assertTrue(!p.shows("Kecleon"))
+        }
+    }
+
+    @Test
     fun addOnPlansAsksWhatToAddAndOpensThatForm() {
         for ((key, form) in listOf("Budget" to "Planned amount", "Savings" to "Target name", "Bill or income" to "First due")) page(MintSection.PLANS) { p ->
             assertTrue(!p.shows(form))

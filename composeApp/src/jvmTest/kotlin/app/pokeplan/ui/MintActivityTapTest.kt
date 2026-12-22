@@ -27,7 +27,7 @@ class MintActivityTapTest {
     @Test
     fun tapRows() {
         val clock = object : Clock { override fun nowMillis() = 1_794_000_000_000L }
-        val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
+        val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen(); it.changeSettings { s -> s.copy(reduceMotion = true) } }
         val model = AppModel(store)
         val mint = model.mint
         val account = mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 1_000_000).record!!.id
@@ -48,16 +48,18 @@ class MintActivityTapTest {
         shot("mintact-0")
         fun bytes() = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes.toList()
         val start = bytes()
-        // A manual row (Shop 2) opens its options, and a second tap closes them again.
-        tap(200f, 580f); val opened = bytes(); shot("mintact-manual")
+        settle()
+        kotlin.test.assertEquals(start, bytes(), "the page holds still, so a changed picture is the tap's doing")
+        // A manual row (Shop 1) opens its options, and a second tap closes them again.
+        tap(200f, 806f); val opened = bytes(); shot("mintact-manual")
         kotlin.test.assertNotEquals(start, opened, "a manual row opens")
         // An imported row (an imported row) does the same.
-        tap(200f, 2015f); val importedOpen = bytes(); shot("mintact-imported")
+        tap(200f, 2090f); val importedOpen = bytes(); shot("mintact-imported")
         kotlin.test.assertNotEquals(start, importedOpen, "an imported row opens")
         // Next shows the second page, whose rows open too.
-        tap(420f, 285f); val second = bytes(); shot("mintact-page2")
+        tap(420f, 511f); val second = bytes(); shot("mintact-page2")
         kotlin.test.assertNotEquals(start, second, "Next shows the next page")
-        tap(200f, 455f)
+        tap(200f, 680f)
         kotlin.test.assertNotEquals(second, bytes(), "a row on the second page opens")
         scene.close()
     }

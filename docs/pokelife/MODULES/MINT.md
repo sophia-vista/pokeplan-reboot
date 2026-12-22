@@ -93,7 +93,7 @@ A credit card always counts in full. These choices change no record and no accou
 - With the lock on, a widget shows no figure, only "Locked. Open Mint to see your money."
 - A widget may show a bill's name. It never shows a category, note, card detail or account name.
 
-**How the pages look** (built, except each page's own scene: REP-196)
+**How the pages look** (built)
 
 - **Today** leads with available money in the one framed box, net position under it, then Expense, Income and Transfer, what is due in the next 14 days, and a line for what waits to be confirmed.
 - **Adding** starts with the amount, then category keys with item icons and account keys. Paid to, day and the rest are rows below.
@@ -373,6 +373,7 @@ Checked against the code, not on a phone.
 
 - **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list), **Import** at the foot of Activity opens Import. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
 - **Today order now:** scene, Quick fill, available money, Expense, Income, Transfer and Again, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
+- **Page places:** Activity is at Pokémon Square with Kecleon, Accounts at Treasure Sea with Shellder, Plans at Stratos Lookout with Xatu, each with the lead standing in it. The add form and the other pages have none.
 - **Settings** still holds the rewards switch, bill reminders, export and erase. The lock is already in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.
 - **Adding** is titled by its kind and shows the eight latest categories as item keys, with More for the rest, and account keys up to three accounts (a list beyond that). Paid to, Day and More are rows that open. Save stays at the foot of the form.
@@ -389,7 +390,6 @@ Checked against the code, not on a phone.
 | Work | Number |
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
-| Each page's own scene | REP-196 |
 | Reminders, rewards switch, export and erase only in Me | REP-162 |
 | The shared order of the today screen | REP-163 |
 | Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |
