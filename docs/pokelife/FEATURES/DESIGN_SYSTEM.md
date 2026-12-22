@@ -77,12 +77,14 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Frames and page layout
 
-- **Every big section sits in a dialogue box.** Only the header, a menu grid and a picture window stand outside one.
+- **A module page has one framed box, its main one.** The other sections sit open on the page: a title, their content, and a thin line between sections.
+- **No dialogue boxes at all** on pages for writing and reading (notes, journal, memories, recipes), long lists, forms, Settings, charts and calendars.
+- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, pop-ups, questions and the menu, and Home's Today box.
 - **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
 - **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
 - No coloured strip down the left edge of a card. Shadows are short and rare. The only texture is the dithered background, which no screen paints over.
-- **Records are rows, places are cards.** Sections that hold records are rows in one box: icon, title, count. A menu card is an icon and a title.
+- **Records are rows, places are cards.** Sections that hold records are rows in one group: icon, title, count. A menu card is an icon and a title.
 - **Module cards on Home** take the module's colour in their frame, with a header band flush to it.
 - A dense comparison, history or chart gets a layout made for it, not many small cards.
 - A row of five or more equal keys becomes a dropdown. Long reference cards fold. Reorder keys appear only in an edit mode. An empty lead box carries its one action. A month cell shows colour bars, and the chosen day names them.
@@ -327,6 +329,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-161:** the **Menu** key and side menu in every module, with HEAL's three domains.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
+- **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
 - **REP-178:** every change to a screen shows the owner pictures from before and after for a yes, and an automatic check fails on wrong gaps and sizes.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
@@ -334,7 +337,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 Undecided:
 
-- **Frames:** every box thick, or only the main one? Mockups come first.
 - **Titles and text size:** should bitmap titles and key labels grow with the phone's text size (REP-157)? It would reflow every screen.
 - **Quick fill pay:** should LINK, BASE and PLAN cards pay (REP-119)? They have no flat reward for logging a record.
 
