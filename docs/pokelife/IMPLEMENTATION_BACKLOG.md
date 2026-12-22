@@ -62,7 +62,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
 | REP-205 | **GEAR's pages:** every tool on one page with a fitting Pokémon's portrait, tools without boxes, large keys, timers started with one tap | - |
 | REP-206 | **The launcher's look:** town square with 8 Pokémon at first, the town filling the screen, plain bands for clock, apps and widgets, a Look and feel group in its settings, the same three finds a day in towns | - |
-| REP-207 | **The Pokédex page:** three bars (every Pokémon, every form, every shiny form) and a grid with marks for normal and shiny. The buddy scene leaves the Pokémon tab | The tab's first page is open |
+| REP-207 | **The Pokédex page:** three bars (every Pokémon, every form, every shiny form) and a grid with marks for normal and shiny. The buddy scene leaves the Pokémon tab, which keeps its menu list | A Pokémon's own page is open |
 | REP-208 | **Me on one page, and first run** with all 29 starters on one screen | - |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 

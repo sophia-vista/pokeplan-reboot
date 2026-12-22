@@ -95,4 +95,4 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 
 **Step 8, the rest**
 5. GEAR: should date sums move from World clock to Everyday sums?
-6. What should the Pokémon tab's first page and a Pokémon's own page look like? The first drawings were not chosen.
+6. What should a Pokémon's own page look like? The first drawing was not chosen.

@@ -144,7 +144,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - An entry says where a species is found. It never reads the save to say so.
 - The games' own regions belong to WORLD.
 - **The Pokédex page** (not built, REP-207) opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
-- The buddy scene leaves the top of the Pokémon tab (REP-207). Open: what the tab's first page and a Pokémon's own page look like.
+- The buddy scene leaves the top of the Pokémon tab (REP-207). The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last). Open: what a Pokémon's own page looks like.
 
 ### The PC and extra Pokémon
 
