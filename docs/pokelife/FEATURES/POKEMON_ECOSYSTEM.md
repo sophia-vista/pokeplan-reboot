@@ -460,7 +460,7 @@ Measure:
 
 **Easy to fill, hard to perfect**: completing a Pokédex is easy, with plenty of Pokémon and Rare Candies a day; what stays hard is a good specimen (a shiny, high IVs, the right nature). Loosen pacing and caps that slow collecting, and never make shinies or IVs easier to compensate.
 
-Favor generous progression. Avoid attendance streaks, decay, expiring meters, login rewards, daily hard gates, arbitrary cooldowns and FOMO. Reward counts are not capped (owner, 2 December 2026); only quality minimums, one-record-pays-once guards and safety rules limit a payment. Balance changes require simulation and documentation, not casual nerfs.
+Favor generous progression. Avoid attendance streaks, decay, expiring meters, login rewards, daily hard gates, arbitrary cooldowns and FOMO. Reward counts are not capped (owner, 2 December 2026); only quality minimums, one-record-pays-once guards and safety rules limit a payment. One exception: writing PLAN notes pays once a day (owner, 22 December 2026; `MODULES/PLAN.md` 9A). Balance changes require simulation and documentation, not casual nerfs.
 
 ## 11. Shared Bag, items, and Poké economy
 

@@ -70,7 +70,7 @@ Use a small, stable navigation structure. Avoid a separate destination for every
 
 **Layout:** Modules → Plan opens a page with no on-page menu: the lead (112 dp), the overview (today's open tasks, three at most, each with a check key, and an "All N tasks" key; one title when nothing is planned), the action items in one **Quick actions** box (the quick add field, then the task to do next with **Focus** and **Pick for me**), and the party last, one short row of slots. The quick add field is the only capture key on the page (REP-065). Every Plan place (**Tasks**, **Calendar**, **Focus** on the phone, **Goals**, **Settings**) is in the shared Sections key in the header (`SectionsKey`), Tasks, Calendar and Focus first. `PlanSection` is TASKS, CALENDAR, FOCUS, GOALS, SETTINGS.
 
-Primary destinations (the owner uses only these three, so nothing else is a destination):
+Primary destinations (the owner uses only these three, so nothing else is a destination; on 22 December 2026 the owner added **Notes**, 9A, not built yet, which joins the Sections key; tracked days and countdowns, 8.6, live in **Calendar**):
 
 1. **Tasks** — one workspace. It opens on **Today**. Four views as pills under the quick add box: **Today**, **Upcoming Tasks**, **All** (every open task grouped by list) and **Done** (finished and won't-do tasks, latest first). Under the views, one key per list shows the list's name and its outstanding count; a tap opens that list in **All** (from **Done** it keeps Done), so a list is one tap away instead of behind the Filter (owner, 27 November 2026). The lists themselves are managed in **Plan settings** (new list, edit, archive, delete), and the **Filter** under the search box on All and Done still narrows by search, status, difficulty and one list (a Checklist or Tracker list then keeps its finished items on view). A task in no list shows under "No list" in All. The quick add field reads "Add a task (date, #list)"; inside a chosen list a new task is filed in it, and on Today it is planned for today.
 2. **Calendar** — the day, week and month views with PLAN events and the read-only device calendars (8); one tap from the page, through the header's Sections key (the Tasks header carries no Calendar key).
@@ -404,7 +404,7 @@ The user is never asked to confirm a day. Past days do not change when the patte
 
 **Countdowns.** A title, a date, an optional yearly or every-N-months repeat, and reminders through the shared contract (7). Shows days left, then keeps the past dates as history (an exam taken, a certification renewed). A countdown is not a task and is never overdue.
 
-Neither pays anything, and neither is written to the phone calendar.
+Neither pays anything, and neither is written to the phone calendar. A day tracker is not the Tracker list kind (3.5A). A countdown here counts to a date: GEAR's countdown timers stay GEAR's, and LINK's important dates stay LINK's.
 
 ## 9. Goals, projects, and milestones
 
@@ -439,7 +439,7 @@ Project progress derives only from relevant tasks/milestones. Archived tasks are
 
 *Why.* Notes is to replace Samsung Notes for the owner: quick notes, study reviewers and anything else worth keeping. It should be a full note-taking app, not a text box.
 
-**Reaching it.** Notes is a fourth PLAN place in the header's Sections key (section 3). Nothing of it is added to Today.
+**Reaching it.** Notes is its own PLAN place in the header's Sections key (section 3). Nothing of it is added to Today.
 
 **A note** has a title (optional), a body, one folder, tags, a pinned flag, created and edited times, and optional links to tasks, goals, events and other modules' records. A link never copies the record (section 1); sealed Heal and Mint data is never copied into a note.
 
@@ -447,11 +447,11 @@ Project progress derives only from relevant tasks/milestones. Archived tasks are
 
 1. **Capture and keep (REP-152):** headings, bold and italic, bullet, numbered and check lines; folders, tags, pin, search, archive and a Trash with restore; quick capture from the page, a launcher shortcut and Android's share sheet; export and backup, which ship in this first chunk because a local-only notes app must not be the only copy.
 2. **Documents (REP-153):** images and file attachments (the shared `attachment` record), tables, links between notes, templates, import of text, Markdown and PDF files. A **reviewer** template lets an answer be hidden and tapped to reveal.
-3. **Trackers (REP-154):** ready-made ones first, such as certifications (status, exam date, expiry, linked countdown).
+3. **Record sheets (REP-154):** ready-made tables first, such as certifications (status, exam date, expiry, an optional countdown from 8.6). A sheet holds facts and may link a row to its item on a Tracker list (3.5A), which stays the thing to finish; the sheet never ticks or copies it.
 
 A check line in a note is part of the note: it is not a task, pays nothing and does not replace the Checklist list kind (3.5A).
 
-**Reward.** The first time on a local day that the user writes into a note (at least 20 new characters, or an attachment) pays the flat record-kept reward, 1 Rare Candy, 5 Poké and 1 trainer point *(tune)*, **once a day** however many notes are written. This limit is the owner's choice for notes and does not put caps back on other rewards. Import, restore and undo never pay. The reward event carries no note content (12.3). Building it bumps `RewardRules.VERSION`.
+**Reward.** The first time on a local day that the user writes into a note (at least 20 new characters, counted by length only, or an attachment) pays the flat record-kept reward, 1 Rare Candy, 5 Poké and 1 trainer point *(tune)*, **once a day** however many notes are written. This limit is the owner's choice for notes and does not put caps back on other rewards. Import, restore and undo never pay. The reward event carries no note content (12.3). Building it bumps `RewardRules.VERSION`.
 
 **Data.** Local only; in backup, export and erase. Storage is settled when REP-152 is built; a schema migration needs the owner's approval before it merges. Note text is never logged.
 
