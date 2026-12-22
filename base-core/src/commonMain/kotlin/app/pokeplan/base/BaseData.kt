@@ -74,7 +74,7 @@ data class Supply(
 data class StockAdjustment(val id: String, val supplyId: String, val beforeMilli: Long?, val afterMilli: Long?, val reason: String = "", val atMillis: Long = 0)
 
 @Serializable
-data class RestockEntry(val id: String, val name: String, val supplyId: String? = null, val createdMillis: Long = 0)
+data class RestockEntry(val id: String, val name: String, val supplyId: String? = null, val createdMillis: Long = 0, val recipeId: String? = null)
 
 @Serializable
 data class Asset(
