@@ -1,47 +1,61 @@
-# PokéLife documentation (source of truth)
+# PokéLife documentation
 
-This folder is the **source of truth** for what PokéLife is and what to build (owner decision, 6 November 2026). Start with `PRODUCT_BIBLE.md`, then the module or feature you are working on. `IMPLEMENTATION_GUIDE.md` records what the code does today and the order to build the rest. `IMPLEMENTATION_BACKLOG.md` is the active work list.
+This folder says what PokéLife is and what to build. Where another file or the code disagrees with it, this folder wins, except about what the code does today.
 
-This README is orientation only; it specifies nothing.
+## Who owns what
 
-`evidence/` holds the owner's interview of 15 November 2026. It is evidence, not authority: what it decided is in the specifications and the backlog.
+A rule is written once, in the file that owns it. Other files link to it.
 
-## Design notes awaiting the owner
+| Topic | Owner |
+|---|---|
+| What the app is, its modules, its principles | `PRODUCT_BIBLE.md` |
+| Screens, navigation, spacing, type, colour, motion, wording | `FEATURES/DESIGN_SYSTEM.md` |
+| Pokémon rules: finding, owning, party, buddy, levels, Pokédex, Bag, how life earns rewards | `FEATURES/POKEMON_ECOSYSTEM.md` |
+| Amounts: what each action pays, prices, caps | `docs/economy.md` |
+| Game mechanics as the code runs them: eggs, levels, focus, perks, pacing | `docs/design.md` |
+| Reminders engine, permissions, imports, connections, privacy | `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` |
+| Storage, backups, migrations, sealing | `ARCHITECTURE/DATA_AND_MIGRATIONS.md` |
+| How things are tested | `ARCHITECTURE/TEST_STRATEGY.md` |
+| Art and sound policy (sources: `docs/assets.md`) | `FEATURES/ASSETS_AND_AUDIO.md` |
+| One module | `MODULES/<name>.md`: PLAN, CARE, HEAL, MINT, BASE, LINK, WORLD, GEAR |
+| Launcher, widgets, quick tiles | `FEATURES/LAUNCHER.md` |
+| What is built, and how the code is laid out | `IMPLEMENTATION_GUIDE.md`, `docs/code-map.md` |
+| Open work | `IMPLEMENTATION_BACKLOG.md` |
+| The product review | `REVIEW.md` |
 
-Proposals that change no rule until the owner agrees. Each ends in numbered questions.
+`docs/decisions/` keeps the reasons behind pieces of code. `docs/archive/` is history and decides nothing.
 
-- `REVIEW.md`: **the review in progress** (REP-160): its order, what the owner has said, what was found, and the standard every document is rewritten to.
-- `PRODUCT_AUDIT.md`: the audit of 22 December 2026 (REP-159). Closed; background for the review.
-- `REWARDS_LONG_TERM_EFFORT.md`: what could reward goals, milestones, weekly effort and sustained use without grinding (REP-063).
+## How a file is written
 
-## How it relates to the repository's older documents
+Five parts, in this order. Leave out a part that would be empty.
 
-Precedence follows the Product Bible (section 10). The older documents in `docs/` are **evidence of current behaviour, not authority**. Where one disagrees with this folder, this folder wins.
+1. **Purpose.** What it is for, in a few lines, and what it is not.
+2. **Rules.** What must hold. Only the owner changes a rule. When the owner has spoken twice on one thing, the newest wins and the older text goes.
+3. **As built.** What the app does today, where that is not plain from the rules. Name the version it was checked at.
+4. **Decided, not built.** What the owner has agreed to and the code lacks, with its backlog number.
+5. **Ideas.** Open thinking. Anything may be proposed here, even if it bends a rule, as long as it names the rule. An idea is not work and not a promise. It becomes a rule only when the owner says so.
 
-| Older document | Still used for | Superseded by this folder in |
-|---|---|---|
-| `docs/design.md` | Rules the code implements today (Pokémon, rewards, perks) until each is migrated | Product direction, modules, buddy and party roles |
-| `docs/economy.md` | The numbers the code pays today (`RewardRules.VERSION`) | The shape of the economy (one Bag, one currency, the ledger) in `FEATURES/POKEMON_ECOSYSTEM.md` |
-| `docs/regional-storylines.md` | The regional expedition and main-storyline design | `MODULES/WORLD.md` for structure and contracts |
-| `docs/world-story-engine.md`, `docs/world-story-rewrite.md` | How the story and scene engine works, and the writing brief with the scripts not yet in the code | `MODULES/WORLD.md` for structure and contracts |
-| `docs/assets.md` | Where each asset comes from | `FEATURES/ASSETS_AND_AUDIO.md` for the policy |
-| `legacy-android/` | Reference for the original rules | Unchanged: reference only |
+And:
 
-## Names in the older documents
+- **Short and plain.** Aim for 2,500 words a file. Prefer a table or a list to a paragraph. Say what holds, not how it came to be.
+- **No history.** No dates, "was, then", old options or version diaries. Git keeps them.
+- **Link by file and heading, not by section number.**
+- **Never fill a gap.** Something undecided goes in the file's Ideas as an open question, or in `REVIEW.md`.
+- **Never call a thing built, tested or seen on a phone from a document alone.**
+
+Change the owning file first, then the backlog, in the same pull request.
+
+## Old section numbers
+
+Comments in the code cite sections such as `MINT.md 10.4`. Those numbers belong to the documents as they were at 0.389.0, before the rewrite. To read one: `git fetch origin 67922999e && git show 67922999e:docs/pokelife/MODULES/MINT.md`.
+
+## Older names
 
 | Older name | Now |
 |---|---|
-| Health region | HEAL |
-| Finance region | MINT |
-| Connect region | LINK |
+| Health region, Finance region, Connect region | HEAL, MINT, LINK |
 | Pokégear | GEAR |
 | Explore region | Part of WORLD |
-| Grow region | Not a module (goals and milestones are PLAN's, reflection is CARE's) |
-| HOME (the household module) | BASE. Stored names keep `home_*` and `HOME`; WORLD's old "Base" destination is now Town |
-| PokéPlan as the name of the whole app | PokéLife. PLAN is the planning module; code packages, the repository and the Android application id keep `pokeplan` |
-| Plan coins, World Poké | One currency: Poké |
-| Plan's buddy, Care's lead | The global buddy; each module's party lead (`FEATURES/POKEMON_ECOSYSTEM.md` section 2.2) |
-
-## Keeping it current
-
-Change the owning document when a requirement changes, then the guide and the backlog in the same pull request. Never mark something built, tested or device-verified from a specification alone.
+| HOME, the household module | BASE. Stored names keep `home_*` and `HOME`. WORLD's old "Base" is Town |
+| PokéPlan, the whole app | PokéLife. PLAN is the planning module. Packages, the repository and the Android id keep `pokeplan` |
+| Plan coins, World Poké | Poké, the one currency |

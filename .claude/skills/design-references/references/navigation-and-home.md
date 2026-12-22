@@ -7,7 +7,7 @@ Clonix (a dark full-screen menu of large words), Aveon (a cream side panel of pl
 full-height photo), Orchid (a floating pill nav over a blurred colour background).
 
 **Take this**
-- Static: the four bottom tabs, each an icon and a label, the selected one filled (DESIGN_SYSTEM.md 6.7). Nothing nested.
+- Static: the four bottom tabs, each an icon and a label, the selected one filled (DESIGN_SYSTEM.md). Nothing nested.
 - Clonix's full-screen list of large words is close to our section menus: `MenuGrid`'s big cards with real item
   icons, one tap to a section, Back to return.
 - Breadcrumbs, made small: `SectionScaffold`'s title and Back, and the system back gesture, always.

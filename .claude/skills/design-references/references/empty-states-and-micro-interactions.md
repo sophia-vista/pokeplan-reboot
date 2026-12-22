@@ -13,7 +13,7 @@ Ethan+ AI ("Nothing at this address."), Sruthi (tic-tac-toe), Ente (a game), UPC
   ("The PC is empty" and the button that fills it).
 - Speak in the game's own terms (WithUPI, Tribe AI): the party, the PC, the Bag, an egg. Say what still works, e.g.
   that progress is kept on the device while offline, and never blame the person.
-- Every list has an empty, a loading and an error state (DESIGN_SYSTEM.md 6.10).
+- Every list has an empty, a loading and an error state (DESIGN_SYSTEM.md).
 
 **Not that**
 - Games inside an error screen, glitch effects, giant numerals, dark dead ends with no way back.

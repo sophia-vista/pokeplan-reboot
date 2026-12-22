@@ -1,6 +1,6 @@
 # Note files
 
-The one format PokéLife imports and exports (`MODULES/PLAN.md` 9A). One `.md` file is one note; a reviewer and its quiz travel together. The app's **Copy format for AI** button copies the same example (`NoteFormat.PROMPT` in `plan-core`).
+The one format PokéLife imports and exports. What notes are for is in `MODULES/PLAN.md`, "Notes". One `.md` file is one note; a reviewer and its quiz travel together. **Copy format for AI** in the app copies the same example.
 
 ````markdown
 ---
@@ -32,4 +32,6 @@ The customer.
 
 - Front matter is optional; `id` is written by the app on export so a re-import can replace the note.
 - `explain` is optional on any question. A typed answer ignores case and extra spaces.
+- The only question types are the four above. A broken quiz block is refused at import.
 - A `.json` file holding just the `quiz` object imports as a note with that quiz.
+- Limits: title 120 characters, body 200,000 characters, 500 questions in a quiz.
