@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.410.0
+
+- **Base has new pages (REP-198).** Chores and upkeep share one list by area, each with a due bar. Stock has a minus and a plus on every supply. Shopping has its own page: tick lines into the basket, then Put away adds them to stock, with Undo. Recipes can copy from a link and Cook one step at a time with a timer, which runs only while that page is open. Today shows what is due with a tick and the berry plots as one line. No schema migration. Not run on a phone.
+- **Home projects and home notes left Base (REP-199).** Write household notes in Plan's Notes. Projects and notes already saved are deleted the first time the app starts, only after a daily backup holding them has been written. No schema migration. Not run on a phone.
+
 ## 0.409.0
 
 - **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, the counts moved into a closed Today in numbers section, and the closed sections have no frame.
