@@ -84,8 +84,9 @@ internal fun PmdBox(
 ) {
     val density = LocalDensity.current.density
     val fill = LocalGridFill.current
+    val band = LocalPlainBand.current
     Box(
-        modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).entrance().drawBehind { pmdFrame(pixel, tone) }
+        modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).entrance().drawBehind { if (band == null) pmdFrame(pixel, tone) else drawRect(band) }
             .padding(horizontal = ((SIDE + inset) * pixel / density).dp.let { if (compact) it else maxOf(it, Spacing.BoxX) }, vertical = pmdBoxRoomY(pixel, density, inset).let { if (compact || fill) it else maxOf(it, Spacing.BoxY) }),
         content = if (!fill) content else { {
             Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = if (alignTop) Alignment.TopStart else Alignment.CenterStart) {
@@ -96,6 +97,8 @@ internal fun PmdBox(
 }
 
 internal val LocalGridFill = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+internal val LocalPlainBand = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 private const val ROW_X = 6
 

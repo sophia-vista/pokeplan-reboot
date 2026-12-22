@@ -5,10 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## VER
+## 0.417.0
 
 - **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.
 - **The Secret Base room and its decorations are gone.** They are removed from your save for good, only after a backup holding them is written.
+
+## 0.416.0
+
+- **A new launcher look (REP-206).** A new launcher opens on Pokémon Square with 8 Pokémon, the time in a plain band at the top and four apps in one at the bottom. Launcher settings has a Look and feel group with a live preview, and towns now have the same three finds a day as dungeon floors. A launcher you already set up keeps its scene, count and widgets, with the bands off.
+- **A plainer side panel (REP-222).** No frames, quick actions as one row, editing as one line per part that you hold and drag, and Daily life, Work, Travel or Empty for a new layout. Layouts you already saved keep their parts.
+- **Calendar widget dots (REP-227)** skip all-day entries that repeat every day or week, and today's number is dark on white.
+- **The forecast page** shows the town under today's sky with a large temperature, and temperatures have a degree sign. Not run on a phone.
 
 ## 0.415.0
 

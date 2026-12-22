@@ -224,6 +224,16 @@ data class PanelState(
         return if (at < 0) this else move(layoutId, id, at + delta)
     }
 
+    fun moveUnit(layoutId: String, id: String, delta: Int): PanelState {
+        val layout = layouts.firstOrNull { it.id == layoutId } ?: return this
+        val units = PanelUnits.of(layout.components).toMutableList()
+        val from = units.indexOfFirst { u -> u.any { it.id == id } }
+        val to = from + delta
+        if (from < 0 || to !in units.indices) return this
+        units.add(to, units.removeAt(from))
+        return edit(layoutId) { units.flatten() }
+    }
+
     fun resize(layoutId: String, id: String, size: PanelSize) = change(layoutId, id) { if (size in it.kind.sizes) it.copy(size = size) else it }
 
     fun cycleSize(layoutId: String, id: String): PanelState {
@@ -356,12 +366,11 @@ object PanelPresets {
 
     fun create(mode: PanelMode, id: String): PanelLayout = when (mode) {
         PanelMode.DAILY -> PanelLayout(id, "Daily life", mode, components = listOf(
-            c(20, PanelKind.CLOCK_CARD),
             c(1, PanelKind.ACTION, PanelTarget.ADD_TASK.name), c(2, PanelKind.ACTION, PanelTarget.START_FOCUS.name),
             c(3, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name), c(4, PanelKind.ACTION, PanelTarget.ADD_EXPENSE.name),
-            c(5, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT), c(6, PanelKind.WEATHER, size = PanelSize.FULL),
+            c(5, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT), c(8, PanelKind.TIMER), c(6, PanelKind.WEATHER, size = PanelSize.FULL),
             c(7, PanelKind.GROUP, label = "Modules", items = listOf(PanelTarget.PLAN, PanelTarget.CARE, PanelTarget.HEAL, PanelTarget.MINT_ACTIVITY, PanelTarget.BASE, PanelTarget.LINK).map { PanelItem(PanelKind.MODULE, it.name) }),
-            c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.BATTERY),
+            c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.ACTIVITY, size = PanelSize.FULL, vis = PanelVisibility.HIDDEN),
         ))
         PanelMode.TRAVEL -> PanelLayout(id, "Travel", mode, components = listOf(
             c(30, PanelKind.TRIP, vis = PanelVisibility.RELEVANT),
@@ -402,7 +411,7 @@ object PanelPresets {
         PanelMode.CUSTOM -> PanelLayout(id, "My panel", mode)
     }
 
-    val offered = listOf(PanelMode.DAILY, PanelMode.TRAVEL, PanelMode.WORK, PanelMode.STUDY, PanelMode.GAMING)
+    val offered = listOf(PanelMode.DAILY, PanelMode.WORK, PanelMode.TRAVEL)
 }
 
 class PanelChoice(val kind: PanelKind, val arg: String, val label: String, val blurb: String)
@@ -434,6 +443,23 @@ object PanelLinks {
         if (t.isEmpty() || ' ' in t) return null
         return safe(if (':' in t) t else "https://$t")
     }
+}
+
+object PanelUnits {
+    fun of(components: List<PanelComponent>): List<List<PanelComponent>> {
+        val actions = components.filter { it.kind == PanelKind.ACTION }
+        return components.mapNotNull { c ->
+            if (c.kind != PanelKind.ACTION) listOf(c) else actions.takeIf { c.id == it.first().id }
+        }
+    }
+}
+
+fun PanelSchedule.summary(time: (Int) -> String): String {
+    val names = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    val sorted = days.sorted()
+    val run = sorted.size > 2 && sorted.last() - sorted.first() == sorted.size - 1
+    val when_ = if (sorted.size == 7) "Every day" else if (run) "${names[sorted.first() - 1]} to ${names[sorted.last() - 1]}" else sorted.joinToString(", ") { names[it - 1] }
+    return "$when_, ${time(fromMinute)} to ${time(toMinute)}"
 }
 
 object PanelRows {
