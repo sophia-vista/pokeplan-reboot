@@ -104,6 +104,15 @@ object HealRules {
     val CYCLE_DAYS = 15..90
     val PERIOD_DAYS = 1..14
     const val GLASS_ML = 250
+    const val SYMPTOM_NAME_MAX = 80
+    const val PLACE_MAX = 80
+
+    /** Whether any of [texts] holds what was typed into Records' one search field. A blank search matches everything. */
+    fun matches(query: String, vararg texts: String): Boolean = query.isBlank() || texts.any { it.contains(query.trim(), ignoreCase = true) }
+
+    /** The symptom names used before, newest first: the keys on the symptom page. */
+    fun recentSymptomNames(data: HealData, limit: Int = 3): List<String> =
+        data.symptoms.sortedByDescending { it.startMillis }.map { it.name }.distinctBy { it.lowercase() }.take(limit)
 
     fun importCounts(family: HealKindOf, provider: String, atMillis: Long, nowMillis: Long): Boolean =
         family != HealKindOf.STEPS && family != HealKindOf.PERIODS && !(family == HealKindOf.ACTIVITY && provider in HealImport.PAYING_PROVIDERS) &&

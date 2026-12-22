@@ -142,7 +142,7 @@ enum class HealSection(val label: String, val icon: String) {
 }
 
 private val zone: TimeZone get() = TimeZone.currentSystemDefault()
-private fun clockText(t: LocalTime) = app.pokeplan.ui.AppFormats.time(t)
+internal fun clockText(t: LocalTime) = app.pokeplan.ui.AppFormats.time(t)
 private fun shift(t: LocalTime, minutes: Int): LocalTime { val m = ((t.hour * 60 + t.minute + minutes) % 1440 + 1440) % 1440; return LocalTime(m / 60, m % 60) }
 private fun Long.localTime(): LocalTime = toLocalDateTime(zone).time
 private fun ml(v: Int) = if (v >= 1000) HealRules.format(v / 1000.0) + " L" else "$v ml"
@@ -251,7 +251,12 @@ private fun WellnessPlace(model: AppModel) {
 
 /** Records opens on today's medications (HEAL.md "Records"); visits, symptoms and notes join below when they are built. */
 @Composable
-private fun RecordsPlace(model: AppModel) = MedicationView(model)
+private fun RecordsPlace(model: AppModel) {
+    var form by remember { mutableStateOf<RecordForm?>(null) }
+    var query by remember { mutableStateOf("") }
+    form?.let { RecordFormPage(model, it) { form = null }; return }
+    MedicationView(model, query, { query = it }) { OtherRecords(model, query) { form = it } }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -921,14 +926,16 @@ private fun ActivityGoals(model: AppModel) {
 
 
 @Composable
-private fun MedicationView(model: AppModel) {
+private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> Unit, below: @Composable () -> Unit) {
     val data = model.healData
     val today = model.store.today
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
-    val medications = data.medications.sortedWith(compareBy({ it.status != MedicationStatus.ACTIVE }, { it.name.lowercase() }))
+    val medications = data.medications.filter { HealRules.matches(query, it.name, it.strength, it.instructions, it.note) }
+        .sortedWith(compareBy({ it.status != MedicationStatus.ACTIVE }, { it.name.lowercase() }))
+    val searchable = data.medications.size + data.symptoms.size + data.appointments.size + data.healthNotes.size > 0
     val edited = editing?.let { id -> data.medications.firstOrNull { it.id == id } }
     val formOpen = adding || edited != null
     FootedPage(
@@ -937,7 +944,8 @@ private fun MedicationView(model: AppModel) {
         message?.let { (text, tone) -> Report(model, text, tone) }
         if (edited != null) { MedicationForm(model, edited, { editing = null }, { message = it }); return@FootedPage }
         if (adding) { MedicationForm(model, null, { adding = false }, { message = it }); return@FootedPage }
-        if (medications.isEmpty()) { EmptyState("No medications yet", icon = HealSection.RECORDS.icon); return@FootedPage }
+        if (searchable) PixelField(query, onQuery, Modifier.fillMaxWidth(), label = "Search records", singleLine = true)
+        if (data.medications.isEmpty()) EmptyState("No medications yet", icon = HealSection.RECORDS.icon)
         val due = medications.flatMap { m -> HealRules.medicationTimesOn(m, today).map { m to it } }.sortedBy { it.second }
         val asNeeded = medications.filter { it.status == MedicationStatus.ACTIVE && it.times.isEmpty() }
         val toggle = { key: String -> open = if (open == key) null else key }
@@ -977,7 +985,7 @@ private fun MedicationView(model: AppModel) {
                 HorizontalDivider(color = Pixel.Border)
             }
         }
-        Column {
+        if (medications.isNotEmpty()) Column {
             SectionLabel("All medications")
             medications.forEach { m ->
                 val key = "all:${m.id}"
@@ -988,7 +996,8 @@ private fun MedicationView(model: AppModel) {
                 HorizontalDivider(color = Pixel.Border)
             }
         }
-        MedicationLog(model)
+        if (query.isBlank()) MedicationLog(model)
+        below()
     }
 }
 
