@@ -134,6 +134,9 @@ internal fun AccountsView(model: AppModel) {
     if (!adding) {
         SectionGroup {
             AccountList(model, open) { open = it }
+            if (data.accounts.any { it.status == AccountStatus.ACTIVE }) MintLine(onClick = { model.mintSection = MintSection.REVIEW }, onClickLabel = "Check a balance", trail = { Text(">", color = Pixel.InkSoft) }) {
+                Text("Check a balance", style = MaterialTheme.typography.bodyLarge)
+            }
             PixelButton("Add account", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
         }
         return
