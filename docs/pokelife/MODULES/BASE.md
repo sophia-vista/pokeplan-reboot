@@ -2,7 +2,7 @@
 
 ## Purpose
 
-BASE keeps the household in order for one person: what needs doing, what is running low, what needs upkeep and when, where a useful detail was written down, and what was already done.
+BASE keeps the household in order for one person: what needs doing, what is running low, what needs upkeep and when, and what was already done.
 
 It is not a task manager, a finance tracker, a general notes app, property management or a smart home. It works fully offline and with Pokémon rewards off. The one thing that uses the network is importing a recipe from a link.
 
@@ -14,8 +14,8 @@ On screen the module is **Base**. Saved names keep the older word `home`.
 
 | Record | Owner |
 |---|---|
-| Household chores and their history, upkeep, warranties, supplies, belongings, projects, recipes, household notes | BASE |
-| General tasks, projects with steps, focus, general notes | PLAN. A PLAN note may link to a BASE note |
+| Household chores and their history, upkeep, warranties, supplies, belongings, recipes | BASE |
+| General tasks, projects with steps, focus, all notes, household ones too | PLAN |
 | Purchases, bills and transactions | MINT. BASE may hold a reference the player chose, never an amount, account or copy. Restocking makes no transaction |
 | People and service providers | LINK |
 | Recipe nutrition | HEAL. The two are not linked |
@@ -26,7 +26,7 @@ On screen the module is **Base**. Saved names keep the older word `home`.
 - Finishing, reopening or dropping it in PLAN does the same to the chore. It is completed once and pays once, in BASE.
 - Removing it from PLAN leaves the chore. Deleting the chore removes the mirror. Turning a chore into a real PLAN task must say that this makes a new PLAN record.
 
-**Links** from a chore to a LINK memory, PLAN event, CARE entry or MINT bill hold two references only. Removing a link or one side deletes nothing else, and linking pays nothing. **Remember this** on a chore or a finished project opens a memory form with its title and the day.
+**Links** from a chore to a LINK memory, PLAN event, CARE entry or MINT bill hold two references only. Removing a link or one side deletes nothing else, and linking pays nothing. **Remember this** on a chore opens a memory form with its title and the day.
 
 ### Today
 
@@ -34,20 +34,20 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 
 - **The Secret Base room is the picture at the top. Tapping it opens the full room** (not built). The room is not in the menu.
 - Below it, only what needs attention, in this order: chores due or overdue, upkeep that is overdue or coming up, supplies running low, warranties ending soon. Each row opens its record. It is not a list of everything and not a chart page.
-- **Quick actions** add a chore, a supply, a shopping line or a note from one title.
+- The keys **Chore** and **Shopping** open the add form and the shopping list.
 - One search covers every BASE record, says what kind each result is, opens it, and works offline.
 
 ### How the pages look
 
-Not built (REP-198).
+Built (REP-198), except the scenes.
 
 - **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
 - **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
-- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. The bar changes no colour and passes no judgement.
+- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. It fills from the day the chore or upkeep was last done, or added, to its due day, and is full from then on. A record with no due day has no bar. The bar changes no colour and passes no judgement. Upkeep sits in its item's area; without one, under Everywhere.
 - **Stock** has minus and plus keys on every row and opens the shopping list.
-- **Shopping** is a list to tick, grouped by area. **Put away** adds what was bought to the stock.
+- **Shopping** is a list to tick, grouped by area. A tick puts a line in the basket, which is remembered until it is put away. **Put away** asks on one screen how much to add to each ticked supply, starting at 1, and offers Undo. A ticked line with no supply is simply cleared.
 - **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
-- Each page has a scene: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
+- Each page has a scene (not built, REP-191): inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
 **One record's page** (not built, REP-219)
 
@@ -63,7 +63,7 @@ An area is an optional label such as Kitchen or Storage, never a required step, 
 
 ### Chores
 
-Chores holds two views: `Chores | Upkeep`.
+Chores is one list of chores and upkeep. What was done, what is paused and what is archived sit behind **Done before**.
 
 **Chores**
 - Only a title is needed. Optional: instructions, area, category, minutes, a first date, a repeat and a reminder.
@@ -82,7 +82,7 @@ Chores holds two views: `Chores | Upkeep`.
 
 ### Things
 
-Things holds four views: `Stock | Shopping | Items | Projects`.
+Stock and Shopping are pages of their own. Things holds items and their warranties.
 
 **Stock**
 - Only a name is needed. Optional: quantity, unit, low point, area, category and notes.
@@ -91,7 +91,7 @@ Things holds four views: `Stock | Shopping | Items | Projects`.
 
 **Shopping**
 - The list is low supplies plus lines added by hand, grouped by area. One thing to buy appears once.
-- **Bought** updates the linked supply, asking for the amount if it was unknown, with Undo. A low supply leaves the list only with a new quantity.
+- **Put away** adds the asked amount to the supply (an unknown quantity becomes that amount) and takes the line off the list. A supply still low after that stays listed.
 - **Copy the list as text** copies names only, and sends nothing anywhere.
 
 **Items**
@@ -99,23 +99,8 @@ Things holds four views: `Stock | Shopping | Items | Projects`.
 - An item can have warranties: provider, cover, dates, reference and notes. BASE never guesses cover or legal rights, and never deletes an expired warranty on its own.
 - Deleting an item says what goes with it. Archiving is offered where history matters.
 
-**Projects** (to be removed, REP-199)
-- A project is one planned purchase or improvement: a name, and optionally an area, a rough budget, a target date and a note. Status is Thinking, Planned, Done or Dropped, set freely.
-- **No milestones, sub-projects, dependencies or percentages.** Something that needs steps belongs in PLAN.
-- The budget is text the player types. It is never added up or compared with MINT.
-- A project may point to one MINT transaction, chosen from a list of dates and payees that never shows an amount, and only dates when MINT is locked. If the transaction is gone, it reads "no longer in MINT".
-- Marking a project Done offers **Add as an asset** once, with a check never, every 6 months or every year. Deleting that item keeps the project.
-- An occasional job at another home is a project with a note. BASE has one household.
+### Recipes
 
-### Notes
-
-Notes holds two views: `Notes | Recipes`.
-
-**Notes** (to be removed, REP-199: household notes are PLAN notes)
-- Practical household reference: manuals, measurements, router details, where things are, service details. A title, and optionally a category, text, area or item. Search covers the text.
-- No folders, backlinks, block editor or wiki.
-
-**Recipes**
 - A recipe is a name, and optionally a category, link, servings, prep and cook minutes, ingredient lines, steps and a note. Lines are free text.
 - **Servings** scale only the quantity that starts a line, on screen, never in the saved recipe. Quantities inside a line and lines without one stay as written. No unit is converted.
 - **Add ingredients to Shopping** lists the lines, all ticked; the player unticks what is at home. A name already on the list is skipped. It touches no supply, and nothing in PLAN or MINT.
@@ -193,13 +178,13 @@ The engine, quiet hours and permissions are in `../ARCHITECTURE/INTEGRATIONS_AND
 What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every module promises"; its method table lists BASE's methods. Amounts are in `../../economy.md`. Only this is BASE's own:
 
 - A chore done and upkeep done are BASE's paid work. One occurrence or due date pays once, however often it is undone and done again.
-- A new record pays the flat "record kept" reward once: chore, supply, item, upkeep, warranty, note, project, recipe or area. Editing, quantities, the shopping list, scaling, schedule changes, skipping, viewing and reminders pay nothing.
+- A new record pays the flat "record kept" reward once: chore, supply, item, upkeep, warranty, recipe or area. Editing, quantities, the shopping list, scaling, schedule changes, skipping, viewing and reminders pay nothing.
 - **Household content never decides a species, a rarity or a reward's size.**
 
 ### Privacy
 
 - Household records show routines, belongings and where things are. All of it is private. It stays on the phone, with no sync, advertising or telemetry.
-- No title, area, supply, quantity, item, serial number, cost, note, warranty, project, recipe or file name reaches WORLD, the launcher, the reward service or a log. A reward event carries an opaque id, the module, a reference, a broad kind and a time.
+- No title, area, supply, quantity, item, serial number, cost, warranty, recipe or file name reaches WORLD, the launcher, the reward service or a log. A reward event carries an opaque id, the module, a reference, a broad kind and a time.
 - No location, ever. Camera, photos and files are asked for only when used, through Android's own pickers, and refusing them never breaks BASE.
 - BASE is not sealed the way HEAL and MINT are, which the owner confirmed. It is in the daily backup and follows the shared data rules.
 - The player can export everything or one kind, and erase one record, one kind or all of BASE. That never touches Pokémon, the Bag, PLAN or MINT. Erasing recipes keeps the shopping lines made from them.
@@ -217,10 +202,10 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 Checked in the code at 0.389.0.
 
-- **The regrouping is built.** The menu (behind the **Menu** key) lists Chores, Things, Notes and Settings, with the views named above.
-- **Today:** the whole room, with **Arrange** and the berry plots, sits at the top. Tapping the picture does nothing outside Arrange. Below are what needs a look, Quick actions, the Secret Base visitor, and the party. Upkeep shows from 14 days ahead and warranties from 30.
+- **The new pages are built (REP-198)** without their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
+- **Today:** the whole room with **Arrange**, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, the Secret Base visitor and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
-- Chores show as Due, Later and History. A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
+- A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
 - Search leaves out what is archived and one-time upkeep that is finished.
 - Chore entries are kept for 400 days and the last 300 stock changes are kept. A supply shows its last five.
 - The first **Remind me** on a chore turns BASE reminders on. The other kinds offer theirs once reminders are on.
@@ -235,9 +220,8 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | One record's page: shopping, supply, item, chore, recipe | REP-219 |
-| The pages as described above | REP-198 |
+| A scene on each of BASE's pages | REP-194 |
 | The house in place of the room and decorations | REP-200 |
-| Home projects and home notes leave BASE | REP-199 |
 | A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order of the today screen | REP-163 |

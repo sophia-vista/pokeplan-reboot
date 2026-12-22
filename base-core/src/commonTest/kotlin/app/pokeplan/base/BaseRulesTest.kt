@@ -669,7 +669,6 @@ class BaseRulesTest {
         ),
         schedules = listOf(MaintenanceSchedule("m1", "Defrost", assetId = "a1", firstDue = today, nextDue = today)),
         warranties = listOf(Warranty("w1", "a1", provider = "CoolCare")),
-        references = listOf(Reference("r1", "Manual", text = "fridge manual", areaId = "kit"), Reference("r2", "Wifi", text = "password")),
     )
 
     @Test
@@ -684,7 +683,6 @@ class BaseRulesTest {
                 Hit(HitKind.ASSET, "a1", "Fridge", "Cool X1"),
                 Hit(HitKind.MAINTENANCE, "m1", "Defrost", "Fridge"),
                 Hit(HitKind.WARRANTY, "w1", "Fridge", "CoolCare"),
-                Hit(HitKind.REFERENCE, "r1", "Manual", ""),
             ),
             hits,
         )
@@ -712,22 +710,8 @@ class BaseRulesTest {
     }
 
     @Test
-    fun searchFindsAHouseholdProjectByNameNoteBudgetOrArea() {
-        val data = BaseData(
-            areas = listOf(BaseArea("a1", "Garage")),
-            projects = listOf(Project("p1", "New shelves", budget = "about 4000", status = ProjectStatus.PLANNED, areaId = "a1", note = "Oak boards")),
-        )
-        listOf("shelves", "oak", "4000", "garage").forEach { q ->
-            val hit = BaseRules.search(data, q).single { it.kind == HitKind.PROJECT }
-            assertEquals("p1", hit.id, q)
-            assertEquals("Planned", hit.detail)
-        }
-        assertTrue(BaseRules.search(data, "kitchen").isEmpty())
-    }
-
-    @Test
     fun searchLooksAtAreasCategoriesAndSerials() {
-        assertEquals(listOf(HitKind.CHORE, HitKind.SUPPLY, HitKind.ASSET, HitKind.REFERENCE), BaseRules.search(searchData, "kitchen").map { it.kind })
+        assertEquals(listOf(HitKind.CHORE, HitKind.SUPPLY, HitKind.ASSET), BaseRules.search(searchData, "kitchen").map { it.kind })
         assertEquals(listOf("c4"), BaseRules.search(searchData, "FLOORS").map { it.id })
         assertEquals(listOf("a1"), BaseRules.search(searchData, "sn-123").map { it.id })
         assertEquals(listOf("w1"), BaseRules.search(searchData, "coolcare").map { it.id })

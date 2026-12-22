@@ -92,7 +92,7 @@ enum class DueState(val label: String) { OVERDUE("Overdue"), DUE("Due today"), S
 
 data class ScheduleView(val schedule: MaintenanceSchedule, val state: DueState, val daysUntil: Int)
 
-enum class HitKind(val label: String) { CHORE("Chore"), SUPPLY("Supply"), ASSET("Belonging"), MAINTENANCE("Maintenance"), WARRANTY("Warranty"), REFERENCE("Note"), RECIPE("Recipe"), PROJECT("Project") }
+enum class HitKind(val label: String) { CHORE("Chore"), SUPPLY("Supply"), ASSET("Belonging"), MAINTENANCE("Maintenance"), WARRANTY("Warranty"), RECIPE("Recipe") }
 
 data class Hit(val kind: HitKind, val id: String, val title: String, val detail: String = "")
 
@@ -114,7 +114,6 @@ data class Overview(val chores: List<ChoreView>, val maintenance: List<ScheduleV
 
 object BaseRules {
     const val TITLE_MAX = 80
-    const val BUDGET_MAX = 24
     const val NOTE_MAX = 2000
     const val TEXT_MAX = 8000
     const val EVERY_MAX = 99
@@ -275,6 +274,54 @@ object BaseRules {
         }
     }
 
+    /** A shopping line's name in the basket: its supply when it has one, so a low supply keeps its tick when a line is written for it. */
+    fun basketKey(line: RestockLine): String = line.supply?.let { "s:${it.id}" } ?: "e:${line.entry?.id}"
+
+    /** The data with the basket holding only lines that are still on the shopping list. */
+    fun pruneBasket(data: BaseData): BaseData {
+        if (data.basket.isEmpty()) return data
+        val listed = restockList(data).map(::basketKey).toSet()
+        val kept = data.basket.filter { it in listed }
+        return if (kept.size == data.basket.size) data else data.copy(basket = kept)
+    }
+
+    /** How full the due bar is: from [from] (last done, or added) to [due], and full from then on (`MODULES/BASE.md`, "How the pages look"). */
+    fun dueFraction(from: LocalDate, due: LocalDate, today: LocalDate): Float {
+        val span = from.daysUntil(due)
+        if (today >= due || span <= 0) return 1f
+        return (from.daysUntil(today).toFloat() / span).coerceIn(0f, 1f)
+    }
+
+    /** One row of the Chores list: a chore or an upkeep schedule, never both. */
+    data class PageRow(val chore: ChoreView? = null, val upkeep: ScheduleView? = null) {
+        val id: String get() = chore?.chore?.id ?: upkeep!!.schedule.id
+        val title: String get() = chore?.chore?.title ?: upkeep!!.schedule.title
+        val due: LocalDate? get() = chore?.dueDay ?: upkeep?.schedule?.nextDue
+    }
+
+    /**
+     * Chores and upkeep in one list under their area, in the player's area order, [EVERYWHERE] last. Upkeep sits in its item's area.
+     * Paused and archived records are not listed, nor is a one-time chore finished before today.
+     */
+    fun choresPage(data: BaseData, today: LocalDate): List<Pair<String, List<PageRow>>> {
+        val chores = views(data, today).filter { v ->
+            val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
+            v.state != ChoreState.PAUSED && v.state != ChoreState.ARCHIVED &&
+                !(finished && v.chore.recurrence.kind == RepeatKind.ONCE && v.entry?.day != today)
+        }.map { PageRow(chore = it) }
+        val upkeep = schedules(data, today).filter { it.schedule.status == RecordStatus.ACTIVE }.map { PageRow(upkeep = it) }
+        val names = data.areas.associate { it.id to it.name }
+        fun area(row: PageRow): String {
+            val id = row.chore?.chore?.areaId ?: row.upkeep?.schedule?.assetId?.let { a -> data.assets.firstOrNull { it.id == a }?.areaId }
+            return names[id] ?: EVERYWHERE
+        }
+        val rows = (chores + upkeep).sortedWith(compareBy<PageRow> { it.due ?: LocalDate(9999, 12, 31) }.thenBy { it.title.lowercase() })
+        val grouped = rows.groupBy(::area)
+        return (data.areas.map { it.name } + EVERYWHERE).distinct().mapNotNull { name -> grouped[name]?.let { name to it } }
+    }
+
+    const val EVERYWHERE = "Everywhere"
+
     fun scheduleView(s: MaintenanceSchedule, today: LocalDate): ScheduleView {
         val days = today.daysUntil(s.nextDue)
         val state = when {
@@ -349,9 +396,7 @@ object BaseRules {
         data.assets.filter { !it.archived && has(it.name, it.category, it.brand, it.model, it.serial, it.notes, area(it.areaId)) }.forEach { hits += Hit(HitKind.ASSET, it.id, it.name, listOf(it.brand, it.model).filter { p -> p.isNotBlank() }.joinToString(" ")) }
         data.schedules.filter { it.status != RecordStatus.ARCHIVED && has(it.title, it.instructions, asset(it.assetId)) }.forEach { hits += Hit(HitKind.MAINTENANCE, it.id, it.title, asset(it.assetId).orEmpty()) }
         data.warranties.filter { w -> data.assets.none { it.id == w.assetId && it.archived } }.filter { has(it.provider, it.coverage, it.reference, it.notes, asset(it.assetId)) }.forEach { hits += Hit(HitKind.WARRANTY, it.id, asset(it.assetId) ?: "Warranty", it.provider) }
-        data.references.filter { has(it.title, it.text, it.category, area(it.areaId), asset(it.assetId)) }.forEach { hits += Hit(HitKind.REFERENCE, it.id, it.title, it.category) }
         data.recipes.filter { RecipeRules.matches(it, query) }.forEach { hits += Hit(HitKind.RECIPE, it.id, it.name, it.category) }
-        data.projects.filter { has(it.name, it.note, it.budget, area(it.areaId), asset(it.assetId)) }.forEach { hits += Hit(HitKind.PROJECT, it.id, it.name, it.status.label) }
         return hits.sortedWith(compareBy<Hit> { it.kind.ordinal }.thenBy { it.title.lowercase() })
     }
 }
