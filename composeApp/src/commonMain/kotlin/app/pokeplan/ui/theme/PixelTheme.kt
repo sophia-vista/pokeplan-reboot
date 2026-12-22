@@ -175,8 +175,21 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
 
 private val cardShape = PixelShape
 
+/** True where a page already has its one framed box: the boxes under it sit open, a thin line above each (REP-179). */
+val LocalOpenSections = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 fun TextBox(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.BoxY), content: @Composable () -> Unit) {
+    if (LocalOpenSections.current) {
+        androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
+            androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
+            Box(Modifier.fillMaxWidth().padding(top = Spacing.L)) {
+                // A box inside an open section keeps its own frame.
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSections provides false, content = content)
+            }
+        }
+        return
+    }
     Box(
         modifier
             .fillMaxWidth()
