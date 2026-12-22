@@ -2341,6 +2341,24 @@ class ScreenshotTest {
     }
 
     @Test
+    fun linkSeveralNumbers() {
+        val card = app.pokeplan.link.ContactCard("a", "Ana Reyes", listOf("0922 555 0199"), listOf("ana@example.com"), "Northside Music School")
+        for (dark in listOf(false, true)) {
+            val model = AppModel(storeWithTeam())
+            val ana = model.link.addPerson("Ana Reyes", phone = "0917 555 0142", organization = "Northside Choir").record!!
+            model.link.updatePerson(ana.copy(morePhones = listOf("0922 555 0111"), moreEmails = listOf("ana.r@school.example"), email = "ana@old.example"))
+            val tag = if (dark) "-dark" else ""
+            render("link-import-changed$tag", height = 1500, fontScale = if (dark) 1f else 1.3f) {
+                val found = model.link.contactChanges(listOf(card), mapOf("a" to ana.id)).single()
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.link.ChangedPerson(model, found) {} } } } } }
+            }
+            render("link-person-edit-numbers$tag", height = 1500) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.PersonForm(model, model.linkData.people.first { it.id == ana.id }) {} } } }
+            }
+        }
+    }
+
+    @Test
     fun linkContactImport() {
         fun fake(allowed: Boolean) = object : ContactSource {
             override fun permitted() = allowed

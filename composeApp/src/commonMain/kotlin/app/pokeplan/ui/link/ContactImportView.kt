@@ -201,7 +201,7 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
 
 /** One person whose contact differs (REP-043): LINK's value stays picked unless the player picks the phone's. */
 @Composable
-private fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) -> Unit) {
+internal fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) -> Unit) {
     val accent = ModuleAccent.LINK.accent
     val person = model.linkData.people.firstOrNull { it.id == found.personId }
     if (person == null) {
@@ -234,7 +234,7 @@ private fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) -
     }
     val count = found.changes.zip(choices).count { (change, choice) -> if (change.extra) choice.keepOther else choice.useTheirs || choice.keepOther }
     Actions {
-        PixelButton(if (count == 1) "Save 1 change" else "Save $count changes", {
+        PixelButton(when (count) { 0 -> "Save changes"; 1 -> "Save 1 change"; else -> "Save $count changes" }, {
             val before = model.linkData
             val saved = model.link.applyContactChanges(found, choices)
             if (saved > 0) {

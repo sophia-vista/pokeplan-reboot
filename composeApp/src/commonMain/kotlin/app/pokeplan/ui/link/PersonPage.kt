@@ -209,9 +209,11 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
             val severalPhones = p.phones.size > 1
             p.phones.forEachIndexed { i, number ->
                 if (!severalPhones) LinkLine("Phone", number)
-                else RecordRow(number, if (i == 0) "Main number. Call and Message use it" else "Phone", trail = contact?.takeIf { i > 0 }?.let { c ->
-                    { PixelButton("Call", { c.call(number) }, color = Pixel.InkSoft, compact = true) }
-                })
+                else {
+                    val detail = if (i == 0) "Main number. Call and Message use it" else "Phone"
+                    if (i == 0 || contact == null) RecordRow(number, detail)
+                    else RecordRow(number, detail, trail = { PixelButton("Call", { contact.call(number) }, color = Pixel.InkSoft, compact = true) })
+                }
                 Rule()
             }
             p.emails.forEachIndexed { i, address ->
