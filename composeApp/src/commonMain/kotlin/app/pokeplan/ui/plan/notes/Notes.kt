@@ -58,6 +58,7 @@ sealed interface NotesAt {
     data class Editing(val id: String) : NotesAt
     data class Quizzing(val id: String) : NotesAt
     data class Cards(val id: String) : NotesAt
+    data object Settings : NotesAt
 }
 
 private enum class NotesShelf(val label: String) { NOTES("Notes"), ARCHIVE("Archive"), TRASH("Trash") }
@@ -83,6 +84,7 @@ fun NotesView(model: AppModel) {
         is NotesAt.Editing -> NoteEditor(model, store, at.id)
         is NotesAt.Quizzing -> QuizScreen(model, store, at.id, cards = false)
         is NotesAt.Cards -> QuizScreen(model, store, at.id, cards = true)
+        NotesAt.Settings -> NotesSettingsPage(model, store)
     }
 }
 
@@ -118,7 +120,7 @@ private fun NoteList(model: AppModel, store: NotesStore) {
                 style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft,
             )
         } else LazyVerticalGrid(
-            GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
+            if (data.settings.grid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Spacing.M, end = Spacing.M, top = Spacing.M, bottom = 80.dp),
             horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -146,7 +148,8 @@ private fun NoteList(model: AppModel, store: NotesStore) {
                 }
                 if (data.notes.any { !it.trashed }) SheetRow("Export all") { close(); asking = ListSheet.MORE }
             }
-            SheetRow("Copy format for AI") { close(); clipboard.setText(AnnotatedString(NoteFormat.PROMPT)); model.say("Copied. Paste it to your AI.") }
+            SheetRow("Copy format for AI") { close(); clipboard.setText(AnnotatedString(NoteFormat.prompt(data.settings.choiceOnly))); model.say("Copied. Paste it to your AI.") }
+            SheetRow("Settings") { close(); model.notesAt = NotesAt.Settings }
         }
         null -> {}
     }
@@ -187,7 +190,7 @@ private fun day(millis: Long): String =
 
 /** A plain note opens ready to type; one with hidden answers or a quiz opens to read, so nothing shows by accident. */
 internal fun AppModel.opening(n: Note): NotesAt =
-    if (MarkdownBlocks.parse(n.body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NotesAt.Reading(n.id) else NotesAt.Editing(n.id)
+    if (!notesData.settings.openToType || MarkdownBlocks.parse(n.body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NotesAt.Reading(n.id) else NotesAt.Editing(n.id)
 
 private fun detail(n: Note): String {
     val questions = (Quizzes.of(n.body) as? QuizRead.Ok)?.quiz?.questions?.size
@@ -227,6 +230,7 @@ private fun ImportBox(model: AppModel, store: NotesStore) {
 internal fun AppModel.notesBack(store: NotesStore) {
     when (val at = notesAt) {
         NotesAt.Listing -> planSection = null
+        NotesAt.Settings -> notesAt = NotesAt.Listing
         is NotesAt.Editing -> notesAt = store.note(at.id)?.let { n -> opening(n).takeIf { it is NotesAt.Reading } } ?: NotesAt.Listing
         is NotesAt.Quizzing -> notesAt = NotesAt.Reading(at.id)
         is NotesAt.Cards -> notesAt = NotesAt.Reading(at.id)

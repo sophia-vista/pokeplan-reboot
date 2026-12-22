@@ -44,11 +44,23 @@ class NotesTest {
     @Test
     fun aRunScoresAndRemembersTheMissedOnesOnlyInMemory() {
         val quiz = listOf(Question.TrueFalse("a", true), Question.Typed("b", listOf("Virtual Private Cloud")))
-        var s = QuizSession.start(quiz, Random(1))
+        var s = QuizSession.start(quiz, random = Random(1))
         while (!s.finished) {
             s = s.answer(if (s.current is Question.Typed) Response.Text(" virtual  private cloud ") else Response.Truth(false)).next()
         }
         assertEquals(1, s.right)
         assertTrue(s.missed.single() is Question.TrueFalse)
+    }
+
+    @Test
+    fun settingsShapeARunTheListAndTheTextForAnAi() {
+        val qs = (1..6).map { Question.TrueFalse("q$it", true) }
+        assertEquals(qs.take(5), QuizSession.start(qs, NotesSettings(shuffleQuestions = false, perRun = 5)).questions)
+        val notes = listOf(Note("a", title = "Beta", updatedAtMillis = 2), Note("b", title = "alpha", updatedAtMillis = 1))
+        assertEquals(listOf("a", "b"), NotesData(notes).listed().map { it.id })
+        assertEquals(listOf("b", "a"), NotesData(notes, settings = NotesSettings(sort = NoteSort.TITLE)).listed().map { it.id })
+        val asked = NoteFormat.prompt(choiceOnly = true)
+        val quiz = assertIs<QuizRead.Ok>(Quizzes.parse(asked.substringAfter("```quiz").substringBefore("```"))).quiz
+        assertTrue(quiz.questions.all { it is Question.Choice })
     }
 }

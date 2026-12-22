@@ -1572,14 +1572,15 @@ class ScreenshotTest {
 
     @Test
     fun planNotes() = listOf(false, true).forEach { dark ->
-        val body = "## Shared responsibility\n\nAWS secures the cloud; **you** secure what is *in* it.\n- Read the IAM page\n- [x] Watch the video\n<details><summary>Who patches the guest OS?</summary>\nThe customer.\n</details>\n\n```quiz\n{\"questions\":[{\"type\":\"choice\",\"q\":\"Which service stores objects in the cloud?\",\"choices\":[\"Simple Storage Service\",\"EC2\",\"IAM\"],\"answer\":\"Simple Storage Service\"},{\"type\":\"matching\",\"q\":\"Match each.\",\"pairs\":[[\"S3\",\"Storage\"],[\"EC2\",\"Servers\"]]}]}\n```"
-        listOf("list", "reader", "editor", "quiz").forEach { state ->
+        val body = "## Shared responsibility\n\nAWS secures the cloud; **you** secure what is *in* it.\n- Read the IAM page\n- [x] Watch the video\n<details><summary>Who patches the guest OS?</summary>\nThe customer.\n</details>\n\n```quiz\n{\"questions\":[{\"type\":\"choice\",\"q\":\"Which service stores objects in the cloud?\",\"choices\":[\"Simple Storage Service, which keeps objects in buckets and is built to be durable across several locations\",\"EC2\",\"IAM\"],\"answer\":\"EC2\"},{\"type\":\"matching\",\"q\":\"Match each.\",\"pairs\":[[\"S3\",\"Storage\"],[\"EC2\",\"Servers\"]]}]}\n```"
+        listOf("list", "reader", "editor", "quiz", "settings").forEach { state ->
             val model = AppModel(storeWithTeam(), noteFiles = null, notesStorage = app.pokeplan.app.storage.MemoryStorage()).also { it.module = app.pokeplan.ui.screens.Module.PLAN; it.planSection = app.pokeplan.ui.screens.PlanSection.NOTES }
             model.openNotes()!!.import(app.pokeplan.plan.notes.Note("n1", "Cloud practitioner: the shared responsibility model", body, "Certifications", listOf("aws", "exam")), replace = false)
             model.notesAt = when (state) {
                 "reader" -> app.pokeplan.ui.plan.notes.NotesAt.Reading("n1")
                 "editor" -> app.pokeplan.ui.plan.notes.NotesAt.Editing("n1")
                 "quiz" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
+                "settings" -> app.pokeplan.ui.plan.notes.NotesAt.Settings
                 else -> app.pokeplan.ui.plan.notes.NotesAt.Listing
             }
             render("plan-notes-$state-${if (dark) "dark" else "light"}", height = 1100) {

@@ -9,6 +9,7 @@ import app.pokeplan.core.reward.Reward
 import app.pokeplan.plan.notes.Note
 import app.pokeplan.plan.notes.NoteFormat
 import app.pokeplan.plan.notes.NotesData
+import app.pokeplan.plan.notes.NotesSettings
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 
@@ -54,6 +55,8 @@ class NotesStore(
     fun quizFinished(answered: Int): List<Reward> = if (answered >= REWARD_QUESTIONS) pay("plan:quiz:${today()}") else emptyList()
 
     private fun pay(id: String): List<Reward> = world.kept(KeptEvent(id, KeptModule.PLAN, now())).orEmpty()
+
+    fun settings(settings: NotesSettings) = document.update { it.copy(settings = settings) }
 
     /** A note with this id is already here, so an import of it has to ask. */
     fun clashes(incoming: Note): Boolean = incoming.id.isNotBlank() && note(incoming.id) != null
