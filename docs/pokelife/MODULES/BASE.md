@@ -90,7 +90,7 @@ BASE tracks what is owned and its household state. MINT owns financial facts. An
 
 **Domains (owner, 22 December 2026; REP-156): chores, things, notes.** **Specified, not built:** the app still has the Overview, Chores, Belongings, Maintenance, Projects, Notes and Room places (9.7).
 
-1. **Overview** — the Secret Base room (9.5) is the view, with actionable household status and quick capture. There is no separate Room place.
+1. **Today** (the overview) — the Secret Base room (9.5) is the picture at the top, and tapping it opens the full room; below it, household status and Quick actions, in the order of `../FEATURES/DESIGN_SYSTEM.md` 6.7 (owner, 22 December 2026; REP-163). The room is not in the menu.
 2. **Chores** — `Chores | Upkeep`: household responsibilities, schedules and history, and maintenance records, schedules and warranties.
 3. **Things** (was Belongings) — `Stock | Shopping | Items | Projects`.
 4. **Notes** — `Notes | Recipes`: searchable household notes and the recipe book (4.4B). BASE keeps household notes; a PLAN note may link to one.
