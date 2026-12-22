@@ -265,6 +265,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | Any PLAN, Pokémon, Bag, quest or party action | `GameStore.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
+| AI answer files: parse, apply, Undo, export | `ai/AiAnswers.kt` (sheet and settings in composeApp `plan/AiChangesUi.kt`) |
 | Module stores | `care/CareStore.kt`, `heal/HealStore.kt`, `mint/MintStore.kt`, `base/BaseStore.kt`, `link/LinkStore.kt`, `notes/NotesStore.kt` |
 | How a module pays | `World.kt` (`CareWorld`, `HealWorld`, `MintWorld`, `BaseWorld`, `LinkWorld`) |
 | One shape for paid life actions, egg meters, Pokémon methods | `life/LifeLedger.kt` |

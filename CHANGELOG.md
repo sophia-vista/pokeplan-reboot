@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.392.0
+
+- **Add and change Plan tasks with an AI app (REP-195).** Plan's Settings copies a prompt and exports your open tasks. Share the file the AI makes to PokéLife: tasks are added or changed at once, each with Undo, and a mark as done waits for your yes. No schema migration. Not run on a phone.
+
 ## 0.390.0
 
 - **Backups keep your Plan notes (REP-164).** A copy you save and the daily copy off the phone left them out. They are in now, always sealed. Older copies still restore and leave the notes on the phone alone. No schema migration. Not run on a phone.
