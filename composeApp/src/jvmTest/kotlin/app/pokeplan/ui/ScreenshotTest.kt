@@ -1931,6 +1931,7 @@ class ScreenshotTest {
     private fun basePage(name: String, section: app.pokeplan.ui.base.BaseSection?, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, content: (@Composable (AppModel) -> Unit)? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
+        store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(2).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
         val model = AppModel(store)
         val home = model.base
         val today = model.store.today

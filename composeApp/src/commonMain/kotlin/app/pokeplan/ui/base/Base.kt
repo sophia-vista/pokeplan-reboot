@@ -256,18 +256,37 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         } else if (chore != null) ChorePage(model, chore, onEdit = { adding = "chore" }) { open = null }
         else if (supply != null) SupplyPage(model, supply, onEdit = { adding = "supply" }) { open = null }
         else if (item != null) ItemPage(model, item, onEdit = { adding = "item" }) { open = null }
-        else when (section) {
-            BaseSection.CHORES -> ChoresPage(model, open) { open = it }
-            BaseSection.STOCK -> StockPage(model) { open = it }
-            BaseSection.SHOPPING -> ShoppingPage(model, shopping)
-            BaseSection.BELONGINGS -> SectionGroup { ItemsPage(model) { open = it } }
-            BaseSection.RECIPES -> RecipesPage(model, recipes, open) { open = it }
-            BaseSection.HISTORY -> DoneBeforePage(model)
-            BaseSection.ROOM -> RoomView(model)
-            BaseSection.SETTINGS -> BaseSettingsView(model)
+        else {
+            BasePageScene(model, section, openPokemon)
+            when (section) {
+                BaseSection.CHORES -> ChoresPage(model, open) { open = it }
+                BaseSection.STOCK -> StockPage(model) { open = it }
+                BaseSection.SHOPPING -> ShoppingPage(model, shopping)
+                BaseSection.BELONGINGS -> SectionGroup { ItemsPage(model) { open = it } }
+                BaseSection.RECIPES -> RecipesPage(model, recipes, open) { open = it }
+                BaseSection.HISTORY -> DoneBeforePage(model)
+                BaseSection.ROOM -> RoomView(model)
+                BaseSection.SETTINGS -> BaseSettingsView(model)
+            }
         }
     }
     LaunchedEffect(adding, open) { scroll.scrollTo(0) }
+}
+
+/** The place each list page opens on, with BASE's lead in it (REP-194). A record's own page and Settings have none. */
+@Composable
+private fun BasePageScene(model: AppModel, section: BaseSection, openPokemon: (String) -> Unit) {
+    val scene = when (section) {
+        BaseSection.CHORES -> "base-chores"
+        BaseSection.STOCK -> "base-stock"
+        BaseSection.SHOPPING -> "base-shopping"
+        BaseSection.RECIPES -> "base-recipes"
+        else -> return
+    }
+    app.pokeplan.ui.screens.ModuleLeadStage(
+        model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX),
+        scene = scene, height = 128.dp, openPokemon = openPokemon,
+    )
 }
 
 @Composable
