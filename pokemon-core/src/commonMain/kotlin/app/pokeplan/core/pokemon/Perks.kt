@@ -218,13 +218,11 @@ data class PerkSource(
     enum class Kind { BUDDY_TYPE, ABILITY, HELD_ITEM, ASSIST, GUARDIAN, GLOBAL_BUDDY }
 }
 
-/** How a legend's bonuses grow with its level (owner, 26 November 2026): level 1 is the base number, level 100 doubles it. */
 object LegendPower {
     private const val SPAN = CandyRules.MAX_LEVEL - 1
 
     fun scale(level: Int): Double = 1.0 + (level.coerceIn(1, CandyRules.MAX_LEVEL) - 1).toDouble() / SPAN
 
-    /** A whole-number bonus at [level], rounded down: `base` at level 1, `2 * base` at level 100. */
     fun scaled(base: Int, level: Int): Int = base * (SPAN - 1 + level.coerceIn(1, CandyRules.MAX_LEVEL)) / SPAN
 }
 

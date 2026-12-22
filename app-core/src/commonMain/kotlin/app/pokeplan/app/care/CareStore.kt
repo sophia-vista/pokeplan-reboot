@@ -80,12 +80,10 @@ class CareStore(
 
     private fun newId(): String = newId(nowMillis, rng)
 
-    /** The day the game's once-a-day rules use (it turns at 4:00); records keep [today]. */
     private val gameDay: LocalDate get() = app.pokeplan.app.life.LifeLedger.gameDay(nowMillis, zone)
 
     private fun pay(kind: CareKind): List<Reward>? = world.care(CareEvent(kind, nowMillis))
 
-    /** The small flat "record kept" reward for a record the player just created; the id never carries text or a mood. */
     private fun kept(id: String): List<Reward>? = world.kept(KeptEvent(id, KeptModule.CARE, nowMillis))
 
     private fun rhythm(): List<Reward> {
@@ -106,7 +104,6 @@ class CareStore(
         update { d -> d.copy(routines = d.routines.map { if (it.id == routine.id) tidied else it }) }
     }
 
-    /** Blank lines go; text and timers stay inside their limits. */
     private fun tidy(steps: List<RoutineStep>): List<RoutineStep> = steps.mapNotNull { step ->
         val text = step.text.trim().take(RoutineStep.MAX_TEXT)
         if (text.isEmpty()) null else RoutineStep(text, step.minutes?.takeIf { it > 0 }?.coerceAtMost(RoutineStep.MAX_MINUTES))
@@ -136,7 +133,6 @@ class CareStore(
         }
         val canPay = routine.paysOn(today)
         val rewards = if (canPay) pay(CareKind.ROUTINE) else null
-        // Completion and the paid mark in one save (the old code saved Care twice, plus the world write inside pay()).
         update { d ->
             d.copy(routines = d.routines.map { r ->
                 if (r.id != id) r else { val done = r.complete(today); if (rewards != null) done.paid(today) else done }
@@ -180,7 +176,6 @@ class CareStore(
 
     fun berries(): Map<String, Int> = world.berries()
 
-    /** Friends the world can still pay today; at 0 a ready visitor waits for tomorrow. */
     fun befriendsLeft(): Int = world.befriendsLeft()
 
     fun resting(visitor: Visitor): Boolean = Visitors.resting(visitor, nowMillis)
@@ -329,11 +324,9 @@ class CareStore(
         return keep(card, new = existing == null)
     }
 
-    /** Puts [card] in place of its day's card, or drops the day's card when nothing is left in it. */
     private fun keep(card: DiaryCard, new: Boolean): DiaryCard? {
         val kept = card.takeUnless { it.isEmpty }
         update { d -> d.copy(diary = d.diary.filterNot { it.day == card.day } + listOfNotNull(kept)) }
-        // Paid by day, not by card: clearing a check-in and filling it again pays nothing more.
         if (new && kept != null) kept("care:diary:${card.day}")
         return kept
     }
@@ -389,7 +382,6 @@ class CareStore(
             .sortedByDescending { it.atMillis }
     }
 
-    /** The month holding [day] as Trends shows it. */
     fun month(day: LocalDate) = CareTrends.month(data, day, today)
 
     fun feelingWeeks(weeks: Int = 8) = CareTrends.feelingWeeks(data.diary, today, weeks, weekStart())

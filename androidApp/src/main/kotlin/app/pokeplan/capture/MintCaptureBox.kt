@@ -8,10 +8,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 
-/**
- * The few alerts the phone read and the player has not looked at yet (MINT.md 10.4). They are kept sealed with MINT's
- * own key, never next to the raw message, only until the MINT screen takes them; without the key nothing is kept at all.
- */
 internal object MintCaptureBox {
     private const val TAG = "MintCapture"
     private const val FILE = "mint-capture.sealed"
@@ -22,7 +18,6 @@ internal object MintCaptureBox {
     @Serializable
     private data class Box(val items: List<CaptureCandidate> = emptyList())
 
-    /** Adds what the phone read, dropping an alert it already holds and anything older than a week; how many now wait. */
     @Synchronized
     fun add(context: Context, found: List<CaptureCandidate>): Int {
         if (found.isEmpty()) return 0
@@ -31,7 +26,6 @@ internal object MintCaptureBox {
         return if (write(context, kept)) kept.size else 0
     }
 
-    /** Takes every waiting alert out of the box, oldest first, and clears it. */
     @Synchronized
     fun take(context: Context): List<CaptureCandidate> {
         val items = read(context)
@@ -65,7 +59,7 @@ internal object MintCaptureBox {
             null
         }
         if (sealed == null) {
-            f.delete() // fail closed: with no key nothing is written in the clear
+            f.delete()
             return false
         }
         return try {

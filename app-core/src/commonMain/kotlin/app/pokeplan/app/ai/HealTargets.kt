@@ -19,10 +19,6 @@ import kotlin.math.roundToInt
 
 private const val DRINK_MAX = 60
 
-/**
- * The HEAL records a file or shared text can add: water, weight, sleep and activity. No medicines, symptoms or appointments.
- * HEAL is sealed: nothing here logs, and a refusal never quotes a value. [nowMillis] and [zone] match the store's own.
- */
 fun healTargets(
     store: () -> HealStore,
     nowMillis: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
@@ -43,7 +39,6 @@ fun healTargets(
     fun timeOf(v: Map<String, String>, key: String, label: String): LocalTime? =
         v[key]?.let { runCatching { LocalTime.parse(it) }.getOrNull() ?: throw AiRefused("$label is not a time.") }
 
-    /** The given time on that day; without one, now for today and noon for an earlier day, as entry by hand does. */
     fun momentOf(day: LocalDate, t: LocalTime?): Long {
         if (t == null) return if (day == store().today) nowMillis() else store().noonOf(day)
         val at = millisOf(day, t)
@@ -118,7 +113,6 @@ fun healTargets(
         val asleep = timeOf(v, "asleep", "Fell asleep")!!
         val woke = timeOf(v, "woke", "Woke up")!!
         val day = dayOf(v)
-        // A bedtime later in the day than the waking time is the evening before.
         val start = millisOf(if (asleep > woke) day.minus(DatePeriod(days = 1)) else day, asleep)
         val end = millisOf(day, woke)
         refuse(HealRules.checkSleep(start, end))
@@ -159,7 +153,6 @@ fun healTargets(
         val note = v["note"].orEmpty()
         if (note.length > HealRules.NOTE_MAX) throw AiRefused("Note is too long.")
         val end = momentOf(dayOf(v), timeOf(v, "time", "Ended at"))
-        // The store files an activity under the day it started.
         val startDay = (end - minutes * 60_000L).toLocalDateTime(zone).date
         if (store().data.activities.any { it.day == startDay && it.type == type && it.minutes == minutes }) {
             throw AiRefused("That activity is already there.")
@@ -182,7 +175,6 @@ private fun refuse(check: Check) {
 
 private fun <T : Any> saved(logged: Logged<T>): T = logged.record ?: throw AiRefused(logged.refused ?: "Not saved.")
 
-/** [plan] validates everything without writing and returns the write. */
 private class HealTarget(
     override val id: String,
     override val label: String,
@@ -200,7 +192,6 @@ private class HealTarget(
     override fun add(values: Map<String, String>): AiAdded = planned(values)()
 
     private fun planned(values: Map<String, String>): () -> AiAdded {
-        // clean() quotes a choice it does not know, and nothing of a health record may end up in an exception.
         for (f in fields.filter { it.kind == AiKind.CHOICE }) {
             val raw = values[f.key]?.trim().orEmpty()
             if (raw.isNotEmpty() && f.choices().none { it.first == raw || it.second.equals(raw, ignoreCase = true) }) {

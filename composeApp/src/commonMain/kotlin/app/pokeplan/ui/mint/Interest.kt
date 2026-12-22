@@ -73,11 +73,6 @@ internal fun EarnFields(type: AccountType, draft: EarnDraft) {
     }
 }
 
-/**
- * The one box that holds every record waiting for the player (MINT.md 4.3E and 10.4): an interest estimate an account
- * made, or a transaction a bank alert the phone read proposed. Either is confirmed, adjusted to the real amount, or
- * skipped; nothing in it is in a balance, a budget or a report until it is confirmed.
- */
 @Composable
 internal fun PendingReview(model: AppModel) {
     val mint = model.mint
@@ -85,23 +80,17 @@ internal fun PendingReview(model: AppModel) {
     var captureProblem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(model.store.today) { mint.accrueInterest() }
     val cscope = rememberCoroutineScope()
-    // What may be read follows the player's accounts: a listed bank that has an account, and any app tied to an account.
     val readScope = remember(model.mintData.accounts) { CaptureScope.of(model.mintData.accounts) }
-    // The Android parts that read alerts follow the switches, whichever MINT screen is opened first.
     LaunchedEffect(capture, model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages, readScope) {
         capture?.watch(model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages, readScope)
     }
-    // An alert no account claims waits here (and in the sealed box) until the player says which account it belongs to.
     var unplaced by remember { mutableStateOf<List<CaptureCandidate>>(emptyList()) }
-    // A bank alert the phone read waits in its own sealed box; it becomes a proposal here, where the player is. While
-    // the box is open it looks again every few seconds, so one that arrives now shows without MINT being left and reopened.
     LaunchedEffect(capture) {
         if (capture == null) return@LaunchedEffect
         while (true) {
             val found = capture.take()
             if (found.isNotEmpty()) {
                 val results = found.map { it to mint.capture(it) }
-                // One no account claims is kept for the player to place; any other refusal is said out loud, not dropped.
                 val lost = results.filter { it.second.needsAccount }.map { it.first }
                 capture.keep(lost)
                 unplaced = lost
@@ -114,14 +103,13 @@ internal fun PendingReview(model: AppModel) {
     val waiting = mint.toReview()
     if (waiting.isEmpty() && captureProblem == null && unplaced.isEmpty()) return
     var adjusting by remember { mutableStateOf<String?>(null) }
-    var amount by remember { mutableStateOf<String?>(null) } // null until typed
+    var amount by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("To confirm")
             unplaced.forEach { c ->
                 UnplacedRow(model, c) { accountId ->
-                    // Placed (or skipped): it is a proposal now, or gone, and leaves the sealed box either way.
                     if (accountId != null) mint.capture(c, accountId)
                     unplaced = unplaced.filter { it.ref != c.ref }
                     cscope.launch { capture?.keep(capture.take().filter { it.ref != c.ref }) }
@@ -139,13 +127,11 @@ internal fun PendingReview(model: AppModel) {
                 model.offerUndo("Confirmed: ${waiting.size} records") { mint.restore(before) }
             }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
-            // An alert MINT could not place is only said while there is nothing else in the box to show.
             if (waiting.isEmpty()) captureProblem?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }
 }
 
-/** One alert no account claimed (MINT.md 10.4): the player says which account it belongs to, or skips it. */
 @Composable
 private fun UnplacedRow(model: AppModel, c: CaptureCandidate, settle: (String?) -> Unit) {
     val mint = model.mint

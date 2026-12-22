@@ -18,17 +18,13 @@ data class LegendQuest(
     val types: Set<PokemonType> = emptySet(),
     val findPermille: Int = 0,
     val treasurePercent: Int = 0,
-    /** The regional form this quest grants, when it is not the species' default form. */
     val form: String? = null,
 )
 
-/** The form this quest grants: the regional form when it has one (Galar's birds), else the species' default. */
 fun LegendQuest.grantedForm(): FormInfo = form?.let { Dex.form(it) } ?: Dex.defaultForm(speciesId)
 
-/** The name shown for the quest's Pokémon: "Galarian Articuno" for a regional form, the plain name otherwise. */
 fun LegendQuest.displayName(): String = if (form != null) grantedForm().name else name
 
-/** The level of the owned Pokémon this quest granted (its species and form; the highest if there are several), or 1 when it is not in [roster]. */
 fun LegendQuest.levelIn(roster: List<OwnedPokemon>): Int {
     val form = grantedForm().identifier
     return roster.filter { it.speciesId == speciesId && it.formIdentifier == form }.maxOfOrNull { it.level } ?: 1

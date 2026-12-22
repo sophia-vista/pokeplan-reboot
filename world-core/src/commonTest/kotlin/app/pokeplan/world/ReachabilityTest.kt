@@ -14,10 +14,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The whole collection has to be reachable: a module region's eggs for the default form, a WORLD wild
- * find of its home layer for the regional form, then evolution. Any species with no route is a bug.
- */
 class ReachabilityTest {
     private var next = 0
     private val rng = Random(11)

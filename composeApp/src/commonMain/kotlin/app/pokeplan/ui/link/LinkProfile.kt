@@ -69,7 +69,6 @@ private val wordKeys = KeyboardOptions(capitalization = KeyboardCapitalization.W
 private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 private val decimalKeys = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
-/** What is written about a person: 0 is their answers, anything else their personality and stars on one page (REP-217). */
 @Composable
 internal fun PersonProfileTab(model: AppModel, p: Person, firstTab: Int = 0, startEditing: Boolean = false) {
     var asked by remember(p.id) { mutableStateOf<String?>(null) }
@@ -92,11 +91,9 @@ private fun setOf(model: AppModel, p: Person): String = ProfileKit.setFor(model.
 
 private fun questionsOf(model: AppModel, p: Person): List<String> = ProfileKit.questionsOfSet(model.linkData.settings, setOf(model, p))
 
-/** The first question of the person's set with nothing written; null when each has an answer. */
 internal fun nextQuestion(model: AppModel, p: Person): String? =
     questionsOf(model, p).firstOrNull { q -> p.profile.answers.none { it.question.equals(q, ignoreCase = true) && it.answer.isNotBlank() } }
 
-/** The slambook read as answers (REP-217): no count of what is missing. A tap on a line writes or changes that one answer. */
 @Composable
 internal fun AnswersPage(model: AppModel, p: Person, asked: String?, startEditing: Boolean = false, onAsk: (String?) -> Unit) {
     var editingAll by remember(p.id) { mutableStateOf(startEditing) }
@@ -153,7 +150,6 @@ private fun AnswerField(model: AppModel, p: Person, question: String, start: Str
     }
 }
 
-/** One line of the stars page: what it is, a chevron, and what it means underneath once opened. */
 @Composable
 private fun Opening(title: String, detail: String, content: @Composable () -> Unit) {
     var open by remember(title) { mutableStateOf(false) }

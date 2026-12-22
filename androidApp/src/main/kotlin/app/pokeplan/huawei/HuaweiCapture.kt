@@ -17,6 +17,5 @@ internal object HuaweiCapture {
     fun log(line: String) = synchronized(probe) { probe.addLog(line) }
     fun clear() = synchronized(probe) { probe.clear() }
 
-    /** How many pages are kept: more while the player browses Huawei Health themselves (a scrolled All data list is many pages), the usual number otherwise. */
     fun keepPages(n: Int) = synchronized(probe) { probe.maxScreens = n }
 }

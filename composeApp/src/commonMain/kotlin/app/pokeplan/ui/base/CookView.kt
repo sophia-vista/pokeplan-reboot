@@ -32,7 +32,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
-/** One step at a time in large text, with the servings and a timer that runs while this is open. Nothing here changes the saved recipe. */
 @Composable
 internal fun CookView(model: AppModel, r: Recipe, servings: Int?, onClose: () -> Unit) {
     var index by rememberSaveable(r.id) { mutableStateOf(0) }

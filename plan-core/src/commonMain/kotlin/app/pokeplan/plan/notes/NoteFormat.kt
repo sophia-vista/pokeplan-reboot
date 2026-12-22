@@ -1,13 +1,11 @@
 package app.pokeplan.plan.notes
 
-/** The note file of `FEATURES/NOTES_FORMAT.md`: front matter and Markdown, or a bare quiz as JSON. */
 object NoteFormat {
     sealed interface Read {
         data class Ok(val note: Note) : Read
         data class Bad(val problem: String) : Read
     }
 
-    /** [id] is empty when the file names none. A broken quiz block is refused here, so it is found at import and not at study time. */
     fun read(fileName: String, text: String): Read {
         var body = text.removePrefix("\uFEFF").replace("\r\n", "\n")
         val stem = fileName.substringAfterLast('/').substringBeforeLast('.')
@@ -53,7 +51,6 @@ object NoteFormat {
         append('\n')
     }
 
-    /** A file path for one note inside an export: its folder, then its title, made safe and unique. */
     fun fileName(note: Note, taken: MutableSet<String> = mutableSetOf()): String {
         fun safe(s: String) = s.map { if (it.isLetterOrDigit() || it in " -_()") it else '-' }.joinToString("").trim().take(60)
         val folder = safe(note.folder).let { if (it.isEmpty()) "" else "$it/" }
@@ -64,7 +61,6 @@ object NoteFormat {
         return name
     }
 
-    /** What the player gives an outside AI agent. */
     fun prompt(choiceOnly: Boolean): String {
         if (!choiceOnly) return PROMPT
         return PROMPT.lines().filterNot { l -> listOf("truefalse", "typed", "matching").any { "\"type\": \"$it\"" in l } }.joinToString("\n")

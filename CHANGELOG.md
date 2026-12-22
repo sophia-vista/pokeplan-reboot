@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.414.0
+
+- **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.
+
 ## 0.413.0
 
 - **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.

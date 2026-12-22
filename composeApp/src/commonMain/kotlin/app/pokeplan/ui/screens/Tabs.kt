@@ -55,7 +55,6 @@ fun TabButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: M
     PixelKey(onClick, modifier, key = key, selected = selected, enabled = enabled, fill = true, role = role, horizontal = horizontal) { look -> KeyLabel(label, look) }
 }
 
-/** A module's choice chip: [TabButton] drawn in that module's [key] colour. */
 @Composable
 fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, key: Color) = TabButton(label, selected, onClick, modifier, key = key)
 
@@ -63,7 +62,6 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
 fun <T> PixelDropdown(
     options: List<T?>, selected: T?, text: (T?) -> String, onSelect: (T?) -> Unit, modifier: Modifier = Modifier,
     key: Color = LocalFrameTone.current?.band ?: Pixel.Blue, placeholder: String = "Choose", enabled: Boolean = true, label: String? = null,
-    /** Lines the shown choice may wrap to. */
     lines: Int = 1,
 ) {
     if (label != null) {
@@ -126,8 +124,6 @@ fun NavButton(label: String, iconItem: String, selected: Boolean, onClick: () ->
             .padding(bottom = Spacing.S, top = Spacing.XS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The selected tab says so by shape too (a short bar above the icon, DESIGN_SYSTEM 6.7); the unselected ones are dimmed.
-        // The bar's row is always there, so choosing a tab never moves the icon.
         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Spacing.XS).size(width = 20.dp, height = 3.dp).background(if (selected) Color.White else Color.Transparent))
         Box(Modifier.alpha(if (selected) 1f else 0.7f)) { ItemIcon(iconItem, size = Sizes.Icon, description = null) }
         PixelLabel(label, if (selected) Color.White else Color.White.copy(alpha = 0.78f), small = true)

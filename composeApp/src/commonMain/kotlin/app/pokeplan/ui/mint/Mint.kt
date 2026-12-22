@@ -87,7 +87,6 @@ internal fun percentText(basisPoints: Int): String {
 
 @Composable
 internal fun MintLine(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    // The figure sits beside the text; when it would take over half the row (large text), it drops under the text instead, so a payee keeps its name.
     androidx.compose.ui.layout.Layout(
         content = { Column { content() }; trail() },
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
@@ -111,7 +110,6 @@ internal fun MintLine(onClick: (() -> Unit)? = null, onClickLabel: String? = nul
     }
 }
 
-/** A balance in words a glance cannot misread: what a card or loan holds is owed, never money you have. */
 internal fun balanceText(mint: app.pokeplan.app.mint.MintStore, a: app.pokeplan.mint.FinancialAccount, minor: Long): String = when {
     !a.type.liability || minor == 0L -> mint.show(minor, a.currency)
     minor > 0 -> mint.show(minor, a.currency) + " owed"
@@ -128,7 +126,6 @@ internal fun MintScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     ScreenLockGate(model, Module.MINT, model.mintData.settings.gate) { ScreenSwitch(model.mintSection, depth = { if (it == null) 0 else 1 }) { section -> MintPage(model, section, openPokemon) } }
 }
 
-/** The Activity search and filter, held by the page so the pull-down block and the list share them. */
 internal class ActivityFind {
     var query by mutableStateOf("")
     var filter by mutableStateOf<TxType?>(null)
@@ -136,9 +133,7 @@ internal class ActivityFind {
     var category by mutableStateOf<String?>(null)
     var status by mutableStateOf<TxStatus?>(null)
     var showFilter by mutableStateOf(false)
-    /** A date range (label, first day, last day inclusive): This month, Last month, This week, or a budget's own period. */
     var range by mutableStateOf<Triple<String, LocalDate, LocalDate>?>(null)
-    /** How many of the filters (not the search words) are on. */
     val filters: Int get() = listOf(filter, account, category, status, range).count { it != null }
     val active: Boolean get() = query.isNotBlank() || filters > 0
     fun clearFilters() { filter = null; account = null; category = null; status = null; range = null }
@@ -155,7 +150,6 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
         return
     }
     val scroll = rememberScrollState()
-    // "Records" on an account opens Activity already filtered to it; the hand-off is used once.
     val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true }; model.mintFilterQuery?.let { f.query = it }; model.mintFilterCategory?.let { f.category = it; f.showFilter = true }; model.mintFilterRange?.let { f.range = it } } }
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
     LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
@@ -182,7 +176,6 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     } }
 }
 
-/** The pills of a place whose second view keeps its own section id, so links to it still work (MINT.md 3). */
 @Composable
 private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<String, MintSection>) {
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -190,7 +183,6 @@ private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<Str
     }
 }
 
-/** Plans is one page (MINT.md, "Today screen"): the budgets and savings, the bills and income, and a line to Reports. */
 @Composable
 private fun PlansPlace(model: AppModel) {
     if (model.mintPlansTab == 2) {
@@ -199,7 +191,6 @@ private fun PlansPlace(model: AppModel) {
         return
     }
     MintScene(model, MintPlaceScene.PLANS)
-    // A link to a bill (Home, the day's agenda) asks for the bills, so they come first then.
     var choosing by remember { mutableStateOf(false) }
     val page = LocalMintPage.current
     MintFoot {
@@ -221,7 +212,6 @@ private fun PlansPlace(model: AppModel) {
 private fun MintMenuKey(model: AppModel) {
     val sections = listOf(MintSection.ACCOUNTS, MintSection.ACTIVITY, MintSection.PLANS, MintSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == MintSection.SETTINGS) Pixel.InkSoft else ModuleAccent.MINT.accent) }
-    // Reconcile and Import are views inside Accounts and Activity.
     val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> s }
     ModuleMenuKey(model, Module.MINT, sections, current?.name) { key -> model.mintStartType = null; model.mintSection = key?.let(MintSection::valueOf) }
 }
@@ -313,7 +303,6 @@ internal fun OverviewCard(model: AppModel) {
             }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
-    // A card's own statement cycle is an obligation too, so it shows beside the bills (MINT.md 5.6D).
     val statements = if (data.settings.overviewUpcoming) mint.cardObligationsWithin(days).take(3) else emptyList()
     val due = if (data.settings.overviewUpcoming) upcoming else emptyList()
     if (due.isNotEmpty() || statements.isNotEmpty()) Column {
@@ -332,7 +321,6 @@ internal fun OverviewCard(model: AppModel) {
             }
         }
     }
-    // Accounts and budgets, a few of each, folded so the first screen says what is available and what is due (REP-158).
     val accounts = remember(data.accounts, data.transactions) {
         MintRules.balances(data).filter { it.account.status == AccountStatus.ACTIVE && !it.account.hideFromTotal }.take(4)
     }
@@ -358,7 +346,6 @@ internal fun OverviewCard(model: AppModel) {
     }
 }
 
-/** An item beside a row's name and the line under it. */
 @Composable
 internal fun IconRow(icon: String, title: String, detail: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {

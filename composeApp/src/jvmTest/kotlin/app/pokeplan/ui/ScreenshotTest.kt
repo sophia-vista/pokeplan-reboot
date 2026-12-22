@@ -1740,6 +1740,9 @@ class ScreenshotTest {
             ).record
             if (med != null) heal.logDose(med.id, model.store.today, kotlinx.datetime.LocalTime(8, 0), app.pokeplan.heal.DoseStatus.TAKEN)
             heal.addMedication("Vitamin D", startDay = model.store.today, supplyLeft = 5)
+            heal.saveAppointment(app.pokeplan.heal.Appointment("", "Dental cleaning", model.store.today, kotlinx.datetime.LocalTime(14, 30), "Smile Clinic"))
+            heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, model.store.today, app.pokeplan.heal.Severity.MILD))
+            heal.saveHealthNote(app.pokeplan.heal.HealthNote("", model.store.today, "Slept better with the window open"))
             if (section == app.pokeplan.ui.heal.HealSection.WELLNESS && wellness == 2) {
                 val t = clock.millis
                 val p = "huawei-screen"; val app_ = "com.huawei.health"
@@ -1870,6 +1873,19 @@ class ScreenshotTest {
 
     @Test
     fun healMenuDark() = heal("heal-menu-dark", null, height = 2400, healParty = 3, dark = true)
+
+    @Test
+    fun healSymptomForm() {
+        val store = storeWithTeam()
+        val model = AppModel(store)
+        model.heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, store.today, app.pokeplan.heal.Severity.MILD))
+        render("heal-symptom-form", height = 1700) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.heal.RecordFormPage(model, app.pokeplan.ui.heal.RecordForm.Symptom(model.healData.symptoms.single())) {} } }
+        }
+    }
+
+    @Test
+    fun healRecordsBelowTheMedicines() = heal("heal-records-all", app.pokeplan.ui.heal.HealSection.RECORDS, height = 2200)
 
     @Test
     fun healReadings() = heal("heal-readings", app.pokeplan.ui.heal.HealSection.WELLNESS, height = 2200, wellness = 3)

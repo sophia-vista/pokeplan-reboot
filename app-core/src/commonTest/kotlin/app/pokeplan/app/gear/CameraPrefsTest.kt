@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** GEAR 5.24: what the Composition Camera remembers is device-only, defaulted, and changes nothing else. */
 class CameraPrefsTest {
     private class FixedClock : Clock { override fun nowMillis() = 1_700_000_000_000L }
 
@@ -26,7 +25,6 @@ class CameraPrefsTest {
         assertEquals("", g.camera.template)
         assertNull(g.camera.levelLine)
         assertTrue(g.camera.suggestZoom)
-        // GEAR 5.24A: feedback and the shutter sound start on, nothing extra is added to a photo, and no scene is chosen.
         assertTrue(g.camera.feedback); assertTrue(g.camera.shutterSound)
         assertEquals("OFF", g.camera.enhance)
         assertEquals(false, g.camera.location)

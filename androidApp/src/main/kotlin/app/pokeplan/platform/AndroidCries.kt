@@ -27,7 +27,6 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
             }
         }
 
-    /** Opening a cry (data source, decoder) can take seconds when the media service is busy (a diagnostics report showed the main thread held 6.8 s here), so it runs on this thread. */
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "cries").apply { isDaemon = true } }
 
     override fun play(speciesId: Int, volume: Float) {

@@ -104,7 +104,6 @@ private fun originText(origin: Origin): String {
     return origin.how.label + (origin.region?.takeIf { egg }?.let { " in the ${it.label}" } ?: "")
 }
 
-/** The ordinary (secondary) card: a dialogue box with a title and one rhythm inside it (DESIGN_SYSTEM 5.2, POKEMON_ECOSYSTEM 6.5). */
 @Composable
 private fun DetailBox(title: String, content: @Composable () -> Unit) = TextBox {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -113,12 +112,10 @@ private fun DetailBox(title: String, content: @Composable () -> Unit) = TextBox 
     }
 }
 
-/** The primary card: the same box with a tinted frame, so the page has one place the eye lands first. */
 @Composable
 private fun PrimaryBox(title: String, tone: androidx.compose.ui.graphics.Color, content: @Composable () -> Unit) =
     androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(tone)) { DetailBox(title, content) }
 
-/** A fact in a grid: its name above, its value below, an optional quiet note under that. */
 private class FactData(val label: String, val value: String, val note: String? = null, val wide: Boolean = false, val noteBeside: Boolean = false)
 
 @Composable
@@ -135,7 +132,6 @@ private fun Fact(f: FactData, modifier: Modifier = Modifier) {
     }
 }
 
-/** Facts two to a row, a wide fact on a row of its own. */
 @Composable
 private fun FactGrid(facts: List<FactData>) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -149,13 +145,11 @@ private fun FactGrid(facts: List<FactData>) {
     }
 }
 
-/** A quiet heading for a group inside a card, so it never rivals the card's own title. */
 @Composable
 internal fun GroupLabel(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.InkSoft)
 }
 
-/** A small plate on the hero's scene: dark with white letters, so it reads on any backdrop. */
 @Composable
 private fun HeroChip(text: String) {
     Text(
@@ -166,7 +160,6 @@ private fun HeroChip(text: String) {
 
 @Composable
 internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
-    // The page draws a Back key, so the system Back gesture goes the same way (it used to leave the app).
     BackHandler(enabled = true, onBack = back)
     val store = model.store
     val isGuardian = Guardians.canBe(p)
@@ -175,7 +168,6 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(p.nickname, subtitle = p.species.name.takeIf { it != p.nickname }, onBack = back)
         Column(
-            // One gap between cards, and room under the last one so it scrolls clear of the bottom bar and any toast.
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L, bottom = Spacing.XXL + Spacing.S),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -187,7 +179,6 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                 if (p.level > shownLevel && !model.data.settings.reduceMotion) { spin = true; spinKey++ }
                 shownLevel = p.level
             }
-            // Identity is said once, here: the sprite, its types, the level, the number and a Shiny mark.
             Stage("bw08", 252.dp) {
                 Column(Modifier.align(Alignment.TopStart).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     HeroChip("Lv. ${p.level}")
@@ -204,7 +195,6 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                     p.form.types.forEach { TypePlate(it, width = 84.dp) }
                 }
             }
-            // Growth and what comes next first; the reference cards fold away (REP-158).
             GrowthBox(model, p, isGuardian, stats)
             EvolutionBox(model, p)
             app.pokeplan.ui.theme.Accordion("Traits, moves and role") {
@@ -221,7 +211,6 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     }
 }
 
-/** The rare actions in one collapsed place, Transfer last. */
 @Composable
 private fun MoreBox(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     val store = model.store
@@ -264,7 +253,6 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
     val store = model.store
     var choosing by remember(p.id) { mutableStateOf(false) }
     val active = p.activeMoves
-    // The equipped moves first, as plain rows: this is what the Pokémon knows.
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         active.forEach { m ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -273,7 +261,6 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
             }
         }
     }
-    // Changing them is a separate step behind one key, set off by a rule, so picking never looks like reading.
     if (!choosing) PixelButton("Change moves", { choosing = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
     else {
         HorizontalDivider(color = Pixel.Border)
@@ -300,7 +287,6 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
 
 @Composable
 private fun TraitsBox(p: OwnedPokemon, stats: Boolean) = DetailBox("Traits") {
-    // The specimen as a grid of facts (a Shiny mark lives on the hero, not here).
     FactGrid(buildList {
         add(FactData("Ability", p.ability))
         p.gender?.let { add(FactData("Gender", it.titleCased)) }
@@ -334,7 +320,6 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
                 Text("$have Exp. Candies", style = MaterialTheme.typography.bodyLarge)
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                // "Level up" feeds exactly what the next level needs; it is the main key when that is more than one candy.
                 if (remaining > 1) PixelButton("Level up ($remaining)", { feedCandy(model, p, remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
@@ -361,7 +346,6 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
         HorizontalDivider(color = Pixel.Border)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Stat.entries.forEachIndexed { i, stat ->
-                // The nature's effect is a sign and a word for TalkBack, with colour only as a second cue.
                 val raised = stat == p.nature.raised
                 val lowered = stat == p.nature.lowered
                 val mark = if (raised) " ▲" else if (lowered) " ▼" else ""
@@ -376,7 +360,6 @@ private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean, sta
     }
 }
 
-/** The Bag's items that can be used on this Pokémon, so a player can pick the Pokémon first and the item second. */
 @Composable
 private fun UseItems(model: AppModel, p: OwnedPokemon) {
     val store = model.store
@@ -390,7 +373,6 @@ private fun UseItems(model: AppModel, p: OwnedPokemon) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (open) "Hide items" else "Use an item (${ids.size})", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (open) groups.forEach { (category, group) ->
-            // Grouped by kind, one dense row each; what an item does shows when it is opened, and TalkBack hears it always.
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (groups.size > 1 && category != null) GroupLabel(category.titleCased)
                 group.forEach { id ->
@@ -418,7 +400,6 @@ private fun UseItems(model: AppModel, p: OwnedPokemon) {
     }
 }
 
-/** One species in the line: its sprite and name; the current one is bold. */
 @Composable
 private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Boolean, modifier: Modifier = Modifier, cosmetic: String? = null) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -433,7 +414,6 @@ private fun LineageNode(formId: Int, shiny: Boolean, name: String, current: Bool
 @Composable
 private fun LineageArrow() = app.pokeplan.ui.Glyph("arrow-right", Pixel.InkSoft, Modifier.padding(horizontal = Spacing.XS), size = 20.dp)
 
-/** The whole evolution line as stages from the first form to the last: every species before this one and every one after (a branch is a stage of several). */
 internal fun lineageStages(speciesId: Int): List<List<Int>> {
     val root = Dex.lineRoot(speciesId)
     val stages = mutableListOf<List<Int>>()
@@ -455,7 +435,6 @@ private fun EvolutionBox(model: AppModel, p: OwnedPokemon) {
     if (options.isEmpty() && from == null) return
     DetailBox("Evolution") {
         val soft = MaterialTheme.typography.bodyMedium
-        // The whole line as sprites, first form to last, with this Pokémon marked. The keys for its next step follow below.
         val stages = lineageStages(p.speciesId)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             stages.forEachIndexed { i, ids ->
@@ -519,7 +498,6 @@ private fun RoleBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = Det
     if (moving && movable) PlacePicker(model, p)
 }
 
-/** The tertiary weight: where it came from, one quiet line of text with no box (POKEMON_ECOSYSTEM 6.5). */
 @Composable
 private fun OriginLine(model: AppModel, p: OwnedPokemon) {
     val day = model.store.dayOf(p.caughtAtMillis)

@@ -70,7 +70,6 @@ class CareRulesTest {
             assertTrue(k.steps.size in 3..7, "${k.id} has ${k.steps.size} steps")
             k.steps.forEach { assertTrue(it.text.isNotBlank() && it.detail?.isNotBlank() != false && it.prompt?.isNotBlank() != false, k.id) }
         }
-        // each skill but the breathing break has a question to answer for yourself
         Skills.all.filter { !it.calmBreak }.forEach { k -> assertTrue(k.steps.any { it.prompt != null }, "${k.id} has no guided prompt") }
     }
 

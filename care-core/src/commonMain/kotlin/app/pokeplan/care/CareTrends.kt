@@ -23,7 +23,6 @@ object CareTrends {
         }
     }
 
-    /** One month of Trends (CARE.md): each day's mood, and the figures behind the four lines. Days after today count for nothing. */
     data class Month(
         val first: LocalDate,
         val days: List<LocalDate>,
@@ -41,7 +40,6 @@ object CareTrends {
         val days = generateSequence(first) { d -> d.plus(DatePeriod(days = 1)).takeIf { it < next } }.toList()
         val past = days.filter { it <= today }
         val done = past.filter { d -> data.routines.any { d in it.completions } }
-        // A day counts as planned when a routine was on it, or when one was done on it (it may be put away since).
         val planned = past.filter { d -> d in done || data.routines.any { it.plannedOn(d) } }
         val breaks = data.breaks.filter { it.day >= first && it.day < next && it.day <= today }
         return Month(

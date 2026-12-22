@@ -3,18 +3,9 @@ package app.pokeplan.mint
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
-/**
- * Where a captured alert came from: a notification (MINT.md 10.4) or a text message. Both are read on the phone only,
- * and only from a [CaptureSource] on the list below.
- */
 @Serializable
 enum class CaptureChannel { NOTIFICATION, MESSAGE }
 
-/**
- * One bank or wallet MINT may read alerts from (MINT.md 10.4, INTEGRATIONS_AND_PRIVACY.md 7.3): a narrow list of the
- * exact notification packages and SMS sender ids. Everything else is dropped before any content is read, never kept,
- * counted or logged.
- */
 enum class CaptureSource(val label: String, val packages: List<String>, val senders: List<String>) {
     GCASH("GCash", listOf("com.globe.gcash.android", "com.globe.gcash"), listOf("GCASH", "GLOBE-GCASH")),
     MAYA("Maya", listOf("com.paymaya", "com.paymaya.stage"), listOf("MAYA", "PAYMAYA")),
@@ -28,16 +19,10 @@ enum class CaptureSource(val label: String, val packages: List<String>, val send
     CIMB("CIMB", listOf("com.cimbbank.ph", "com.cimb.ph"), listOf("CIMB")),
     SEABANK("SeaBank", listOf("com.seabank.ph", "ph.seabank.app"), listOf("SEABANK")),
 
-    /** Not a bank on the list: an app the player tied to one of their accounts ([CaptureScope]); never matched by itself. */
     APP("Your app", emptyList(), emptyList()),
     ;
 
     companion object {
-        /**
-         * The source whose notification package this is, or null (checked before any content is read). A listed package
-         * matches exactly; a package under one of the bank's own namespaces ([PACKAGE_ROOTS], such as a second app id the
-         * bank ships) matches too, so a renamed or regional build of the same app is not silently missed.
-         */
         fun ofPackage(packageName: String): CaptureSource? {
             val pkg = packageName.trim()
             if (pkg.isEmpty()) return null
@@ -47,7 +32,6 @@ enum class CaptureSource(val label: String, val packages: List<String>, val send
             }
         }
 
-        /** The bank's own reverse-domain namespaces: never a shared one such as `com.globe` or `com.android`. */
         private val PACKAGE_ROOTS: Map<CaptureSource, List<String>> = mapOf(
             GCASH to listOf("com.globe.gcash", "ph.mynt.gcash", "com.gcash"),
             MAYA to listOf("com.paymaya", "ph.maya", "com.maya"),
@@ -62,7 +46,6 @@ enum class CaptureSource(val label: String, val packages: List<String>, val send
             SEABANK to listOf("com.seabank", "ph.seabank"),
         )
 
-        /** The source whose SMS sender id this is (case and spaces ignored), or null. */
         fun ofSender(sender: String): CaptureSource? {
             val id = sender.trim().uppercase().replace(" ", "")
             if (id.isEmpty()) return null
@@ -73,10 +56,6 @@ enum class CaptureSource(val label: String, val packages: List<String>, val send
     }
 }
 
-/**
- * One alert as the phone saw it, handed to [MintCapture.parse] in memory. The raw [title] and [text] are never saved:
- * only the fields of the [CaptureCandidate] the parse makes out of them.
- */
 data class CaptureText(
     val channel: CaptureChannel,
     val source: CaptureSource,
@@ -84,63 +63,37 @@ data class CaptureText(
     val day: LocalDate,
     val title: String = "",
     val text: String = "",
-    /** The name to show for an app the player tied to an account ([CaptureSource.APP]); blank for a bank on the list. */
     val appLabel: String = "",
-    /** The notification's package name, kept with the proposal only to pick the account (never any of the alert). */
     val packageName: String = "",
 )
 
-/**
- * What a [CaptureText] said, reduced to the fields a [Transaction] keeps (MINT.md 10.4: "Retain only the minimum parsed
- * fields needed after confirmation"): the amount, its direction, a merchant or description, the day and the alert's
- * source. It is proposed as a PENDING record for the player to confirm, adjust or skip (5.9) and is never posted by
- * itself.
- */
 @Serializable
 data class CaptureCandidate(
-    /** A stable fingerprint of the parsed fields, so the same alert arriving twice is one proposal. */
     val ref: String,
-    /** The [CaptureSource] name, never the raw message. */
     val source: String,
     val channel: CaptureChannel,
-    /** Only [TxType.EXPENSE] or [TxType.INCOME]. */
     val type: TxType,
     val amountMinor: Long,
     val currency: String,
-    /** The merchant or a short plain-words description; falls back to the source's label. */
     val payee: String,
-    /** A short note for the record, such as "From GCash". */
     val note: String,
     val day: LocalDate,
     val atMillis: Long,
-    /** The last four digits of the card or account the alert names, when it names them (used to pick the account). */
     val lastDigits: String? = null,
-    /** The name of the app the player tied to an account, for [CaptureSource.APP]; blank for a bank on the list. */
     val appLabel: String = "",
-    /** The package the alert came from, used to find the account that app is tied to. */
     val packageName: String = "",
 ) {
     val sourceLabel: String get() = appLabel.ifBlank { CaptureSource.ofName(source)?.label ?: source }
 }
 
-/** One app the player chose for an account: its package, and what to call it. */
 @Serializable
 data class CaptureApp(val packageName: String, val source: String, val label: String)
 
-/**
- * What MINT may read, worked out from the player's own accounts (MINT.md 10.4): a bank on the list is read only when an
- * account is named for it, and an app the player picked for an account (`FinancialAccount.appPackage`) is read too. It is
- * kept sealed on the phone so the listener can check a notification's package without opening the save; it holds package
- * names and labels only, never any alert.
- */
 @Serializable
 data class CaptureScope(
-    /** [CaptureSource] names of the listed banks that have an account. */
     val sources: List<String> = emptyList(),
-    /** Apps the player tied to an account. */
     val apps: List<CaptureApp> = emptyList(),
 ) {
-    /** The app this notification package is read as, or null: it is then dropped before any field is read. */
     fun appOf(packageName: String): CaptureApp? {
         val pkg = packageName.trim()
         if (pkg.isEmpty()) return null
@@ -149,11 +102,9 @@ data class CaptureScope(
         return CaptureApp(pkg, source.name, source.label)
     }
 
-    /** The listed bank this text-message sender is read as, or null. */
     fun sourceOfSender(sender: String): CaptureSource? = CaptureSource.ofSender(sender)?.takeIf { it.name in sources }
 
     companion object {
-        /** True when [account] is the one an alert from [source] belongs to by name. */
         fun named(account: FinancialAccount, source: CaptureSource): Boolean =
             source != CaptureSource.APP && (account.institution.contains(source.label, ignoreCase = true) || account.name.contains(source.label, ignoreCase = true))
 
@@ -173,26 +124,13 @@ data class CaptureScope(
     }
 }
 
-/**
- * Reads a bank or wallet alert on the phone and makes a [CaptureCandidate] out of it (MINT.md 10.4). Nothing here
- * touches the network, the save or the raw text once it has been parsed, and an alert it cannot read with confidence
- * (an OTP, a promo, an amount it cannot find, a direction it cannot tell) becomes null rather than a guess.
- *
- * The parse is deliberately plain Kotlin (no regex, no locale): the same code runs on the JVM and in the browser, and
- * the same alert parsed twice gives the same candidate.
- */
 object MintCapture {
-    /** Longest text looked at; anything longer is not a bank alert. */
     const val TEXT_MAX: Int = 600
 
     private const val PESO_SIGN = '\u20B1'
     private const val MASK_BULLET = '\u2022'
     private const val NAME_LIMIT = MintRules.NAME_MAX * 2
 
-    /**
-     * The candidate [message] proposes, or null when it is not a transaction MINT can read with confidence.
-     * [currency] is the account currency the alert is read in; [MintRules.NAME_MAX] caps the payee.
-     */
     fun parse(message: CaptureText, currency: String = "PHP"): CaptureCandidate? {
         val title = message.title.trim()
         val body = message.text.trim()
@@ -228,13 +166,6 @@ object MintCapture {
         )
     }
 
-    // --- what is never a proposed record ------------------------------------------------------------------------------
-
-    /**
-     * Text that is never a completed transaction: promos and offers, failed or reversed payments, statement reminders
-     * and scheduled future debits. It has to be checked even when a verb and an amount are there ("your payment of
-     * PHP 500 was declined").
-     */
     private val REFUSED = listOf(
         "voucher", "promo", "promos", "promocode", "promo code", "coupon", "offer", "offers",
         "pre-approved", "pre approved", "preapproved", "loan offer", "expiring",
@@ -244,17 +175,12 @@ object MintCapture {
         "will be auto-debited", "will be auto debited", "upcoming", "due on", "payment is due",
         "bill is due", "auto debit", "auto-debit", "autodebit", "standing instruction",
         "statement is ready", "e-statement", "pay before", "pay on or before",
-        // Money that has not moved yet: a promised cashback or refund is not a transaction until it is credited.
         "will receive", "will get", "you'll receive", "you'll get", "you will earn", "is on its way",
         "will be credited", "will be refunded", "to be credited", "cashback is on it",
     )
 
     private fun isNotATransaction(lower: String): Boolean = REFUSED.any { findWord(lower, it) >= 0 }
 
-    /**
-     * The security wording a real alert carries ("never share your OTP") is not a reason to drop it; only an alert that
-     * is actually delivering a code is refused, when the code marker is followed by the digits themselves.
-     */
     private val CODE_MARKERS = listOf(
         "otp", "one-time password", "one time password", "one-time pin", "one time pin",
         "verification code", "verify code", "verification", "code is", "password is", "pin is",
@@ -271,7 +197,6 @@ object MintCapture {
         false
     }
 
-    /** Whether four to eight digits follow within a short reach, the way a code is delivered ("OTP is 123456"). */
     private fun digitsSoonAfter(text: String, from: Int): Boolean {
         var digits = 0
         var i = from
@@ -289,18 +214,12 @@ object MintCapture {
         return false
     }
 
-    // --- direction -----------------------------------------------------------------------------------------------------
-
     private val INCOME_WORDS = listOf(
         "credited", "received", "deposit", "deposited", "cash in", "cash-in", "cashin",
         "you received", "added to your", "refund", "refunded", "cashback", "inward",
         "money in", "proceeds", "credit transaction",
     )
 
-    /**
-     * A card alert says "credit" for the card, not for the money ("A MariCard Credit transaction of PHP 18,000.00 at
-     * CLUBHOUSE BGC was completed" is a purchase). With any of these in the text a "credit transaction" is spending.
-     */
     private val CARD_WORDS = listOf("card", "maricard", "credit card", "debit card", "pos", "merchant")
 
     private val EXPENSE_WORDS = listOf(
@@ -310,9 +229,7 @@ object MintCapture {
         "card transaction", "card purchase", "pos transaction", "online purchase", "bills payment",
     )
 
-    /** INCOME or EXPENSE, or null when the words say both or neither (never a guess). */
     private fun direction(raw: String): TxType? {
-        // "X sent you PHP 100" is money in; the plain word "sent" is money out.
         val lower = raw.replace("has sent you", "received from").replace("sent you", "received from")
         val cardSpend = findWord(lower, "credit transaction") >= 0 && CARD_WORDS.any { findWord(lower, it) >= 0 }
         val income = INCOME_WORDS.any { (it != "credit transaction" || !cardSpend) && findWord(lower, it) >= 0 }
@@ -324,9 +241,6 @@ object MintCapture {
         }
     }
 
-    // --- amount --------------------------------------------------------------------------------------------------------
-
-    /** Words whose following figure is not the amount of this transaction (a balance, a limit, a reference number). */
     private val BALANCE_WORDS = listOf("balance", "balances", "bal", "avl", "limit", "limits")
 
     private val BALANCE_SKIP = listOf(
@@ -338,11 +252,6 @@ object MintCapture {
 
     private val REF_SKIP = listOf("no", "number", "num", "code", "id")
 
-    /**
-     * The one amount the alert names, in minor units, or null when it names none/two that cannot be told apart.
-     * A figure next to a currency mark (PHP, P, ₱, the account's code) wins over a bare one; balances, limits, card
-     * endings and reference numbers are masked out first so they can never be read as the amount.
-     */
     private fun readAmount(lower: String, currency: String): Long? {
         val chars = lower.toCharArray()
         maskWords(chars, lower, BALANCE_WORDS, BALANCE_SKIP, requireDigit = true, minRun = 1)
@@ -393,10 +302,8 @@ object MintCapture {
             i = if (end > start) end else start + 1
             if (digits == 0 || digits > 12) continue
             if (start > 0 && (isWordChar(text[start - 1]) || text[start - 1] == '.')) {
-                // "PHP250.00": the currency code sits right against the figure and is not part of a word.
                 if (!currencyTouching(text, currency, start)) continue
             }
-            // A figure in brackets is a phone number, a reference or a date, never the money.
             if (start > 0 && text[start - 1] == '(') {
                 var k = end
                 while (k < text.length && (text[k] == ' ' || text[k] == '-')) k++
@@ -417,7 +324,6 @@ object MintCapture {
             if (minor <= 0) continue
             val isMarked = currencyBefore(text, currency, start) || currencyAfter(text, currency, end)
             if (!isMarked) {
-                // A bare two-letter figure or a bare year is never the amount of a peso alert.
                 if (!decimal && commas == 0 && digits <= 2) continue
                 if (!decimal && commas == 0 && digits == 4) {
                     val n = numeral.toLongOrNull() ?: 0L
@@ -429,10 +335,6 @@ object MintCapture {
         return marked.firstOrNull() ?: bare.firstOrNull()
     }
 
-    /**
-     * Blanks the phrase starting at each [words] hit through the figure it names, so a balance, a limit or a reference
-     * number can never be read as the transaction amount. Searching uses [lower]; blanking uses [chars] (same length).
-     */
     private fun maskWords(chars: CharArray, lower: String, words: List<String>, skips: List<String>, requireDigit: Boolean, minRun: Int) {
         for (word in words) {
             var at = findWord(lower, word)
@@ -470,7 +372,6 @@ object MintCapture {
         }
     }
 
-    /** The end of a money-like token starting at [start] (digits, thousands commas and at most one decimal point). */
     private fun tokenEnd(text: String, start: Int): Int {
         var j = start
         var decimal = false
@@ -498,7 +399,6 @@ object MintCapture {
         return j
     }
 
-    /** The lower-case word that follows [from] after its spaces, or "" (used to skip "50 points" and "5 percent"). */
     private fun readSuffixWord(lower: String, from: Int): String {
         var i = from
         while (i < lower.length && (lower[i] == ' ' || lower[i] == '\t')) i++
@@ -534,7 +434,6 @@ object MintCapture {
         return false
     }
 
-    /** Whether the letters right before [start] are this alert's currency, as in "PHP250.00". */
     private fun currencyTouching(text: String, currency: String, start: Int): Boolean {
         var from = start
         while (from > 0 && text[from - 1].isLetter()) from--
@@ -547,9 +446,6 @@ object MintCapture {
         return if (code.isEmpty() || code == "php") listOf("php", "p") else listOf("php", "p", code)
     }
 
-    // --- last four digits ----------------------------------------------------------------------------------------------
-
-    /** One "ending 1234" / "****1234" / "card no. 1234" phrase: where its mask starts and where its alphanumeric run ends. */
     private class LastFourHit(val maskFrom: Int, val runAt: Int, val runEnd: Int)
 
     private fun lastFourHits(lower: String): List<LastFourHit> {
@@ -602,7 +498,6 @@ object MintCapture {
         return out
     }
 
-    /** Skips "in", "with", "no", "number" and masking marks ("****", "••••", "xxxx") after "ending". */
     private fun lastFourStart(lower: String, from: Int): Int {
         var i = from
         var guard = 0
@@ -649,7 +544,6 @@ object MintCapture {
         return i
     }
 
-    /** The last four characters the alert names, digits preferred, or null when it names no card or account ending. */
     private fun readLastDigits(raw: String, lower: String): String? {
         val values = ArrayList<String>()
         for (hit in lastFourHits(lower)) {
@@ -667,8 +561,6 @@ object MintCapture {
         if (run.length >= 4) return run.substring(0, 4)
         return if (run.length >= 2) run else null
     }
-
-    // --- payee ---------------------------------------------------------------------------------------------------------
 
     private val PAYEE_KEYS = listOf("merchant", "payee", "to", "at", "from", "via", "for")
 
@@ -691,7 +583,6 @@ object MintCapture {
         "accountnumber", "cardnumber", "cash", "payment", "transaction", "amount", "transfer",
     )
 
-    /** A short payee from "at NAME", "to NAME", "from NAME", "via NAME", "merchant: NAME" or "for NAME". */
     private fun readPayee(raw: String, lower: String): String? {
         for (key in PAYEE_KEYS) {
             var at = findWord(lower, key)
@@ -781,13 +672,6 @@ object MintCapture {
         return builder.toString().trim()
     }
 
-    // --- fingerprint ---------------------------------------------------------------------------------------------------
-
-    /**
-     * A stable fingerprint of the fields that make one purchase: the source, the direction, the amount, the day, the
-     * payee (lower case, letters and digits only) and the card ending. The channel and the raw text are left out, so the
-     * same purchase seen once by text message and once by notification is one proposal.
-     */
     private fun reference(message: CaptureText, type: TxType, amountMinor: Long, payee: String, lastDigits: String?): String {
         val key = message.source.name + (if (message.source == CaptureSource.APP) "/" + message.appLabel else "") + "|" + type.name + "|" + amountMinor + "|" + message.day + "|" +
             normalizeName(payee) + "|" + (lastDigits ?: "")
@@ -800,9 +684,6 @@ object MintCapture {
         return "cap-" + (if (hash < 0) "n" else "p") + hash.toString(16).removePrefix("-")
     }
 
-    // --- small text helpers (plain Kotlin: no regex, no locale) --------------------------------------------------------
-
-    /** [text] with every character lower cased one for one, so indices still line up with the original. */
     private fun lowercaseChars(text: String): String {
         val builder = StringBuilder(text.length)
         for (ch in text) builder.append(ch.lowercaseChar())
@@ -825,7 +706,6 @@ object MintCapture {
     private fun isBoundaryAfter(text: String, start: Int, length: Int): Boolean =
         start + length >= text.length || !isWordChar(text[start + length])
 
-    /** First whole-word (or whole-phrase) occurrence of [phrase] in [text], or -1. Case-sensitive: pass lower-case. */
     private fun findWord(text: String, phrase: String, from: Int = 0): Int {
         if (phrase.isEmpty()) return -1
         val checkBefore = isWordChar(phrase[0])

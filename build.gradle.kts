@@ -16,3 +16,13 @@ subprojects {
         }
     }
 }
+
+val commentRatchet by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when a source file has more comments than config/comment-baseline.txt allows."
+    commandLine("python3", "tools/comments/comments.py", if (providers.gradleProperty("updateCommentBaseline").isPresent) "update" else "check")
+}
+
+subprojects {
+    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet) }
+}

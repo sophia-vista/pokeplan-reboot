@@ -367,6 +367,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | HEAL Activity, records, forms, settings | `heal/Heal.kt` |
 | HEAL Today list and footed pages | `heal/HealToday.kt` |
 | HEAL metric page top and period calendar | `heal/HealMetric.kt` |
+| HEAL visits, symptoms and notes | `heal/HealRecords.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |

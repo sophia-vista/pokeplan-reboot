@@ -159,7 +159,6 @@ class PursuitsTest {
         val per = Pursuits.unitMillis(trip, strong)!!
         val later = WorldSim.settle(d, strong, start + (site.floors + 1) * per).data
         assertEquals((site.floors + 1) % site.floors to site.floors, Pursuits.position(later, later.team(101)!!.expedition!!))
-        // The top floor of a pass is a milestone haul: one item more than the floors around it.
         val e = d.team(101)!!.expedition!!
         assertEquals(Gathering.haul(101, e, 0, site, 1).size + 1, Gathering.haul(101, e, site.floors - 1, site, 1).size)
     }
@@ -271,7 +270,6 @@ class PursuitsTest {
                     assertTrue(level in 1..100)
                 }
                 assertTrue(t.favoured.isNotEmpty())
-                // No humans in WORLD (Bible 6, WORLD.md 3.9.2): a team is named after one of its own Pokémon.
                 assertTrue(t.species.any { (id, _) -> t.name == "Team " + Dex.speciesOrNull(id)?.name }, "${t.name} is named after one of its Pokémon")
             }
             assertEquals(l.teams.map { it.strength }, l.teams.map { it.strength }.sorted(), "${l.name} rises in strength")

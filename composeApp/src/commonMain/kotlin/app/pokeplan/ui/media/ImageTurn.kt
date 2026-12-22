@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
-/** This picture turned [quarterTurns] times clockwise (any integer; 0 gives the same bitmap). Used where a stored turn is drawn as a bitmap, such as a thumbnail. */
 fun ImageBitmap.turned(quarterTurns: Int): ImageBitmap {
     val t = ((quarterTurns % 4) + 4) % 4
     if (t == 0) return this
@@ -27,16 +26,11 @@ fun ImageBitmap.turned(quarterTurns: Int): ImageBitmap {
     return out
 }
 
-/**
- * The picture in [bytes], decoded. The platform decoder (Skia, and Android's) already applies a JPEG's EXIF orientation, so nothing is
- * turned here: turning it again once showed such photos upside down. Null when the bytes are not a picture.
- */
 fun decodePicture(bytes: ByteArray?): ImageBitmap? {
     if (bytes == null || bytes.isEmpty()) return null
     return runCatching { bytes.decodeToImageBitmap() }.getOrNull()
 }
 
-/** This picture shrunk, keeping its shape, so its longest side is at most [maxEdge] pixels; the same bitmap when it is already that small. */
 fun ImageBitmap.fitted(maxEdge: Int): ImageBitmap {
     val longest = maxOf(width, height)
     if (maxEdge <= 0 || longest <= maxEdge) return this

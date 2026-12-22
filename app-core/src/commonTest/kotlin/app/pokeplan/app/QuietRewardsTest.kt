@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Quiet rewards (DESIGN_SYSTEM 12F.4): a toast may mark routine rewards seen, never a hatch nobody has watched. */
 class QuietRewardsTest {
     @Test
     fun aHatchThatHasNotPlayedIsNeverMarkedSeen() {

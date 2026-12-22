@@ -20,7 +20,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** First run shows every starter on one screen, and its one key takes the chosen one (DESIGN_SYSTEM, "Me and first run"). */
 @OptIn(ExperimentalComposeUiApi::class)
 class FirstRunTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }

@@ -91,8 +91,6 @@ class QrCode private constructor(val version: Int, val level: Level, val size: I
                 for (i in 8..14) setFn(8, size - 15 + i, bit(i))
                 setFn(8, size - 8, true)
             }
-            // The format area is reserved but left light while the masks are scored: the standard evaluates the masked
-            // symbol before the format information is drawn, and a reference encoder does the same.
             fun blankFormat() {
                 for (i in 0..5) setFn(8, i, false)
                 setFn(8, 7, false); setFn(8, 8, false); setFn(7, 8, false)
@@ -201,12 +199,10 @@ class QrCode private constructor(val version: Int, val level: Level, val size: I
         }
 
         private fun penalty(g: Array<BooleanArray>, size: Int): Int {
-            // The two 11-module windows N3 looks for: the 1:1:3:1:1 pattern with four light modules after it, or before it.
             val lightAfterPattern = booleanArrayOf(true, false, true, true, true, false, true, false, false, false, false)
             val lightBeforePattern = booleanArrayOf(false, false, false, false, true, false, true, true, true, false, true)
             var n1 = 0
             var n3 = 0
-            // N1 and N3 for one line, read as a whole row or a whole column.
             fun line(read: (Int) -> Boolean) {
                 var run = 1
                 for (i in 1 until size) {
@@ -229,10 +225,8 @@ class QrCode private constructor(val version: Int, val level: Level, val size: I
                 line { x -> g[y][x] }
                 line { x -> g[x][y] }
             }
-            // N2: every 2 x 2 block of one colour.
             var n2 = 0
             for (y in 0 until size - 1) for (x in 0 until size - 1) if (g[y][x] == g[y][x + 1] && g[y][x] == g[y + 1][x] && g[y][x] == g[y + 1][x + 1]) n2 += 3
-            // N4: 10 for each 5% the dark share is away from half.
             val dark = g.sumOf { row -> row.count { it } }
             val total = size * size
             val n4 = kotlin.math.abs(dark * 20 - total * 10) / total * 10

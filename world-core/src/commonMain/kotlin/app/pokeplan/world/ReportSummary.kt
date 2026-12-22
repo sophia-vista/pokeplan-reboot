@@ -1,6 +1,5 @@
 package app.pokeplan.world
 
-/** One Battling fight as the report shows it: the opposing team and whether yours won. */
 data class FightLine(val opponent: String, val won: Boolean)
 
 data class ReportSummary(
