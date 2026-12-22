@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-225.**
+- One row per item. Ids are never reused. **Next free id: REP-228.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -79,6 +79,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-222 | **The launcher's side panel:** plain dark without frames, quick actions first, editing on its own pages, ready layouts Daily life, Work and Travel. Rules in `FEATURES/LAUNCHER.md`, "Side panel" | Layouts already saved keep their parts |
 | REP-223 | **Three small ones:** the wake-up alarm as one line on HEAL's Sleep page, the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original, the forecast page. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`, `MODULES/WORLD.md` and `FEATURES/LAUNCHER.md` | A real place for each type, shown to the owner first |
+| REP-225 | **The camera's new look.** Rules in `MODULES/GEAR.md`, "Composition camera" | - |
+| REP-226 | **The Backups page, and one key to save a file.** Every saved file asks for a passphrase, so it opens on any phone; Save a copy without one goes. Older files still restore. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | - |
+| REP-227 | **Calendar widget:** dots only where they mean something. Rule in `FEATURES/LAUNCHER.md`. Also seen on the phone: today's number is hard to read on red | The rest of the widget's look: the owner did not pick the drawing |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -93,7 +96,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-038 | **Search across every module, and capture from anywhere** (share sheet, quick-settings tiles). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. Left: the same pay for LINK, BASE and PLAN cards as MINT (owner, 22 December 2026; amount from a simulation), remembering cards put off between openings (stored data, ask first), and more card types (a LINK phone or email: today LINK offers a card only once the player has made their own groups, a BASE area, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-157 | **Text size.** Titles and key labels are drawn in the bitmap font and do not grow with the phone's text size. Decided: everything grows | - | - |
-| REP-158 | The launcher's grid editor draws name chips over the widgets' own labels, and the Backups screen has never been seen with a real backup | - | - |
+| REP-158 | The launcher's grid editor draws name chips over the widgets' own labels | - | - |
 | REP-148 | **Audit leftovers:** name the Pokémon that earned a reward at the moment it is paid, open the record itself from a Home row that names one, show a MINT bill's due date only where a record already names it, and walk the Pokédex, PC, Mart, Quests and PLAN's calendar, lists and settings with screenshots | REP-160 | - |
 | REP-074 | **Navigation leftovers.** The place inside a module is lost when Android closes the app in the background. CARE and PLAN build their own headers instead of the shared one. WORLD has a test-only global in its code | - | - |
 | REP-023 | One-off sizes in the screens (sprite grids, art widths) that are not a step of the spacing scale | - | - |

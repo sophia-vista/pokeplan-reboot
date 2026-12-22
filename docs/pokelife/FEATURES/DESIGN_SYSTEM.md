@@ -113,7 +113,9 @@ Not built (REP-221, with REP-162 and REP-208).
 | Pokémon rewards | On or off for each module |
 | Notifications | Quiet hours, each module with its hour, **Names in notifications** |
 | Locks and privacy | A lock for each module, Hide amounts |
-| Backups; Launcher; Help and about | Their own pages |
+| Backups; Launcher; Help and about | Their own pages. Backups is described below |
+
+**The Backups page** (not built, REP-226) says first when the last backup was made and whether a copy is kept off the phone. While none is, setting one up is the main key; **Back up now** is the second. Then one line each: Go back to a backup, Save a copy as a file, Restore from a file, Export one module, Erase data. The dates have a page of their own; tapping one offers Restore or Save as a file.
 
 **These settings go:** Name the bill and both Name it switches (one Names in notifications takes their place), Scrolling floors in WORLD (Reduce motion does it), Cards side by side and Open ready to type in PLAN, Insights in HEAL, the launcher's widget grid switch, and Walk about beside How lively (one line: Still, Calm, Lively).
 

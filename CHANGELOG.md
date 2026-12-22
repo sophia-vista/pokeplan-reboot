@@ -11,6 +11,7 @@ release always has the newest merge).
 - **Hide amounts in Mint now also covers:** edit forms, refunds, bills, plans, the history of a record and the Mint due widget. A field shows dots, and saving it untouched keeps the figure.
 - Heal shows "34.0 °C" and "52 to 131 bpm" as they should look. Water with a target reads "Not logged today" instead of zero.
 - Plan says where task reminders are switched on.
+- **Camera:** in 1:1 the view no longer runs on past the square, so what you see is what is saved.
 - **A Menu key in every module (REP-161).** It opens a side menu with Today, the module's places and Settings, and replaces the Sections key. A person in Link switches between their pages with a row of keys.
 
 ## 0.389.0

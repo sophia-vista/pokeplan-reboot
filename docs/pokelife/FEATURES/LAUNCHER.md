@@ -88,6 +88,7 @@ Not built (REP-206).
 - Press and hold a widget to edit it: drag to move, corner to resize, X to remove (it asks first). Hold a widget at the edge to take it to the next page. Widgets in the way slide down and never jump pages.
 - Every drag has buttons too: move, wider, narrower, taller, shorter. Under Reduce motion, moves snap.
 - A widget is drawn for the space it really has: nothing clipped, no unexpected empty space.
+- **Dots in the Calendar widget** mark days with a timed event, a task, or an all-day entry that happens once. An all-day entry that repeats every day or week gives none. Not built (REP-227).
 - **Widgets from other apps** keep their own look, their own size limits and their own setup screen. If its app goes away, the widget says so and can be removed; the rest of the layout stays.
 - A layout that is damaged in part loses only the damaged part.
 

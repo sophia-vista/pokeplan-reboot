@@ -84,9 +84,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 
 ### Not checked with the owner
 
-- **Shown only as "not available", because they need a phone:** most of the pictures, GIF, video and audio, photo details, compass, level, waypoints, sound meter, camera and Locket tools in GEAR, and parts of the QR, flashlight and network tools.
-- **Parts seen only on a phone:** the Android widgets, the quick tiles, the locks, the backup page, and the permission lines under Notifications.
-- **Shown, no answer yet:** the QR code in full screen.
+- **Shown only as "not available", because they need a phone:** most of the pictures, GIF, video and audio, photo details, compass, level, waypoints, sound meter and Locket tools in GEAR, and parts of the QR, flashlight and network tools.
+- **Parts seen only on a phone:** the Android widgets, the quick tiles, the locks, and the permission lines under Notifications.
+- **Shown, no answer yet:** the QR code in full screen; the drawing of the launcher's calendar page, which the owner did not pick (REP-227).
 
 ## Open questions
 

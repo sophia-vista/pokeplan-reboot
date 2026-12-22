@@ -97,6 +97,12 @@ Not built (REP-205).
 
 This is meant to be the owner's main photo app.
 
+**How it looks** (not built, REP-225)
+
+- Flash, shape, level and settings in one row above the view. Below it a strip of guides, then the last photo, the shutter and the camera switch. The shutter and the guides are always in reach.
+- **All guides** are pulled up from the foot: scenes in one row, guides in a grid, the chosen one's tip and its heart. The shutter stays.
+- **Camera settings** are one line each with a switch, below a smaller view. All of today's settings stay.
+
 **Taking the photo**
 
 - What is seen is what is saved: the view is cropped to the chosen shape (4:3, 16:9 or 1:1). The guide is never drawn into the photo.

@@ -1,0 +1,2330 @@
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt
+index 4f8ba2399..adb3f1915 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt
+@@ -563,6 +563,9 @@ class AppModel(
+ 
+     var tasksView: app.pokeplan.ui.plan.TasksView by mutableStateOf(app.pokeplan.ui.plan.TasksView.TODAY)
+ 
++    /** The Events tab the player used last; kept while the app runs (no stored setting holds it). */
++    var eventsView: app.pokeplan.ui.plan.EventsView by mutableStateOf(app.pokeplan.ui.plan.EventsView.LIST)
++
+     var careSection: CareSection? by mutableStateOf(null)
+     var reflectJournal: Boolean by mutableStateOf(false)
+ 
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DayPlan.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DayPlan.kt
+index bcc5a2ed2..e72af0319 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DayPlan.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DayPlan.kt
+@@ -16,6 +16,8 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
+ import androidx.compose.foundation.relocation.bringIntoViewRequester
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+@@ -116,16 +118,16 @@ import app.pokeplan.ui.screens.label
+ import app.pokeplan.ui.screens.long
+ import app.pokeplan.ui.screens.short
+ 
+-private val HourHeight = 64.dp
++internal val HourHeight = 64.dp
+ 
+-private val LabelWidth = 48.dp
++internal val LabelWidth = 48.dp
+ 
+-private val blockShape = PixelShape
++internal val blockShape = PixelShape
+ 
+ val LocalTaskLists = androidx.compose.runtime.staticCompositionLocalOf<List<TaskList>> { emptyList() }
+ 
+ @Composable
+-internal fun taskColor(t: Task): Color = LocalTaskLists.current.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: Pixel.Gray
++internal fun taskColor(t: Task): Color = LocalTaskLists.current.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: Pixel.Tone
+ 
+ @Composable
+ private fun taskIcon(t: Task): String = t.icon ?: LocalTaskLists.current.firstOrNull { it.id == t.listId }?.icon ?: "heart-scale"
+@@ -140,13 +142,13 @@ internal fun eventColor(e: CalendarEvent): Color = e.color?.let { Color(it or 0x
+ 
+ internal val OwnEventColor get() = Pixel.Teal
+ 
+-private data class Item(val id: String, val title: String, val event: Boolean, val day: LocalDate?, val start: Int?, val minutes: Int)
++internal data class GridItem(val id: String, val title: String, val event: Boolean, val day: LocalDate?, val start: Int?, val minutes: Int)
+ 
+-private fun Task.item() = Item(id, title, false, planned, plannedTime?.let { it.hour * 60 + it.minute }, DayTimeline.minutes(this))
++internal fun Task.item() = GridItem(id, title, false, planned, plannedTime?.let { it.hour * 60 + it.minute }, DayTimeline.minutes(this))
+ 
+-private fun PlanEvent.item() = Item(id, title, true, day, startMinute, minutes)
++internal fun PlanEvent.item() = GridItem(id, title, true, day, startMinute, minutes)
+ 
+-private class Drag(val item: Item, val resize: Boolean, val grabMinutes: Int, pointer: Offset) {
++internal class Drag(val item: GridItem, val resize: Boolean, val grabMinutes: Int, pointer: Offset) {
+     var pointer by mutableStateOf(pointer)
+ }
+ 
+@@ -185,16 +187,18 @@ internal data class Draft(
+     }
+ }
+ 
+-private data class Target(val day: LocalDate, val start: Int, val minutes: Int)
++internal data class DropTarget(val day: LocalDate, val start: Int, val minutes: Int)
+ 
+-private class Anchor {
++internal class Anchor {
+     var coords: LayoutCoordinates? = null
+     fun root(local: Offset): Offset = coords?.takeIf { it.isAttached }?.localToRoot(local) ?: local
+ }
+ 
+-private class Grid {
++internal class Grid {
+     var coords: LayoutCoordinates? = null
+     var page: LayoutCoordinates? = null
++    /** The part of the hours that is on screen: nothing is dropped on an hour hidden under the foot or above the head. */
++    var viewport: LayoutCoordinates? = null
+     var days: List<LocalDate> = emptyList()
+     var firstMinute = 0
+     var hourPx = 1f
+@@ -211,22 +215,29 @@ private class Grid {
+ 
+     fun minuteAt(y: Float): Int = firstMinute + (y / hourPx * 60).roundToInt()
+ 
+-    fun target(d: Drag): Target? {
++    fun onScreen(pointer: Offset): Boolean {
++        val v = viewport?.takeIf { it.isAttached } ?: return true
++        val y = pointer.y - v.positionInRoot().y
++        return y >= 0 && y <= v.size.height
++    }
++
++    fun target(d: Drag): DropTarget? {
+         scrolled
+         val c = coords?.takeIf { it.isAttached } ?: return null
+         val p = local(d.pointer) ?: return null
+         if (d.resize) {
+             val day = d.item.day ?: return null
+             val start = d.item.start ?: return null
+-            return Target(day, start, DayTimeline.resized(start, minuteAt(p.y) - d.grabMinutes))
++            return DropTarget(day, start, DayTimeline.resized(start, minuteAt(p.y) - d.grabMinutes))
+         }
++        if (!onScreen(d.pointer)) return null
+         if (p.x < 0 || p.x > c.size.width || p.y < -hourPx / 2 || p.y > c.size.height + hourPx / 2) return null
+         val column = (p.x / (c.size.width.toFloat() / days.size)).toInt().coerceIn(0, days.lastIndex)
+-        return Target(days[column], DayTimeline.snap(minuteAt(p.y) - d.grabMinutes), d.item.minutes)
++        return DropTarget(days[column], DayTimeline.snap(minuteAt(p.y) - d.grabMinutes), d.item.minutes)
+     }
+ }
+ 
+-private fun Modifier.dragToPlan(
++internal fun Modifier.dragToPlan(
+     key: Any,
+     anchor: Anchor,
+     onStart: (local: Offset, size: IntSize) -> Unit,
+@@ -250,191 +261,6 @@ private fun Modifier.dragToPlan(
+     }
+ }
+ 
+-@OptIn(ExperimentalLayoutApi::class)
+-@Composable
+-internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = false, startMode: Int = if (startWeek) 1 else 0) {
+-    val store = model.store
+-    var mode by remember { mutableStateOf(startMode) }
+-    val week = mode == 1
+-    var offset by remember { mutableStateOf(0) }
+-    var weekOffset by remember { mutableStateOf(0) }
+-    var picked by remember { mutableStateOf<String?>(null) }
+-    // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
+-    val started = remember { model.startRequest as? StartEvent }
+-    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
+-    var draftFrom by remember { mutableStateOf(started?.from) }
+-    LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
+-    // An event opened from a link or the agenda (REP-122): the day view steps to its next day and selects it.
+-    val wantedEvent = remember { model.openRequest?.takeIf { it.module == RecordRef.EVENT }?.id }
+-    LaunchedEffect(wantedEvent) {
+-        if (wantedEvent == null) return@LaunchedEffect
+-        model.openRequest = null
+-        val e = model.data.events.firstOrNull { it.id == wantedEvent } ?: return@LaunchedEffect
+-        val today = store.today
+-        val at = e.occurrences(today, today.plus(DatePeriod(years = 1))).firstOrNull() ?: e
+-        mode = 0; offset = today.daysUntil(at.day); picked = at.id
+-    }
+-    var monthOffset by remember { mutableStateOf(0) }
+-    val month = monthGrid(store.today, monthOffset, model.data.settings.weekStart)
+-    val firstDow = model.data.settings.weekStart
+-    val narrow = LocalWindowInfo.current.containerSize.width < 600 * LocalDensity.current.density
+-    val span = if (narrow) 3 else 7
+-    val weekFirst = if (narrow) store.today.plus(DatePeriod(days = weekOffset * span))
+-    else Periods.weekStartOf(store.today, firstDow).plus(DatePeriod(days = weekOffset * 7))
+-    val days = if (week) (0 until span).map { weekFirst.plus(DatePeriod(days = it)) }
+-    else listOf(store.today.plus(DatePeriod(days = offset)))
+-    val range = if (mode == 2) month.days else days
+-    val tasks = model.data.tasks.filter { it.id !in hidden }
+-    val source = model.calendars
+-    val shown = model.data.shownCalendars
+-    var events by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+-    LaunchedEffect(source, shown, range.first(), range.size, model.calendarRevision) {
+-        events = if (source == null || shown.isEmpty()) emptyList()
+-        else withContext(Dispatchers.Default) { source.events(shown, range.first(), range.last()) }.let { model.hideSynced(it) }
+-        // Notes on an event that has left the calendar are kept and marked, never deleted (PLAN 8.4).
+-        if (source != null && shown.isNotEmpty()) withContext(Dispatchers.Default) { model.noteDeviceEvents(events, range.first()..range.last(), shown) }
+-    }
+-    val own = model.data.events
+-    val ownShown = own.flatMap { it.occurrences(range.first(), range.last()) }
+-    val shownEvents = events + model.overlayEvents(range.first(), range.last()) + ownShown.map { it.toCalendarEvent() }
+-    val plans: List<DayTimeline.Plan>
+-    val tray: List<Task>
+-    val undated: List<Task>
+-    val firstHour: Int
+-    val endHour: Int
+-    if (week) {
+-        val w = DayTimeline.week(tasks, days.first(), store.now, days = span, events = shownEvents)
+-        plans = w.days; tray = w.tray; undated = w.undated; firstHour = w.firstHour; endHour = w.endHour
+-    } else {
+-        val p = DayTimeline.build(tasks, days.first(), store.now, events = shownEvents)
+-        plans = listOf(p); tray = p.tray; undated = p.undated; firstHour = p.firstHour; endHour = p.endHour
+-    }
+-    val chosen = tasks.firstOrNull { it.id == picked && it.isOpen }
+-    val chosenEvent = ownShown.firstOrNull { it.id == picked }
+-    val chosenDevice = events.firstOrNull { it.id == picked && it.isDevice }
+-    val pick = { id: String -> if (!model.openCalendarEntry(id)) { picked = if (picked == id) null else id; draft = null } }
+-    // A panel opened over the calendar closes before the Calendar section does (a new event's draft is not lost to Back).
+-    if (draft != null) UpTo { draft = null } else if (chosen != null) UpTo { picked = null } else if (chosenEvent != null) UpTo { picked = null } else if (chosenDevice != null) UpTo { picked = null }
+-
+-    val grid = remember { Grid() }
+-    grid.days = days
+-    grid.firstMinute = firstHour * 60
+-    grid.hourPx = with(LocalDensity.current) { HourHeight.toPx() }
+-    fun drop(d: Drag) {
+-        val target = grid.target(d) ?: return
+-        val at = LocalTime(target.start / 60, target.start % 60)
+-        when {
+-            d.item.event && d.resize -> store.updateEvent(d.item.id, minutes = target.minutes)
+-            d.item.event -> store.moveEvent(d.item.id, target.day, at)
+-            d.resize -> store.setEstimate(d.item.id, target.minutes)
+-            else -> store.scheduleTask(d.item.id, target.day, at)
+-        }
+-        picked = null
+-    }
+-
+-    if (mode == 2) {
+-        MonthView(
+-            model, month, tasks, shownEvents, monthOffset, { monthOffset = it }, mode, { mode = it },
+-            openDay = { day -> offset = store.today.daysUntil(day); mode = 0 },
+-            canOpen = { true },
+-        )
+-        return
+-    }
+-
+-    Box(Modifier.fillMaxWidth().onGloballyPositioned { grid.page = it }) {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+-            val away = if (week) weekOffset != 0 else offset != 0
+-            app.pokeplan.ui.screens.SectionGroup {
+-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+-                    Text(
+-                        if (week) "${days.first().dayMonth()} – ${days.last().dayMonth()}"
+-                        else when (offset) { -1 -> "Yesterday"; 0 -> "Today"; 1 -> "Tomorrow"; else -> dayNames[days.first().dayOfWeek.ordinal] },
+-                        style = MaterialTheme.typography.titleSmall,
+-                    )
+-                }
+-                ArrowButton("‹", if (week) (if (narrow) "Earlier days" else "Earlier week") else "Day before", enabled = true) { if (week) weekOffset -= 1 else offset -= 1 }
+-                ArrowButton("›", if (week) (if (narrow) "Later days" else "Later week") else "Next day", enabled = true) { if (week) weekOffset += 1 else offset += 1 }
+-            }
+-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+-                Segmented(listOf("Day", "Week", "Month"), mode) { mode = it }
+-                if (away) PixelButton("Today", { offset = 0; weekOffset = 0 }, color = Pixel.InkSoft, compact = true)
+-                Spacer(Modifier.weight(1f))
+-                PixelButton("Add event", {
+-                    val day = days.first()
+-                    val start = if (day == store.today) ((store.now.hour + 1) * 60).coerceIn(firstHour * 60, DayTimeline.LAST_START) else 9 * 60
+-                    draft = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)
+-                    picked = null
+-                }, color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, compact = true)
+-            }
+-
+-            if (!model.data.settings.calendarHintDismissed) CalendarGuide { store.changeSettings { it.copy(calendarHintDismissed = true) } }
+-
+-            if (!week) {
+-                DayStrip(store.today, offset, firstDow, busy = { day -> tasks.any { it.isOpen && it.planned == day } || own.any { it.isOn(day) } }) { offset = it }
+-            }
+-            }
+-
+-            draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people); draftFrom?.let { f -> if (model.integrationsReady) model.integrations.linkRecords(f, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(e.id))) } }; draftFrom = null; draft = null }, today = store.today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null; draftFrom = null } }
+-            if (chosen != null) PickedPanel(model, chosen, days) { picked = null }
+-            if (chosenEvent != null) EventPanel(model, chosenEvent, { picked = it }) { picked = null }
+-            if (chosenDevice != null) DeviceEventPanel(model, chosenDevice) { picked = null }
+-
+-            Tray(tray, undated, picked, pick, grid, ::drop, hint = model.data.tasks.none { it.plannedTime != null }) {
+-                if (mode == 0) PlanSuggestionsBox(model, tray + undated, plans.first(), days.first())
+-            }
+-            KeptNotesBox(model)
+-
+-            Column(
+-                Modifier
+-                    .fillMaxWidth()
+-                    .background(Pixel.Panel, panelShape)
+-                    .border(Sizes.Hairline, Pixel.Border, panelShape)
+-                    .padding(start = Spacing.XS, end = Spacing.S, top = Spacing.S, bottom = Spacing.M),
+-                verticalArrangement = Arrangement.spacedBy(Spacing.S),
+-            ) {
+-                if (week) WeekHeader(days, store.today) { day -> offset = store.today.daysUntil(day); mode = 0 }
+-                AllDayRow(plans, picked, pick)
+-                val drafted = draft?.let { Target(it.day, it.start, it.minutes) }
+-                Hours(model, plans, firstHour, endHour, compact = week && !narrow, picked, pick, ownShown.associateBy { it.id }, drafted, grid, ::drop) { day, hour ->
+-                    val d = draft
+-                    if (d != null) draft = if (d.allDay) d.movedTo(day) else d.copy(day = day, start = hour * 60, minutes = PlanEvent.fit(hour * 60, d.minutes))
+-                    else {
+-                        chosen?.let { store.scheduleTask(it.id, day, LocalTime(hour, 0)) }
+-                        chosenEvent?.let { store.moveEvent(it.id, day, LocalTime(hour, 0)) }
+-                        picked = null
+-                    }
+-                }
+-            }
+-        }
+-        grid.drag?.let { d -> Carried(d, grid) }
+-    }
+-}
+-
+-@Composable
+-private fun Carried(d: Drag, grid: Grid) {
+-    val origin = grid.page?.takeIf { it.isAttached }?.positionInRoot() ?: return
+-    val target = grid.target(d)
+-    val lift = with(LocalDensity.current) { 56.dp.toPx() }
+-    val shift = with(LocalDensity.current) { 24.dp.toPx() }
+-    val label = when {
+-        target == null -> d.item.title
+-        d.resize -> "${d.item.title}, ${duration(target.minutes)}"
+-        else -> "${d.item.title}, ${if (grid.days.size > 1) target.day.short() + " " else ""}${clock(LocalTime(target.start / 60, target.start % 60))}"
+-    }
+-    Text(
+-        if (label.length > 40) label.take(39).trimEnd() + "…" else label,
+-        Modifier
+-            .offset { IntOffset((d.pointer.x - origin.x - shift).roundToInt(), (d.pointer.y - origin.y - lift).roundToInt()) }
+-            .clip(blockShape)
+-            .background(Pixel.Ink, blockShape)
+-            .padding(horizontal = Spacing.S, vertical = Spacing.XS),
+-        style = MaterialTheme.typography.bodyMedium,
+-        color = Pixel.OnInk,
+-        maxLines = 1,
+-    )
+-}
+-
+ @Composable
+ internal fun ArrowButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+     PixelKey(onClick, Modifier.semantics { contentDescription = label }, key = Pixel.InkSoft, enabled = enabled, fill = true, sound = app.pokeplan.ui.Sfx.CURSOR, horizontal = Spacing.S) { look ->
+@@ -443,71 +269,87 @@ internal fun ArrowButton(symbol: String, label: String, enabled: Boolean, onClic
+ }
+ 
+ @Composable
+-internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-        options.forEachIndexed { i, label -> TabButton(label, i == selected, { onSelect(i) }) }
+-    }
+-}
+-
+-@Composable
+-private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boolean, enabled: Boolean, label: String, onClick: () -> Unit, modifier: Modifier) {
++private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier) {
+     val isToday = day == today
++    val accent = Pixel.Tone
++    val ink = when { chosen -> app.pokeplan.ui.theme.onFill(accent); isToday -> accent; else -> Pixel.Ink }
+     Column(
+         modifier
+-            .alpha(if (enabled) 1f else 0.35f)
++            .defaultMinSize(minHeight = Spacing.Target)
+             .clip(PixelShape)
+-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
++            .background(if (chosen) accent else Color.Transparent)
++            .clickable(role = Role.Button, onClickLabel = "Open the day", onClick = onClick)
+             .semantics(mergeDescendants = true) {
+                 contentDescription = (if (isToday) "Today, " else "") + day.short() + if (busy) ", has plans" else ""
+                 selected = chosen
+             }
+-            .padding(vertical = Spacing.Tight),
++            .padding(vertical = Spacing.XS),
+         horizontalAlignment = Alignment.CenterHorizontally,
+         verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
+     ) {
+-        Text(dayNames[day.dayOfWeek.ordinal].take(2), style = MaterialTheme.typography.bodyMedium, color = if (isToday) Pixel.Red else Pixel.InkSoft)
+-        Box(
+-            Modifier
+-                .size(Sizes.Icon)
+-                .background(
+-                    when { chosen && isToday -> Pixel.Red; chosen -> Pixel.Ink; else -> Color.Transparent },
+-                    PixelShape,
+-                )
+-                .border(if (isToday && !chosen) Sizes.Line else 0.dp, if (isToday && !chosen) Pixel.Red else Color.Transparent, PixelShape),
+-            contentAlignment = Alignment.Center,
+-        ) {
+-            Text(
+-                "${day.day}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+-                color = when { chosen -> if (isToday) Color.White else Pixel.OnInk; isToday -> Pixel.Red; else -> Pixel.Ink },
+-            )
+-        }
+-        Box(Modifier.size(5.dp).background(if (busy) Pixel.InkSoft else Color.Transparent, PixelShape))
++        Text(dayNames[day.dayOfWeek.ordinal], style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, softWrap = false)
++        Text("${day.day}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1)
++        Box(Modifier.size(4.dp).background(if (busy) ink else Color.Transparent, PixelShape))
+     }
+ }
+ 
++/** The week strip above the Day view's hours. A sideways swipe (or the Menu) moves by a week. */
+ @Composable
+-private fun DayStrip(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.DayOfWeek, busy: (LocalDate) -> Boolean, open: (Int) -> Unit) {
++internal fun DayHead(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.DayOfWeek, busy: (LocalDate) -> Boolean, open: (Int) -> Unit) {
+     val first = today.daysUntil(Periods.weekStartOf(today.plus(DatePeriod(days = offset)), weekStart))
+-    Row(Modifier.fillMaxWidth()) {
+-        (first until first + 7).forEach { i ->
+-            val day = today.plus(DatePeriod(days = i))
+-            DayCell(day, today, chosen = i == offset, busy = busy(day), enabled = true, "Open the day", { open(i) }, Modifier.weight(1f))
++    val current by androidx.compose.runtime.rememberUpdatedState(offset)
++    val go by androidx.compose.runtime.rememberUpdatedState(open)
++    val swipe = with(LocalDensity.current) { 48.dp.toPx() }
++    Column(
++        Modifier.fillMaxWidth().pointerInput(Unit) {
++            var moved = 0f
++            detectHorizontalDragGestures(onDragStart = { moved = 0f }, onDragEnd = { if (moved > swipe) go(current - 7) else if (moved < -swipe) go(current + 7) }) { change, amount ->
++                change.consume(); moved += amount
++            }
++        },
++    ) {
++        // Away from this week the numbers alone would not say which one it is.
++        val from = today.plus(DatePeriod(days = first))
++        if (Periods.weekStartOf(today, weekStart) != from) Row(
++            Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.S),
++            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
++        ) {
++            Text("${from.dayMonth()} to ${from.plus(DatePeriod(days = 6)).dayMonth()}", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
++            PixelButton("Today", { open(0) }, color = Pixel.InkSoft, compact = true)
++        }
++        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S, vertical = Spacing.S)) {
++            (first until first + 7).forEach { i ->
++                val day = today.plus(DatePeriod(days = i))
++                DayCell(day, today, chosen = i == offset, busy = busy(day), { open(i) }, Modifier.weight(1f))
++            }
+         }
++        HorizontalDivider(color = Pixel.Border)
+     }
+ }
+ 
++/** The Week view's days, its range in words and the keys that move it. */
+ @Composable
+-private fun WeekHeader(days: List<LocalDate>, today: LocalDate, open: (LocalDate) -> Unit) {
+-    Row(Modifier.fillMaxWidth().padding(start = LabelWidth)) {
+-        days.forEach { day ->
+-            DayCell(day, today, chosen = day == today, busy = false, enabled = true, "Open the day", { open(day) }, Modifier.weight(1f))
++internal fun WeekHead(days: List<LocalDate>, today: LocalDate, offset: Int, narrow: Boolean, move: (Int) -> Unit, open: (LocalDate) -> Unit) {
++    Column(Modifier.fillMaxWidth()) {
++        Row(
++            Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.S),
++            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
++        ) {
++            Text("${days.first().dayMonth()} to ${days.last().dayMonth()}", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
++            if (offset != 0) PixelButton("Today", { move(0) }, color = Pixel.InkSoft, compact = true)
++            ArrowButton("‹", if (narrow) "Earlier days" else "Earlier week", enabled = true) { move(offset - 1) }
++            ArrowButton("›", if (narrow) "Later days" else "Later week", enabled = true) { move(offset + 1) }
++        }
++        Row(Modifier.fillMaxWidth().padding(start = Spacing.Page + LabelWidth, end = Spacing.Page, top = Spacing.S, bottom = Spacing.S)) {
++            days.forEach { day -> DayCell(day, today, chosen = day == today, busy = false, { open(day) }, Modifier.weight(1f)) }
+         }
++        HorizontalDivider(color = Pixel.Border)
+     }
+ }
+ 
+ @OptIn(ExperimentalLayoutApi::class)
+ @Composable
+-private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, pick: (String) -> Unit) {
++internal fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, pick: (String) -> Unit) {
+     if (plans.none { it.allDay.isNotEmpty() }) return
+     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+         Text(
+@@ -560,88 +402,8 @@ internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Un
+     )
+ }
+ 
+-@OptIn(ExperimentalLayoutApi::class)
+-@Composable
+-private fun PickedPanel(model: AppModel, task: Task, days: List<LocalDate>, close: () -> Unit) {
+-    val store = model.store
+-    val day = task.planned
+-    val time = task.plannedTime?.takeIf { day in days }
+-    val length = DayTimeline.minutes(task)
+-    TextBox {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-            Text(task.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+-            Text(
+-                if (time == null || day == null) "Tap an hour to plan it."
+-                else "${if (days.size > 1) day.short() + ", " else "At "}${clock(time)} for ${duration(length)}",
+-                style = MaterialTheme.typography.bodyMedium,
+-            )
+-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-                if (time != null && day != null) {
+-                    PixelButton("-15", { store.scheduleTask(task.id, day, shifted(time, -15)) }, color = Pixel.InkSoft, compact = true)
+-                    PixelButton("+15", { store.scheduleTask(task.id, day, shifted(time, 15)) }, color = Pixel.InkSoft, compact = true)
+-                    PixelButton("Shorter", { store.setEstimate(task.id, length - DayTimeline.SNAP_MINUTES) }, color = Pixel.InkSoft, enabled = length > DayTimeline.SNAP_MINUTES, compact = true)
+-                    PixelButton("Longer", { store.setEstimate(task.id, length + DayTimeline.SNAP_MINUTES) }, color = Pixel.InkSoft, compact = true)
+-                    PixelButton("No time", { store.setPlannedTime(task.id, null); close() }, color = Pixel.InkSoft, compact = true)
+-                }
+-                PixelIconButton("close", "Cancel", close, Pixel.InkSoft)
+-            }
+-        }
+-    }
+-}
+-
+-@OptIn(ExperimentalLayoutApi::class)
+ @Composable
+-private fun Tray(today: List<Task>, undated: List<Task>, picked: String?, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit, hint: Boolean, extra: @Composable () -> Unit = {}) {
+-    if (today.isEmpty() && undated.isEmpty()) return
+-    TextBox {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-            Text("To plan", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+-            if (hint) Text("Tap one, then an hour (or drag).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+-            TrayGroup("Today, no time", today, picked, pick, grid, drop)
+-            TrayGroup("No day", undated, picked, pick, grid, drop)
+-            extra()
+-        }
+-    }
+-}
+-
+-@OptIn(ExperimentalLayoutApi::class)
+-@Composable
+-private fun ColumnScope.TrayGroup(title: String, tasks: List<Task>, picked: String?, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit) {
+-    if (tasks.isEmpty()) return
+-    Text("$title (${tasks.size})", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-        tasks.forEach { t -> key(t.id) {
+-            val anchor = remember { Anchor() }
+-            TrayChip(
+-                t, picked == t.id, { pick(t.id) },
+-                Modifier
+-                    .alpha(if (grid.drag?.item?.id == t.id) 0.4f else 1f)
+-                    .dragToPlan(
+-                        t, anchor,
+-                        onStart = { _, _ -> grid.drag = Drag(t.item(), resize = false, grabMinutes = 0, anchor.root(Offset.Zero)) },
+-                        onMove = { grid.drag?.pointer = it },
+-                        onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
+-                    ),
+-            )
+-        } }
+-    }
+-}
+-
+-@Composable
+-private fun CalendarGuide(onDismiss: () -> Unit) {
+-    TextBox {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+-                Text("Plan by the hour", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+-                PixelIconButton("close", "Hide the calendar guide", onDismiss, Pixel.InkSoft)
+-            }
+-            Text("Drag a task onto an hour, or drag its edge to change its length. Events move and resize the same way.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+-        }
+-    }
+-}
+-
+-@Composable
+-private fun TrayChip(t: Task, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
++internal fun TrayChip(t: Task, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+     val shape = PixelShape
+     val color = taskColor(t)
+     Row(
+@@ -667,7 +429,7 @@ private fun TrayChip(t: Task, selected: Boolean, onClick: () -> Unit, modifier:
+ }
+ 
+ @Composable
+-private fun Hours(
++internal fun Hours(
+     model: AppModel,
+     plans: List<DayTimeline.Plan>,
+     firstHour: Int,
+@@ -676,14 +438,14 @@ private fun Hours(
+     picked: String?,
+     pick: (String) -> Unit,
+     own: Map<String, PlanEvent>,
+-    draft: Target?,
+-    grid: Grid,
++        grid: Grid,
+     drop: (Drag) -> Unit,
+     onHour: (LocalDate, Int) -> Unit,
+ ) {
+     val hours = (firstHour until endHour).toList()
+     val line = Pixel.Border
+-    val picking = picked != null || draft != null
++    val google = googleCalendars(model)
++    val picking = picked != null
+     val origin = firstHour * 60
+     val requester = remember { BringIntoViewRequester() }
+     val margin = with(LocalDensity.current) { 48.dp.toPx() }
+@@ -693,11 +455,10 @@ private fun Hours(
+             val d = grid.drag ?: break
+             val c = grid.coords
+             val p = grid.local(d.pointer)
+-            if (c != null && p != null) requester.bringIntoView(Rect(0f, p.y - margin, c.size.width.toFloat(), p.y + margin))
++            if (c != null && p != null && grid.onScreen(d.pointer)) requester.bringIntoView(Rect(0f, p.y - margin, c.size.width.toFloat(), p.y + margin))
+             withFrameNanos { }
+         }
+     }
+-    val half = Pixel.Border.copy(alpha = 0.6f)
+     Box(
+         Modifier
+             .fillMaxWidth()
+@@ -706,11 +467,9 @@ private fun Hours(
+             .drawBehind {
+                 val left = LabelWidth.toPx()
+                 val hourPx = HourHeight.toPx()
+-                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                 hours.indices.forEach { i ->
+                     val y = hourPx * i
+                     drawLine(line, Offset(left - Spacing.XS.toPx(), y), Offset(size.width, y), 1.dp.toPx())
+-                    drawLine(half, Offset(left, y + hourPx / 2), Offset(size.width, y + hourPx / 2), 1.dp.toPx(), pathEffect = dash)
+                 }
+                 drawLine(line, Offset(left, size.height), Offset(size.width, size.height), 1.dp.toPx())
+             },
+@@ -764,7 +523,7 @@ private fun Hours(
+                     val height = (HourHeight * ((b.endMinute - b.startMinute) / 60f)).coerceAtLeast(28.dp)
+                     val mine = own[b.event.id]?.takeIf { b.event.isOwn }
+                     EventBlock(
+-                        b, compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
++                        b, sourceOf(b.event, google), compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
+                         Modifier
+                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
+                             .width(laneWidth)
+@@ -781,7 +540,7 @@ private fun Hours(
+                     }
+                 }
+             }
+-            (grid.drag?.let { grid.target(it) } ?: draft)?.let { target ->
++            grid.drag?.let { grid.target(it) }?.let { target ->
+                 val column = grid.days.indexOf(target.day).takeIf { it >= 0 } ?: return@let
+                 if (target.start < origin || target.start >= endHour * 60) return@let
+                 Box(
+@@ -841,7 +600,7 @@ private fun TimelineBlock(
+                     onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
+                 )
+             }
+-            .padding(start = AccentWidth + if (compact) 2.dp else Spacing.XS, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
++            .padding(start = if (compact) 2.dp else Spacing.S, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
+     ) {
+         val minutes = block.endMinute - block.startMinute
+         val strike = if (t.isOpen) TextDecoration.None else TextDecoration.LineThrough
+@@ -868,6 +627,7 @@ private fun TimelineBlock(
+ @Composable
+ private fun EventBlock(
+     block: DayTimeline.EventBlock,
++    source: EntrySource,
+     compact: Boolean,
+     wide: Boolean,
+     own: PlanEvent?,
+@@ -889,12 +649,12 @@ private fun EventBlock(
+             .alpha(if (lifted) 0.4f else 1f)
+             .blockLook(color, fill = if (own != null) 0.18f else 0.12f, accent = if (own != null) 1f else 0.7f, selected)
+             .semantics(mergeDescendants = true) {
+-                contentDescription = "${if (own != null) "Event" else "Calendar"}: ${e.title}, ${clock(start)} to ${clock(end)}" +
++                contentDescription = "${source.label}: ${e.shownTitle}, ${clock(start)} to ${clock(end)}" +
+                     (own?.repeat?.let { ", repeats ${it.label.lowercase()}" } ?: "")
+             }
+             .let {
+                 if (own == null) { if (e.isDevice) it.clickable(role = Role.Button, onClickLabel = "Open ${e.title}", onClick = onClick) else it }
+-                else it.clickable(role = Role.Button, onClickLabel = "Pick", onClick = onClick).dragToPlan(
++                else it.clickable(role = Role.Button, onClickLabel = "Open ${e.title}", onClick = onClick).dragToPlan(
+                     own, anchor,
+                     onStart = { local, size ->
+                         val resize = local.y >= size.height - edge
+@@ -906,17 +666,16 @@ private fun EventBlock(
+                     onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
+                 )
+             }
+-            .padding(start = AccentWidth + if (compact) 2.dp else Spacing.S, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
++            .padding(start = if (compact) 2.dp else Spacing.S, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
+     ) {
+         val minutes = block.endMinute - block.startMinute
+         val ink = if (own != null) Pixel.Ink else Pixel.InkSoft
+         if (compact) {
+-            if (minutes >= 30 && wide) BlockTitle(e.title, ink, lines = 1, TextDecoration.None, small = true)
++            if (minutes >= 30 && wide) BlockTitle(e.shownTitle, ink, lines = 1, TextDecoration.None, small = true)
+         } else {
+             Column {
+-                BlockTitle(e.title, ink, lines = if (minutes >= 60) 2 else 1, TextDecoration.None)
+-                if (minutes >= 45) BlockTime(start, block.endMinute)
+-                if (minutes >= 60) Text(if (own != null) EntrySource.EVENT.label else if (e.isDevice) EntrySource.PHONE.label else EntrySource.LINK.label, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, maxLines = 1)
++                BlockTitle(e.shownTitle, ink, lines = if (minutes >= 90) 2 else 1, TextDecoration.None)
++                if (minutes >= 45) BlockTime(start, block.endMinute, source.label)
+             }
+         }
+         if (selected) {
+@@ -925,17 +684,12 @@ private fun EventBlock(
+     }
+ }
+ 
+-private val AccentWidth = 4.dp
+-
+ private val LabelLift = 9.dp
+ 
+-private val panelShape = PixelShape
+-
+ private fun Modifier.blockLook(color: Color, fill: Float, accent: Float, selected: Boolean): Modifier = this
+     .clip(blockShape)
+     .background(color.copy(alpha = fill), blockShape)
+-    .drawBehind { drawRect(color.copy(alpha = accent), size = Size(AccentWidth.toPx(), size.height)) }
+-    .let { if (selected) it.border(Sizes.Line, Pixel.Ink, blockShape) else it }
++    .border(if (selected) Sizes.Line else Sizes.Hairline, if (selected) Pixel.Ink else color.copy(alpha = accent), blockShape)
+ 
+ @Composable
+ private fun BlockTitle(title: String, color: Color, lines: Int, decoration: TextDecoration, small: Boolean = false) {
+@@ -952,7 +706,10 @@ private fun BlockTitle(title: String, color: Color, lines: Int, decoration: Text
+ }
+ 
+ @Composable
+-private fun BlockTime(start: LocalTime, endMinute: Int) {
++private fun BlockTime(start: LocalTime, endMinute: Int, source: String? = null) {
+     val end = if (endMinute >= 24 * 60) LocalTime(0, 0) else LocalTime(endMinute / 60, endMinute % 60)
+-    Text("${clock(start)} – ${clock(end)}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
++    Text(
++        "${clock(start)} to ${clock(end)}" + source?.let { ", $it" }.orEmpty(),
++        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
++    )
+ }
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DeviceEventPanel.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DeviceEventPanel.kt
+index e2a8d53b8..57f401c9e 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DeviceEventPanel.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/DeviceEventPanel.kt
+@@ -29,21 +29,17 @@ import app.pokeplan.plan.PlanDays
+ import app.pokeplan.ui.AppModel
+ import app.pokeplan.ui.integrations.EventMemoryDraft
+ import app.pokeplan.ui.FeedbackKind
+-import app.pokeplan.ui.screens.FormBox
+-import app.pokeplan.ui.screens.FormGroup
+ import app.pokeplan.ui.screens.PixelChoice
+ import app.pokeplan.ui.screens.PixelDateField
+ import app.pokeplan.ui.screens.PixelDurationField
+ import app.pokeplan.ui.screens.PixelTimeField
+ import app.pokeplan.ui.screens.short
+-import app.pokeplan.ui.theme.FieldLabel
++import app.pokeplan.ui.screens.FormHeadline
++import androidx.compose.foundation.layout.padding
+ import app.pokeplan.ui.theme.Pixel
+ import app.pokeplan.ui.theme.PixelButton
+ import app.pokeplan.ui.theme.PixelField
+-import app.pokeplan.ui.theme.PixelIconButton
+-import app.pokeplan.ui.theme.PixelTitle
+ import app.pokeplan.ui.theme.Spacing
+-import app.pokeplan.ui.theme.TextBox
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+@@ -76,99 +72,104 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -
+     val snapshot = SourceSnapshot(event.shownTitle, event.start.date.toString(), calendar?.name.orEmpty())
+     val scope = rememberCoroutineScope()
+     val today = model.store.today
+-    FormBox {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+-            SourceTag(source, eventColor(event), calendar?.name)
+-            val live = row
+-            if (editable && live != null) {
+-                val repeating = ProviderEdit.repeats(live.event)
+-                var which by remember(event.id) { mutableStateOf(if (repeating) Scope.THIS else Scope.ALL) }
+-                if (repeating) PixelChoice(Scope.entries.toList(), which, { it?.label ?: "" }, { s -> if (s != null) which = s }, label = "Change")
+-                val start = remember(event.id, which, live) { fieldsFor(event, live, which, zone) }
+-                var f by remember(event.id, which, live) { mutableStateOf(start) }
+-                var confirming by remember(event.id) { mutableStateOf(false) }
+-                if (f == null) {
+-                    Text("This event can't be edited here.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+-                } else {
+-                    val v = f!!
+-                    FormGroup(title = "Edit") {
+-                        PixelField(v.title, { f = v.copy(title = it) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true)
+-                        PixelField(
+-                            v.description, { f = v.copy(description = it) }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
+-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+-                        )
+-                        PixelField(v.location, { f = v.copy(location = it) }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
+-                        val dayEditable = !repeating || which == Scope.THIS
+-                        if (v.allDay) {
+-                            if (dayEditable) DaySpanPicker(v.day, v.last, today, { d -> f = v.copy(day = d, last = maxOf(v.last, d)) }) { l -> f = v.copy(last = l) }
+-                        } else {
+-                            if (dayEditable) {
+-                                FieldLabel("Day")
+-                                PixelDateField(v.day, today, Pixel.Tone, { it?.let { d -> f = v.copy(day = d) } }, presets = PlanDays.presets(today), pickLabel = "Pick a day")
+-                            }
+-                            PixelTimeField(v.start, { t -> t?.let { f = v.copy(start = it) } }, Pixel.Tone, label = "Starts")
++    var which by remember(event.id) { mutableStateOf<Scope?>(null) }
++    val live = row?.takeIf { editable }
++    val repeating = live != null && ProviderEdit.repeats(live.event)
++    val scopeChosen = which ?: if (repeating) Scope.THIS else Scope.ALL
++    val start = remember(event.id, scopeChosen, live) { live?.let { fieldsFor(event, it, scopeChosen, zone) } }
++    var fields by remember(event.id, scopeChosen, live) { mutableStateOf(start) }
++    var confirming by remember(event.id) { mutableStateOf(false) }
++    var open by remember(event.id) { mutableStateOf<String?>(null) }
++    val line: (String?) -> Unit = { open = it }
++    val save: (() -> Unit)? = if (live == null || fields == null) null else {
++        {
++            val v = fields!!
++            scope.launch {
++                val ok = withContext(Dispatchers.Default) { save(sync!!, event, live, v, scopeChosen, repeating, originalStart, zone) }
++                if (ok) { model.calendarChanged(); model.say("Saved to your calendar"); close() }
++                else model.say("Couldn't save to your calendar. Check the calendar is switched on in Settings and try again.", FeedbackKind.ERROR)
++            }
++        }
++    }
++    EventFormPage(save, canSave = fields?.title?.isNotBlank() == true && !confirming, saveLabel = "Save to your calendar") {
++        SourceTag(source, eventColor(event), calendar?.name)
++        val v = fields
++        if (live != null) {
++            if (repeating) PixelChoice(Scope.entries.toList(), scopeChosen, { it?.label ?: "" }, { s -> if (s != null) which = s }, Modifier.padding(top = Spacing.M), label = "Change")
++            if (v == null) {
++                FormHeadline(event.shownTitle)
++                Text("This event can't be edited here.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
++            } else {
++                EventTitleField(v.title) { fields = v.copy(title = it) }
++                val dayEditable = !repeating || scopeChosen == Scope.THIS
++                if (dayEditable) EventLine("Day", daysText(v.day, if (v.allDay) v.last else v.day), open, line) {
++                    if (v.allDay) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                        DaySpanPicker(v.day, v.last, today, { d -> fields = v.copy(day = d, last = maxOf(v.last, d)) }) { l -> fields = v.copy(last = l) }
++                    } else PixelDateField(v.day, today, Pixel.Tone, { it?.let { d -> fields = v.copy(day = d) } }, presets = PlanDays.presets(today), pickLabel = "Pick a day")
++                }
++                if (!v.allDay) {
++                    val end = (v.start.hour * 60 + v.start.minute + v.minutes) % (24 * 60)
++                    EventLine("Time", "${clock(v.start)} to ${clock(LocalTime(end / 60, end % 60))}", open, line) {
++                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                            PixelTimeField(v.start, { t -> t?.let { fields = v.copy(start = it) } }, Pixel.Tone, label = "Starts")
+                             PixelDurationField(
+-                                v.minutes, { m -> m?.let { f = v.copy(minutes = it) } }, Pixel.Tone, label = "Length",
++                                v.minutes, { m -> m?.let { fields = v.copy(minutes = it) } }, Pixel.Tone, label = "Length",
+                                 presets = listOf(30, 60, 90, 120), min = 1,
+                             )
+                         }
+                     }
+-                    if (confirming) {
+-                        Text(
+-                            "Delete " + (if (repeating) (if (which == Scope.THIS) "this event" else "every event in the series") else "this event") + " from your calendar?",
+-                            style = MaterialTheme.typography.bodyLarge,
+-                        )
+-                    }
+-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-                        if (!confirming) {
+-                            PixelIconButton("check", "Save to your calendar", {
+-                                scope.launch {
+-                                    val ok = withContext(Dispatchers.Default) { save(sync!!, event, live, v, which, repeating, originalStart, zone) }
+-                                    if (ok) { model.calendarChanged(); model.say("Saved to your calendar"); close() }
+-                                    else model.say("Couldn't save to your calendar. Check the calendar is switched on in Settings and try again.", FeedbackKind.ERROR)
+-                                }
+-                            }, Pixel.Tone, enabled = v.title.isNotBlank())
+-                            PixelIconButton("trash", "Delete", { confirming = true }, Pixel.Red)
+-                            PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
+-                        } else {
+-                            PixelButton("Delete", {
+-                                scope.launch {
+-                                    val ok = withContext(Dispatchers.Default) {
+-                                        if (repeating && which == Scope.THIS && originalStart != null) sync!!.deleteOccurrence(event.calendarId, providerId!!, originalStart)
+-                                        else sync!!.deleteEvent(event.calendarId, providerId!!)
+-                                    }
+-                                    if (ok) { model.calendarChanged(); model.say("Deleted from your calendar"); close() }
+-                                    else { confirming = false; model.say("Couldn't delete it from your calendar. Try again in a moment.", FeedbackKind.ERROR) }
+-                                }
+-                            }, color = Pixel.Red, compact = true)
+-                            PixelButton("Keep", { confirming = false }, color = Pixel.InkSoft, compact = true)
+-                        }
+-                    }
+                 }
+-            } else {
+-                // Imported information: what the calendar says, with no edit control.
+-                TextBox {
+-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-                        Text(event.shownTitle, style = MaterialTheme.typography.titleMedium, maxLines = 4)
+-                        Text(whenText(event), style = MaterialTheme.typography.bodyLarge)
+-                        if (event.location.isNotBlank() && !event.private) Text(event.location, style = MaterialTheme.typography.bodyLarge)
+-                        if (event.description.isNotBlank() && !event.private) Text(event.description, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 12)
+-                        if (!editable) Text("Read-only here", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+-                    }
++                EventLine("Place", v.location, open, line) {
++                    PixelField(v.location, { fields = v.copy(location = it) }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
+                 }
+-                if (key == null) PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
++                EventLine("Note", v.description, open, line) {
++                    PixelField(
++                        v.description, { fields = v.copy(description = it) }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
++                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
++                    )
++                }
++            }
++        } else {
++            // Imported information: what the calendar says, with no edit control.
++            Column(Modifier.padding(top = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                FormHeadline(event.shownTitle)
++                Text(whenText(event), style = MaterialTheme.typography.bodyLarge)
++                if (event.location.isNotBlank() && !event.private) Text(event.location, style = MaterialTheme.typography.bodyLarge)
++                if (event.description.isNotBlank() && !event.private) Text(event.description, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 12)
++                if (!editable) Text("Read-only here", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+             }
+-            if (key != null) {
+-                EventEnrichmentSection(model, key, snapshot, EventMemoryDraft(event.shownTitle, event.start.date, if (model.linkReady) model.integrations.peopleOf(key) else emptyList(), if (event.private) "" else event.location))
+-                if (!editable || row == null) PixelButton("Close", close, color = Pixel.InkSoft, compact = true)
++        }
++        Column(Modifier.padding(top = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
++            if (key != null) EventEnrichmentSection(model, key, snapshot, EventMemoryDraft(event.shownTitle, event.start.date, if (model.linkReady) model.integrations.peopleOf(key) else emptyList(), if (event.private) "" else event.location))
++            if (live != null && fields != null) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                if (confirming) Text(
++                    "Delete " + (if (repeating) (if (scopeChosen == Scope.THIS) "this event" else "every event in the series") else "this event") + " from your calendar?",
++                    style = MaterialTheme.typography.bodyLarge,
++                )
++                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                    if (!confirming) PixelButton("Delete event", { confirming = true }, color = Pixel.Red, compact = true)
++                    else {
++                        PixelButton("Delete", {
++                            scope.launch {
++                                val ok = withContext(Dispatchers.Default) {
++                                    if (repeating && scopeChosen == Scope.THIS && originalStart != null) sync!!.deleteOccurrence(event.calendarId, providerId!!, originalStart)
++                                    else sync!!.deleteEvent(event.calendarId, providerId!!)
++                                }
++                                if (ok) { model.calendarChanged(); model.say("Deleted from your calendar"); close() }
++                                else { confirming = false; model.say("Couldn't delete it from your calendar. Try again in a moment.", FeedbackKind.ERROR) }
++                            }
++                        }, color = Pixel.Red, compact = true)
++                        PixelButton("Keep", { confirming = false }, color = Pixel.InkSoft, compact = true)
++                    }
++                }
+             }
+         }
+     }
+ }
+ 
+ private fun whenText(e: CalendarEvent): String =
+-    if (e.allDay) e.start.date.short() + if (e.lastDay > e.start.date) " – ${e.lastDay.short()}" else ""
+-    else "${e.start.date.short()} ${clock(e.start.time)} – ${clock(e.end.time)}"
++    if (e.allDay) e.start.date.short() + if (e.lastDay > e.start.date) " to ${e.lastDay.short()}" else ""
++    else "${e.start.date.short()} ${clock(e.start.time)} to ${clock(e.end.time)}"
+ 
+ /** The editor's starting fields: one occurrence takes what the Calendar shows, the whole series what the provider holds. */
+ private fun fieldsFor(event: CalendarEvent, row: ProviderRow, scope: Scope, zone: TimeZone): ProviderFields? {
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventEnrichmentUi.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventEnrichmentUi.kt
+index d6a0309a6..30964a35c 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventEnrichmentUi.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventEnrichmentUi.kt
+@@ -55,7 +55,7 @@ import kotlinx.coroutines.delay
+ 
+ /** Which kind of thing a Calendar entry is, said in words so colour is never the only cue (PLAN 8.5). */
+ internal enum class EntrySource(val label: String) {
+-    TASK("PLAN task"), EVENT("PLAN event"), GOOGLE("Google Calendar"), PHONE("Phone calendar"), LINK("LINK");
++    TASK("PLAN task"), EVENT("PLAN event"), GOOGLE("Google Calendar"), PHONE("Phone calendar"), LINK("LINK"), BILL("MINT bill"), CHORE("BASE chore");
+ }
+ 
+ @Composable
+@@ -76,7 +76,7 @@ internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.
+  */
+ @OptIn(ExperimentalLayoutApi::class)
+ @Composable
+-internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null) {
++internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null, showPeople: Boolean = true) {
+     app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
+     if (!model.linkReady) {
+         Text("Opening…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+@@ -93,7 +93,7 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
+         // People: the LINK picker, keyed like everything else here.
+         val live = model.linkData.people.map { it.id }.toSet()
+         val people = model.integrationData.eventPeople.firstOrNull { it.eventId == key }?.personIds.orEmpty().filter { it in live }
+-        if (linkPeopleAvailable(model) || people.isNotEmpty()) EventPeoplePicker(model, people) { ids ->
++        if (showPeople && (linkPeopleAvailable(model) || people.isNotEmpty())) EventPeoplePicker(model, people) { ids ->
+             store.setPeople(key, ids)
+             if (snapshot != null && EventKeys.isDevice(key)) store.track(key, snapshot)
+         }
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventForm.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventForm.kt
+new file mode 100644
+index 000000000..9cff43709
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventForm.kt
+@@ -0,0 +1,84 @@
++package app.pokeplan.ui.plan
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.defaultMinSize
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.text.BasicTextField
++import androidx.compose.foundation.text.KeyboardOptions
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.input.KeyboardCapitalization
++import androidx.compose.ui.unit.dp
++import app.pokeplan.ui.LocalOverlayInset
++import app.pokeplan.ui.screens.FormSave
++import app.pokeplan.ui.screens.PageFoot
++import app.pokeplan.ui.screens.SettingLine
++import app.pokeplan.ui.theme.ModuleAccent
++import app.pokeplan.ui.theme.Pixel
++import app.pokeplan.ui.theme.Reveal
++import app.pokeplan.ui.theme.Spacing
++
++/** An event's page in the shared form style: the fields scroll, and Save (when there is one) stays at the foot. */
++@Composable
++internal fun EventFormPage(save: (() -> Unit)?, canSave: Boolean = true, saveLabel: String = "Save", content: @Composable ColumnScope.() -> Unit) {
++    val inset = LocalOverlayInset.current
++    Column(Modifier.fillMaxSize()) {
++        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
++            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.L), content = content)
++        }
++        if (save != null) PageFoot { FormSave(saveLabel, save, ModuleAccent.PLAN.accent, Modifier.weight(1f), enabled = canSave) }
++        if (inset > 0.dp) Spacer(Modifier.height(inset))
++    }
++}
++
++/** The title, large at the top of the form, written straight onto the page over a line in the module's colour. */
++@Composable
++internal fun EventTitleField(value: String, change: (String) -> Unit) {
++    val style = MaterialTheme.typography.titleLarge.copy(color = Pixel.Ink)
++    BasicTextField(
++        value, change, Modifier.fillMaxWidth().semantics { contentDescription = "Title" },
++        textStyle = style, cursorBrush = SolidColor(Pixel.Ink),
++        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
++        decorationBox = { field ->
++            Column {
++                Box(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target), contentAlignment = Alignment.CenterStart) {
++                    if (value.isEmpty()) Text("Title", style = style, color = Pixel.InkSoft)
++                    field()
++                }
++                Box(Modifier.fillMaxWidth().height(3.dp).background(Pixel.Tone))
++            }
++        },
++    )
++}
++
++/** One setting: its line, and under it (once the line is tapped) the control that changes it. */
++@Composable
++internal fun EventLine(
++    label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add",
++    editor: @Composable () -> Unit,
++) {
++    val shown = open == label
++    SettingLine(label, value, { setOpen(if (shown) null else label) }, placeholder = placeholder)
++    Reveal(shown) {
++        Column {
++            Column(Modifier.fillMaxWidth().padding(vertical = Spacing.M)) { editor() }
++            HorizontalDivider(color = Pixel.Border)
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventList.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventList.kt
+new file mode 100644
+index 000000000..847dbbcd0
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventList.kt
+@@ -0,0 +1,193 @@
++package app.pokeplan.ui.plan
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.defaultMinSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import app.pokeplan.integrations.AgendaInPlan
++import app.pokeplan.integrations.LinkInPlan
++import app.pokeplan.plan.CalendarEvent
++import app.pokeplan.plan.DayTimeline
++import app.pokeplan.plan.Task
++import app.pokeplan.plan.isDevice
++import app.pokeplan.plan.isOpenable
++import app.pokeplan.plan.isOwn
++import app.pokeplan.ui.AppModel
++import app.pokeplan.ui.screens.dayMonth
++import app.pokeplan.ui.screens.dayNames
++import app.pokeplan.ui.screens.short
++import app.pokeplan.ui.theme.DialogueShape
++import app.pokeplan.ui.theme.Pixel
++import app.pokeplan.ui.theme.PixelButton
++import app.pokeplan.ui.theme.PixelShape
++import app.pokeplan.ui.theme.Spacing
++import app.pokeplan.ui.theme.focusRing
++import kotlinx.datetime.DatePeriod
++import kotlinx.datetime.LocalDate
++import kotlinx.datetime.LocalTime
++import kotlinx.datetime.plus
++
++/** The four views of Events, in tab order. */
++enum class EventsView(val label: String) { LIST("List"), DAY("Day"), WEEK("Week"), MONTH("Month") }
++
++/** How many days the List looks ahead at first, and how many "Show later" adds. */
++internal const val LIST_STEP_DAYS = 60
++
++/** Which source an entry comes from, so every row can say it in words. */
++internal fun sourceOf(e: CalendarEvent, google: Set<Long>): EntrySource = when {
++    e.isOwn -> EntrySource.EVENT
++    e.isDevice -> if (e.calendarId in google) EntrySource.GOOGLE else EntrySource.PHONE
++    e.calendarId == LinkInPlan.CALENDAR_ID -> EntrySource.LINK
++    e.calendarId == AgendaInPlan.MINT_CALENDAR_ID -> EntrySource.BILL
++    e.calendarId == AgendaInPlan.BASE_CALENDAR_ID -> EntrySource.CHORE
++    else -> EntrySource.PHONE
++}
++
++/** The phone calendars that are Google ones, so their events are named as such. */
++@Composable
++internal fun googleCalendars(model: AppModel): Set<Long> = remember(model.calendars, model.calendarRevision) {
++    model.calendars?.calendars()?.filter { it.google }?.map { it.id }?.toSet().orEmpty()
++}
++
++/** One row of the List view or of a month's chosen day. [rank] orders a day: whole days, then by the clock, then what has no time. */
++internal class AgendaEntry(
++    val key: String, val day: LocalDate, val rank: Int, val title: String, val detail: String, val color: Color,
++    val taskId: String? = null, val eventId: String? = null,
++)
++
++private const val ALL_DAY_RANK = -1
++private const val NO_TIME_RANK = 24 * 60
++
++/** What an event says on the day [day]: its hours or its days, in words, then where it comes from. */
++internal fun eventDetail(e: CalendarEvent, day: LocalDate, source: EntrySource): String {
++    val time = when {
++        e.allDay -> if (e.lastDay > day) "All day, to ${e.lastDay.short()}" else "All day"
++        e.start.date < day -> if (e.end.date > day) "All day, to ${e.end.date.short()}" else "Until ${clock(e.end.time)}"
++        e.end.date > e.start.date && !(e.end.time == LocalTime(0, 0) && e.end.date == e.start.date.plus(DatePeriod(days = 1))) ->
++            "${clock(e.start.time)} to ${e.end.date.short()} ${clock(e.end.time)}"
++        e.start == e.end -> clock(e.start.time)
++        else -> "${clock(e.start.time)} to ${clock(e.end.time)}"
++    }
++    return "$time, ${source.label}"
++}
++
++private fun taskEntry(t: Task, day: LocalDate, deadline: Boolean, color: Color): AgendaEntry {
++    val time = if (deadline) t.due?.time else t.plannedTime
++    val words = when {
++        deadline -> if (time == null) "Deadline" else "Deadline ${clock(time)}"
++        time == null -> if (t.evening) "This evening" else "No time"
++        t.estimateMinutes == null -> clock(time)
++        else -> {
++            val end = (time.hour * 60 + time.minute + DayTimeline.minutes(t)) % (24 * 60)
++            "${clock(time)} to ${clock(LocalTime(end / 60, end % 60))}"
++        }
++    }
++    val rank = time?.let { it.hour * 60 + it.minute } ?: NO_TIME_RANK
++    return AgendaEntry("task:${t.id}:$deadline", day, rank, t.title, "$words, task", color, taskId = t.id)
++}
++
++/**
++ * Everything on the days [from] to [to], by day and then by the clock. An event of several days is listed once, on its first day
++ * (or on [from] when it has already begun), and says how long it lasts. A task is listed on its planned day, and again on its
++ * deadline's day when that is another one.
++ */
++internal fun agendaEntries(
++    events: List<CalendarEvent>, tasks: List<Task>, from: LocalDate, to: LocalDate, google: Set<Long>,
++    taskColor: (Task) -> Color, eventColor: (CalendarEvent) -> Color,
++): List<AgendaEntry> {
++    val found = mutableListOf<AgendaEntry>()
++    events.distinctBy { it.id to it.start }.forEach { e ->
++        val last = if (e.allDay) e.lastDay else e.end.date
++        if (e.start.date > to || last < from) return@forEach
++        // A timed event that ends at midnight has no time left on the next day.
++        if (!e.allDay && e.start.date < from && e.end.date == from && e.end.time == LocalTime(0, 0)) return@forEach
++        val day = maxOf(e.start.date, from)
++        val rank = if (e.allDay || e.start.date < day) ALL_DAY_RANK else e.start.hour * 60 + e.start.minute
++        found += AgendaEntry(
++            "event:${e.id}", day, rank, e.shownTitle, eventDetail(e, day, sourceOf(e, google)), eventColor(e),
++            eventId = e.id.takeIf { e.isOpenable },
++        )
++    }
++    tasks.filter { it.isOpen }.forEach { t ->
++        val planned = t.planned
++        val due = t.due?.date
++        if (planned != null && planned in from..to) found += taskEntry(t, planned, deadline = false, taskColor(t))
++        if (due != null && due != planned && due in from..to) found += taskEntry(t, due, deadline = true, taskColor(t))
++    }
++    return found.sortedWith(compareBy<AgendaEntry>({ it.day }, { it.rank }).thenBy { it.title.lowercase() })
++}
++
++/** A plain row: a square of the entry's colour, its title, then its time and source in words. */
++@Composable
++internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
++    val opens = entry.taskId != null || entry.eventId != null
++    Row(
++        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
++            .then(if (opens) Modifier.clickable(role = Role.Button) { open(entry) } else Modifier)
++            .semantics(mergeDescendants = true) { contentDescription = "${entry.day.short()}, ${entry.title}, ${entry.detail}" }
++            .padding(vertical = Spacing.Tight),
++        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
++    ) {
++        Box(Modifier.padding(top = Spacing.XS + Spacing.Tight).size(10.dp).background(entry.color, PixelShape))
++        Column(Modifier.weight(1f).clearAndSetSemantics {}) {
++            Text(entry.title, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
++            Text(entry.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
++        }
++    }
++}
++
++/** The List view: everything coming up, day by day. Days with nothing on them are not there. */
++@Composable
++internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (AgendaEntry) -> Unit, later: () -> Unit) {
++    val dateWidth = 48.dp * LocalDensity.current.fontScale
++    Column(Modifier.fillMaxWidth()) {
++        if (entries.isEmpty()) Text("Nothing coming up.", Modifier.padding(vertical = Spacing.M), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
++        entries.groupBy { it.day }.forEach { (day, rows) ->
++            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
++                Column(
++                    Modifier.width(dateWidth).semantics(mergeDescendants = true) { heading(); contentDescription = (if (day == today) "Today, " else "") + day.short() },
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                ) {
++                    val ink = if (day == today) Pixel.Tone else Pixel.Ink
++                    Text(dayNames[day.dayOfWeek.ordinal], Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
++                    Text("${day.day}", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ink)
++                    // Past this month the day number alone would not say when.
++                    if (day.month != today.month || day.year != today.year) Text(
++                        day.dayMonth().filter { it.isLetter() }.take(3), Modifier.clearAndSetSemantics {},
++                        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center,
++                    )
++                }
++                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                    rows.forEach { AgendaRow(it, open) }
++                }
++            }
++            HorizontalDivider(color = Pixel.Border)
++        }
++        PixelButton("Show later", later, Modifier.padding(top = Spacing.M), color = Pixel.InkSoft, compact = true)
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventPanels.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventPanels.kt
+index 4cebea3d2..98a569b7a 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventPanels.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventPanels.kt
+@@ -27,10 +27,11 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -53,11 +54,8 @@ import app.pokeplan.ui.integrations.peopleOfEvent
+ import app.pokeplan.ui.theme.FieldLabel
+ import app.pokeplan.ui.theme.Pixel
+ import app.pokeplan.ui.theme.PixelField
+-import app.pokeplan.ui.theme.PixelTitle
+ import app.pokeplan.ui.theme.PixelButton
+-import app.pokeplan.ui.theme.PixelIconButton
+ import app.pokeplan.ui.theme.Spacing
+-import app.pokeplan.ui.theme.TextBox
+ import kotlinx.datetime.DatePeriod
+ import kotlinx.datetime.LocalDate
+ import kotlinx.datetime.LocalTime
+@@ -65,75 +63,102 @@ import kotlinx.datetime.daysUntil
+ import kotlinx.datetime.plus
+ import app.pokeplan.ui.pokemon.label
+ import app.pokeplan.ui.screens.PixelDateField
+-import app.pokeplan.ui.screens.FormBox
+-import app.pokeplan.ui.screens.FormDisclosure
+-import app.pokeplan.ui.screens.FormGroup
+ import app.pokeplan.ui.screens.PixelChoice
+ import app.pokeplan.ui.screens.PixelDurationField
+ import app.pokeplan.ui.screens.PixelTimeField
+ import app.pokeplan.ui.screens.label
++import app.pokeplan.ui.screens.long
++import app.pokeplan.ui.integrations.linkPeopleAvailable
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.ui.platform.LocalDensity
+ import app.pokeplan.ui.screens.short
+ 
+-@OptIn(ExperimentalLayoutApi::class)
++/** "09:00 to 10:00", or "All day". */
++private fun timeText(allDay: Boolean, startMinute: Int, minutes: Int): String {
++    if (allDay) return "All day"
++    val end = (startMinute + minutes) % (24 * 60)
++    return "${clock(LocalTime(startMinute / 60, startMinute % 60))} to ${clock(LocalTime(end / 60, end % 60))}"
++}
++
++/** A day, or the first and last of several, in words. */
++internal fun daysText(first: LocalDate, last: LocalDate): String =
++    if (last > first) "${first.short()} to ${last.short()}" else first.long()
++
++private fun reminderText(minutes: Int?): String = if (minutes == null) "None" else app.pokeplan.plan.EventReminders.label(minutes)
++
++private fun peopleText(model: AppModel, ids: List<String>): String =
++    ids.mapNotNull { id -> model.linkData.people.firstOrNull { it.id == id }?.let { app.pokeplan.link.LinkRules.displayName(it) } }.joinToString(", ")
++
++/** The colours as squares on the setting's own line. */
+ @Composable
+-internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Unit, today: LocalDate = draft.day, party: List<app.pokeplan.core.pokemon.OwnedPokemon> = emptyList(), model: AppModel? = null, cancel: () -> Unit) {
++private fun ColorLine(selected: Long?, pick: (Long) -> Unit) {
++    val labelWidth = 100.dp * LocalDensity.current.fontScale
++    Column(Modifier.fillMaxWidth()) {
++        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
++            Text("Colour", Modifier.width(labelWidth), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
++            Box(Modifier.weight(1f)) { EventColors(selected, pick) }
++        }
++        HorizontalDivider(color = Pixel.Border)
++    }
++}
++
++private fun companionName(party: List<app.pokeplan.core.pokemon.OwnedPokemon>, id: String?): String =
++    party.firstOrNull { it.id == id }?.nickname ?: "None"
++
++/** The form for a new event. Nothing is kept until Save; Back leaves it. */
++@Composable
++internal fun NewEventPanel(draft: Draft, change: (Draft) -> Unit, add: () -> Unit, today: LocalDate = draft.day, party: List<app.pokeplan.core.pokemon.OwnedPokemon> = emptyList(), model: AppModel? = null, startOpen: String? = null) {
+     val at = LocalTime(draft.start / 60, draft.start % 60)
+-    var more by rememberSaveable { mutableStateOf(draft.repeat != null || draft.color != null || draft.companion != null || draft.people.isNotEmpty() || draft.description.isNotBlank() || draft.location.isNotBlank() || draft.reminder != null) }
+-    FormBox {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+-            PixelTitle("Add event")
+-            PixelField(
+-                draft.title, { change(draft.copy(title = it)) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, placeholder = "What",
+-            )
+-            Segmented(listOf("At a time", "All day"), if (draft.allDay) 1 else 0) { change(draft.copy(allDay = it == 1, lastDay = draft.day)) }
+-            val details: @Composable () -> Unit = {
+-                FormDisclosure("Additional details", more, { more = !more }) {
+-                    FormGroup {
+-                        PixelField(draft.location, { change(draft.copy(location = it)) }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
+-                        PixelField(
+-                            draft.description, { change(draft.copy(description = it)) }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
+-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+-                        )
+-                        ReminderPicker(draft.reminder) { change(draft.copy(reminder = it)) }
+-                        FieldLabel("Colour")
+-                        EventColors(draft.color) { change(draft.copy(color = it)) }
+-                        RepeatPicker(draft.repeat) { change(draft.copy(repeat = it)) }
+-                        if (!draft.allDay) CompanionPicker(party, draft.companion) { change(draft.copy(companion = it)) }
+-                        if (model != null) app.pokeplan.ui.integrations.EventPeoplePicker(model, draft.people) { change(draft.copy(people = it)) }
+-                    }
+-                }
+-            }
+-            if (draft.allDay) {
++    var open by remember { mutableStateOf(startOpen) }
++    val line: (String?) -> Unit = { open = it }
++    if (model != null) app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
++    EventFormPage(add, canSave = draft.title.isNotBlank()) {
++        EventTitleField(draft.title) { change(draft.copy(title = it)) }
++        EventLine("Day", daysText(draft.day, if (draft.allDay) draft.lastDay else draft.day), open, line) {
++            if (draft.allDay) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                 DaySpanPicker(draft.day, draft.lastDay, today, { change(draft.movedTo(it)) }) { change(draft.copy(lastDay = it)) }
+-                details()
+-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+-                    PixelIconButton("plus", "Add", add, Pixel.Tone, enabled = draft.title.isNotBlank())
+-                    PixelIconButton("close", "Cancel", cancel, Pixel.InkSoft)
++            } else PixelDateField(draft.day, today, Pixel.Tone, { it?.let { d -> change(draft.copy(day = d, lastDay = d)) } }, presets = PlanDays.presets(today), pickLabel = "Pick a day")
++        }
++        EventLine("Time", timeText(draft.allDay, draft.start, draft.minutes), open, line) {
++            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                Segmented(listOf("At a time", "All day"), if (draft.allDay) 1 else 0) { change(draft.copy(allDay = it == 1, lastDay = draft.day)) }
++                if (!draft.allDay) {
++                    PixelTimeField(
++                        at, { t -> t?.let { change(draft.copy(start = it.hour * 60 + it.minute).let { d -> d.copy(minutes = PlanEvent.fit(d.start, d.minutes)) }) } },
++                        Pixel.Tone, label = "Starts",
++                    )
++                    PixelDurationField(
++                        draft.minutes, { m -> m?.let { change(draft.copy(minutes = PlanEvent.fit(draft.start, it))) } }, Pixel.Tone, label = "Length",
++                        presets = listOf(30, 60, 90, 120), max = 24 * 60 - draft.start, min = 1,
++                    )
+                 }
+-                return@Column
+-            }
+-            FormGroup {
+-                FieldLabel("Day")
+-                PixelDateField(draft.day, today, Pixel.Tone, { it?.let { d -> change(draft.copy(day = d, lastDay = d)) } }, presets = PlanDays.presets(today), pickLabel = "Pick a day")
+-                PixelTimeField(
+-                    at, { t -> t?.let { change(draft.copy(start = it.hour * 60 + it.minute).let { d -> d.copy(minutes = PlanEvent.fit(d.start, d.minutes)) }) } },
+-                    Pixel.Tone, label = "Starts",
+-                )
+-                PixelDurationField(
+-                    draft.minutes, { m -> m?.let { change(draft.copy(minutes = PlanEvent.fit(draft.start, it))) } }, Pixel.Tone, label = "Length",
+-                    presets = listOf(30, 60, 90, 120),
+-                    max = 24 * 60 - draft.start, min = 1,
+-                )
+-            }
+-            details()
+-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+-                PixelIconButton("plus", "Add", add, Pixel.Tone, enabled = draft.title.isNotBlank())
+-                PixelIconButton("close", "Cancel", cancel, Pixel.InkSoft)
+             }
+         }
++        EventLine("Repeats", draft.repeat?.label ?: "Once", open, line) { RepeatPicker(draft.repeat) { change(draft.copy(repeat = it)) } }
++        EventLine("Place", draft.location, open, line) {
++            PixelField(draft.location, { change(draft.copy(location = it)) }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
++        }
++        if (model != null && (linkPeopleAvailable(model) || draft.people.isNotEmpty())) EventLine("People", peopleText(model, draft.people), open, line) {
++            app.pokeplan.ui.integrations.EventPeoplePicker(model, draft.people) { change(draft.copy(people = it)) }
++        }
++        EventLine("Reminder", reminderText(draft.reminder), open, line) { ReminderPicker(draft.reminder) { change(draft.copy(reminder = it)) } }
++        ColorLine(draft.color) { change(draft.copy(color = it)) }
++        if (!draft.allDay && party.isNotEmpty()) EventLine("Companion", companionName(party, draft.companion), open, line) {
++            CompanionPicker(party, draft.companion) { change(draft.copy(companion = it)) }
++        }
++        EventLine("Note", draft.description, open, line) {
++            PixelField(
++                draft.description, { change(draft.copy(description = it)) }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
++                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
++            )
++        }
+     }
+ }
+ 
++/**
++ * The page of one of PLAN's own events. A change is kept as it is made, words as they are typed, so Back never loses any of it;
++ * Save writes what is still on its way and closes.
++ */
+ @OptIn(ExperimentalLayoutApi::class)
+ @Composable
+ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> Unit, close: () -> Unit) {
+@@ -143,62 +168,85 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
+     val repeats = event.repeat != null
+     var description by remember(series.id) { mutableStateOf(series.description) }
+     var location by remember(series.id) { mutableStateOf(series.location) }
+-    // The words are saved as they are typed, so Back never loses them.
+-    LaunchedEffect(description, location) {
++    var open by remember { mutableStateOf<String?>(null) }
++    val line: (String?) -> Unit = { open = it }
++    fun keep() {
++        val live = model.data.events.firstOrNull { it.id == series.id } ?: return
++        if (title.isNotBlank() && title.trim() != live.title) store.updateEvent(event.id, title = title)
++        if (live.description != description.trim() || live.location != location.trim()) store.setEventDetails(series.id, description, location, live.reminderMinutes)
++    }
++    val latest by rememberUpdatedState(::keep)
++    LaunchedEffect(title, description, location) {
+         kotlinx.coroutines.delay(600)
+-        val live = model.data.events.firstOrNull { it.id == series.id }
+-        if (live != null && (live.description != description.trim() || live.location != location.trim())) store.setEventDetails(series.id, description, location, live.reminderMinutes)
++        latest()
+     }
++    DisposableEffect(series.id) { onDispose { latest() } }
+     val synced = model.integrationData.calendarSync.takeIf { s -> s.enabled && s.links.any { it.eventId == series.id } }
+-    FormBox {
+-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+-            SourceTag(EntrySource.EVENT, OwnEventColor, synced?.let { "kept in step with ${it.calendarName}" })
+-            PixelField(
+-                title, { title = it }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, placeholder = "Event",
+-            )
+-            FieldLabel("Colour")
+-            EventColors(event.color) { store.updateEvent(event.id, color = it) }
+-            RepeatPicker(event.repeat) { store.updateEvent(event.id, title = title); follow(store.repeatEvent(event.id, it)) }
+-            if (repeats) RepeatEnd(series, event) { store.endEventOn(event.id, it) }
+-            if (!event.allDay) CompanionPicker(model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), series.companionId) { store.setEventCompanion(event.id, it) }
++    app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
++    val party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN)
++    val people = if (model.linkReady) model.integrationData.eventPeople.firstOrNull { it.eventId == series.id }?.personIds.orEmpty()
++        .filter { id -> model.linkData.people.any { it.id == id } } else emptyList()
++    fun deleteOne() {
++        val before = model.data.events; store.deleteOccurrence(event.id); close()
++        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
++    }
++    fun deleteAll() {
++        val before = model.data.events; store.deleteEvent(event.id); close()
++        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
++    }
++    EventFormPage({ keep(); close() }, canSave = title.isNotBlank()) {
++        SourceTag(EntrySource.EVENT, OwnEventColor, synced?.let { "kept in step with ${it.calendarName}" })
++        EventTitleField(title) { title = it }
++        EventLine("Day", daysText(event.day, event.endDay), open, line) {
++            if (event.allDay) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                DaySpanPicker(event.day, event.endDay, store.today, { follow(store.updateEvent(event.id, day = it)) }) { follow(store.updateEvent(event.id, lastDay = it)) }
++            } else PixelDateField(event.day, store.today, Pixel.Tone, { it?.let { d -> follow(store.updateEvent(event.id, day = d)) } }, presets = PlanDays.presets(store.today), pickLabel = "Pick a day")
++        }
++        EventLine("Time", timeText(event.allDay, event.startMinute, event.minutes), open, line) {
++            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                Segmented(listOf("At a time", "All day"), if (event.allDay) 1 else 0) { follow(store.updateEvent(event.id, allDay = it == 1)) }
++                if (!event.allDay) {
++                    PixelTimeField(event.start, { t -> t?.let { follow(store.updateEvent(event.id, start = it)) } }, Pixel.Tone, label = "Starts")
++                    PixelDurationField(
++                        event.minutes, { m -> m?.let { follow(store.updateEvent(event.id, minutes = it)) } }, Pixel.Tone, label = "Length",
++                        presets = listOf(30, 60, 90, 120), max = 24 * 60 - event.startMinute, min = 1,
++                    )
++                }
++            }
++        }
++        EventLine("Repeats", (event.repeat?.label ?: "Once") + series.until?.takeIf { repeats }?.let { ", to ${it.short()}" }.orEmpty(), open, line) {
++            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                RepeatPicker(event.repeat) { keep(); follow(store.repeatEvent(event.id, it)) }
++                if (repeats) RepeatEnd(series, event) { store.endEventOn(event.id, it) }
++            }
++        }
++        EventLine("Place", location, open, line) {
+             PixelField(location, { location = it }, Modifier.fillMaxWidth(), label = "Location", singleLine = true)
++        }
++        if (model.linkReady && (linkPeopleAvailable(model) || people.isNotEmpty())) EventLine("People", peopleText(model, people), open, line) {
++            app.pokeplan.ui.integrations.EventPeoplePicker(model, people) { model.integrations.setPeople(series.id, it) }
++        }
++        EventLine("Reminder", reminderText(series.reminderMinutes), open, line) {
++            ReminderPicker(series.reminderMinutes) { store.setEventDetails(series.id, description, location, it) }
++        }
++        ColorLine(event.color) { follow(store.updateEvent(event.id, color = it)) }
++        if (!event.allDay && party.isNotEmpty()) EventLine("Companion", companionName(party, series.companionId), open, line) {
++            CompanionPicker(party, series.companionId) { store.setEventCompanion(event.id, it) }
++        }
++        EventLine("Note", description, open, line) {
+             PixelField(
+                 description, { description = it }, Modifier.fillMaxWidth(), label = "Description", minLines = 2, maxLines = 6,
+                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+             )
+-            ReminderPicker(series.reminderMinutes) { store.setEventDetails(series.id, description, location, it) }
+-            val deletes: @Composable () -> Unit = {
+-                if (repeats) {
+-                    PixelButton("Delete this one", { val before = model.data.events; store.deleteOccurrence(event.id); close(); model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) } }, color = Pixel.Red, compact = true)
+-                    PixelButton("Delete all", { val before = model.data.events; store.deleteEvent(event.id); close(); model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) } }, color = Pixel.Red, compact = true)
+-                } else PixelIconButton("trash", "Delete", { val before = model.data.events; store.deleteEvent(event.id); close(); model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) } }, Pixel.Red)
+-            }
+-            if (event.allDay) {
+-                DaySpanPicker(event.day, event.endDay, store.today, { follow(store.updateEvent(event.id, day = it)) }) { store.updateEvent(event.id, lastDay = it) }
+-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-                    PixelButton("At a time", { store.updateEvent(event.id, allDay = false); close() }, color = Pixel.InkSoft, compact = true)
+-                    deletes()
+-                    PixelIconButton("check", "Done", { store.updateEvent(event.id, title = title); close() }, Pixel.Tone)
+-                }
+-                EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location))
+-                return@Column
+-            }
+-            Text("To move it, tap another hour, drag it, or change the day and start below.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+-            PixelDateField(event.day, store.today, Pixel.Tone, { it?.let { d -> follow(store.updateEvent(event.id, day = d)) } }, presets = PlanDays.presets(store.today), pickLabel = "Pick a day")
+-            PixelTimeField(
+-                event.start, { t -> t?.let { store.updateEvent(event.id, start = it) } }, Pixel.Tone, label = "Starts",
+-            )
+-            PixelDurationField(
+-                event.minutes, { m -> m?.let { store.updateEvent(event.id, minutes = it) } }, Pixel.Tone, label = "Length",
+-                presets = listOf(30, 60, 90, 120),
+-                max = 24 * 60 - (event.start.hour * 60 + event.start.minute), min = 1,
+-            )
++        }
++        Column(Modifier.padding(top = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
++            EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location), showPeople = false)
+             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+-                PixelButton("All day", { store.updateEvent(event.id, allDay = true) }, color = Pixel.InkSoft, compact = true)
+-                deletes()
+-                PixelIconButton("check", "Done", { store.updateEvent(event.id, title = title); close() }, Pixel.Tone)
++                if (repeats) {
++                    PixelButton("Delete this one", ::deleteOne, color = Pixel.Red, compact = true)
++                    PixelButton("Delete all", ::deleteAll, color = Pixel.Red, compact = true)
++                } else PixelButton("Delete event", ::deleteAll, color = Pixel.Red, compact = true)
+             }
+-            EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location))
+         }
+     }
+ }
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventsScreen.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventsScreen.kt
+new file mode 100644
+index 000000000..adba871d6
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/EventsScreen.kt
+@@ -0,0 +1,487 @@
++package app.pokeplan.ui.plan
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.foundation.gestures.detectVerticalDragGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ExperimentalLayoutApi
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.defaultMinSize
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.onGloballyPositioned
++import androidx.compose.ui.layout.positionInRoot
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.platform.LocalWindowInfo
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.dp
++import app.pokeplan.integrations.RecordRef
++import app.pokeplan.kit.Periods
++import app.pokeplan.plan.CalendarEvent
++import app.pokeplan.plan.DayTimeline
++import app.pokeplan.plan.PlanEvent
++import app.pokeplan.plan.Task
++import app.pokeplan.plan.isDevice
++import app.pokeplan.ui.AppModel
++import app.pokeplan.ui.Glyph
++import app.pokeplan.ui.LocalOverlayInset
++import app.pokeplan.ui.integrations.StartEvent
++import app.pokeplan.ui.screens.FormSave
++import app.pokeplan.ui.screens.MenuEntry
++import app.pokeplan.ui.screens.PageFoot
++import app.pokeplan.ui.screens.PageTabs
++import app.pokeplan.ui.screens.PlanMenuKey
++import app.pokeplan.ui.screens.PlanSection
++import app.pokeplan.ui.screens.SectionScaffold
++import app.pokeplan.ui.screens.UpTo
++import app.pokeplan.ui.screens.dayMonth
++import app.pokeplan.ui.screens.short
++import app.pokeplan.ui.theme.ModuleAccent
++import app.pokeplan.ui.theme.PillFlow
++import app.pokeplan.ui.theme.Pixel
++import app.pokeplan.ui.theme.PixelButton
++import app.pokeplan.ui.theme.PixelIconButton
++import app.pokeplan.ui.theme.Spacing
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import kotlinx.datetime.DatePeriod
++import kotlinx.datetime.LocalDate
++import kotlinx.datetime.LocalTime
++import kotlinx.datetime.daysUntil
++import kotlinx.datetime.plus
++import kotlin.math.roundToInt
++
++private const val ACTION_ADD = "add"
++private const val ACTION_SUGGEST = "suggest"
++private const val ACTION_EARLIER = "earlier"
++private const val ACTION_LATER = "later"
++
++/** The overlays answer at most 62 days at a time, so a longer stretch is asked for in pieces. */
++private fun overlays(model: AppModel, from: LocalDate, to: LocalDate): List<CalendarEvent> {
++    val found = mutableListOf<CalendarEvent>()
++    var start = from
++    while (start <= to) {
++        val end = minOf(to, start.plus(DatePeriod(days = LIST_STEP_DAYS - 1)))
++        found += model.overlayEvents(start, end)
++        start = end.plus(DatePeriod(days = 1))
++    }
++    return found.distinctBy { it.id to it.start }
++}
++
++private fun occurrenceOf(events: List<PlanEvent>, id: String): PlanEvent? {
++    val series = events.firstOrNull { it.id == PlanEvent.seriesOf(id) } ?: return null
++    val date = PlanEvent.occurrenceDate(id) ?: return series
++    return series.occurrences(date, date).firstOrNull { it.id == id }
++}
++
++/**
++ * The Events page (PLAN "Events: the calendar"): the header, the four tabs, the chosen view and one key at the foot. A new or
++ * opened event takes the page over as a form, and Back returns to the view.
++ */
++@Composable
++internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Unit, startWeek: Boolean = false, startView: EventsView? = null) {
++    val store = model.store
++    var view by remember { mutableStateOf(startView ?: if (startWeek) EventsView.WEEK else model.eventsView) }
++    var offset by remember { mutableStateOf(0) }
++    var weekOffset by remember { mutableStateOf(0) }
++    var monthOffset by remember { mutableStateOf(0) }
++    var monthDay by remember { mutableStateOf<LocalDate?>(null) }
++    var listDays by remember { mutableStateOf(LIST_STEP_DAYS) }
++    var picked by remember { mutableStateOf<String?>(null) }
++    var planOpen by remember { mutableStateOf(false) }
++    var suggesting by remember { mutableStateOf(false) }
++    // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
++    val started = remember { model.startRequest as? StartEvent }
++    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
++    var draftFrom by remember { mutableStateOf(started?.from) }
++    LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
++    var editing by rememberSaveable { mutableStateOf<String?>(null) }
++    var device by rememberSaveable { mutableStateOf<String?>(null) }
++
++    fun show(next: EventsView) {
++        view = next; model.eventsView = next
++        picked = null; planOpen = false; suggesting = false
++    }
++    // An event opened from a link or the agenda (REP-122): the Day view steps to its next day and the event opens.
++    val wantedEvent = remember { model.openRequest?.takeIf { it.module == RecordRef.EVENT }?.id }
++    LaunchedEffect(wantedEvent) {
++        if (wantedEvent == null) return@LaunchedEffect
++        model.openRequest = null
++        val e = model.data.events.firstOrNull { it.id == wantedEvent } ?: return@LaunchedEffect
++        val today = store.today
++        val at = e.occurrences(today, today.plus(DatePeriod(years = 1))).firstOrNull() ?: e
++        show(EventsView.DAY); offset = today.daysUntil(at.day); editing = at.id
++    }
++
++    val today = store.today
++    val weekStart = model.data.settings.weekStart
++    val narrow = LocalWindowInfo.current.containerSize.width < 600 * LocalDensity.current.density
++    val span = if (narrow) 3 else 7
++    val weekFirst = if (narrow) today.plus(DatePeriod(days = weekOffset * span))
++    else Periods.weekStartOf(today, weekStart).plus(DatePeriod(days = weekOffset * 7))
++    val month = monthGrid(today, monthOffset, weekStart)
++    val days = if (view == EventsView.WEEK) (0 until span).map { weekFirst.plus(DatePeriod(days = it)) }
++    else listOf(today.plus(DatePeriod(days = offset)))
++    val from = when (view) { EventsView.LIST -> today; EventsView.MONTH -> month.days.first(); else -> days.first() }
++    val to = when (view) { EventsView.LIST -> today.plus(DatePeriod(days = listDays - 1)); EventsView.MONTH -> month.days.last(); else -> days.last() }
++    val tasks = model.data.tasks.filter { it.id !in hidden }
++    val source = model.calendars
++    val shownCalendars = model.data.shownCalendars
++    var deviceEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
++    LaunchedEffect(source, shownCalendars, from, to, model.calendarRevision) {
++        deviceEvents = if (source == null || shownCalendars.isEmpty()) emptyList()
++        else withContext(Dispatchers.Default) { source.events(shownCalendars, from, to) }.let { model.hideSynced(it) }
++        // Notes on an event that has left the calendar are kept and marked, never deleted (PLAN 8.4).
++        if (source != null && shownCalendars.isNotEmpty()) withContext(Dispatchers.Default) { model.noteDeviceEvents(deviceEvents, from..to, shownCalendars) }
++    }
++    val own = model.data.events
++    val ownShown = own.flatMap { it.occurrences(from, to) }
++    val shownEvents = deviceEvents + overlays(model, from, to) + ownShown.map { it.toCalendarEvent() }
++
++    val edited = editing?.let { occurrenceOf(own, it) }
++    val opened = device?.let { id -> deviceEvents.firstOrNull { it.id == id && it.isDevice } }
++    val form = draft != null || edited != null || opened != null
++
++    fun newEvent(day: LocalDate, firstHour: Int = 0) {
++        val start = if (day == today) ((store.now.hour + 1) * 60).coerceIn(firstHour * 60, DayTimeline.LAST_START) else 9 * 60
++        draft = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)
++        picked = null
++    }
++    fun openEvent(id: String) {
++        if (model.openCalendarEntry(id)) return
++        picked = null
++        if (own.any { it.id == PlanEvent.seriesOf(id) }) editing = id else device = id
++    }
++    fun openEntry(entry: AgendaEntry) {
++        val task = entry.taskId
++        if (task != null) {
++            // A task opens on its day with its time controls; the task page belongs to Tasks.
++            show(EventsView.DAY); offset = today.daysUntil(entry.day); picked = task
++        } else entry.eventId?.let(::openEvent)
++    }
++
++    val timeline = view == EventsView.DAY || view == EventsView.WEEK
++    val plans: List<DayTimeline.Plan>
++    val tray: List<Task>
++    val undated: List<Task>
++    val firstHour: Int
++    val endHour: Int
++    if (view == EventsView.WEEK) {
++        val w = DayTimeline.week(tasks, days.first(), store.now, days = span, events = shownEvents)
++        plans = w.days; tray = w.tray; undated = w.undated; firstHour = w.firstHour; endHour = w.endHour
++    } else {
++        val p = DayTimeline.build(tasks, days.first(), store.now, events = shownEvents)
++        plans = listOf(p); tray = p.tray; undated = p.undated; firstHour = p.firstHour; endHour = p.endHour
++    }
++    val chosen = tasks.firstOrNull { it.id == picked && it.isOpen }
++    val waiting = tray.size + undated.size
++    val barShown = timeline && (waiting > 0 || chosen != null)
++    val actions = buildList {
++        if (form) return@buildList
++        if (barShown) add(MenuEntry(ACTION_ADD, "town-map", "Add an event", tint = ModuleAccent.PLAN.accent))
++        if (view == EventsView.DAY) {
++            if (waiting > 0) add(MenuEntry(ACTION_SUGGEST, "up-grade", "Suggest times", tint = ModuleAccent.PLAN.accent))
++            add(MenuEntry(ACTION_EARLIER, "poke-ball", "Week before", tint = ModuleAccent.PLAN.accent))
++            add(MenuEntry(ACTION_LATER, "poke-ball", "Week after", tint = ModuleAccent.PLAN.accent))
++        }
++    }
++
++    val grid = remember { Grid() }
++    grid.days = days
++    grid.firstMinute = firstHour * 60
++    grid.hourPx = with(LocalDensity.current) { HourHeight.toPx() }
++    fun drop(d: Drag) {
++        val target = grid.target(d) ?: return
++        val at = LocalTime(target.start / 60, target.start % 60)
++        when {
++            d.item.event && d.resize -> store.updateEvent(d.item.id, minutes = target.minutes)
++            d.item.event -> store.moveEvent(d.item.id, target.day, at)
++            d.resize -> store.setEstimate(d.item.id, target.minutes)
++            else -> store.scheduleTask(d.item.id, target.day, at)
++        }
++        picked = null
++    }
++
++    SectionScaffold(
++        when { draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null, onBack = onBack,
++        icon = null, color = ModuleAccent.PLAN.header, scroll = false,
++        trailing = {
++            if (!form) PlanMenuKey(model, actions) { action ->
++                when (action) {
++                    ACTION_ADD -> newEvent(days.first(), firstHour)
++                    ACTION_SUGGEST -> { suggesting = true; picked = null; planOpen = false }
++                    ACTION_EARLIER -> offset -= 7
++                    ACTION_LATER -> offset += 7
++                }
++            }
++        },
++    ) {
++        val d = draft
++        when {
++            d != null -> {
++                UpTo { draft = null; draftFrom = null }
++                NewEventPanel(d, { draft = it }, {
++                    d.addTo(store) { e ->
++                        if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people)
++                        draftFrom?.let { f -> if (model.integrationsReady) model.integrations.linkRecords(f, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(e.id))) }
++                    }
++                    monthDay = d.day; draftFrom = null; draft = null
++                }, today = today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model)
++            }
++            edited != null -> {
++                UpTo { editing = null }
++                key(PlanEvent.seriesOf(edited.id)) { EventPanel(model, edited, { editing = it }) { editing = null } }
++            }
++            opened != null -> {
++                UpTo { device = null }
++                DeviceEventPanel(model, opened) { device = null }
++            }
++            else -> {
++                if (planOpen) UpTo { planOpen = false } else if (suggesting) UpTo { suggesting = false } else if (chosen != null) UpTo { picked = null }
++                Box(Modifier.fillMaxSize().onGloballyPositioned { grid.page = it }) {
++                    Column(Modifier.fillMaxSize()) {
++                        PageTabs(EventsView.entries, view, { it.label }) { show(it) }
++                        when (view) {
++                            EventsView.DAY -> DayHead(today, offset, weekStart, busy = { day -> tasks.any { it.isOpen && it.planned == day } || own.any { it.isOn(day) } }) { offset = it }
++                            EventsView.WEEK -> WeekHead(days, today, weekOffset, narrow, { weekOffset = it }) { day -> show(EventsView.DAY); offset = today.daysUntil(day) }
++                            else -> {}
++                        }
++                        // Each view keeps its own place in its own scroll.
++                        key(view) {
++                            Column(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { grid.viewport = it }.verticalScroll(rememberScrollState())) {
++                                Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
++                                    when (view) {
++                                        EventsView.LIST -> {
++                                            val google = googleCalendars(model)
++                                            val lists = LocalTaskLists.current
++                                            val tone = Pixel.Tone
++                                            val entries = agendaEntries(
++                                                shownEvents, tasks, from, to, google,
++                                                { t -> lists.firstOrNull { it.id == t.listId }?.let { androidx.compose.ui.graphics.Color(it.color) } ?: tone },
++                                                ::eventColor,
++                                            )
++                                            EventList(entries, today, ::openEntry) { listDays += LIST_STEP_DAYS }
++                                        }
++                                        EventsView.MONTH -> MonthView(
++                                            model, month, tasks, shownEvents, monthOffset, { monthOffset = it; monthDay = null },
++                                            chosenDay = monthDay, choose = { monthDay = it }, open = ::openEntry, openEvent = ::openEvent,
++                                            openDay = { day -> show(EventsView.DAY); offset = today.daysUntil(day) },
++                                        )
++                                        else -> Column {
++                                            AllDayRow(plans, null) { openEvent(it) }
++                                            Hours(
++                                                model, plans, firstHour, endHour, compact = view == EventsView.WEEK && !narrow, picked,
++                                                { id -> if (tasks.any { it.id == id }) { picked = if (picked == id) null else id; suggesting = false; planOpen = false } else openEvent(id) },
++                                                ownShown.associateBy { it.id }, grid, ::drop,
++                                            ) { day, hour ->
++                                                chosen?.let { store.scheduleTask(it.id, day, LocalTime(hour, 0)) }
++                                                picked = null
++                                            }
++                                        }
++                                    }
++                                    KeptNotesBox(model)
++                                }
++                            }
++                        }
++                        val inset = LocalOverlayInset.current
++                        when {
++                            timeline && suggesting -> FootPanel {
++                                Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
++                                    PlanSuggestionsBox(model, tray + undated, plans.first(), days.first()) { suggesting = false }
++                                }
++                            }
++                            timeline && chosen != null -> PickedBar(model, chosen, days) { picked = null }
++                            timeline && waiting > 0 -> ToPlanBar(model, tray, undated, planOpen, { planOpen = it }, { picked = it; planOpen = false }, grid, ::drop)
++                            else -> PageFoot {
++                                FormSave("Add an event", {
++                                    when (view) {
++                                        EventsView.MONTH -> {
++                                            val day = monthDay ?: if (today.month == month.first.month && today.year == month.first.year) today else month.first
++                                            draft = Draft("", day, 9 * 60, 60, allDay = true)
++                                        }
++                                        EventsView.LIST -> newEvent(today)
++                                        else -> newEvent(days.first(), firstHour)
++                                    }
++                                }, ModuleAccent.PLAN.accent, Modifier.weight(1f))
++                            }
++                        }
++                        // The saved and undo bars sit over the bottom of the page: the foot stays clear of them.
++                        if (inset > 0.dp) Spacer(Modifier.height(inset))
++                    }
++                    grid.drag?.let { drag -> Carried(drag, grid) }
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun Carried(d: Drag, grid: Grid) {
++    val origin = grid.page?.takeIf { it.isAttached }?.positionInRoot() ?: return
++    val target = grid.target(d)
++    val lift = with(LocalDensity.current) { 56.dp.toPx() }
++    val shift = with(LocalDensity.current) { 24.dp.toPx() }
++    val label = when {
++        target == null -> d.item.title
++        d.resize -> "${d.item.title}, ${duration(target.minutes)}"
++        else -> "${d.item.title}, ${if (grid.days.size > 1) target.day.short() + " " else ""}${clock(LocalTime(target.start / 60, target.start % 60))}"
++    }
++    Text(
++        if (label.length > 40) label.take(39).trimEnd() + "…" else label,
++        Modifier
++            .offset { IntOffset((d.pointer.x - origin.x - shift).roundToInt(), (d.pointer.y - origin.y - lift).roundToInt()) }
++            .clip(blockShape)
++            .background(Pixel.Ink, blockShape)
++            .padding(horizontal = Spacing.S, vertical = Spacing.XS),
++        style = MaterialTheme.typography.bodyMedium,
++        color = Pixel.OnInk,
++        maxLines = 1,
++    )
++}
++
++/** A part pinned to the foot of the page, ruled off from the hours by a line in the module's colour. */
++@Composable
++private fun FootPanel(content: @Composable () -> Unit) {
++    Column(Modifier.fillMaxWidth().background(Pixel.Panel)) {
++        Box(Modifier.fillMaxWidth().height(2.dp).background(Pixel.Tone))
++        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
++    }
++}
++
++/** The task picked from the hours or from To plan: where it is, and the keys that move or resize it. */
++@OptIn(ExperimentalLayoutApi::class)
++@Composable
++private fun PickedBar(model: AppModel, task: Task, days: List<LocalDate>, close: () -> Unit) {
++    val store = model.store
++    val day = task.planned
++    val time = task.plannedTime?.takeIf { day in days }
++    val length = DayTimeline.minutes(task)
++    FootPanel {
++        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
++            Column(Modifier.weight(1f)) {
++                Text(task.title, style = MaterialTheme.typography.titleSmall)
++                Text(
++                    if (time == null || day == null) "Tap an hour to plan it."
++                    else "${if (days.size > 1) day.short() + ", " else "At "}${clock(time)} for ${duration(length)}",
++                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
++                )
++            }
++            PixelIconButton("close", "Cancel", close, Pixel.InkSoft)
++        }
++        if (time != null && day != null) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++            PixelButton("-15", { store.scheduleTask(task.id, day, shifted(time, -15)) }, Modifier.semantics { contentDescription = "15 minutes earlier" }, Pixel.InkSoft, compact = true)
++            PixelButton("+15", { store.scheduleTask(task.id, day, shifted(time, 15)) }, Modifier.semantics { contentDescription = "15 minutes later" }, Pixel.InkSoft, compact = true)
++            PixelButton("Shorter", { store.setEstimate(task.id, length - DayTimeline.SNAP_MINUTES) }, color = Pixel.InkSoft, enabled = length > DayTimeline.SNAP_MINUTES, compact = true)
++            PixelButton("Longer", { store.setEstimate(task.id, length + DayTimeline.SNAP_MINUTES) }, color = Pixel.InkSoft, compact = true)
++            PixelButton("No time", { store.setPlannedTime(task.id, null); close() }, color = Pixel.InkSoft, compact = true)
++        }
++    }
++}
++
++/** The tasks with no time, waiting at the foot. Tapped or pulled up, they are listed, to drag onto an hour or to tap and then an hour. */
++@OptIn(ExperimentalLayoutApi::class)
++@Composable
++private fun ToPlanBar(
++    model: AppModel, today: List<Task>, undated: List<Task>, open: Boolean, setOpen: (Boolean) -> Unit,
++    pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit,
++) {
++    val count = today.size + undated.size
++    val set by rememberUpdatedState(setOpen)
++    val pull = with(LocalDensity.current) { 24.dp.toPx() }
++    Column(Modifier.fillMaxWidth().background(Pixel.Panel)) {
++        Box(Modifier.fillMaxWidth().height(2.dp).background(Pixel.Tone))
++        Row(
++            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target + Spacing.S)
++                .pointerInput(Unit) {
++                    var moved = 0f
++                    detectVerticalDragGestures(onDragStart = { moved = 0f }, onDragEnd = { if (moved < -pull) set(true) else if (moved > pull) set(false) }) { change, amount ->
++                        change.consume(); moved += amount
++                    }
++                }
++                .clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open") { setOpen(!open) }
++                .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" }
++                .padding(horizontal = Spacing.Page, vertical = Spacing.S),
++            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
++        ) {
++            Text("To plan ($count)", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = Pixel.Ink)
++            Text(if (open) "Close" else "Open", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
++            Glyph(if (open) "chevron-down" else "chevron-up", Pixel.InkSoft, size = 16.dp)
++        }
++        // The list stops short of the hours, so there is always somewhere to drop a task.
++        if (open) Column(
++            Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())
++                .padding(start = Spacing.Page, end = Spacing.Page, bottom = Spacing.M),
++            verticalArrangement = Arrangement.spacedBy(Spacing.S),
++        ) {
++            if (!model.data.settings.calendarHintDismissed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
++                Text(
++                    "Drag a task onto an hour, or tap it and then an hour. Drag a block's lower edge to change its length.",
++                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
++                )
++                PixelIconButton("close", "Hide the calendar guide", { model.store.changeSettings { it.copy(calendarHintDismissed = true) } }, Pixel.InkSoft)
++            }
++            TrayGroup("Today, no time", today, pick, grid, drop)
++            TrayGroup("No day", undated, pick, grid, drop)
++        }
++    }
++}
++
++@OptIn(ExperimentalLayoutApi::class)
++@Composable
++private fun TrayGroup(title: String, tasks: List<Task>, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit) {
++    if (tasks.isEmpty()) return
++    Text("$title (${tasks.size})", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
++    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++        tasks.forEach { t -> key(t.id) {
++            val anchor = remember { Anchor() }
++            TrayChip(
++                t, false, { pick(t.id) },
++                Modifier
++                    .alpha(if (grid.drag?.item?.id == t.id) 0.4f else 1f)
++                    .dragToPlan(
++                        t, anchor,
++                        onStart = { _, _ -> grid.drag = Drag(t.item(), resize = false, grabMinutes = 0, anchor.root(Offset.Zero)) },
++                        onMove = { grid.drag?.pointer = it },
++                        onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
++                    ),
++            )
++        } }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/MonthView.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/MonthView.kt
+index 2f2c1ae50..dd3a034c4 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/MonthView.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/MonthView.kt
+@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
++import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+@@ -94,57 +95,54 @@ private const val MIN_LANES = 2
+ internal val MonthTextStyle: TextStyle
+     @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+ 
+-@OptIn(ExperimentalLayoutApi::class)
++/** The Month view: the month and its keys, the grid of colour bars, then the chosen day's entries named in rows. */
+ @Composable
+ internal fun MonthView(
+     model: AppModel, month: MonthGrid, tasks: List<Task>, events: List<CalendarEvent>,
+-    offset: Int, setOffset: (Int) -> Unit, mode: Int, setMode: (Int) -> Unit,
+-    openDay: (LocalDate) -> Unit, canOpen: (LocalDate) -> Boolean,
++    offset: Int, setOffset: (Int) -> Unit, chosenDay: LocalDate?, choose: (LocalDate) -> Unit,
++    open: (AgendaEntry) -> Unit, openEvent: (String) -> Unit, openDay: (LocalDate) -> Unit,
+ ) {
+-    val store = model.store
+-    val today = store.today
+-    var chosen by remember(month.first) { mutableStateOf(if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first) }
+-    var picked by remember { mutableStateOf<String?>(null) }
+-    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<Draft?>(null) }
+-    val pickedEvent = model.data.events.flatMap { it.occurrences(month.days.first(), month.days.last()) }.firstOrNull { it.id == picked }
+-    val open = tasks.filter { it.isOpen && (it.planned ?: it.due?.date) != null }
++    val today = model.store.today
++    val chosen = chosenDay ?: if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first
++    val planned = tasks.filter { it.isOpen && (it.planned ?: it.due?.date) != null }
+ 
+-    val spans = events.filter { it.allDay }.map { DaySpan(MonthItem(it.id, it.title, eventColor(it), it), it.start.date, it.lastDay) } +
+-        events.filter { !it.allDay }.sortedBy { it.start }.map { DaySpan(MonthItem(it.id, it.title, eventColor(it), it), it.start.date, it.start.date) } +
+-        open.map { t -> (t.planned ?: t.due!!.date).let { d -> DaySpan(MonthItem(t.id, t.title, taskColor(t)), d, d) } }
++    val spans = events.filter { it.allDay }.map { DaySpan(MonthItem(it.id, it.shownTitle, eventColor(it), it), it.start.date, it.lastDay) } +
++        events.filter { !it.allDay }.sortedBy { it.start }.map { DaySpan(MonthItem(it.id, it.shownTitle, eventColor(it), it), it.start.date, it.start.date) } +
++        planned.map { t -> (t.planned ?: t.due!!.date).let { d -> DaySpan(MonthItem(t.id, t.title, taskColor(t)), d, d) } }
+ 
+     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+-        app.pokeplan.ui.screens.SectionGroup {
+-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+             Text(month.label, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
++            if (offset != 0) PixelButton("Today", { setOffset(0) }, color = Pixel.InkSoft, compact = true)
+             ArrowButton("‹", "Month before", enabled = true) { setOffset(offset - 1) }
+             ArrowButton("›", "Next month", enabled = true) { setOffset(offset + 1) }
+         }
+-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+-            Segmented(listOf("Day", "Week", "Month"), mode, setMode)
+-            if (offset != 0) PixelButton("Today", { setOffset(0) }, color = Pixel.InkSoft, compact = true)
+-            Spacer(Modifier.weight(1f))
+-            PixelButton("Add event", { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }, color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, compact = true)
+-        }
+-        }
+-        draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people) }; draft = null; chosen = d.day }, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null } }
+-        if (pickedEvent != null) EventPanel(model, pickedEvent, { picked = it }) { picked = null }
+-
+-        val shape = PixelShape
+-        Column(
+-            Modifier.fillMaxWidth().background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape).padding(Spacing.XS),
+-            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+-        ) {
++        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+             Row(Modifier.fillMaxWidth()) {
+                 month.weeks.first().forEach { d ->
+                     Text(dayNames[d.dayOfWeek.ordinal].take(2), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+                 }
+             }
+             month.weeks.forEach { week ->
+-                MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), { chosen = it }) { id -> if (!model.openCalendarEntry(id)) { picked = if (picked == id) null else id; draft = null } }
++                MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), choose, openEvent)
++            }
++        }
++        HorizontalDivider(color = Pixel.Border)
++        val google = googleCalendars(model)
++        val lists = LocalTaskLists.current
++        val tone = Pixel.Tone
++        val entries = agendaEntries(
++            events.filter { it.isOn(chosen) }, planned, chosen, chosen, google,
++            { t -> lists.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: tone }, ::eventColor,
++        )
++        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Text(if (chosen == today) "Today, ${chosen.dayMonth()}" else chosen.short(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
++                PixelButton("Open day", { openDay(chosen) }, color = Pixel.InkSoft, compact = true)
+             }
++            if (entries.isEmpty()) Text("Nothing planned", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
++            entries.forEach { AgendaRow(it, open) }
+         }
+-        DayAgenda(chosen, today, events.filter { it.isOn(chosen) }, open.filter { (it.planned ?: it.due?.date) == chosen }, picked, { id -> if (!model.openCalendarEntry(id)) { picked = id; draft = null } }, canOpen(chosen), { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }) { openDay(chosen) }
+     }
+ }
+ 
+@@ -170,13 +168,13 @@ private fun MonthWeek(
+                 ) {
+                     Box(
+                         Modifier.defaultMinSize(26.dp, 26.dp).clip(DialogueShape)
+-                            .background(if (isToday) Pixel.Red else if (on) Pixel.Shade else Color.Transparent)
++                            .background(if (isToday) Pixel.Tone else if (on) Pixel.Shade else Color.Transparent)
+                             .border(if (on && !isToday) 1.dp else 0.dp, if (on && !isToday) Pixel.Ink else Color.Transparent, DialogueShape),
+                         contentAlignment = Alignment.Center,
+                     ) {
+                         Text(
+                             "${d.day}", style = MaterialTheme.typography.labelMedium,
+-                            color = when { isToday -> Color.White; d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
++                            color = when { isToday -> app.pokeplan.ui.theme.onFill(Pixel.Tone); d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
+                         )
+                     }
+                 }
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/PlanSuggestionsBox.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/PlanSuggestionsBox.kt
+index 4992cb8b2..fef7e59b8 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/PlanSuggestionsBox.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/PlanSuggestionsBox.kt
+@@ -7,16 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.text.style.TextOverflow
+ import app.pokeplan.plan.DayTimeline
+ import app.pokeplan.plan.PlanSuggestions
+-import app.pokeplan.plan.Suggestion
+ import app.pokeplan.plan.Task
+ import app.pokeplan.ui.AppModel
+ import app.pokeplan.ui.theme.Pixel
+@@ -26,23 +22,19 @@ import app.pokeplan.ui.theme.Spacing
+ import kotlinx.datetime.LocalDate
+ 
+ /**
+- * Optional planning suggestions (PLAN 3.4A): a tap on "Suggest times" proposes a free hour for each task in the tray, using only
+- * the gaps between what is already on the day. Nothing is scheduled until the player accepts a row (or all of them).
++ * Optional planning suggestions (PLAN 3.4A): "Suggest times" in the page's Menu proposes a free hour for each task with no time,
++ * using only the gaps between what is already on the day. Nothing is scheduled until the player accepts a row (or all of them).
+  */
+ @Composable
+-internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: DayTimeline.Plan, day: LocalDate, open: Boolean = false) {
+-    if (candidates.isEmpty()) return
++internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: DayTimeline.Plan, day: LocalDate, close: () -> Unit) {
+     val store = model.store
+-    fun suggest() = PlanSuggestions.suggest(
+-        candidates, plan.blocks.map { it.startMinute until it.endMinute } + plan.events.map { it.startMinute until it.endMinute }, day, store.now,
+-    )
+-    var shown by remember(day) { mutableStateOf<List<Suggestion>?>(if (open) suggest() else null) }
+-    val byId = candidates.associateBy { it.id }
+-    val rows = shown?.filter { it.taskId in byId }
+-    if (rows == null) {
+-        PixelButton("Suggest times", { shown = suggest() }, color = Pixel.InkSoft, compact = true)
+-        return
++    val suggested = remember(day) {
++        PlanSuggestions.suggest(
++            candidates, plan.blocks.map { it.startMinute until it.endMinute } + plan.events.map { it.startMinute until it.endMinute }, day, store.now,
++        )
+     }
++    val byId = candidates.associateBy { it.id }
++    val rows = suggested.filter { it.taskId in byId }
+     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+         if (rows.isEmpty()) Text("No free time found.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+         rows.forEach { s ->
+@@ -57,7 +49,7 @@ internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: D
+         }
+         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+             if (rows.size > 1) PixelButton("Plan all", { store.acceptSuggestions(rows) }, color = Pixel.Tone, compact = true, main = true)
+-            PixelButton(if (rows.isEmpty()) "Close" else "Dismiss", { shown = null }, color = Pixel.InkSoft, compact = true)
++            PixelButton(if (rows.isEmpty()) "Close" else "Dismiss", close, color = Pixel.InkSoft, compact = true)
+         }
+     }
+ }
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Planner.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Planner.kt
+index ab161977a..93d3bfa12 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Planner.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/plan/Planner.kt
+@@ -155,6 +155,8 @@ internal fun PlanView(model: AppModel, section: PlanSection, onBack: () -> Unit,
+ @Composable
+ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Unit, open: (PlanSection) -> Unit, onFocus: ((Task) -> Unit)?, startWeek: Boolean) {
+     val pendingIds = model.data.pending.map { it.original.id }.toSet()
++    // Events lays out its own page: tabs on top, its own scrolling body and a foot.
++    if (section == PlanSection.CALENDAR) return EventsScreen(model, pendingIds, onBack, startWeek)
+     val scroll = rememberScrollState()
+     var filter by remember { mutableStateOf(TaskFilter()) }
+     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { filter.isNarrowed }, onClose = { filter = TaskFilter() })
+@@ -163,7 +165,6 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
+         scrollState = scroll, bodyModifier = if (section == PlanSection.TASKS) Modifier.pullReveal(reveal) else Modifier,
+     ) {
+         when (section) {
+-            PlanSection.CALENDAR -> DayView(model, pendingIds, startWeek)
+             PlanSection.TASKS -> {
+                 app.pokeplan.ui.screens.TaskDomainPills(model, onFocus != null)
+                 LaunchedEffect(model.checklistToShow) { model.checklistToShow?.let { filter = TaskFilter(listId = it); model.checklistToShow = null } }
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt
+index 9f2007a3a..2dffccdee 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleNav.kt
+@@ -71,11 +71,19 @@ private const val TODAY = "TODAY"
+  * Today; [onPlace] gets the chosen key, null for Today. The menu opens from this key only, never by an edge swipe.
+  */
+ @Composable
+-internal fun ModuleMenuKey(model: AppModel, module: Module, sections: List<MenuEntry>, current: String?, onPlace: (String?) -> Unit) {
++internal fun ModuleMenuKey(
++    model: AppModel, module: Module, sections: List<MenuEntry>, current: String?, onPlace: (String?) -> Unit,
++    /** Things to do on the page that is open (not places), listed above the places. */
++    actions: List<MenuEntry> = emptyList(), onAction: (String) -> Unit = {},
++) {
+     var show by remember { mutableStateOf(false) }
+     PixelKey({ show = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("Menu", look) }
+     if (show) SideMenu(module.label, { show = false }) {
+         val today = MenuEntry(TODAY, "poke-ball", "Today", tint = module.look.accent)
++        if (actions.isNotEmpty()) {
++            MenuRows(actions) { key -> show = false; onAction(key) }
++            androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = Spacing.S), color = Pixel.Ink)
++        }
+         MenuRows(listOf(today) + sections, current = current ?: TODAY, lineBefore = "SETTINGS") { key ->
+             show = false
+             // Choosing a place is moving on: a waiting "back to where the jump started" lapses.
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Modules.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Modules.kt
+index 63cba8883..8f989e744 100644
+--- a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Modules.kt
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Modules.kt
+@@ -169,7 +169,7 @@ private fun PlanPage(model: AppModel, section: PlanSection?, focusTab: Boolean,
+ 
+ /** PLAN's menu: its three domains (owner, 22 December 2026), tasks (with Focus), events and notes. */
+ @Composable
+-internal fun PlanMenuKey(model: AppModel) {
++internal fun PlanMenuKey(model: AppModel, actions: List<MenuEntry> = emptyList(), onAction: (String) -> Unit = {}) {
+     val open = planTasks(model).count { it.isOpen }
+     val tint = ModuleAccent.PLAN.accent
+     val sections = listOf(
+@@ -179,7 +179,7 @@ internal fun PlanMenuKey(model: AppModel) {
+         MenuEntry(PlanSection.SETTINGS.name, PlanSection.SETTINGS.icon, PlanSection.SETTINGS.label, tint = app.pokeplan.ui.theme.Pixel.InkSoft),
+     )
+     val current = model.planSection.let { if (it == PlanSection.FOCUS) PlanSection.TASKS else it }
+-    ModuleMenuKey(model, Module.PLAN, sections, current?.name) { key -> model.planSection = key?.let(PlanSection::valueOf) }
++    ModuleMenuKey(model, Module.PLAN, sections, current?.name, { key -> model.planSection = key?.let(PlanSection::valueOf) }, actions, onAction)
+ }
+ 
+ @Composable
+diff --git a/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/PageTabs.kt b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/PageTabs.kt
+new file mode 100644
+index 000000000..c85ae4200
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/PageTabs.kt
+@@ -0,0 +1,49 @@
++package app.pokeplan.ui.screens
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.defaultMinSize
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import app.pokeplan.ui.theme.DialogueShape
++import app.pokeplan.ui.theme.Pixel
++import app.pokeplan.ui.theme.Spacing
++import app.pokeplan.ui.theme.focusRing
++
++/** The one row of underlined tabs at the top of a page: the chosen one is in the accent colour with a bar under it. */
++@Composable
++internal fun <T> PageTabs(tabs: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
++    val accent = Pixel.Tone
++    Column(Modifier.fillMaxWidth()) {
++        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S)) {
++            tabs.forEach { tab ->
++                val on = tab == selected
++                Column(
++                    Modifier.weight(1f).focusRing(DialogueShape).selectable(on, role = Role.Tab) { onSelect(tab) },
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                ) {
++                    Box(Modifier.defaultMinSize(minHeight = Spacing.Target).padding(horizontal = Spacing.Tight), contentAlignment = Alignment.Center) {
++                        Text(label(tab), style = MaterialTheme.typography.bodyLarge, color = if (on) accent else Pixel.InkSoft, textAlign = TextAlign.Center)
++                    }
++                    Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.XS).height(4.dp).background(if (on) accent else Color.Transparent))
++                }
++            }
++        }
++        HorizontalDivider(color = Pixel.Border)
++    }
++}
