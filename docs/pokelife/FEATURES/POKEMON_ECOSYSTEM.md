@@ -8,7 +8,13 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 
 ### The goal of collecting
 
-**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get.
+**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get. Not built (REP-175), except that shinies are separate Pokémon.
+
+- **What needs a copy of its own:** every species, so each evolution stage; regional forms; lasting other forms, such as Lycanroc's, Rotom's or male and female forms that look different; Mega and Gigantamax forms; and cosmetic looks, such as Unown's letters.
+- **A growing shiny chance.** Each ordinary one met raises the shiny chance for that species until one comes. The count is internal and never shown. It counts every one ever met, so releasing spares does not lower it.
+- **A shiny Lure,** rare, raises the shiny chance in its scope.
+- **Any evolution stage can be found,** not only the first.
+- **Pace:** about 5 years of everyday use for the full collection. The odds are set by a simulation.
 
 ### What always holds
 
@@ -19,7 +25,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 5. **Rewards read that something happened, never what it says.** See "Privacy".
 6. **It works offline.** The phone decides every reward. Nothing costs real money.
 7. **Useful without Pokémon.** No useful feature waits for a rank, a party or Poké.
-8. **Easy to fill, hard to perfect.** Pokédexes fill easily. A shiny, high IVs and the right nature stay hard, and nothing makes them easier to make up for.
+8. **Easy to fill, hard to perfect.** Pokédexes fill easily. High IVs and the right nature stay hard, and nothing makes them easier to make up for. Shinies stay special, but come within reach over the years.
 9. **Real art only.** A way of finding Pokémon that has no usable game art is changed, not drawn.
 
 ### What every module promises
@@ -127,7 +133,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms are 1 in 20 *(tune)*.
 - **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
-- **Cosmetic looks** (Unown's letters, Vivillon's patterns) are a side collection counted from what is owned now. They never count toward completing the Pokédex.
+- **Cosmetic looks** (Unown's letters, Vivillon's patterns) are a side collection counted from what is owned now. They never count toward completing the Pokédex, but they are part of the full collection.
 
 ### Pokédex and regions
 
@@ -163,6 +169,7 @@ Decided, not built. Lures work everywhere, not only in Focus.
 - It lasts for **a number of finds** in its scope, then is used up. Days without the app cost nothing.
 - **Common Lures make a match likelier. Rare ones guarantee it.**
 - **One of each kind** can work together in the same scope: one type, one rarity, one region.
+- A **shiny Lure**, rare, raises the shiny chance.
 - A **special Lure**, rare, makes a legendary possible while it is active.
 
 ### Special Pokémon

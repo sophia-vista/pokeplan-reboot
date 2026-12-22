@@ -30,7 +30,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. Started quests simply stop |
 | REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
-| REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | The owner's answers on what counts and how missing ones are helped, then a simulation |
+| REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
