@@ -77,7 +77,18 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 - An ordinary edit changes this copy only. **Use this for future repeats** passes the content on to later copies nobody has touched. The repeat editor changes the repeat. Finished copies are never rewritten.
 - Completion history is never lost. Missing a day costs nothing and is never mentioned; no PLAN screen shows a streak.
 
+- **The repeat page** says the repeat in words at the top, sets it with a few keys and all seven weekdays on one line, and lists the next days. Not built (REP-212).
+
+### Tasks: adding and tidying
+
+Not built (REP-212).
+
+- **Quick add** is one line to type. The date, time and list it understood are marked in the line and written out below it. Date, Repeat, List and More are keys under it. Templates are under **More**.
+- **From before** shows one unfinished task at a time: Today, Tomorrow, Next week, Pick a day, No date, Already done, and quietly Won't do or Leave it. One key moves all of them to today.
+
 ### Tasks: Focus
+
+- **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot. Not built (REP-212).
 
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered.
 - **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
@@ -92,6 +103,7 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 ### Events: the calendar
 
 - Four views as tabs: **List, Day, Week, Month**. Events open on the last one used. Not built, List included (REP-183).
+- **Suggest times** is in the calendar's menu, not a key on the page. Not built (REP-212).
 - **List** shows everything coming up, day by day, in plain rows. Empty days are skipped.
 - **Day** shows its hours at once. Tasks without a time wait in a **To plan** bar at the foot, pulled up to place them.
 - A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
@@ -216,6 +228,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
+| Quick add, From before, the repeat page, the Focus start page, Suggest times in the menu | REP-212 |
 | Tasks page with the list first, and one page for a task | REP-181 |
 | Part pay for a cut-short focus session | REP-182 |
 | Events: tabs, a List view, hours first, the To plan bar | REP-183 |

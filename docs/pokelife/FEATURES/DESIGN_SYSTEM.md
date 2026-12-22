@@ -235,6 +235,8 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 7. A form box has 16 dp inside instead of 24. Short pairs (a time and "Now") share a line.
 8. An error replaces the helper line under its field and is announced. What was typed is kept.
 
+**One style for every form** (not built, REP-211). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
+
 **Exact entry.** Every date, time and length can be typed, not only picked. One input per value: a date is a row of keys whose last one opens the calendar and a typed box; a time or a length is its keys and one typed box. No nudge keys and no second line echoing the value. A valid value applies at once and is rewritten in the app's own spelling when the box loses focus. A text that is not a value says what the box takes. A number that could be read two ways is never guessed. A record's date can be corrected later; that never pays and never takes back.
 
 ### Lists, search and record pages
@@ -359,6 +361,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
 - **REP-180:** the switch to plain letters for long text.
 - **REP-178:** every change to a screen shows the owner pictures from before and after for a yes, and an automatic check fails on wrong gaps and sizes.
+- **REP-211:** one style for every form in the app.
 - **REP-208:** Me on one page, and all starters on one screen.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
