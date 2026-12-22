@@ -18,6 +18,7 @@ data class CalendarEvent(
     val color: Long? = null,
     val location: String = "",
     val description: String = "",
+    val dailyOrWeekly: Boolean = false,
 ) {
     fun isOn(day: LocalDate): Boolean =
         if (allDay) day >= start.date && (day < end.date || (day == start.date && end.date <= start.date))

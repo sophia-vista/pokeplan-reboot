@@ -418,6 +418,15 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.COLLECTION.name).putExtra(MainActivity.EXTRA_POKEMON, id))
     }
 
+    override fun dockApps(): List<String?> {
+        fun handler(intent: Intent) = packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName
+        return listOf(
+            handler(Intent(Intent.ACTION_DIAL)),
+            android.provider.Telephony.Sms.getDefaultSmsPackage(this),
+            handler(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)),
+        )
+    }
+
     @android.annotation.SuppressLint("WrongConstant")
     override fun expandNotifications() {
         try {

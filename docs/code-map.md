@@ -413,6 +413,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Saved launcher settings | `launcher/LauncherModel.kt` (`LauncherPrefs`) |
 | Pages, widget grid, own widgets, other apps' widgets | `launcher/GridPage.kt`, `launcher/WidgetGrid.kt`, `launcher/LauncherWidgets.kt`, `launcher/HostedWidgets.kt` |
 | Side panel | `launcher/SidePanel.kt`, `launcher/PanelModel.kt`, `launcher/PanelTiles.kt`, `launcher/PanelEditors.kt` |
+| Clock band and app band on the home page | `launcher/Bands.kt` |
 | Pokémon walking in the town | `launcher/Town.kt`, `launcher/TownBehavior.kt`, `launcher/TownQuirks.kt` |
 | Dungeon floors, traps, tiles | `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
 | Town maps from the games | `launcher/TownMapFloor.kt` |

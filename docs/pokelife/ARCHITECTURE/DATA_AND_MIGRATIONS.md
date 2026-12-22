@@ -122,7 +122,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 ## As built
 
-Checked at 0.416.0. **Schema version 19** (18 numbered migrations). Backup format version 1. The database is `pokelife.db`, in app-private storage. Android's own app backup is off.
+Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup format version 1. The database is `pokelife.db`, in app-private storage. Android's own app backup is off.
 
 ### Stores
 

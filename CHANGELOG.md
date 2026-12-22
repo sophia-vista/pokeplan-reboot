@@ -5,11 +5,18 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.416.0
+## 0.417.0
 
 - **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.
 - **Meals from an AI file (REP-234).** Add only, with Undo.
 - The day's first drink or meal pays, once between them. Encrypted like the rest of Heal. Database migration 18. Not run on a phone.
+
+## 0.416.0
+
+- **A new launcher look (REP-206).** A new launcher opens on Pokémon Square with 8 Pokémon, the time in a plain band at the top and four apps in one at the bottom. Launcher settings has a Look and feel group with a live preview, and towns now have the same three finds a day as dungeon floors. A launcher you already set up keeps its scene, count and widgets, with the bands off.
+- **A plainer side panel (REP-222).** No frames, quick actions as one row, editing as one line per part that you hold and drag, and Daily life, Work, Travel or Empty for a new layout. Layouts you already saved keep their parts.
+- **Calendar widget dots (REP-227)** skip all-day entries that repeat every day or week, and today's number is dark on white.
+- **The forecast page** shows the town under today's sky with a large temperature, and temperatures have a degree sign. Not run on a phone.
 
 ## 0.415.0
 

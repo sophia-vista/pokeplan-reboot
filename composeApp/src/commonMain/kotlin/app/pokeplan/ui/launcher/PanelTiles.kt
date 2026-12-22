@@ -38,6 +38,7 @@ import app.pokeplan.app.gear.timersDismissFinished
 import app.pokeplan.app.gear.timersTick
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Place
@@ -105,6 +106,26 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
 }
 
 @Composable
+internal fun IconRow(items: List<Shortcut>, pe: PanelEnv) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        items.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { s ->
+                    Column(
+                        Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).clickable(role = Role.Button) { if (!pe.editing) s.onClick() }.semantics(mergeDescendants = true) { contentDescription = s.label },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        s.icon()
+                        PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f, maxLines = 2)
+                    }
+                }
+                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun PanelCard(pe: PanelEnv, modifier: Modifier = Modifier, half: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     PmdBox(pe.pixel, modifier.fillMaxWidth(), compact = half) { Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS), content = content) }
 }
@@ -131,7 +152,7 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
         PanelKind.NEXT -> NextTile(c, pe)
         PanelKind.ACTIVITY -> ActivityTile(c, pe)
         PanelKind.AGENDA -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.AGENDA, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
-        PanelKind.WEATHER -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST, "", when (c.size) { PanelSize.HALF -> WidgetSize.SMALL; PanelSize.FULL -> WidgetSize.MEDIUM; PanelSize.TALL -> WidgetSize.LARGE }), pe.w)
+        PanelKind.WEATHER -> if (c.size == PanelSize.TALL || pe.w.forecast == null) WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST, "", WidgetSize.LARGE), pe.w) else WeatherTile(c, pe)
         PanelKind.CHECKLIST -> ChecklistTile(c, pe)
         PanelKind.STOPWATCH -> StopwatchTile(c, pe)
         PanelKind.DICE -> DiceTile(c, pe)
@@ -141,13 +162,16 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
         PanelKind.CLOCK_CARD -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CLOCK), pe.w)
         PanelKind.BUDDY -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.BUDDY), pe.w)
         PanelKind.CALENDAR -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
-        PanelKind.FAVORITES -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.PINNED, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
+        PanelKind.FAVORITES -> Column(Modifier.fillMaxWidth()) {
+            PanelCard(pe) { PmdText(c.label.ifBlank { PanelKind.FAVORITES.label }, pe.pixel, alpha = 0.7f) }
+            WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.PINNED, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
+        }
         PanelKind.OFTEN -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.OFTEN, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
     }
 }
 
 internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c.kind) {
-    PanelKind.NEXT -> nextUp(pe) != null
+    PanelKind.NEXT -> nextUp(pe.model) != null
     PanelKind.AGENDA -> pe.todayCount() > 0
     PanelKind.WEATHER -> pe.w.forecast != null
     PanelKind.CHECKLIST -> checklistOf(c, pe)?.second?.isNotEmpty() == true
@@ -164,27 +188,12 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
 
 @Composable
 private fun GroupTile(c: PanelComponent, pe: PanelEnv) {
-    var open by remember(c.id) { mutableStateOf(false) }
-    val shown = open || c.size == PanelSize.TALL || pe.editing
-    val title = c.label.ifBlank { "Group" }
-    PanelCard(pe) {
-        Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, enabled = c.size != PanelSize.TALL) { open = !open }.semantics(mergeDescendants = true) { contentDescription = "$title, ${c.items.size} shortcuts" },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-        ) {
-            ItemIcon("explorer-kit", size = 32.dp, description = null)
-            Box(Modifier.weight(1f)) { PmdText(title, pe.pixel) }
-            if (c.size != PanelSize.TALL) Glyph(if (shown) "chevron-up" else "chevron-down", Color.White, size = 24.dp)
-        }
-        if (shown) {
+    Column(Modifier.fillMaxWidth()) {
+        PanelCard(pe) {
+            PmdText(c.label.ifBlank { "Group" }, pe.pixel, alpha = 0.7f)
             if (c.items.isEmpty()) PmdText("Nothing in this group yet", pe.pixel, alpha = 0.7f)
-            c.items.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    pair.forEach { item -> shortcutOf(item.kind, item.arg, item.label, pe)?.let { s -> PanelButton(pe, true, s, Modifier.weight(1f)) } ?: Box(Modifier.weight(1f)) }
-                    if (pair.size == 1) Box(Modifier.weight(1f))
-                }
-            }
         }
+        IconRow(c.items.mapNotNull { shortcutOf(it.kind, it.arg, it.label, pe) }, pe)
     }
 }
 
@@ -327,14 +336,14 @@ private fun TimerTile(c: PanelComponent, pe: PanelEnv) {
     }
 }
 
-private class NextUp(val time: String, val title: String)
+internal class NextUp(val time: String, val title: String)
 
-private fun nextUp(pe: PanelEnv): NextUp? {
-    val store = pe.model.store
+internal fun nextUp(model: AppModel): NextUp? {
+    val store = model.store
     val today = store.today
     val at = Instant.fromEpochMilliseconds(store.nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
     val minute = at.hour * 60 + at.minute
-    val event = pe.model.data.events.flatMap { it.occurrences(today, today) }.filter { !it.allDay && it.start.hour * 60 + it.start.minute >= minute }.minByOrNull { it.start.hour * 60 + it.start.minute }
+    val event = model.data.events.flatMap { it.occurrences(today, today) }.filter { !it.allDay && it.start.hour * 60 + it.start.minute >= minute }.minByOrNull { it.start.hour * 60 + it.start.minute }
     val tasks = store.todayTasks().filter { it.state == TaskState.OPEN }
     val timed = tasks.filter { t -> t.plannedTime?.let { it.hour * 60 + it.minute >= minute } == true }.minByOrNull { it.plannedTime!!.hour * 60 + it.plannedTime!!.minute }
     val eventAt = event?.let { it.start.hour * 60 + it.start.minute }
@@ -349,13 +358,30 @@ private fun nextUp(pe: PanelEnv): NextUp? {
 
 @Composable
 private fun NextTile(c: PanelComponent, pe: PanelEnv) {
-    val next = nextUp(pe)
+    val next = nextUp(pe.model)
     PanelCard(pe, half = c.size == PanelSize.HALF) {
         PmdText(c.label.ifBlank { "Next up" }, pe.pixel, alpha = 0.7f)
         if (next == null) PmdText("Nothing else today", pe.pixel, maxLines = 2)
-        else {
+        else if (c.size == PanelSize.HALF) {
             PmdText(next.time, pe.pixel, alpha = 0.8f)
             PmdText(next.title, pe.pixel, maxLines = 2)
+        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            Box(Modifier.weight(1f)) { PmdText(next.title, pe.pixel, maxLines = 2) }
+            PmdText(next.time, pe.pixel, alpha = 0.8f)
+        }
+    }
+}
+
+@Composable
+private fun WeatherTile(c: PanelComponent, pe: PanelEnv) {
+    val forecast = pe.w.forecast ?: return
+    val now = "${degrees(forecast.temperature, pe.w.prefs.fahrenheit)}, ${WeatherCodes.label(forecast.code).lowercase()}"
+    PanelCard(pe, Modifier.clickable(role = Role.Button, onClickLabel = "Open the forecast") { pe.close(); pe.w.onForecast() }, half = c.size == PanelSize.HALF) {
+        PmdText(c.label.ifBlank { "Weather" }, pe.pixel, alpha = 0.7f)
+        if (c.size == PanelSize.HALF) PmdText(now, pe.pixel, maxLines = 2)
+        else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            Box(Modifier.weight(1f)) { PmdText(forecast.place.substringBefore(','), pe.pixel) }
+            PmdText(now, pe.pixel)
         }
     }
 }
