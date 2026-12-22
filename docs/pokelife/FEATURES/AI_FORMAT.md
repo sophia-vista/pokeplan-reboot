@@ -1,6 +1,6 @@
 # AI answer files
 
-The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Decided, not built (REP-195). Only PLAN tasks are defined so far.
+The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built for PLAN tasks (REP-195): Plan's Settings copies the prompt and exports the tasks, and a file shared to PokéLife is applied at once. Its results stay until closed. Other modules are REP-232 to 236. Not checked on a phone.
 
 ## A file
 
@@ -21,6 +21,7 @@ The one format for adding and changing records through an AI app. The rules are 
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
 - An unknown `op`, `to` or field leaves that item out, with the reason. The other items are still applied.
+- An item that was not applied is listed with the reason until the results are closed.
 - Limits: 100 items and 200,000 characters in a file.
 
 ## `plan.task`

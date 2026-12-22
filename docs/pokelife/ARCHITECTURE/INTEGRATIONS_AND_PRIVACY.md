@@ -73,7 +73,7 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 ### AI
 
-**Answers from any AI app** (decided, not built, REP-195)
+**Answers from any AI app** (REP-195, built for PLAN tasks only)
 
 - PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back. A file made in the chat can be shared straight to PokéLife. No Drive or server is needed. The file format is `FEATURES/AI_FORMAT.md`.
 - Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
@@ -194,7 +194,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 
 **Small parts the rules above do not name**
 
-- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files.
+- **Share entries:** plain text opens PLAN with it as a new task, "Recipe (PokéLife)" opens BASE's recipe import, and a note entry takes note files. "AI changes (PokéLife)" takes an answer file (`FEATURES/AI_FORMAT.md`, PLAN tasks only), which the other entries also recognise.
 - **App update:** a notification when a new version is ready, and an Update mark in Me.
 - **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
 
