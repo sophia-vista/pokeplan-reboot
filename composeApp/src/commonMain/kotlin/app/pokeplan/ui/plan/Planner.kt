@@ -162,7 +162,8 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
         section.label, null, onBack = onBack, icon = section.icon, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model) },
     ) {
         when (section) {
-            PlanSection.SETTINGS -> app.pokeplan.ui.screens.PlanSettings(model)
+            // No boxes on Settings (REP-179).
+            PlanSection.SETTINGS -> androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) { app.pokeplan.ui.screens.PlanSettings(model) }
             else -> {}
         }
     }
