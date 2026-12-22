@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-220.**
+- One row per item. Ids are never reused. **Next free id: REP-221.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -15,17 +15,16 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | What | Needs |
 |---|---|---|
-| **REP-164** | **First priority once the documents are done (owner). Saved backups leave out PLAN notes.** A backup saved off the phone, by hand or automatically, drops the notes without saying so, so moving to a new phone would lose them. The daily copy on the phone has them. Cause: `notes` is missing from the list of known documents in `BackupBundle.kt`, and nothing tests that every document is in the file | Nothing. Older saved files must still restore |
 | REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
 | REP-161 | **Side menu in every module:** a **Menu** key and side menu replace the "Sections" key. HEAL lists Activity, Body and Records, with each goal next to what it measures | Building is open (owner, 22 December 2026): PLAN first |
 | REP-162 | **One home for each setting:** CARE gets a Settings, HEAL's connections move into its Settings, and reminders, Pokémon rewards switches, locks, export and erase live only in Me | REP-161 |
 | REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. BASE's room becomes its scene, and GEAR becomes a row at the top of the Modules list | REP-161 |
-| REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as REP-164 |
+| REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as the backup files |
 | REP-166 | **Erase this device leaves files behind:** the sealed OneDrive sign-in, damaged database copies, and perhaps the sealed list of banks MINT reads | - |
 | REP-167 | **Small faults found while rewriting the documents.** The Mint due widget shows an account's name on a monthly credit bill, which its rule forbids. Finishing Rescue Team promises "expeditions find 5% more" and nothing applies it. Home shows water as zero when a target is set and nothing was logged. MINT's Edit form fills in a plain amount while amounts are hidden | - |
 | REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
 | REP-169 | **Named places.** The player saves places. The app notices arriving and leaving, in the background too. For tracked days, reminders at a place, Pokémon from places, and a place on a memory, event or expense. No route or history | A design note first: battery, permission, and how places bring Pokémon |
-| REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT and CARE are encrypted in it and PLAN's notes are missing | REP-164. Then the owner says whether the folder is enough or the app should send it to the cloud itself |
+| REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT, CARE and PLAN's notes are encrypted in it | The owner says whether the folder is enough or the app should send it to the cloud itself |
 | REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures" | How many finds, where rare and special ones come from, and the odds: a simulation first |
 | REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. Started quests simply stop |
 | REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
@@ -75,6 +74,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-217 | **LINK's other pages:** a chapter as an album, one search field, slambook as readable answers without a count, stars and personality on one page, contacts with ticks. **Question sets:** four plus the player's own | REP-201, REP-211. The sets touch stored answers: ask first |
 | REP-218 | **WORLD's other pages:** one Kecleon shop, a team picked from pictures, the journal as a diary, one frame for all ten games, story scenes that fill the screen. Rules in `MODULES/WORLD.md`, "Places" | REP-203 |
 | REP-219 | **BASE's record pages:** shopping, a supply, an item, a chore, a recipe. Rules in `MODULES/BASE.md`, "How the pages look" | REP-198, REP-211 |
+| REP-220 | **Empty, locked, reminders and dark:** an empty module shows its scene, one sentence and one key; a locked one keeps its colour and scene; reminders as one list with a line when the phone blocks them; dark mode with thin lines and dimmed scenes. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

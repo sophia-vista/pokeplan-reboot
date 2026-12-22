@@ -189,6 +189,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - Type colours of Pokémon stay with Pokémon.
 - Body text has contrast of at least 4.5:1, and large text (24 sp, or 18.66 bold) 3:1. The one exception is the faint SpriteCollab credit line, the owner's choice.
 - Light and dark are two designed palettes, not an inversion.
+- **In dark mode** pages use thin lines, not bright frames. A scene's background is dimmed and its Pokémon stay bright. Not built (REP-220).
 
 **One accent per module.** Inside a module its accent colours the header, tab bar, frames, cards and main key. Quiet items such as Settings stay neutral. An accent never means success, warning, error or money. GEAR stays first and WORLD last; the shades may be tuned.
 
@@ -254,6 +255,9 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - **Undo before confirm.** A finished item, a deletion, a used item and a removed widget offer Undo. Confirm only what is destructive or hard to reverse, and say what it will do.
 - **Quiet rewards.** A routine reward is one short toast with a haptic and no key. A WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, brief and skippable. A hatch that was not shown is never marked as seen.
 - **An empty state** is a title and one action: add the thing, go to what fills the list, or clear the search. Never a dead end.
+- **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Not built (REP-220).
+- **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private. Not built (REP-220).
+- **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**. Not built (REP-220).
 - **Waiting** is three blinking pixels, never a spinner or a shimmer. A placeholder has the shape and measured size of the real content. The opening screen is the wordmark, the pixels and one status line, in the palette the app closed in; it admits a longer wait after 2.5 seconds. Work runs off the screen's thread, so the pixels keep moving.
 - **Permissions** use one box everywhere: the reason, Allow, then a link to the phone's settings once refused.
 - Stale, offline, refused and partial data are shown where they apply.
@@ -360,8 +364,9 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
 - **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
 - **REP-180:** the switch to plain letters for long text.
-- **REP-178:** every change to a screen shows the owner pictures from before and after for a yes, and an automatic check fails on wrong gaps and sizes.
+- **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
+- **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
 - **REP-208:** Me on one page, and all starters on one screen.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 

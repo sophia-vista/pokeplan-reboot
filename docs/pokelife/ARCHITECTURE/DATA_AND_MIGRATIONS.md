@@ -181,7 +181,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 |---|---|---|---|
 | Made | Daily job, or by hand | By hand | Daily job once set up, or by hand |
 | Where | App-private folder | Any place the player picks | A folder the player picks, such as one a cloud app syncs |
-| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT and CARE only, with this phone's key or with a passphrase | HEAL, MINT and CARE only, with the passphrase |
+| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT, CARE and PLAN notes only, with this phone's key or with a passphrase | HEAL, MINT, CARE and PLAN notes only, with the passphrase |
 | Opens on another phone | No | Only the passphrase version opens in full | Yes, with the passphrase |
 | Kept | 7 daily and 4 weekly | The player's | The newest 7. Only files with the app's exact name pattern are touched |
 
@@ -189,7 +189,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 - A saved copy is one JSON file with a checksum. It carries LINK's photos inside it. A file over 64 MB is refused when it is restored.
 - An off-phone copy is read back and checked before any old one is removed. The card says so quietly when the last good copy is over 3 days old. Stopping forgets the folder and passphrase and leaves the copies.
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
-- **Gap:** PLAN notes are in the daily backup but are left out of saved and off-phone copies.
+- PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
 - **Gap:** when HEAL or MINT cannot be opened on this run, the backup or off-phone copy is made without that module instead of being refused.
 
 ### Restore, damage and migration

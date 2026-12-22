@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.390.0
+
+- **Backups keep your Plan notes (REP-164).** A copy you save and the daily copy off the phone left them out. They are in now, always sealed. Older copies still restore and leave the notes on the phone alone. No schema migration. Not run on a phone.
+
 ## 0.389.0
 
 The six life modules follow one set of rules (REP-159). Rules version 44. No schema migration. Not run on a phone.
