@@ -4,11 +4,11 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-169.**
+- One row per item. Ids are never reused. **Next free id: REP-171.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
-- To break a tie, use the owner's order: WORLD team choice, PLAN, MINT, CARE, HEAL, BASE, LINK, GEAR. Risk of losing the owner's data and licence duties come before features.
+- The six life modules are equal: none goes first because of its name. Risk of losing the owner's data and licence duties come before features.
 - A row marked "ask first" touches the save, the schema or sealed data, and needs the owner's yes before work starts.
 
 ## Now
@@ -24,6 +24,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-166 | **Erase this device leaves files behind:** the sealed OneDrive sign-in, damaged database copies, and perhaps the sealed list of banks MINT reads | - |
 | REP-167 | **Small faults found while rewriting the documents.** The Mint due widget shows an account's name on a monthly credit bill, which its rule forbids. Finishing Rescue Team promises "expeditions find 5% more" and nothing applies it. Home shows water as zero when a target is set and nothing was logged. MINT's Edit form fills in a plain amount while amounts are hidden | - |
 | REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
+| REP-169 | **Named places.** The player saves places. The app notices arriving and leaving, in the background too. For tracked days, reminders at a place, Pokémon from places, and a place on a memory, event or expense. No route or history | A design note first: battery, permission, and how places bring Pokémon |
+| REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT and CARE are encrypted in it and PLAN's notes are missing | REP-164. Then the owner says whether the folder is enough or the app should send it to the cloud itself |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -64,7 +66,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-151 | **Tracked days and countdowns.** Named states per day (office or WFH, condo or home) from a tap, a phone-calendar title or a weekly pattern, never from location. Countdowns with an optional repeat and reminders. Neither pays | - | - |
+| REP-151 | **Tracked days and countdowns.** Named states per day (office or WFH, condo or home) from a tap, a phone-calendar title or a weekly pattern, and from saved places once REP-169 exists. Countdowns with an optional repeat and reminders. Neither pays | - | - |
 | REP-153 | **Notes, documents:** images and attachments, tables, links between notes, templates (including a reviewer with tap to reveal), and PDF import | - | - |
 | REP-154 | **Notes, record sheets:** ready-made sheets first, such as certifications with status, exam date and expiry, with an optional countdown or list link | REP-151 for the countdown | - |
 | REP-152 | **Notes leftovers:** a launcher shortcut for quick capture, and links from a note to tasks or events | - | - |

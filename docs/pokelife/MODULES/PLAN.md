@@ -127,9 +127,10 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 1. what the player set, for one day or a range;
 2. words the player mapped, found in an event's title in a phone calendar PLAN already reads. Two matches leave the day blank and marked;
 3. the weekly pattern;
-4. nothing. A blank day is fine and is never chased.
+4. the player's saved places, once named places are built (REP-169); its rank among these is open;
+5. nothing. A blank day is fine and is never chased.
 
-The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. No location is used. The month view shows the states and counts them.
+The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. The month view shows the states and counts them.
 
 **Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. Past dates are kept as history. A countdown is not a task and is never overdue.
 

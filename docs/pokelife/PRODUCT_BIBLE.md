@@ -26,16 +26,17 @@ It is not a product for sale, a social app or a cloud service, and it is never p
 ### Limits
 
 - **Android only.** The desktop build exists for tests and pictures, and no choice bends to it.
-- **Local only.** No account, server, sync, telemetry, ads or subscription. Rewards are decided on the phone. A connection to an outside provider is optional and never needed.
+- **Local first.** The phone holds the data. No PokéLife account or server, no sync between devices, no telemetry, ads or subscription. The one thing that leaves by itself is a safety copy to the player's own cloud, if they set it up: everything, encrypted with their passphrase. Rewards are decided on the phone. A connection to an outside provider is optional and never needed.
 - **Private.** CARE, HEAL, MINT, BASE and LINK content never reaches WORLD, rewards or another module, beyond the minimal events their owners allow. HEAL and MINT are sealed.
 - **No money moves and no message is sent** by the app on its own.
-- **No background location, location history or location-based encounters.** Reading the screen or notifications is opt-in, off by default and limited to named apps (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`).
+- **Location: named places only.** With the player's consent the app may notice arriving at and leaving places they saved, also in the background. No route, timeline or history of anywhere else. Uses: tracked days, place reminders, Pokémon from places, and a place on a memory, event or expense. None is built.
+- **Reading other apps.** Reading the screen or notifications is opt-in, off by default and limited to named apps (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`).
 - **English only. One person only:** no household or shared lists.
 - **Real game art and sound only** (`FEATURES/ASSETS_AND_AUDIO.md`). Licence duties apply although the app is private.
 
 ### Modules
 
-There are eight modules, and the set is complete. All six life modules follow the same rules; none is the special case.
+There are eight modules today. The set is open: a new one may be added when the owner wants it. All six life modules follow the same rules; none is the special case.
 
 | Module | Kind | Owns |
 |---|---|---|
@@ -49,7 +50,7 @@ There are eight modules, and the set is complete. All six life modules follow th
 | GEAR | Tools | Calculators, timers, sensors and other phone tools |
 
 - **Structure.** A module is made of domains. It opens on its today screen, its menu lists its domains, and one Settings covers all of them. `FEATURES/DESIGN_SYSTEM.md`, "Moving around", has the detail.
-- **Depth.** PLAN, CARE and WORLD are used daily and get depth first. MINT, HEAL, BASE and GEAR aim for the level of a specialist app. LINK is a private archive that never nags.
+- **Depth.** The six life modules get equal depth, and none goes ahead of another. MINT, HEAL, BASE and GEAR aim for the level of a specialist app. LINK is a private archive that never nags.
 - **Modules I use.** The player can hide any module except PLAN. Hiding removes it from Home, Modules and search. Its records, reminders and widgets stay.
 - **The launcher** is an optional Android home screen. It owns its layout and nothing else.
 
@@ -92,5 +93,5 @@ A real conflict is shown to the owner. It is never settled quietly by changing t
 ## Ideas
 
 - **Limits protect, they do not close the subject.** A new module, a new domain or a new kind of game can be proposed at any time. Say which rule above it would bend and what it gives back.
-- Which limits an idea most often meets: eight modules, one person, local only, no location.
+- Which limits an idea most often meets: one person, local first, named places only.
 - **Open question:** a watch is wanted if one can be supported. The owner's watch is not Wear OS, so today's baseline is the phone's notifications on it.

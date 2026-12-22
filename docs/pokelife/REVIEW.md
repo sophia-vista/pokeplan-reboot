@@ -61,6 +61,16 @@ The navigation is behind a "Sections" key in the header, not on the screen.
 
 Every file was rewritten on 22 December 2026 to the standard in `README.md`, at the owner's request and ahead of steps 2 to 8. The rewrite recorded what was already decided and what the code does. It decided nothing new, so each step still starts with the owner's view, and its answers go into the owning file.
 
+## Walkthrough
+
+The owner confirms the documents a few rules at a time, general to specific.
+
+| Round | State |
+|---|---|
+| 1. Product limits, modules, depth, rewards | Confirmed. Changed: safety copy in the cloud, named places, open module set, equal depth |
+| 2. Pokémon | In progress |
+| 3. Design, then each life module, WORLD, GEAR, launcher, the rest | Waiting |
+
 ## Open questions
 
 Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEMENTATION_BACKLOG.md`, "Waiting on the owner".

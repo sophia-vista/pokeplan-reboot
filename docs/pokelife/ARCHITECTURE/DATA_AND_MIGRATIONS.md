@@ -10,7 +10,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 ### Local and offline
 
-- The database on the phone is the authority. There are no accounts, sync, server or cloud writes.
+- The database on the phone is the authority. There are no accounts, sync between devices or server. The only cloud write is the encrypted safety copy, which never becomes an authority.
 - Creating, reading, editing, completing and exporting records never needs a network.
 - A provider refresh that fails leaves the last good copy in place, marked stale where that matters. Manual entry always works.
 - Android is the only platform the storage is judged on.
@@ -211,6 +211,7 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 - REP-008: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
+- REP-170: the safety copy to the player's own cloud, with everything in it encrypted. Today only HEAL, MINT and CARE are, and the player picks a folder.
 - REP-034: a notice when the off-phone copy is old, and REP-008's archive format for those copies.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.

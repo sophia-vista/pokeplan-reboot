@@ -8,7 +8,7 @@ How PokéLife reminds, asks for permissions, reads from other apps and services,
 
 ### Principles
 
-1. **Local only.** No PokéLife account, server, cloud save, sync, telemetry, analytics, ads or tracking SDK.
+1. **Local first.** The only copy that leaves by itself is the encrypted safety copy to the player's own cloud, once set up. No PokéLife account, server, sync, telemetry, analytics, ads or tracking SDK.
 2. **Every connection is optional and opt-in**, off until the player turns it on, and revocable. Manual use stays complete when a connection is missing, denied, offline or gone. No preselected opt-ins for sensitive data.
 3. **HEAL and MINT are sealed** (AES-256-GCM, Android Keystore), and so is every copy of them. They are never written unsealed, never logged, and their content never reaches another module, a notification, a reward, WORLD or the launcher. The narrow exceptions are written down here: labels (Links between modules), the Mint widgets (Privacy by module) and the opt-in screenshot reader (AI).
 4. **Private content never decides anything in the game**: not which Pokémon, rarity, reward, evolution or story.
@@ -150,7 +150,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 - **An app lock is a door, not encryption**, and is never required.
 - Sensitive content is kept out of the clipboard, screenshots, recent-app previews and the lock screen where Android allows, without promising more than Android gives.
 - LINK never uploads contacts, reads messages or call logs, watches social apps, scores relationships or sends messages.
-- **Location** is used only in the foreground on a tap, approximate where that is enough. No background tracking, geofencing, location history, or Pokémon or rewards based on place. Saving a place is explained and removable.
+- **Location** is for named places only (`PRODUCT_BIBLE.md`, "Limits"): with consent, arriving at and leaving places the player saved, also in the background. Everything else is a single reading on a tap, approximate where that is enough. No route, timeline or history of other places. Saving a place is explained and removable.
 - **Sensors and microphone** run only while their tool is open. Sound is measured on the phone and not recorded. Sensor readings do not become HEAL records.
 - **The camera** asks when opened and uploads nothing. Opened over the lock screen it touches no save, calendar or key, shows no gallery and adds no place. A place is added to a photo only if the player turns that on.
 - **Codes and scans** are read on the phone. Say so before a lookup sends a code to a service.
@@ -204,7 +204,7 @@ Checked against the code at 0.389.0. Not checked on a phone.
 | `REQUEST_INSTALL_PACKAGES` | Installing an app update | Android's settings |
 | `SET_ALARM`, `VIBRATE`, `WAKE_LOCK` | Hand an alarm to the clock app; haptics; keep a run awake | No prompt |
 
-Not declared: background location, usage access, Bluetooth, writing health data.
+Not declared today: background location (REP-169 will need it), usage access, Bluetooth, writing health data.
 
 ### Connections
 
@@ -270,6 +270,8 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and qui
 | Item | Backlog |
 |---|---|
 | Connections and imports move into each module's Settings; reminders, reward switches, locks, export and erase live only in Me | REP-162 |
+| Named places: arriving and leaving, in the background, with consent | REP-169 |
+| Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | Seal LINK's records (a schema step; ask the owner first) | REP-043 |
 | CARE's once-a-day diary reminder | REP-036 |
 | OneDrive: cache control, offline copies, Microsoft provider review. Not advertised until the review is done | REP-083 |
@@ -282,4 +284,4 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and qui
 - Should BASE and the rest of CARE be sealed too? Undecided (REP-034).
 - If Browse cannot read Huawei's Heart page either, reading a screenshot is the next option. It needs its own specification.
 - A bank connection could come through an official API or BSP Open Finance if it is ever open to an individual's app.
-- A new connection may bend "nothing leaves the phone" only as the screenshot reader does: off by default, asked before every send, and declared here. Local only, sealing and "private content never decides the game" do not bend without the owner.
+- A new connection may bend "nothing leaves the phone" only as the screenshot reader does: off by default, asked before every send, and declared here. Local first, sealing and "private content never decides the game" do not bend without the owner.
