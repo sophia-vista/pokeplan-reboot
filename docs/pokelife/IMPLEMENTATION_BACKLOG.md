@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-213.**
+- One row per item. Ids are never reused. **Next free id: REP-216.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -68,6 +68,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
 | REP-212 | **PLAN's other screens:** quick add in one line, From before one at a time, the repeat page in words, the Focus start page, Suggest times in the menu, templates under More | REP-181, REP-211 |
+| REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-188, REP-192, REP-211 |
+| REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
+| REP-215 | **Faults seen in the review's pictures:** the degree sign prints as "34.0° :C", HEAL's ranges use an en dash, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 

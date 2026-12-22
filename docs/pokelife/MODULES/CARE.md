@@ -44,6 +44,8 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - Text typed into a prompt stays on that page. It is never saved, logged, exported or sent.
 - A step that carries a health risk says so on the step. Cold water (TIPP): skip it with a heart condition or a medicine that slows the heart, and ask a doctor first.
 
+**How they look** (not built, REP-213). A breathing break shows only the scene, the breath in words, the count and what is left, with **End** at the foot. A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
+
 ### Dream
 
 Dream is where the player writes. It keeps its name: writing opens onto the Dream World, where dreaming Pokémon come.
@@ -60,7 +62,7 @@ These three are not built (REP-188). Today one long form with one **Save** holds
 - Earlier entries and cards can be searched, edited, deleted and exported, and come after the form.
 - The player chooses which urges to track.
 - Home offers **Check in** while today has no card.
-- Trends are in Me, not here.
+- **Trends are in Me, not here.** They open on a month coloured by mood, then one line each for routines, calm, journal, and feelings and urges (not built, REP-213).
 
 ### The scenes
 
@@ -123,6 +125,7 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 
 | What | Backlog |
 |---|---|
+| Breathing break, skill and trends pages | REP-213 |
 | The side menu, the shared order of Today, and a Settings page for CARE | REP-161, REP-162 |
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |

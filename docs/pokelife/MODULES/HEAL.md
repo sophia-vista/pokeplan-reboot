@@ -50,6 +50,7 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Records** opens on today's medicines by time of day, each with a tick, then those taken as needed, then all medicines.
 - Each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 - **Records** also holds visits, and symptoms and notes, below the medicines.
+- **A metric's own page** (REP-213) has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot.
 
 ### Activity
 
@@ -81,7 +82,9 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - Skin temperature says it is not core temperature. Its comparison is with the player's own average for the window shown, never a medical baseline.
 
 **Period**
-- One date per cycle: its first day, and the cycle's length (15 to 90 days) once the next begins. No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
+- Each cycle has its first day, the days the period lasts, and its length (15 to 90 days) once the next begins. Marking the days is not built (REP-214): today only the first day is kept.
+- **Its page is a calendar** with the days tapped, and **Started today** at the foot (not built, REP-213).
+- No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
 - Period starts never enter Today, facts in words, CARE, WORLD or rewards.
 
 **Nutrition** (not built). It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
@@ -237,6 +240,8 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
+| A metric's own page and the period calendar | REP-213 |
+| The days a period lasts | REP-214 |
 | Side menu with Today, Activity, Body, Records and Settings; Goals dissolve into Activity and Water | REP-161 |
 | Connections and import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
