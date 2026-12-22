@@ -69,6 +69,13 @@ object Pixel {
     val Blue: Color get() = if (dark) Color(0xFF5B96EE) else Color(0xFF2C6CCC)
     val Tone: Color @androidx.compose.runtime.Composable get() = LocalFrameTone.current?.band ?: Blue
     val Green: Color get() = if (dark) Color(0xFF34B07A) else Color(0xFF1E7F52)
+    /** The five mood colours of CARE's month, Rough to Great, and the ink on the first four; the day's number and spoken name carry the same fact. */
+    val MoodScale: List<Color> = listOf(Color(0xFF9AA0A6), Color(0xFF6FA8DC), Color(0xFFB7E1B0), Color(0xFF5DBB63), Color(0xFF1F7A4D))
+    val MoodInk: Color = Color(0xFF15171F)
+    /** A breathing break's page, the same in light and dark: a deep green, its soft words and the part being breathed. */
+    val Hush: Color = Color(0xFF12352A)
+    val HushInk: Color = Color(0xFFC4D6CD)
+    val HushFill: Color = Color(0xFF8FD3BC)
     val Warning: Color get() = if (dark) Color(0xFFD99A1E) else Color(0xFF946000)
     val Danger: Color get() = if (dark) Color(0xFFEC6A75) else Color(0xFFB42332)
     val Chrome = Color(0xFF2B3050)
@@ -79,6 +86,8 @@ object Pixel {
     val Gray = Color(0xFF9AA1B5)
     val Violet: Color get() = if (dark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
     val Pink = Color(0xFFEC4899)
+    /** A marked first day on HEAL's period calendar, as drawn (`care-heal-more`); white figures read on it. */
+    val Rose = Color(0xFF9B4F49)
     val Teal: Color get() = if (dark) Color(0xFF2DB5A8) else Color(0xFF0F766E)
     val Amber = Color(0xFFF59E0B)
     val Night = Color(0xFF101C3C)
@@ -159,6 +168,7 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         },
         shapes = androidx.compose.material3.Shapes(extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(2.dp), medium = RoundedCornerShape(2.dp)),
         typography = Typography(
+            headlineLarge = style(display, 36, 36, FontWeight.Bold),
             headlineMedium = style(display, 24, 24, FontWeight.Bold),
             titleLarge = style(display, 24, 24, FontWeight.Bold),
             titleMedium = style(display, 18, 18, FontWeight.Bold),

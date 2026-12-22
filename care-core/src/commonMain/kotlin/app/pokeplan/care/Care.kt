@@ -8,6 +8,16 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 
+/** One step of a routine; [minutes] is set only when the player chose a timer for it. */
+@Serializable
+data class RoutineStep(val text: String, val minutes: Int? = null) {
+    companion object {
+        const val MAX_STEPS = 12
+        const val MAX_TEXT = 80
+        const val MAX_MINUTES = 60
+    }
+}
+
 @Serializable
 data class Routine(
     val id: String,
@@ -20,6 +30,8 @@ data class Routine(
     val paidOn: LocalDate? = null,
     val archived: Boolean = false,
     val skipped: Set<LocalDate> = emptySet(),
+    /** Steps gone through one by one; none for a plain routine. */
+    val steps: List<RoutineStep> = emptyList(),
 ) {
     fun isDueOn(date: LocalDate): Boolean = !archived && date >= createdOn && (days.isEmpty() || date.dayOfWeek in days)
 

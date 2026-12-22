@@ -1812,6 +1812,18 @@ class ScreenshotTest {
         heal("heal-list-records-$tone", app.pokeplan.ui.heal.HealSection.RECORDS, height = h, fontScale = scale, dark = dark)
     }
 
+    /** REP-213: a metric's own page for each kind, and the period calendar. */
+    @Test
+    fun healMetricPages() = listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("large", false, 1.3f)).forEach { (tone, dark, scale) ->
+        val w = app.pokeplan.ui.heal.HealSection.WELLNESS
+        val h = if (scale > 1f) 1500 else 1200
+        heal("heal-page-water-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 1)
+        heal("heal-page-sleep-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 4)
+        heal("heal-page-measures-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, weightOn = true, wellness = 2)
+        heal("heal-page-steps-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 3, group = app.pokeplan.heal.ReadingGroup.STEPS)
+        heal("heal-page-period-$tone", w, height = h, fontScale = scale, dark = dark, charts = true, wellness = 3, period = true)
+    }
+
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */
     @Test
     fun healFirstUse() = listOf(false, true).forEach { dark ->
@@ -2818,7 +2830,7 @@ class ScreenshotTest {
     fun careRoutineEditor() {
         val model = AppModel(storeWithTeam())
         val r = model.care.addRoutine("Drink a glass of water", kotlinx.datetime.LocalTime(9, 0), setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.FRIDAY))
-        render("care-routine-edit-xl", fontScale = 1.3f, height = 1500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.care.RoutineOptions(model, model.careData.routines.single { it.id == r.id }, startEditing = true) {} } } } }
+        render("care-routine-edit-xl", fontScale = 1.3f, height = 1500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.care.RoutinePage(model, app.pokeplan.ui.care.CarePage.Edit(r.id)) } } }
     }
 
     @Test
@@ -3023,6 +3035,39 @@ class ScreenshotTest {
         }
     }
 
+    /** REP-213, REP-228, REP-189 and REP-190: the editor, a step, the break, a skill and the month. */
+    @Test
+    fun careMore() = listOf(false, true).forEach { dark ->
+        val tone = if (dark) "dark" else "light"
+        for ((suffix, scale) in listOf("" to 1f, "-xl" to 1.3f)) {
+            val store = storeWithTeam()
+            store.markRewardsSeen()
+            val model = AppModel(store)
+            val care = model.care
+            val steps = listOf(app.pokeplan.care.RoutineStep("Dim the lights"), app.pokeplan.care.RoutineStep("Stretch your shoulders", 2), app.pokeplan.care.RoutineStep("Read a page"))
+            val routine = care.addRoutine("Wind down", kotlinx.datetime.LocalTime(22, 0), steps = steps)
+            care.completeRoutine(care.addRoutine("Drink a glass of water").id)
+            (0 until 12).forEach { i -> care.saveDiary(mapOf(app.pokeplan.care.Emotion.JOY to 1 + i % 5), note = null, forDay = care.today.minus(kotlinx.datetime.DatePeriod(days = i))) }
+            (0 until 12).forEach { i -> care.data.diary.getOrNull(i)?.let { c -> care.restore(care.data.copy(diary = care.data.diary.map { if (it.id == c.id) it.copy(mood = 1 + i % 5) else it })) } }
+            care.write("Tea with a friend.", tags = setOf("People"))
+            model.module = app.pokeplan.ui.screens.Module.CARE
+            fun shot(name: String, height: Int = 800, content: @androidx.compose.runtime.Composable () -> Unit) =
+                render("care2-$name-$tone$suffix", fontScale = scale, height = height) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } } }
+            shot("edit", 1100) { app.pokeplan.ui.care.RoutinePage(model, app.pokeplan.ui.care.CarePage.Edit(routine.id)) }
+            shot("step") { app.pokeplan.ui.care.RoutineStepsPage(model, app.pokeplan.ui.care.CarePage.Steps(routine.id)) }
+            shot("skill") { app.pokeplan.ui.care.SkillPage(model, app.pokeplan.care.Skills.byId("stop")!!) {} }
+            care.arrive()
+            render("care2-skillstep-$tone$suffix", fontScale = scale, height = 800 * 3 / 2, interact = { scene -> tap(scene, 270f, 1150f); tap(scene, 360f, 1150f) }) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.care.SkillPage(model, app.pokeplan.care.Skills.all.first { it.name == "Non-judgemental stance" }) {} } }
+            }
+            model.calmBreakSeconds = 120
+            model.calmBreakStartedAt = model.now - 21_000
+            shot("breath") { app.pokeplan.ui.care.BreathPage(model) }
+            model.calmBreakStartedAt = null
+            shot("trends", 1100) { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.care.CareTrendsView(model) } }
+        }
+    }
+
     @Test
     fun careDreamFull() = care("care-full", app.pokeplan.ui.care.CareSection.DREAM, height = 3600, careParty = 3)
 
@@ -3033,7 +3078,7 @@ class ScreenshotTest {
     fun careRoutines() = care("care-routines", app.pokeplan.ui.care.CareSection.ROUTINES)
 
     @Test
-    fun careCalm() = care("care-calm", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true)
+    fun careCalm() = care("care-calm", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true, height = 1400)
 
     @Test
     fun careSkillGuide() = care("care-skill-guide", app.pokeplan.ui.care.CareSection.ROUTINES, calm = true, interact = { scene ->
