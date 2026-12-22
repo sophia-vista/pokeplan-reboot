@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-192.**
+- One row per item. Ids are never reused. **Next free id: REP-194.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -47,6 +47,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-189 | **Steps in a routine,** gone through one by one, with a timer only where chosen | Stored steps for a routine (ask first) |
 | REP-190 | **Dream gets Mist Rise Forest as its scene. The hot spring moves to Calm,** with the visitors and Care Play | Built with REP-156's two CARE ways |
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places in `FEATURES/DESIGN_SYSTEM.md`, "Moving around" | How BASE's place and its decorated room go together |
+| REP-192 | **HEAL's pages as lists:** a key on each line of Today, Body as one list with small charts, Activity by week, medicines by time of day. One water target, as an amount | - |
+| REP-193 | **Gentle ideas in HEAL,** tied only to a target the player set, with a switch | Exact wording, reviewed by the owner |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -107,7 +109,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-060, REP-147 | **Nutrition, fast and accurate.** Recent foods in one tap, portions, repeat a meal, saved foods and meals, a recipe from saved foods, water on the same surface. An unknown is never shown as zero. The smallest slice is meal totals with a new sealed table (ask first). A barcode lookup comes later. The nutrition insight waits for this | Licence, region and credit review for the food data | B3 |
-| REP-040 | **Specialist level.** Workouts: an exercise library, a live session with a rest timer, personal records and recovery of an interrupted session (exercises, sets, reps, load and templates can already be logged). Symptoms and appointments. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
+| REP-040 | **Symptoms, appointments and health notes** (wanted by the owner). Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
 
 ### MINT
 
@@ -220,7 +222,6 @@ Each question stands alone. Nothing changes until it is answered.
 
 **Defaults you did not choose.** Say if any is wrong.
 
-- HEAL's insights state facts and give no recommendations, though you first asked for "recommendations or insights".
 - A BASE project has four statuses (Thinking, Planned, Done, Dropped) and no reward of its own.
 - The Priority order of the `B` rows was Claude's. The clutter pass (REP-065) was a proposal.
 - Whether other WORLD layers also follow "one layer each" for a legendary is assumed to be yes.

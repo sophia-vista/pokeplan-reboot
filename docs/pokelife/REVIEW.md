@@ -83,7 +83,7 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 1. Which other screens look wrong?
 
 **Step 4, life modules**
-2. HEAL: one water target in place of two? Does Body keep its Overview page?
+2. HEAL: how to fill the pages that feel empty?
 3. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 4. LINK: is a person's page one long page, or tabs?
 5. MINT: should the home-screen widgets show figures unless told not to, as they do now?
