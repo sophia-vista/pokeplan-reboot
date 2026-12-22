@@ -81,7 +81,7 @@ private class MintRecordTarget(
     override val sensitive = true
     override val textField = "payee"
     override val fields = listOf(
-        AiField("amount", "Amount", AiKind.NUMBER, required = true),
+        AiField("amount", "Amount", AiKind.NUMBER, required = true, hint = "number only"),
         accountField(store, required = true),
         categoryField(store, categoryKind),
         AiField("payee", payeeLabel),
@@ -138,11 +138,11 @@ private class MintBillTarget(private val store: () -> MintStore) : AiTarget {
     override val textField = "payee"
     override val fields = listOf(
         AiField("payee", "Name", required = true),
-        AiField("amount", "Amount", AiKind.NUMBER),
+        AiField("amount", "Amount", AiKind.NUMBER, hint = "number only"),
         accountField(store, required = false),
         categoryField(store, CategoryKind.EXPENSE),
-        AiField("date", "Due date", AiKind.DATE),
-        AiField("repeats", "Repeats", AiKind.CHOICE) { Frequency.entries.map { it.name to it.label } },
+        AiField("date", "Due date", AiKind.DATE, hint = "due date"),
+        AiField("repeats", "Repeats", AiKind.CHOICE, hint = Frequency.entries.joinToString(", ") { it.name }) { Frequency.entries.map { it.name to it.label } },
     )
 
     private class Entry(

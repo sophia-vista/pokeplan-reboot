@@ -5,9 +5,24 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.400.0
+
+- **Base has new pages (REP-198).** Chores and upkeep share one list by area, each with a due bar. Stock has a minus and a plus on every supply. Shopping has its own page: tick lines into the basket, then Put away adds them to stock, with Undo. Recipes can copy from a link and Cook one step at a time with a timer, which runs only while that page is open. Today shows what is due with a tick and the berry plots as one line. No schema migration. Not run on a phone.
+- **Home projects and home notes left Base (REP-199).** Write household notes in Plan's Notes. Projects and notes already saved are deleted the first time the app starts, only after a daily backup holding them has been written. No schema migration. Not run on a phone.
+
+## 0.399.0
+
+### Changed
+
+- **Copy prompt for AI** now says what each field takes, such as the activity types, and can be pasted into a Claude or ChatGPT project. It holds none of your account, category, people or list names.
+
+## 0.398.0
+
+- **A calmer CARE (REP-188).** Dream opens on your days, newest first. Check in is one tap for each feeling and saves by itself. A mood word on Today offers Add more. Skip moved inside the routine. Check-ins can have tags, and a day's check-in pays its record reward once, even if cleared and filled again. No schema migration. Not run on a phone.
+
 ## 0.397.0
 
-- **Home projects and home notes left Base (REP-199).** Write household notes in Plan's Notes. Projects and notes already saved are deleted the first time the app starts, only after a daily backup holding them has been written. Recipes now has its own place in Base's menu. No schema migration. Not run on a phone.
+- **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
 
 ## 0.396.0
 

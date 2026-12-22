@@ -21,7 +21,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-162 | **One home for each setting:** CARE gets a Settings, HEAL's connections move into its Settings, and reminders, Pokémon rewards switches, locks, export and erase live only in Me | REP-161 |
 | REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. BASE's room becomes its scene, and GEAR becomes a row at the top of the Modules list | REP-161 |
 | REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as the backup files |
-| REP-166 | **Erase this device leaves files behind:** the sealed OneDrive sign-in, damaged database copies, and perhaps the sealed list of banks MINT reads | - |
+| REP-166 | **Erase this device leaves files behind:** damaged database copies, and perhaps the sealed list of banks MINT reads | - |
 | REP-167 | **Finishing Rescue Team promises "expeditions find 5% more" and nothing applies it.** Apply it or drop the words | The owner chooses |
 | REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
 | REP-169 | **Named places.** The player saves places. The app notices arriving and leaving, in the background too. For tracked days, reminders at a place, Pokémon from places, and a place on a memory, event or expense. No route or history | A design note first: battery, permission, and how places bring Pokémon |
@@ -40,7 +40,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-182 | **A cut-short focus session pays candy for the minutes done,** from 5 minutes. The egg is still lost | A rewards rule change: simulation and a new rules version |
 | REP-183 | **Events: four tabs, a new List view, the day's hours first,** tasks without a time in a bar at the foot. Rules in `MODULES/PLAN.md`, "Events: the calendar". Also: dates and times there use an en dash, which app text must not. **Half built, not reviewed, not known to compile:** `git show 3b0835c1e:wip/events-REP-183.patch`, made on commit 59d469ef1. It shares navigation files with the other one, so apply one at a time | - |
 | REP-187 | **One reward choice for all tasks, in Plan settings.** (Pay for each note and quiz is built.) | A rewards rule change: simulation and a new rules version |
-| REP-188 | **CARE's pages:** a calmer Today, Dream opening on the days, Check in with one tap for each feeling, one mood flow. Rules in `MODULES/CARE.md` | - |
 | REP-189 | **Steps in a routine,** gone through one by one, with a timer only where chosen | Stored steps for a routine (ask first) |
 | REP-190 | **Dream gets Mist Rise Forest as its scene. The hot spring moves to Calm,** with the visitors and Care Play | Built with REP-156's two CARE ways |
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns | How BASE's place and its decorated room go together |
@@ -52,7 +51,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
 | REP-200 | **Chores build your house:** hut, building site, finished, then the other designs, with an inside for BASE's party. Replaces the Secret Base room and its decorations. Ask first, stored data. Rules in `MODULES/BASE.md`, "The house" | REP-191 |
 | REP-201 | **LINK's pages:** a memory first, portraits for people, one page of lines per person, large pictures by month, one list of reminders, follow-ups called To do | REP-191 |
-| REP-202 | **Remove OneDrive from LINK.** Photos already added stay, the sign-in is deleted | - |
 | REP-203 | **WORLD's pages:** Today with the team in its dungeon and what waits, Map with the place below it, sending on one page, the town square to tap, games as a list. Menu: Today, Map, Teams, Town, Journal, Game Corner | REP-191 |
 | REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
 | REP-205 | **GEAR's pages:** every tool on one page with a fitting Pokémon's portrait, tools without boxes, large keys, timers started with one tap | - |
@@ -63,7 +61,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
 | REP-212 | **PLAN's other screens:** quick add in one line, From before one at a time, the repeat page in words, the Focus start page, Suggest times in the menu, templates under More | REP-181, REP-211 |
-| REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-188, REP-192, REP-211 |
+| REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-192, REP-211 |
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
 | REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, LINK's key says "Add an era", `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
