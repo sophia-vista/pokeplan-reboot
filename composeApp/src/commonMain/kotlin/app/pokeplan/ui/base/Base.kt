@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
@@ -138,8 +139,10 @@ internal val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalizat
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExampleChips(examples: List<String>, onPick: (String) -> Unit) {
+    var all by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        examples.forEach { e -> ChoiceChip(e, false, { onPick(e) }, key = accent) }
+        examples.take(if (all) examples.size else 3).forEach { e -> ChoiceChip(e, false, { onPick(e) }, key = accent) }
+        if (!all && examples.size > 3) PixelButton("More ideas", { all = true }, color = Pixel.InkSoft, compact = true)
     }
 }
 
