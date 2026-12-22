@@ -88,7 +88,7 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 2. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
 3. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 4. LINK: is a person's page one long page, or tabs?
-6. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
+5. Should BASE and the rest of CARE be sealed too? PLAN's notes, CARE's journal and diary, HEAL and MINT are.
 
 **Step 5, WORLD**
 7. Is the present story from Kanto to Sinnoh final, or do the scenes in `docs/world-story-rewrite.md` replace it?
