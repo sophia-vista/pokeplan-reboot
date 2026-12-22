@@ -5,9 +5,29 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.413.0
+
+- **More of CARE (REP-161, REP-162, REP-233, REP-036, REP-030).** CARE has a Settings page in its menu. An AI file can change routines, from an export with its own tick. Grounding (5-4-3-2-1) and a body scan join the walks in Calm and pay like other skills. A breathing break can vibrate on each breath. The first routine form offers four starter names, and each routine has a month view of the days done. A daily check-in reminder (off at first, set in Me) and a mood widget for the home screen. No schema migration. The widget, the vibration and the notification have not run on a phone.
+
+## 0.412.1
+
+- **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
+- **Older-dated bill and card payments pay the small record reward,** like other older records.
+- **Rest days quiet every module's reminders,** except medicine reminders. A skipped reminder is not sent later.
+- **Quests show from Trainer rank,** where the mythical quests start. Legendary quests stay locked until their rank. Rules version unchanged, no schema migration. Not run on a phone.
+
+## 0.412.0
+
+- **A period's length (REP-214).** A stepper under the calendar, or on a start's row, says how many days a period lasted (1 to 14), and the calendar shades them. No prediction.
+- **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
+- **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
+
 ## 0.411.0
 
-- **More of CARE (REP-161, REP-162, REP-233, REP-036, REP-030).** CARE has a Settings page in its menu. An AI file can change routines, from an export with its own key. Grounding (5-4-3-2-1) and a body scan join the walks in Calm and pay like other skills. A breathing break can vibrate on each breath. The first routine form offers four starter names, and each routine has a month view of the days done. A daily check-in reminder (off at first, set in Me) and a mood widget for the home screen. No schema migration. The widget, the vibration and the notification have not run on a phone.
+- **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.
+- **Link's other pages (REP-217, REP-084).** A chapter is an album, search is one field over everything, likes read as answers, stars and personality share a page, and question sets are General, Family, Friends, Work and your own.
+- **Who is coming (REP-079).** Event rows name the people tied to them, in the app only and never while Link is locked.
+- **AI files can change Link to dos (REP-236).** You tick what goes out, people go as codes, and nothing saves until you tap Add. Search was timed on a large archive and needs no index (REP-089).
 
 ## 0.410.0
 

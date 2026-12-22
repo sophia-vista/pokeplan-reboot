@@ -4,11 +4,20 @@ import app.pokeplan.app.care.CareStore
 import app.pokeplan.care.Routine
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 
 /** CARE takes routines only: the journal, Diary Card and other sealed records are never written from shared text. */
 fun careTargets(store: () -> CareStore): List<AiTarget> = listOf(CareRoutineTarget(store))
 
-private class CareRoutineTarget(private val store: () -> CareStore) : AiEditable {
+private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
     override val id = "care.routine"
     override val module = "CARE"
     override val label = "Routine"
@@ -19,62 +28,7 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiEditable
         AiField("time", "Time", AiKind.TIME),
     )
 
-    override val exportKey = "routines"
-
-    override fun records(): List<Pair<String, Map<String, String?>>> = store().data.routines.filter { !it.archived }.map { r ->
-        r.id to mapOf(
-            "name" to r.title,
-            "days" to r.days.takeIf { it.isNotEmpty() && it.size < 7 }?.let { days -> DayOfWeek.entries.filter { it in days }.joinToString(", ") { it.name.take(3).lowercase() } },
-            "time" to r.time?.toString(),
-        )
-    }
-
-    override fun checkChange(id: String, was: Map<String, String?>, fields: Map<String, String?>): AiAdded {
-        val next = changed(id, was, fields)
-        val detail = fields.keys.joinToString(", ") { key ->
-            "$key: " + when (key) {
-                "name" -> next.title
-                "days" -> daysText(next.days)
-                else -> next.time?.toString() ?: "none"
-            }
-        }
-        return AiAdded(next.title, detail)
-    }
-
-    override fun change(id: String, was: Map<String, String?>, fields: Map<String, String?>): AiAdded {
-        val checked = checkChange(id, was, fields)
-        val care = store()
-        val before = care.data.routines.first { it.id == id }
-        val next = changed(id, was, fields)
-        care.updateRoutine(next)
-        val kept = care.data.routines.first { it.id == id }
-        return AiAdded(checked.title, checked.detail) {
-            // Ticked or edited since: it is the player's now.
-            (care.data.routines.firstOrNull { it.id == id } == kept).also { if (it) care.updateRoutine(before) }
-        }
-    }
-
-    private fun changed(id: String, was: Map<String, String?>, fields: Map<String, String?>): Routine {
-        val routine = store().data.routines.firstOrNull { it.id == id && !it.archived } ?: throw AiRefused("That routine is no longer here.")
-        if (fields.isEmpty()) throw AiRefused("It changes nothing.")
-        fields.keys.firstOrNull { key -> this.fields.none { it.key == key } }?.let { throw AiRefused("It has a field PokéLife does not know.") }
-        for (key in fields.keys) {
-            if (key !in was) throw AiRefused("It does not say what the routine held before.")
-            val same = when (key) {
-                "name" -> was[key] == routine.title
-                "days" -> was[key].orEmpty().let { if (it.isBlank()) emptySet() else parseDays(it) }.everyDayAsNone() == routine.days.everyDayAsNone()
-                else -> was[key]?.takeIf { it.isNotBlank() }?.let { time(it) } == routine.time
-            }
-            if (!same) throw AiRefused("You changed it after the export.")
-        }
-        var next = routine
-        if ("name" in fields) next = next.copy(title = name(fields["name"]?.trim().orEmpty(), except = id))
-        if ("days" in fields) next = next.copy(days = fields["days"]?.takeIf { it.isNotBlank() }?.let { parseDays(it) }.orEmpty())
-        if ("time" in fields) next = next.copy(time = fields["time"]?.takeIf { it.isNotBlank() }?.let { time(it) })
-        return next
-    }
-
-    private fun Set<DayOfWeek>.everyDayAsNone(): Set<DayOfWeek> = if (size == 7) emptySet() else this
+    override val edits: AiEdits = RoutineEdits()
 
     private fun name(name: String, except: String? = null): String {
         if (name.isEmpty()) throw AiRefused("Name is needed.")
@@ -88,6 +42,79 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiEditable
 
     private fun time(text: String): LocalTime =
         runCatching { LocalTime.parse(text) }.getOrNull() ?: throw AiRefused("Time must look like 09:30.")
+
+    /** Routines a file may change: name, days and time, never steps, ticks or an archived one. */
+    private inner class RoutineEdits : AiEdits {
+        override val key = "routines"
+
+        override fun export(): JsonArray = buildJsonArray {
+            store().data.routines.filter { !it.archived }.forEach { r ->
+                add(buildJsonObject {
+                    put("id", r.id)
+                    put("name", r.title)
+                    // Left out means every day.
+                    if (r.days.isNotEmpty() && r.days.size < 7) put("days", DayOfWeek.entries.filter { it in r.days }.joinToString(", ") { it.name.take(3).lowercase() })
+                    r.time?.let { put("time", it.toString()) }
+                })
+            }
+        }
+
+        override fun propose(item: JsonObject): AiEdit {
+            val (_, next, keys) = read(item)
+            val detail = keys.joinToString(", ") { key ->
+                "$key: " + when (key) {
+                    "name" -> next.title
+                    "days" -> daysText(next.days)
+                    else -> next.time?.toString() ?: "none"
+                }
+            }
+            return AiEdit(next.title, detail)
+        }
+
+        override fun apply(item: JsonObject): AiChange {
+            val (before, next, _) = read(item)
+            val detail = propose(item).detail
+            val care = store()
+            care.updateRoutine(next)
+            val kept = care.data.routines.first { it.id == before.id }
+            return AiChange(kept.title, AiOutcome.CHANGED, detail, undo = {
+                // Ticked or edited since: it is the player's now.
+                (care.data.routines.firstOrNull { it.id == kept.id } == kept).also { if (it) care.updateRoutine(before) }
+            })
+        }
+
+        private fun values(of: JsonElement?): Map<String, String?> = (of as? JsonObject ?: throw AiRefused("It does not say what to change."))
+            .mapValues { (_, v) -> if (v == JsonNull) null else (v as? JsonPrimitive)?.content ?: throw AiRefused("A value could not be read.") }
+
+        private fun read(item: JsonObject): Change {
+            val id = (item["id"] as? JsonPrimitive)?.content
+            val routine = store().data.routines.firstOrNull { it.id == id && !it.archived } ?: throw AiRefused("That routine is no longer here.")
+            val changes = values(item["fields"])
+            val was = values(item["was"])
+            if (changes.isEmpty()) throw AiRefused("It changes nothing.")
+            if (changes.keys.any { key -> fields.none { it.key == key } }) throw AiRefused("It has a field PokéLife does not know.")
+            for (key in changes.keys) {
+                if (key !in was) throw AiRefused("It does not say what the routine held before.")
+                val same = when (key) {
+                    "name" -> was[key] == routine.title
+                    "days" -> days(was[key]).everyDayAsNone() == routine.days.everyDayAsNone()
+                    else -> was[key]?.takeIf { it.isNotBlank() }?.let { time(it) } == routine.time
+                }
+                if (!same) throw AiRefused("You changed it after the export.")
+            }
+            var next = routine
+            if ("name" in changes) next = next.copy(title = name(changes["name"]?.trim().orEmpty(), except = routine.id))
+            if ("days" in changes) next = next.copy(days = days(changes["days"]))
+            if ("time" in changes) next = next.copy(time = changes["time"]?.takeIf { it.isNotBlank() }?.let { time(it) })
+            return Change(routine, next, changes.keys)
+        }
+
+        private fun days(text: String?): Set<DayOfWeek> = text?.takeIf { it.isNotBlank() }?.let { parseDays(it) }.orEmpty()
+
+        private fun Set<DayOfWeek>.everyDayAsNone(): Set<DayOfWeek> = if (size == 7) emptySet() else this
+    }
+
+    private data class Change(val before: Routine, val next: Routine, val keys: Set<String>)
 
     private class Parsed(val name: String, val days: Set<DayOfWeek>, val time: LocalTime?)
 

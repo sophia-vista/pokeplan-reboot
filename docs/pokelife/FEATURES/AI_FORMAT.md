@@ -12,13 +12,12 @@ The one format for adding and changing records through an AI app. The rules are 
 - Add expenses, income and bills (MINT)
 - Add shopping items, chores and supplies (BASE)
 - Import recipes from a link (BASE)
-- Add memories, dates and follow-ups (LINK)
+- Add memories, dates and follow-ups, and edit open follow-ups (LINK, REP-236)
 - Edit routines (CARE)
 
 **Planned**
 - Add and edit events (PLAN)
 - Edit shopping items and chores (BASE, REP-232)
-- Edit follow-ups (LINK, REP-236)
 - Add meals (HEAL, after meal storage exists, REP-234)
 - Add transfers (MINT, REP-235)
 
@@ -39,14 +38,14 @@ The one format for adding and changing records through an AI app. The rules are 
 }
 ```
 
-- `op` is `add` or `update`. There is no delete.
+- `op` is `add` or `update`. `update` works for `plan.task` and `link.followup`. There is no delete.
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
 - An unknown `op`, `to` or field leaves that item out, with the reason. The other items are still applied.
 - An item that cannot be added is listed with the reason, and can be filled in by hand on the same screen. Only a task already there can be marked done. Money, health and `done` start unticked.
 - Limits: 100 items and 200,000 characters in a file.
 
-## Other kinds, add only
+## Other kinds
 
 `*` is needed. A choice (account, category, person) takes the name the player uses, or is picked on the phone.
 
@@ -66,9 +65,11 @@ The one format for adding and changing records through an AI app. The rules are 
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
 
-## Changing a routine
+## `care.routine` changes
 
-An export of routines is `{"pokelife": 1, "routines": [{"id": "...", "name": "...", "days": "mon, thu", "time": "09:30"}]}`, made with its own key so routine names never leave with the tasks. A routine with no `days` is every day. An `update` to `care.routine` may change `name`, `days` and `time`, with `was` as for a task; a `null` in `days` means every day and in `time` means no time. Steps, ticks and archived routines are not exported or changed. A locked CARE asks for the screen lock before the export.
+- `name`, `days` and `time` of a routine that is not archived, with `was` as for a task; a `null` in `days` means every day and in `time` no time. Steps and ticks cannot change.
+- The export is its own tick, off by default, under `routines`: `id`, `name`, `days` (left out is every day) and `time`. A locked CARE is not offered.
+- Nothing is saved until Add. A routine changed after the export is left out.
 
 ## `plan.task`
 
@@ -86,6 +87,13 @@ An export of routines is `{"pokelife": 1, "routines": [{"id": "...", "name": "..
 | `done` | `true`. Waits for the player's yes |
 
 The reward choice, subtasks and reminders cannot be set. Tasks owned by another module, tutorial tasks and deleted tasks are not exported and cannot be changed.
+
+## `link.followup` changes (REP-236)
+
+- Only an open follow-up that is not a Plan task can change: `title`, `day` and `done`. The person cannot.
+- The export is its own tick, off by default, under `linkTodos`: `id`, `title`, `day` and `person`. Every name of a person in LINK is replaced by a code such as `{a1}`, in the title too, and no phone, email, address or note goes with it. A nickname the player typed that LINK does not hold stays as written.
+- A code in a new title is put back as the person's first name on the phone. An unknown code leaves the item out.
+- Nothing is saved until Add. A follow-up changed after the export is left out.
 
 ## The export
 

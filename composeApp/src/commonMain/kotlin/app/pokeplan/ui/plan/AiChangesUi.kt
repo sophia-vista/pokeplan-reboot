@@ -1,5 +1,8 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.runtime.LaunchedEffect
+import app.pokeplan.ui.screens.uses
+import app.pokeplan.ui.theme.ToggleRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import app.pokeplan.app.ai.AiAnswers
-import androidx.compose.runtime.LaunchedEffect
-import app.pokeplan.app.ai.AiEditable
 import app.pokeplan.app.ai.AiChange
 import app.pokeplan.app.ai.AiOutcome
 import app.pokeplan.ui.AppModel
@@ -25,7 +26,6 @@ import app.pokeplan.ui.Toned
 import app.pokeplan.ui.aiTargets
 import app.pokeplan.ui.readable
 import app.pokeplan.ui.screens.Module
-import app.pokeplan.ui.screens.uses
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.screens.Confirm
@@ -87,39 +87,39 @@ private fun AiChangeRow(model: AppModel, c: AiChange) {
 internal fun AiSettingsGroup(model: AppModel) {
     val clipboard = LocalClipboardManager.current
     var exporting by remember { mutableStateOf(false) }
-    var exportingRoutines by remember { mutableStateOf(false) }
-    val care = model.uses(Module.CARE)
-    if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }
     SettingsGroup("AI changes", "pencil") {
         Text(
-            "Ask an AI app for a PokéLife file, then share it to PokéLife. To change what you already have, export it first.",
+            "Ask an AI app for a PokéLife file, then share it to PokéLife. To change tasks, routines or Link to dos you already have, export them first.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
         PixelButton("Copy prompt for AI", { clipboard.setText(AnnotatedString(AiAnswers.prompt(model.aiTargets()))); model.say("Copied. Paste it to your AI.") }, Modifier.fillMaxWidth(), compact = true)
-        if (model.files != null) PixelButton("Export tasks for AI", { exporting = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        // Its own key, so routine names never travel with the tasks by accident.
-        if (model.files != null && care && model.careReady) PixelButton("Export routines for AI", {
-            // A locked CARE asks for the screen lock first.
-            val gate = model.gate
-            if (gate != null && Module.CARE.name in model.data.settings.lockedModules) gate.authenticate { ok -> if (ok) exportingRoutines = true }
-            else exportingRoutines = true
-        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (model.files != null) PixelButton("Export for AI", { exporting = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
-    if (exportingRoutines) NavSheet("Export routines for AI", { exportingRoutines = false }) {
-        Confirm(
-            "Your routine names, days and times go into a file that is not encrypted. The app you send it to can read them.", "Export", "Cancel",
-            {
-                exportingRoutines = false
-                val records = model.aiTargets().filterIsInstance<AiEditable>()
-                model.say(model.files?.save("pokelife-routines.json", AiAnswers.exportRecords(records, AiAnswers.prompt(model.aiTargets()), model.store.today.toString())).orEmpty())
-            },
-            { exportingRoutines = false },
-        )
-    }
-    if (exporting) NavSheet("Export tasks for AI", { exporting = false }) {
-        Confirm(
-            "Your open tasks and their notes go into a file that is not encrypted. The app you send it to can read them.", "Export", "Cancel",
-            { exporting = false; model.say(model.files?.save("pokelife-tasks.json", AiAnswers.export(model.store, AiAnswers.prompt(model.aiTargets()))).orEmpty()) }, { exporting = false },
-        )
-    }
+    if (exporting) NavSheet("Export for AI", { exporting = false }) { ExportForAi(model) { exporting = false } }
+}
+
+/** What goes into the file for the AI app: each kind is the player's own tick, and LINK's is off until they set it (REP-236). */
+@Composable
+internal fun ExportForAi(model: AppModel, close: () -> Unit) {
+    var tasks by remember { mutableStateOf(true) }
+    var todos by remember { mutableStateOf(false) }
+    val linkOpen = Module.LINK.name !in model.data.settings.lockedModules
+    ToggleRow("Plan tasks", tasks, detail = "Open tasks and their notes.") { tasks = it }
+    // Off until ticked, so routine names never leave with the tasks by accident.
+    var routines by remember { mutableStateOf(false) }
+    val care = model.uses(Module.CARE) && Module.CARE.name !in model.data.settings.lockedModules
+    if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }
+    val careOpen = care && model.careReady
+    if (careOpen) ToggleRow("Care routines", routines, detail = "Names, days and times. Never the journal or check-ins.") { routines = it }
+    if (linkOpen) ToggleRow("Link to dos", todos, detail = "Open ones. People go as codes, with no phone, email or address.") { todos = it } // copy-ok: result
+    Confirm(
+        "The file is not encrypted. The app you send it to can read it.", "Save the file", "Cancel",
+        {
+            close()
+            val targets = model.aiTargets()
+            val others = targets.filter { (it.id == "link.followup" && todos && linkOpen) || (it.id == "care.routine" && routines && careOpen) }.mapNotNull { it.edits }
+            model.say(model.files?.save("pokelife-tasks.json", AiAnswers.export(model.store, AiAnswers.prompt(targets), tasks, others)).orEmpty())
+        },
+        close,
+    )
 }

@@ -102,6 +102,8 @@ object HealRules {
 
     /** The cycle lengths a period record accepts (days); a period start never pays, whatever the length. */
     val CYCLE_DAYS = 15..90
+    val PERIOD_DAYS = 1..14
+    const val GLASS_ML = 250
 
     fun importCounts(family: HealKindOf, provider: String, atMillis: Long, nowMillis: Long): Boolean =
         family != HealKindOf.STEPS && family != HealKindOf.PERIODS && !(family == HealKindOf.ACTIVITY && provider in HealImport.PAYING_PROVIDERS) &&
@@ -154,11 +156,40 @@ object HealRules {
      * otherwise it is the days to the next start, and only when that is a length HEAL accepts, so a month that was never marked gives none.
      */
     fun cycleStarts(periods: List<PeriodRecord>): List<PeriodRecord> {
-        val byDay = periods.groupBy { it.day }.map { (_, same) -> same.firstOrNull { it.cycleDays != null } ?: same.first() }.sortedBy { it.day }
+        val byDay = periods.groupBy { it.day }.map { (_, same) ->
+            (same.firstOrNull { it.cycleDays != null } ?: same.first()).copy(periodDays = same.firstNotNullOfOrNull { it.periodDays })
+        }.sortedBy { it.day }
         return byDay.mapIndexed { i, p ->
             val gap = byDay.getOrNull(i + 1)?.let { it.day.toEpochDays() - p.day.toEpochDays() }?.toInt()
             if (p.cycleDays != null || gap == null || gap !in CYCLE_DAYS) p else p.copy(cycleDays = gap)
         }
+    }
+
+    /** Every day inside a period whose length the player set, the first days included. */
+    fun periodDaysMarked(periods: List<PeriodRecord>): Set<LocalDate> = periods.flatMapTo(HashSet()) { p ->
+        (0 until (p.periodDays ?: 1)).map { LocalDate.fromEpochDays(p.day.toEpochDays() + it) }
+    }
+
+    /**
+     * The suggestions for today, each tied to a target the player set: the water target and the week's active-minutes goal. Nothing without a target
+     * or once it is reached, and never about weight, food, sleep or a reading (HEAL.md "Gentle ideas").
+     */
+    fun gentleIdeas(data: HealData, today: LocalDate, first: DayOfWeek = DayOfWeek.MONDAY): List<String> {
+        if (!data.settings.gentleIdeas) return emptyList()
+        val water = data.settings.hydrationTargetMl?.let { target ->
+            val left = target - (hydrationOn(data, today) ?: 0)
+            val glasses = (left + GLASS_ML - 1) / GLASS_ML
+            when {
+                left <= 0 -> null
+                glasses == 1 -> "One more glass reaches your target."
+                else -> "$glasses more glasses reach your target."
+            }
+        }
+        val minutes = data.goals.firstOrNull { it.kind == GoalKind.WEEKLY_ACTIVE_MINUTES && it.status == GoalStatus.ACTIVE }?.let { goal ->
+            val left = goal.target - (progress(goal, data, today, first).done ?: 0)
+            if (left > 0) "$left more active minutes reaches your target." else null
+        }
+        return listOfNotNull(water, minutes)
     }
 
     /** Which day of the running cycle [today] is, counting the start as day 1; null before any start. */

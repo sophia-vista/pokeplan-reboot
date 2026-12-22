@@ -1,5 +1,8 @@
 package app.pokeplan.app.ai
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
 /** How a field is typed and shown. Every value travels as text: DATE `2027-01-04`, TIME `09:30`, DATETIME `2027-01-04T17:00`. */
 enum class AiKind { TEXT, NUMBER, DATE, TIME, DATETIME, CHOICE }
 
@@ -21,6 +24,24 @@ data class AiField(
 
 /** What adding made: how to say it, and how to take it back. [undo] is false when the record was changed since. */
 data class AiAdded(val title: String, val detail: String = "", val undo: (() -> Boolean)? = null)
+
+/** A change to a record already there: how it reads before the player ticks it. */
+data class AiEdit(val title: String, val detail: String)
+
+/**
+ * The records of one kind an AI file may also change (REP-236). The export holds codes in place of people's names, and nothing
+ * is written until [apply], which the player's tick calls. Both throw [AiRefused] for a record that no longer matches `was`.
+ */
+interface AiEdits {
+    /** The name of the list in the export file. */
+    val key: String
+
+    fun export(): JsonArray
+
+    fun propose(item: JsonObject): AiEdit
+
+    fun apply(item: JsonObject): AiChange
+}
 
 /** Thrown by [AiTarget.check] and [AiTarget.add] with a line the player can read. */
 class AiRefused(val why: String, val field: String? = null) : Exception(why)
@@ -51,23 +72,9 @@ interface AiTarget {
     fun check(values: Map<String, String>)
 
     fun add(values: Map<String, String>): AiAdded
-}
 
-/**
- * A target whose records can also be exported and changed by an AI file. Values travel as in [AiTarget.add]; a field
- * with no value is null. A change applies only while the record still holds what the export said ([was]).
- */
-interface AiEditable : AiTarget {
-    /** The name of this kind's list in an export, such as `routines`. */
-    val exportKey: String
-
-    /** Each record the player may hand out: its id and its fields. */
-    fun records(): List<Pair<String, Map<String, String?>>>
-
-    /** What the change would do, or [AiRefused]. Writes nothing. */
-    fun checkChange(id: String, was: Map<String, String?>, fields: Map<String, String?>): AiAdded
-
-    fun change(id: String, was: Map<String, String?>, fields: Map<String, String?>): AiAdded
+    /** Null for a kind a file can only add to. */
+    val edits: AiEdits? get() = null
 }
 
 /** Turns [values] into each field's stored form (choice labels become values) and refuses unknown or missing ones. */

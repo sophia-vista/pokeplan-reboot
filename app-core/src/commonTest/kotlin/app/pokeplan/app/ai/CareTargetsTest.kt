@@ -49,12 +49,12 @@ class CareTargetsTest {
         assertTrue(care.data.routines.isEmpty())
     }
 
-    private fun editable(care: CareStore) = careTargets { care }.filterIsInstance<AiEditable>().single()
-
     private fun game() = GameStore(MemoryStorage(), FakeClock(monday), utc, Random(7)).also { it.start("Sophia", 25) }
 
-    private fun file(id: String, was: String, fields: String) =
-        """{"pokelife":1,"items":[{"op":"update","to":"care.routine","id":"$id","was":{$was},"fields":{$fields}}]}"""
+    private fun item(id: String, was: String, fields: String) =
+        """{"op":"update","to":"care.routine","id":"$id","was":{$was},"fields":{$fields}}"""
+
+    private fun file(vararg items: String) = """{"pokelife":1,"items":[${items.joinToString(",")}]}"""
 
     @Test
     fun anExportedRoutineIsChangedOnceAndUndone() {
@@ -64,11 +64,11 @@ class CareTargetsTest {
         val routine = care.addRoutine("Stretch", LocalTime(9, 30), setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY))
         care.archiveRoutine(care.addRoutine("Old one").id)
 
-        val export = AiAnswers.exportRecords(listOf(editable(care)), "about", "2026-10-19")
+        val export = AiAnswers.export(game, "about", tasks = false, others = targets.mapNotNull { it.edits })
         assertTrue("\"name\":\"Stretch\",\"days\":\"mon, fri\",\"time\":\"09:30\"" in export, export)
         assertTrue("Old one" !in export)
 
-        val text = file(routine.id, """"days":"mon, fri","time":"09:30"""", """"days":null,"time":"10:00"""")
+        val text = file(item(routine.id, """"days":"mon, fri","time":"09:30"""", """"days":null,"time":"10:00""""))
         val proposed = AiAnswers.preview(game, targets, text).single()
         assertEquals(null, proposed.problem)
         assertEquals(routine, care.data.routines.first { it.id == routine.id }, "a preview writes nothing")
@@ -91,10 +91,16 @@ class CareTargetsTest {
         val care = care()
         val routine = care.addRoutine("Stretch")
         care.addRoutine("Walk")
-        val target = editable(care)
-        assertFailsWith<AiRefused> { target.change(routine.id, mapOf("name" to "Stretch"), mapOf("name" to "walk")) }
-        assertFailsWith<AiRefused> { target.change(routine.id, emptyMap(), mapOf("name" to "Yoga")) }
-        assertFailsWith<AiRefused> { target.change("gone", mapOf("name" to "Stretch"), mapOf("name" to "Yoga")) }
+        val targets = careTargets { care }
+        val refused = AiAnswers.preview(
+            game(), targets,
+            file(
+                item(routine.id, """"name":"Stretch"""", """"name":"walk""""),
+                item(routine.id, "", """"name":"Yoga""""),
+                item("gone", """"name":"Stretch"""", """"name":"Yoga""""),
+            ),
+        )
+        assertTrue(refused.all { it.problem != null }, refused.toString())
         assertEquals(listOf("Stretch", "Walk"), care.data.routines.map { it.title })
     }
 }
