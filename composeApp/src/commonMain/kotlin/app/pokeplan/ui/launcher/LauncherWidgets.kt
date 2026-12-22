@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.plan.CalendarEvent
+import app.pokeplan.plan.PlanEvent
+import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
@@ -67,6 +69,14 @@ internal class TodayState(today: LocalDate) {
     var day by mutableStateOf(today)
     var device by mutableStateOf<List<CalendarEvent>>(emptyList())
     var permissionAnswers by mutableIntStateOf(0)
+    private var today = today
+
+    fun follow(now: LocalDate) {
+        if (now == today) return
+        today = now
+        day = now
+        month = LocalDate(now.year, now.month, 1)
+    }
 }
 
 @Composable
@@ -167,7 +177,8 @@ private fun ClockWidget(env: WidgetEnv) {
         val cells = LocalCells.current
         val time = app.pokeplan.ui.AppFormats.time(now.hour, now.minute, if (env.prefs.showSeconds && !env.saver) now.second else null)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PmdText(if (cells.w >= 3) "${app.pokeplan.ui.AppFormats.dateAsChosen(now.date)}   $time" else time, env.pixel, gap)
+            val date = app.pokeplan.ui.AppFormats.dateAsChosen(now.date)
+            PmdText(if (env.prefs.clockStyle == ClockStyle.DATE_ONLY) date else if (cells.w >= 3) "$date   $time" else time, env.pixel, gap)
             Box(Modifier.weight(1f))
             if (cells.w >= 4) battery?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -246,10 +257,10 @@ private fun AppsWidget(title: String, apps: List<LauncherApp>, env: WidgetEnv, s
             else Column(Modifier.fillMaxWidth()) {
                 val cells = LocalCells.current
                 val perRow = if (cells.narrow) 2 else 4
-                val labels = cells.h >= 3
+                val labels = cells.h >= 3 && env.prefs.appNames
                 val rows = apps.chunked(perRow)
                 val asked = when (size) { WidgetSize.SMALL -> 1; WidgetSize.MEDIUM -> 2; WidgetSize.LARGE -> rows.size }
-                val rowHeight = PinnedAppRow.height(env.pixel, density, labels)
+                val rowHeight = PinnedAppRow.height(env.pixel, density, labels, env.prefs.bigIcons)
                 val line = (PmdFont.LINE * env.pixel / density).dp
                 val titleRoom = if (title.isNotEmpty()) Spacing.S * 2 + line else 0.dp
                 val boxRoom = pmdBoxRoomY(env.pixel, density) * 2
@@ -257,7 +268,7 @@ private fun AppsWidget(title: String, apps: List<LauncherApp>, env: WidgetEnv, s
                 val shown = minOf(asked, fit)
                 rows.take(shown).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
-                        row.forEach { app -> PinnedApp(app, icons[app.key], env.host, env.pixel, Modifier.weight(1f), onHold = { env.onHold(app) }, showLabel = labels) }
+                        row.forEach { app -> PinnedApp(app, icons[app.key], env.host, env.pixel, Modifier.weight(1f), onHold = { env.onHold(app) }, showLabel = labels, big = env.prefs.bigIcons) }
                         repeat(perRow - row.size) { Box(Modifier.weight(1f)) }
                     }
                 }
@@ -317,6 +328,9 @@ private fun ForecastWidget(env: WidgetEnv, size: WidgetSize) {
     }
 }
 
+internal fun hasDot(day: LocalDate, events: List<PlanEvent>, device: List<CalendarEvent>, open: List<Task>): Boolean =
+    events.any { it.marksDay && it.isOn(day) } || device.any { !(it.allDay && it.dailyOrWeekly) && it.isOn(day) } || open.any { it.planned == day || it.due?.date == day }
+
 @Composable
 private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val model = env.model
@@ -324,7 +338,7 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
     val today = model.store.today
     val density = LocalDensity.current.density
     val open = model.data.tasks.filter { it.state == TaskState.OPEN }
-    fun busy(d: LocalDate) = model.data.events.any { it.isOn(d) } || state.device.any { it.isOn(d) } || open.any { it.planned == d || it.due?.date == d }
+    fun busy(d: LocalDate) = hasDot(d, model.data.events, state.device, open)
     PmdBox(pixel, Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -352,13 +366,13 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
                         val inMonth = d.month == state.month.month
                         Box(
                             Modifier.weight(1f).height(rowHeight)
-                                .background(if (d == today) Pixel.Red else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                                .background(if (d == today) Color.White else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
                                 .clickable(role = Role.Button, onClickLabel = "Show ${d.day} ${d.month.titleCased}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
                                 .semantics { contentDescription = "${d.day} ${d.month.titleCased}" + if (busy(d)) ", has plans" else "" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f)
-                            if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (2 * pixel / density).dp).size((2 * pixel / density).dp).background(Pixel.Yellow))
+                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f, onLight = d == today)
+                            if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (2 * pixel / density).dp).size((2 * pixel / density).dp).background(if (d == today) Pixel.Red else Pixel.Yellow))
                         }
                     }
                 }

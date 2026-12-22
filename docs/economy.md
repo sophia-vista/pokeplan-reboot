@@ -145,7 +145,7 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 | BASE | Fire, Water, Thunder, Leaf Stone, Everstone 2 · Ice, Dusk Stone, Oval Stone 1 |
 | LINK | Link Cord 4 · each trade item 1 |
 
-**Launcher floor:** three places a day, each with a 25% chance of a find: a berry (weight 4 each), a vitamin (2 each), or 10 to 30 Poké (8).
+**Launcher floor and town maps:** three places a day, shared between them, each with a 25% chance of a find: a berry (weight 4 each), a vitamin (2 each), or 10 to 30 Poké (8).
 
 ## Prices and uses
 

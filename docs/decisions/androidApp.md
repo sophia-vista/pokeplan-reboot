@@ -136,6 +136,10 @@ Before the newest backup is restored into a fresh database, the Mint and Heal Ke
 
 ## `androidApp/src/main/kotlin/app/pokeplan/MainActivity.kt`
 
+### MainActivity reminder signature
+
+Events carry their own reminders, so they are part of the signature that reschedules.
+
 ### Platform adapters register launchers in onCreate
 
 The Android adapters for the field tools, sensors, backups, device gate, Health Connect, text files and image picker are built in `MainActivity.onCreate` before the activity starts, because they register their `ActivityResult` launchers (permissions and pickers) there, which Android only allows before the activity is started.
@@ -448,6 +452,10 @@ Install uses a PackageInstaller session, not an ACTION_VIEW hand off, because th
 Any problem with a patch falls back to the full download. The APK file name is rebuilt from validated parts so a manifest cannot escape the app's folder.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/reminders/Alarms.kt`
+
+### doAsync
+
+Saves are written on another thread and the process may be killed as soon as a receiver finishes, so it flushes first.
 
 ### Notification channel ids with a -2 suffix
 
@@ -854,3 +862,7 @@ The window uses the page colour before the first Compose frame so opening never 
 ### Fake documents provider
 
 DocumentsContract method and extra names are hidden constants missing from the public android.jar, so the fake provider matches them as strings.
+
+## CARE, 22 December 2026
+
+The mood widget never shows which mood was chosen, because the home screen is for anyone to see. Without the phone's key it writes nothing.

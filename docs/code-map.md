@@ -363,11 +363,12 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | PLAN Events: day, month, event forms | `plan/EventsScreen.kt`, `plan/EventList.kt`, `plan/EventForm.kt`, `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
-| CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |
+| CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareHistory.kt` (a routine's days done), `care/CareSettings.kt` (CARE's Settings), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |
 | HEAL Activity, records, forms, settings | `heal/Heal.kt` |
 | HEAL Today list and footed pages | `heal/HealToday.kt` |
 | HEAL metric page top and period calendar | `heal/HealMetric.kt` |
 | HEAL visits, symptoms and notes | `heal/HealRecords.kt` |
+| HEAL food: the day by meal, adding, foods and recipes | `heal/HealFood.kt`, rules in `heal-core/.../Food.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
@@ -412,6 +413,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Saved launcher settings | `launcher/LauncherModel.kt` (`LauncherPrefs`) |
 | Pages, widget grid, own widgets, other apps' widgets | `launcher/GridPage.kt`, `launcher/WidgetGrid.kt`, `launcher/LauncherWidgets.kt`, `launcher/HostedWidgets.kt` |
 | Side panel | `launcher/SidePanel.kt`, `launcher/PanelModel.kt`, `launcher/PanelTiles.kt`, `launcher/PanelEditors.kt` |
+| Clock band and app band on the home page | `launcher/Bands.kt` |
 | Pokémon walking in the town | `launcher/Town.kt`, `launcher/TownBehavior.kt`, `launcher/TownQuirks.kt` |
 | Dungeon floors, traps, tiles | `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
 | Town maps from the games | `launcher/TownMapFloor.kt` |

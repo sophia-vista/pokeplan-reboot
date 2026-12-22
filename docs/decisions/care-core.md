@@ -87,3 +87,7 @@ The berry a species likes (`Visitors.likedBerry`, one of the five flavours) is t
 ### Skill answers are never stored
 
 A prompt's text box lives only on its page and is never saved, logged or sent, because skills responses are private CARE data. The method of a skill is the cited source's; the wording of the steps is ours.
+
+## CARE, 22 December 2026
+
+The Grounding walks are common exercises and not from the DBT handouts, so their source line says so.

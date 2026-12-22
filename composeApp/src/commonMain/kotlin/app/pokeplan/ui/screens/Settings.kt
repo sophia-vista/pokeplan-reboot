@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.theme.Accordion
@@ -207,7 +208,7 @@ internal fun NotificationSettings(model: AppModel) {
                 ToggleRow("Weekly recap", settings.weeklyRecap) { store.changeSettings { s -> s.copy(weeklyRecap = it) } }
             }
         }
-        val lifeOn = listOf(model.careData.settings.reminders, model.baseData.settings.reminders, model.linkData.settings.reminders, model.mintData.settings.billReminders, model.healData.settings.reminders).count { it }
+        val lifeOn = listOf(model.careData.settings.reminders, model.baseData.settings.reminders, model.linkData.settings.reminders, model.mintData.settings.billReminders, model.healData.settings.reminders, model.careData.settings.checkInAt != null).count { it }
         Accordion("Life modules", summary = "$lifeOn on") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ToggleRow("Care routines", model.careData.settings.reminders) { on -> model.care.changeSettings { it.copy(reminders = on) } }
@@ -215,6 +216,9 @@ internal fun NotificationSettings(model: AppModel) {
                 ToggleRow("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
                 ToggleRow("Heal water, medicines and Huawei", model.healData.settings.reminders) { model.heal.setReminders(it) }
                 ToggleRow("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
+                val checkIn = model.careData.settings.checkInAt
+                ToggleRow("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
+                if (checkIn != null) PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
             }
         }
     }

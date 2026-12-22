@@ -176,6 +176,18 @@ The last computed result is kept and matched by the owned list's reference. It i
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/GameStore.kt`
 
+### GameStore.applyToFutureRepeats
+
+A step that already paid on a later copy stays paid, so ticking it again pays nothing.
+
+### GameStore.settleFocus
+
+A focus session can be settled long after it finished (the app was closed). It counts for the day it finished, and its emergency pauses count only against the game day it started.
+
+### GameStore.link
+
+A follow-up turned into a task pays through PLAN. LINK does not pay it while the task stands, nor after a paid task is deleted.
+
 ### GameStore.update
 
 GameStore.update runs under SavedDocument.update, which holds the document's lock from reading the state before the change until the save, so two threads never start from the same state.
@@ -393,6 +405,10 @@ Turning on a chore's own reminder also turns on Base's master reminder switch (B
 `BaseExport` is the one place that knows which fields of the Base document belong to each `BaseKinds` kind. A new field of `BaseData` must be added to its kind here, or it is missed by export and erase.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/care/CareReminders.kt`
+
+### CareReminders.upcoming
+
+The list starts at yesterday because quiet hours can push a late routine reminder into this morning.
 
 ### CareReminders
 
@@ -866,6 +882,10 @@ There is one write queue slot per file, shared by every store on it, so the newe
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/world/WorldActions.kt`
 
+### worldSettle
+
+A settle that climbs nothing still saves the whole result when the clock was set back: the rewind mark stops the same hours paying twice.
+
 ### worldSettle prunes transferred Pokémon
 
 A Pokémon transferred away leaves its World team, and a team left empty comes home, so no team slot is held by a Pokémon that is gone.
@@ -1111,3 +1131,13 @@ The expected figure guards a past bug in which the quotient was divided twice an
 ## Events list
 
 - A timed event that ends at midnight is not listed on the next day.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/HealTargets.kt`
+
+### Meals from an AI file
+
+A saved food is reused only when the file says nothing different about it. A saved figure is never changed by an import, and Undo removes the food only if the import made it and nothing else uses it.
+
+## CARE, 22 December 2026
+
+The daily check-in has its own switch: turning routine reminders off or on leaves it alone.

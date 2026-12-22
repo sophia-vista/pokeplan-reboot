@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import androidx.compose.runtime.LaunchedEffect
+import app.pokeplan.ui.screens.uses
 import app.pokeplan.ui.theme.ToggleRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -86,7 +88,7 @@ internal fun AiSettingsGroup(model: AppModel) {
     var exporting by remember { mutableStateOf(false) }
     SettingsGroup("AI changes", "pencil") {
         Text(
-            "Ask an AI app for a PokéLife file, then share it to PokéLife. To change tasks or Link to dos you already have, export them first.",
+            "Ask an AI app for a PokéLife file, then share it to PokéLife. To change tasks, routines or Link to dos you already have, export them first.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
         PixelButton("Copy prompt for AI", { clipboard.setText(AnnotatedString(AiAnswers.prompt(model.aiTargets()))); model.say("Copied. Paste it to your AI.") }, Modifier.fillMaxWidth(), compact = true)
@@ -101,13 +103,18 @@ internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     var todos by remember { mutableStateOf(false) }
     val linkOpen = Module.LINK.name !in model.data.settings.lockedModules
     ToggleRow("Plan tasks", tasks, detail = "Open tasks and their notes.") { tasks = it }
+    var routines by remember { mutableStateOf(false) }
+    val care = model.uses(Module.CARE) && Module.CARE.name !in model.data.settings.lockedModules
+    if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }
+    val careOpen = care && model.careReady
+    if (careOpen) ToggleRow("Care routines", routines, detail = "Names, days and times. Never the journal or check-ins.") { routines = it }
     if (linkOpen) ToggleRow("Link to dos", todos, detail = "Open ones. People go as codes, with no phone, email or address.") { todos = it } // copy-ok: result
     Confirm(
         "The file is not encrypted. The app you send it to can read it.", "Save the file", "Cancel",
         {
             close()
             val targets = model.aiTargets()
-            val others = if (todos && linkOpen) targets.mapNotNull { it.edits } else emptyList()
+            val others = targets.filter { (it.id == "link.followup" && todos && linkOpen) || (it.id == "care.routine" && routines && careOpen) }.mapNotNull { it.edits }
             model.say(model.files?.save("pokelife-tasks.json", AiAnswers.export(model.store, AiAnswers.prompt(targets), tasks, others)).orEmpty())
         },
         close,
