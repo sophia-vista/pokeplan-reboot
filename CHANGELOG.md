@@ -5,6 +5,12 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.381.1
+
+Move to the 5.6 models. No new saved field, no migration; `RewardRules.VERSION` is unchanged. Not tried against the live API.
+
+- **Mint screenshot reading** uses the newer Sonnet, at the effort level set explicitly. If it declines, another model may answer the same request; a reading that is still declined is discarded, never previewed in part.
+
 ## 0.381.0
 
 Owner report, 19 December 2026 (REP-052, launcher traps): "blow trap didnt blow the pokemon away". No new saved field, no migration; `RewardRules.VERSION` is unchanged.

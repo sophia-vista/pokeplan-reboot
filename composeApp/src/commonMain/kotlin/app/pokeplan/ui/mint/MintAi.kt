@@ -43,6 +43,7 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
             val response = http.post(ENDPOINT) {
                 header("x-api-key", key)
                 header("anthropic-version", VERSION)
+                header("anthropic-beta", FALLBACK_BETA)
                 contentType(ContentType.Application.Json)
                 setBody(body(pictures, kinds, prompt).toString())
             }
@@ -60,7 +61,11 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
     companion object {
         const val ENDPOINT = "https://api.anthropic.com/v1/messages"
         const val VERSION = "2023-06-01"
-        const val MODEL = "claude-sonnet-5-5"
+        const val MODEL = "claude-sonnet-5-6"
+        // Set explicitly: this model defaults to medium, one level under the one before it.
+        const val EFFORT = "medium"
+        // Lets the API retry a declined request on another model, inside the same request.
+        const val FALLBACK_BETA = "server-side-fallback-2026-07-01"
         const val MAX_TOKENS = 16_000
         const val MAX_PICTURES = 10
         const val MAX_BYTES = 20_000_000
@@ -77,6 +82,8 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
         internal fun body(pictures: List<ByteArray>, kinds: List<String>, prompt: String): JsonObject = buildJsonObject {
             put("model", MODEL)
             put("max_tokens", MAX_TOKENS)
+            put("output_config", buildJsonObject { put("effort", EFFORT) })
+            put("fallbacks", "default")
             put("messages", buildJsonArray {
                 add(buildJsonObject {
                     put("role", "user")
@@ -104,6 +111,8 @@ class MintAiClient(private val http: HttpClient = newHttpClient()) {
                 .filter { it["type"]?.jsonPrimitive?.contentOrNull == "text" }
                 .joinToString("\n") { it["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
             when {
+                // A declined reading can carry part of a CSV; none of it is kept.
+                root["stop_reason"]?.jsonPrimitive?.contentOrNull == "refusal" -> AiReading.Failed("The assistant declined to read those screenshots. Choose others, or paste a CSV instead.")
                 root["stop_reason"]?.jsonPrimitive?.contentOrNull == "max_tokens" -> AiReading.Failed("That was too many rows to read at once. Choose fewer screenshots.")
                 reply.isBlank() -> AiReading.Failed("The assistant sent nothing back. Try again.")
                 else -> AiReading.Text(reply)

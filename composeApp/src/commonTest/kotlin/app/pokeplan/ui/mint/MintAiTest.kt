@@ -47,7 +47,10 @@ class MintAiTest {
         assertEquals(listOf("image", "image", "text"), content.map { it.jsonObject["type"]!!.jsonPrimitive.content })
         assertEquals("image/png", content[0].jsonObject["source"]!!.jsonObject["media_type"]!!.jsonPrimitive.content)
         assertEquals("THE PROMPT", content[2].jsonObject["text"]!!.jsonPrimitive.content)
-        assertEquals(MintAiClient.MODEL, root["model"]!!.jsonPrimitive.content)
+        assertEquals("claude-sonnet-5-6", root["model"]!!.jsonPrimitive.content)
+        assertEquals("medium", root["output_config"]!!.jsonObject["effort"]!!.jsonPrimitive.content)
+        assertEquals("default", root["fallbacks"]!!.jsonPrimitive.content)
+        assertEquals("server-side-fallback-2026-07-01", request.headers["anthropic-beta"])
     }
 
     @Test
@@ -75,6 +78,7 @@ class MintAiTest {
         assertTrue(MintAiClient.parse(ok("date,description,amount", "max_tokens")) is AiReading.Failed)
         assertTrue(MintAiClient.parse("""{"content":[],"stop_reason":"end_turn"}""") is AiReading.Failed)
         assertTrue(MintAiClient.parse("<html>") is AiReading.Failed)
+        assertTrue(MintAiClient.parse(ok("date,description,amount\n2026-11-01,Lunch,-1.00", "refusal")) is AiReading.Failed)
         assertEquals(AiReading.Text("a\nb"), MintAiClient.parse("""{"content":[{"type":"text","text":"a"},{"type":"thinking","thinking":"x"},{"type":"text","text":"b"}]}"""))
     }
 
