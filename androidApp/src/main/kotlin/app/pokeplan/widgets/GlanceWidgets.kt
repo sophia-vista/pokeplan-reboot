@@ -131,9 +131,12 @@ private fun TickButton(description: String, done: Boolean = false, onClick: Acti
     }
 }
 
-suspend fun updateWidgets(context: Context) {
+suspend fun updateWidgets(context: Context) =
+    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
+
+private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidget>) {
     val manager = GlanceAppWidgetManager(context)
-    for (widget in listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), WorldWidget(), MintWidget(), MintDueWidget())) {
+    for (widget in widgets) {
         // Nothing on the home screen of this kind: no state write and no remote-views pass for it.
         val ids = manager.getGlanceIds(widget.javaClass)
         if (ids.isEmpty()) continue
@@ -668,8 +671,35 @@ private fun WorldContent(context: Context, state: WorldState, header: Bitmap?) {
 
 private val gold = Color(0xFF8A6700)
 
+/** The Mint widgets show dots until tapped (MINT.md, "Widgets"). Only the moment the figures hide again is kept. */
+internal object MintReveal {
+    const val SHOWN_MILLIS = 5_000L
+    private const val FILE = "mint_widget"
+
+    private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun show(context: Context, now: Long = System.currentTimeMillis()) = prefs(context).edit().putLong("until", now + SHOWN_MILLIS).apply()
+
+    /** An expiry further off than one reveal lasts means the clock moved back: the figures stay hidden. */
+    fun shown(context: Context, now: Long = System.currentTimeMillis()): Boolean =
+        prefs(context).getLong("until", 0) - now in 1..SHOWN_MILLIS
+}
+
+class RevealMintAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        MintReveal.show(context)
+        updateWidgets(context, mintWidgets())
+        delay(MintReveal.SHOWN_MILLIS + 100)
+        updateWidgets(context, mintWidgets())
+    }
+}
+
+private fun mintWidgets() = listOf(MintWidget(), MintDueWidget())
+
+private fun mintTap(state: MintState, open: Action): Action = if (state.canReveal) actionRunCallback<RevealMintAction>() else open
+
 private data class MintState(
-    val started: Boolean, val locked: Boolean, val hidden: Boolean, val summary: app.pokeplan.mint.OverviewSummary?,
+    val started: Boolean, val locked: Boolean, val hidden: Boolean, val canReveal: Boolean, val summary: app.pokeplan.mint.OverviewSummary?,
     val windowLabel: String, val today: kotlinx.datetime.LocalDate,
 )
 
@@ -681,7 +711,10 @@ private fun loadMint(context: Context): Pair<MintState, Bitmap?> {
     val header = WidgetArt.scene(context, BuddyScene.MINT, BuddyScene.darkness(game.now.hour, game.now.minute), (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
     val locked = data.settings.gate
     val summary = if (locked || data.accounts.none { it.status == app.pokeplan.mint.AccountStatus.ACTIVE }) null else app.pokeplan.mint.OverviewCounts.summary(data, today, limit = 8)
-    return MintState(game.data.onboarded, locked, data.settings.hideValues, summary, data.settings.overviewWindow.label, today) to header
+    val hidden = data.settings.hideValues || !MintReveal.shown(context)
+    // A tap has nothing to show when Hide amounts is on: it opens Mint instead.
+    val canReveal = hidden && !data.settings.hideValues && summary != null
+    return MintState(game.data.onboarded, locked, hidden, canReveal, summary, data.settings.overviewWindow.label, today) to header
 }
 
 private fun money(state: MintState, minor: Long): String = app.pokeplan.mint.Money.format(minor, state.summary?.currency ?: "PHP", state.hidden)
@@ -732,7 +765,7 @@ private fun MintFrame(context: Context, state: MintState, header: Bitmap?, title
                 style = TextStyle(color = ColorProvider(ink), fontSize = 12.sp, fontWeight = FontWeight.Medium),
             )
         }
-        Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp).clickable(open), content = content)
+        Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp).clickable(mintTap(state, open)), content = content)
     }
 }
 
@@ -772,9 +805,11 @@ private fun MintDueContent(context: Context, state: MintState, header: Bitmap?) 
             Text("Nothing due. ${state.windowLabel}.", style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
             return@MintFrame
         }
+        // A list row takes its own taps, so each one needs the same action as the space around it.
+        val tap = mintTap(state, openApp(context, Place.MINT.name))
         LazyColumn {
             items(s.next, itemId = { (it.name + it.day).hashCode().toLong() }) { item ->
-                Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).clickable(tap), verticalAlignment = Alignment.CenterVertically) {
                     Text(item.widgetName, GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 1)
                     Spacer(GlanceModifier.width(6.dp))
                     Text(

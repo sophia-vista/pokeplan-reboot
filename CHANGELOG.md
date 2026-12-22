@@ -5,9 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.395.0
+## 0.396.0
 
 - **A calmer CARE (REP-188).** Dream opens on your days, newest first. Check in is one tap for each feeling and saves by itself. A mood word on Today offers Add more. Skip moved inside the routine. Check-ins can have tags, and a day's check-in pays its record reward once, even if cleared and filled again. No schema migration. Not run on a phone.
+
+## 0.395.0
+
+- **The Mint widgets hide their amounts until tapped (REP-197).** Tap the figures to see them for 5 seconds. With Hide amounts on they stay hidden. No schema migration. Not run on a phone.
+- **Searching Mint's Activity by digits no longer finds a hidden amount (REP-229).**
 
 ## 0.393.0
 
