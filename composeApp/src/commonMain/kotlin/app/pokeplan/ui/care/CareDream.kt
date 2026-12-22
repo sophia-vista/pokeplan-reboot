@@ -79,7 +79,7 @@ import app.pokeplan.ui.screens.short
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
+internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit, writing: @Composable () -> Unit = {}) {
     val care = model.care
     androidx.compose.runtime.LaunchedEffect(care.today) { care.arrive() }
     val buddy = model.store.careBuddy ?: model.data.player.buddy
@@ -150,6 +150,7 @@ internal fun DreamView(model: AppModel, openPokemon: (String) -> Unit) {
             modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS),
         )
     }
+    writing()
     line?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     reunion?.let { r ->
         val name = Dex.species(r.friend.speciesId).name

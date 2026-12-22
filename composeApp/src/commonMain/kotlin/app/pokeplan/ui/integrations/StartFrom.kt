@@ -67,7 +67,7 @@ internal fun startJournal(model: AppModel, from: RecordRef?, prompt: String) {
     model.startRequest = StartJournal(from, prompt)
     model.reflectJournal = true
     model.open(Place.CARE, false)
-    model.careSection = CareSection.REFLECT
+    model.careSection = CareSection.DREAM
 }
 
 /** Opens PLAN's new-event form (all-day, on [day]); the event is linked to [from] when added. */

@@ -125,8 +125,8 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 
 enum class BaseSection(val label: String, val icon: String) {
-    CHORES("Chores", "cracked-pot"), BELONGINGS("Belongings", "seal-bag"), MAINTENANCE("Maintenance", "iron"),
-    PROJECTS("Projects", "journal"), NOTES("Notes", "oaks-letter"), ROOM("Room", "star-piece"), SETTINGS("Settings", "storage-key"),
+    CHORES("Chores", "cracked-pot"), BELONGINGS("Things", "seal-bag"), MAINTENANCE("Upkeep", "iron"),
+    PROJECTS("Projects", "journal"), NOTES("Notes", "oaks-letter"), ROOM("Room", "star-piece"), RECIPES("Recipes", "oaks-letter"), SETTINGS("Settings", "storage-key"),
 }
 
 internal val accent: androidx.compose.ui.graphics.Color @Composable get() = ModuleAccent.BASE.accent
@@ -167,10 +167,8 @@ private fun go(model: AppModel, section: BaseSection, id: String? = null, tab: I
 /** A web address shared to Recipe (PokéLife): Belongings opens on its Recipes tab, which fetches the link once (`MODULES/BASE.md` 4.4B). */
 fun openRecipeImport(model: AppModel, link: String) {
     model.recipeLink = link
-    go(model, BaseSection.BELONGINGS, tab = RECIPES_TAB)
+    go(model, BaseSection.RECIPES)
 }
-
-private const val RECIPES_TAB = 3
 
 /** Opens one chore's options on the next draw (links and the agenda; REP-122). */
 internal fun openChore(model: AppModel, id: String) = go(model, BaseSection.CHORES, id)
@@ -204,15 +202,27 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { notesQuery.isNotBlank() }, onClose = { notesQuery = "" })
     val pulling = section == BaseSection.NOTES && model.baseData.references.isNotEmpty()
     LaunchedEffect(pulling) { if (!pulling) reveal.close() }
+    val place = when (section) {
+        BaseSection.MAINTENANCE -> BaseSection.CHORES
+        BaseSection.PROJECTS -> BaseSection.BELONGINGS
+        BaseSection.RECIPES -> BaseSection.NOTES
+        else -> section
+    }
     SectionScaffold(
-        section.label, null, onBack = { model.baseSection = null }, icon = section.icon, color = Module.BASE.look.header,
+        place.label, null, onBack = { model.baseSection = null }, icon = place.icon, color = Module.BASE.look.header,
         scrollState = scroll, bodyModifier = if (pulling) Modifier.pullReveal(reveal) else Modifier,
     ) {
+        if (place == BaseSection.CHORES) Halves(model, section, "Chores" to BaseSection.CHORES, "Upkeep" to BaseSection.MAINTENANCE)
+        if (place == BaseSection.NOTES) Halves(model, section, "Notes" to BaseSection.NOTES, "Recipes" to BaseSection.RECIPES)
         when (section) {
             BaseSection.CHORES -> ChoresView(model)
             BaseSection.BELONGINGS -> BelongingsView(model)
             BaseSection.MAINTENANCE -> MaintenanceView(model)
-            BaseSection.PROJECTS -> ProjectsView(model)
+            BaseSection.PROJECTS -> {
+                ModuleTabs(THINGS, THINGS.lastIndex, accent) { go(model, BaseSection.BELONGINGS, tab = it) }
+                ProjectsView(model)
+            }
+            BaseSection.RECIPES -> RecipesPage(model)
             BaseSection.NOTES -> NotesView(model, notesQuery, { notesQuery = it }, reveal)
             BaseSection.ROOM -> RoomView(model)
             BaseSection.SETTINGS -> BaseSettingsView(model)
@@ -227,13 +237,10 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val tint = ModuleAccent.BASE.accent
     val overview = BaseRules.overview(data, today)
     val sections = listOf(
-        MenuEntry(BaseSection.CHORES.name, BaseSection.CHORES.icon, "Chores", if (data.chores.isEmpty()) "add one" else "${overview.chores.size} to do today", tint = tint, group = "Home"),
-        MenuEntry(BaseSection.BELONGINGS.name, BaseSection.BELONGINGS.icon, "Belongings", belongingsDetail(data, overview), tint = tint, group = "Home"),
-        MenuEntry(BaseSection.MAINTENANCE.name, BaseSection.MAINTENANCE.icon, "Maintenance", if (data.schedules.isEmpty()) "add one" else "${overview.maintenance.size} due or soon", tint = tint, group = "Home"),
-        MenuEntry(BaseSection.PROJECTS.name, BaseSection.PROJECTS.icon, "Projects", if (data.projects.isEmpty()) "add one" else "${data.projects.count { it.status == app.pokeplan.base.ProjectStatus.THINKING || it.status == app.pokeplan.base.ProjectStatus.PLANNED }} open", tint = tint, group = "Records"),
-        MenuEntry(BaseSection.NOTES.name, BaseSection.NOTES.icon, "Notes", if (data.references.isEmpty()) "add one" else "${data.references.size} notes", tint = tint, group = "Records"),
-        MenuEntry(BaseSection.ROOM.name, BaseSection.ROOM.icon, "Room", "${data.room.size} placed", tint = tint, group = "Records"),
-        MenuEntry(BaseSection.SETTINGS.name, BaseSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft, group = "Records"),
+        MenuEntry(BaseSection.CHORES.name, BaseSection.CHORES.icon, "Chores", if (data.chores.isEmpty()) "add one" else "${overview.chores.size} to do today", tint = tint),
+        MenuEntry(BaseSection.BELONGINGS.name, BaseSection.BELONGINGS.icon, "Things", belongingsDetail(data, overview), tint = tint),
+        MenuEntry(BaseSection.NOTES.name, BaseSection.NOTES.icon, "Notes", if (data.references.isEmpty()) "add one" else "${data.references.size} notes", tint = tint),
+        MenuEntry(BaseSection.SETTINGS.name, BaseSection.SETTINGS.icon, "Settings", tint = Pixel.InkSoft),
     )
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
@@ -246,7 +253,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                ModuleLeadStage(model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX), openPokemon = openPokemon)
+                RoomView(model)
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
                 SectionGroup {
@@ -384,7 +391,7 @@ private fun openHit(model: AppModel, kind: HitKind, id: String) {
         HitKind.MAINTENANCE -> go(model, BaseSection.MAINTENANCE, id, 0)
         HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId, 2)
         HitKind.REFERENCE -> go(model, BaseSection.NOTES, id)
-        HitKind.RECIPE -> go(model, BaseSection.BELONGINGS, id, RECIPES_TAB)
+        HitKind.RECIPE -> go(model, BaseSection.RECIPES, id)
         HitKind.PROJECT -> go(model, BaseSection.PROJECTS, id)
     }
 }
@@ -666,23 +673,34 @@ private fun BelongingsView(model: AppModel) {
     val jump = remember { takeJump(BaseSection.BELONGINGS) }
     var tab by remember { mutableStateOf(jump?.tab ?: 0) }
     var openId by remember { mutableStateOf(jump?.id) }
-    // A link shared while Belongings is already open switches to the Recipes tab, which takes it.
-    LaunchedEffect(model.recipeLink) { if (model.recipeLink != null) { tab = RECIPES_TAB; openId = null } }
     SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ModuleTabs(listOf("Stock", "Shopping", "Items", "Recipes"), tab, accent) { tab = it; openId = null }
+            ModuleTabs(THINGS, tab, accent) { if (it == THINGS.lastIndex) model.baseSection = BaseSection.PROJECTS else { tab = it; openId = null } }
             when (tab) {
                 0 -> StockList(model, openId, { openId = it }) { tab = 1; openId = null }
                 1 -> RestockTab(model, jump?.id)
-                2 -> ItemsTab(model, openId) { openId = it }
-                else -> RecipesTab(model, openId) { openId = it }
+                else -> ItemsTab(model, openId) { openId = it }
             }
         }
     }
     if (tab == 0) AddRecord("Add supply", data.supplies.isEmpty()) { close -> SupplyForm(model, null, onDone = close) }
     if (tab == 2) AddRecord("Add item", data.assets.isEmpty()) { close -> AssetForm(model, null, onDone = close) }
     }
+}
+
+private val THINGS = listOf("Stock", "Shopping", "Items", "Projects")
+
+@Composable
+private fun Halves(model: AppModel, current: BaseSection, vararg views: Pair<String, BaseSection>) {
+    ModuleTabs(views.map { it.first }, views.indexOfFirst { it.second == current }, accent) { model.baseSection = views[it].second }
+}
+
+@Composable
+private fun RecipesPage(model: AppModel) {
+    val jump = remember { takeJump(BaseSection.RECIPES) }
+    var openId by remember { mutableStateOf(jump?.id) }
+    SectionGroup { TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { RecipesTab(model, openId) { openId = it } } } }
 }
 
 /** Consumables: quantity, the low mark, and a way on to the shopping list. */

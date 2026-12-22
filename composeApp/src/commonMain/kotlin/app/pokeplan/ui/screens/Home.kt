@@ -362,8 +362,8 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
         "Calendar" -> openLive(model, go, HomeLiveAction.PLAN_CALENDAR)
         "Bills" -> { go(Place.MINT); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         "Chores" -> { go(Place.BASE); model.baseSection = BaseSection.CHORES }
-        "Routines" -> { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
-        "Journal" -> { go(Place.CARE); model.reflectJournal = true; model.careSection = CareSection.REFLECT }
+        "Routines" -> { go(Place.CARE); model.careSection = CareSection.ROUTINES }
+        "Journal" -> { go(Place.CARE); model.reflectJournal = true; model.careSection = CareSection.DREAM }
         "Dream World" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
         "Follow-ups" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
         "Friend Safari" -> openLive(model, go, HomeLiveAction.LINK_SAFARI)
@@ -473,7 +473,7 @@ private fun careConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val done = today.count { it.doneOn(care.today) }
     val next = today.firstOrNull { !it.doneOn(care.today) }
     val status = if (today.isEmpty()) null else "$done of ${today.size} routines today"
-    val openPractice = { calm: Boolean -> go(Place.CARE); model.carePracticeCalm = calm; model.careSection = CareSection.PRACTICE }
+    val openPractice = { calm: Boolean -> go(Place.CARE); model.careSection = if (calm) CareSection.CALM else CareSection.ROUTINES }
     return when {
         next != null -> ModuleConcern(Module.CARE, 2, status, next.title, "Done", Pixel.Green) { model.effect(Sfx.SELECT); model.haptic(); care.completeRoutine(next.id) }
         today.isNotEmpty() -> ModuleConcern(Module.CARE, 0, status, "Routines done for today", "Calm break", ModuleAccent.CARE.accent) { openPractice(true) }
@@ -628,9 +628,9 @@ private fun QuickActionsCard(model: AppModel, go: (Place) -> Unit) {
                         PixelButton("Routine", {
                             if (!model.careReady) return@PixelButton
                             val next = model.care.todayRoutines().firstOrNull { !it.doneOn(model.care.today) }
-                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done: ${next.title}."); model.offerUndo("Done: ${next.title}") { model.care.undoRoutine(next.id) } } else { go(Place.CARE); model.carePracticeCalm = false; model.careSection = CareSection.PRACTICE }
+                            if (next != null) { model.effect(Sfx.SELECT); model.haptic(); model.care.completeRoutine(next.id); model.say("Routine done: ${next.title}."); model.offerUndo("Done: ${next.title}") { model.care.undoRoutine(next.id) } } else { go(Place.CARE); model.careSection = CareSection.ROUTINES }
                         }, color = Pixel.InkSoft, compact = true)
-                        if (needsCheckIn) PixelButton("Check in", { go(Place.CARE); model.reflectJournal = false; model.careSection = CareSection.REFLECT }, color = Pixel.InkSoft, compact = true)
+                        if (needsCheckIn) PixelButton("Check in", { go(Place.CARE); model.reflectJournal = false; model.careSection = CareSection.DREAM }, color = Pixel.InkSoft, compact = true)
                     }
                     if (Module.HEAL.name !in locked) {
                         PixelButton("+250 ml", { if (!model.healReady) return@PixelButton; val before = model.healData; model.heal.logDrink(250); model.haptic(); model.effect(Sfx.HEAL); model.say("Water logged."); model.offerUndo("Water logged") { model.heal.restore(before) } }, color = Pixel.InkSoft, compact = true)
