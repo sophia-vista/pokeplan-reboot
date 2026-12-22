@@ -120,16 +120,18 @@ object AiAnswers {
 
     /** What to paste into an AI app. Names of the player's own (accounts, people, lists) are not in it. */
     fun prompt(targets: List<AiTarget>): String = buildString {
-        appendLine("You are preparing records for my PokéLife app. Reply with one downloadable .json file and nothing else:")
+        appendLine("When I ask you to add or change something in my PokéLife app, reply with one downloadable .json file and nothing else.")
+        appendLine("If you cannot make a file, reply with only one code block. Otherwise chat normally.")
         appendLine("""{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04"}}]}""")
-        appendLine("Dates are 2027-01-04, times 09:30, a date and time 2027-01-04T17:00. At most $MAX_ITEMS items. You cannot delete.")
+        appendLine("Dates are 2027-01-04, times 09:30, a date and time 2027-01-04T17:00. Work out words like Friday from today.")
+        appendLine("At most $MAX_ITEMS items. You cannot delete. Never invent a value: leave optional fields out, and ask me if a needed one is missing.")
         appendLine("Kinds you can add (\"to\", then its fields; * is needed):")
         targets.forEach { t ->
-            appendLine("- ${t.id}: " + t.fields.joinToString(", ") { it.key + if (it.required) "*" else "" })
+            appendLine("- ${t.id}: " + t.fields.joinToString(", ") { it.key + (if (it.required) "*" else "") + (if (it.hint.isEmpty()) "" else " (${it.hint})") })
         }
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
         appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
-        appendLine("\"done\": true marks a task done.")
+        appendLine("\"done\": true in the fields of such a change marks the task done.")
     }.trim()
 
     private fun refused(why: String) = listOf(AiProposal("Nothing can be added", "", problem = why))
@@ -226,13 +228,13 @@ object AiAnswers {
         override val fields = listOf(
             AiField("title", "Task", required = true),
             AiField("planned", "Day", AiKind.DATE),
-            AiField("time", "Time", AiKind.TIME, needs = "planned"),
+            AiField("time", "Time", AiKind.TIME, needs = "planned", hint = "needs planned"),
             AiField("list", "List", AiKind.CHOICE) { store.data.lists.filter { !it.archived }.map { it.id to it.name } },
-            AiField("rank", "Rank", AiKind.CHOICE) { Rank.entries.map { it.letter.toString() to it.letter.toString() } },
+            AiField("rank", "Rank", AiKind.CHOICE, hint = Rank.entries.joinToString(", ") { it.letter.toString() }) { Rank.entries.map { it.letter.toString() to it.letter.toString() } },
             AiField("notes", "Notes"),
-            AiField("evening", "Evening", AiKind.CHOICE, needs = "planned") { listOf("true" to "Yes", "false" to "No") },
+            AiField("evening", "Evening", AiKind.CHOICE, needs = "planned", hint = "true or false, needs planned") { listOf("true" to "Yes", "false" to "No") },
             AiField("due", "Due", AiKind.DATETIME),
-            AiField("estimateMinutes", "Minutes", AiKind.NUMBER),
+            AiField("estimateMinutes", "Minutes", AiKind.NUMBER, hint = "number"),
         )
 
         private fun wanted(values: Map<String, String>): Task {

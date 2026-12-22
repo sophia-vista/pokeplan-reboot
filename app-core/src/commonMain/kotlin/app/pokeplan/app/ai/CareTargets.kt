@@ -14,7 +14,7 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
     override val textField = "name"
     override val fields = listOf(
         AiField("name", "Name", required = true),
-        AiField("days", "Days"),
+        AiField("days", "Days", hint = "every day, weekdays, weekends, or names such as mon, thu"),
         AiField("time", "Time", AiKind.TIME),
     )
 

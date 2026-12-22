@@ -977,9 +977,8 @@ private fun MedicationView(model: AppModel) {
         if (due.isNotEmpty()) Column {
             PixelTitle("Today")
             due.groupBy { dayPart(it.second) }.forEach { (part, rows) ->
-                Text(part, Modifier.padding(top = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                rows.forEachIndexed { i, (m, time) ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                Text(part, Modifier.padding(top = Spacing.L, bottom = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                rows.forEach { (m, time) ->
                     val key = "due:${m.id}:$time"
                     DueRow(model, m, time, { toggle(key) }) { message = it }
                     if (open == key && data.doses.none { it.medicationId == m.id && it.day == today && it.time == time }) PixelButton("Skip ${clockText(time)}", {
@@ -987,13 +986,13 @@ private fun MedicationView(model: AppModel) {
                         if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
                     }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     options(m, key)
+                    HorizontalDivider(color = Pixel.Border)
                 }
             }
         }
         if (asNeeded.isNotEmpty()) Column {
             SectionLabel("As needed")
-            asNeeded.forEachIndexed { i, m ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+            asNeeded.forEach { m ->
                 val key = "need:${m.id}"
                 fun log(status: DoseStatus) {
                     val out = model.heal.logDose(m.id, today, model.store.nowMillis.localTime(), status)
@@ -1006,17 +1005,18 @@ private fun MedicationView(model: AppModel) {
                 }
                 if (open == key) PixelButton("Skip now", { log(DoseStatus.SKIPPED) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 options(m, key)
+                HorizontalDivider(color = Pixel.Border)
             }
         }
         Column {
             SectionLabel("All medications")
-            medications.forEachIndexed { i, m ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+            medications.forEach { m ->
                 val key = "all:${m.id}"
                 HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { Text(medicationFigure(m) + " >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
                     Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
                 }
                 options(m, key)
+                HorizontalDivider(color = Pixel.Border)
             }
         }
         MedicationLog(model)
@@ -1062,7 +1062,7 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
         ) {
             Box(Modifier.size(24.dp).border(2.dp, accent).background(if (taken) accent else androidx.compose.ui.graphics.Color.Transparent))
         }
-        Column(Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).padding(vertical = Spacing.S)) {
+        Column(Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
             val state = dose?.let { if (taken) "taken ${clockText(it.atMillis.localTime())}" else "skipped" }
             Text(listOfNotNull(clockText(time), state).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
