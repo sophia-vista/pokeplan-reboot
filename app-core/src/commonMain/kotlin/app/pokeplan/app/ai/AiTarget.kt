@@ -14,6 +14,8 @@ data class AiField(
     val required: Boolean = false,
     /** The key of a field that must be filled before this one means anything (a time needs a day). */
     val needs: String? = null,
+    /** What the prompt for an AI says it takes. Fixed values only: never a name from the player's records. */
+    val hint: String = "",
     val choices: () -> List<Pair<String, String>> = { emptyList() },
 )
 

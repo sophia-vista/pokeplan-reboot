@@ -1,6 +1,6 @@
 # AI answer files
 
-The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built (REP-195), not checked on a phone. Plan's Settings copies the prompt and exports the tasks. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
+The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built (REP-195), not checked on a phone. Plan's Settings copies the prompt and exports the tasks. The prompt lists each field's fixed values and no name from the player's records, and works as a chat app's project instructions. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
 
 ## What it can do
 

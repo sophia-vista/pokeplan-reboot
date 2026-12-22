@@ -363,7 +363,8 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
 | CARE | `care/Care.kt` (Today, routines, calm, trends), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareDream.kt` (Dream, Care Play), `care/CareSpring.kt` (hot spring) |
-| HEAL Today, records, forms, settings | `heal/Heal.kt` |
+| HEAL Activity, records, forms, settings | `heal/Heal.kt` |
+| HEAL Today list and footed pages | `heal/HealToday.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
