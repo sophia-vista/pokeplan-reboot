@@ -61,13 +61,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-212 | **PLAN's other screens:** quick add in one line, From before one at a time, the repeat page in words, the Focus start page, Suggest times in the menu, templates under More | REP-181, REP-211 |
 | REP-213 | **CARE's and HEAL's other screens:** breathing break, a skill one step a page, trends as a month of moods, a metric's own page, the period calendar | REP-211 |
 | REP-214 | **HEAL keeps the days a period lasts,** not only the first. No predictions | Ask first: sealed data |
-<<<<<<< HEAD
-| REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, LINK's key says "Add an era", `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
-| REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
-=======
 | REP-215 | **Faults seen in the review's pictures:** the launcher's forecast has no degree sign, `ScreenshotTest.planSettingsNotes` once failed while closing ("LayoutNode not found in RectList") | - |
-| REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-196, REP-211 |
->>>>>>> origin/main
+| REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
 | REP-217 | **LINK's other pages:** a chapter as an album, one search field, slambook as readable answers without a count, stars and personality on one page, contacts with ticks. **Question sets:** four plus the player's own | REP-201, REP-211. The sets touch stored answers: ask first |
 | REP-218 | **WORLD's other pages:** one Kecleon shop, a team picked from pictures, the journal as a diary, one frame for all ten games, story scenes that fill the screen. Rules in `MODULES/WORLD.md`, "Places" | REP-203 |
 | REP-219 | **BASE's record pages:** shopping, a supply, an item, a chore, a recipe. Rules in `MODULES/BASE.md`, "How the pages look" | REP-198, REP-211 |
