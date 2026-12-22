@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
@@ -101,6 +102,7 @@ internal fun MonthView(
     offset: Int, setOffset: (Int) -> Unit, mode: Int, setMode: (Int) -> Unit,
     openDay: (LocalDate) -> Unit, canOpen: (LocalDate) -> Boolean,
 ) {
+    app.pokeplan.ui.integrations.OpenLinkForEventRows(model)
     val store = model.store
     val today = store.today
     var chosen by remember(month.first) { mutableStateOf(if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first) }
@@ -144,7 +146,7 @@ internal fun MonthView(
                 MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), { chosen = it }) { id -> if (!model.openCalendarEntry(id)) { picked = if (picked == id) null else id; draft = null } }
             }
         }
-        DayAgenda(chosen, today, events.filter { it.isOn(chosen) }, open.filter { (it.planned ?: it.due?.date) == chosen }, picked, { id -> if (!model.openCalendarEntry(id)) { picked = id; draft = null } }, canOpen(chosen), { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }) { openDay(chosen) }
+        DayAgenda(chosen, today, events.filter { it.isOn(chosen) }, open.filter { (it.planned ?: it.due?.date) == chosen }, picked, { id -> if (!model.openCalendarEntry(id)) { picked = id; draft = null } }, canOpen(chosen), { eventWith(model, it) }, { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }) { openDay(chosen) }
     }
 }
 
@@ -222,7 +224,7 @@ private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Un
 @Composable
 private fun DayAgenda(
     day: LocalDate, today: LocalDate, events: List<CalendarEvent>, tasks: List<Task>, picked: String?, pick: (String) -> Unit,
-    canOpen: Boolean, newEvent: () -> Unit, open: () -> Unit,
+    canOpen: Boolean, who: (String) -> String?, newEvent: () -> Unit, open: () -> Unit,
 ) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -238,7 +240,7 @@ private fun DayAgenda(
                 return@Column
             }
             if (allDay.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                allDay.forEach { AllDayBar(it, it.id == picked, pick) }
+                allDay.forEach { AllDayBar(it, it.id == picked, pick, with = who(it.id)) }
             }
             timed.forEach { e ->
                 Row(
@@ -247,7 +249,10 @@ private fun DayAgenda(
                 ) {
                     Box(Modifier.size(10.dp).background(eventColor(e), PixelShape))
                     Text(if (e.start.date == day) clock(e.start.time) else "…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f)) {
+                        Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        who(e.id)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                    }
                 }
             }
             tasks.forEach { t ->

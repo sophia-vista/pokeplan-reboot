@@ -78,7 +78,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-233 | **AI files for CARE, edits:** change routines and export them. Adding is built. Journal entries and Diary Cards are never in a file, in or out (owner, 22 December 2026) | - |
 | REP-234 | **AI files for HEAL, meals:** add only, after meals have storage. Water, weight, sleep and activity are built. No medicines (owner, 22 December 2026) | Meal storage (REP-060, a new sealed table, ask first) |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
-| REP-236 | **AI files for LINK, edits:** change open follow-ups. Adding is built. No name or contact detail leaves the phone by itself | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -164,10 +163,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-089 | **Search speed** on a large archive: no index, no measurement | - | L7 |
 | REP-087 | **Home-screen widgets** for birthdays and important dates | REP-022 | L8 |
 | REP-086 | **A Pokémon team for each person,** up to six, gaining EXP slowly over time and through memories and milestones. Rules for placement are decided | The economy numbers, confirmed by the owner | L9 |
-| REP-079 | Linked people shown on an event's row in the calendar (groups from phone contacts are built) | - | - |
 
 ### WORLD
 

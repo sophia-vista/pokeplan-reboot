@@ -226,6 +226,8 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 - **A second import** shows what differs, person by person. A blank in LINK is filled unless unticked; where LINK already has a value it stays picked until the player picks the contact's. A further number or email is added only when ticked. A birthday LINK holds is left alone. Nothing is written without Save.
 - **Phone groups** come in only when the player ticks it on import (off at the start). A LINK group with the same name is reused; nobody is taken out of a group.
 - **Several numbers and emails.** Call, Message and Email use the main one. Others are under More, each number with its own Call key, and are added, removed or made main in the edit form.
+- **People on an event's row** (day, week, month list and Home's coming days) read "with Ana, Ben and 2 more", first names, in the app only. Nothing shows while LINK is locked, and nothing reaches the phone's calendar or the launcher widget.
+- **Search** reads everything on each keystroke, with no index: 12 to 29 ms on a desktop with 500 people and 5,000 memories (REP-089). Not timed on a phone.
 - **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
 - **Sealing.** LINK rows and photo files are not sealed. They rely on the app's private storage.
 
@@ -240,8 +242,6 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 | Sealing | Seal LINK's records and photos like HEAL and MINT. A schema step: ask the owner before starting | REP-043 |
-| Event people | Show linked people's first names on the event's calendar row, in the app only and not while LINK is locked | REP-079 |
-| Search speed | A local search index for a large archive | REP-089 |
 | First use | Walk the profile and creation screens on a phone, then simplify them | REP-056 |
 
 Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, loading a very large archive in pages, and a description of the export format.

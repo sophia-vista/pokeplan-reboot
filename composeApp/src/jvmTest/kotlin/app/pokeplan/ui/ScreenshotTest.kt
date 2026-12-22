@@ -3768,6 +3768,48 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    fun linkEventRowsAndExport() {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val today = store.today
+        val ids = listOf("Ana Reyes", "Ben Cruz", "Cy Lim").map { model.link.addPerson(it).record!!.id }
+        val lunch = store.addEvent("Lunch", today, kotlinx.datetime.LocalTime(12, 0), 90)
+        val choir = store.addAllDayEvent("Choir weekend", today)
+        model.integrations.setPeople(lunch.id, ids)
+        model.integrations.setPeople(choir.id, ids.take(1))
+        for ((name, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f))) {
+            render("event-rows-day-$name", height = 2000, fontScale = scale) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}) } }
+            }
+            render("ai-export-$name", height = 900, fontScale = scale) {
+                PixelTheme(dark = dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) {
+                        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { app.pokeplan.ui.plan.ExportForAi(model) {} }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun addToPokeLifeChangesALinkToDo() = listOf(false, true).forEach { dark ->
+        val model = AppModel(storeWithTeam())
+        val ana = model.link.addPerson("Ana Reyes").record!!.id
+        val photos = model.link.addFollowUp("Send the choir photos", ana, kotlinx.datetime.LocalDate(2026, 12, 20)).record!!.id
+        val tent = model.link.addFollowUp("Return the tent", null, null).record!!.id
+        val call = model.link.addFollowUp("Call Ella", null, null).record!!.id
+        val file = """{"pokelife":1,"items":[
+            {"op":"update","to":"link.followup","id":"$photos","was":{"day":"2026-12-20"},"fields":{"day":"2027-01-01"}},
+            {"op":"update","to":"link.followup","id":"$tent","was":{},"fields":{"done":true}},
+            {"op":"update","to":"link.followup","id":"$call","was":{"title":"Ring Ella"},"fields":{"title":"Call Ella soon"}}]}"""
+        model.pendingShare = app.pokeplan.ui.PendingShare(file)
+        render("share-link-todo-${if (dark) "dark" else "light"}", height = 1400) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+        }
+    }
+
     private var tapClock = 10_000_000_000L
 
     private fun tapAt(scene: ImageComposeScene, x: Float, y: Float) {

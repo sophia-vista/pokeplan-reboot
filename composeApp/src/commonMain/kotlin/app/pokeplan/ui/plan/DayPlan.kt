@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.ui.integrations.StartEvent
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
@@ -253,6 +254,7 @@ private fun Modifier.dragToPlan(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = false, startMode: Int = if (startWeek) 1 else 0) {
+    app.pokeplan.ui.integrations.OpenLinkForEventRows(model)
     val store = model.store
     var mode by remember { mutableStateOf(startMode) }
     val week = mode == 1
@@ -394,7 +396,7 @@ internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = 
                 verticalArrangement = Arrangement.spacedBy(Spacing.S),
             ) {
                 if (week) WeekHeader(days, store.today) { day -> offset = store.today.daysUntil(day); mode = 0 }
-                AllDayRow(plans, picked, pick)
+                AllDayRow(plans, picked, { eventWith(model, it) }, pick)
                 val drafted = draft?.let { Target(it.day, it.start, it.minutes) }
                 Hours(model, plans, firstHour, endHour, compact = week && !narrow, picked, pick, ownShown.associateBy { it.id }, drafted, grid, ::drop) { day, hour ->
                     val d = draft
@@ -507,7 +509,7 @@ private fun WeekHeader(days: List<LocalDate>, today: LocalDate, open: (LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, pick: (String) -> Unit) {
+private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, who: (String) -> String?, pick: (String) -> Unit) {
     if (plans.none { it.allDay.isNotEmpty() }) return
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Text(
@@ -516,7 +518,7 @@ private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, pick: (Str
         )
         if (plans.size == 1) {
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                plans.single().allDay.forEach { e -> AllDayBar(e, e.id == picked, pick, Modifier.widthIn(max = 220.dp)) }
+                plans.single().allDay.forEach { e -> AllDayBar(e, e.id == picked, pick, Modifier.widthIn(max = 220.dp), with = who(e.id)) }
             }
         } else {
             val spans = plans.flatMap { it.allDay }.distinctBy { it.id }.map { DaySpan(it, it.start.date, it.lastDay) }
@@ -527,7 +529,7 @@ private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, pick: (Str
                 bars.forEach { b ->
                     AllDayBar(
                         b.item, b.item.id == picked, pick,
-                        Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp), oneLine = true,
+                        Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp), oneLine = true, with = who(b.item.id),
                     )
                 }
             }
@@ -540,17 +542,17 @@ internal val BarHeight = 22.dp
 internal val BarGap = 2.dp
 
 @Composable
-internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, oneLine: Boolean = small) {
+internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, oneLine: Boolean = small, with: String? = null) {
     val shape = PixelShape
     Text(
-        e.title,
+        if (with == null) e.title else "${e.title}, $with",
         modifier
             .then(if (small) Modifier.height(MonthBarHeight) else if (oneLine) Modifier.height(BarHeight) else Modifier.heightIn(min = BarHeight))
             .clip(shape)
             .background(eventColor(e), shape)
             .border(if (selected) 2.dp else 0.dp, if (selected) Pixel.Ink else Color.Transparent, shape)
             .then(if (e.isOpenable) Modifier.clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier)
-            .semantics { contentDescription = "All day: ${e.title}" }
+            .semantics { contentDescription = "All day: ${e.title}" + with?.let { ", $it" }.orEmpty() }
             .padding(horizontal = if (small) 3.dp else Spacing.XS, vertical = if (small) 0.dp else 2.dp),
         style = if (small) MonthTextStyle else MaterialTheme.typography.bodyMedium,
         color = app.pokeplan.ui.theme.onFill(eventColor(e)),
@@ -764,7 +766,7 @@ private fun Hours(
                     val height = (HourHeight * ((b.endMinute - b.startMinute) / 60f)).coerceAtLeast(28.dp)
                     val mine = own[b.event.id]?.takeIf { b.event.isOwn }
                     EventBlock(
-                        b, compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
+                        b, eventWith(model, b.event.id), compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
                         Modifier
                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
                             .width(laneWidth)
@@ -868,6 +870,7 @@ private fun TimelineBlock(
 @Composable
 private fun EventBlock(
     block: DayTimeline.EventBlock,
+    with: String?,
     compact: Boolean,
     wide: Boolean,
     own: PlanEvent?,
@@ -890,7 +893,7 @@ private fun EventBlock(
             .blockLook(color, fill = if (own != null) 0.18f else 0.12f, accent = if (own != null) 1f else 0.7f, selected)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${if (own != null) "Event" else "Calendar"}: ${e.title}, ${clock(start)} to ${clock(end)}" +
-                    (own?.repeat?.let { ", repeats ${it.label.lowercase()}" } ?: "")
+                    (own?.repeat?.let { ", repeats ${it.label.lowercase()}" } ?: "") + with?.let { ", $it" }.orEmpty()
             }
             .let {
                 if (own == null) { if (e.isDevice) it.clickable(role = Role.Button, onClickLabel = "Open ${e.title}", onClick = onClick) else it }
@@ -916,7 +919,7 @@ private fun EventBlock(
             Column {
                 BlockTitle(e.title, ink, lines = if (minutes >= 60) 2 else 1, TextDecoration.None)
                 if (minutes >= 45) BlockTime(start, block.endMinute)
-                if (minutes >= 60) Text(if (own != null) EntrySource.EVENT.label else if (e.isDevice) EntrySource.PHONE.label else EntrySource.LINK.label, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, maxLines = 1)
+                if (minutes >= 60) Text(with ?: if (own != null) EntrySource.EVENT.label else if (e.isDevice) EntrySource.PHONE.label else EntrySource.LINK.label, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, maxLines = 1)
             }
         }
         if (selected) {

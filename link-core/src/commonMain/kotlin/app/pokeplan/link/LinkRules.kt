@@ -60,6 +60,14 @@ object LinkRules {
         else -> Check.Ok
     }
 
+    /** "with Ana, Ben and 2 more", by first name; null when nobody is tied (REP-079). */
+    fun withLine(data: LinkData, ids: List<String>, shown: Int = 2): String? {
+        val names = ids.mapNotNull { id -> data.people.firstOrNull { it.id == id } }.map { displayName(it).substringBefore(' ') }
+        if (names.isEmpty()) return null
+        val rest = names.size - shown
+        return "with " + names.take(shown).joinToString(", ") + if (rest > 0) " and $rest more" else ""
+    }
+
     fun checkPerson(p: Person): Check {
         (checkName(p.name) as? Check.Refused)?.let { return it }
         if (listOf(p.preferred, p.phone, p.email, p.organization, p.role, p.address, p.category).any { it.length > FIELD_MAX }) return Check.Refused("One of those lines is too long.")
