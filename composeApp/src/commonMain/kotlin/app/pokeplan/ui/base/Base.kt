@@ -1027,10 +1027,10 @@ private fun MaintenanceView(model: AppModel) {
                         )
                         if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
                     }
-                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    if (logging) LogWorkForm(model) { logging = false }
                 }
                 else -> {
+                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    if (logging) LogWorkForm(model) { logging = false }
                     if (history.isEmpty()) PixelTitle("Nothing here yet")
                     var editingRec by remember { mutableStateOf<String?>(null) }
                     var openRec by remember { mutableStateOf<String?>(null) }

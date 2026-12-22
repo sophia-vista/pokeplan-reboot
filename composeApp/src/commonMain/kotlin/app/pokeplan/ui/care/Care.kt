@@ -181,13 +181,13 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                         PixelIconButton("close", "Close search", reveal::close)
                     }
                 }
-                if (pulling && !reveal.open) PixelButton("Search the journal", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     when (page) {
                         null -> TodayView(model, openPokemon)
                         CareSection.ROUTINES -> RoutinesView(model)
                         CareSection.CALM -> CalmView(model)
                         CareSection.DREAM -> DreamView(model, openPokemon) {
+                            if (pulling && !reveal.open) PixelButton("Search the journal", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                             ReflectView(model, journalQuery, { journalQuery = it }, reveal::close)
                         }
                     }

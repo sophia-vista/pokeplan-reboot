@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.MenuList
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.layout.Spacer
@@ -124,7 +125,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 }
                 ToolCatalog.groups(category).forEach { group ->
                     SectionLabel(group.category.label)
-                    MenuGrid(group.tools.map { entry(it) }) { key -> open = GearTool.valueOf(key) }
+                    MenuList(group.tools.map { entry(it) }, rowTint = true) { key -> open = GearTool.valueOf(key) }
                 }
                 if (category != null) PixelButton("Show every tool", { category = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
