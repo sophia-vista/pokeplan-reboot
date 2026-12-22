@@ -118,7 +118,7 @@ private fun NoteList(model: AppModel, store: NotesStore) {
                 style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft,
             )
         } else LazyVerticalGrid(
-            GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
+            if (data.settings.grid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Spacing.M, end = Spacing.M, top = Spacing.M, bottom = 80.dp),
             horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -146,7 +146,7 @@ private fun NoteList(model: AppModel, store: NotesStore) {
                 }
                 if (data.notes.any { !it.trashed }) SheetRow("Export all") { close(); asking = ListSheet.MORE }
             }
-            SheetRow("Copy format for AI") { close(); clipboard.setText(AnnotatedString(NoteFormat.PROMPT)); model.say("Copied. Paste it to your AI.") }
+            SheetRow("Copy format for AI") { close(); clipboard.setText(AnnotatedString(NoteFormat.prompt(data.settings.choiceOnly))); model.say("Copied. Paste it to your AI.") }
         }
         null -> {}
     }
@@ -187,7 +187,7 @@ private fun day(millis: Long): String =
 
 /** A plain note opens ready to type; one with hidden answers or a quiz opens to read, so nothing shows by accident. */
 internal fun AppModel.opening(n: Note): NotesAt =
-    if (MarkdownBlocks.parse(n.body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NotesAt.Reading(n.id) else NotesAt.Editing(n.id)
+    if (!notesData.settings.openToType || MarkdownBlocks.parse(n.body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NotesAt.Reading(n.id) else NotesAt.Editing(n.id)
 
 private fun detail(n: Note): String {
     val questions = (Quizzes.of(n.body) as? QuizRead.Ok)?.quiz?.questions?.size

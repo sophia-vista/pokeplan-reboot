@@ -1,5 +1,7 @@
 # Rewards for long-term effort (design note)
 
+**Note, 22 December 2026:** the owner removed PLAN goals (`MODULES/PLAN.md` 9), so every goal and milestone option below is void. Only the options that do not need a goal still stand.
+
 **Status:** proposal for the owner, written 29 November 2026. **Backlog:** REP-063 (owner, 15 November 2026, interview answer 6B).
 **This note changes no rule.** Nothing here edits `RewardRules`, `docs/economy.md` or `docs/design.md`, and `RewardRules.VERSION` stays as it is. A choice the owner accepts is written into the owning specification first (section 8), and only then does a build session change the code, bump `RewardRules.VERSION`, regenerate the golden vector and run `./gradlew :plan-core:simulateEconomy`. No simulation was run for this note, so it states shapes and bounds, never payout numbers; the numbers belong to the economy session.
 

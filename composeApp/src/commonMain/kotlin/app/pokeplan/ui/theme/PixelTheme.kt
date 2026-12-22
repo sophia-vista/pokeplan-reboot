@@ -203,7 +203,7 @@ fun PixelButton(
     maxLines: Int = 1,
 ) {
     PixelKey(
-        onClick, modifier, key = color, main = main, enabled = enabled, loading = loading, compact = compact, preview = preview,
+        onClick, modifier, key = color, main = main, enabled = enabled, loading = loading, compact = compact, preview = preview, fill = maxLines > 1,
         sound = sound ?: if (text.endsWith("Back")) app.pokeplan.ui.Sfx.BACK else app.pokeplan.ui.Sfx.CONFIRM,
     ) { look ->
         if (loading || preview?.state == KeyState.Loading) {
