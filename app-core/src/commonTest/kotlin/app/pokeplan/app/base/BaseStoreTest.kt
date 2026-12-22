@@ -124,7 +124,6 @@ class BaseStoreTest {
         val c = assertNotNull(s.home.addChore("Zorblax-9000 sweep", weekly, null, "Zorblax-instr-77", area.id).record)
         val sup = assertNotNull(s.home.addSupply("Zorblax-supply", "bottles", 3000, 1000, notes = "Zorblax-note-55").record)
         val asset = assertNotNull(s.home.addAsset("Zorblax-asset", serial = "SN-ZORBLAX-0042").record)
-        s.home.addReference("Zorblax-9000 sweep", "Zorblax-note-55", areaId = area.id, assetId = asset.id)
         s.home.setQuantity(sup.id, 500)
         assertTrue(s.spy.events.isEmpty())
         val before = s.candies
@@ -487,41 +486,30 @@ class BaseStoreTest {
     }
 
     @Test
-    fun deletingAnAssetRemovesItsWarrantiesButKeepsSchedulesRecordsAndNotesUnlinked() {
+    fun deletingAnAssetRemovesItsWarrantiesButKeepsSchedulesRecordsUnlinked() {
         val s = setup()
         val asset = assertNotNull(s.home.addAsset("Fridge").record)
         s.home.addWarranty(asset.id, "Shop")
         val sched = assertNotNull(s.home.addSchedule("Defrost", today, Recurrence(RepeatKind.MONTHLY), assetId = asset.id).record)
         s.home.completeMaintenance(sched.id)
-        s.home.addReference("Manual", "Page 3", assetId = asset.id)
         s.home.deleteAsset(asset.id)
         val d = s.home.data
         assertTrue(d.assets.isEmpty() && d.warranties.isEmpty())
         assertEquals(1, d.schedules.size); assertNull(d.schedules.single().assetId)
         assertEquals(1, d.maintenance.size); assertNull(d.maintenance.single().assetId)
-        assertEquals(1, d.references.size); assertNull(d.references.single().assetId)
     }
 
     @Test
-    fun referencesAreAddedUpdatedDeletedAndSearchFindsAcrossKinds() {
+    fun searchFindsAcrossKinds() {
         val s = setup()
-        val r = assertNotNull(s.home.addReference("Zorblax wifi", "password is on the router").record)
-        val edited = assertNotNull(s.home.updateReference(r.copy(title = "Zorblax router", text = "reset with a pin")).record)
-        assertEquals("Zorblax router", s.home.data.references.single().title)
-        assertTrue(edited.updatedMillis >= r.updatedMillis)
-        assertNotNull(s.home.addReference("").refused)
-        assertNotNull(s.home.updateReference(r.copy(id = "nope")).refused)
         s.chore("Zorblax dusting")
         s.home.addSupply("Zorblax soap", "bottles")
         val asset = assertNotNull(s.home.addAsset("Zorblax lamp").record)
         s.home.addSchedule("Zorblax service", today)
         s.home.addWarranty(asset.id, provider = "Zorblax Co")
         val kinds = s.home.search("ZORBLAX").map { it.kind }.toSet()
-        assertEquals(setOf(HitKind.CHORE, HitKind.SUPPLY, HitKind.ASSET, HitKind.MAINTENANCE, HitKind.WARRANTY, HitKind.REFERENCE), kinds)
+        assertEquals(setOf(HitKind.CHORE, HitKind.SUPPLY, HitKind.ASSET, HitKind.MAINTENANCE, HitKind.WARRANTY), kinds)
         assertTrue(s.home.search("   ").isEmpty())
-        assertEquals(listOf(HitKind.REFERENCE), s.home.search("pin").map { it.kind })
-        s.home.deleteReference(r.id)
-        assertTrue(s.home.data.references.isEmpty())
         assertTrue(s.spy.events.isEmpty())
     }
 
@@ -536,7 +524,6 @@ class BaseStoreTest {
         home.addWarranty(asset.id, "Shop")
         val sc = assertNotNull(home.addSchedule("Service", today, Recurrence(RepeatKind.MONTHLY), assetId = asset.id).record)
         home.completeMaintenance(sc.id)
-        home.addReference("Manual", "Zorblax-note-55", areaId = area, assetId = asset.id)
         return area
     }
 
@@ -554,7 +541,7 @@ class BaseStoreTest {
         assertEquals(setOf("format", "unit", "areas", "assets", "schedules", "maintenance", "warranties"), keys(assets))
         assertTrue("SN-ZORBLAX-0042" in assets && "Zorblax-9000 sweep" !in assets)
         val all = s.home.export()
-        assertEquals(setOf("format", "unit", "areas", "chores", "entries", "supplies", "adjustments", "restock", "assets", "schedules", "maintenance", "warranties", "references", "room", "plots", "projects", "recipes"), keys(all))
+        assertEquals(setOf("format", "unit", "areas", "chores", "entries", "supplies", "adjustments", "restock", "assets", "schedules", "maintenance", "warranties", "room", "plots", "recipes", "basket"), keys(all))
         assertTrue("settings" !in all && "pokemon" !in all.lowercase() && "Sophia" !in all)
         assertEquals(setOf("format", "unit"), keys(s.home.export(emptySet())))
     }
@@ -569,23 +556,21 @@ class BaseStoreTest {
         var d = s.home.data
         assertTrue(d.areas.isEmpty())
         assertEquals("Zorblax-9000 sweep", d.chores.single().title); assertNull(d.chores.single().areaId)
-        assertNull(d.supplies.single().areaId); assertNull(d.assets.single().areaId); assertNull(d.references.single().areaId)
+        assertNull(d.supplies.single().areaId); assertNull(d.assets.single().areaId)
         assertEquals(1, d.entries.size)
         assertTrue(area !in s.home.export())
         s.home.erase(BaseKinds.ASSETS)
         d = s.home.data
         assertTrue(d.assets.isEmpty() && d.schedules.isEmpty() && d.maintenance.isEmpty() && d.warranties.isEmpty())
-        assertNull(d.references.single().assetId); assertEquals("Manual", d.references.single().title)
         assertEquals(1, d.chores.size, "other kinds stay")
         s.home.erase(BaseKinds.CHORES)
         assertTrue(s.home.data.chores.isEmpty() && s.home.data.entries.isEmpty())
         assertEquals(1, s.home.data.supplies.size)
         s.home.erase(BaseKinds.SUPPLIES)
         assertTrue(s.home.data.supplies.isEmpty() && s.home.data.adjustments.isEmpty() && s.home.data.restock.isEmpty())
-        assertEquals(1, s.home.data.references.size)
         s.home.eraseAll()
         assertEquals(s.home.data.copy(settings = settings), s.home.data)
-        assertTrue(s.home.data.run { areas.isEmpty() && chores.isEmpty() && supplies.isEmpty() && assets.isEmpty() && references.isEmpty() })
+        assertTrue(s.home.data.run { areas.isEmpty() && chores.isEmpty() && supplies.isEmpty() && assets.isEmpty() })
         assertEquals(settings, s.home.data.settings)
         assertEquals(player, s.game.data.player, "Pokémon, Bag and Poké are untouched")
     }

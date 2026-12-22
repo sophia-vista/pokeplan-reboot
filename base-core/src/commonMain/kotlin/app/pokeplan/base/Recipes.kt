@@ -185,6 +185,10 @@ object RecipeRules {
     private fun shoppingKey(text: String): String = text.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
 
     /** The name a restocking line gets from an ingredient line. */
+    /** The minutes a step names ("simmer for 20 min"), for the cooking timer; 5 when it names none. */
+    fun stepMinutes(step: String): Int =
+        Regex("(\\d{1,3})\\s*(min\\b|mins\\b|minute)", RegexOption.IGNORE_CASE).find(step)?.groupValues?.get(1)?.toInt()?.takeIf { it > 0 } ?: 5
+
     fun shoppingName(line: String): String = Names.tidy(line.replace(Regex("\\s+"), " "), BaseRules.TITLE_MAX)
 
     /** Which of [lines] are not yet on the restocking list under the same name (ignoring case and spaces); a repeat inside [lines] counts once. */

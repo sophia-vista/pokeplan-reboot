@@ -58,6 +58,19 @@ internal fun peopleOfEvent(model: AppModel, eventId: String): List<String> {
     return model.integrationData.eventPeople.firstOrNull { it.eventId == PlanEvent.seriesOf(eventId) }?.personIds.orEmpty().filter { it in live }
 }
 
+/** Who an event's row names (REP-079): in the app only, never while LINK is locked, never in the device calendar or a widget. */
+internal fun eventWith(model: AppModel, eventId: String): String? {
+    if (Module.LINK.name in model.data.settings.lockedModules) return null
+    val ids = peopleOfEvent(model, eventId)
+    return if (ids.isEmpty()) null else LinkRules.withLine(model.linkData, ids)
+}
+
+/** Opens LINK for a screen that lists events, only when some event has people tied to it. */
+@Composable
+internal fun OpenLinkForEventRows(model: AppModel) {
+    if (model.integrationData.eventPeople.isNotEmpty()) OpenLinkForCalendar(model)
+}
+
 /**
  * Tie LINK people to a PLAN event: chosen people are keys that remove them, and a search field adds more. Used by the new-event
  * form (through [onChange] into the draft) and by the editor of an existing event. Shows nothing when there is nobody to pick.
