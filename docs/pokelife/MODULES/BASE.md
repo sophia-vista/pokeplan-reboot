@@ -37,6 +37,18 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - **Quick actions** add a chore, a supply, a shopping line or a note from one title.
 - One search covers every BASE record, says what kind each result is, opens it, and works offline.
 
+### How the pages look
+
+Not built (REP-198).
+
+- **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
+- **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
+- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. The bar changes no colour and passes no judgement.
+- **Stock** has minus and plus keys on every row and opens the shopping list.
+- **Shopping** is a list to tick, grouped by area. **Put away** adds what was bought to the stock.
+- **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
+- Each page has a scene: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
+
 ### Areas
 
 An area is an optional label such as Kitchen or Storage, never a required step, a room tree or a floor plan. Areas can be added, renamed, reordered and archived. Archiving or deleting one never deletes what is in it.
@@ -79,7 +91,7 @@ Things holds four views: `Stock | Shopping | Items | Projects`.
 - An item can have warranties: provider, cover, dates, reference and notes. BASE never guesses cover or legal rights, and never deletes an expired warranty on its own.
 - Deleting an item says what goes with it. Archiving is offered where history matters.
 
-**Projects**
+**Projects** (to be removed, REP-199)
 - A project is one planned purchase or improvement: a name, and optionally an area, a rough budget, a target date and a note. Status is Thinking, Planned, Done or Dropped, set freely.
 - **No milestones, sub-projects, dependencies or percentages.** Something that needs steps belongs in PLAN.
 - The budget is text the player types. It is never added up or compared with MINT.
@@ -91,7 +103,7 @@ Things holds four views: `Stock | Shopping | Items | Projects`.
 
 Notes holds two views: `Notes | Recipes`.
 
-**Notes**
+**Notes** (to be removed, REP-199: household notes are PLAN notes)
 - Practical household reference: manuals, measurements, router details, where things are, service details. A title, and optionally a category, text, area or item. Search covers the text.
 - No folders, backlinks, block editor or wiki.
 
@@ -199,18 +211,22 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
+| The pages as described above | REP-198 |
+| Home projects and home notes leave BASE | REP-199 |
+| A widget to tick today's chores | REP-029 |
 | Side menu in place of the Sections key | REP-161 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The room as today's picture, opening the full room with a tap; the common order | REP-163 |
 | Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter; decorations stay | REP-156 |
 | Decorations from the Department Store and from Mom, into the same owned set | REP-053 |
-| Photos and attachments for items, warranties, upkeep and notes, restored with a backup and erased with their record | REP-041 |
-| Expiry dates on supplies, a PLAN shopping task from a supply, "last done" for an area, a widget with today's chores | REP-041 |
+| A PLAN shopping task from a supply, "last done" for an area | REP-041 |
 | Photos in the shared photo viewer | REP-100 |
 | A LINK person as a service provider | REP-168 |
 
 ## Ideas
 
+- **Asked and not chosen:** expiry dates on supplies, photos of receipts and belongings, a meal plan for the week.
+- **The decorated room is open.** The Emerald decorations do not fit the Mystery Dungeon house (owner). What takes its place is not decided.
 - Barcode capture for supplies; household documents from an outside source the player picks.
 - A reward for a household upkeep milestone. It must be real finished work that cannot be split up to earn more.
 - For recipes: photos, tags, ratings, a timer from a step, unit conversion, importing a Paprika file.

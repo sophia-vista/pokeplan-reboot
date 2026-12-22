@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-198.**
+- One row per item. Ids are never reused. **Next free id: REP-200.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -53,6 +53,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | The format itself, one file in `FEATURES/` beside `NOTES_FORMAT.md`. Shares the share entry with REP-038 |
 | REP-196 | **MINT's pages:** Today, adding by amount first, Activity by day with the month on top, Accounts as have and owe, Plans on one page | - |
 | REP-197 | **Mint widgets hide amounts until tapped** | - |
+| REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
+| REP-199 | **Home projects and home notes leave BASE.** Household notes become PLAN notes. Open: what happens to the ones already written. Ask first, stored data | - |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -127,7 +129,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-041 | **Specialist level.** Expiry dates on supplies (a new stored field, and no rule for it yet), photos and attachments, a PLAN shopping task from a supply, and when an area was last done | REP-160 | T3.28 |
+| REP-041 | **Specialist level.** A PLAN shopping task from a supply, and when an area was last done | REP-160 | T3.28 |
 | REP-029 | "Put off" on a daily chore does the same as Skip. Deleting asks first in some places and offers Undo in others. A home-screen widget for today's chores | - | T3.28 |
 | REP-112 | **Recipe book extras:** a built-in browser with a Save key, recipe photos, importing a Paprika file, meal plans | - | - |
 | REP-121 | **Day agenda gaps.** Past days show only PLAN and LINK, upkeep is not in the agenda, "Remember this" uses today instead of the chore's due day | - | - |

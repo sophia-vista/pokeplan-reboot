@@ -74,7 +74,7 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 5. CARE | Done. Confirmed: three domains, gentle tone, the name Dream. Changed: its pages, one mood flow, steps in routines, scenes. Wanted: more calm tools, mood widget and reminder. Dropped: starter routines, looking back |
 | 6. HEAL | Done. Confirmed: three domains, reminders, rewards, Huawei Health as the main way in. Changed: pages as lists with scenes, icons and charts, one water target, gentle ideas. Wanted: food, symptoms, appointments and notes. Not chosen: live workouts |
 | 7. MINT | Done. Confirmed: a private notebook, cards and pay later, budgets and savings, bills and paydays, bank alerts. Changed: all its pages, widget amounts hidden until tapped, AI answers in place of its own reader. Wanted: charts |
-| 8. BASE | In progress |
+| 8. BASE | Done, except what takes the place of the decorated room. Confirmed: chores, upkeep, stock, shopping, recipes, items, warranties, berry plots. Changed: all its pages. Dropped: home projects, home notes. Wanted: a chores widget |
 | 9. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
@@ -85,6 +85,7 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 1. Which other screens look wrong?
 
 **Step 4, life modules**
+0. BASE: what takes the place of the decorated room, and what happens to the projects and notes already written?
 2. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
 3. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 4. LINK: is a person's page one long page, or tabs?
