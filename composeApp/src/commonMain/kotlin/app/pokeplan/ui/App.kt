@@ -957,7 +957,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     LaunchedEffect(model.entrance) {
         if (model.entrance == 0 || reduceMotion) { reveal.snapTo(1f); return@LaunchedEffect }
         reveal.snapTo(0f)
-        reveal.animateTo(1f, androidx.compose.animation.core.tween(ENTRANCE_MS, easing = androidx.compose.animation.core.LinearEasing))
+        reveal.animateTo(1f, androidx.compose.animation.core.tween(ENTRANCE_MS, easing = Ease.Glide))
     }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().pixelDissolve({ reveal.value }, PixelMotion.CIRCLE)) {
         val rail = maxWidth >= EXPANDED_WIDTH

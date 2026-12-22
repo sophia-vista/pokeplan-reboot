@@ -242,35 +242,37 @@ private fun QuickActions(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Quick actions")
-            // Import first: where the phone has a provider, reading it in is the first action, and logging by hand follows (HEAL.md 10).
-            if (model.health != null || model.huawei != null) {
-                // Screen reading is the main route to Huawei Health data; Health Connect is the fallback (owner, 8 December 2026).
-                val importLabel = if (model.huawei != null) "Read Huawei Health" else "Import from Health Connect"
-                PixelButton(importLabel, { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
-            if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
-                val last = HealRules.lastActivity(data)
-                val what = last?.let { "${it.type.label} ${HealRules.duration(it.minutes)}" }
-                QuickRow("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, if (leadActivity) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
-                    val out = heal.repeatActivity(); repeated(out.refused, out.record != null, what.orEmpty())
+            app.pokeplan.ui.theme.KeyStack {
+                // Import first: where the phone has a provider, reading it in is the first action, and logging by hand follows (HEAL.md 10).
+                if (model.health != null || model.huawei != null) {
+                    // Screen reading is the main route to Huawei Health data; Health Connect is the fallback (owner, 8 December 2026).
+                    val importLabel = if (model.huawei != null) "Read Huawei Health" else "Import from Health Connect"
+                    PixelButton(importLabel, { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
-            }
-            if (HealRules.onToday(data.settings, TodayMetric.WATER)) {
-                val what = HealRules.lastDrink(data)?.let { ml(it.ml) }
-                QuickRow("Add a drink", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (leadWater) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
-                    val out = heal.repeatDrink(); repeated(out.refused, out.record != null, what.orEmpty())
+                if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
+                    val last = HealRules.lastActivity(data)
+                    val what = last?.let { "${it.type.label} ${HealRules.duration(it.minutes)}" }
+                    QuickRow("Log activity", { model.healActivityTab = 0; model.healSection = HealSection.ACTIVITY }, if (leadActivity) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
+                        val out = heal.repeatActivity(); repeated(out.refused, out.record != null, what.orEmpty())
+                    }
                 }
-            }
-            if (HealRules.onToday(data.settings, TodayMetric.WEIGHT)) {
-                val what = HealRules.lastWeightToRepeat(data, today)?.let { HealUnits.show(it, data.settings.weightUnit) }
-                QuickRow("Log weight", { model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, if (leadWeight && !first) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
-                    val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
+                if (HealRules.onToday(data.settings, TodayMetric.WATER)) {
+                    val what = HealRules.lastDrink(data)?.let { ml(it.ml) }
+                    QuickRow("Add a drink", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (leadWater) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
+                        val out = heal.repeatDrink(); repeated(out.refused, out.record != null, what.orEmpty())
+                    }
                 }
-            }
-            // Sleep and medication had a line on Today but no add key; the keys open the form's own page (HEAL.md 2.2).
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                if (HealRules.onToday(data.settings, TodayMetric.WEIGHT)) {
+                    val what = HealRules.lastWeightToRepeat(data, today)?.let { HealUnits.show(it, data.settings.weightUnit) }
+                    QuickRow("Log weight", { model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, if (leadWeight && !first) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
+                        val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
+                    }
+                }
+                // Sleep and medication had a line on Today but no add key; the keys open the form's own page (HEAL.md 2.2).
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healActivityTab = 1; model.healSection = HealSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                }
             }
         }
     }

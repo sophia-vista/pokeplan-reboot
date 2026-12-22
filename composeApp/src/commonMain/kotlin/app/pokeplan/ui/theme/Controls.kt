@@ -103,6 +103,14 @@ fun PillFlow(
     }
 }
 
+/** Rows of keys under each other: each key fills its 48 dp target, as in [PillFlow], so the gap between rows equals the gap between keys. */
+@Composable
+fun KeyStack(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalWrappedKeys provides true) {
+        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S), content = content)
+    }
+}
+
 @Composable
 fun PixelKey(
     onClick: (() -> Unit)?,

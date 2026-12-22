@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.core.pokemon.Inventory
 import app.pokeplan.core.pokemon.ItemCategory
 import app.pokeplan.core.pokemon.Items
@@ -63,7 +65,7 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
             model.say("Bought $got ${Items.name(id)}")
         }
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             ItemIcon(id, size = Sizes.IconL)
             Column(Modifier.weight(1f)) {
@@ -72,16 +74,18 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
             }
             if (!picking) PixelButton("Buy", { picking = true; count = 1 }, color = Pixel.Tone, compact = true, enabled = afford >= 1)
         }
-        if (picking) {
+        app.pokeplan.ui.theme.Reveal(picking) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("-", { count = shown - 1 }, color = Pixel.InkSoft, compact = true, enabled = shown > 1)
+                PixelButton("-", { count = shown - 1 }, Modifier.semantics { contentDescription = "One fewer" }, color = Pixel.InkSoft, compact = true, enabled = shown > 1)
                 Text("$shown", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                PixelButton("+", { count = shown + 1 }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
+                PixelButton("+", { count = shown + 1 }, Modifier.semantics { contentDescription = "One more" }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
                 PixelButton("Max", { count = afford }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Cancel", { picking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Buy $shown for ${shown * price}", { buy(shown); picking = false }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = afford >= 1, main = true)
+            }
             }
         }
     }
