@@ -383,17 +383,15 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text:
             Notice(items[0].problem!!, tone = NoticeTone.DANGER)
             return@Page
         }
-        MODULES.filter { m -> locks.locked(m.name) && targets.any { it.module == m.name && "\"${it.id}\"" in text } }.forEach { m ->
-            Toned(m.name) { PixelButton("Unlock ${m.label}", { locks.unlock(m.name) }, Modifier.fillMaxWidth()) }
-        }
         @Composable
         fun item(i: Int) {
             val p = items[i]
             val target = targets.firstOrNull { it.id == p.to }
             val module = moduleOf(targets, p)
             Toned(module) {
+                val indent = Modifier.padding(start = Spacing.XL + Spacing.M)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (p.problem != null) {
+                    if (p.problem != null) Column(indent.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         Text(p.title, style = MaterialTheme.typography.bodyLarge)
                         Problem(p.problem!!)
                         val given = p.unfinished
@@ -412,33 +410,27 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text:
                             }
                         }
                     } else {
-                        val words = listOfNotNull(target?.label, masked(model, p.to, readable(p.detail)).ifEmpty { null }).joinToString(". ")
+                        val words = listOfNotNull("Change".takeIf { !p.isAdd }, target?.label, masked(model, p.to, readable(p.detail)).ifEmpty { null }).joinToString(". ")
                         CheckRow(p.title, ticked(i), detail = words, color = LocalFrameTone.current?.band ?: Pixel.Green) { choice[i] = it }
-                        moved(targets, p)?.let { (other, place) -> PixelButton("Move to $place", { changed[i] = other }, color = Pixel.InkSoft, compact = true) }
+                        moved(targets, p)?.let { (other, place) -> PixelButton("Move to $place", { changed[i] = other }, indent, color = Pixel.InkSoft, compact = true) }
                     }
                 }
             }
         }
-        @Composable
-        fun group(title: String, icon: String?, module: String, which: List<Int>) {
-            if (which.isEmpty()) return
-            Toned(module) {
+        // One group for each module, in its colour; a locked one has its key there.
+        (MODULES.map { it.name } + "").forEach { name ->
+            val which = items.indices.filter { moduleOf(targets, items[it]) == name }
+            if (which.isEmpty()) return@forEach
+            val m = MODULES.firstOrNull { it.name == name }
+            Toned(name) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        SectionLabel(title, icon = icon)
-                    }
-                    if (module.isNotEmpty()) Rule(accentOf(module).accent)
+                    SectionLabel(m?.label ?: "Not known", icon = m?.icon)
+                    if (m != null) Rule(m.look.accent)
+                    if (locks.locked(name)) PixelButton("Unlock ${m?.label}", { locks.unlock(name) }, Modifier.fillMaxWidth())
                     which.forEach { item(it) }
                 }
             }
         }
-        // What needs a hand comes first, and a change to what is there never reads as something new.
-        val wanting = read.indices.filter { read[it].problem != null }
-        group("Needs a fix", null, "", wanting)
-        MODULES.forEach { m ->
-            group(m.label, m.icon, m.name, items.indices.filter { it !in wanting && items[it].isAdd && moduleOf(targets, items[it]) == m.name })
-        }
-        group("Tasks to change", Module.PLAN.icon, "PLAN", items.indices.filter { it !in wanting && !items[it].isAdd })
     }
 }
 

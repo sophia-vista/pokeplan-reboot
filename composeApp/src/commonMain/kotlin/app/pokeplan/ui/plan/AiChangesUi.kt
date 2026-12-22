@@ -32,7 +32,7 @@ import app.pokeplan.ui.screens.SettingsGroup
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 
-/** What was added from a share or an AI file: what failed first, then by module in its colour, each with Undo. */
+/** What was added from a share or an AI file, by module in its colour, each with Undo or the reason it was not. */
 @Composable
 internal fun AiChangesSheet(model: AppModel) {
     val changes = model.aiChanges ?: return
@@ -43,8 +43,7 @@ internal fun AiChangesSheet(model: AppModel) {
         "$added added".takeIf { added > 0 }, "$changed changed".takeIf { changed > 0 }, "${failed.size} not added".takeIf { failed.isNotEmpty() },
     ).joinToString(", ")
     NavSheet(title, { model.aiChanges = null }) {
-        failed.forEach { AiChangeRow(model, it) }
-        (changes - failed.toSet()).groupBy { it.module }.forEach { (name, rows) ->
+        changes.groupBy { it.module }.forEach { (name, rows) ->
             val module = Module.entries.firstOrNull { it.name == name }
             Toned(name) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

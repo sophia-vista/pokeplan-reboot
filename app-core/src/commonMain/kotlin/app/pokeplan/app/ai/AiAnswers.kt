@@ -84,6 +84,7 @@ object AiAnswers {
     /** Adds or changes each of [chosen], checking again. [complete] marks a task done, the player's tick being the yes. */
     fun apply(store: GameStore, targets: List<AiTarget>, chosen: List<AiProposal>, complete: (String) -> Unit = { store.completeTask(it) }): List<AiChange> =
         chosen.filter { it.problem == null }.map { p ->
+            val module = targets.firstOrNull { it.id == p.to }?.module.orEmpty()
             try {
                 if (p.values != null) {
                     val target = targets.first { it.id == p.to }
@@ -94,10 +95,10 @@ object AiAnswers {
                     update(store, p.change!!, complete).copy(module = "PLAN")
                 }
             } catch (e: AiRefused) {
-                AiChange(p.title, AiOutcome.LEFT_OUT, e.why)
+                AiChange(p.title, AiOutcome.LEFT_OUT, e.why, module)
             } catch (e: Exception) {
                 // No message from the exception: it can hold the record's own words.
-                AiChange(p.title, AiOutcome.LEFT_OUT, "It could not be applied.")
+                AiChange(p.title, AiOutcome.LEFT_OUT, "It could not be applied.", module)
             }
         }
 
