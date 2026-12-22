@@ -75,19 +75,15 @@ A bill can link to a PLAN task when the user chooses. MINT remains the canonical
 
 ## 3. Information architecture
 
-The Overview is the landing screen: a lead box, the overview of the records, the Quick actions box, then the party. The other destinations are reached from the header's Sections key. Quick capture is available throughout MINT.
+**Domains (owner, 22 December 2026; REP-156): accounts, activity, plans.** The Overview is the landing screen: a lead box, the overview of the records, the Quick actions box, then the party. The other destinations are reached from the header's Sections key. Quick capture is available throughout MINT. Review and Import are no longer places of their own. **Specified, not built:** the app still lists them after Plans.
 
 | Destination | Purpose |
 |---|---|
 | Overview | Financial position, available money, upcoming obligations and recent activity (the landing screen) |
-| Accounts | Banks, e-wallets, cash, cards, assets and liabilities |
-| Activity | Transactions, transfers, search and filters |
-| Plans | One place with two views behind a pill, **Budgets** (spending plans, category limits and savings targets) and **Bills and income** (recurring and one-time obligations and expected income) |
-| Review | Reports (cash flow, spending patterns, historical comparisons) and reconciliation |
-| Import | Statement files (where the platform can open a file) |
+| Accounts | Banks, e-wallets, cash, cards, assets and liabilities; **Reconcile** is a second view behind a pill |
+| Activity | Transactions, transfers, search and filters; **Import** (statement files, where the platform can open one) is a second view |
+| Plans | Three views behind pills: **Budgets** (spending plans, category limits and savings targets), **Bills and income** (recurring and one-time obligations and expected income) and **Reports** (cash flow, spending patterns, historical comparisons) |
 | Settings | Ledger Research, privacy, your data |
-
-The three primary destinations are Accounts, Activity and Plans; Review, Import and Settings follow them in the same Sections key as secondary places (owner, 23 November 2026; `../FEATURES/DESIGN_SYSTEM.md` 6.7).
 
 ### 3.1 Navigation and quick actions
 
@@ -798,6 +794,8 @@ All records have stable IDs and appropriate created/updated timestamps. Records 
 10. Currency conversion never destroys the original amount/currency.
 
 ## 16. Shared Pokémon progression: Ledger Research
+
+> **Pokémon methods (owner, 22 December 2026; REP-156; specified, not built).** Each feature gets its own way to Pokémon (`FEATURES/POKEMON_ECOSYSTEM.md` 10.1): logging gives Gimmighoul coins, paying a bill brings an in-game trade, and reconciling and review keep the mass outbreak (16.2A). They replace the Ledger Egg meter. Until MINT's methods are built, the mechanics described below are what runs.
 
 ### 16.1 Regional identity
 

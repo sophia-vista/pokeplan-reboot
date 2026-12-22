@@ -57,11 +57,11 @@ HEAL uses one configurable landing screen and a small set of focused destination
 
 ### 2.1 Primary destinations
 
-Grouped places, not one per metric (owner, 23 November 2026; `../FEATURES/DESIGN_SYSTEM.md` 6.7). Each place may hold two or three views behind one row of pills:
+**Domains (owner, 22 December 2026; REP-156): activity, body, records.** Grouped places, not one per metric. Each place may hold two or three views behind one row of pills. **Specified, not built:** the app still calls Body "Wellness" and shows sleep under Activity.
 
 1. **Today** — concise daily health summary, recent activity, quick logging and relevant reminders. **Import first:** where the phone has a provider, the first quick action reads it in ("Read Huawei Health" by screen reading; "Import from Health Connect" only where there is no screen reader), and logging by hand sits right behind it; a player with no provider sees the manual actions alone, and nothing needs connecting to use HEAL (10).
-2. **Activity** — steps, distance, movement, active time and activity history, with **sleep** as the second view (`Exercise | Sleep`) while workouts and the exercise library are not built yet (4).
-3. **Wellness** — nutrition, hydration, body measurements, selected health metrics and readings, and the period record, as views under one place (`Water | Body | Readings` today; nutrition and period join that row when they are built, 5 and 8).
+2. **Activity** — steps, distance, movement, active time, workouts and activity history.
+3. **Body** (was Wellness) — `Water | Sleep | Measures`: hydration, sleep, body measurements and readings; nutrition and period join that row when they are built (5 and 8).
 4. **Records** — the private health history: the medication and supplement log with its optional dose log and refill reminders (8.1, as built in 22C), and the consolidated, searchable timeline of personal health records with symptoms and illnesses (section 8 and 11) as further views when they are built.
 
 Goals, provider connections, import history and settings are secondary destinations in the same Sections key, after the primary ones; do not add a primary destination for every individual metric.
@@ -432,6 +432,8 @@ Never convert missing to zero. Preserve source units/values and store normalized
 - **WORLD/shared economy:** receives only the minimal approved Field Research eligibility event. WORLD does not query HEAL repositories, records, measurements or goals.
 
 ## 12. Pokémon progression — Field Research
+
+> **Pokémon methods (owner, 22 December 2026; REP-156; specified, not built).** Each feature gets its own way to Pokémon (`FEATURES/POKEMON_ECOSYSTEM.md` 10.1): steps walk a Safari Zone, workouts use the Poké Radar, sleep follows Pokémon Sleep, water casts a fishing rod, and records get an egg at the Pokémon Center. They replace the Field Egg meter. Until HEAL's methods are built, the mechanics described below are what runs.
 
 Field Research is HEAL's approved Pokémon acquisition identity. The HEAL region is available from day one, with entry-level research immediately accessible and deeper discoveries tied to relevant progression. It frames eligible participation as exploration and discovery without making body measurements, medical status or health performance a competition.
 
