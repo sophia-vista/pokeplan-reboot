@@ -77,9 +77,7 @@ A `## X.Y.Z` section above the newest entry in `CHANGELOG.md`, in the house styl
 2. One commit, `chore(repo): Release X.Y.Z`, with the commit trailers the session gives. Push.
 3. `mcp__github__create_pull_request`, title `chore(repo): Release X.Y.Z`. Body: the PRs with their class, why this bump,
    the gate result, the screens checked, and anything left out.
-4. CI runs only on a labelled PR (owner's Actions rule), and a `VERSION` and `CHANGELOG.md` change does not need the runner,
-   since the code was gated on its own PRs. Add `ci` only if a PR in the release changed code that never ran CI. If a check
-   runs, `subscribe_pr_activity` and end the turn; report when it finishes.
+4. Add no CI label (`ship-pr`): the local gate in step 5 is the check.
 5. **Stop.** Do not merge. Say: merging publishes `vX.Y.Z` (the tag and the APK) through `release-apk.yml`.
 
 ## Report
