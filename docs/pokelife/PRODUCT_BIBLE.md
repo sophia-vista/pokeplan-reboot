@@ -34,7 +34,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 - No financial transfers, messages, or other consequential external actions occur without explicit user confirmation.
 - Health, finance, relationship, journal, and household content remain within their owning domains. Shared progression receives only explicitly approved minimal, non-sensitive event metadata.
 - No game mechanic may make real-life utility conditional on game participation or currency.
-- **Trainer rank gates only game extras (owner, 12 December 2026, review question 4A).** Goals (a utility), the Bag and Poké (what rewards already hand out from day 1) are shown from the start; rank still opens evolution, held items, perks, training items, Guardians and quests.
+- **Trainer rank gates only game extras (owner, 12 December 2026, review question 4A).** The Bag and Poké (what rewards already hand out from day 1) are shown from the start; rank still opens evolution, held items, perks, training items, Guardians and quests.
 - **Modules I use (owner, 12 December 2026, review question 9A).** Onboarding asks, after the starter, which modules the player will use (all on by default), and Settings ("Modules I use") changes it at any time. A module left out is not shown on Home (its card and its Today rows), in the Modules menu or in the Modules search; what it saved, its reminders and its widgets stay, and turning it back on shows it as it was. Plan cannot be left out (`Settings.hiddenModules`).
 
 ### Owner decisions of 13 November 2026 (answering the product review)
@@ -52,7 +52,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 
 | Module | Product responsibility | Canonical data owner |
 |---|---|---|
-| PLAN | Tasks, projects/lists, planning recurrence, goals, milestones, focus sessions, native planning events, general and study notes, tracked days and countdowns | PLAN |
+| PLAN | Tasks, projects/lists, planning recurrence, focus sessions, native planning events, general and study notes, tracked days and countdowns | PLAN |
 | CARE | Self-care routines, reflection, Diary Cards, journal, mood/context check-ins, coping tools, Care Play and visitor state | CARE |
 | HEAL | Activity, workouts, nutrition, hydration, sleep/recovery, measurements, personal health records and imports | HEAL |
 | MINT | Accounts, balance snapshots, transactions, transfers, budgets, savings targets, bills and financial reports | MINT; provider remains authoritative for provider-originated facts |
@@ -61,7 +61,7 @@ PokéLife must remain useful when the user ignores game systems. Pokémon must b
 | GEAR | Utility-specific settings and records for calculators, converters, timers, clocks, sensors and device tools | GEAR |
 | WORLD | Expeditions, dungeons, missions, campaigns, story, settlement, Exploration Finds and Exploration Rank events | WORLD |
 
-WORLD is the Pokémon adventure; HEAL owns physical health; BASE owns household management; LINK owns relationships; goals, projects and milestones belong to PLAN and reflection to CARE. The eight modules above are the complete set.
+WORLD is the Pokémon adventure; HEAL owns physical health; BASE owns household management; LINK owns relationships; projects belong to PLAN (its goals were removed by the owner on 22 December 2026, `MODULES/PLAN.md` 9) and reflection to CARE. The eight modules above are the complete set.
 
 ### Cross-module ownership rules
 
@@ -129,7 +129,7 @@ Owner decisions of 11 November 2026:
 - Calendar events retain external calendar ownership unless a user explicitly creates a native PLAN event.
 - Health imports retain source, timestamp, units, provenance, and freshness. Huawei Watch Fit access is feasibility-dependent and must be verified on the actual device/firmware before being advertised.
 - Philippine financial provider integrations must be described honestly. Notification parsing or manual import is not a bank API and does not establish a live balance connection.
-- No background location tracking, location history, location-derived Pokémon encounters, SMS reading, or broad notification access in the baseline.
+- No background location tracking, location history, location-derived Pokémon encounters, SMS reading, or broad notification access in the baseline. The exceptions the owner approved are opt-in, off until turned on and limited to an allowlist: MINT capture and the Huawei Health reader (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`).
 - Private CARE, HEAL, MINT, BASE, and LINK content never enters WORLD or shared reward presentation. Only the specific minimal event contracts approved in the owning module and Pokémon specification may cross that boundary.
 
 `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` owns cross-module Android permissions, provider adapters, integration capability status, privacy/security boundaries, and consent. `ARCHITECTURE/DATA_AND_MIGRATIONS.md` owns persistence, transactions, IDs, backup/restore, schema migration, and recovery. `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` Section 9 owns shared reminder scheduling, quiet hours, focus deferral, delivery, action routing, recovery, and reminder privacy.
