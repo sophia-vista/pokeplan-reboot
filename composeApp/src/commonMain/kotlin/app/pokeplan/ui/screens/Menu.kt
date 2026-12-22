@@ -141,14 +141,18 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, current: String
                     .then(if (e.key == current) Modifier.background(Pixel.Shade) else Modifier)
                     .clickable(role = Role.Button, enabled = !e.pending) { ui(e.sound); onOpen(e.key) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = listOf(e.title, e.count, if (e.key == current) "current section" else "").filter { it.isNotEmpty() }.joinToString(", ")
+                        contentDescription = listOf(e.title, if (rowTint) e.detail else "", e.count, if (e.key == current) "current section" else "").filter { it.isNotEmpty() }.joinToString(", ")
                         if (e.key == current) selected = true
                     }
                     .padding(horizontal = if (rowTint) Spacing.L else 0.dp, vertical = Spacing.M),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 ItemIcon(e.icon, size = Sizes.Icon, description = null)
-                Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.let { if (e.key == current) it.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else it })
+                Column(Modifier.weight(1f)) {
+                    Text(e.title, style = MaterialTheme.typography.bodyLarge.let { if (e.key == current) it.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else it })
+                    // Only the Modules list carries a status line (REP-158); a section sheet stays one line a row.
+                    if (rowTint && e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
                 // The section the player is in: a solid square in the module's colour, so it reads without colour too (a shape and a bold title).
                 if (e.key == current) Box(Modifier.size(10.dp).background(Pixel.Ink))
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
@@ -182,11 +186,11 @@ private fun MenuCard(entry: MenuEntry, modifier: Modifier, wide: Boolean = false
         if (wide) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
             picture()
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                PixelTitle(entry.title)
+                PixelTitle(entry.title, maxLines = 2)
             }
         } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             picture()
-            PixelTitle(entry.title)
+            PixelTitle(entry.title, maxLines = 2)
         }
         if (entry.badge > 0) {
             Box(Modifier.align(Alignment.TopEnd).size(26.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {

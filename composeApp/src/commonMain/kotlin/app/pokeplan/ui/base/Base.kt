@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
@@ -138,8 +139,10 @@ internal val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalizat
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExampleChips(examples: List<String>, onPick: (String) -> Unit) {
+    var all by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        examples.forEach { e -> ChoiceChip(e, false, { onPick(e) }, key = accent) }
+        examples.take(if (all) examples.size else 3).forEach { e -> ChoiceChip(e, false, { onPick(e) }, key = accent) }
+        if (!all && examples.size > 3) PixelButton("More ideas", { all = true }, color = Pixel.InkSoft, compact = true)
     }
 }
 
@@ -285,7 +288,8 @@ private fun BaseOverview(model: AppModel, o: Overview) {
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (attention) "Needs a look" else if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) "Add your first chore" else "Nothing needs attention")
+            PixelTitle(if (attention) "Needs a look" else if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) "No chores yet" else "Nothing needs attention")
+            if (data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()) PixelButton("Add your first chore", { model.baseSection = BaseSection.CHORES }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
             if (o.chores.isNotEmpty()) {
                 SectionLabel("Chores")
                 o.chores.take(5).forEach { v ->
@@ -521,9 +525,7 @@ private fun ChoresView(model: AppModel) {
                     if (rows.isEmpty()) PixelTitle(if (data.chores.isEmpty()) "No chores yet" else if (tab == 0) "Nothing due" else "Nothing coming up")
                     if (data.chores.isEmpty() && tab == 0) {
                         Text("Start with a common one:", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            BaseRules.STARTER_CHORES.forEach { t -> ChoiceChip(t, false, { if (model.base.addChore(t).record != null) model.haptic() }, key = accent) }
-                        }
+                        ExampleChips(BaseRules.STARTER_CHORES) { t -> if (model.base.addChore(t).record != null) model.haptic() }
                     }
                     rows.forEachIndexed { i, v ->
                         if (i > 0) Rule()
@@ -1024,10 +1026,10 @@ private fun MaintenanceView(model: AppModel) {
                         )
                         if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
                     }
-                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    if (logging) LogWorkForm(model) { logging = false }
                 }
                 else -> {
+                    PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    if (logging) LogWorkForm(model) { logging = false }
                     if (history.isEmpty()) PixelTitle("Nothing here yet")
                     var editingRec by remember { mutableStateOf<String?>(null) }
                     var openRec by remember { mutableStateOf<String?>(null) }

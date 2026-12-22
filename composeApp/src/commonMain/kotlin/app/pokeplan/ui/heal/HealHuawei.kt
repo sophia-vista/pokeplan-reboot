@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.app.platform.HuaweiReader
 import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.kit.plural
@@ -108,11 +109,14 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 if (state.screenReading || state.canSwitchItself) {
                     // Three reads: only what is new, every page and its All data again (owner, 22 November 2026), or browse yourself (owner, 1 December 2026): you open the pages, it only captures.
                     val busy = state.walking || state.browsing
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        TabButton("New only", !scanAll && !browse, { scanAll = false; browse = false; browseTarget = null }, Modifier.weight(1f), enabled = !busy)
-                        TabButton("Everything", scanAll && !browse, { scanAll = true; browse = false; browseTarget = null }, Modifier.weight(1f), enabled = !busy)
-                        TabButton("Browse", browse, { browse = true }, Modifier.weight(1f), enabled = !busy)
-                    }
+                    PixelDropdown(
+                        listOf<Int?>(0, 1, 2), if (browse) 2 else if (scanAll) 1 else 0,
+                        { if (it == 2) "Browse" else if (it == 1) "Everything" else "New only" },
+                        {
+                            if (it == 2) browse = true else if (it != null) { scanAll = it == 1; browse = false; browseTarget = null }
+                        },
+                        Modifier.fillMaxWidth(), enabled = !busy,
+                    )
                     if (browse && state.browsing) {
                         val counts = remember(seen.screens.size) { HuaweiRecords.sourceRecords(seen, model.store.nowMillis, kotlinx.datetime.TimeZone.currentSystemDefault()).mapValues { it.value.size } }
                         val target = browseTarget?.let { HuaweiSources.byId(it) }

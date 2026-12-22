@@ -1,5 +1,7 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
@@ -156,6 +158,8 @@ fun CollectionScreen(
                 ScreenHeader("Pokémon", icon = "poke-ball")
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
                     val ready = store.activeQuests.count { store.questReady(it) }
+                    player.buddyId?.let { id -> app.pokeplan.ui.screens.HomeBuddyStage(model, compact = true) { selected = id } }
+                    Spacer(Modifier.height(Spacing.L))
                     MenuList(
                         listOfNotNull(
                             // The canon start menu's order: Pokédex, then the Pokémon, then the Bag.

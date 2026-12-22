@@ -299,22 +299,26 @@ internal fun OverviewCard(model: AppModel) {
                     )
                 }
             }
-            // Accounts and budgets, a few of each; the full lists are in their own sections.
-            val accounts = remember(data.accounts, data.transactions) {
-                MintRules.balances(data).filter { it.account.status == AccountStatus.ACTIVE && !it.account.hideFromTotal }.take(4)
-            }
-            if (data.settings.overviewAccounts && accounts.isNotEmpty()) {
-                SectionLabel("Accounts")
-                accounts.forEach { b -> LabelValueRow(b.account.name, balanceText(mint, b.account, b.postedMinor), soft = true) }
-            }
-            val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.take(3)
-            if (data.settings.overviewBudgets && budgets.isNotEmpty()) {
-                SectionLabel("Budgets")
-                budgets.forEach { b ->
-                    val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
-                    val label = data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything"
-                    LabelValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
-                    PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
+            // Accounts and budgets, a few of each, folded so the first screen says what is available and what is due (REP-158).
+            app.pokeplan.ui.theme.Accordion("Accounts and budgets") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    val accounts = remember(data.accounts, data.transactions) {
+                        MintRules.balances(data).filter { it.account.status == AccountStatus.ACTIVE && !it.account.hideFromTotal }.take(4)
+                    }
+                    if (data.settings.overviewAccounts && accounts.isNotEmpty()) {
+                        SectionLabel("Accounts")
+                        accounts.forEach { b -> LabelValueRow(b.account.name, balanceText(mint, b.account, b.postedMinor), soft = true) }
+                    }
+                    val budgets = data.budgets.filter { it.status == PlanStatus.ACTIVE }.take(3)
+                    if (data.settings.overviewBudgets && budgets.isNotEmpty()) {
+                        SectionLabel("Budgets")
+                        budgets.forEach { b ->
+                            val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
+                            val label = data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything"
+                            LabelValueRow(label, if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over", soft = true)
+                            PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
+                        }
+                    }
                 }
             }
             }
@@ -324,7 +328,7 @@ internal fun OverviewCard(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Quick actions")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
                 PixelButton("Income", { model.mintStartType = TxType.INCOME; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Transfer", { model.mintStartType = TxType.TRANSFER; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }

@@ -1,6 +1,6 @@
 # Product audit: as is, on paper, to be (22 December 2026)
 
-**Status:** closed. The owner accepted all 15 recommendations on 22 December 2026, then asked to review the product again from general to specific (`REVIEW.md`), so an answer here is a starting point there, not a settled rule. Built in 0.388.0: `FEATURES/POKEMON_ECOSYSTEM.md` 10.1A. Written at version 0.385.0. **Backlog:** REP-159. It changes no rule: an accepted answer moves into the owning specification, then the code follows. Section 3 is built from the owner's interview (`evidence/INTERVIEW-2026-11-15.md`), the Product Bible and the dated owner decisions; no newer notes were supplied.
+**Status:** closed. The owner accepted all 15 recommendations on 22 December 2026, then asked to review the product again from general to specific (`REVIEW.md`), so an answer here is a starting point there, not a settled rule. Built in 0.389.0: `FEATURES/POKEMON_ECOSYSTEM.md` 10.1A. Written at version 0.385.0. **Backlog:** REP-159. It changes no rule: an accepted answer moves into the owning specification, then the code follows. Section 3 is built from the owner's interview (`evidence/INTERVIEW-2026-11-15.md`), the Product Bible and the dated owner decisions; no newer notes were supplied.
 
 **How it was checked.** "Tested" means a throwaway test ran it on 22 December 2026. "Read" means the code was read. Nothing was run on a phone. Looks, tap counts and clutter are left to the separate UX audit (REP-158, in progress).
 

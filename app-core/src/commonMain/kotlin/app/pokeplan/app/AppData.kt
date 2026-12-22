@@ -271,6 +271,8 @@ data class Settings(
     val hiddenModules: Set<String> = emptySet(),
     /** Life modules whose Pokémon rewards the player turned off here (PLAN and CARE; the others keep the switch in their own settings). Module ids. */
     val rewardsOff: Set<String> = emptySet(),
+    /** Blocks of Home the player switched off (REP-158), by name. Today and the module cards cannot be hidden. */
+    val hiddenHomeBlocks: Set<String> = emptySet(),
     val streakReminder: Boolean = false,
     val streakReminderHour: Int = 20,
     val weeklyRecap: Boolean = true,

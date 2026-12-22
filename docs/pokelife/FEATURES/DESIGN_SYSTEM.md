@@ -402,6 +402,17 @@ Owner request, 4 December 2026 (built 0.319.0).
 4. **No shared element between a module's card and its screen (owner, 10 December 2026: "too busy screen"):** neither the header band nor the icon travels from a Home card, Today row or Modules directory row to the module header; the screen change is the pixel circle, wipe or dissolve alone.
 5. **Agenda and On this day (REP-122, built 0.339.0):** inside the Today card (one box since 0.341.0, owner 7 December 2026: Today's rows first, then a thin divider and the agenda) the agenda shows one day with a stepper, or the next seven days ("Show the week" / "Show one day", four rows a day); a chore due today has a tick with Undo, nothing else does. "On this day" is a closed accordion of up to five earlier-year records of today's date (memory titles with the year, journal entries as "Journal entry · year", linked events by title); it follows module locks and is never in a widget or the launcher.
 
+## 12F. Today first and quiet rewards (owner, 22 December 2026; REP-158; audit `docs/archive/ux-audit-2026-12-22-screens.md`)
+
+Where this differs from 12C or 12E, this section wins.
+
+1. **Home ticks in place.** Today is always shown, with tasks, routines and chores first, each with a tick box; an empty day offers **Add a task**. A routine's own name shows on Home (12C.1 gave CARE a count only). HEAL and MINT show no more than before. The day stepper is behind **Other days**.
+2. **Thumb bar.** Two keys are pinned above the tabs: **Add task** (lead) and **More**, a sheet with the other quick actions and Rest day. The Quick actions card is gone.
+3. **Folded and hideable.** On this day, Quick fill, Mini-quests and Recently start closed and can each be turned off in Me > Settings, "Home shows" (`Settings.hiddenHomeBlocks`, additive, no migration).
+4. **Quiet rewards.** A routine reward is one short toast with a haptic, with no OK button; a WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, and a hatch that has not been shown is never marked seen.
+5. **Less on a page.** A row of five or more equal keys becomes a dropdown; reorder keys appear only in an edit mode; an empty lead box carries its one action; long reference cards fold. Month cells show colour bars, and the chosen day names them.
+6. **Launcher.** The buddy box names the next task; All apps, Widgets and Gear share one row; a new Daily life panel folds its module tiles into one group.
+
 ## 12D. Quick fill
 
 Owner request, 5 December 2026 (REP-119; answers 1a 2a 3 "all modules if any applicable" 4a 5b 6a 7a). A shared deck of cards for filling in what records are missing, one answer at a time, without opening each record.
@@ -429,7 +440,7 @@ Owner request: raise information architecture, navigation, hierarchy, layout, de
 8. **Permissions.** One `PermissionBox` (reason, Allow, then a deep link to the system settings once denied) is used for every runtime permission, not only Health.
 9. **Platform fit.** Predictive back is opted in; the system-bar icon style follows the palette; the portrait lock applies only below 600 dp smallest width (Android 16 ignores it above; both activities declare `configChanges` for orientation and size so a rotation does not rebuild the model), and from 600 dp the 640 dp column and the 840 dp rail already in 8 carry the layout (decision 3, option A; not run on a tablet). Android's "Remove animations" setting counts as Reduce motion (decision 2, option A); the in-app toggle can only add.
 10. **Process death.** The tab, module, section and page survive the app being killed (indexes only). Add-form text is kept for PLAN, BASE, CARE and LINK only; HEAL and MINT text is never written to saved state (sealed modules, `CLAUDE.md`).
-11. **Streak keeper.** The perk keeps its mechanic (a second missed day a week is forgiven) but no streak is shown anywhere since 0.341.0, so it now only decides whether the opt-in evening reminder still treats a run as alive. Its text says so; it pays nothing.
+11. **Streak keeper: gone (0.389.0).** Egg warmth replaced it (`docs/design.md`).
 12. **One page frame (owner, 7 December 2026: "pokemon screen has different margins for box").** Every scrolling page uses `padding(horizontal = Spacing.Page, vertical = Spacing.L)` and `Spacing.L` between its boxes (inside a `SectionGroup`, `Spacing.S`). A page does not set its own margins; the Pokédex entry, the Pokémon menu, Me, World and Heal had.
 13. **One box title.** A box title is `PixelTitle` (the PMD heading font), as `SectionLabel` draws it; bold body text is for the item or fact the box is about, never for the box's own title (Pokémon detail, Pokédex entry and Settings groups used bold).
 14. **Tokens only.** A screen takes every gap and inset from `Spacing` (`Tight` 2, `XS` 4 … `XXL` 24), every line, frame and icon from `Sizes`, and the page frame from `Modifier.pageFrame()` (`Spacing.Page` sides, `Spacing.L` top and bottom) on its scrolling column with `Spacing.L` between boxes. No literal `12.dp` in a padding, `spacedBy` or `Spacer`, no raw `Color(0x…)` and no `.sp` outside `theme/`; scene and art files keep a counted allowance. `TokenBudgetTest` fails when a file goes over its count (lower the count when you remove one; add a token rather than a literal).

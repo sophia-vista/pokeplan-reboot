@@ -204,12 +204,17 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                     p.form.types.forEach { TypePlate(it, width = 84.dp) }
                 }
             }
-            TraitsBox(p, stats)
+            // Growth and what comes next first; the reference cards fold away (REP-158).
             GrowthBox(model, p, isGuardian, stats)
-            MovesBox(model, p)
             EvolutionBox(model, p)
-            RoleBox(model, p, isGuardian)
-            if (!isGuardian && store.sees(Feature.HELD_ITEMS)) PokemonPerksBox(model, p)
+            app.pokeplan.ui.theme.Accordion("Traits, moves and role") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                    TraitsBox(p, stats)
+                    MovesBox(model, p)
+                    RoleBox(model, p, isGuardian)
+                    if (!isGuardian && store.sees(Feature.HELD_ITEMS)) PokemonPerksBox(model, p)
+                }
+            }
             OriginLine(model, p)
             MoreBox(model, p, back)
         }

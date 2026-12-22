@@ -199,9 +199,11 @@ fun PixelButton(
     preview: KeyPreview? = null,
     /** The one filled key of this screen or form: Save, Pay, Start (DESIGN_SYSTEM 5.6). Every other key stays an outline. */
     main: Boolean = false,
+    /** Lines a long label may wrap to before it is cut. */
+    maxLines: Int = 1,
 ) {
     PixelKey(
-        onClick, modifier, key = color, main = main, enabled = enabled, loading = loading, compact = compact, preview = preview,
+        onClick, modifier, key = color, main = main, enabled = enabled, loading = loading, compact = compact, preview = preview, fill = maxLines > 1,
         sound = sound ?: if (text.endsWith("Back")) app.pokeplan.ui.Sfx.BACK else app.pokeplan.ui.Sfx.CONFIRM,
     ) { look ->
         if (loading || preview?.state == KeyState.Loading) {
@@ -210,7 +212,7 @@ fun PixelButton(
                 KeyLabel(text, KeyLook(look.face, look.edge, Color.Transparent, look.tinted))
                 LoadingDots(color = Pixel.InkSoft, description = null)
             }
-        } else KeyLabel(text, look)
+        } else KeyLabel(text, look, maxLines)
     }
 }
 

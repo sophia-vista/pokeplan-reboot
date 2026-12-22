@@ -107,6 +107,13 @@ internal fun GeneralSettings(model: AppModel) {
             ToggleRow(m.label, app.pokeplan.ui.pokemon.rewardsOn(model, m)) { setRewards(model, m, it) }
         }
     }
+    SettingsGroup("Home shows", "grid-2x2-2") {
+        HomeBlock.entries.forEach { block ->
+            ToggleRow(block.label, block.name !in settings.hiddenHomeBlocks) { show ->
+                store.changeSettings { s -> s.copy(hiddenHomeBlocks = if (show) s.hiddenHomeBlocks - block.name else s.hiddenHomeBlocks + block.name) }
+            }
+        }
+    }
     SettingsGroup("Look", "sun") {
         FieldLabel("Theme")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

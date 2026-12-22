@@ -249,7 +249,7 @@ The **buddy** lives on the home screen and widget, reacts to real events only (s
 | Super Candy chance | Psychic, Dragon, Ghost | higher chance of Super Candy |
 | Item finder | Grass, Bug, Dark | chance of an item drop per task |
 | Shiny hunter | Electric, Ice | small shiny chance bonus |
-| Egg warmth | Water, Fire, Poison | that percent chance of 1 extra point on the Egg meter from a finished task (0.388.0; replaces Streak keeper, which paid nothing) |
+| Egg warmth | Water, Fire, Poison | that percent chance of 1 extra point on the Egg meter from a finished task (0.389.0; replaces Streak keeper, which paid nothing) |
 
 - **Ability perk:** one extra, from the buddy's ability. Real abilities as flavour, data driven. Examples: Pickup (extra item chance), Early Bird (+5% candy, always), Technician (bonus for 5 to 20 minute sessions), Magic Guard (one failed session a week keeps its egg), Guts (bonus on A-rank tasks), Synchronize (+3% Super Candy chance).
 - **Stats matter:** perk strength scales with the relevant stat (e.g. Attack for candy yield) and nature, so raising and training a partner pays.

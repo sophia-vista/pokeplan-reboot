@@ -27,22 +27,22 @@ import app.pokeplan.ui.theme.Spacing
 private val accent get() = ModuleAccent.LINK.accent
 
 /**
- * The search's filters (LINK.md 2.5): the kinds of record as keys that switch on and off, and under **Filters** the relationship category,
+ * The search's filters (LINK.md 2.5): under **Filters** the kinds of record as keys that switch on and off, the relationship category,
  * person, chapter, year and, for dates and follow-ups, open or done. Every one narrows the results and none stores anything.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (SearchFilter) -> Unit) {
     val data = model.linkData
-    var open by remember { mutableStateOf(!filter.isEmpty && filter.copy(kinds = emptySet()) != SearchFilter()) }
+    var open by remember { mutableStateOf(!filter.isEmpty) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            HitKind.entries.forEach { k ->
-                ChoiceChip(k.plural, k in filter.kinds, { onChange(filter.copy(kinds = if (k in filter.kinds) filter.kinds - k else filter.kinds + k)) }, key = accent)
-            }
-        }
         PixelButton(if (open) "Fewer filters" else "Filters", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (open) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                HitKind.entries.forEach { k ->
+                    ChoiceChip(k.plural, k in filter.kinds, { onChange(filter.copy(kinds = if (k in filter.kinds) filter.kinds - k else filter.kinds + k)) }, key = accent)
+                }
+            }
             val categories = LinkRules.categories(data)
             if (categories.isNotEmpty()) PixelDropdown(listOf<String?>(null) + categories, filter.category, { it ?: "Any category" }, { onChange(filter.copy(category = it)) }, Modifier.fillMaxWidth(), key = accent, label = "Category")
             if (data.people.isNotEmpty()) PersonPicker(data.people.filter { !it.archived || it.id == filter.personId }, filter.personId) { onChange(filter.copy(personId = it)) }

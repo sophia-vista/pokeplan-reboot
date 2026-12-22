@@ -49,16 +49,18 @@ internal fun QuestionSetsBox(model: AppModel) {
     val questions = link.questionsFor(shown)
     val customised = ProfileKit.isCustomised(model.linkData.settings, shown)
     val hidden = ProfileKit.defaultQuestions(shown).plus(ProfileKit.questions).distinct().filter { q -> questions.none { it.equals(q, ignoreCase = true) } }
+    var editing by remember { mutableStateOf(false) }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Slambook questions")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 sets.forEach { c -> ChoiceChip(if (c == ProfileKit.GENERAL) "General" else c, shown == c, { chosen = c }, key = accent) }
             }
+            PixelButton(if (editing) "Done" else "Edit order", { editing = !editing }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             questions.forEachIndexed { i, q ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(q, style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (editing) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Up", { link.setQuestions(shown, questions.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i > 0, compact = true)
                         PixelButton("Down", { link.setQuestions(shown, questions.toMutableList().also { it.add(i + 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i < questions.lastIndex, compact = true)
                         PixelButton("Hide", { link.setQuestions(shown, questions.filterIndexed { j, _ -> j != i }) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

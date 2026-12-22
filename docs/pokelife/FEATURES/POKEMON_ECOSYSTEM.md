@@ -401,30 +401,30 @@ The acquisition identity of each module is in the matrix of section 10.1; each m
 
 ### 10.1 Acquisition identity matrix
 
-**One method per feature (owner, 22 December 2026; REP-156).** Each feature of a life module gets Pokémon in its own way, taken from the games where there is one with real art. "Do something in real life, get a Pokémon." The methods replace the Care, Field, Ledger, Habitat and Postcard egg meters and the egg a Care visitor leaves. **The first method of each module is built (0.388.0, 10.1A)**; the other features keep their egg meter until their own method ships. Each method's loop, pace, odds and scene are agreed with the owner in a short design note before it is built.
+**One method per feature (owner, 22 December 2026; REP-156).** Each feature of a life module gets Pokémon in its own way, taken from the games where there is one with real art. "Do something in real life, get a Pokémon." The methods replace the Care, Field, Ledger, Habitat and Postcard egg meters and the egg a Care visitor leaves. **The first method of each module is built (0.389.0, 10.1A)**; the other features keep their egg meter until their own method ships. Each method's loop, pace, odds and scene are agreed with the owner in a short design note before it is built.
 
 | Module (domains) | Feature | Method | State |
 |---|---|---|---|
 | PLAN (tasks, events, notes) | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
-| PLAN | Countdowns and one-off events | Mystery Gift: a gift waits on Plan's page until opened, once each; repeating and device-calendar events give none | Built (0.388.0), one-off events; countdowns do not exist yet |
+| PLAN | Countdowns and one-off events | Mystery Gift: a gift waits on Plan's page until opened, once each; repeating and device-calendar events give none | Built (0.389.0), one-off events; countdowns do not exist yet |
 | PLAN | Notes | Unown: writing a note finds a letter; the letters fill the Unown set | Specified |
-| CARE (routines, calm, dream) | Routines | Honey Tree: a routine spreads honey; a Pokémon is there later and waits | Built (0.388.0) |
+| CARE (routines, calm, dream) | Routines | Honey Tree: a routine spreads honey; a Pokémon is there later and waits | Built (0.389.0) |
 | CARE | Calm breaks and skills | Lavaridge hot spring: a Pokémon strolls in and joins after a few breaks | Specified |
 | CARE | Journal and Diary Card | Dream World: writing lets the player befriend a dreaming Pokémon | Specified |
 | HEAL (activity, body, records) | Steps | Safari Zone walk: steps walk the zone and Pokémon appear along the way | Specified |
-| HEAL | Workouts | Poké Radar: a patch of grass rustles; pick one to catch | Built (0.388.0) |
+| HEAL | Workouts | Poké Radar: a patch of grass rustles; pick one to catch | Built (0.389.0) |
 | HEAL | Sleep | Pokémon Sleep: one gathers by the bed for a logged night | Specified |
 | HEAL | Water | Fishing rod: a drink casts a line | Specified |
 | HEAL | Health records and medications | Pokémon Center: the nurse hands over an egg to care for | Specified |
-| MINT (accounts, activity, plans) | Logging a transaction | Gimmighoul coins: each record gives a coin; enough coins bring a Pokémon | Built (0.388.0) |
+| MINT (accounts, activity, plans) | Logging a transaction | Gimmighoul coins: each record gives a coin; enough coins bring a Pokémon | Built (0.389.0) |
 | MINT | Paying a bill | In-game trade: a trader makes an offer | Specified |
 | MINT | Reconciling and weekly review | Mass outbreak | Built (`MODULES/MINT.md` 16.2A) |
-| BASE (chores, things, notes) | Chores | Secret Base visitor dropping into the room | Built (0.388.0) |
+| BASE (chores, things, notes) | Chores | Secret Base visitor dropping into the room | Built (0.389.0) |
 | BASE | Upkeep | Rotom: a maintained appliance brings a Rotom form | Specified |
 | BASE | Stock and items | Rock digging (Emerald art): restocking breaks a rock that may hold a fossil | Specified |
 | BASE | Recipes | Pokéblocks: a recipe makes a block that attracts a Pokémon | Specified |
-| LINK (people, memories, dates) | Memories | Pokémon Snap: a memory lets the player photograph and keep one | Built (0.388.0) |
+| LINK (people, memories, dates) | Memories | Pokémon Snap: a memory lets the player photograph and keep one | Built (0.389.0) |
 | LINK | People | Friend Safari (`MODULES/LINK.md` 9.5) | Built |
 | LINK | Finished reminders and follow-ups | Delibird mail | Specified |
 | GEAR | None | No Pokémon, egg, XP, currency or item rewards; helpers are visual only | Unchanged |
@@ -442,7 +442,7 @@ Rules every method keeps:
 
 The WORLD row's rarer identities: **regional forms arrive as Finds of their home layer** (an Alolan form is found in Alola, a Galarian form in Galar, a Hisuian form in Hisui, a Paldean form in Paldea; recruiting the Find grants the form); **the three Galarian birds are Galar legend quests** (Galarian Articuno, Zapdos and Moltres, three clears each, no Guardian gate); and **Mega Stones are items**, always sold at the Kecleon Shop on their own shelf and sometimes found in silver and gold treasure boxes. Legendaries and mythicals never appear as ordinary floor Finds; quests and Guardians give them.
 
-### 10.1A One rule set for the six life modules (owner, 22 December 2026; REP-159; built 0.388.0)
+### 10.1A One rule set for the six life modules (owner, 22 December 2026; REP-159; built 0.389.0)
 
 PLAN, CARE, HEAL, MINT, BASE and LINK are equal: the same day, the same weights, the same engine. PLAN came first in the code and is not a special case.
 

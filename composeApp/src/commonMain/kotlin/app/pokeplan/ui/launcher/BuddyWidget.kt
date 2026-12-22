@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,18 +54,21 @@ internal fun BuddyWidget(env: WidgetEnv) {
     val density = LocalDensity.current.density
     val face = (40 * 2 * env.pixel / density).dp
     val frameHeight = ((40 * 2 + 2 * 3) * env.pixel / density).dp
+    val frameWidth = ((40 * 2 + 2 * 7) * env.pixel / density).dp
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-        PmdBox(env.pixel, Modifier.clickable(role = Role.Button, onClickLabel = "Pet ${buddy.nickname}") { env.model.cry(buddy); mood.feel(Emotion.HAPPY) }, inset = 0, compact = true) {
+        PmdBox(env.pixel, Modifier.width(frameWidth).clickable(role = Role.Button, onClickLabel = "Pet ${buddy.nickname}") { env.model.cry(buddy); mood.feel(Emotion.HAPPY) }, inset = 0, compact = true) {
             Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}", emotion = mood.emotion, size = face, framed = false)
         }
         PmdBox(env.pixel, Modifier.weight(1f).height(frameHeight).clickable(role = Role.Button, onClickLabel = "Open PokéLife") { env.host.openApp(Place.HOME) }, inset = 0, compact = true) {
             Column(Modifier.fillMaxWidth().align(Alignment.CenterStart).padding(horizontal = pmdRowPad(env.pixel, density)), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PmdText(buddy.nickname, env.pixel)
-                PmdText(if (data.focus != null) "Focusing" else "Lv. ${buddy.level}", env.pixel, alpha = 0.75f)
+                PmdText("${buddy.nickname}  Lv. ${buddy.level}", env.pixel)
+                // The first page names the next thing to do (REP-158).
+                val next = env.model.store.openTodayTasks().firstOrNull()
+                PmdText(if (data.focus != null) "Focusing" else if (next != null) "Next: ${next.title}" else "Nothing planned", env.pixel, alpha = 0.75f)
             }
         }
         mood.visitor?.let { v ->
-            PmdBox(env.pixel, inset = 0, compact = true) {
+            PmdBox(env.pixel, Modifier.width(frameWidth), inset = 0, compact = true) {
                 Portrait(v.pokemon.form.id, v.pokemon.isShiny, v.pokemon.nickname, emotion = v.emotion, size = face, framed = false)
             }
         }

@@ -13,7 +13,7 @@
 
 | Step | Covers | State |
 |---|---|---|
-| 1. Structure | Tabs, what a module is, module home, navigation, settings, Home | Next |
+| 1. Structure | Tabs, what a module is, module home, navigation, settings, Home | In progress |
 | 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Waiting |
 | 3. Pokémon | How real life brings Pokémon, rewards, party, buddy, collection, quests | Waiting |
 | 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | Waiting |
@@ -27,10 +27,13 @@ Step 8 is Claude's list of what might be overlooked. The owner may add to it or 
 ## What the owner has said so far
 
 - **Structure.** The app is made of modules, and each module is made of domains. A module's home is an overview, a today screen. Its navigation holds that module's domains (PLAN: tasks, events, notes) and one Settings covering every domain in the module.
+- **Module home (step 1).** It shows: today from each domain, Quick actions, the lead Pokémon scene, and the party with the box for found Pokémon.
+- **Module Settings (step 1).** It holds the options for each domain, and the module's imports and connections. Reminders, the reward switch, the lock and data were offered and not picked, so they stay where they are.
+- **Domains (step 1).** HEAL's are to be rethought. The others stand.
 - **Design.** There is a design system, yet spacing and alignment problems keep appearing.
 - **Documents.** Concise, correct and up to date. Limits are written down, and there is room to think beyond them when a new feature is wanted.
 
-## What was found (read from the code at 0.388.0)
+## What was found (read from the code at 0.389.0)
 
 **Structure**
 
@@ -49,7 +52,7 @@ The navigation is behind a "Sections" key in the header, not on the screen.
 **Design**
 
 - Almost every gap uses a named size, but each screen picks its own. The rule is 16 between boxes. PLAN, HEAL and MINT use 16; CARE, BASE, LINK, Focus and the Pokédex use 12.
-- No test checks spacing or alignment. Only wording has one (`CopyBudgetTest`). The rule relies on someone looking at a picture.
+- `TokenBudgetTest` counts raw values, but no test checks that a screen uses the *right* named size, or that things line up. That relies on someone looking at a picture.
 
 ## Document standard
 
@@ -60,3 +63,8 @@ A document is rewritten to this standard when its step is done. Until then it ma
 - **Limits and freedom.** Rules are limits and only the owner changes them. Ideas is the place to think freely: anything may be proposed there, with the rule it would bend named. An idea becomes a rule only when the owner says so.
 - **History leaves.** Dates, old options and "was, then" text go to `docs/archive/` or stay in Git.
 - **Size.** A module or feature file aims for 2,500 words. The largest today are MINT 20,000 and LINK 18,000.
+
+## Open questions
+
+1. **Navigation inside a module.** The owner asked for a recommendation and mockups. An earlier instruction to another session (REP-158) was to leave navigation alone, so nothing changes until this is answered.
+2. **HEAL's domains.**

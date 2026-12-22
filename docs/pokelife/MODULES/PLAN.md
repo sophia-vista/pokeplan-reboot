@@ -406,7 +406,7 @@ Neither pays anything, and neither is written to the phone calendar. A day track
 
 ## 9. Goals and milestones (removed)
 
-**Removed (owner, 22 December 2026; REP-156; built 0.388.0).** PLAN has no goals, milestones, goal badges or Hall of Fame, and pays nothing for them. Saved goals stay in the save and its backups, hidden. Plan settings offers to copy them into one note. A link made to a goal earlier still shows its name and opens nothing.
+**Removed (owner, 22 December 2026; REP-156; built 0.389.0).** PLAN has no goals, milestones, goal badges or Hall of Fame, and pays nothing for them. Saved goals stay in the save and its backups, hidden. Plan settings offers to copy them into one note. A link made to a goal earlier still shows its name and opens nothing.
 
 ## 9A. Notes (owner, 22 December 2026; backlog REP-152 to REP-154)
 

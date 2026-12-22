@@ -309,7 +309,7 @@ class AppModel(
     }
 
     fun completeTask(id: String) {
-        if (store.data.tasks.any { it.id == id && it.state == TaskState.OPEN }) effect(Sfx.SELECT)
+        if (store.data.tasks.any { it.id == id && it.state == TaskState.OPEN }) confirmFeel(Sfx.SELECT)
         store.completeTask(id)
     }
 
@@ -531,7 +531,7 @@ class AppModel(
     var openPokemonId: String? by mutableStateOf(null)
 
     /** The tab showing now; MainShell keeps it in step so a jump can remember where it started. */
-    var currentTab: Tab = Tab.HOME
+    var currentTab: Tab by mutableStateOf(Tab.HOME)
 
     /** A tab to show, set by a jump to a record and taken once by MainShell (REP-127). */
     var tabRequest: Tab? by mutableStateOf(null)
@@ -987,6 +987,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
                         }
                         }
                         androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { overlayPx.intValue = it.height }) {
+                            app.pokeplan.ui.screens.RewardToasts(model)
                             FeedbackHost(model)
                             UndoBar(model)
                         }

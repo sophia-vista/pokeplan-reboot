@@ -249,15 +249,15 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
                 Text("${model.data.player.coins}", style = MaterialTheme.typography.bodyMedium)
             }
             HorizontalDivider(color = Pixel.Border)
+            if (digest.choices > 0) OverviewRow("A team is waiting", if (digest.choices == 1) "One expedition has found a fork in the floor and needs your choice." else "${digest.choices} expeditions need a choice.", "Choose") { go(WorldSection.TEAMS) } // copy-ok: game
             digest.out.forEach { away ->
                 OverviewRow("${away.job.label}, ${away.title}", "${away.placeName}, ${away.progress}", "Open the ${away.job.pill} teams") { model.worldPursuit = away.job; go(WorldSection.TEAMS) }
             }
             // Gathering and Battling sit beside Exploring (WORLD 3.9): each shows its own rank, or what unlocks it.
             digest.pursuits.filter { it.job != app.pokeplan.world.Pursuit.EXPLORE }.forEach { line ->
                 val detail = line.lock?.substringBefore(". ")?.removeSuffix(".") ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
-                OverviewRow(line.job.label, detail, "Open ${line.job.pill}") { model.worldPursuit = line.job; go(WorldSection.TEAMS) }
+                OverviewRow(line.job.label, detail, "Open ${line.job.pill}", locked = line.lock != null) { model.worldPursuit = line.job; go(WorldSection.TEAMS) }
             }
-            if (digest.choices > 0) OverviewRow("A team is waiting", if (digest.choices == 1) "One expedition has found a fork in the floor and needs your choice." else "${digest.choices} expeditions need a choice.", "Choose") { go(WorldSection.TEAMS) } // copy-ok: game
             if (digest.jobsReady > 0) OverviewRow("Jobs ready", if (digest.jobsReady == 1) "1 job is done and ready to report." else "${digest.jobsReady} jobs are done and ready to report.", "Open the board") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
             if (digest.finds > 0) OverviewRow("Finds waiting", if (digest.finds == 1) "1 Pokémon is waiting to meet you." else "${digest.finds} Pokémon are waiting to meet you.", "Open Finds") { go(WorldSection.BAG) }
             val step = digest.nextStep
@@ -282,16 +282,16 @@ private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
 }
 
 @Composable
-private fun OverviewRow(title: String, detail: String, actionLabel: String, onClick: () -> Unit) {
+private fun OverviewRow(title: String, detail: String, actionLabel: String, locked: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "$title, $detail" },
+        Modifier.fillMaxWidth().clickable(enabled = !locked, role = Role.Button, onClickLabel = actionLabel, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "$title, $detail" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        PixelIconButton("arrow-right", actionLabel, onClick, Pixel.InkSoft)
+        if (!locked) PixelIconButton("arrow-right", actionLabel, onClick, Pixel.InkSoft)
     }
 }
 
@@ -1253,8 +1253,8 @@ private fun ChoicesCard(model: AppModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${kind.title}, floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
                     Text("${kind.story} The first way is taken in ${left / 60} h ${left % 60} min.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-                    PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
+                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
                 }
             }
         }
