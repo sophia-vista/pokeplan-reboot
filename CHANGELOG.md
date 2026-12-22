@@ -5,6 +5,12 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.411.0
+
+- **A period's length (REP-214).** A stepper under the calendar, or on a start's row, says how many days a period lasted (1 to 14), and the calendar shades them. No prediction.
+- **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
+- **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
+
 ## 0.410.0
 
 - **Base has new pages (REP-198).** Chores and upkeep share one list by area, each with a due bar. Stock has a minus and a plus on every supply. Shopping has its own page: tick lines into the basket, then Put away adds them to stock, with Undo. Recipes can copy from a link and Cook one step at a time with a timer, which runs only while that page is open. Today shows what is due with a tick and the berry plots as one line. No schema migration. Not run on a phone.
