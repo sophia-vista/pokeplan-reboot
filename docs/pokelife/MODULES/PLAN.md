@@ -133,13 +133,13 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 
 1. what the player set, for one day or a range;
 2. words the player mapped, found in an event's title in a phone calendar PLAN already reads. Two matches leave the day blank and marked;
-3. the weekly pattern;
-4. the player's saved places, once named places are built (REP-169); its rank among these is open;
+3. the player's saved places, once named places are built (REP-169);
+4. the weekly pattern;
 5. nothing. A blank day is fine and is never chased.
 
 The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. The month view shows the states and counts them.
 
-**Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. Past dates are kept as history. A countdown is not a task and is never overdue.
+**Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. They have a page of their own in Events, the next ones also show in the List view, and one of the player's choice can be a home-screen widget. A countdown can also count **days since** a past date, never shown as a streak. Past dates are kept as history. A countdown is not a task and is never overdue.
 
 Neither is written to the phone calendar. Tracking days pays nothing; a countdown's only reward is its Mystery Gift (see Pokémon). GEAR keeps timers; LINK keeps important dates.
 
@@ -147,11 +147,12 @@ Neither is written to the phone calendar. Tracking days pays nothing; a countdow
 
 Notes is to replace the owner's other notes app: quick notes, study reviewers, reference.
 
-- **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin.
+- **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
+- **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. Not built (REP-186).
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
 - **Files are first-class.** Import `.md`, `.txt`, a `.json` quiz or a `.zip`, by picker or Android Share. A known note asks Replace or Keep both. Export one note as `.md` or all as a `.zip`. The format is in `FEATURES/NOTES_FORMAT.md`.
 - **No AI call.** Outside agents write files; the app reads, shows, quizzes and gives them back. **Copy format for AI** copies the format for them.
-- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu (not built, REP-184: today a grid of cards). **Reading and writing are one page** with no Edit key: a tap on the text starts writing, while check boxes and hidden answers still react to their own tap. All formats sit in one row of small signs above the keyboard, with none behind a second tap. A note with hidden answers or a quiz has a **Study** key (not built, REP-184).
+- **Full screen,** over the app's tabs. The list has a search field, the folders in one row, then rows: pinned first, each with its title, first line, date and folder. **New note** is the key at the foot. The rest is in the menu (not built, REP-184: today a grid of cards). **Reading and writing are one page** with no Edit key: a tap on the text starts writing, while check boxes and hidden answers still react to their own tap. All formats sit in one row of small signs above the keyboard, with none behind a second tap. A Reviewer has a **Study** key (not built, REP-184).
 - **Quiz questions are changed, added and deleted in the app,** in every kind: one or more right answers, true or false, typed, matching. Files still import as before. Not built (REP-185).
 - **Quiz:** one question at a time, lettered answers, the right one marked and explained, then the score and the missed ones again. The same questions work as flashcards. **No result is ever kept.**
 - Archive, and a Trash that is emptied only by the player.
@@ -219,6 +220,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Events: tabs, a List view, hours first, the To plan bar | REP-183 |
 | Notes: rows with search and folders on top, one page to read and write | REP-184 |
 | Quiz questions edited in the app | REP-185 |
+| Note types | REP-186 |
 | Side menu with Today, the domains and Settings | REP-161 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |

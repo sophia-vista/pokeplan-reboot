@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-186.**
+- One row per item. Ids are never reused. **Next free id: REP-187.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -41,6 +41,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-183 | **Events: four tabs, a new List view, the day's hours first,** tasks without a time in a bar at the foot. Rules in `MODULES/PLAN.md`, "Events: the calendar". Also: dates and times there use an en dash, which app text must not | - |
 | REP-184 | **Notes: rows with search and folders on top,** in place of the grid of cards. One page to read and write, with one row of format signs. The header buttons cut the title to "Not..." today | - |
 | REP-185 | **Quiz questions changed, added and deleted in the app,** all kinds | - |
+| REP-186 | **Note types:** Plain, Reviewer, Checklist, Reference. Only a Reviewer has Study and quizzes | Notes with a quiz or hidden answers today become Reviewers. A stored field (ask first) |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -81,7 +82,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-151 | **Tracked days and countdowns.** Named states per day (office or WFH, condo or home) from a tap, a phone-calendar title or a weekly pattern, and from saved places once REP-169 exists. Countdowns with an optional repeat and reminders. Neither pays | - | - |
+| REP-151 | **Tracked days and countdowns.** Named states per day (office or WFH, condo or home) from a tap, a phone-calendar title or a weekly pattern, and from saved places once REP-169 exists. Order: the player, a calendar title, a saved place, the pattern. Countdowns with an optional repeat, reminders, days since, a page in Events and a home-screen widget. Neither pays | - | - |
 | REP-153 | **Notes, documents:** images and attachments, tables, links between notes, templates (including a reviewer with tap to reveal), and PDF import | - | - |
 | REP-154 | **Notes, record sheets:** ready-made sheets first, such as certifications with status, exam date and expiry, with an optional countdown or list link | REP-151 for the countdown | - |
 | REP-152 | **Notes leftovers:** a launcher shortcut for quick capture, and links from a note to tasks or events | - | - |
