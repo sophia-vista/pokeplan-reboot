@@ -340,6 +340,8 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 | An imported row, income and old dates included | A step too, but one import brings at most one Pokémon |
 | Checking an account's balance and saving it (once a day each), or finishing the week's review (once a week) | **Mass outbreak:** choose one of three Pokémon from MINT's region, caught at once. At most 5 wait |
 
+- **A record pays once.** A Quick fill card pays nothing for a record that already paid when it was typed or imported.
+- A bill, plan or card payment dated in the past pays the flat record reward, like any older record.
 - **A reward never depends on an amount, a balance, saving, debt or a streak.** ₱5 and ₱50,000 pay the same.
 - An event carries an opaque id, its kind and the time. Never an amount, currency, provider, account, payee, category, note or bill name, nor whether the player has a certain account, debt or income.
 - Opening MINT, looking at a balance, an interest estimate and a captured alert pay nothing.
