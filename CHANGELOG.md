@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.405.0
+
+- **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
+- **The camera has a new layout (REP-225).** Flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Not run on a phone.
+
 ## 0.404.0
 
 - **Mint's main pages are redone (REP-196).** Today leads with available money, then Expense, Income, Transfer and what is due. Adding starts with the amount, with item keys for categories and accounts. Activity shows this month's spending and lists records by day. Accounts are split into what you have and what you owe. Plans is one page. The page scenes are not in yet. No schema migration. Not run on a phone.
