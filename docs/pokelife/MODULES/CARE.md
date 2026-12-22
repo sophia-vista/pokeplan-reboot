@@ -26,14 +26,14 @@ It is not a performance system, a diagnosis, therapy or a crisis service, and it
 
 ### Today
 
-The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". CARE's Today holds the next useful action, today's routines with quiet progress, and a mood key. Its scene comes first, then the routines, without a Skip key on the row. Quick actions are the mood words, Calm and Write. Not built (REP-188). On first use the only invitation is **Add a routine**.
+The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". CARE's Today holds the next useful action, today's routines with quiet progress, and a mood key. Its scene comes first, then the routines, without a Skip key on the row. Quick actions are the mood words, Calm and Write. On first use the only invitation is **Add a routine**.
 
 ### Routines
 
 - Add, edit, skip, archive, restore and delete. Yesterday can still be ticked. A tick can be undone.
 - A routine has a name, the days it is for and, if wanted, a time. A reminder is optional and set per routine.
 - A missed day is not shown as a failure and changes nothing.
-- **Skip** is inside the routine, not on its row (REP-188).
+- **Skip** is inside the routine, not on its row.
 - **Steps, if wanted.** A routine can have steps, gone through one by one, with a timer only on the steps the player chooses. Not built (REP-189).
 - **The routine editor** is one page in the shared form style: name, time, seven day keys in one row, steps, Save at the bottom. Not built (REP-228).
 
@@ -51,16 +51,12 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 
 Dream is where the player writes. It keeps its name: writing opens onto the Dream World, where dreaming Pokémon come.
 
-- **It opens on the days,** newest first, under the scene. **Write** and **Check in** are pages of their own.
-- **Check in** has one tap for each feeling, 0 to 5, then rows for Urges, Skills used, Tags and writing. Everything can be left out, and it saves by itself.
+- **It opens on the days,** newest first, under the scene. **Write** and **Check in** are pages of their own. A day opens its own page, where its check-in and entries are edited or deleted.
+- **Check in** has one tap for each feeling, 0 to 5 (the chosen one tapped again clears it), then rows for Urges, Skills used, Tags and writing. Everything can be left out, and it saves by itself. A check-in with nothing left in it is not kept.
 - **Mood is one flow.** A mood word on Today is saved with one tap, and **Add more** then opens Check in for that day.
-
-These three are not built (REP-188). Today one long form with one **Save** holds the text, Feelings, Urges, Skills used and tags:
-
-- Text saves a journal entry. A rating or skill that was touched saves that day's Diary Card. Writing alone never makes a card.
-- Feelings starts open. The other sections start closed.
+- Text saves a journal entry. Only a mood, rating, skill or tag makes that day's check-in (the Diary Card). Writing alone never makes one. Tags picked on Check in are kept with the card, sealed with it; tags on an entry stay with the entry.
 - "Not logged today" shows only while the day has neither an entry nor a card.
-- Earlier entries and cards can be searched, edited, deleted and exported, and come after the form.
+- Earlier entries and cards can be searched, edited, deleted and exported.
 - The player chooses which urges to track.
 - Home offers **Check in** while today has no card.
 - **Trends are in Me, not here.** They open on a month coloured by mood, then one line each for routines, calm, journal, and feelings and urges (not built, REP-213).
@@ -106,7 +102,7 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 
 - Routines spread honey for the **Honey Tree**: three routines and a Pokémon is there 10 to 60 minutes later.
 - A routine, a break of a minute or more, and a skill (each skill once a day) pay. So does care done on 4 days of one week. Amounts are in `../../economy.md`.
-- A Diary Card or journal entry pays the flat record reward once, for existing. Nothing written, rated or chosen is read.
+- A day's Diary Card, or a journal entry, pays the flat record reward once, for existing. Nothing written, rated or chosen is read.
 
 ### Privacy
 
@@ -123,6 +119,7 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 - **Care trends in Me:** how days felt, and feelings week by week.
 
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
+- Until Calm gets the hot spring (REP-190), Dream shows it, and a "Spend time" line under it opens the visitors' page.
 - Visitors still give the egg described above, and calm breaks and skills still fill a Care Egg meter, until the methods below replace them.
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told. Whether to show this or drop it is an open question.
 - Routines, breaks and visitors are not sealed yet and travel readable in a backup file. Decided: all of CARE will be sealed (REP-034).
@@ -136,7 +133,6 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
-| A calmer Today, Dream as days, one-tap Check in, one mood flow | REP-188 |
 | Steps in a routine, with an optional timer | REP-189 |
 | Mist Rise Forest for Dream; the hot spring, visitors and Care Play in Calm | REP-190 |
 | Grounding (5-4-3-2-1), a body scan, a vibration cue for breathing with eyes closed | REP-036 |

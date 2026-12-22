@@ -364,7 +364,7 @@ private fun openToday(model: AppModel, goTo: (Place) -> Unit, row: TodayRow) {
         "Bills" -> { go(Place.MINT); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         "Chores" -> { go(Place.BASE); model.baseSection = BaseSection.CHORES }
         "Routines" -> { go(Place.CARE); model.careSection = CareSection.ROUTINES }
-        "Journal" -> { go(Place.CARE); model.reflectJournal = true; model.careSection = CareSection.DREAM }
+        "Journal" -> { go(Place.CARE); model.careSection = CareSection.DREAM; model.carePage = app.pokeplan.ui.care.CarePage.Write() }
         "Dream World" -> openLive(model, go, HomeLiveAction.CARE_DREAM)
         "To do" -> { go(Place.LINK); app.pokeplan.ui.link.openReminders(model, dates = model.link.dueNow().isEmpty()) }
         "Friend Safari" -> openLive(model, go, HomeLiveAction.LINK_SAFARI)

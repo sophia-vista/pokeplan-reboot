@@ -9,6 +9,10 @@ release always has the newest merge).
 - LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.
 - LINK's four pages have Mystery Dungeon scenes with your LINK lead (LINK's part of REP-191).
 
+## 0.398.0
+
+- **A calmer CARE (REP-188).** Dream opens on your days, newest first. Check in is one tap for each feeling and saves by itself. A mood word on Today offers Add more. Skip moved inside the routine. Check-ins can have tags, and a day's check-in pays its record reward once, even if cleared and filled again. No schema migration. Not run on a phone.
+
 ## 0.397.0
 
 - **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
