@@ -4,7 +4,7 @@
 
 ## How a step works
 
-1. Claude shows, on one page, what the app does now and what the documents say.
+1. Claude first looks at how well-rated apps handle the same thing. Then it shows the owner **pictures of the current screens, always**, with a mockup beside them where it proposes a change.
 2. The owner corrects it.
 3. Claude writes down what the owner decided and nothing else. A gap stays an open question and is never filled with a recommendation.
 4. The owning file is corrected first, then the work it needs goes in the backlog.
@@ -14,9 +14,9 @@
 | Step | Covers | State |
 |---|---|---|
 | 1. Structure | Tabs, what a module is, module home, navigation, settings, Home | Decided, not built |
-| 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Next: waiting for the owner's screenshots |
-| 3. Pokémon | How real life brings Pokémon, rewards, party, buddy, collection, quests | Waiting |
-| 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | Waiting |
+| 2. Design | Spacing, alignment, boxes, type, and how a screen is checked | Decided, not built |
+| 3. Pokémon | How real life brings Pokémon, rewards, party, buddy, collection, quests | Decided, not built |
+| 4. Life modules | PLAN, CARE, HEAL, MINT, BASE, LINK, one at a time | In progress, PLAN first |
 | 5. WORLD | Expeditions, town, story, places | Waiting |
 | 6. GEAR | Tools and shelves | Waiting |
 | 7. Launcher | Launcher, widgets, quick tiles | Waiting |
@@ -69,8 +69,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 |---|---|
 | 1. Product limits, modules, depth, rewards | Confirmed. Changed: safety copy in the cloud, named places, open module set, equal depth |
 | 2. Pokémon | Done. Confirmed: one way for each feature, one place for each Pokémon, growth. Changed: Lures, special Pokémon and their shinies, any buddy, art from any game |
-| 3. Design | In progress |
-| 4. Each life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 3. Design | Done. Confirmed: module colour in header and tab bar, page changes in blocks. Changed: fewer frames, 16 between boxes, even keys, open rows on Home, text that grows, a plain letters switch |
+| 4. PLAN | In progress. Confirmed: three domains and what is left out. Changed: a failed focus session pays part |
+| 5. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
