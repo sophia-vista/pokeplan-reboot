@@ -4,17 +4,27 @@ import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
-import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.heal.SourceKind
+import app.pokeplan.kit.Periods
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.screens.UpTo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -58,9 +67,7 @@ import app.pokeplan.heal.Measurement
 import app.pokeplan.heal.Medication
 import app.pokeplan.heal.MedicationStatus
 import app.pokeplan.heal.SleepRecord
-import app.pokeplan.heal.TodayLine
 import app.pokeplan.heal.TodayMetric
-import app.pokeplan.heal.TodayState
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.heal.ReadingGroup
 import app.pokeplan.heal.ReadingGroups
@@ -78,7 +85,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.DigitsField
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.ItemIcon
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.ScreenHeader
@@ -127,7 +133,12 @@ import app.pokeplan.ui.screens.short
 
 enum class HealSection(val label: String, val icon: String) {
     ACTIVITY("Activity", "x-speed"), WELLNESS("Body", "hp-up"), RECORDS("Records", "potion"),
-    GOALS("Goals", "star-piece"), CONNECTIONS("Connections", "town-map"), SETTINGS("Settings", "storage-key"),
+    SETTINGS("Settings", "storage-key"), CONNECTIONS("Connections", "town-map");
+
+    companion object {
+        /** The side menu's places (HEAL.md "Today screen" order). Connections opens from Settings and from Today's read key. */
+        val menu = listOf(ACTIVITY, WELLNESS, RECORDS, SETTINGS)
+    }
 }
 
 private val zone: TimeZone get() = TimeZone.currentSystemDefault()
@@ -155,12 +166,12 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
         HealMenu(model, toModules, openPokemon)
         return
     }
-    SectionScaffold(section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }) {
+    val footed = section == HealSection.ACTIVITY || section == HealSection.RECORDS || (section == HealSection.WELLNESS && model.healWellnessTab == 0)
+    SectionScaffold(section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }, scroll = !footed) {
         when (section) {
             HealSection.ACTIVITY -> ActivityView(model)
             HealSection.WELLNESS -> WellnessPlace(model)
             HealSection.RECORDS -> RecordsPlace(model)
-            HealSection.GOALS -> GoalsHealView(model)
             HealSection.CONNECTIONS -> HealConnectionsView(model)
             HealSection.SETTINGS -> HealSettingsView(model)
         }
@@ -169,8 +180,8 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
 
 @Composable
 private fun HealMenuKey(model: AppModel) {
-    val sections = HealSection.entries.map { MenuEntry(it.name, it.icon, it.label, tint = if (it == HealSection.SETTINGS) Pixel.InkSoft else ModuleAccent.HEAL.accent) }
-    ModuleMenuKey(model, Module.HEAL, sections, model.healSection?.name) { key -> model.healSection = key?.let(HealSection::valueOf) }
+    val sections = HealSection.menu.map { MenuEntry(it.name, it.icon, it.label, tint = if (it == HealSection.SETTINGS) Pixel.InkSoft else ModuleAccent.HEAL.accent) }
+    ModuleMenuKey(model, Module.HEAL, sections, model.healSection?.name) { key -> model.healWellnessTab = 0; model.healAdd = false; model.healSection = key?.let(HealSection::valueOf) }
 }
 
 @Composable
@@ -184,104 +195,10 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ) {
             ModuleLeadStage(model, Module.HEAL, model.data.player.healLead, model.store.moduleEvent(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX), openPokemon = openPokemon)
             FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
-            TodayCard(model)
+            TodayList(model)
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.HEAL)
             HealPartyPanel(model, openPokemon)
         }
-    }
-}
-
-@Composable
-private fun TodayCard(model: AppModel) {
-    val data = model.healData
-    val lines = HealRules.todayLines(data, model.store.today)
-    SectionGroup {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Today")
-            lines.forEach { TodayRow(it) }
-            if (lines.isEmpty()) PixelButton("Choose what shows", { model.healSection = HealSection.SETTINGS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            if (data.settings.fieldResearch) {
-                val size = app.pokeplan.core.reward.RewardEngine.HEAL_EGG_METER_SIZE
-                val points = model.store.healEggMeter()
-                PixelBar(points.toFloat() / size, color = Pixel.Tone, label = "Field Egg $points of $size")
-            }
-        }
-    }
-    QuickActions(model)
-    }
-}
-
-/** One Today line (HEAL.md 2.2A): a value reads as ink, "Not logged" and a stale age read softer, and nothing is ever shown as a zero it is not. */
-@Composable
-private fun TodayRow(line: TodayLine) {
-    LabelValueRow(line.label, line.text, plainValue = true, valueColor = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
-}
-
-/**
- * Quick add and repeat-last (HEAL.md 2.2A). One block per metric the player shows on Today: the key that opens its place and, once there is a newest record,
- * a quiet key that logs another like it at once. With nothing logged yet, the drink leads and the rest are quiet.
- */
-@Composable
-private fun QuickActions(model: AppModel) {
-    val data = model.healData
-    val today = model.store.today
-    val heal = model.heal
-    val first = data.activities.isEmpty() && data.hydration.isEmpty() && data.measurements.isEmpty()
-    fun repeated(refused: String?, saved: Boolean, text: String) {
-        if (saved) { model.say("Added $text."); model.haptic(); model.effect(Sfx.HEAL) }
-        else model.say(refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
-    }
-    // One lead key: the drink when nothing is logged yet, otherwise the first block shown (DESIGN_SYSTEM 12E.2).
-    val showActivity = HealRules.onToday(data.settings, TodayMetric.ACTIVITY)
-    val showWater = HealRules.onToday(data.settings, TodayMetric.WATER)
-    val leadWater = showWater && (first || !showActivity)
-    val leadActivity = showActivity && !leadWater
-    val leadWeight = !showActivity && !showWater
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Quick actions")
-            app.pokeplan.ui.theme.KeyStack {
-                // Import first: where the phone has a provider, reading it in is the first action, and logging by hand follows (HEAL.md 10).
-                if (model.health != null || model.huawei != null) {
-                    // Screen reading is the main route to Huawei Health data; Health Connect is the fallback (owner, 8 December 2026).
-                    val importLabel = if (model.huawei != null) "Read Huawei Health" else "Import from Health Connect"
-                    PixelButton(importLabel, { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                }
-                if (HealRules.onToday(data.settings, TodayMetric.ACTIVITY)) {
-                    val last = HealRules.lastActivity(data)
-                    val what = last?.let { "${it.type.label} ${HealRules.duration(it.minutes)}" }
-                    QuickRow("Log activity", { model.healSection = HealSection.ACTIVITY }, if (leadActivity) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
-                        val out = heal.repeatActivity(); repeated(out.refused, out.record != null, what.orEmpty())
-                    }
-                }
-                if (HealRules.onToday(data.settings, TodayMetric.WATER)) {
-                    val what = HealRules.lastDrink(data)?.let { ml(it.ml) }
-                    QuickRow("Add a drink", { model.healWellnessTab = 1; model.healSection = HealSection.WELLNESS }, if (leadWater) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
-                        val out = heal.repeatDrink(); repeated(out.refused, out.record != null, what.orEmpty())
-                    }
-                }
-                if (HealRules.onToday(data.settings, TodayMetric.WEIGHT)) {
-                    val what = HealRules.lastWeightToRepeat(data, today)?.let { HealUnits.show(it, data.settings.weightUnit) }
-                    QuickRow("Log weight", { model.healWellnessTab = 2; model.healSection = HealSection.WELLNESS }, if (leadWeight && !first) Pixel.Tone else Pixel.InkSoft, what?.let { "Again: $it" }) {
-                        val out = heal.repeatWeight(today); repeated(out.refused, out.record != null, what.orEmpty())
-                    }
-                }
-                // Sleep and medication had a line on Today but no add key; the keys open the form's own page (HEAL.md 2.2).
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (HealRules.onToday(data.settings, TodayMetric.SLEEP)) PixelButton("Log sleep", { model.healWellnessTab = 4; model.healSection = HealSection.WELLNESS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    if (HealRules.onToday(data.settings, TodayMetric.MEDICATIONS)) PixelButton("Medications", { model.healSection = HealSection.RECORDS }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickRow(addLabel: String, onAdd: () -> Unit, color: androidx.compose.ui.graphics.Color, repeatLabel: String?, onRepeat: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton(addLabel, onAdd, Modifier.weight(1f), color, compact = true)
-        if (repeatLabel != null) PixelButton(repeatLabel, onRepeat, Modifier.weight(if (repeatLabel.length > 14) 1.5f else 1f), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -308,29 +225,21 @@ private fun RowKeys(onEdit: (() -> Unit)?, onDelete: () -> Unit) {
     }
 }
 
-/** Body is one place with four views (HEAL.md 2.1): every metric, hydration, sleep, and body measurements with the readings. */
+/** Body is one list of every metric (HEAL.md "How the pages look"); a line opens that metric's own view. */
 @Composable
 private fun WellnessPlace(model: AppModel) {
     val tab = model.healWellnessTab
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Overview", tab == 0, { model.healWellnessTab = 0 }, Modifier.weight(1.3f), horizontal = Spacing.XS)
-        TabButton("Water", tab == 1, { model.healWellnessTab = 1 }, Modifier.weight(1f), horizontal = Spacing.XS)
-        TabButton("Sleep", tab == 4, { model.healWellnessTab = 4 }, Modifier.weight(1f), horizontal = Spacing.XS)
-        TabButton("Measures", tab == 2 || tab == 3, { model.healWellnessTab = 2 }, Modifier.weight(1.4f), horizontal = Spacing.XS)
-    }
+    if (tab != 0) UpTo { model.healWellnessTab = 0; model.healReadingGroup = null; model.healPeriodOpen = false; model.healAdd = false }
     when (tab) {
-        1 -> HydrationView(model)
-        2 -> {
-            BodyView(model)
-            PixelButton("Readings", { model.healReadingGroup = null; model.healPeriodOpen = false; model.healWellnessTab = 3 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        }
+        1 -> { LaunchedEffect(Unit) { model.healAdd = false }; HydrationView(model) }
+        2 -> BodyView(model)
         3 -> ReadingsView(model)
         4 -> SleepView(model)
         else -> WellnessOverview(model)
     }
 }
 
-/** Records is the private health history (HEAL.md 8): today the medication and dose log, and the timeline, symptoms and illnesses join it as further views when they are built. */
+/** Records opens on today's medications (HEAL.md "Records"); visits, symptoms and notes join below when they are built. */
 @Composable
 private fun RecordsPlace(model: AppModel) = MedicationView(model)
 
@@ -360,80 +269,145 @@ private fun ActivityView(model: AppModel) {
         if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
         else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; drafts.clear(); templateId = null; model.haptic(); model.effect(Sfx.HEAL) }
     }
-    InsightLine(model, InsightView.ACTIVITY)
-    MetricChart(model, TrendView.ACTIVITY)
-    SectionGroup {
+    LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     val activities = model.healData.activities
     val all = remember(activities) { activities.sortedByDescending { it.startMillis } }
     var shown by remember { mutableStateOf(PAGE) }
     LaunchedEffect(open) { val i = all.indexOfFirst { it.id == open }; if (i >= shown) shown = i + 1 }
-    if (all.isEmpty()) EmptyState("Nothing logged yet", icon = HealSection.ACTIVITY.icon)
-    else {
-        TextBox { Accordion("History", summary = entries(all.size), startOpen = wanted != null) {
-          Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Column {
-            all.take(shown).forEachIndexed { i, a ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                ActivityRow(a) { open = if (open == a.id) null else a.id }
+    val savedTemplates = model.healData.workoutTemplates
+    var showTemplates by remember { mutableStateOf(false) }
+    FootedPage(
+        foot = if (adding) null else ({
+            if (savedTemplates.isNotEmpty()) PixelButton("Templates", { showTemplates = !showTemplates }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Add activity", { adding = true; showTemplates = false }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+        }),
+    ) {
+        if (adding) {
+            FormBox {
+                FormStack {
+                    FormGroup {
+                        if (savedTemplates.isNotEmpty()) PixelDropdown(
+                            listOf<app.pokeplan.heal.WorkoutTemplate?>(null) + savedTemplates, savedTemplates.firstOrNull { it.id == templateId }, { it?.name ?: "None" },
+                            { t -> templateId = t?.id; if (t != null) { type = t.type; minutes = t.minutes; drafts.clear(); drafts.addAll(t.exercises.toDrafts()); more = true } },
+                            Modifier.fillMaxWidth(), label = "From a template",
+                        )
+                        PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "What did you do?")
+                        PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
+                    }
+                    FormDisclosure("Additional details", more, { more = !more }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
+                            DecimalField(distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)")
+                            ExercisesEditor(drafts, weightUnit, usedNames)
+                            PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                        }
+                    }
+                    FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
+                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    message?.let { (text, tone) -> Report(model, text, tone) }
+                }
+            }
+            return@FootedPage
+        }
+        if (showTemplates && savedTemplates.isNotEmpty()) TemplateList(model)
+        ActivityWeek(model)
+        InsightLine(model, InsightView.ACTIVITY)
+        val today = model.store.today
+        val longer = remember(model.healData, today) { HealTrends.of(TrendView.ACTIVITY, model.healData, today, HealTrends.WINDOW) != null }
+        if (longer) Accordion("Longer view") { MetricChart(model, TrendView.ACTIVITY) }
+        if (all.isEmpty()) EmptyState("Nothing logged yet", icon = HealSection.ACTIVITY.icon)
+        else Column {
+            var month: Pair<Int, Int>? = null
+            all.take(shown).forEach { a ->
+                val of = a.day.year to a.day.month.ordinal
+                if (of != month) {
+                    month = of
+                    SectionLabel(a.day.month.name.lowercase().replaceFirstChar { it.uppercase() } + if (a.day.year == today.year) "" else " ${a.day.year}")
+                } else HorizontalDivider(color = Pixel.Border)
+                ActivityRow(model, a) { open = if (open == a.id) null else a.id }
                 if (open == a.id) ActivityOptions(model, a) { open = null }
             }
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
-          }
-        } }
-    }
-    val savedTemplates = model.healData.workoutTemplates
-    if (savedTemplates.isNotEmpty()) Accordion("Templates", summary = entries(savedTemplates.size)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            savedTemplates.forEach { t ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
-                    app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template") { model.heal.restore(before) } }, Pixel.InkSoft)
-                }
-            }
-        }
-    }
-    if (adding || all.isEmpty()) {
-        FormBox {
-            FormStack {
-                FormGroup {
-                    val templates = model.healData.workoutTemplates
-                    if (templates.isNotEmpty()) PixelDropdown(
-                        listOf<app.pokeplan.heal.WorkoutTemplate?>(null) + templates, templates.firstOrNull { it.id == templateId }, { it?.name ?: "None" },
-                        { t -> templateId = t?.id; if (t != null) { type = t.type; minutes = t.minutes; drafts.clear(); drafts.addAll(t.exercises.toDrafts()); more = true } },
-                        Modifier.fillMaxWidth(), label = "From a template",
-                    )
-                    PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "What did you do?")
-                    PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
-                }
-                FormDisclosure("Additional details", more, { more = !more }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
-                        DecimalField(
-                            distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)",
-                        )
-                        ExercisesEditor(drafts, weightUnit, usedNames)
-                        PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-                    }
-                }
-                FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
-                if (all.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                message?.let { (text, tone) -> Report(model, text, tone) }
-            }
-        }
-    } else PixelButton("Add an activity", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
     }
 }
 
 @Composable
-private fun ActivityRow(a: ActivityRecord, onClick: () -> Unit) {
-    HistoryRow(onClick = onClick, onClickLabel = "Show options") {
-        Text("${a.type.label}, ${HealRules.duration(a.minutes)}", style = MaterialTheme.typography.bodyLarge)
-        val extra = listOfNotNull(a.distanceMeters?.let { HealRules.format(it / 1000.0) + " km" }, a.exercises.size.takeIf { it > 0 }?.let { if (it == 1) "1 exercise" else "$it exercises" }, a.note.takeIf { it.isNotBlank() }, a.provenance?.let { "imported" })
-        Text((listOf(a.day.short() + " " + clockText(a.startMillis.localTime())) + extra).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+private fun TemplateList(model: AppModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        SectionLabel("Templates")
+        model.healData.workoutTemplates.forEach { t ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Column(Modifier.weight(1f)) {
+                    Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template") { model.heal.restore(before) } }, Pixel.InkSoft)
+            }
+        }
+    }
+}
+
+/** This week by day, Monday or the player's own first day, with the weekly goals beside its title. A day with nothing is a dash, never a zero. */
+@Composable
+private fun ActivityWeek(model: AppModel) {
+    val data = model.healData
+    val today = model.store.today
+    val first = model.data.settings.weekStart
+    val start = Periods.weekStartOf(today, first)
+    val days = (0..6).map { LocalDate.fromEpochDays(start.toEpochDays() + it) }
+    val minutes = days.map { HealRules.activeMinutes(data, it) }
+    val goals = data.goals.filter { it.kind != GoalKind.DAILY_HYDRATION && it.status != GoalStatus.ARCHIVED }
+    var editing by remember { mutableStateOf(false) }
+    val active = goals.firstOrNull { it.status == GoalStatus.ACTIVE }
+    val figure = when {
+        active != null -> "${HealRules.progress(active, data, today, first).done ?: 0} of ${active.target} ${active.kind.unit}"
+        goals.isNotEmpty() -> "Goal paused"
+        else -> "Set a goal"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Goals", role = androidx.compose.ui.semantics.Role.Button) { editing = !editing },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelTitle("This week", Modifier.weight(1f))
+            Text("$figure >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        val top = minutes.maxOf { it ?: 0 }.coerceAtLeast(1)
+        val said = days.indices.joinToString(", ") { days[it].short() + " " + (minutes[it]?.let { m -> "$m minutes" } ?: "nothing logged") }
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            days.forEachIndexed { i, d ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Box(Modifier.height(WEEK_BAR).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                        val m = minutes[i]
+                        if (m == null) Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Pixel.Border))
+                        else Box(Modifier.fillMaxWidth(0.6f).height((WEEK_BAR * (m.toFloat() / top)).coerceAtLeast(4.dp)).background(ModuleAccent.HEAL.accent))
+                    }
+                    Text(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.bodySmall, color = if (d == today) Pixel.Ink else Pixel.InkSoft)
+                }
+            }
+        }
+        if (editing) ActivityGoals(model)
+    }
+}
+
+private val WEEK_BAR = 64.dp
+
+@Composable
+private fun ActivityRow(model: AppModel, a: ActivityRecord, onClick: () -> Unit) {
+    val again: @Composable () -> Unit = {
+        if (a.source == SourceKind.MANUAL) PixelButton("Again", {
+            val out = model.heal.repeatActivity(a)
+            val added = out.record
+            if (added == null) model.say(out.refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
+            else { model.haptic(); model.effect(Sfx.HEAL); model.offerUndo("Added: ${a.type.label}") { model.heal.deleteActivity(added.id) } }
+        }, color = Pixel.InkSoft, compact = true)
+    }
+    HistoryRow(onClick = onClick, onClickLabel = "Show options", trail = again) {
+        Text(a.type.label, style = MaterialTheme.typography.bodyLarge)
+        val day = if (a.day == model.store.today) "Today" else a.day.short()
+        val extra = listOfNotNull(HealRules.duration(a.minutes), a.distanceMeters?.let { HealRules.format(it / 1000.0) + " km" }, a.exercises.size.takeIf { it > 0 }?.let { if (it == 1) "1 exercise" else "$it exercises" }, a.note.takeIf { it.isNotBlank() }, a.provenance?.let { "imported" })
+        Text((listOf(day + " " + clockText(a.startMillis.localTime())) + extra).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -525,6 +499,7 @@ private fun HydrationView(model: AppModel) {
                     PixelBar(((total ?: 0).toFloat() / target).coerceIn(0f, 1f), color = Pixel.Tone, label = "Your own target: ${ml(target)}")
                 }
             }
+            WaterTarget(model)
             FormGroup {
                 FormLabel("Add a drink")
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -579,6 +554,22 @@ private fun HydrationView(model: AppModel) {
     }
 }
 
+/** The one daily target, changed where it is measured (HEAL.md "Water"). HEAL never suggests an amount. */
+@Composable
+private fun WaterTarget(model: AppModel) {
+    val saved = model.healData.settings.hydrationTargetMl
+    var editing by remember { mutableStateOf(false) }
+    var target by remember(saved) { mutableStateOf(saved?.toString().orEmpty()) }
+    if (!editing) PixelButton(if (saved == null) "Set a daily target" else "Change target", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        DigitsField(target, { target = it }, 5, Modifier.fillMaxWidth(), label = "Daily target (ml)")
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton("Save target", { model.heal.setHydrationTarget(target.toIntOrNull()); editing = false }, Modifier.weight(1f), Pixel.Tone, compact = true)
+            PixelButton("No target", { model.heal.setHydrationTarget(null); editing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+    }
+}
+
 @Composable
 private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
@@ -619,6 +610,7 @@ private fun SleepView(model: AppModel) {
     var woke by remember { mutableStateOf(usual) }
     var asleep by remember { mutableStateOf(usual - 8 * 3_600_000L) }
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     fun save() {
         val out = heal.logSleep(asleep, woke)
@@ -721,6 +713,7 @@ private fun BodyView(model: AppModel) {
     var label by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
+    LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     fun pick(t: MeasureType) { type = t; unit = if (t == MeasureType.WEIGHT) data.settings.weightUnit else t.units.first() }
     fun save() {
         val v = value.replace(',', '.').toDoubleOrNull()
@@ -734,6 +727,13 @@ private fun BodyView(model: AppModel) {
     }
     InsightLine(model, InsightView.WEIGHT)
     MetricChart(model, TrendView.WEIGHT)
+    HealRules.lastWeightToRepeat(data, model.store.today)?.let { last ->
+        val what = HealUnits.show(last, data.settings.weightUnit)
+        PixelButton("Again: $what", {
+            val added = heal.repeatWeight(model.store.today).record
+            if (added != null) { model.haptic(); model.offerUndo("Added: $what") { model.heal.deleteMeasurement(added.id) } }
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
     SectionGroup {
     if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
     else {
@@ -785,51 +785,15 @@ private fun BodyView(model: AppModel) {
     }
 }
 
-/**
- * Heal's readings as modules (owner, 21 November 2026): one tile per kind of reading (steps, heart rate, blood oxygen, skin temperature, sleep length and score, stress) with its
- * newest day, and tapping a tile opens that reading's own list, one line per day. History only (HEAL.md section 22B): values as read, never called good, bad, high or low, and
- * never edited; a wrong day is deleted. Heart rate, blood oxygen and skin temperature are a range for the day.
- */
+/** One reading's own list, or the period history, opened from a Body line. History only: values as read, never judged and never edited. */
 @Composable
 private fun ReadingsView(model: AppModel) {
     val data = model.healData
-    val groups = ReadingGroups.withData(data)
-    val group = model.healReadingGroup?.takeIf { it in groups }
-    if (model.healPeriodOpen && data.periods.isNotEmpty()) {
-        BackHandler(enabled = true, onBack = { model.healPeriodOpen = false })
-        PeriodView(model, onBack = { model.healPeriodOpen = false })
-        return
-    }
-    if (group != null) { BackHandler(enabled = true, onBack = { model.healReadingGroup = null }); ReadingList(model, group, onBack = { model.healReadingGroup = null }); return }
-    if (groups.isEmpty() && data.periods.isEmpty()) { EmptyState("No readings yet: they come from an import", icon = HealSection.WELLNESS.icon, action = "Open Connections" to { model.healSection = HealSection.CONNECTIONS }); return }
-    InsightLine(model, InsightView.STEPS)
-    groups.forEach { g ->
-        val latest = ReadingGroups.latest(data, g)
-        val spark = remember(data, g) { groupTrend(g)?.let { HealTrends.of(it, data, model.store.today, 14) } }
-        HistoryBox {
-            HistoryRow(onClick = { model.healReadingGroup = g }, onClickLabel = g.label, trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                        ItemIcon(g.icon, size = 32.dp, description = null)
-                        Column(Modifier.weight(1f)) {
-                            Text(g.label, style = MaterialTheme.typography.bodyLarge)
-                            if (latest != null) Text(latest.line + ", " + latest.day.short(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
-                    }
-                    spark?.let { MiniTrend(it, Modifier.fillMaxWidth().height(40.dp)) }
-                }
-            }
-        }
-    }
-    if (data.periods.isNotEmpty()) {
-        val latest = data.periods.maxByOrNull { it.day }
-        HistoryBox {
-            HistoryRow(onClick = { model.healPeriodOpen = true }, onClickLabel = "Period", trail = { Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) }) {
-                Text("Period", style = MaterialTheme.typography.bodyLarge)
-                latest?.let { Text("Last started ${it.day.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            }
-        }
-    }
+    val group = model.healReadingGroup?.takeIf { it in ReadingGroups.withData(data) }
+    val toBody = { model.healWellnessTab = 0; model.healReadingGroup = null; model.healPeriodOpen = false }
+    if (model.healPeriodOpen && data.periods.isNotEmpty()) PeriodView(model, onBack = toBody)
+    else if (group != null) { if (group == ReadingGroup.STEPS) InsightLine(model, InsightView.STEPS); ReadingList(model, group, onBack = toBody) }
+    else LaunchedEffect(Unit) { toBody() }
 }
 
 /** The period history (HEAL.md 8.3, 2.4E): the length of each finished cycle as a chart, then every start, newest first. History only. */
@@ -839,7 +803,7 @@ private fun PeriodView(model: AppModel, onBack: () -> Unit) {
     Accordion("All starts", summary = "${model.healData.periods.size} ${if (model.healData.periods.size == 1) "start" else "starts"}", startOpen = HealTrends.cycles(model.healData) == null) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { PeriodStartsList(model) }
     }
-    PixelButton("Back to readings", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    PixelButton("Back to Body", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 /**
@@ -866,7 +830,7 @@ private fun PeriodStartsList(model: AppModel) {
 }
 
 /** The chart a reading group opens on; the Sleep group's length and score are Huawei's day totals and have no chart here (Sleep has its own nights). */
-private fun groupTrend(g: ReadingGroup): TrendView? = when (g) {
+internal fun readingTrend(g: ReadingGroup): TrendView? = when (g) {
     ReadingGroup.STEPS -> TrendView.STEPS
     ReadingGroup.HEART -> TrendView.HEART
     ReadingGroup.SPO2 -> TrendView.SPO2
@@ -883,7 +847,7 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
     var shown by remember { mutableStateOf(PAGE) }
     var openDay by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
     // The Sleep group's length and score come from Huawei's day totals; its chart is on the Sleep view's own nights.
-    groupTrend(group)?.let { MetricChart(model, it) } ?: PixelTitle(group.label)
+    readingTrend(group)?.let { MetricChart(model, it) } ?: PixelTitle(group.label)
     Accordion("All days", summary = "${days.size} ${if (days.size == 1) "day" else "days"}") {
       Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
     HistoryBox {
@@ -899,7 +863,7 @@ private fun ReadingList(model: AppModel, group: ReadingGroup, onBack: () -> Unit
     if (days.size > shown) ShowOlder { shown += PAGE }
       }
     }
-    PixelButton("Back to readings", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    PixelButton("Back to Body", onBack, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 @Composable
@@ -936,17 +900,17 @@ private val GoalKind.title: String get() = label.substringBefore(" (")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GoalsHealView(model: AppModel) {
+private fun ActivityGoals(model: AppModel) {
     val heal = model.heal
     val data = model.healData
     var adding by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
     var kind by remember { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
     var target by remember { mutableStateOf("") }
-    val goals = data.goals.filter { it.status != GoalStatus.ARCHIVED }
+    val goals = data.goals.filter { it.kind != GoalKind.DAILY_HYDRATION && it.status != GoalStatus.ARCHIVED }
     SectionGroup {
     if (goals.isEmpty()) {
-        if (!adding) EmptyState("No goals", icon = HealSection.GOALS.icon)
+        if (!adding) Text("No goals", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     } else {
         HistoryBox {
             goals.forEachIndexed { i, g ->
@@ -974,7 +938,7 @@ private fun GoalsHealView(model: AppModel) {
     if (adding || goals.isEmpty()) FormBox {
         FormStack {
             FormGroup {
-                PixelDropdown(GoalKind.entries.toList(), kind, { it?.title ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
+                PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.title ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
                 DigitsField(target, { target = it }, 5, Modifier.fillMaxWidth(), label = "Target (${kind.unit})")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -989,7 +953,6 @@ private fun GoalsHealView(model: AppModel) {
 
 @Composable
 private fun MedicationView(model: AppModel) {
-    val heal = model.heal
     val data = model.healData
     val today = model.store.today
     var adding by remember { mutableStateOf(false) }
@@ -998,26 +961,69 @@ private fun MedicationView(model: AppModel) {
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     val medications = data.medications.sortedWith(compareBy({ it.status != MedicationStatus.ACTIVE }, { it.name.lowercase() }))
     val edited = editing?.let { id -> data.medications.firstOrNull { it.id == id } }
-    SectionGroup {
-    if (medications.isEmpty()) {
-        if (!adding) EmptyState("No medications yet", icon = HealSection.RECORDS.icon)
-    } else {
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                medications.forEachIndexed { i, m ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    MedicationRow(model, m, today, open == m.id, { open = if (open == m.id) null else m.id }, { editing = m.id }, { message = it })
+    val formOpen = adding || edited != null
+    FootedPage(
+        foot = if (formOpen) null else ({ PixelButton("Add medication", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) }),
+    ) {
+        message?.let { (text, tone) -> Report(model, text, tone) }
+        if (edited != null) { MedicationForm(model, edited, { editing = null }, { message = it }); return@FootedPage }
+        if (adding) { MedicationForm(model, null, { adding = false }, { message = it }); return@FootedPage }
+        if (medications.isEmpty()) { EmptyState("No medications yet", icon = HealSection.RECORDS.icon); return@FootedPage }
+        val due = medications.flatMap { m -> HealRules.medicationTimesOn(m, today).map { m to it } }.sortedBy { it.second }
+        val asNeeded = medications.filter { it.status == MedicationStatus.ACTIVE && it.times.isEmpty() }
+        val toggle = { key: String -> open = if (open == key) null else key }
+        @Composable
+        fun options(m: Medication, key: String) { if (open == key) MedicationOptions(model, m, { editing = m.id; open = null }, { message = it }) }
+        if (due.isNotEmpty()) Column {
+            PixelTitle("Today")
+            due.groupBy { dayPart(it.second) }.forEach { (part, rows) ->
+                Text(part, Modifier.padding(top = Spacing.L, bottom = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                rows.forEach { (m, time) ->
+                    val key = "due:${m.id}:$time"
+                    DueRow(model, m, time, { toggle(key) }) { message = it }
+                    if (open == key && data.doses.none { it.medicationId == m.id && it.day == today && it.time == time }) PixelButton("Skip ${clockText(time)}", {
+                        val out = model.heal.logDose(m.id, today, time, DoseStatus.SKIPPED)
+                        if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
+                    }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    options(m, key)
+                    HorizontalDivider(color = Pixel.Border)
                 }
             }
         }
-        if (!adding && editing == null) PixelButton("Add a medication", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
+        if (asNeeded.isNotEmpty()) Column {
+            SectionLabel("As needed")
+            asNeeded.forEach { m ->
+                val key = "need:${m.id}"
+                fun log(status: DoseStatus) {
+                    val out = model.heal.logDose(m.id, today, model.store.nowMillis.localTime(), status)
+                    val added = out.record
+                    if (added == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
+                    else { model.haptic(); model.offerUndo("${status.label}: ${m.name}") { model.heal.deleteDose(added.id) } }
+                }
+                HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { PixelButton("Taken now", { log(DoseStatus.TAKEN) }, color = ModuleAccent.HEAL.accent, compact = true) }) {
+                    Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+                }
+                if (open == key) PixelButton("Skip now", { log(DoseStatus.SKIPPED) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                options(m, key)
+                HorizontalDivider(color = Pixel.Border)
+            }
+        }
+        Column {
+            SectionLabel("All medications")
+            medications.forEach { m ->
+                val key = "all:${m.id}"
+                HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { Text(medicationFigure(m) + " >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+                    Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+                }
+                options(m, key)
+                HorizontalDivider(color = Pixel.Border)
+            }
+        }
         MedicationLog(model)
     }
-    if (adding || (medications.isEmpty() && edited == null)) MedicationForm(model, null, { adding = false }, { message = it })
-    if (edited != null) MedicationForm(model, edited, { editing = null }, { message = it })
-    }
-    message?.let { (text, tone) -> Report(model, text, tone) }
 }
+
+private fun medicationName(m: Medication) = listOf(m.name, m.strength).filter { it.isNotBlank() }.joinToString(", ")
 
 private fun medicationFigure(m: Medication): String = when {
     m.status == MedicationStatus.STOPPED -> "Stopped"
@@ -1026,72 +1032,41 @@ private fun medicationFigure(m: Medication): String = when {
     else -> ""
 }
 
+/** The three parts of a day Records lists doses under. */
+private fun dayPart(t: LocalTime) = when {
+    t.hour < 12 -> "Morning"
+    t.hour < 17 -> "Afternoon"
+    else -> "Evening"
+}
+
+/** One dose due today: a tick box that takes it (or takes the entry back), and the line that opens the medication's options. */
 @Composable
-private fun MedicationRow(
-    model: AppModel,
-    m: Medication,
-    today: LocalDate,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onEdit: () -> Unit,
-    onMessage: (Pair<String, NoticeTone>) -> Unit,
-) {
-    val heal = model.heal
-    val data = model.healData
-    val times = HealRules.medicationTimesOn(m, today)
-    Column(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle).padding(vertical = Spacing.S),
-        verticalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Text(listOf(m.name, m.strength).filter { it.isNotBlank() }.joinToString(" "), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    if (m.times.isEmpty()) "As needed" else m.times.joinToString(", ") { clockText(it) },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Text(medicationFigure(m), style = MaterialTheme.typography.bodyMedium)
-        }
-        if (times.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                times.forEach { time ->
-                    val dose = data.doses.firstOrNull { it.medicationId == m.id && it.day == today && it.time == time }
-                    if (dose != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                            Text("${clockText(time)} ${dose.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
-                            PixelButton("Delete", {
-                                val before = model.healData
-                                heal.deleteDose(dose.id)
-                                model.offerUndo("Deleted: dose") { heal.restore(before) }
-                            }, color = Pixel.InkSoft, compact = true)
-                        }
-                    } else {
-                        PixelButton("${clockText(time)} taken", {
-                            val out = heal.logDose(m.id, today, time, DoseStatus.TAKEN)
-                            if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING) else model.haptic()
-                        }, color = ModuleAccent.HEAL.accent, compact = true)
-                        PixelButton("${clockText(time)} skip", {
-                            val out = heal.logDose(m.id, today, time, DoseStatus.SKIPPED)
-                            if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
-                        }, color = Pixel.InkSoft, compact = true)
-                    }
-                }
-            }
-        } else if (m.status == MedicationStatus.ACTIVE) {
-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                val nowTime = model.store.nowMillis.localTime()
-                PixelButton("Taken now", {
-                    val out = heal.logDose(m.id, today, nowTime, DoseStatus.TAKEN)
+private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -> Unit, onMessage: (Pair<String, NoticeTone>) -> Unit) {
+    val today = model.store.today
+    val dose = model.healData.doses.firstOrNull { it.medicationId == m.id && it.day == today && it.time == time }
+    val taken = dose?.status == DoseStatus.TAKEN
+    val accent = ModuleAccent.HEAL.accent
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Box(
+            Modifier.size(Spacing.Target).toggleable(value = taken, role = androidx.compose.ui.semantics.Role.Checkbox) {
+                if (dose != null) {
+                    val before = model.healData
+                    model.heal.deleteDose(dose.id)
+                    model.offerUndo("Deleted: dose") { model.heal.restore(before) }
+                } else {
+                    val out = model.heal.logDose(m.id, today, time, DoseStatus.TAKEN)
                     if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING) else model.haptic()
-                }, color = ModuleAccent.HEAL.accent, compact = true)
-                PixelButton("Skip now", {
-                    val out = heal.logDose(m.id, today, nowTime, DoseStatus.SKIPPED)
-                    if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
-                }, color = Pixel.InkSoft, compact = true)
-            }
+                }
+            }.semantics { contentDescription = "${medicationName(m)} at ${clockText(time)}" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(24.dp).border(2.dp, accent).background(if (taken) accent else androidx.compose.ui.graphics.Color.Transparent))
         }
-        if (expanded) MedicationOptions(model, m, onEdit, onMessage)
+        Column(Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+            val state = dose?.let { if (taken) "taken ${clockText(it.atMillis.localTime())}" else "skipped" }
+            Text(listOfNotNull(clockText(time), state).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
     }
 }
 
@@ -1142,7 +1117,7 @@ private fun MedicationLog(model: AppModel) {
     val data = model.healData
     val doses = data.doses.sortedByDescending { it.atMillis }.take(15)
     if (doses.isEmpty()) return
-    Accordion("Dose log") {
+    Accordion("Earlier doses") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             doses.forEachIndexed { i, d ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
@@ -1246,6 +1221,7 @@ private fun HealSettingsView(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<HealKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
+    SettingLine("Import", "Connections", { model.healSection = HealSection.CONNECTIONS })
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Show on Today")
@@ -1331,5 +1307,5 @@ private fun HealSettingsView(model: AppModel) {
 @Composable
 private fun InsightLine(model: AppModel, view: InsightView) {
     val text = HealInsights.forView(view, model.healData, model.store.today, model.data.settings.weekStart) ?: return
-    TextBox { Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+    Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }

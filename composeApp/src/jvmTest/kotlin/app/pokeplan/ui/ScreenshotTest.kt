@@ -1512,8 +1512,8 @@ class ScreenshotTest {
 
     @Test
     fun sideMenu() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
-        val open: (ImageComposeScene) -> Unit = { scene -> tapAt(scene, 488f, 52f) }
-        for (module in listOf(app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
+        val open: (ImageComposeScene) -> Unit = { scene -> tapClock = frameNanos; tapAt(scene, 488f, 52f); frameNanos = tapClock }
+        for (module in listOf(app.pokeplan.ui.screens.Module.PLAN, app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
             meStore("side-menu-${module.name.lowercase()}-$tone", prepare = { it.module = module }, fontScale = scale, dark = dark, interact = open) { model ->
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
             }
@@ -1549,7 +1549,7 @@ class ScreenshotTest {
     @Test
     fun sectionsSheet() = meStore("sections-sheet", prepare = { it.module = app.pokeplan.ui.screens.Module.HEAL }) { model ->
         app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
-        val rows = app.pokeplan.ui.heal.HealSection.entries.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
+        val rows = app.pokeplan.ui.heal.HealSection.menu.map { app.pokeplan.ui.screens.MenuEntry(it.name, it.icon, it.label) }
         app.pokeplan.ui.screens.NavSheet("Heal", {}) { app.pokeplan.ui.screens.MenuRows(rows) {} }
     }
 
@@ -1800,6 +1800,16 @@ class ScreenshotTest {
         }
         heal.importFromProvider(app.pokeplan.heal.ProviderRead(read, 0, model.store.nowMillis))
         heal.markHuaweiRead()
+    }
+
+    /** REP-161, REP-192: the four HEAL pages as lists, light, dark and large text. */
+    @Test
+    fun healLists() = listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("large", false, 1.3f)).forEach { (tone, dark, scale) ->
+        val h = if (scale > 1f) 1500 else 1100
+        heal("heal-list-today-$tone", null, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-body-$tone", app.pokeplan.ui.heal.HealSection.WELLNESS, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-activity-$tone", app.pokeplan.ui.heal.HealSection.ACTIVITY, height = h, fontScale = scale, dark = dark, charts = true)
+        heal("heal-list-records-$tone", app.pokeplan.ui.heal.HealSection.RECORDS, height = h, fontScale = scale, dark = dark)
     }
 
     /** REP-056 HEAL first use: a save with no record (every line "Not logged", one lead key), the same with weight turned on, a used save with the repeat keys, and Settings, both palettes at 1.3x. */

@@ -38,19 +38,18 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Each line has a state:** the value; an old value with its age ("68.4 kg, 3 days ago"); "Not logged today" for a daily total; "Not logged" for a latest reading. "None due today" and "0 of 2 taken" are real answers.
 - Sleep shows the latest finished night, never a running one.
 - An empty entry box shows an example or nothing, never a 0.
-- **Quick actions, reading first.** Where the phone has a provider, the first key reads it in: **Read Huawei Health**, or **Import from Health Connect** only where there is no screen reader. Logging by hand follows. With no provider only the hand keys show.
-- One key per shown line. Once a record exists, a quiet **Again** key logs another like the newest: same type, amount, unit, label and exercises, never the note, source or import mark. A weight is not offered again on a day that has one.
-- On first use one key leads: add a drink.
+- **One key on each line** logs it; there is no separate Quick actions box. Water adds a drink of the newest size (250 ml at first) and Medications takes the earliest dose still open (**Take 20:00**), both with Undo. Activity, Sleep and Weight open their add form.
+- Where the phone has a provider, one key below the lines reads it in: **Read Huawei Health**, or **Import from Health Connect** only where there is no screen reader.
+- **Again** logs another like a record: same type, amount, unit, label and exercises, never the note, source or import mark. It is on each activity the player typed, and on Measures for the last weight, which is not offered on a day that has one.
 
-**How the pages look** (not built, REP-192)
+**How the pages look**
 
-- **Today:** each line has a key that logs it, such as **+ 250 ml**. There is no separate Quick actions box. Reading a provider in is one key below.
 - **Body** is one list without tabs. Each line has the last value, its day and a small chart, and opens that metric's own page. What comes from the watch is a group of its own, and Period is a line.
 - **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
-- **Records** opens on today's medicines by time of day, each with a tick, then those taken as needed, then all medicines.
-- Each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
-- **Records** also holds visits, and symptoms and notes, below the medicines.
-- **A metric's own page** (REP-213) has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot.
+- **Records** opens on today's medicines by time of day (Morning before 12:00, Afternoon to 17:00, then Evening), each with a tick, then those taken as needed, then all medicines.
+- Not built (REP-194): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
+- Not built (REP-040): **Records** also holds visits, and symptoms and notes, below the medicines.
+- Not built (REP-213): **a metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot.
 
 ### Activity
 
@@ -69,7 +68,7 @@ Activity holds steps, activities, workouts and their history, with the goals for
 Body holds Water, Sleep and Measures, with an overview of every metric in front. Nutrition and period join that row when they are built there.
 
 **Water**
-- One-tap amounts, any other amount, and one optional daily target the player sets, as an amount, on the Water page. HEAL never suggests an amount or assumes that all drinks hydrate alike.
+- One-tap amounts, any other amount, and one optional daily target the player sets, as an amount, on the Water page and in Settings. An older "Drinks a day" goal fills the target only if it is empty, and is then archived, not deleted. HEAL never suggests an amount or assumes that all drinks hydrate alike.
 
 **Sleep**
 - Start, end and length. Stages, interruptions and a score are shown only if a source gives them, and never inferred.
@@ -113,7 +112,7 @@ Records is a limited private reference, not a clinical file.
 
 ### Goals
 
-- **A goal is shown and edited next to what it measures:** active minutes and active days a week in Activity, the daily drink total in Body under Water. There is no Goals place (not built).
+- **A goal is shown and edited next to what it measures:** active minutes and active days a week in Activity, the daily drink total in Body under Water. There is no Goals place.
 - Goals are optional and can be paused, archived, completed or removed without touching a record. Progress reads "so far", never "failed". Missing data is said, not hidden.
 - A missed target erases nothing and costs nothing.
 - Body weight, calories burned or a single body reading is never a goal's definition of success. A target is never put as medical advice.
@@ -229,10 +228,10 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 Checked in the code at 0.389.0.
 
-- **Places:** Today, Activity, Body, Records, and still also Goals and Connections as places of their own. Body has Overview, Water, Sleep and Measures; Readings and the period history open from Measures or an Overview card.
-- **Today:** the lead's scene, today's lines and Quick actions, the Poké Radar, then the party. The first-drink egg meter shows under the lines.
+- **Places:** the side menu has Today, Activity, Body, Records and Settings. Connections opens from Settings and from Today's read key. Body is one list; a line opens Water, Sleep, Measures, one reading or the period history. Activity's weekly goals open from the figure beside "This week", and the longer chart is behind "Longer view".
+- **Today:** the lead's scene, today's lines with their keys, the read key, the Poké Radar, then the party. The first-drink egg meter shows under the lines.
 - **Workouts** are logged after they are done. There is no live session, no built-in exercise library and no personal records.
-- **Two drink targets exist:** a daily target in Settings, which the Water page and its reminders use, and a "Drinks a day" goal in Goals.
+- **One drink target,** a daily amount, which the Water page and its reminders use.
 - **Charts:** a day's drinks or workouts are drawn as one block each. Weight adds a thin line, the average of the last 7 days' weigh-ins.
 - **Settings** also holds the reward switch, water reminders, export and erase. The Huawei reading reminder sits in Connections.
 - **Health Connect** reads workouts, sleep (start and end), weight, body fat and drinks, for the last 7 or 30 days. It asks for no write, background or history permission. It does not read steps, heart rate, blood oxygen, temperature, stress, heart rate variability, calories, sleep stages, nutrition, medicines or symptoms.
@@ -248,10 +247,8 @@ Checked in the code at 0.389.0.
 |---|---|
 | A metric's own page and the period calendar | REP-213 |
 | The days a period lasts | REP-214 |
-| Side menu with Today, Activity, Body, Records and Settings; Goals dissolve into Activity and Water | REP-161 |
-| Connections and import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
+| Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
-| Today with a key on each line, Body as one list, Activity and Records as lists; one water target | REP-192 |
 | Gentle ideas tied to the player's own target | REP-193 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
 | Symptoms, appointments and health notes; one searchable health history | REP-040 |

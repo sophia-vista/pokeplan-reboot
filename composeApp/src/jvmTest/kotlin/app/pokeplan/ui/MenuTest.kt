@@ -31,7 +31,9 @@ class MenuTest {
 
     private class Menus(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun frames(count: Int) = repeat(count) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = frames(40)
+        fun tapOutside() { buttons("Close menu").single().config[SemanticsActions.OnClick].action!!.invoke() }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
@@ -46,9 +48,13 @@ class MenuTest {
         fun choose(name: String) { rows().first { it.words().first().substringBefore(",") == name }.config[SemanticsActions.OnClick].action!!.invoke(); settle() }
     }
 
-    private fun menus(model: AppModel, block: (Menus) -> Unit) {
+    private fun menus(model: AppModel, reduce: Boolean = false, block: (Menus) -> Unit) {
         val scene = ImageComposeScene(width = 540, height = 1080, density = Density(1.5f, 1f)) {
-            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
+            PixelTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides reduce) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} }
+                }
+            }
         }
         try { block(Menus(scene).also { it.settle() }) } finally { scene.close() }
     }
@@ -95,6 +101,52 @@ class MenuTest {
         menus(m) { s ->
             s.open()
             assertEquals(listOf("Tasks"), s.selected())
+        }
+    }
+
+    @Test
+    fun theMenuSlidesAwayBeforeItIsGoneAndOpensTheChosenPlace() {
+        val m = model().also { it.module = Module.PLAN }
+        menus(m) { s ->
+            s.open()
+            val open = s.rows().first().positionInRoot.x
+            s.rows().first { it.config[SemanticsProperties.ContentDescription].first() == "Events" }.config[SemanticsActions.OnClick].action!!.invoke()
+            s.frames(3)
+            assertTrue(s.rows().first().positionInRoot.x > open, "the panel is on its way out to the right")
+            assertNull(m.planSection, "the place opens once the panel has left")
+            s.settle()
+            assertTrue(s.rows().isEmpty())
+            assertEquals(PlanSection.CALENDAR, m.planSection)
+        }
+    }
+
+    @Test
+    fun underReduceMotionTheMenuOpensAndClosesAtOnce() {
+        val m = model().also { it.module = Module.PLAN }
+        menus(m, reduce = true) { s ->
+            s.open()
+            val x = s.rows().first().positionInRoot.x
+            s.tapOutside()
+            s.frames(3)
+            assertTrue(s.rows().isEmpty(), "no slide to wait for")
+            s.open()
+            assertEquals(x, s.rows().first().positionInRoot.x)
+        }
+    }
+
+    @Test
+    fun everyMenuRowHasAnIconThatShips() {
+        val rows = mapOf(
+            Module.PLAN to listOf("TASKS", "CALENDAR", "NOTES"), Module.CARE to listOf("ROUTINES", "CALM", "DREAM"),
+            Module.HEAL to app.pokeplan.ui.heal.HealSection.entries.map { it.name }, Module.MINT to listOf("ACCOUNTS", "ACTIVITY", "PLANS"),
+            Module.BASE to listOf("CHORES", "BELONGINGS", "NOTES"), Module.LINK to listOf("PEOPLE", "MEMORIES", "REMINDERS"),
+            Module.WORLD to listOf("EXPLORE", "TEAMS", "TOWN", "ARCHIVE", "GAMES"),
+        )
+        rows.forEach { (module, keys) ->
+            (keys + "TODAY" + "SETTINGS").forEach { key ->
+                val glyph = app.pokeplan.ui.screens.menuGlyph(module, key)
+                assertTrue(glyph != null && java.io.File("../assets/pixelarticons/$glyph.png").exists(), "$module $key")
+            }
         }
     }
 }
