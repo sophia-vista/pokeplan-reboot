@@ -10,6 +10,9 @@ release always has the newest merge).
 - **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.
 - **Base's pages open on a scene (REP-194):** the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping and the guild's dining hall for Recipes, each with Base's lead.
 
+- **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
+- **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.
+
 ## 0.412.1
 
 - **A Mint record pays once.** Quick fill no longer pays again for a record that paid when you typed or imported it.
