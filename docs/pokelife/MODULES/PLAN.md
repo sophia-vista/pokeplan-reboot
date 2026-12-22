@@ -23,14 +23,16 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 
 ### Tasks: the views
 
+The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under the header, and one key, **Add a task**, at the foot. Search, filter, lists and Select are in the menu. Rows are open, without boxes. Not built (REP-181).
+
 | View | Shows |
 |---|---|
-| **Today** (opens first) | Overdue, due and planned today, repeats due today, nudges; done items folded |
-| **Upcoming Tasks** | Tasks by date, overdue included. No events |
+| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded |
+| **Upcoming Tasks** | A strip of the next seven days to jump to one, then tasks by date, overdue included. No events |
 | **All** | Every open task by list, "No list" included; an **Archived** box, folded, at the foot |
 | **Done** | Finished and won't-do tasks, latest first |
 
-- One key per list sits under the views with its open count. Lists are made, edited, archived and deleted in Plan settings.
+- Each list shows its open count. Lists are made, edited, archived and deleted in Plan settings.
 - **Search** and **Filter** (search, status, difficulty, one list) work on All and Done. "Any" status leaves archived tasks out.
 - **Focus** is a view of Tasks, on the phone only.
 
@@ -43,7 +45,8 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 - **Quick add** saves on Enter, reads a date and `#list` from the text, plans for today when used on Today, and files into the list it is used in. Typed text survives an accidental close.
 - **Day keys**, the same everywhere: Today, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
-- **Row:** check key first, then the title, then short date and list facts, a **Focus** key, and a chevron. The card's Schedule tab is one row each for Day, Time, Deadline and Reminder, opened one at a time.
+- **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty, Reward), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists
@@ -76,7 +79,7 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 ### Tasks: Focus
 
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered.
-- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session with no pay.
+- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
 - **Allowed apps:** none by default. Opening one through Focus gives up to 5 minutes away *(tune)*, and that time counts as focused. The app never checks which app is in front.
 - The time comes from saved timestamps, so a session survives a locked screen, a call, a killed app, a restart and a changed clock.
@@ -178,7 +181,7 @@ The engine, quiet hours, permissions and delivery are in `ARCHITECTURE/INTEGRATI
 
 What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every module promises", with the method table. Amounts are in `docs/economy.md`. Only PLAN's own rules are here:
 
-- **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives none.
+- **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives no egg.
 - **Task Egg:** finished tasks fill a meter by difficulty; the rest carries over.
 - **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
 - **Reward choice per task:** Exp (the default), Egg or Items. The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
@@ -206,6 +209,8 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
+| Tasks page with the list first, and one page for a task | REP-181 |
+| Part pay for a cut-short focus session | REP-182 |
 | Side menu with Today, the domains and Settings | REP-161 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
@@ -217,5 +222,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 ## Ideas
 
+- **Open question:** what puts a task under This evening: a time from 18:00, a choice, or both?
 - **Open question:** what Notes shows on the today screen, now that every domain has a place there.
 - An extension most often meets these rules: no copies of another module's record, strict Focus, one synced calendar, nothing kept about quiz results, no AI call.
