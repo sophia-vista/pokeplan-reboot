@@ -47,7 +47,7 @@ Change the owning file first, then the backlog, in the same pull request.
 
 ## Old section numbers
 
-Comments in the code cite sections such as `MINT.md 10.4`. Those numbers belong to the documents as they were at 0.389.0, before the rewrite. To read one: `git fetch origin 67922999e && git show 67922999e:docs/pokelife/MODULES/MINT.md`. The same goes for two files that no longer exist, `POKEMON_PLACES_IDEAS.md` and `REWARDS_LONG_TERM_EFFORT.md` in `FEATURES/`: what is still open in them moved to `FEATURES/POKEMON_ECOSYSTEM.md`.
+Comments in the code cite sections such as `MINT.md 10.4`. Those numbers belong to the documents as they were at 0.389.0, before the rewrite. To read one: `git fetch origin 67922999e && git show 67922999e:docs/pokelife/MODULES/MINT.md`. The same goes for two files that no longer exist, `FEATURES/POKEMON_PLACES_IDEAS.md` and `REWARDS_LONG_TERM_EFFORT.md`: what is still open in them moved to `FEATURES/POKEMON_ECOSYSTEM.md`.
 
 ## Older names
 
