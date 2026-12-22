@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-164.**
+- One row per item. Ids are never reused. **Next free id: REP-165.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -15,6 +15,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | What | Needs |
 |---|---|---|
+| **REP-164** | **First priority once the documents are done (owner). Saved backups leave out PLAN notes.** A backup saved off the phone, by hand or automatically, drops the notes without saying so, so moving to a new phone would lose them. The daily copy on the phone has them. Cause: `notes` is missing from the list of known documents in `BackupBundle.kt`, and nothing tests that every document is in the file | Nothing. Older saved files must still restore |
 | REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
 | REP-161 | **Side menu in every module:** a **Menu** key and side menu replace the "Sections" key. HEAL lists Activity, Body and Records, with each goal next to what it measures | The owner opens building again |
 | REP-162 | **One home for each setting:** CARE gets a Settings, HEAL's connections move into its Settings, and reminders, Pokémon rewards switches, locks, export and erase live only in Me | REP-161 |
