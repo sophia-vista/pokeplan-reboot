@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import app.pokeplan.ui.overlayRoom
@@ -203,7 +204,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             // Sky Blue Plains, cut above its tree: the mountains and the hill (REP-191).
-            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, place = "fa-sky-blue-plains", keep = 166f / 336f)
+            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = 208.dp, keep = 166f / 336f)
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
             app.pokeplan.ui.plan.PlanToday(model, focusTab)
             // The Today box is the page's one frame; what follows sits open under it.

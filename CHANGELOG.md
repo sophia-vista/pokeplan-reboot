@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.402.0
+## 0.407.0
 
 - **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
 - **Events, rebuilt (REP-183).** Tabs for List, Day, Week and Month, opening on the last one used. List is new: everything coming up, day by day. Day shows its hours at once, with a To plan bar at the foot. A new event and an existing one use the same form, one line for each setting.
@@ -14,6 +14,19 @@ release always has the newest merge).
 - **Back and Menu are icons.** The two header keys show a chevron and three lines, without words, in every module.
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 - **Adding and tidying, rebuilt (REP-212).** A new task is one line: the date, time and list it understood are marked and written out under it. From before shows one task at a time. A repeat has a page of its own with Ends and Counts from, and can count from the day you finish it. The Focus start page shows your lead and the egg on a path. Suggest times is in the calendar's menu.
+
+## 0.405.0
+- LINK's pages are new (REP-201): Today opens on a scene with a memory from this day, what is coming up and the keys Memory, Person and To do. People show by group with a portrait and when you last met. A person is one page without tabs. Memories show by month with large pictures. Reminders are one list, and a follow-up is now called To do.
+- LINK's four pages have Mystery Dungeon scenes with your LINK lead (LINK's part of REP-191).
+
+## 0.404.0
+
+- **Mint's main pages are redone (REP-196).** Today leads with available money, then Expense, Income, Transfer and what is due. Adding starts with the amount, with item keys for categories and accounts. Activity shows this month's spending and lists records by day. Accounts are split into what you have and what you owe. Plans is one page. The page scenes are not in yet. No schema migration. Not run on a phone.
+
+## 0.400.1
+
+- **The side menu has a new look and slides in and out (REP-161).** A flat panel with the module's colour band, a line icon on each row and Settings at the foot. No motion under Reduce motion. Not run on a phone.
+
 
 ## 0.400.0
 

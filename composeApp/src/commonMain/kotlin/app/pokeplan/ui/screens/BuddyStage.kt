@@ -92,15 +92,18 @@ fun BuddyStage(
     /** Set to put the scene and the buddy on one pixel grid of this many screen pixels; [drop] is [SceneImage]'s. */
     pixel: Int? = null,
     drop: Int = 0,
-    /** The taller stage of a place: room for its picture above a small lead. */
-    tall: Boolean = false,
+    /** A page's own stage height, over the three usual ones. */
+    height: androidx.compose.ui.unit.Dp? = null,
+    /** The name and level in the corner; a page with a scene of its own leaves it off, so the place is seen whole. */
+    plate: Boolean = true,
     /** [SceneImage]'s share of the art kept. */
     keep: Float = 1f,
 ) {
-    val stageHeight = if (pixel != null || tall) 208.dp else if (compact) 112.dp else 248.dp
+    val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
-    // A tall stage stands its lead low, clear of what the place is known for.
-    val feet = if (tall) 6.dp else if (compact) 24.dp else 34.dp
+    // A cut picture stands its lead low, on the ground that is left of it.
+    val low = keep < 1f
+    val feet = if (low) 6.dp else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -150,7 +153,7 @@ fun BuddyStage(
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
         SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
         val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
-        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: if (tall) 40.dp else Sizes.SpriteM, grid?.second ?: if (tall) 10.dp else 12.dp)) {
+        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
             val rowHeight = size.height / rows.size
             rows.forEachIndexed { i, share ->
@@ -178,8 +181,7 @@ fun BuddyStage(
         if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
         if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).padding(bottom = feet).size(spriteSize))
 
-        // A place keeps its picture clear: no name plate. The party below opens the Pokémon.
-        if (!tall) Column(
+        if (plate) Column(
             Modifier.align(Alignment.BottomStart).then(if (compact) Modifier.fillMaxWidth(PLATE_SHARE).wrapContentWidth(Alignment.Start) else Modifier).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.6f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onClick = onOpen)
                 .defaultMinSize(minHeight = Spacing.Target)

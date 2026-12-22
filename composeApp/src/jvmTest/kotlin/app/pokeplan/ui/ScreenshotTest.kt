@@ -1578,8 +1578,8 @@ class ScreenshotTest {
 
     @Test
     fun sideMenu() = listOf(Triple(false, 1f, "light"), Triple(true, 1f, "dark"), Triple(false, 1.3f, "xl")).forEach { (dark, scale, tone) ->
-        val open: (ImageComposeScene) -> Unit = { scene -> tapAt(scene, 488f, 52f) }
-        for (module in listOf(app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
+        val open: (ImageComposeScene) -> Unit = { scene -> tapClock = frameNanos; tapAt(scene, 488f, 52f); frameNanos = tapClock }
+        for (module in listOf(app.pokeplan.ui.screens.Module.PLAN, app.pokeplan.ui.screens.Module.MINT, app.pokeplan.ui.screens.Module.WORLD)) {
             meStore("side-menu-${module.name.lowercase()}-$tone", prepare = { it.module = module }, fontScale = scale, dark = dark, interact = open) { model ->
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
             }
@@ -2135,7 +2135,7 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.POSTCARD_EGG)
     }
 
-    private fun link(name: String, section: app.pokeplan.ui.link.LinkSection?, height: Int = 1500, linkParty: Int = 0, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, prepare: (AppModel) -> Unit = {}, interact: (androidx.compose.ui.ImageComposeScene) -> Unit = {}, contacts: ContactSource? = null) {
+    private fun link(name: String, section: app.pokeplan.ui.link.LinkSection?, height: Int = 1500, linkParty: Int = 3, fontScale: Float = 1f, empty: Boolean = false, dark: Boolean = false, prepare: (AppModel) -> Unit = {}, interact: (androidx.compose.ui.ImageComposeScene) -> Unit = {}, contacts: ContactSource? = null) {
         val store = storeWithTeam()
         store.markRewardsSeen()
         store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(linkParty).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.LINK) }
@@ -2387,6 +2387,21 @@ class ScreenshotTest {
             m.link.data.dates.firstOrNull()?.let { m.link.setDateRemind(it.id, 3) }
             m.link.data.followUps.firstOrNull { it.due != null }?.let { m.link.setFollowUpRemind(it.id, true) }
         }
+        val filled: (AppModel) -> Unit = { m ->
+            on(m)
+            val today = m.store.today
+            m.link.addDate(app.pokeplan.link.DateKind.CUSTOM, "Climbing club day", 1, 9)
+            m.link.addFollowUp("Return the tent", m.link.data.people.first { it.name == "Ben Cruz" }.id)
+            m.link.addMemory("Anniversary picnic", app.pokeplan.link.PartialDate(today.year - 1, today.monthNumber, today.dayOfMonth), personIds = listOf(m.link.data.people.first().id))
+        }
+        link("link-reminders", app.pokeplan.ui.link.LinkSection.REMINDERS, height = 1600, prepare = filled)
+        link("link-reminders-dark", app.pokeplan.ui.link.LinkSection.REMINDERS, height = 1600, dark = true, prepare = filled)
+        link("link-reminders-xl", app.pokeplan.ui.link.LinkSection.REMINDERS, height = 2000, fontScale = 1.3f, prepare = filled)
+        link("link-today-xl", null, height = 2600, fontScale = 1.3f, prepare = filled)
+        link("link-today-filled", null, height = 1600, prepare = filled)
+        link("link-people-xl", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1600, fontScale = 1.3f, prepare = filled)
+        link("link-memories-xl", app.pokeplan.ui.link.LinkSection.MEMORIES, height = 1800, fontScale = 1.3f, prepare = filled)
+        link("link-person-xl", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 2200, fontScale = 1.3f, prepare = { m -> filled(m); m.linkPersonId = m.link.data.people.first().id })
         link("link-settings-reminders", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, prepare = on)
         link("link-settings-reminders-dark", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, dark = true, prepare = on)
     }
@@ -2466,6 +2481,8 @@ class ScreenshotTest {
     fun mintActivityAndAccounts() {
         mint("mint-activity", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2800)
         mint("mint-accounts", app.pokeplan.ui.mint.MintSection.ACCOUNTS, height = 2200)
+        for (dark in listOf(false, true)) mint("mint-add${if (dark) "-dark" else ""}", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2200, dark = dark, settings = { it.mintStartType = app.pokeplan.mint.TxType.EXPENSE })
+        mint("mint-add-xl", app.pokeplan.ui.mint.MintSection.ACTIVITY, height = 2600, fontScale = 1.3f, settings = { it.mintStartType = app.pokeplan.mint.TxType.EXPENSE })
     }
 
     @Test

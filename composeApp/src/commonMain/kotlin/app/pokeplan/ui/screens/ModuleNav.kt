@@ -3,16 +3,10 @@ package app.pokeplan.ui.screens
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -80,40 +73,13 @@ internal fun ModuleMenuKey(
 ) {
     var show by remember { mutableStateOf(false) }
     app.pokeplan.ui.theme.GlyphKey("menu", "Menu", { show = true })
-    if (show) SideMenu(module.label, { show = false }) {
+    if (show) SideMenu(module, { show = false }) { close ->
         val today = MenuEntry(TODAY, "poke-ball", "Today", tint = module.look.accent)
-        MenuRows(listOf(today) + sections, current = current ?: TODAY, lineBefore = "SETTINGS") { key ->
-            show = false
-            // Choosing a place is moving on: a waiting "back to where the jump started" lapses.
-            model.recordReturn = null
-            onPlace(key.takeIf { it != TODAY })
-        }
-        if (page != null) {
-            FormDivider()
-            page { show = false }
-        }
-    }
-}
-
-/** A panel from the right edge over a dimmed page. Back or a tap outside closes it. */
-@Composable
-private fun SideMenu(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            // The dimmed page is a sibling of the panel, not its parent, so a screen reader does not read the menu as one button.
-            Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
-                    .semantics { contentDescription = "Close menu" },
-            )
-            Box(Modifier.width(280.dp).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing).padding(Spacing.S).pointerInput(Unit) { detectTapGestures {} }) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper, DialogueShape)) {
-                    TextBox(Modifier.fillMaxSize()) {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            PixelTitle(title, Modifier.semantics { heading() })
-                            content()
-                        }
-                    }
-                }
+        SideMenuRows(module, listOf(today) + sections, current ?: TODAY, page?.let { offered -> { offered { close {} } } }) { e ->
+            close {
+                // Choosing a place is moving on: a waiting "back to where the jump started" lapses.
+                model.recordReturn = null
+                onPlace(e.key.takeIf { it != TODAY })
             }
         }
     }

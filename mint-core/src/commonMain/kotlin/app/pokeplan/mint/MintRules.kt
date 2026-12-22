@@ -295,6 +295,19 @@ object MintRules {
         return periods
     }
 
+    /**
+     * What one side of Accounts adds up to, by currency: what you have, or (with [owed]) what you owe. Accounts left out
+     * of the total are left out here too.
+     */
+    fun sideTotals(balances: List<AccountBalance>, owed: Boolean): Map<String, Long> {
+        val result = linkedMapOf<String, Long>()
+        for (b in balances) {
+            if (b.account.status != AccountStatus.ACTIVE || b.account.hideFromTotal || b.account.type.liability != owed) continue
+            result[b.account.currency] = (result[b.account.currency] ?: 0L) + b.postedMinor
+        }
+        return result
+    }
+
     fun netPosition(data: MintData, today: LocalDate? = null): Map<String, Long> {
         val result = linkedMapOf<String, Long>()
         for (b in balances(data)) {
