@@ -10,6 +10,10 @@ release always has the newest merge).
 - **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add.
 - **AI files reach every module.** They add tasks, routines, water, weight, sleep, activity, expenses, income, bills, shopping, chores, supplies, memories, dates and follow-ups. No schema migration. Not run on a phone.
 
+## 0.393.0
+
+- **Samsung Modes and Routines can start things in PokéLife (REP-237).** A routine can open these app shortcuts: Start focus, Check in, Calm, Add expense, Heal, and the four there before. Start focus now starts a session with your last length, never Deep Focus. Not run on a phone, so which of them Routines lists is not known yet.
+
 ## 0.392.0
 
 - **Add and change Plan tasks with an AI app (REP-195).** Plan's Settings copies a prompt and exports your open tasks. Share the file the AI makes to PokéLife: tasks are added or changed at once, each with Undo, and a mark as done waits for your yes. No schema migration. Not run on a phone.

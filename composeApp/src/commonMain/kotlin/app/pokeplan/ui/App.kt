@@ -472,6 +472,19 @@ class AppModel(
 
     var addTaskRequested: Boolean by mutableStateOf(false)
 
+    /** Set by the Start Focus shortcut (a Samsung routine or the app icon); the session starts once the app is on screen. */
+    var startFocusRequested: Boolean by mutableStateOf(false)
+
+    /** Starts what the shortcut asked for: the last length, never Deep Focus, and a session already running is left alone. */
+    fun startRequestedFocus() {
+        if (!startFocusRequested) return
+        startFocusRequested = false
+        if (store.data.focus != null) return
+        effect(Sfx.FOCUS_START)
+        store.startFocus(store.data.settings.defaultFocusMinutes, deepFocus = false)
+        store.dismissFocusEnd()
+    }
+
     /** Set by a quick action to open LINK's Memories with the add form open; the screen clears it once it has looked. */
     var addMemoryRequested: Boolean by mutableStateOf(false)
 
@@ -702,7 +715,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList())
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val startFocus: Boolean = false, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList())
 
 @Composable
 fun App(
@@ -723,6 +736,8 @@ fun App(
     startAddTask: Boolean = false,
     startFromLauncher: Boolean = false,
     startSharedText: String? = null,
+    startTarget: String? = null,
+    startFocusNow: Boolean = false,
     launches: Flow<AppLaunch>? = null,
     externalChanges: Flow<Unit>? = null,
     cries: CryPlayer? = null,
@@ -786,6 +801,8 @@ fun App(
         if (startNotes.isNotEmpty() || startSharedText != null) pendingShare = PendingShare(startSharedText, startNotes)
         if (startFromLauncher) entrance = 1
         open(start, focusTab)
+        startTarget?.let { applyTargetNamed(it) }
+        startFocusRequested = startFocusNow && data.onboarded
         // After the app was killed in the background: back to the module and section it was on (indexes only), unless this start asked for somewhere.
         if (navSaved.isNotEmpty() && start == Place.HOME && startPokemon == null && !startAddTask && startSharedText == null) restoreNav(navSaved)
     }
@@ -912,6 +929,10 @@ fun App(
     }
 }
 
+private fun AppModel.applyTargetNamed(name: String) {
+    app.pokeplan.ui.launcher.PanelTarget.of(name)?.let { app.pokeplan.ui.launcher.applyPanelTarget(this, it) }
+}
+
 private const val ENTRANCE_MS = 220
 private val EXPANDED_WIDTH = 840.dp
 private val CONTENT_MAX_WIDTH = 640.dp
@@ -950,12 +971,19 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             if (launch.sharedText != null || launch.notes.isNotEmpty()) model.pendingShare = PendingShare(launch.sharedText, launch.notes)
             if (launch.fromLauncher) model.entrance++
             launch.place?.let(go)
-            launch.target?.let { name -> app.pokeplan.ui.launcher.PanelTarget.of(name)?.let { app.pokeplan.ui.launcher.applyPanelTarget(model, it) } }
+            launch.target?.let { model.applyTargetNamed(it) }
+            if (launch.startFocus) model.startFocusRequested = true
             // Focus as Forest (PLAN 6.3A): only an app on the player's own allowed list can be handed off to.
             launch.focusHandOff?.takeIf { it in model.data.settings.focusAllowedApps }?.let { pkg ->
                 if (model.appLauncher?.open(pkg) == true) model.store.focusEvent(app.pokeplan.plan.FocusEvent.HandedOff)
             }
         }
+    }
+
+    // Waits for the app to be in front: a routine that fires behind the lock screen starts nothing until it is seen.
+    androidx.lifecycle.compose.LifecycleResumeEffect(model.startFocusRequested) {
+        model.startRequestedFocus()
+        onPauseOrDispose {}
     }
 
     if (focusTab) FocusWatch(model)

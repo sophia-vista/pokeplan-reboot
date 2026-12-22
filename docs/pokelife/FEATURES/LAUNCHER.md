@@ -177,7 +177,8 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 - **First home:** the Meadow picture, 24 Pokémon (or 8, 16), liveliness 4 of 10, weather from the forecast.
 - **Built-in widgets:** Date and time, Companion, Buddy, Shortcuts, Favorites, Often used, App buttons, Calendar, Agenda and tasks, Forecast, and any Android widget.
 - **Android widgets:** Today, Buddy, Focus, Care, World, Mint overview, Mint due.
-- **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts:** add a task, start Focus, Care, party.
+- **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, start Focus, Care, party, check in, calm, add an expense, Heal.
+- **Start Focus** starts a session at once with the last length, never Deep Focus, for no task. A session already running is left alone, nothing starts until the app is on screen, and reopening the app from Recents starts nothing. The quick tile only opens Focus. No shortcut records anything by itself.
 - **Launcher settings** groups: Town, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.

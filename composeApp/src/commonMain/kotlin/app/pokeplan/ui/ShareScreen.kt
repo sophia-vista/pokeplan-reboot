@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import app.pokeplan.app.ai.AiAnswers
 import app.pokeplan.app.ai.AiChange
 import app.pokeplan.app.ai.AiField
@@ -159,7 +161,7 @@ private fun Form(model: AppModel, target: AiTarget, text: String, given: Map<Str
     var problem by remember(target.id, values) { mutableStateOf<String?>(null) }
     val main = target.fields.filterIndexed { i, f -> f.required || f.key == target.textField || f.key in given || i < 3 }
     (if (more) target.fields else main).forEach { f ->
-        FieldRow(model, f, values[f.key].orEmpty(), many && f.key == target.textField) { v -> values = values + (f.key to v) }
+        FieldRow(model, f, values[f.key].orEmpty(), many && f.key == target.textField, target.module == "MINT" && hidesAmounts(model)) { v -> values = values + (f.key to v) }
     }
     if (!more && main.size < target.fields.size) PixelButton("More", { more = true }, color = Pixel.InkSoft, compact = true)
     problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
@@ -184,7 +186,7 @@ private fun Form(model: AppModel, target: AiTarget, text: String, given: Map<Str
 }
 
 @Composable
-private fun FieldRow(model: AppModel, field: AiField, value: String, many: Boolean, onChange: (String) -> Unit) {
+private fun FieldRow(model: AppModel, field: AiField, value: String, many: Boolean, hidden: Boolean, onChange: (String) -> Unit) {
     val none = if (field.required) null else "None"
     when (field.kind) {
         AiKind.DATE -> {
@@ -199,6 +201,7 @@ private fun FieldRow(model: AppModel, field: AiField, value: String, many: Boole
         }
         AiKind.NUMBER, AiKind.TEXT -> PixelField(
             value, onChange, Modifier.fillMaxWidth(), label = if (many) "${field.label}, one per line" else field.label,
+            visualTransformation = if (field.key == "amount" && hidden) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = if (field.kind == AiKind.NUMBER) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
         )
     }
@@ -208,7 +211,11 @@ private fun FieldRow(model: AppModel, field: AiField, value: String, many: Boole
 private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text: String, close: () -> Unit) {
     var proposals by remember(text, locks.opened) {
         // A locked module's items are neither checked nor shown until it is unlocked.
-        mutableStateOf(AiAnswers.preview(model.store, targets.filterNot { locks.locked(it.module) }, text))
+        val open = targets.filterNot { locks.locked(it.module) }
+        mutableStateOf(AiAnswers.preview(model.store, open, text).map { p ->
+            val shut = targets.firstOrNull { it.id == p.to && locks.locked(it.module) }
+            if (shut == null) p else p.copy(problem = "Unlock ${shut.module} to add this.")
+        })
     }
     var ticked by remember(text, locks.opened) {
         mutableStateOf(proposals.indices.filter { proposals[it].problem == null && !proposals[it].sensitive }.toSet())
@@ -235,7 +242,7 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text:
                 else PixelButton("Fill in", { finishing = i }, color = Pixel.InkSoft, compact = true)
             }
         } else {
-            ToggleRow(p.title, i in ticked, detail = listOfNotNull(place, p.detail.ifEmpty { null }).joinToString(". ")) { on ->
+            ToggleRow(p.title, i in ticked, detail = listOfNotNull(place, masked(model, p.to, p.detail).ifEmpty { null }).joinToString(". ")) { on ->
                 ticked = if (on) ticked + i else ticked - i
             }
             val other = moved(targets, p)
@@ -252,6 +259,12 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text:
         model.aiChanges = done + finished.values.flatten() + left
     }, Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty() || finished.isNotEmpty())
 }
+
+/** MINT's Hide amounts covers this screen too (MINT.md, Privacy). */
+private fun hidesAmounts(model: AppModel) = runCatching { model.mint.data.settings.hideValues }.getOrDefault(true)
+
+private fun masked(model: AppModel, to: String, detail: String) =
+    if (to.startsWith("mint.") && hidesAmounts(model)) detail.replace(Regex("Amount: [^,]*"), "Amount: •••") else detail
 
 /** A new task can become a shopping line and back: the same words, the other place. */
 private fun moved(targets: List<AiTarget>, p: AiProposal): Pair<AiProposal, String>? {
