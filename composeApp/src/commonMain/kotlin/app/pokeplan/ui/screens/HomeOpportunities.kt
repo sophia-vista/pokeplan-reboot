@@ -34,10 +34,13 @@ data class HomeLive(
     val meets: Map<HomeLiveAction, String> = emptyMap(),
 )
 
+/** What a module's row on Home shows: its one line, how far up it sorts, and the live thing the row opens if that is what it names. */
+data class HomeRow(val severity: Int, val text: String, val live: HomeLiveAction? = null)
+
 /**
  * Home's time-sensitive lines. Only things that are actionable now and will expire are listed, one line
  * each, most urgent first, and nothing at all when the save has nothing live: it is not a dashboard.
- * Each line belongs to one module and is shown on that module's card, under its main step.
+ * Each line belongs to one module, and that module's row shows the most urgent one when it is more pressing than the next step.
  */
 object HomeOpportunities {
     fun select(live: HomeLive): List<HomeLiveLine> {
@@ -71,4 +74,10 @@ object HomeOpportunities {
         else -> 1
     }
 
+    /** One line a row: the module's own step, unless its first live line is more pressing. A locked module says only that. */
+    fun rowOf(severity: Int, step: String, live: HomeLiveLine?, locked: Boolean): HomeRow = when {
+        locked -> HomeRow(0, "Locked")
+        live != null && severityOf(live) > severity -> HomeRow(severityOf(live), live.text, live.kind)
+        else -> HomeRow(severity, step)
+    }
 }

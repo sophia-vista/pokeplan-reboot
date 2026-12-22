@@ -73,7 +73,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 
 ### Home
 
-Home is one list of what is due today across all modules, then a card for each module.
+Home is one list of what is due today across all modules, then a row for each module.
 
 1. **The buddy** stands in the header with the trainer name, rank bar and Poké count. There is no buddy XP bar and no Exp. Candy count.
 2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. Counts follow in a small block, two a row, without bars. An empty day offers **Add a task**.
@@ -81,11 +81,11 @@ Home is one list of what is due today across all modules, then a card for each m
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
-3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key.
+3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
 4. **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed. Each can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
 5. **Two keys stay above the tabs:** **Add task** (the main key) and **More**, a sheet with the other quick actions and Rest day.
 
-A locked module shows only "Locked" and an Open key, never a count, and its records leave Today and On this day.
+A locked module's row shows only "Locked" and opens on a tap, never a count, and its records leave Today and On this day.
 
 The calendar's switches for other modules' entries (Me, Settings) affect the PLAN calendar only, not Home.
 
@@ -367,6 +367,7 @@ A MINT card pays once per record, as logging one does. The others pay nothing.
 Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
+- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections with no frame. Not looked at on a phone.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
@@ -386,8 +387,8 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
-- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame, a box inside a box on Home.
-- **REP-179:** fewer frames, as under "Frames and page layout". Today almost every section has a thick frame.
+- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
+- **REP-179:** fewer frames, as under "Frames and page layout". Home is built. Elsewhere almost every section has a thick frame.
 - **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
 - **REP-180:** the switch to plain letters for long text.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.

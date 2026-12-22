@@ -5,6 +5,12 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.404.0
+
+- **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, and the closed sections have no frame.
+- **Keys on module cards are gone.** Water is still one tap under More, and routines are ticked in Today.
+- **A locked Plan or World says only "Locked" on Home.** Not run on a phone.
+
 ## 0.400.1
 
 - **The side menu has a new look and slides in and out (REP-161).** A flat panel with the module's colour band, a line icon on each row and Settings at the foot. No motion under Reduce motion. Not run on a phone.
