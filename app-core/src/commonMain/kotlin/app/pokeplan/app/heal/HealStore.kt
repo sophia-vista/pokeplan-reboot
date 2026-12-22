@@ -198,6 +198,11 @@ class HealStore(
         update { it.copy(periods = it.periods + PeriodRecord(newId(), day, source = SourceKind.MANUAL)) }
     }
 
+    /** How many days the period starting on [day] lasted; null takes the answer back. */
+    fun setPeriodDays(day: LocalDate, days: Int?) = update { d ->
+        d.copy(periods = d.periods.map { if (it.day == day) it.copy(periodDays = days?.coerceIn(HealRules.PERIOD_DAYS)) else it })
+    }
+
     fun unmarkPeriodStart(day: LocalDate) = update { d -> d.copy(periods = d.periods.filterNot { it.day == day }) }
 
     fun deletePeriod(id: String) = update { d -> d.copy(periods = d.periods.filterNot { it.id == id }) }
@@ -315,6 +320,10 @@ class HealStore(
 
     /** The one switch for HEAL's plain-fact lines (HEAL.md 2.4A). Only the choice is stored; no record changes. */
     fun setShowInsights(on: Boolean) = settings { it.copy(showInsights = on) }
+
+    fun setReminders(on: Boolean) = settings { it.copy(reminders = on) }
+
+    fun setGentleIdeas(on: Boolean) = settings { it.copy(gentleIdeas = on) }
 
     fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in WATER_TARGET_ML }) }
 
