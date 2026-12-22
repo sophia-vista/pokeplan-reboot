@@ -96,8 +96,6 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Me and first run
 
-Not built (REP-208).
-
 - **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, minutes focused), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
 - **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
 
@@ -371,6 +369,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
 - **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. Not looked at on a phone.
+- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). The groups for units, modules, rewards and the launcher come with REP-221. Not looked at on a phone.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
@@ -400,7 +399,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-224:** the looks of Quick fill and the photo viewer.
 - **REP-223:** ready examples to tap (chores, supplies, upkeep, lists) show only while a page is empty. Today they come back each time something is added.
 - **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
-- **REP-208:** Me on one page, and all starters on one screen.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas

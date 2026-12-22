@@ -44,6 +44,8 @@ class BackChainTest {
             val at = Offset(90f, 58f)
             scene.sendPointerEvent(PointerEventType.Press, at); settle(2)
             scene.sendPointerEvent(PointerEventType.Release, at); settle()
+            // Away from the key again, so a page that also has a Back key does not show it hovered.
+            scene.sendPointerEvent(PointerEventType.Exit, at); settle()
         }
         fun header(): List<Int> {
             val image = org.jetbrains.skia.Image.makeFromEncoded(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
@@ -115,22 +117,37 @@ class BackChainTest {
 
     @Test
     fun meSectionsGoBackToTheMeMenu() {
-        val menu = model().let { m -> var h: List<Int> = emptyList(); scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = -1) }) { s -> s.settle(); h = s.header() }; h }
-        for (i in listOf(0, 1, 4)) {
+        fun headerOf(start: Int) = model().let { m -> var h: List<Int> = emptyList(); scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = start) }) { s -> s.settle(); h = s.header() }; h }
+        val menu = headerOf(-1)
+        // Help and about, Stats and the four setting groups open straight from Me.
+        for (i in listOf(0, 4, 5, 6, 7, 8)) {
             val m = model()
             scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = i) }) { s ->
                 s.settle()
                 assertTrue(s.header() != menu, "section $i shows its own header")
                 s.back()
-                assertEquals(menu, s.header(), "Back from Me section $i shows the Me menu")
+                assertEquals(menu, s.header(), "Back from Me section $i shows the Me page")
+            }
+        }
+        // Help, Diagnostics and About sit one level further in, under Help and about.
+        val helpAndAbout = headerOf(0)
+        for (i in listOf(1, 9, 10)) {
+            val m = model()
+            scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = i) }) { s ->
+                s.settle()
+                s.back()
+                assertEquals(helpAndAbout, s.header(), "Back from Me section $i shows Help and about")
+                s.back()
+                assertEquals(menu, s.header(), "and Back again shows the Me page")
             }
         }
     }
+
     @Test
     fun aTabKeepsItsSectionWhenAnotherTabIsShown() {
         val m = model()
         val tab = mutableStateOf(0)
-        // The first visit opens Settings by name; the second is a plain visit (as the shell makes it), so only a saved place keeps Settings.
+        // The first visit opens Help and about by name; the second is a plain visit (as the shell makes it), so only a saved place keeps it.
         var first = true
         scene({
             val start = if (first) 0 else -1
@@ -139,11 +156,11 @@ class BackChainTest {
             }
         }) { s ->
             s.settle()
-            val settings = s.header()
+            val opened = s.header()
             first = false
             tab.value = 1; s.settle()
             tab.value = 0; s.settle()
-            assertEquals(settings, s.header(), "Me still shows the Settings page after another tab was open")
+            assertEquals(opened, s.header(), "Me still shows Help and about after another tab was open")
         }
     }
 
