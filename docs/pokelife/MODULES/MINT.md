@@ -88,7 +88,7 @@ A credit card always counts in full. These choices change no record and no accou
 
 **Widgets.** *Mint* shows available money, net position and what is due. *Mint due* lists the next bills. They only read.
 
-- **Amounts are dots until tapped.** One tap shows them for a few seconds. Not built (REP-197): today they show unless Hide amounts or the lock is on.
+- **Amounts are dots until tapped.** One tap on the figures shows them for 5 seconds; the widget's header opens MINT.
 - Hide amounts turns figures into dots; counts and dates stay.
 - With the lock on, a widget shows no figure, only "Locked. Open Mint to see your money."
 - A widget may show a bill's name. It never shows a category, note, card detail or account name.
@@ -376,7 +376,7 @@ Checked against the code, not on a phone.
 - **Settings** still holds the rewards switch, bill reminders, export and erase. The lock is already in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise.
 - **Gimmighoul coins** need 4 steps. A balance check and a review still also fill the older egg meter (Ledger Research), and that meter still hatches eggs.
-- **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits still finds a hidden amount.
+- **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits finds no amount.
 - **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
 - **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.
@@ -388,7 +388,6 @@ Checked against the code, not on a phone.
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
 | The pages as described above | REP-196 |
-| Widget amounts hidden until tapped | REP-197 |
 | Reminders, rewards switch, export and erase only in Me | REP-162 |
 | The shared order of the today screen | REP-163 |
 | Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |

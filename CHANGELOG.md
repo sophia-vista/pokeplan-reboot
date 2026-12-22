@@ -5,6 +5,16 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.396.0
+
+- **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add. Each module shows in its own colour.
+- **AI files reach every module.** They add tasks, routines, water, weight, sleep, activity, expenses, income, bills, shopping, chores, supplies, memories, dates and follow-ups. No schema migration. Not run on a phone.
+
+## 0.395.0
+
+- **The Mint widgets hide their amounts until tapped (REP-197).** Tap the figures to see them for 5 seconds. With Hide amounts on they stay hidden. No schema migration. Not run on a phone.
+- **Searching Mint's Activity by digits no longer finds a hidden amount (REP-229).**
+
 ## 0.393.0
 
 - **Samsung Modes and Routines can start things in PokéLife (REP-237).** A routine can open these app shortcuts: Start focus, Check in, Calm, Add expense, Heal, and the four there before. Start focus now starts a session with your last length, never Deep Focus. Not run on a phone, so which of them Routines lists is not known yet.
