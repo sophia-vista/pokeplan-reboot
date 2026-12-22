@@ -382,6 +382,27 @@ CREATE TABLE heal_note (
     json TEXT NOT NULL
 );
 
+CREATE TABLE heal_food (
+    key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    day TEXT,
+    json TEXT NOT NULL
+);
+
+CREATE TABLE heal_saved_meal (
+    key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    day TEXT,
+    json TEXT NOT NULL
+);
+
+CREATE TABLE heal_meal (
+    key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    day TEXT,
+    json TEXT NOT NULL
+);
+
 CREATE TABLE mint_account (
     key TEXT NOT NULL PRIMARY KEY,
     position INTEGER NOT NULL,

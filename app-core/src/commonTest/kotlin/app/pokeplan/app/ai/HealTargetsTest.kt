@@ -10,6 +10,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertNull
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -64,5 +65,17 @@ class HealTargetsTest {
         assertFailsWith<AiRefused> { activity.check(mapOf("type" to "Walk", "minutes" to "0")) }
         assertEquals(true, added.undo?.invoke())
         assertTrue(heal.data.activities.isEmpty())
+    }
+
+    @Test
+    fun aMealIsAddedOnceWithUnknownFiguresLeftUnknownAndUndoTakesTheNewFoodToo() {
+        val meal = target("heal.meal")
+        val added = meal.add(mapOf("meal" to "LUNCH", "food" to "Pancit", "kcal" to "380"))
+        assertEquals(listOf("Pancit"), heal.data.foods.map { it.name })
+        assertEquals(380.0, heal.data.meals.single().perPortion[app.pokeplan.heal.Nutrient.KCAL])
+        assertNull(heal.data.meals.single().perPortion[app.pokeplan.heal.Nutrient.PROTEIN])
+        assertFailsWith<AiRefused> { meal.add(mapOf("meal" to "LUNCH", "food" to "pancit")) }
+        assertTrue(added.undo!!.invoke())
+        assertTrue(heal.data.meals.isEmpty() && heal.data.foods.isEmpty())
     }
 }
