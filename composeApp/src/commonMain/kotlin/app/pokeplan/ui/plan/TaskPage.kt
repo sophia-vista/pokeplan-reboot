@@ -1,0 +1,308 @@
+package app.pokeplan.ui.plan
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import app.pokeplan.app.GameStore
+import app.pokeplan.plan.Reminders
+import app.pokeplan.plan.PlanDays
+import app.pokeplan.plan.Task
+import app.pokeplan.plan.TaskRules
+import app.pokeplan.plan.TaskState
+import app.pokeplan.plan.instanceDay
+import app.pokeplan.plan.movedOccurrence
+import app.pokeplan.plan.words
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.screens.NavSheet
+import app.pokeplan.ui.screens.PixelChoice
+import app.pokeplan.ui.screens.PixelDateField
+import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.ui.screens.PixelDurationField
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.screens.UpTo
+import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.FieldLabel
+import app.pokeplan.ui.theme.KeyLabel
+import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelField
+import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.theme.PixelKey
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.TickButton
+import app.pokeplan.ui.theme.title
+import kotlinx.datetime.LocalTime
+
+/** The settings of a task, a line each; a tap opens the line's editor. */
+internal enum class TaskSetting(val label: String) {
+    PLANNED("Planned"), DEADLINE("Deadline"), REMINDER("Reminder"), REPEAT("Repeat"), LIST("List"),
+    TIME("Time needed"), DIFFICULTY("Difficulty"),
+}
+
+/**
+ * One page for a task (PLAN.md, "Tasks: a task"): title and note, a line for each setting, the steps, **Focus on this** at the foot,
+ * and More for the rare actions. A finished, skipped or archived task shows its words and steps, with the way back at the foot.
+ */
+@Composable
+internal fun TaskPage(model: AppModel, id: String, onFocus: ((Task) -> Unit)?, startEditing: TaskSetting? = null, startMore: Boolean = false) =
+    app.pokeplan.ui.theme.ModuleTone(ModuleAccent.PLAN) {
+        val task = model.data.tasks.firstOrNull { it.id == id && it.state != TaskState.DELETED }
+        if (task == null) LaunchedEffect(id) { model.closeTask() }
+        else TaskPageBody(model, task, onFocus, startEditing, startMore)
+    }
+
+@Composable
+private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?, startEditing: TaskSetting?, startMore: Boolean) {
+    val store = model.store
+    var editing by rememberSaveable(task.id) { mutableStateOf(startEditing) }
+    var more by rememberSaveable(task.id) { mutableStateOf(startMore) }
+    val open = task.state == TaskState.OPEN
+    SectionScaffold(
+        "Task", null, onBack = model::closeTask, color = ModuleAccent.PLAN.header,
+        trailing = { PixelKey({ more = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("More", look) } },
+        foot = when {
+            task.state == TaskState.ARCHIVED -> ({ PixelButton("Restore", { store.unarchiveTasks(setOf(task.id)) }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true) })
+            !open -> ({ PixelButton("Reopen", { store.reopen(task.id) }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true) })
+            onFocus != null -> ({ PixelButton("Focus on this", { onFocus(task) }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true) })
+            else -> null
+        },
+    ) {
+        // Closing the page goes to the list it was opened from, also after a jump from another module.
+        UpTo(model::closeTask)
+        Column(Modifier.fillMaxWidth()) {
+            TitleAndNote(model, task)
+            // Whose record it is, where it is not PLAN's own.
+            if (task.ownedElsewhere) Text("From Base", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (open) SettingLines(model, task) { editing = it }
+            Steps(model, task)
+        }
+    }
+    editing?.takeIf { open }?.let { setting ->
+        NavSheet(setting.label, { editing = null }) { SettingEditor(model, task, setting) }
+    }
+    if (more) NavSheet("More", { more = false }) { MoreActions(model, task) { more = false } }
+}
+
+/** A line of writing on the page itself: no box, its hint while empty. */
+@Composable
+private fun PlainField(
+    value: String, onChange: (String) -> Unit, hint: String, style: TextStyle, modifier: Modifier = Modifier,
+    enabled: Boolean = true, singleLine: Boolean = false, onDone: (() -> Unit)? = null,
+) {
+    BasicTextField(
+        value, onChange, modifier.defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.M).semantics { contentDescription = hint },
+        enabled = enabled, singleLine = singleLine, textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default),
+        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+        decorationBox = { inner -> if (value.isEmpty()) Text(hint, style = style, color = Pixel.InkSoft); inner() },
+    )
+}
+
+@Composable
+private fun TitleAndNote(model: AppModel, task: Task) {
+    val store = model.store
+    val open = task.state == TaskState.OPEN
+    var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
+    var notes by rememberSaveable(task.id) { mutableStateOf(task.notes) }
+    var saved by remember(task.id) { mutableStateOf(false) }
+    val commit by rememberUpdatedState {
+        val live = store.data.tasks.firstOrNull { it.id == task.id }
+        if (live == null || live.state != TaskState.OPEN) false
+        else {
+            val next = live.copy(title = title.trim().ifEmpty { live.title }, notes = notes.trim())
+            if (next != live) store.updateTask(next)
+            next != live
+        }
+    }
+    LaunchedEffect(title, notes) {
+        saved = false
+        kotlinx.coroutines.delay(600)
+        if (commit()) {
+            saved = true
+            kotlinx.coroutines.delay(1_500)
+            saved = false
+        }
+    }
+    DisposableEffect(task.id) { onDispose { commit() } }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        // Ticking right after typing keeps the last words.
+        TaskCheck(model, task, Modifier.bleedStart(Spacing.M)) { commit() }
+        PlainField(title, { title = it.replace("\n", " ") }, "Title", MaterialTheme.typography.titleMedium, Modifier.weight(1f).offset(x = -Spacing.M), enabled = open)
+    }
+    HorizontalDivider(color = Pixel.Border)
+    if (open || task.notes.isNotBlank()) {
+        PlainField(notes, { notes = it }, "Add a note", MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth(), enabled = open)
+        HorizontalDivider(color = Pixel.Border)
+    }
+    if (saved) Text("Saved", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+}
+
+/** What a setting's line says is set; empty reads as the placeholder. */
+internal fun settingValue(model: AppModel, task: Task, setting: TaskSetting): String {
+    val store = model.store
+    return when (setting) {
+        TaskSetting.PLANNED -> listOfNotNull(task.planned?.let { dayWord(it, store.today) }, task.plannedTime?.let(::clock)).joinToString(", ").ifEmpty { "No date" }
+        TaskSetting.DEADLINE -> task.due?.let { d -> listOfNotNull(dayWord(d.date, store.today), d.time.takeIf { it != LocalTime(23, 59) }?.let(::clock)).joinToString(", ") } ?: "None"
+        TaskSetting.REMINDER ->
+            if (Reminders.baseTime(task) != null) task.reminders.joinToString(", ") { it.label }.ifEmpty { "None" }
+            else task.nudge?.let { dayWord(it.date, store.today) + ", " + clock(it.time) } ?: "None"
+        TaskSetting.REPEAT -> store.seriesOf(task)?.recurrence?.let { it.repeat.words(it.start).replaceFirstChar { c -> c.uppercase() } } ?: "Never"
+        TaskSetting.LIST -> task.listId?.let { id -> model.data.lists.firstOrNull { it.id == id }?.name } ?: "No list"
+        TaskSetting.TIME -> listOfNotNull(task.estimateMinutes?.let { "$it min" }, task.focusedMinutes.takeIf { it > 0 }?.let { "focused $it min" })
+            .joinToString(", ").ifEmpty { "Not set" }
+        TaskSetting.DIFFICULTY -> "${task.rank.letter}, ${task.rank.title}"
+    }
+}
+
+@Composable
+private fun SettingLines(model: AppModel, task: Task, edit: (TaskSetting) -> Unit) {
+    val lists = model.store.activeLists
+    Column {
+        TaskSetting.entries.filter { it != TaskSetting.LIST || lists.isNotEmpty() || task.listId != null }.forEach { s ->
+            SettingLine(s.label, settingValue(model, task, s), { edit(s) })
+            if (s == TaskSetting.PLANNED) task.instanceDay()?.takeIf { task.movedOccurrence }?.let { from ->
+                Text("Moved from ${from.short()}: this one only.", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
+    val store = model.store
+    when (setting) {
+        TaskSetting.PLANNED -> {
+            PixelDateField(
+                task.planned, store.today, Pixel.Tone,
+                { day -> store.updateTask(task.copy(planned = day, plannedTime = if (day == null) null else task.plannedTime)) },
+                presets = PlanDays.presets(store.today), noneLabel = "No date", pickLabel = "Pick a day",
+                weekStart = store.data.settings.weekStart,
+            )
+            FieldLabel("Time")
+            PlannedTime(model, task)
+        }
+        TaskSetting.DEADLINE -> DeadlineField(model, task)
+        TaskSetting.REMINDER -> RemindMe(model, task)
+        TaskSetting.REPEAT -> RepeatRow(model, task)
+        TaskSetting.LIST -> PixelDropdown(
+            listOf<String?>(null) + store.activeLists.map { it.id }, task.listId,
+            { id -> if (id == null) "No list" else store.activeLists.firstOrNull { it.id == id }?.name ?: "" },
+            { store.moveToList(task.id, it) }, Modifier.fillMaxWidth(),
+        )
+        TaskSetting.TIME -> PixelDurationField(
+            task.estimateMinutes, { store.updateTask(task.copy(estimateMinutes = it?.takeIf { m -> m > 0 })) }, Pixel.Tone,
+            noneLabel = "No estimate", presets = listOf(15, 30, 45, 60, 90),
+        )
+        TaskSetting.DIFFICULTY -> DifficultyPicker(task.rank) { store.updateTask(task.copy(rank = it)) }
+    }
+}
+
+/** The steps, one level deep: tick, tap the words to change them, and one line to add the next. */
+@Composable
+private fun Steps(model: AppModel, task: Task) {
+    val store = model.store
+    val open = task.state == TaskState.OPEN
+    if (!open && task.subtasks.isEmpty()) return
+    var editing by remember(task.id) { mutableStateOf<String?>(null) }
+    Text("Steps", Modifier.padding(top = Spacing.L, bottom = Spacing.XS).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+    task.subtasks.forEach { sub ->
+        if (editing == sub.id && open) {
+            var text by remember(sub.id) { mutableStateOf(sub.title) }
+            Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                PixelField(text, { text = it }, Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                PixelIconButton("check", "Save step", { store.renameSubtask(task.id, sub.id, text); editing = null }, Pixel.Green, enabled = text.isNotBlank())
+                PixelIconButton("trash", "Remove step", {
+                    val before = task.subtasks
+                    store.removeSubtask(task.id, sub.id); editing = null
+                    model.offerUndo("Removed: ${sub.title}") { store.restoreSubtasks(task.id, before) }
+                }, Pixel.InkSoft)
+            }
+        } else Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TickButton(
+                if (sub.done) "Untick step: ${sub.title}" else "Step done: ${sub.title}",
+                { if (sub.done) store.reopenSubtask(task.id, sub.id) else store.completeSubtask(task.id, sub.id) },
+                Pixel.Green, done = sub.done, enabled = open, modifier = Modifier.bleedStart(Spacing.M),
+            )
+            Text(
+                sub.title,
+                Modifier.weight(1f).offset(x = -Spacing.M)
+                    .then(if (open) Modifier.clickable(role = Role.Button, onClickLabel = "Edit step") { editing = sub.id } else Modifier)
+                    .padding(vertical = Spacing.M),
+                style = MaterialTheme.typography.bodyLarge, color = if (sub.done) Pixel.InkSoft else Pixel.Ink,
+            )
+        }
+        HorizontalDivider(color = Pixel.Border)
+    }
+    if (open && task.subtasks.size < GameStore.MAX_SUBTASKS) {
+        var step by rememberSaveable(task.id) { mutableStateOf("") }
+        fun add() { if (step.isNotBlank()) { store.addSubtask(task.id, step); step = "" } }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PlainField(step, { step = it }, "Add a step", MaterialTheme.typography.bodyLarge, Modifier.weight(1f), singleLine = true, onDone = ::add)
+            if (step.isNotBlank()) PixelIconButton("plus", "Add step", ::add, Pixel.InkSoft)
+        }
+    }
+}
+
+@Composable
+private fun MoreActions(model: AppModel, task: Task, close: () -> Unit) {
+    val store = model.store
+    @Composable
+    fun Action(label: String, enabled: Boolean = true, onClick: () -> Unit) =
+        PixelButton(label, onClick, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = enabled, compact = true)
+    fun leave() { close(); model.closeTask() }
+    val open = task.state == TaskState.OPEN
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (open && TaskRules.canArchive(task)) Action("Archive") {
+            store.archiveTasks(setOf(task.id)); leave()
+            model.offerUndo("Archived: ${task.title}") { store.unarchiveTasks(setOf(task.id)) }
+        }
+        if (task.link == null) {
+            Action("Duplicate") { if (store.duplicateTask(task.id) != null) model.say("Copy added."); close() }
+            if (open) Action("Save as template") { if (store.saveTaskTemplate(task.id) != null) model.say("Template saved."); close() }
+        }
+        if (open && model.openTaskReorder) {
+            Action("Move up", store.canMoveTask(task.id, -1)) { store.moveTaskInList(task.id, -1) }
+            Action("Move down", store.canMoveTask(task.id, +1)) { store.moveTaskInList(task.id, +1) }
+        }
+        if (open) Action("Won't do") {
+            store.wontDo(task.id); leave()
+            model.offerUndo("Won't do: ${task.title}") { store.reopen(task.id) }
+        }
+        Action("Delete") { store.deleteTask(task.id); model.deletedTask = task; leave() }
+    }
+}

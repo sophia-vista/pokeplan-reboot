@@ -143,9 +143,16 @@ private fun ModulesMenu(model: AppModel) {
     }
 }
 
+private data class PlanRoute(val section: PlanSection?, val task: String?)
+
 @Composable
 private fun PlanScreen(model: AppModel, focusTab: Boolean, openPokemon: (String) -> Unit) {
-    ScreenSwitch(model.planSection, depth = { if (it == null) 0 else 1 }) { section -> PlanPage(model, section, focusTab, openPokemon) }
+    // A task's own page is one level over the section it was opened from, so that page keeps its scroll and folds while it is away.
+    ScreenSwitch(PlanRoute(model.planSection, model.openTaskId), depth = { (if (it.section == null) 0 else 1) + (if (it.task == null) 0 else 1) }) { route ->
+        val task = route.task
+        if (task == null) PlanPage(model, route.section, focusTab, openPokemon)
+        else app.pokeplan.ui.plan.TaskPage(model, task, onFocus = if (focusTab) ({ t -> focusOn(model, t) }) else null)
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)

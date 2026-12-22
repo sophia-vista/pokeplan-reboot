@@ -24,11 +24,11 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 
 ### Tasks: the views
 
-The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under the header, and one key, **Add a task**, at the foot. Search, filter, lists and Select are in the menu. Rows are open, without boxes. Not built (REP-181).
+The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under the header, and one key, **Add a task**, at the foot. Search, filter, lists and Select are in the menu. Rows are open, without boxes.
 
 | View | Shows |
 |---|---|
-| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded. A task is under This evening when its time is 18:00 or later, or when the player chose This evening without a time |
+| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded. A task is under This evening when its time is 18:00 or later, or when the player chose This evening without a time. A deadline that names only a day has no time, so it stays under Today |
 | **Upcoming Tasks** | A strip of the next seven days to jump to one, then tasks by date, overdue included. No events |
 | **All** | Every open task by list, "No list" included; an **Archived** box, folded, at the foot |
 | **Done** | Finished and won't-do tasks, latest first |
@@ -47,7 +47,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 - **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
 - **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
-- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More.
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists
@@ -238,7 +238,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Work | Backlog |
 |---|---|
 | Quick add, From before, the repeat page, the Focus start page, Suggest times in the menu | REP-212 |
-| Tasks page with the list first, and one page for a task | REP-181 |
 | Part pay for a cut-short focus session | REP-182 |
 | Events: tabs, a List view, hours first, the To plan bar | REP-183 |
 | Today screen order, with today from each domain | REP-163 |

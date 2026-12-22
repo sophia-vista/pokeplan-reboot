@@ -358,7 +358,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Looking for | Where |
 |---|---|
 | PLAN Today and quick add | `plan/Planner.kt` (`PlanOverview`, `PlanView`) |
-| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
+| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/TaskPage.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
 | PLAN Events: day, month, event forms | `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |

@@ -7,6 +7,7 @@ release always has the newest merge).
 
 ## 0.391.0
 
+- **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
 - **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
 
 ## 0.390.0

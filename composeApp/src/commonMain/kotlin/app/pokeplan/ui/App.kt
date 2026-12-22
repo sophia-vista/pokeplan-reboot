@@ -561,7 +561,24 @@ class AppModel(
 
     var module: Module? by mutableStateOf(null)
 
-    var planSection: PlanSection? by mutableStateOf(null)
+    private var planSectionState: PlanSection? by mutableStateOf(null)
+
+    /** Going anywhere in PLAN leaves an open task page. */
+    var planSection: PlanSection?
+        get() = planSectionState
+        set(value) { planSectionState = value; openTaskId = null }
+
+    /** The task whose page is open over [planSection]; Back returns to that place. */
+    var openTaskId: String? by mutableStateOf(null)
+        private set
+
+    /** Whether the open task may be moved up and down among its list (it was opened from All, unfiltered). */
+    var openTaskReorder: Boolean = false
+        private set
+
+    fun openTask(id: String, reorder: Boolean = false) { openTaskId = id; openTaskReorder = reorder }
+
+    fun closeTask() { openTaskId = null }
 
     var tasksView: app.pokeplan.ui.plan.TasksView by mutableStateOf(app.pokeplan.ui.plan.TasksView.TODAY)
 

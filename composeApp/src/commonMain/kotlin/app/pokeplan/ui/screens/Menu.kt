@@ -260,6 +260,8 @@ fun SectionScaffold(
     /** The scrolling column's state, for a screen that opens a pull-down block (see PullReveal); [bodyModifier] carries its `pullReveal`. */
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     bodyModifier: Modifier = Modifier,
+    /** The page's main key or keys, fixed under the body (see [PageFoot]). */
+    foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()
@@ -279,6 +281,7 @@ fun SectionScaffold(
                 if (inset > 0.dp) Spacer(Modifier.height(inset))
             }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            if (foot != null) PageFoot(content = foot)
         }
     }
 }

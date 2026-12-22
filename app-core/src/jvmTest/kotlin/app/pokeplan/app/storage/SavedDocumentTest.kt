@@ -208,7 +208,8 @@ class SavedDocumentTest {
         val first = document(disk)
         val other = document(disk)
         first.write(Doc(7))
-        other.sync()
+        // A sync skips its turn while the writer thread holds the lock; the app's next tick tries again, and so does this.
+        repeat(200) { if (!other.sync() && other.value != Doc(7)) Thread.sleep(10) }
         assertEquals(Doc(7), other.value, "read from the pending text, not the stale disk")
         disk.gate.countDown()
         assertTrue(StoreWrites.flush())
