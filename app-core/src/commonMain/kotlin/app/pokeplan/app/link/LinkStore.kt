@@ -140,8 +140,12 @@ class LinkStore(
 
     fun updatePerson(p: Person): Logged<Person> {
         val old = data.people.firstOrNull { it.id == p.id } ?: return Logged(null, "That person is gone.")
+        fun others(main: String, more: List<String>) = (listOf(main) + more).map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        val phones = others(p.phone, p.morePhones) // a cleared main number is taken by the next one
+        val emails = others(p.email, p.moreEmails)
         val next = old.copy(
-            name = p.name.trim(), preferred = p.preferred.trim(), phone = p.phone.trim(), email = p.email.trim(), organization = p.organization.trim(),
+            name = p.name.trim(), preferred = p.preferred.trim(), phone = phones.firstOrNull().orEmpty(), email = emails.firstOrNull().orEmpty(),
+            morePhones = phones.drop(1), moreEmails = emails.drop(1), organization = p.organization.trim(),
             role = p.role.trim(), address = p.address.trim(), category = p.category.trim(), tags = Names.distinct(p.tags),
             favorite = p.favorite, updatedMillis = nowMillis,
             groupIds = p.groupIds.filter { id -> data.settings.groups.any { it.id == id } }.distinct(),
@@ -494,7 +498,61 @@ class LinkStore(
 
     fun planImport(cards: List<app.pokeplan.link.ContactCard>) = app.pokeplan.link.ContactImport.plan(data, cards)
 
-    fun importContacts(picks: List<app.pokeplan.link.ImportPick>, remindDays: Int? = null): app.pokeplan.link.ImportResult {
+    /** What [cards] say differently from the people they belong to (REP-043): [links] is contact id to person, beside the known ones. */
+    fun contactChanges(cards: List<app.pokeplan.link.ContactCard>, links: Map<String, String> = emptyMap()): List<app.pokeplan.link.PersonChanges> =
+        cards.mapNotNull { c ->
+            val p = data.people.firstOrNull { it.id == links[c.sourceId] } ?: data.people.firstOrNull { c.sourceId.isNotBlank() && it.sourceId == c.sourceId }
+                ?: return@mapNotNull null
+            val found = app.pokeplan.link.ContactImport.changes(p, c, data.dates.any { it.personId == p.id && it.kind == DateKind.BIRTHDAY })
+            if (found.isEmpty()) null else app.pokeplan.link.PersonChanges(p.id, c, found)
+        }
+
+    /** Writes what the player picked for one person. Returns how many values changed. */
+    fun applyContactChanges(
+        found: app.pokeplan.link.PersonChanges, choices: List<app.pokeplan.link.ChangeChoice>, remindDays: Int? = null,
+    ): Int {
+        val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
+        val picks = found.changes.zip(choices).filter { (change, choice) -> if (change.extra) choice.keepOther else choice.useTheirs || choice.keepOther }
+        if (picks.isEmpty()) return 0
+        var count = 0
+        update { d0 ->
+            count = 0
+            val p = d0.people.firstOrNull { it.id == found.personId } ?: return@update d0
+            val next = app.pokeplan.link.ContactImport.apply(p, picks, nowMillis)
+            if ((LinkRules.checkPerson(next) as? Check.Refused) != null) return@update d0
+            var d = d0.copy(people = d0.people.map { if (it.id == p.id) next else it })
+            count = picks.count { it.first.field != app.pokeplan.link.ContactField.BIRTHDAY }
+            val b = found.card.birthday
+            if (b != null && picks.any { it.first.field == app.pokeplan.link.ContactField.BIRTHDAY } && d.dates.none { it.personId == p.id && it.kind == DateKind.BIRTHDAY }) {
+                val date = ImportantDate(newId(), DateKind.BIRTHDAY, "Birthday", b.month, b.day, b.year, true, p.id, "", nowMillis, remind)
+                if (LinkRules.checkDate(date) == Check.Ok) {
+                    d = d.copy(dates = d.dates + date, settings = if (remind != null) d.settings.copy(reminders = true) else d.settings)
+                    count++
+                }
+            }
+            d
+        }
+        return count
+    }
+
+    /** [d] with [p] in the groups named, making a LINK group only for a name it does not have (REP-079). */
+    private fun joinGroups(d: LinkData, p: Person, names: List<String>): LinkData {
+        var groups = d.settings.groups
+        var ids = p.groupIds
+        for (raw in names) {
+            val name = Names.tidy(raw, LinkRules.TAG_MAX)
+            if (name.isBlank()) continue
+            val group = groups.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: LinkGroup(newId(), name).also { groups = groups + it }
+            if (group.id !in ids) ids = ids + group.id
+        }
+        if (ids == p.groupIds && groups == d.settings.groups) return d
+        return d.copy(
+            settings = d.settings.copy(groups = groups),
+            people = d.people.map { if (it.id == p.id) it.copy(groupIds = ids, updatedMillis = nowMillis) else it },
+        )
+    }
+
+    fun importContacts(picks: List<app.pokeplan.link.ImportPick>, remindDays: Int? = null, withGroups: Boolean = false): app.pokeplan.link.ImportResult {
         val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
         var added = 0; var linked = 0; var birthdays = 0; var skipped = 0
         update { d0 ->
@@ -515,6 +573,7 @@ class LinkStore(
                     d = d.copy(people = d.people + p); added++
                     p
                 }
+                if (withGroups) d = joinGroups(d, person, c.groups)
                 val b = c.birthday
                 if (b != null && d.dates.none { it.personId == person.id && it.kind == DateKind.BIRTHDAY }) {
                     val date = ImportantDate(newId(), DateKind.BIRTHDAY, "Birthday", b.month, b.day, b.year, true, person.id, "", nowMillis, remind)
@@ -615,6 +674,11 @@ class LinkStore(
 
     /** Saves the player's version of a category's question set; answers already written are untouched, and no other set changes. */
     fun setQuestions(category: String, questions: List<String>) = settings { ProfileKit.withQuestions(it, category, questions) }
+
+    /** The slambook set picked for one person; answers stay whatever is picked. */
+    fun pickQuestions(personId: String, set: String) = update { d ->
+        d.copy(people = d.people.map { if (it.id == personId) it.copy(questionSet = set.ifBlank { "General" }, updatedMillis = nowMillis) else it })
+    }
 
     fun resetQuestions(category: String) = settings { ProfileKit.withQuestions(it, category, null) }
 

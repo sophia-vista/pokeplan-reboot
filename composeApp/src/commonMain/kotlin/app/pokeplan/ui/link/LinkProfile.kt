@@ -1,5 +1,10 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.pokeplan.ui.Glyph
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,17 +69,97 @@ private val wordKeys = KeyboardOptions(capitalization = KeyboardCapitalization.W
 private val sentenceKeys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 private val decimalKeys = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
+/** What is written about a person: 0 is their answers, anything else their personality and stars on one page (REP-217). */
 @Composable
 internal fun PersonProfileTab(model: AppModel, p: Person, firstTab: Int = 0, startEditing: Boolean = false) {
-    var sub by remember(p.id) { mutableStateOf(firstTab) }
+    var asked by remember(p.id) { mutableStateOf<String?>(null) }
+    var editingBirth by remember(p.id) { mutableStateOf(startEditing && firstTab == 2) }
+    var editingMind by remember(p.id) { mutableStateOf(startEditing && firstTab == 1) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        ModuleTabs(listOf("About", "Mind", "Stars"), sub, tint) { sub = it }
-        when (sub) {
-            0 -> AboutView(model, p, startEditing)
-            1 -> MindView(model, p, startEditing)
-            else -> StarsView(model, p, startEditing)
+        if (firstTab == 0) AnswersPage(model, p, asked, startEditing) { asked = it }
+        else if (editingMind) MindForm(model, p) { editingMind = false }
+        else if (editingBirth) {
+            val day = LinkInsights.of(model.linkData, p).birthday
+            BirthForm(model, p, day?.month, day?.day, day?.year) { editingBirth = false }
+        } else {
+            StarsView(model, p) { editingBirth = true }
+            MindView(model, p) { editingMind = true }
         }
     }
+}
+
+private fun setOf(model: AppModel, p: Person): String = ProfileKit.setFor(model.linkData.settings, p.category, p.questionSet)
+
+private fun questionsOf(model: AppModel, p: Person): List<String> = ProfileKit.questionsOfSet(model.linkData.settings, setOf(model, p))
+
+/** The first question of the person's set with nothing written; null when each has an answer. */
+internal fun nextQuestion(model: AppModel, p: Person): String? =
+    questionsOf(model, p).firstOrNull { q -> p.profile.answers.none { it.question.equals(q, ignoreCase = true) && it.answer.isNotBlank() } }
+
+/** The slambook read as answers (REP-217): no count of what is missing. A tap on a line writes or changes that one answer. */
+@Composable
+internal fun AnswersPage(model: AppModel, p: Person, asked: String?, startEditing: Boolean = false, onAsk: (String?) -> Unit) {
+    var editingAll by remember(p.id) { mutableStateOf(startEditing) }
+    if (editingAll) {
+        AboutForm(model, p) { editingAll = false }
+        return
+    }
+    val pr = p.profile
+    val questions = questionsOf(model, p)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(p.avatar, 64.dp, LinkRules.displayName(p))
+        PixelDropdown(
+            ProfileKit.setNames(model.linkData.settings), setOf(model, p), { it?.ifBlank { "General" } ?: "General" },
+            { if (it != null) model.link.pickQuestions(p.id, it) }, Modifier.weight(1f), key = tint, label = "Questions",
+        )
+    }
+    val extra = pr.answers.map { it.question }.filter { q -> questions.none { it.equals(q, ignoreCase = true) } }
+    Column {
+        (questions + extra).forEach { q ->
+            val answer = pr.answers.firstOrNull { it.question.equals(q, ignoreCase = true) }?.answer.orEmpty()
+            if (asked.equals(q, ignoreCase = true)) AnswerField(model, p, q, answer) { onAsk(null) }
+            else Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Answer $q", role = Role.Button) { onAsk(q) }.padding(vertical = Spacing.S)) {
+                Text(q, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text(answer.ifBlank { "Not asked yet" }, style = MaterialTheme.typography.bodyLarge, color = if (answer.isBlank()) Pixel.InkSoft else Pixel.Ink)
+            }
+            Rule()
+        }
+    }
+    if (asked != null && (questions + extra).none { it.equals(asked, ignoreCase = true) }) onAsk(null)
+    pr.socials.forEach { RecordRow(it.handle, it.platform) }
+    if (pr.likes.isNotEmpty()) RecordRow(pr.likes.joinToString(", "), "Likes")
+    if (pr.dislikes.isNotEmpty()) RecordRow(pr.dislikes.joinToString(", "), "Dislikes")
+    PixelButton("Likes, links and more", { editingAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+}
+
+@Composable
+private fun AnswerField(model: AppModel, p: Person, question: String, start: String, onDone: () -> Unit) {
+    var text by rememberSaveable(p.id, question) { mutableStateOf(start) }
+    var message by remember(p.id, question) { mutableStateOf<String?>(null) }
+    fun write(value: String) {
+        val others = p.profile.answers.filterNot { it.question.equals(question, ignoreCase = true) }
+        val next = if (value.isBlank()) others
+        else if (others.size == p.profile.answers.size) others + Answer(question, value.trim())
+        else p.profile.answers.map { if (it.question.equals(question, ignoreCase = true)) it.copy(answer = value.trim()) else it }
+        if (save(model, p, p.profile.copy(answers = next))) onDone() else message = "Not saved. Check the answer and try again."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelField(text, { text = it.take(ProfileKit.ANSWER_MAX) }, Modifier.fillMaxWidth(), label = question, keyboardOptions = sentenceKeys)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Save", { write(text) }, Modifier.weight(1f), tint, enabled = text.isNotBlank() || start.isNotBlank(), compact = true)
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+    }
+}
+
+/** One line of the stars page: what it is, a chevron, and what it means underneath once opened. */
+@Composable
+private fun Opening(title: String, detail: String, content: @Composable () -> Unit) {
+    var open by remember(title) { mutableStateOf(false) }
+    RecordRow(title, detail, trail = { Glyph(if (open) "chevron-down" else "chevron-right", Pixel.InkSoft, size = 16.dp) }, onClick = { open = !open }, onClickLabel = if (open) "Close $title" else "Open $title")
+    if (open) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
+    Rule()
 }
 
 @Composable
@@ -85,23 +170,6 @@ private fun Reading(title: String, detail: String, meaning: String) {
 }
 
 private fun save(model: AppModel, p: Person, profile: Profile): Boolean = model.link.updateProfile(p.id, profile).record != null
-
-@Composable
-private fun AboutView(model: AppModel, p: Person, startEditing: Boolean = false) {
-    var editing by remember(p.id) { mutableStateOf(startEditing) }
-    val pr = p.profile
-    if (editing) {
-        AboutForm(model, p) { editing = false }
-        return
-    }
-    val empty = pr.socials.isEmpty() && pr.likes.isEmpty() && pr.dislikes.isEmpty() && pr.answers.isEmpty()
-    pr.socials.forEach { RecordRow(it.handle, it.platform) }
-    if (pr.likes.isNotEmpty()) RecordRow(pr.likes.joinToString(", "), "Likes")
-    if (pr.dislikes.isNotEmpty()) RecordRow(pr.dislikes.joinToString(", "), "Dislikes")
-    pr.answers.forEach { RecordRow(it.answer, it.question) }
-    if (empty) Text("Nothing written yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    PixelButton(if (empty) "Fill in" else "Edit", { editing = true }, Modifier.fillMaxWidth(), tint, compact = true)
-}
 
 @Composable
 private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
@@ -132,7 +200,7 @@ private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
                 PixelField(a.answer, { v -> answers = answers.mapIndexed { j, x -> if (j == i) x.copy(answer = v.take(ProfileKit.ANSWER_MAX)) else x } }, Modifier.fillMaxWidth(), label = a.question, keyboardOptions = sentenceKeys)
                 PixelButton("Remove", { answers = answers.filterIndexed { j, _ -> j != i } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
-            val unused = model.link.questionsFor(p.category).filter { q -> answers.none { it.question.equals(q, ignoreCase = true) } }
+            val unused = questionsOf(model, p).filter { q -> answers.none { it.question.equals(q, ignoreCase = true) } }
             if (unused.isNotEmpty()) PixelDropdown(unused, question, { it ?: "" }, { q -> if (q != null) { answers = answers + Answer(q, ""); question = null } }, Modifier.fillMaxWidth(), key = tint, label = "Add a question", placeholder = "Choose")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                 PixelField(own, { own = it.take(ProfileKit.TEXT_MAX) }, Modifier.weight(1f), label = "Your own question", singleLine = true, keyboardOptions = sentenceKeys)
@@ -149,26 +217,36 @@ private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
 }
 
 @Composable
-private fun MindView(model: AppModel, p: Person, startEditing: Boolean = false) {
-    var editing by remember(p.id) { mutableStateOf(startEditing) }
+private fun MindView(model: AppModel, p: Person, onEdit: () -> Unit) {
     val pr = p.profile
-    if (editing) {
-        MindForm(model, p) { editing = false }
-        return
+    SectionLabel("Personality")
+    val other = listOfNotNull(
+        pr.enneagram.takeIf { it != 0 }?.let { if (pr.enneagramWing != 0) "Enneagram ${it}w${pr.enneagramWing}" else "Enneagram $it" },
+        pr.attachment?.let { "${it.label} attachment" }, pr.disc.firstOrNull()?.let { "DISC ${it.label}" }, "Big Five".takeIf { pr.bigFive.isNotEmpty() },
+    ).joinToString(", ")
+    Column {
+        fun add() = onEdit
+        if (pr.mbti.isEmpty()) LinkLine("Type", "Add", onClick = add()).also { Rule() }
+        else Opening("Type", pr.mbti) { Reading(pr.mbti, "Type", LorePersonality.mbti(pr.mbti)) }
+        if (pr.loveLanguages.isEmpty()) LinkLine("Love language", "Add", onClick = add()).also { Rule() }
+        else Opening("Love language", pr.loveLanguages.first().label) {
+            pr.loveLanguages.forEachIndexed { i, l -> Reading(l.label, if (i == 0) "First" else "Number ${i + 1}", LorePersonality.loveLanguage(l)) }
+        }
+        if (other.isEmpty()) LinkLine("Other", "Add", onClick = add()).also { Rule() }
+        else Opening("Other", other) {
+            if (pr.enneagram != 0) Reading(
+                if (pr.enneagramWing != 0) "${pr.enneagram}w${pr.enneagramWing}" else "${pr.enneagram}", "Enneagram",
+                LorePersonality.enneagram(pr.enneagram) + if (pr.enneagramWing != 0) " Leans toward type ${pr.enneagramWing}." else "",
+            )
+            pr.attachment?.let { Reading(it.label, "Attachment", LorePersonality.attachment(it)) }
+            pr.disc.forEachIndexed { i, d -> Reading(d.label, if (i == 0) "DISC, main" else "DISC, also", LorePersonality.disc(d)) }
+            pr.bigFive.entries.sortedBy { it.key.ordinal }.forEach { (t, l) -> Reading("${l.label} ${t.label.lowercase()}", "Big Five", LorePersonality.bigFive(t, l)) }
+        }
     }
-    val any = pr.mbti.isNotEmpty() || pr.enneagram != 0 || pr.loveLanguages.isNotEmpty() || pr.attachment != null || pr.disc.isNotEmpty() || pr.bigFive.isNotEmpty()
-    if (pr.mbti.isNotEmpty()) Reading(pr.mbti, "Type", LorePersonality.mbti(pr.mbti))
-    if (pr.enneagram != 0) Reading(
-        if (pr.enneagramWing != 0) "${pr.enneagram}w${pr.enneagramWing}" else "${pr.enneagram}", "Enneagram",
-        LorePersonality.enneagram(pr.enneagram) + if (pr.enneagramWing != 0) " Leans toward type ${pr.enneagramWing}." else "",
-    )
-    pr.loveLanguages.forEachIndexed { i, l -> Reading(l.label, if (i == 0) "Love language, first" else "Love language, ${i + 1}", LorePersonality.loveLanguage(l)) }
-    pr.attachment?.let { Reading(it.label, "Attachment", LorePersonality.attachment(it)) }
-    pr.disc.forEachIndexed { i, d -> Reading(d.label, if (i == 0) "DISC, main" else "DISC, also", LorePersonality.disc(d)) }
-    pr.bigFive.entries.sortedBy { it.key.ordinal }.forEach { (t, l) -> Reading("${l.label} ${t.label.lowercase()}", "Big Five", LorePersonality.bigFive(t, l)) }
-    if (!any) Text("No personality notes yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    else Text(LorePersonality.DISCLAIMER, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    PixelButton(if (any) "Edit" else "Add", { editing = true }, Modifier.fillMaxWidth(), tint, compact = true)
+    if (pr.mbti.isNotEmpty() || pr.loveLanguages.isNotEmpty() || other.isNotEmpty()) {
+        Text(LorePersonality.DISCLAIMER, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        PixelButton("Edit personality", onEdit, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
 }
 
 @Composable
@@ -223,29 +301,31 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
 private fun fmt(lon: Double): String = "${(((lon % 360.0) + 360.0) % 360.0 % 30.0).toInt()}°"
 
 @Composable
-private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false) {
-    var editing by remember(p.id) { mutableStateOf(startEditing) }
+private fun StarsView(model: AppModel, p: Person, onEdit: () -> Unit) {
     val data = model.linkData
     val ins = LinkInsights.of(data, p)
     val birth = p.profile.birth
-    if (editing) {
-        BirthForm(model, p, ins.birthday?.month, ins.birthday?.day, ins.birthday?.year) { editing = false }
-        return
-    }
     if (ins.birthday == null) {
         Text("No birthday yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        PixelButton("Add birth details", { editing = true }, Modifier.fillMaxWidth(), tint, compact = true)
+        PixelButton("Add birth details", onEdit, Modifier.fillMaxWidth(), tint, compact = true)
         return
     }
     val sunOnly = ins.sunByDate
     if (ins.date == null) {
         if (sunOnly != null) Reading(sunOnly.label, "Sun sign from the day", LoreWestern.sign(sunOnly) + " " + LoreWestern.element(sunOnly.element))
         Text("Add the birth year for the full chart.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        PixelButton("Add birth details", { editing = true }, Modifier.fillMaxWidth(), tint, compact = true)
+        PixelButton("Add birth details", onEdit, Modifier.fillMaxWidth(), tint, compact = true)
         return
     }
     val chart = ins.western!!
-    SectionLabel("Western chart")
+    val born = listOfNotNull(
+        ins.date?.let { "${it.dayOfMonth} ${Calendars.monthName(it.monthNumber)} ${it.year}" },
+        birth.minutes?.let { "${(it / 60).toString().padStart(2, '0')}:${(it % 60).toString().padStart(2, '0')}" },
+        birth.placeName.takeIf { it.isNotBlank() },
+    ).joinToString(", ")
+    Text("Born $born. Worked out on this phone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+    Column {
+    Opening(chart.of(Body.SUN).sign.label, "Sun sign, Western chart") {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         listOf(Body.SUN, Body.MOON).forEach { b ->
             val pl = chart.of(b)
@@ -270,11 +350,12 @@ private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false)
         Text(LoreWestern.DISCLAIMER + " " + LoreWestern.APPROXIMATE, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 
-    SectionLabel("Chinese zodiac")
+    }
     if (ins.chineseOutOfRange) {
         Text("Chinese readings cover ${BaZi.FIRST_YEAR} to ${BaZi.LAST_YEAR}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     } else {
-        ins.zodiac?.let { z -> Reading("Year of the ${z.animal}", z.pillar.words, LoreChinese.animal(z.animal) + " " + LoreChinese.element(z.pillar.stem.element)) }
+        ins.zodiac?.let { z -> Opening(z.animal.toString(), "Chinese zodiac") { Reading("Year of the ${z.animal}", z.pillar.words, LoreChinese.animal(z.animal) + " " + LoreChinese.element(z.pillar.stem.element)) } }
+        Opening("Four Pillars", "Year, month, day, hour") {
         ins.bazi?.let { b ->
             val rows = listOf("Year" to b.year, "Month" to b.month, "Day" to b.day, "Hour" to b.hour)
             rows.forEachIndexed { i, (name, pillar) ->
@@ -288,10 +369,11 @@ private fun StarsView(model: AppModel, p: Person, startEditing: Boolean = false)
             Reading("Kua ${k.number}", if (k.east) "East group" else "West group", LoreChinese.kuaGroup(k.east) + " " + k.lucky.zip(LoreChinese.kuaDirections).joinToString(" ") { (d, w) -> "${d.label}: $w." })
         }
         if (ins.kua == null && birth.kuaFormula.isEmpty()) Text("Pick a Kua formula in the birth details for the Kua number.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
     }
-    SectionLabel("Numbers")
-    ins.lifePath?.let { n -> Reading("Life Path $n", "From the birth date", LoreChinese.lifePath(n)) }
-    PixelButton("Birth details", { editing = true }, Modifier.fillMaxWidth(), tint, compact = true)
+    ins.lifePath?.let { n -> Opening("Life Path $n", "From the birthday") { Reading("Life Path $n", "From the birth date", LoreChinese.lifePath(n)) } }
+    }
+    PixelButton("Birth details", onEdit, Modifier.fillMaxWidth(), tint, compact = true)
 }
 
 @Composable

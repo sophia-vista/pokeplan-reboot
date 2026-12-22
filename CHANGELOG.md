@@ -5,6 +5,13 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.411.0
+
+- **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.
+- **Link's other pages (REP-217, REP-084).** A chapter is an album, search is one field over everything, likes read as answers, stars and personality share a page, and question sets are General, Family, Friends, Work and your own.
+- **Who is coming (REP-079).** Event rows name the people tied to them, in the app only and never while Link is locked.
+- **AI files can change Link to dos (REP-236).** You tick what goes out, people go as codes, and nothing saves until you tap Add. Search was timed on a large archive and needs no index (REP-089).
+
 ## 0.410.0
 
 - **Base has new pages (REP-198).** Chores and upkeep share one list by area, each with a due bar. Stock has a minus and a plus on every supply. Shopping has its own page: tick lines into the basket, then Put away adds them to stock, with Undo. Recipes can copy from a link and Cook one step at a time with a timer, which runs only while that page is open. Today shows what is due with a tick and the berry plots as one line. No schema migration. Not run on a phone.

@@ -34,10 +34,8 @@ private val accent get() = ModuleAccent.LINK.accent
 @Composable
 internal fun SearchFilters(model: AppModel, filter: SearchFilter, onChange: (SearchFilter) -> Unit) {
     val data = model.linkData
-    var open by remember { mutableStateOf(!filter.isEmpty) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelButton(if (open) "Fewer filters" else "Filters", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        if (open) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 HitKind.entries.forEach { k ->
                     ChoiceChip(k.plural, k in filter.kinds, { onChange(filter.copy(kinds = if (k in filter.kinds) filter.kinds - k else filter.kinds + k)) }, key = accent)

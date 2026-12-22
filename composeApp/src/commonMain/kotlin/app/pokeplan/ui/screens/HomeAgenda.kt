@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.integrations.OpenLinkForEventRows
+import app.pokeplan.ui.integrations.eventWith
 import kotlinx.datetime.daysUntil
 import app.pokeplan.ui.integrations.openRecord
 import app.pokeplan.base.BaseRules
@@ -70,6 +72,7 @@ internal fun rememberAgendaAhead(model: AppModel): Map<kotlinx.datetime.LocalDat
 /** The agenda part of the merged Today card (owner, 7 December 2026): rendered inside TodayCard's box, no box of its own. */
 @Composable
 internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDate, List<AgendaEntry>>) {
+    OpenLinkForEventRows(model)
     val today = model.store.today
     var offset by remember { mutableStateOf(0) }
     var week by remember { mutableStateOf(false) }
@@ -200,6 +203,7 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
         else Box(Modifier.bleedStart(Spacing.M).size(Spacing.Target), contentAlignment = Alignment.Center) { ItemIcon(module.icon, size = Sizes.IconS, description = null) }
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            e.ref?.takeIf { it.module == RecordRef.EVENT }?.let { eventWith(model, it.id) }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
         }
         e.startMinute?.let { Text(AppFormats.time(LocalTime(it / 60, it % 60)), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End) }
