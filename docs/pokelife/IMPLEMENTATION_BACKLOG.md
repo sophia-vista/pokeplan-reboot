@@ -4,7 +4,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 ## How to use it
 
-- One row per item. Ids are never reused. **Next free id: REP-228.**
+- One row per item. Ids are never reused. **Next free id: REP-232.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -35,10 +35,10 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-178 | **Before and after pictures for the owner's yes, plus an automatic layout check** on gaps and sizes | Best built before REP-177 |
 | REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home, no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" | Built with REP-177, one module at a time, with pictures for the owner |
 | REP-180 | **A switch to plain letters for long text** (notes, journal, memories, recipes). Pixel letters stay the default | - |
-| REP-181 | **Tasks page with the list first, and one page for a task.** Rules in `MODULES/PLAN.md`, "Tasks: the views" and "Tasks: a task" | - |
+| REP-181 | **Tasks page with the list first, and one page for a task.** Rules in `MODULES/PLAN.md`, "Tasks: the views" and "Tasks: a task". **Half built:** `wip/tasks-REP-181.patch`, not reviewed | - |
 | REP-182 | **A cut-short focus session pays candy for the minutes done,** from 5 minutes. The egg is still lost | A rewards rule change: simulation and a new rules version |
-| REP-183 | **Events: four tabs, a new List view, the day's hours first,** tasks without a time in a bar at the foot. Rules in `MODULES/PLAN.md`, "Events: the calendar". Also: dates and times there use an en dash, which app text must not | - |
-| REP-184 | **Notes: rows with search and folders on top,** in place of the grid of cards. One page to read and write, with one row of format signs. The header buttons cut the title to "Not..." today | - |
+| REP-183 | **Events: four tabs, a new List view, the day's hours first,** tasks without a time in a bar at the foot. Rules in `MODULES/PLAN.md`, "Events: the calendar". Also: dates and times there use an en dash, which app text must not. **Half built:** `wip/events-REP-183.patch`, not reviewed | - |
+| REP-184 | **Notes: rows with search and folders on top,** in place of the grid of cards. One page to read and write, with one row of format signs. The header buttons cut the title to "Not..." today. **Half built:** `wip/notes-REP-184.patch`, not reviewed | - |
 | REP-185 | **Quiz questions changed, added and deleted in the app,** all kinds | - |
 | REP-186 | **Note types:** Plain, Reviewer, Checklist, Reference. Only a Reviewer has Study and quizzes | Notes with a quiz or hidden answers today become Reviewers. A stored field (ask first) |
 | REP-187 | **One reward choice for all tasks, in Plan settings. A note pays once each, a quiz once a day each,** with no overall limit | A rewards rule change: simulation and a new rules version |
@@ -82,6 +82,10 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-225 | **The camera's new look.** Rules in `MODULES/GEAR.md`, "Composition camera" | - |
 | REP-226 | **The Backups page, and one key to save a file.** Every saved file asks for a passphrase, so it opens on any phone; Save a copy without one goes. Older files still restore. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | - |
 | REP-227 | **Calendar widget:** dots only where they mean something. Rule in `FEATURES/LAUNCHER.md`. Also seen on the phone: today's number is hard to read on red | The rest of the widget's look: the owner did not pick the drawing |
+| REP-228 | **CARE's routine editor in the shared form style,** with seven day keys in one row. Rule in `MODULES/CARE.md`. The steps in it wait for REP-189 | REP-211 |
+| REP-229 | **Searching MINT's Activity by digits still finds an amount while amounts are hidden** | - |
+| REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
+| REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 
 **Building waits for the owner.** Until then every row below is a list to review, not a queue to start. A row may be dropped or changed when its module is reviewed.
 
@@ -234,7 +238,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 Each question stands alone. Nothing changes until it is answered.
 
-1. **REP-160.** Which screens look wrong to you? Screenshots start the design step.
+1. **REP-160.** The walk through the screens is done, apart from the ones only a phone shows (REP-230). Please send pictures of those when you can.
 2. **REP-159.** The first round of equal-modules work left five pieces: an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
 3. **REP-119.** Should a Quick fill card you put off stay put off after the app closes?
 4. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
@@ -247,6 +251,10 @@ Each question stands alone. Nothing changes until it is answered.
 11. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
 12. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
 13. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
+14. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
+15. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
+16. **REP-167.** Finishing Rescue Team promises that expeditions find 5% more, but nothing does it. Make it true, or drop the words?
+17. **REP-230.** Is the QR code in full screen fine as it is? You saw it and gave no answer.
 
 **Defaults you did not choose.** Say if any is wrong.
 

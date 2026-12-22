@@ -35,7 +35,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - A missed day is not shown as a failure and changes nothing.
 - **Skip** is inside the routine, not on its row (REP-188).
 - **Steps, if wanted.** A routine can have steps, gone through one by one, with a timer only on the steps the player chooses. Not built (REP-189).
-- **The routine editor** is one page in the shared form style: name, time, seven day keys in one row, steps, Save at the bottom. Not built (REP-189).
+- **The routine editor** is one page in the shared form style: name, time, seven day keys in one row, steps, Save at the bottom. Not built (REP-228).
 
 ### Calm
 
