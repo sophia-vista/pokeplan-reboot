@@ -196,12 +196,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             Module.PLAN.label, mark = { ModuleMark(Module.PLAN) }, onBack = onBack, color = Module.PLAN.look.header,
-            trailing = {
-                PlanMenuKey(model) { close ->
-                    if (store.openTodayTasks().size > 1) app.pokeplan.ui.plan.notes.MenuLine("Pick for me") { close(); store.pickForMe() }
-                    app.pokeplan.ui.plan.notes.MenuLine("New note") { close(); model.notesAt = app.pokeplan.ui.plan.notes.NotesAt.Editing(model.newNoteId()); model.planSection = PlanSection.NOTES }
-                }
-            },
+            trailing = { PlanMenuKey(model) },
         )
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),

@@ -37,7 +37,7 @@ private const val PINNED_ROWS = 2
 
 /**
  * PLAN's today screen below its scene (PLAN "Today screen"): today's tasks in one box, pinned notes, then **Add task** and
- * **Focus**. Pick for me and New note are in the menu.
+ * **Focus**.
  */
 @Composable
 internal fun PlanToday(model: AppModel, focusTab: Boolean) {

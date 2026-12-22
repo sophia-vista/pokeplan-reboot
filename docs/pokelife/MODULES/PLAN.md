@@ -19,7 +19,7 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 - The order of parts is in `FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - Tasks on it: at most three of today's open tasks, each with a check key, then "All N tasks". One title when nothing is planned.
 - The scene is Sky Blue Plains. The lead stands below the tree, and no name plate covers the picture.
-- Quick actions are two keys: **Add task** and **Focus**. **Pick for me** and **New note** are in the menu.
+- Quick actions are two keys: **Add task** and **Focus**. **Pick for me** is on the Tasks page's menu, and a new note is made in Notes.
 - From Notes it shows up to two pinned notes, and nothing when none is pinned.
 - A task that is merely unfinished, or has no date, is not shown as due today.
 
