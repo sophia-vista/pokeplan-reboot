@@ -1652,17 +1652,33 @@ class ScreenshotTest {
     }
 
     @Test
-    fun aiChanges() = listOf(false, true).forEach { dark ->
+    fun addToPokeLife() = listOf(false, true).forEach { dark ->
         val store = started()
         val call = store.addTask("Call the landlord", Rank.C).id
-        val model = AppModel(store)
-        model.takeAiAnswer(
-            """{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04","time":"09:30"}},
+        val file = """{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04","time":"09:30"}},
+               {"op":"add","to":"base.shopping","fields":{"name":"Oat milk"}},
                {"op":"update","to":"plan.task","id":"$call","was":{},"fields":{"done":true}},
-               {"op":"add","to":"mint.expense","fields":{"title":"Lunch"}}]}""",
-        )
-        render("ai-changes-${if (dark) "dark" else "light"}", height = 1080) {
-            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.AiChangesSheet(model) } }
+               {"op":"add","to":"mint.expense","fields":{"amount":"120"}}]}"""
+        val refused = "{\"pokelife\":9}"
+        listOf("text" to "Buy oat milk", "ai" to file, "bad" to refused).forEach { (name, shared) ->
+            val model = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare(shared) }
+            render("share-$name-${if (dark) "dark" else "light"}", height = 1200, minBytes = 2_000) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+            }
+        }
+        val large = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare("Buy oat milk\nThe unsweetened one") }
+        render("share-large-${if (dark) "dark" else "light"}", height = 1200, fontScale = 1.3f) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(large) } }
+        }
+        val results = AppModel(store).also {
+            it.aiChanges = listOf(
+                app.pokeplan.app.ai.AiChange("Book the dentist", app.pokeplan.app.ai.AiOutcome.ADDED, "2027-01-04, 09:30, rank C", "PLAN", undo = { true }),
+                app.pokeplan.app.ai.AiChange("Oat milk", app.pokeplan.app.ai.AiOutcome.ADDED, "", "BASE", undo = { true }),
+                app.pokeplan.app.ai.AiChange("Expense", app.pokeplan.app.ai.AiOutcome.LEFT_OUT, "Account is needed.", "MINT"),
+            )
+        }
+        render("share-results-${if (dark) "dark" else "light"}", height = 1200) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.AiChangesSheet(results) } }
         }
     }
 
