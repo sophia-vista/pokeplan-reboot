@@ -90,7 +90,9 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - Accurate: every value shows its source (checked database, provider, estimate, typed by you). The per-serving basis is never rounded. An unknown nutrient reads "unknown", and a meal with one says its total is incomplete.
 - Calories, protein, carbohydrate, fat, fibre, sugar and sodium come first.
 - Logging never needs the internet. A barcode lookup sends only the barcode. A text search sends what the player is eating, so it stays off until chosen under the purpose rule of `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`.
-- A nutrition target is optional and never defaults to eating less. No grades, no red and green, no streaks, no deficiency or diet advice.
+- **Pages:** the day by meal with its totals on top; adding food, where one tap adds the last portion, with Recent, Meals and Scan; a food's portion and figures. **Repeat yesterday** is one key.
+- **Food data:** foods the player adds, and the Philippine food tables (FNRI, about 1,600 foods), which the owner chose for personal use. This repository and its app downloads are public, so the tables never go into either. How they get onto the phone is an open question.
+- A target is optional, off at first, and can be for any figure, calories included. The player sets the number and the app never suggests one. It never defaults to eating less. No grades, no red and green, no streaks, no deficiency or diet advice.
 
 ### Records
 
@@ -103,6 +105,7 @@ Records is a limited private reference, not a clinical file.
 - Editing, renaming or pausing keeps the log. Deleting the record deletes its log.
 
 **Symptoms, appointments and notes** (not built)
+- A symptom is added on one page: what (names used before are keys), how strong if wanted (mild, medium, strong), when it started and ended, and a note.
 - Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter CARE or WORLD.
 
 ### Goals
@@ -249,7 +252,7 @@ The nutrition records need a new sealed table, so the owner approves that migrat
 
 ## Ideas
 
-- **Where food data comes from.** Researched, not chosen. USDA FoodData Central is free to bundle, but holds generic US foods. Open Food Facts suits barcodes, asks for a credit and share-alike, and its coverage of the Philippines is unknown. The Philippine food tables fit best, but need written permission from their owner. The suggested order was: own foods plus a bundled USDA starter set, then barcodes, then the Philippine set.
+- **More food data.** USDA FoodData Central is free to bundle, but holds generic US foods. Open Food Facts suits barcodes, asks for a credit and share-alike, and its coverage of the Philippines is unknown.
 - **Live workouts** (sets ticked while training, a rest timer, an exercise list, personal records). Planned earlier; the owner did not choose it when asked.
 - **More from the watch:** hourly steps, sleep stages, heart rate through the day, heart rate variability. The owner has put these off; each needs a new sealed record type.
 - **Other ways in:** Huawei's own export file, or its official Health Kit, which only the owner can apply for.

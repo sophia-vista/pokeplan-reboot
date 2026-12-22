@@ -210,7 +210,7 @@ Each question stands alone. Nothing changes until it is answered.
 4. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
 5. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
 6. **REP-030.** CARE's visitors lean toward certain types without telling you. Should the app show that, or drop it?
-7. **REP-060.** Food is wanted, with speed, nutrients and Filipino food. Open: where the food data comes from.
+7. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
 8. **REP-059.** Which of type, currency and balance should be tucked away when you create a MINT account?
 9. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
 10. **REP-082.** Should LINK photos be sealed like HEAL and MINT? You already agreed to seal LINK's other records.

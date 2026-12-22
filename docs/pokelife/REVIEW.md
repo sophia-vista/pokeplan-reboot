@@ -72,8 +72,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 3. Design | Done. Confirmed: module colour in header and tab bar, page changes in blocks. Changed: fewer frames, 16 between boxes, even keys, open rows on Home, text that grows, a plain letters switch |
 | 4. PLAN | Done. Confirmed: three domains and what is left out, reminders, calendar sync, event companions. Changed: a cut-short focus session pays part, the Tasks page, one page for a task, Events, Notes and their types, tracked days, countdowns. Also changed: one reward choice, notes pay each |
 | 5. CARE | Done. Confirmed: three domains, gentle tone, the name Dream. Changed: its pages, one mood flow, steps in routines, scenes. Wanted: more calm tools, mood widget and reminder. Dropped: starter routines, looking back |
-| 6. HEAL | In progress |
-| 7. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 6. HEAL | Done. Confirmed: three domains, reminders, rewards, Huawei Health as the main way in. Changed: pages as lists with scenes, icons and charts, one water target, gentle ideas. Wanted: food, symptoms, appointments and notes. Not chosen: live workouts |
+| 7. MINT | In progress |
+| 8. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
@@ -83,7 +84,7 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 1. Which other screens look wrong?
 
 **Step 4, life modules**
-2. HEAL: where does the food data come from?
+2. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
 3. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 4. LINK: is a person's page one long page, or tabs?
 5. MINT: should the home-screen widgets show figures unless told not to, as they do now?
