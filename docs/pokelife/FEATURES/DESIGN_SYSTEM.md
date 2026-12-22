@@ -52,7 +52,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 | CARE | Routines, Calm, Dream |
 | HEAL | Activity, Body, Records (a goal sits next to what it measures) |
 | MINT | Accounts, Activity, Plans |
-| BASE | Chores, Things, Notes |
+| BASE | Chores, Things, Recipes |
 | LINK | People, Memories, Reminders |
 | WORLD | Not reviewed yet: as built |
 
@@ -376,7 +376,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **WORLD's page** has its own order (region, expeditions) and no party.
 - **Search:** some lists also show a visible Search key that opens the pull-down: Tasks, the CARE journal, the LINK timeline and GEAR.
 - **Focus from a task** is a clock key on the task's row, one of the few row keys.
-- **Swipe to delete** is on the CARE journal and on BASE notes, projects and recipes. Other lists follow one at a time.
+- **Swipe to delete** is on the CARE journal and on BASE recipes. Other lists follow one at a time.
 - **Typed dates** follow the phone's day and month order.
 - **Wording:** some keys still say Log, such as **Log health** in Home's More sheet.
 - **Titles and key labels** are drawn as bitmap letters and do not grow with the phone's text size.

@@ -60,7 +60,6 @@ import app.pokeplan.base.Overview
 import app.pokeplan.base.Quantity
 import app.pokeplan.base.RecordStatus
 import app.pokeplan.base.Recurrence
-import app.pokeplan.base.Reference
 import app.pokeplan.base.RepeatKind
 import app.pokeplan.base.RestockLine
 import app.pokeplan.base.SchedulePolicy
@@ -128,7 +127,7 @@ import app.pokeplan.ui.screens.short
 
 enum class BaseSection(val label: String, val icon: String) {
     CHORES("Chores", "cracked-pot"), BELONGINGS("Things", "seal-bag"), MAINTENANCE("Upkeep", "iron"),
-    PROJECTS("Projects", "journal"), NOTES("Notes", "oaks-letter"), ROOM("Room", "star-piece"), RECIPES("Recipes", "oaks-letter"), SETTINGS("Settings", "storage-key"),
+    ROOM("Room", "star-piece"), RECIPES("Recipes", "oaks-letter"), SETTINGS("Settings", "storage-key"),
 }
 
 internal val accent: androidx.compose.ui.graphics.Color @Composable get() = ModuleAccent.BASE.accent
@@ -177,8 +176,6 @@ fun openRecipeImport(model: AppModel, link: String) {
 /** Opens one chore's options on the next draw (links and the agenda; REP-122). */
 internal fun openChore(model: AppModel, id: String) = go(model, BaseSection.CHORES, id)
 
-internal fun takeProjectJump(): String? = takeJump(BaseSection.PROJECTS)?.id
-
 private fun takeJump(section: BaseSection): Jump? = pendingJump?.takeIf { it.section == section }?.also { pendingJump = null }
 
 internal fun baseSubtitle(model: AppModel): String {
@@ -200,34 +197,21 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         BaseMenu(model, toModules, openPokemon)
         return
     }
-    // Notes search sits behind the pull-down at the top of the list (DESIGN_SYSTEM 12B); the other sections have none.
     val scroll = rememberScrollState()
-    var notesQuery by remember { mutableStateOf("") }
-    val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { notesQuery.isNotBlank() }, onClose = { notesQuery = "" })
-    val pulling = section == BaseSection.NOTES && model.baseData.references.isNotEmpty()
-    LaunchedEffect(pulling) { if (!pulling) reveal.close() }
     val place = when (section) {
         BaseSection.MAINTENANCE -> BaseSection.CHORES
-        BaseSection.PROJECTS -> BaseSection.BELONGINGS
-        BaseSection.RECIPES -> BaseSection.NOTES
         else -> section
     }
     SectionScaffold(
         place.label, null, onBack = { model.baseSection = null }, icon = place.icon, color = Module.BASE.look.header,
-        scrollState = scroll, bodyModifier = if (pulling) Modifier.pullReveal(reveal) else Modifier,
+        scrollState = scroll,
     ) {
         if (place == BaseSection.CHORES) Halves(model, section, "Chores" to BaseSection.CHORES, "Upkeep" to BaseSection.MAINTENANCE)
-        if (place == BaseSection.NOTES) Halves(model, section, "Notes" to BaseSection.NOTES, "Recipes" to BaseSection.RECIPES)
         when (section) {
             BaseSection.CHORES -> ChoresView(model)
             BaseSection.BELONGINGS -> BelongingsView(model)
             BaseSection.MAINTENANCE -> MaintenanceView(model)
-            BaseSection.PROJECTS -> {
-                ModuleTabs(THINGS, THINGS.lastIndex, accent) { go(model, BaseSection.BELONGINGS, tab = it) }
-                ProjectsView(model)
-            }
             BaseSection.RECIPES -> RecipesPage(model)
-            BaseSection.NOTES -> NotesView(model, notesQuery, { notesQuery = it }, reveal)
             BaseSection.ROOM -> RoomView(model)
             BaseSection.SETTINGS -> BaseSettingsView(model)
         }
@@ -236,13 +220,11 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
 
 @Composable
 private fun BaseMenuKey(model: AppModel) {
-    val sections = listOf(BaseSection.CHORES, BaseSection.BELONGINGS, BaseSection.NOTES, BaseSection.SETTINGS)
+    val sections = listOf(BaseSection.CHORES, BaseSection.BELONGINGS, BaseSection.RECIPES, BaseSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == BaseSection.SETTINGS) Pixel.InkSoft else ModuleAccent.BASE.accent) }
     // The other views sit inside a domain; the room belongs to Today.
     val current = when (val s = model.baseSection) {
         BaseSection.MAINTENANCE -> BaseSection.CHORES
-        BaseSection.PROJECTS -> BaseSection.BELONGINGS
-        BaseSection.RECIPES -> BaseSection.NOTES
         BaseSection.ROOM -> null
         else -> s
     }
@@ -257,7 +239,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
-    val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.references.isNotEmpty() || data.schedules.isNotEmpty()
+    val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.recipes.isNotEmpty() || data.schedules.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { BaseMenuKey(model) })
         Column(
@@ -336,12 +318,12 @@ private fun BaseOverview(model: AppModel, o: Overview) {
 
 /** The kinds quick capture can make from the overview. */
 private enum class CaptureKind(val label: String, val placeholder: String) {
-    CHORE("Chore", "Add a chore"), STOCK("Stock", "Add a supply"), SHOPPING("Shopping", "Add to the shopping list"), NOTE("Note", "Add a note"),
+    CHORE("Chore", "Add a chore"), STOCK("Stock", "Add a supply"), SHOPPING("Shopping", "Add to the shopping list"),
 }
 
 /**
  * Quick actions that really act, not a second way to reach the sections: one title is enough to
- * make a chore, a supply, a shopping line or a note.
+ * make a chore, a supply or a shopping line.
  */
 @Composable
 private fun BaseQuickActions(model: AppModel) {
@@ -356,7 +338,6 @@ private fun BaseQuickActions(model: AppModel) {
             CaptureKind.CHORE -> home.addChore(title).refused
             CaptureKind.STOCK -> home.addSupply(title).refused
             CaptureKind.SHOPPING -> if (home.addRestock(title) == null) "That is already on the list." else null
-            CaptureKind.NOTE -> home.addReference(title).refused
         }
         if (problem != null) { refused = problem; return }
         refused = null; text = ""; model.haptic()
@@ -395,9 +376,7 @@ private fun openHit(model: AppModel, kind: HitKind, id: String) {
         HitKind.ASSET -> go(model, BaseSection.BELONGINGS, id, 2)
         HitKind.MAINTENANCE -> go(model, BaseSection.MAINTENANCE, id, 0)
         HitKind.WARRANTY -> go(model, BaseSection.BELONGINGS, data.warranties.firstOrNull { it.id == id }?.assetId, 2)
-        HitKind.REFERENCE -> go(model, BaseSection.NOTES, id)
         HitKind.RECIPE -> go(model, BaseSection.RECIPES, id)
-        HitKind.PROJECT -> go(model, BaseSection.PROJECTS, id)
     }
 }
 
@@ -679,7 +658,7 @@ private fun BelongingsView(model: AppModel) {
     SectionGroup {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ModuleTabs(THINGS, tab, accent) { if (it == THINGS.lastIndex) model.baseSection = BaseSection.PROJECTS else { tab = it; openId = null } }
+            ModuleTabs(THINGS, tab, accent) { tab = it; openId = null }
             when (tab) {
                 0 -> StockList(model, openId, { openId = it }) { tab = 1; openId = null }
                 1 -> RestockTab(model, jump?.id)
@@ -692,7 +671,7 @@ private fun BelongingsView(model: AppModel) {
     }
 }
 
-private val THINGS = listOf("Stock", "Shopping", "Items", "Projects")
+private val THINGS = listOf("Stock", "Shopping", "Items")
 
 @Composable
 private fun Halves(model: AppModel, current: BaseSection, vararg views: Pair<String, BaseSection>) {
@@ -1339,99 +1318,6 @@ private fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCa
             }
         }
         FormActions(adding, "Add", name.isNotBlank(), ::save, onCancel)
-        message?.let { Report(model, it, NoticeTone.WARNING) }
-    }
-}
-
-@Composable
-private fun NotesView(model: AppModel, query: String, onQuery: (String) -> Unit, reveal: app.pokeplan.ui.screens.PullRevealState) {
-    val home = model.base
-    val data = model.baseData
-    val jump = remember { takeJump(BaseSection.NOTES) }
-    var title by rememberSaveable { mutableStateOf("") }
-    var openId by remember { mutableStateOf(jump?.id) }
-    var message by remember { mutableStateOf<String?>(null) }
-    // Records first (DESIGN_SYSTEM 12B 3): the add form opens from one key, closes after saving, and is open by itself with no notes yet.
-    var adding by rememberSaveable { mutableStateOf(false) }
-    val showForm = adding || data.references.isEmpty()
-    fun deleteNote(id: String) {
-        val before = model.baseData
-        home.deleteReference(id)
-        model.offerUndo("Deleted: note") { home.restore(before) }
-    }
-    val matching = if (query.isBlank()) null else home.search(query).filter { it.kind == HitKind.REFERENCE }.map { it.id }.toSet()
-    val notes = data.references.filter { matching == null || it.id in matching }.sortedByDescending { it.updatedMillis }
-    if (data.references.isNotEmpty()) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelField(query, { onQuery(it.take(40)) }, Modifier.weight(1f), placeholder = "Search notes", singleLine = true)
-            PixelIconButton("close", "Close search", reveal::close)
-        }
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (showForm) FormGroup {
-                PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Note", placeholder = "Add a note", singleLine = true, keyboardOptions = sentenceKeys)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    if (data.references.isNotEmpty()) PixelButton("Cancel", { adding = false; title = ""; message = null }, Modifier.weight(1f), Pixel.InkSoft)
-                    FormSave("Add", {
-                        val out = home.addReference(title)
-                        if (out.record == null) message = out.refused else { title = ""; message = null; adding = false; openId = out.record!!.id; model.haptic() }
-                    }, accent, Modifier.weight(1f), enabled = title.isNotBlank())
-                }
-            } else PixelButton("Add a note", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
-            message?.let { Report(model, it, NoticeTone.WARNING) }
-            if (showForm && data.references.isEmpty() && title.isEmpty()) ExampleChips(listOf("Landlord contact", "Wi-Fi password", "Condo admin hours")) { title = it }
-            if (notes.isEmpty() && data.references.isNotEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            notes.forEachIndexed { i, n ->
-                if (i > 0) Rule()
-                androidx.compose.runtime.key(n.id) { app.pokeplan.ui.screens.SwipeRow({ deleteNote(n.id) }, "Delete note", model.data.settings.reduceMotion) {
-                    RecordRow(
-                        n.title, listOfNotNull(n.category.takeIf { it.isNotBlank() }, n.text.lineSequence().firstOrNull { it.isNotBlank() }?.take(80)).joinToString(", "),
-                        onClick = { openId = if (openId == n.id) null else n.id }, onClickLabel = if (openId == n.id) "Close the note" else "Open the note",
-                    )
-                } }
-                if (openId == n.id) NoteEditor(model, n) { openId = null }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoteEditor(model: AppModel, n: Reference, onDone: () -> Unit) {
-    val home = model.base
-    val data = model.baseData
-    var title by rememberSaveable(n.id) { mutableStateOf(n.title) }
-    var text by rememberSaveable(n.id) { mutableStateOf(n.text) }
-    var category by rememberSaveable(n.id) { mutableStateOf(n.category) }
-    var areaId by remember(n.id) { mutableStateOf(n.areaId) }
-    var assetId by remember(n.id) { mutableStateOf(n.assetId) }
-    var asking by remember(n.id) { mutableStateOf(false) }
-    var message by remember(n.id) { mutableStateOf<String?>(null) }
-    var more by rememberSaveable(n.id) { mutableStateOf(n.category.isNotBlank() || n.areaId != null || n.assetId != null) }
-    FormStack(Modifier.padding(bottom = Spacing.S)) {
-        if (asking) {
-            Confirm("Delete this note?", "Delete", onConfirm = { home.deleteReference(n.id); onDone() }, onKeep = { asking = false })
-            return@FormStack
-        }
-        FormGroup {
-            PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
-            PixelField(text, { text = it.take(BaseRules.TEXT_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 5, keyboardOptions = sentenceKeys)
-        }
-        FormDisclosure("Additional details", more, { more = !more }) {
-            FormGroup {
-                PixelField(category, { category = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
-                AreaChips(data.areas, areaId) { areaId = it }
-                AssetChips(data.assets, assetId) { assetId = it }
-            }
-        }
-        FormSave("Save", {
-            val out = home.updateReference(n.copy(title = title, text = text, category = category, areaId = areaId, assetId = assetId))
-            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
-        }, accent, enabled = title.isNotBlank())
-        Actions {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        }
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }

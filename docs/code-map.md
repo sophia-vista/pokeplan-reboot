@@ -186,7 +186,7 @@ Package `app.pokeplan.base`. Rules for BASE.
 
 | Looking for | Where |
 |---|---|
-| Areas, chores, supplies, assets, upkeep, warranties, projects, settings, `BaseData` | `BaseData.kt` |
+| Areas, chores, supplies, assets, upkeep, warranties, recipes, settings, `BaseData` | `BaseData.kt` |
 | Chore schedules, quantities, due states, search, what pays | `BaseRules.kt` (`Schedules`, `Quantity`) |
 | Recipes, scaling, shopping lines | `Recipes.kt` (`RecipeRules`) |
 | Reading a recipe from a web page | `RecipeImport.kt` |
@@ -373,7 +373,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
 | MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
-| BASE | `base/Base.kt` (chores, things, upkeep, notes), `base/BaseProjects.kt`, `base/BaseRecipes.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
+| BASE | `base/Base.kt` (chores, things, upkeep), `base/BaseRecipes.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
 | LINK people, reminders, settings | `link/Link.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, OneDrive, video frame | `link/ContactImportView.kt`, `link/OneDrive.kt`, `link/VideoFramePicker.kt` |
