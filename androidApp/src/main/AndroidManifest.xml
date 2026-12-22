@@ -152,6 +152,20 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity-alias>
+        <!-- A fourth share entry: an AI answer file (FEATURES/AI_FORMAT.md). The content decides, so a note file shared here still imports as a note. -->
+        <activity-alias
+            android:name=".AiShareActivity"
+            android:exported="true"
+            android:label="AI changes (PokéLife)"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity-alias>
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"

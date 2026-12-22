@@ -401,7 +401,7 @@ class MainActivity : ComponentActivity() {
 
     private fun launchFrom(intent: Intent?): AppLaunch {
         // Shared to "Note (PokéLife)": the file or text is imported as a note (PLAN.md 9A).
-        if (intent?.action == Intent.ACTION_SEND && intent.component?.className?.endsWith(NOTE_SHARE) == true) {
+        if (intent?.action == Intent.ACTION_SEND && intent.component?.className?.let { it.endsWith(NOTE_SHARE) || it.endsWith(AI_SHARE) } == true) {
             val (files, problem) = app.pokeplan.platform.AndroidNoteFiles.shared(applicationContext, intent)
             problem?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
             return AppLaunch(place = null, notes = files)
@@ -470,6 +470,7 @@ class MainActivity : ComponentActivity() {
         /** The manifest's share-sheet alias "Recipe (PokéLife)": it reaches this activity under its own component name. */
         const val RECIPE_SHARE = ".RecipeShareActivity"
         const val NOTE_SHARE = ".NoteShareActivity"
+        const val AI_SHARE = ".AiShareActivity"
         private const val STARTUP_PREFS = "startup"
         private const val KEY_DARK = "dark"
         /** `Pixel.Paper` in each palette: the colour the window shows behind the first frame. */

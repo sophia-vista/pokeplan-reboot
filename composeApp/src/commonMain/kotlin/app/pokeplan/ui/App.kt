@@ -532,7 +532,20 @@ class AppModel(
         return opened
     }
 
+    /** What the last AI answer file did, shown until closed (`FEATURES/AI_FORMAT.md`). */
+    var aiChanges: List<app.pokeplan.app.ai.AiChange>? by mutableStateOf(null)
+
+    /** True when [text] was an AI answer file and has been applied. */
+    fun takeAiAnswer(text: String): Boolean {
+        if (!app.pokeplan.app.ai.AiAnswers.looksLike(text)) return false
+        aiChanges = app.pokeplan.app.ai.AiAnswers.apply(store, text)
+        open(Place.PLAN, false)
+        planSection = app.pokeplan.ui.screens.PlanSection.TASKS
+        return true
+    }
+
     fun openSharedNotes(files: List<app.pokeplan.app.platform.NoteFile>) {
+        if (files.singleOrNull()?.let { takeAiAnswer(it.text) } == true) return
         incomingNotes = files
         open(Place.PLAN, false)
         planSection = app.pokeplan.ui.screens.PlanSection.NOTES
@@ -796,8 +809,9 @@ fun App(
         addTaskRequested = startAddTask
         if (startNotes.isNotEmpty()) openSharedNotes(startNotes)
         if (startFromLauncher) entrance = 1
-        sharedText = startSharedText
-        open(start, focusTab)
+        val answer = startSharedText?.let(::takeAiAnswer) == true
+        sharedText = startSharedText.takeUnless { answer }
+        if (!answer) open(start, focusTab)
         startTarget?.let { applyTargetNamed(it) }
         startFocusRequested = startFocusNow && data.onboarded
         // After the app was killed in the background: back to the module and section it was on (indexes only), unless this start asked for somewhere.
@@ -965,10 +979,11 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
         launches?.collect { launch ->
             model.openPokemonId = launch.pokemon
             model.addTaskRequested = launch.addTask
-            model.sharedText = launch.sharedText
+            val answer = launch.sharedText?.let(model::takeAiAnswer) == true
+            model.sharedText = launch.sharedText.takeUnless { answer }
             if (launch.notes.isNotEmpty()) model.openSharedNotes(launch.notes)
             if (launch.fromLauncher) model.entrance++
-            launch.place?.let(go)
+            if (!answer) launch.place?.let(go)
             launch.target?.let { model.applyTargetNamed(it) }
             if (launch.startFocus) model.startFocusRequested = true
             // After the move to Base, which starts at its menu; this opens Belongings on its Recipes tab.
@@ -987,6 +1002,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
     }
 
     if (focusTab) FocusWatch(model)
+    app.pokeplan.ui.plan.AiChangesSheet(model)
 
     // Opened from the launcher: the app comes in as a growing pixel circle (still under Reduce motion).
     val reduceMotion = LocalReduceMotion.current
