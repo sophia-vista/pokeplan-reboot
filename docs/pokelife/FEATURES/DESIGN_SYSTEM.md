@@ -402,6 +402,17 @@ Owner request, 4 December 2026 (built 0.319.0).
 4. **No shared element between a module's card and its screen (owner, 10 December 2026: "too busy screen"):** neither the header band nor the icon travels from a Home card, Today row or Modules directory row to the module header; the screen change is the pixel circle, wipe or dissolve alone.
 5. **Agenda and On this day (REP-122, built 0.339.0):** inside the Today card (one box since 0.341.0, owner 7 December 2026: Today's rows first, then a thin divider and the agenda) the agenda shows one day with a stepper, or the next seven days ("Show the week" / "Show one day", four rows a day); a chore due today has a tick with Undo, nothing else does. "On this day" is a closed accordion of up to five earlier-year records of today's date (memory titles with the year, journal entries as "Journal entry · year", linked events by title); it follows module locks and is never in a widget or the launcher.
 
+## 12F. Today first and quiet rewards (owner, 22 December 2026; REP-158; audit `docs/archive/ux-audit-2026-12-22-screens.md`)
+
+Where this differs from 12C or 12E, this section wins.
+
+1. **Home ticks in place.** Today is always shown, with tasks, routines and chores first, each with a tick box; an empty day offers **Add a task**. A routine's own name shows on Home (12C.1 gave CARE a count only). HEAL and MINT show no more than before. The day stepper is behind **Other days**.
+2. **Thumb bar.** Two keys are pinned above the tabs: **Add task** (lead) and **More**, a sheet with the other quick actions and Rest day. The Quick actions card is gone.
+3. **Folded and hideable.** On this day, Quick fill, Mini-quests and Recently start closed and can each be turned off in Me > Settings, "Home shows" (`Settings.hiddenHomeBlocks`, additive, no migration).
+4. **Quiet rewards.** A routine reward is one short toast with a haptic, with no OK button; a WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, and a hatch that has not been shown is never marked seen.
+5. **Less on a page.** A row of five or more equal keys becomes a dropdown; reorder keys appear only in an edit mode; an empty lead box carries its one action; long reference cards fold. Month cells show colour bars, and the chosen day names them.
+6. **Launcher.** The buddy box names the next task; All apps, Widgets and Gear share one row; a new Daily life panel folds its module tiles into one group.
+
 ## 12D. Quick fill
 
 Owner request, 5 December 2026 (REP-119; answers 1a 2a 3 "all modules if any applicable" 4a 5b 6a 7a). A shared deck of cards for filling in what records are missing, one answer at a time, without opening each record.
