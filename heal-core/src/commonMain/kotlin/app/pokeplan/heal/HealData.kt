@@ -199,6 +199,10 @@ data class HealSettings(
     val paidMarks: Set<String> = emptySet(),
     /** One plain fact per place view (HEAL.md 2.4A). On by default; an older save opens with insights on. */
     val showInsights: Boolean = true,
+    /** The master switch for every HEAL reminder (water, medicines, reading Huawei Health). On, so an older save keeps its reminders. */
+    val reminders: Boolean = true,
+    /** The one switch for the suggestions tied to the player's own targets (HEAL.md "Gentle ideas"). */
+    val gentleIdeas: Boolean = true,
 ) {
     companion object { const val MAX_REMINDERS = 3; const val MARK_DAYS = 45 }
 }
@@ -274,6 +278,8 @@ data class PeriodRecord(
     val cycleDays: Int? = null,
     val source: SourceKind = SourceKind.IMPORTED,
     val provenance: Provenance? = null,
+    /** How many days the period lasted, as the player set it (1 to 14); null while not said. */
+    val periodDays: Int? = null,
 )
 
 enum class HealKinds(val fields: List<String>, val label: String) {

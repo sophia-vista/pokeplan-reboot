@@ -205,6 +205,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             ModuleLeadStage(model, Module.HEAL, model.data.player.healLead, model.store.moduleEvent(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX), openPokemon = openPokemon)
             FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
             TodayList(model)
+            GentleIdeas(model)
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.HEAL)
             HealPartyPanel(model, openPokemon)
         }
@@ -1205,6 +1206,7 @@ private fun HealSettingsView(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Insights")
             ToggleRow("Show insights: a plain fact on each page", settings.showInsights) { heal.setShowInsights(it) }
+            ToggleRow("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
         }
     }
     TextBox {
@@ -1217,6 +1219,12 @@ private fun HealSettingsView(model: AppModel) {
                 PixelButton("Save target", { heal.setHydrationTarget(target.toIntOrNull()) }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
                 PixelButton("No target", { target = ""; heal.setHydrationTarget(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
+        }
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Reminders")
+            ToggleRow("All Heal reminders", settings.reminders) { heal.setReminders(it) }
         }
     }
     TextBox {
@@ -1267,6 +1275,14 @@ private fun HealSettingsView(model: AppModel) {
               }
             }
         }
+    }
+}
+
+/** The suggestions towards the player's own targets, under today's box (HEAL.md "Gentle ideas"). */
+@Composable
+private fun GentleIdeas(model: AppModel) {
+    HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).forEach {
+        Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
