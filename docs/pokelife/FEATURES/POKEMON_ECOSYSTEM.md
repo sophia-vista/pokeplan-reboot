@@ -36,7 +36,7 @@ PLAN, CARE, HEAL, MINT, BASE and LINK are equal: the same day, the same weights 
 - **The game's day turns at 4:00.** A record keeps the date its owner gave it.
 - **Every action has a weight:** quick, done or rare, worth 2, 4 or 6 trainer points *(tune)*. PLAN's tasks and focus keep a finer scale.
 - **A rare action pays better, not just more.** An example is MINT's mass outbreak, a choice of three better Pokémon with extra shiny chances, caught at once.
-- **No limit on how often an action pays.** What limits a reward: it is real, it pays once, and it meets a small minimum (such as ten minutes for a workout). Two exceptions pay once a day: writing notes and finishing a quiz in PLAN.
+- **No limit on how often an action pays.** What limits a reward: it is real, it pays once, and it meets a small minimum (such as ten minutes for a workout).
 - **No reward reads attendance:** not a streak, a run of days, the time of day, or being first that day. A total of active days with no deadline is allowed, and so is a count inside one calendar week with nothing carried over.
 - **A plain record pays a small flat reward once,** for being created. Imports, edits and quantity changes do not.
 - **Rewards can be turned off for each module.** Off means nothing is paid, then or later. Hiding a module is different: it keeps its rewards and reminders.

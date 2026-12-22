@@ -47,7 +47,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 - **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
 - **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
-- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty, Reward), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists
@@ -181,7 +181,8 @@ The engine, quiet hours, permissions and delivery are in `ARCHITECTURE/INTEGRATI
 - **Events:** one reminder, for every occurrence. A whole-day event counts from 09:00. Quiet hours move it later, or drop it if the event has begun.
 - A finished, archived, deleted or moved record updates or cancels its reminder. A button on a notification checks the record still stands before acting.
 - Focus says when it is running and when it ends, so other reminders can wait. It can alert at the halfway point (sessions of 15 minutes or more) and at the end.
-- **Repeat until answered** is a choice for task reminders. The **evening reminder** is off by default and never mentions a streak or a count.
+- All of a task's reminder choices open from its one Reminder line.
+- **Repeat until answered** is a choice for each task, off unless the player turns it on. The **evening reminder** is off by default and never mentions a streak or a count.
 
 ### Pokémon
 
@@ -190,9 +191,9 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 - **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives no egg.
 - **Task Egg:** finished tasks fill a meter by difficulty; the rest carries over.
 - **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
-- **Reward choice per task:** Exp (the default), Egg or Items. The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
+- **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks (not built, REP-187: today each task has its own). The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
 - **Event companion:** a Pokémon of the PLAN party can go along to a timed event and gains exp when it ends, once per occurrence, with no tap. It must have been set, and the event last edited, before that end, and it must be in the party then and able to gain exp. Whole-day events pay nothing. With the app closed, the last two days are still paid.
-- **Notes and quizzes:** the first writing of a day (20 new characters or an attachment) and the first finished quiz of a day (5 answers, any score) each pay the flat record reward **once a day**. This daily limit is the owner's choice for these two only. Import, restore and undo never pay.
+- **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. Not built (REP-187: today each pays once a day in all). Import, restore and undo never pay.
 - Planning, editing, sorting and viewing never pay.
 
 ### Privacy
@@ -221,6 +222,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Notes: rows with search and folders on top, one page to read and write | REP-184 |
 | Quiz questions edited in the app | REP-185 |
 | Note types | REP-186 |
+| One reward choice for all tasks; notes and quizzes that pay each | REP-187 |
 | Side menu with Today, the domains and Settings | REP-161 |
 | Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |

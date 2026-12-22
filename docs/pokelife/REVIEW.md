@@ -70,8 +70,9 @@ The owner confirms the documents a few rules at a time, general to specific.
 | 1. Product limits, modules, depth, rewards | Confirmed. Changed: safety copy in the cloud, named places, open module set, equal depth |
 | 2. Pokémon | Done. Confirmed: one way for each feature, one place for each Pokémon, growth. Changed: Lures, special Pokémon and their shinies, any buddy, art from any game |
 | 3. Design | Done. Confirmed: module colour in header and tab bar, page changes in blocks. Changed: fewer frames, 16 between boxes, even keys, open rows on Home, text that grows, a plain letters switch |
-| 4. PLAN | In progress. Confirmed: three domains and what is left out. Changed: a cut-short focus session pays part, the Tasks page, one page for a task, Events, Notes and their types, tracked days, countdowns. Next: reminders, calendar sync, its rewards |
-| 5. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
+| 4. PLAN | Done. Confirmed: three domains and what is left out, reminders, calendar sync, event companions. Changed: a cut-short focus session pays part, the Tasks page, one page for a task, Events, Notes and their types, tracked days, countdowns. Also changed: one reward choice, notes pay each |
+| 5. CARE | In progress |
+| 6. Each other life module, WORLD, GEAR, launcher, the rest | Waiting |
 
 ## Open questions
 
