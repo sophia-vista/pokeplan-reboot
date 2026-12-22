@@ -51,9 +51,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
-/** The five mood colours, Rough to Great; the day's number and its spoken name carry the same fact. */
-private val MOOD_COLORS = listOf(Color(0xFF9AA0A6), Color(0xFF6FA8DC), Color(0xFFB7E1B0), Color(0xFF5DBB63), Color(0xFF1F7A4D))
-
 @Composable
 internal fun CareTrendsView(model: AppModel) = app.pokeplan.ui.theme.ModuleTone(ModuleAccent.CARE) { TrendsView(model) }
 
@@ -114,11 +111,11 @@ private fun MoodMonth(month: CareTrends.Month) {
                         val mood = month.moods[day]
                         Box(
                             Modifier.weight(1f).aspectRatio(1f).clip(PixelShape)
-                                .let { if (mood == null) it.border(Sizes.Hairline, Pixel.Border, PixelShape) else it.background(MOOD_COLORS[mood - 1]) }
+                                .let { if (mood == null) it.border(Sizes.Hairline, Pixel.Border, PixelShape) else it.background(Pixel.MoodScale[mood - 1]) }
                                 .clearAndSetSemantics { contentDescription = day.dayMonth() + ", " + (mood?.let { moodNames[it - 1] } ?: "no mood") },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("${day.dayOfMonth}", style = MaterialTheme.typography.labelMedium, color = when (mood) { null -> Pixel.InkSoft; 5 -> Color.White; else -> Color(0xFF15171F) })
+                            Text("${day.dayOfMonth}", style = MaterialTheme.typography.labelMedium, color = when (mood) { null -> Pixel.InkSoft; 5 -> Color.White; else -> Pixel.MoodInk })
                         }
                     }
                 }
@@ -133,7 +130,7 @@ private fun Legend() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         moodNames.forEachIndexed { i, mood ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(Spacing.M).background(MOOD_COLORS[i]))
+                Box(Modifier.size(Spacing.M).background(Pixel.MoodScale[i]))
                 Text(mood, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
             }
         }

@@ -69,6 +69,9 @@ object Pixel {
     val Blue: Color get() = if (dark) Color(0xFF5B96EE) else Color(0xFF2C6CCC)
     val Tone: Color @androidx.compose.runtime.Composable get() = LocalFrameTone.current?.band ?: Blue
     val Green: Color get() = if (dark) Color(0xFF34B07A) else Color(0xFF1E7F52)
+    /** The five mood colours of CARE's month, Rough to Great, and the ink on the first four; the day's number and spoken name carry the same fact. */
+    val MoodScale: List<Color> = listOf(Color(0xFF9AA0A6), Color(0xFF6FA8DC), Color(0xFFB7E1B0), Color(0xFF5DBB63), Color(0xFF1F7A4D))
+    val MoodInk: Color = Color(0xFF15171F)
     val Warning: Color get() = if (dark) Color(0xFFD99A1E) else Color(0xFF946000)
     val Danger: Color get() = if (dark) Color(0xFFEC6A75) else Color(0xFFB42332)
     val Chrome = Color(0xFF2B3050)
