@@ -242,7 +242,6 @@ Not declared today: background location (REP-169 will need it), usage access, Bl
 | AI screenshot reader | Sends chosen screenshots | MINT | Official API. Built, off by default |
 | Bank and wallet accounts | Nothing | MINT | Unsupported. No verified personal-account access |
 | Contacts | Reads names, phones, emails, organisation and birthday; preview first | LINK | Android platform. Built |
-| OneDrive photos | Reads folders and chosen photos | LINK | Official API. Built, off until connected. To be removed (REP-202) |
 | Photos and files | Only what is picked | All | Android picker. Built |
 | Note and quiz files | `.md`, `.txt`, `.json`, `.zip`, or the share sheet | PLAN | User-assisted. Built |
 | Recipe link | One request to that page, with nothing about the player | BASE | User-assisted. Built |
@@ -254,8 +253,6 @@ Not declared today: background location (REP-169 will need it), usage access, Bl
 **Calendar sync.** Writes only events PokéLife made or brought in, plus an edit or deletion the player makes by hand to any event in that one calendar (deletion always asks first). Events the player made there become PLAN events and pay only through a companion the player assigns. If both sides changed, the calendar wins and **Undo** offers PLAN's version. Companions, people, rewards, tasks and LINK dates never go out. No Google sign-in or token. Limits and details are in `../MODULES/PLAN.md`.
 
 **Private additions to an event** (people, tasks, checklist, notes, links) stay in PokéLife and are never written to the phone's calendar.
-
-**OneDrive.** Read-only (`Files.Read offline_access`), signed in through the browser with PKCE and no client secret. Tokens are sealed in their own file, outside the save and backups, and deleted on disconnect. It loads only while the player is in it. Limits: 4 MB a folder listing, 2 MB a thumbnail, 20 MB a photo. An added photo becomes a normal LINK photo and stays after disconnect.
 
 **Bank alerts.** Until MINT has been opened once after an update, the whole built-in bank list applies. After that, only the player's accounts decide. An alert that fits no account waits under **To confirm** until the player picks one.
 
@@ -282,7 +279,7 @@ Neither a direct link to the Huawei watch nor Huawei's own Health Kit is availab
 
 ### Known gap in Erase this device
 
-It does not delete the sealed OneDrive sign-in (disconnect OneDrive first) or damaged database copies, which go after 30 days (REP-166).
+It does not delete damaged database copies, which go after 30 days (REP-166).
 
 ### Sealing
 

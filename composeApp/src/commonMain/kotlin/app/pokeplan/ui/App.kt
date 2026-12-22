@@ -159,8 +159,6 @@ class AppModel(
     val galleryPhotos: PhotoBatchChooser? = null,
     val filePhotos: PhotoBatchChooser? = null,
     val imageViewer: ImageViewer? = null,
-    /** The optional read-only Microsoft OneDrive photo source for LINK; null on desktop and web. */
-    val oneDrive: OneDriveSource? = null,
     val appLauncher: AppLauncher? = null,
     val updates: UpdateAccess? = null,
     /** Reads bank alerts on the phone into MINT's pending review (MINT.md 10.4); null on desktop and web. */
@@ -761,7 +759,6 @@ fun App(
     galleryPhotos: PhotoBatchChooser? = null,
     filePhotos: PhotoBatchChooser? = null,
     imageViewer: ImageViewer? = null,
-    oneDrive: OneDriveSource? = null,
     appLauncher: AppLauncher? = null,
     updates: UpdateAccess? = null,
     capture: app.pokeplan.app.platform.MessageCapture? = null,
@@ -790,7 +787,7 @@ fun App(
             linkOpener = { LinkStore(linkStorage ?: MemoryStorage(), clock, store) },
             torch = torch, capabilities = capabilities, sensors = sensors, services = services, camera = camera, backups = backups, gate = deviceGate,
             health = health, textFiles = textFiles, aiKeys = aiKeys, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
-            filePhotos = filePhotos, imageViewer = imageViewer, oneDrive = oneDrive, appLauncher = appLauncher, updates = updates, capture = capture,
+            filePhotos = filePhotos, imageViewer = imageViewer, appLauncher = appLauncher, updates = updates, capture = capture,
             integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
             lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, notesStorage = notesStorage,
         )

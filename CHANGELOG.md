@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.397.0
+
+- **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
+
 ## 0.396.0
 
 - **One Add to PokéLife screen (REP-195).** The share sheet has one PokéLife entry in place of four. Anything shared opens a screen to pick the module and what to add it as, and nothing is saved before Add. Each module shows in its own colour.
