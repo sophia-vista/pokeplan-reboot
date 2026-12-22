@@ -56,7 +56,8 @@ class BackChainTest {
     fun planSectionsGoBackToTodayThenToModules() {
         for (section in PlanSection.entries) {
             val m = model().also { it.module = Module.PLAN; it.planSection = section }
-            scene({ app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {} }) { s ->
+            // Notes is drawn over the tabs by the app, so the scene draws it the same way.
+            scene({ app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {}; if (m.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(m) }) { s ->
                 s.settle()
                 s.back()
                 assertNull(m.planSection, "Back from Plan's ${section.label} lands on Today")

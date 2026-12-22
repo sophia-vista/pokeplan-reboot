@@ -1,13 +1,20 @@
 package app.pokeplan.ui.plan.notes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +42,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import app.pokeplan.app.notes.NotesStore
 import app.pokeplan.plan.notes.Block
 import app.pokeplan.plan.notes.BlockKind
@@ -42,11 +50,11 @@ import app.pokeplan.plan.notes.Inline
 import app.pokeplan.plan.notes.MarkdownBlocks
 import app.pokeplan.plan.notes.Note
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 
 /** A block with a number that stays its own while lines are added and removed around it. */
@@ -80,7 +88,7 @@ internal fun NoteEditor(model: AppModel, store: NotesStore, id: String) {
     var lines by remember(id) { mutableStateOf(MarkdownBlocks.parse(start.body).map { Line(next++, it) }) }
     var focused by remember(id) { mutableStateOf<Int?>(null) }
     var selection by remember(id) { mutableStateOf(TextRange.Zero) }
-    var wanted by remember(id) { mutableStateOf<Int?>(null) }
+    var wanted by remember(id) { mutableStateOf(if (start.body.isEmpty()) lines.firstOrNull()?.key else null) }
 
     val draft by rememberUpdatedState(
         (store.note(id) ?: start).copy(
@@ -135,47 +143,58 @@ internal fun NoteEditor(model: AppModel, store: NotesStore, id: String) {
         replace(line.key, line.block.withText(t.substring(0, from) + mark + t.substring(from, to) + mark + t.substring(to)))
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(title, { title = it.take(Note.MAX_TITLE) }, Modifier.fillMaxWidth(), placeholder = "Title", singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(folder, { folder = it }, Modifier.weight(1f), placeholder = "Folder", singleLine = true)
-                    PixelField(tags, { tags = it }, Modifier.weight(1f), placeholder = "Tags, with commas", singleLine = true)
+    var more by remember { mutableStateOf(false) }
+    var filing by remember { mutableStateOf(false) }
+    NotePage(
+        folder.ifBlank { "Notes" }, { model.rewarded(store.write(draft)); model.notesBack(store) },
+        actions = {
+            PixelButton("Folder", { filing = true }, color = Pixel.InkSoft, compact = true)
+            PixelButton("More", { model.rewarded(store.write(draft)); more = store.note(id) != null }, color = Pixel.InkSoft, compact = true)
+        },
+        bottom = {
+            Row(Modifier.fillMaxWidth().background(Pixel.InkSoft.copy(alpha = 0.1f)).horizontalScroll(rememberScrollState()).padding(Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                PixelButton("B", { wrap("**") }, color = Pixel.InkSoft, compact = true)
+                PixelButton("I", { wrap("*") }, color = Pixel.InkSoft, compact = true)
+                listOf("Heading" to BlockKind.HEADING, "Bullet" to BlockKind.BULLET, "Number" to BlockKind.NUMBER, "Check" to BlockKind.CHECK, "Reveal" to BlockKind.REVEAL).forEach { (label, kind) ->
+                    PixelButton(label, { turn(kind) }, color = if (current?.block?.kind == kind) Pixel.Blue else Pixel.InkSoft, compact = true)
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    listOf("Heading" to BlockKind.HEADING, "Bullet" to BlockKind.BULLET, "Number" to BlockKind.NUMBER, "Check" to BlockKind.CHECK, "Reveal" to BlockKind.REVEAL).forEach { (label, kind) ->
-                        PixelButton(label, { turn(kind) }, color = if (current?.block?.kind == kind) Pixel.Blue else Pixel.InkSoft, compact = true)
-                    }
-                    PixelButton("Bold", { wrap("**") }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("Italic", { wrap("*") }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("Remove line", { current?.let { c -> lines = lines.filterNot { it.key == c.key }; focused = null } }, color = Pixel.Danger, enabled = current != null, compact = true)
+                PixelButton("Remove line", { current?.let { c -> lines = lines.filterNot { it.key == c.key }; focused = null } }, color = Pixel.Danger, enabled = current != null, compact = true)
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            BasicTextField(
+                title, { title = it.take(Note.MAX_TITLE).replace("\n", " ") }, Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.titleLarge.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink),
+                decorationBox = { inner -> if (title.isEmpty()) Text("Title", style = MaterialTheme.typography.titleLarge, color = Pixel.InkSoft); inner() },
+            )
+            lines.forEach { line ->
+                key(line.key) {
+                    EditLine(
+                        line.block, wanted == line.key, onWanted = { wanted = null },
+                        onFocus = { focused = line.key }, onSelect = { selection = it },
+                        only = lines.size == 1, onText = { typed(line, it) }, onAnswer = { replace(line.key, line.block.withAnswer(it)) }, onToggle = { replace(line.key, line.block.toggled()) },
+                    )
                 }
             }
+            // A tap on the empty page below carries on writing.
+            Box(Modifier.fillMaxWidth().height(160.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Keep writing") {
+                val last = lines.lastOrNull()
+                if (last != null && last.block.kind == BlockKind.TEXT && last.block.text.isEmpty()) wanted = last.key else insertAfter(null, listOf(Block(BlockKind.TEXT)))
+            })
         }
-        TextBox {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                lines.forEach { line ->
-                    key(line.key) {
-                        EditLine(
-                            line.block, wanted == line.key, onWanted = { wanted = null },
-                            onFocus = { focused = line.key }, onSelect = { selection = it },
-                            onText = { typed(line, it) }, onAnswer = { replace(line.key, line.block.withAnswer(it)) }, onToggle = { replace(line.key, line.block.toggled()) },
-                        )
-                    }
-                }
-                PixelButton("Add a line", { insertAfter(null, listOf(Block(BlockKind.TEXT))) }, color = Pixel.InkSoft, compact = true)
-            }
-        }
-        PixelButton("Done", { model.rewarded(store.write(draft)); model.notesAt = if (store.note(id) == null) NotesAt.Listing else NotesAt.Reading(id) }, Modifier.fillMaxWidth())
     }
+    if (filing) NavSheet("Folder and tags", { filing = false }) {
+        PixelField(folder, { folder = it }, Modifier.fillMaxWidth(), placeholder = "Folder", singleLine = true)
+        PixelField(tags, { tags = it }, Modifier.fillMaxWidth(), placeholder = "Tags, with commas", singleLine = true)
+    }
+    if (more) store.note(id)?.let { n -> NoteMenu(model, store, n) { more = false } }
 }
 
 @Composable
 private fun EditLine(
     block: Block, wantsFocus: Boolean, onWanted: () -> Unit, onFocus: () -> Unit, onSelect: (TextRange) -> Unit,
-    onText: (String) -> Unit, onAnswer: (String) -> Unit, onToggle: () -> Unit,
-) {
+    onText: (String) -> Unit, onAnswer: (String) -> Unit, onToggle: () -> Unit, only: Boolean) {
     val body = MaterialTheme.typography.bodyLarge
     when (block.kind) {
         BlockKind.QUIZ -> Text("Quiz (kept as written; edit it in the exported file)", style = body, color = Pixel.InkSoft, modifier = Modifier.semantics { contentDescription = "Quiz block" })
@@ -192,7 +211,7 @@ private fun EditLine(
                 else -> {}
             }
             val style = if (block.kind == BlockKind.HEADING) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold) else body
-            Field(block.text, style, if (block.kind == BlockKind.HEADING) "Heading" else "Write", wantsFocus, onWanted, onFocus, onSelect, onText)
+            Field(block.text, style, if (block.kind == BlockKind.HEADING) "Heading" else if (only) "Write" else "", wantsFocus, onWanted, onFocus, onSelect, onText)
         }
     }
 }
@@ -215,7 +234,7 @@ private fun Field(
             if (changed) onText(v.text)
         },
         Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) { onFocus(); onSelect(value.selection) } }
-            .background(Pixel.InkSoft.copy(alpha = 0.08f)).padding(Spacing.XS),
+            .padding(vertical = Spacing.XS),
         textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink), visualTransformation = hideMarks,
         decorationBox = { inner -> if (value.text.isEmpty()) Text(AnnotatedString(hint), style = style, color = Pixel.InkSoft); inner() },
     )

@@ -1582,8 +1582,8 @@ class ScreenshotTest {
                 "quiz" -> app.pokeplan.ui.plan.notes.NotesAt.Quizzing("n1")
                 else -> app.pokeplan.ui.plan.notes.NotesAt.Listing
             }
-            render("plan-notes-$state-${if (dark) "dark" else "light"}", height = 1600) {
-                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
+            render("plan-notes-$state-${if (dark) "dark" else "light"}", height = 1100) {
+                PixelTheme(dark) { app.pokeplan.ui.plan.notes.NotesFullScreen(model) }
             }
         }
     }
