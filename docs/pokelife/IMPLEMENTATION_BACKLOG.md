@@ -47,7 +47,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-192 | **HEAL's pages as lists:** a key on each line of Today, Body as one list with small charts, Activity by week, medicines by time of day. One water target, as an amount | - |
 | REP-193 | **Gentle ideas in HEAL,** tied only to a target the player set, with a switch | Exact wording, reviewed by the owner |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
-| REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | The format itself, one file in `FEATURES/` beside `NOTES_FORMAT.md`. Shares the share entry with REP-038 |
+| REP-195 | **AI answers into every life module:** a prompt with a JSON format for any AI app, and one import that files each item, adding or changing it. PLAN first. Replaces MINT's screenshot reader. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format in `FEATURES/AI_FORMAT.md` (PLAN tasks so far). Check on the phone that the Claude app can share a chat's file. Shares the share entry with REP-038 |
 | REP-196 | **MINT's pages:** Today, adding by amount first, Activity by day with the month on top, Accounts as have and owe, Plans on one page | - |
 | REP-197 | **Mint widgets hide amounts until tapped** | - |
 | REP-198 | **BASE's pages:** chores and upkeep in one list by area with a due bar, counting stock on the row, a shopping list with Put away, Recipes as its own page with one-step cooking, scenes | REP-191 |
