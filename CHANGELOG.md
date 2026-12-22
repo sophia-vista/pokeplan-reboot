@@ -10,8 +10,6 @@ release always has the newest merge).
 - **WORLD's pages are new (REP-203, REP-218).** Today shows a team walking in its place, what waits for you and the free teams. The Map has the chosen place under it, and sending is one page with a team picked from pictures. The Town is Pokémon Square with its places to tap. Kecleon is one shop. The Journal is a diary by day. All ten games share one frame, and going back counts what was done. Story scenes fill the screen. Not run on a phone.
 - **Finishing Rescue Team now pays what it promised (REP-167):** 5 more floors in 100 turn up a Pokémon, in every region.
 
-## 0.407.0
-
 ## 0.409.0
 
 - **Home is as drawn (REP-179).** Modules are plain rows under the Today box, each with one line, and tapping a row opens it. The tick box sits at the start of each thing to do, the counts moved into a closed Today in numbers section, and the closed sections have no frame.
