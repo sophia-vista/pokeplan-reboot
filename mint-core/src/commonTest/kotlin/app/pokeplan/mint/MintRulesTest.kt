@@ -281,6 +281,26 @@ class MintRulesTest {
     }
 
     @Test
+    fun whatYouHaveAndWhatYouOweAreAddedApart() {
+        val s = data(account("a", opening = 5_000), account("card", AccountType.CREDIT_CARD, 1_200), account("usd", opening = 7, currency = "USD"))
+        val balances = MintRules.balances(s)
+        assertEquals(mapOf("PHP" to 5_000L, "USD" to 7L), MintRules.sideTotals(balances, owed = false))
+        assertEquals(mapOf("PHP" to 1_200L), MintRules.sideTotals(balances, owed = true))
+    }
+
+    @Test
+    fun spendingSharesAddUpToOneHundred() {
+        val txs = listOf("cat-food" to 1_000L, "cat-fun" to 1_000L, "cat-care" to 1_000L).mapIndexed { i, (c, m) -> tx("$i", TxType.EXPENSE, m, "a", cat = c) }
+        val three = MintInsights.shares(data(account("a"), txs = txs), d, LocalDate(2026, 12, 1))
+        assertEquals(100, three.sumOf { it.percent })
+        val more = txs + tx("9", TxType.EXPENSE, 500, "a", cat = "cat-rent")
+        val four = MintInsights.shares(data(account("a"), txs = more), d, LocalDate(2026, 12, 1))
+        assertEquals(listOf(29, 29, 29, 13), four.map { it.percent })
+        assertTrue(four.last().others)
+        assertTrue(MintInsights.shares(data(account("a")), d, LocalDate(2026, 12, 1)).isEmpty())
+    }
+
+    @Test
     fun searchDoesNotFindAHiddenAmount() {
         val t = tx("1", TxType.EXPENSE, 12_345, "a").copy(payee = "Wet market", feeMinor = 678)
         val shown = data(account("a"), txs = listOf(t))

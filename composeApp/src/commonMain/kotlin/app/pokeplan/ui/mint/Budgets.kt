@@ -47,6 +47,11 @@ import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.SectionGroup
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 
@@ -82,9 +87,20 @@ internal fun BudgetsView(model: AppModel) {
     var editTargetMessage by remember { mutableStateOf<String?>(null) }
     val currency = data.settings.currency
     val budgets = data.budgets.filter { it.status != PlanStatus.ARCHIVED }
+    val page = LocalMintPage.current
+    val formShown = remember { BringIntoViewRequester() }
+    LaunchedEffect(page?.add) {
+        when (page?.add) {
+            MintAdd.BUDGET -> { adding = true; addingTarget = false }
+            MintAdd.TARGET -> { addingTarget = true; adding = false }
+            else -> return@LaunchedEffect
+        }
+        page.add = null
+    }
+    // The form opens where its section is, which can be off the screen from the Add key.
+    LaunchedEffect(adding, addingTarget) { if (page != null && (adding || addingTarget)) runCatching { formShown.bringIntoView() } }
     SectionGroup {
-    if (budgets.isNotEmpty()) TextBox {
-        Column {
+    if (budgets.isNotEmpty()) Column {
             budgets.forEachIndexed { i, b ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
@@ -93,8 +109,10 @@ internal fun BudgetsView(model: AppModel) {
                     MintLine(
                         trail = {
                             Text(
-                                if (b.status == PlanStatus.PAUSED) "paused" else if (p.remainingMinor >= 0) "${mint.show(p.remainingMinor, b.currency)} left" else "${mint.show(-p.remainingMinor, b.currency)} over",
-                                style = MaterialTheme.typography.titleSmall,
+                                if (b.status == PlanStatus.PAUSED) "paused"
+                                else if (p.remainingMinor >= 0) "${mint.show(b.plannedMinor + p.carriedMinor - p.remainingMinor, b.currency)} of ${mint.show(b.plannedMinor + p.carriedMinor, b.currency)}"
+                                else "${mint.show(-p.remainingMinor, b.currency)} over",
+                                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                             )
                         },
                         onClick = { openId = if (openId == b.id) null else b.id; newAmount = null; newPeriod = b.period; editMessage = null }, onClickLabel = "Show options",
@@ -104,7 +122,8 @@ internal fun BudgetsView(model: AppModel) {
                         if (p.carriedMinor > 0) "Carried from the period before: ${mint.show(p.carriedMinor, b.currency)}" else "Overspent the period before by ${mint.show(-p.carriedMinor, b.currency)}",
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
-                    MintRules.pace(p, today)?.let { pace ->
+                    // The pace is said unasked only when it runs over; the rest is in the row's options.
+                    MintRules.pace(p, today)?.takeIf { it > b.plannedMinor || openId == b.id }?.let { pace ->
                         Text(
                             "At this pace the period reaches ${mint.show(pace, b.currency)}" + if (pace > b.plannedMinor) ", over the plan." else ".",
                             style = MaterialTheme.typography.bodyMedium, color = if (pace > b.plannedMinor) Pixel.Warning else Pixel.InkSoft,
@@ -143,13 +162,11 @@ internal fun BudgetsView(model: AppModel) {
                     }
                 }
             }
-        }
     }
     val targets = data.savingsTargets.filter { it.status != PlanStatus.ARCHIVED }
     if (targets.isNotEmpty()) {
-    TextBox {
         Column {
-            PixelTitle("Savings targets")
+            Text("Saving for", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             targets.forEachIndexed { index, target ->
                 if (index > 0) HorizontalDivider(color = Pixel.Border)
                 val progress = MintRules.savingsProgress(data, target)
@@ -223,14 +240,13 @@ internal fun BudgetsView(model: AppModel) {
             }
         }
     }
-    }
-    if (!adding) {
+    if (!adding && page == null) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Add budget", { adding = true; addingTarget = false }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
             PixelButton("Add savings target", { addingTarget = true; adding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
-    if (adding) FormBox {
+    if (adding) FormBox(Modifier.bringIntoViewRequester(formShown)) {
         FormStack {
             PixelTitle("Add budget")
             DecimalField(
@@ -252,9 +268,10 @@ internal fun BudgetsView(model: AppModel) {
                 if (out?.record != null) { amount = ""; usualPick = null; adding = false; model.haptic() }
             }, ModuleAccent.MINT.accent, enabled = amount.isNotBlank() || usualPick != null)
             message?.let { Report(model, it, NoticeTone.WARNING) }
+            PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
-    if (addingTarget) FormBox {
+    if (addingTarget) FormBox(Modifier.bringIntoViewRequester(formShown)) {
         FormStack {
             PixelTitle("Add savings target")
             PixelField(targetName, { targetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)

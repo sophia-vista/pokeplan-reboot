@@ -169,7 +169,7 @@ class LinkRemindersTest {
         }
         s.link.setReminderNames(true)
         assertEquals("Secret party, tomorrow", adapter.present(requests.first { it.kind == "date" })?.title)
-        assertEquals("Follow up: Ask about the surprise", adapter.present(requests.first { it.kind == "followup" })?.title)
+        assertEquals("To do: Ask about the surprise", adapter.present(requests.first { it.kind == "followup" })?.title)
         assertFalse(adapter.present(requests.first { it.kind == "followup" })?.title.orEmpty().contains("Rosa"))
     }
 

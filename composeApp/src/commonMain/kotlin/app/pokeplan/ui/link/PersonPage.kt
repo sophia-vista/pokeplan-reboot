@@ -1,0 +1,242 @@
+package app.pokeplan.ui.link
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.pokeplan.link.DateKind
+import app.pokeplan.link.LinkRules
+import app.pokeplan.link.PartialDate
+import app.pokeplan.link.Person
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.integrations.canStart
+import app.pokeplan.ui.integrations.catchUpTitle
+import app.pokeplan.ui.integrations.startEvent
+import app.pokeplan.ui.screens.Actions
+import app.pokeplan.ui.screens.Confirm
+import app.pokeplan.ui.screens.FormBox
+import app.pokeplan.ui.screens.FormDisclosure
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.RecordRow
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.screens.UpTo
+import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.ToggleRow
+
+/** The pages a person's lines open. A null page is the person's own. */
+private enum class PersonSub(val title: String) {
+    LIKES("likes"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
+}
+
+/** The number a jump carries: 1 is what is written about them, 2 their notes, 3 what is to do. */
+private fun subOf(tab: Int): PersonSub? = when (tab) { 1 -> PersonSub.LIKES; 2 -> PersonSub.NOTES; 3 -> PersonSub.TODO; else -> null }
+
+/** A person on one page of lines, without boxes or tabs (REP-201): who they are, the three keys, then one line for each thing kept. */
+@Composable
+internal fun PersonScreen(model: AppModel, personId: String) {
+    val p = model.linkData.people.firstOrNull { it.id == personId }
+    if (p == null) {
+        LaunchedEffect(personId) { model.linkPersonId = null }
+        return
+    }
+    val close = { model.linkPersonId = null }
+    var choosing by remember(p.id) { mutableStateOf(false) }
+    var sub by remember(p.id) { mutableStateOf(subOf(model.linkPersonTab)) }
+    var editing by remember(p.id) { mutableStateOf(false) }
+    val name = LinkRules.displayName(p)
+    val first = name.substringBefore(' ').let { if (it.length > 14) "Person" else it }
+    val title = if (p.isMe) "My profile" else sub?.let { "$first, ${it.title}" } ?: first
+    SectionScaffold(
+        title, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
+        trailing = { if (!editing && !choosing && sub == null) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true) },
+    ) {
+        if (choosing) { PersonPicture(model, p) { choosing = false }; return@SectionScaffold }
+        if (editing) { UpTo { editing = false }; TextBox { PersonForm(model, p) { editing = false } }; return@SectionScaffold }
+        val page = sub
+        if (page == null) PersonLines(model, p, onPicture = { choosing = true }, onPage = { sub = it }, onClose = close)
+        else {
+            UpTo { sub = null }
+            when (page) {
+                PersonSub.LIKES -> PersonProfileTab(model, p, firstTab = 0)
+                PersonSub.STARS -> PersonProfileTab(model, p, firstTab = 1)
+                PersonSub.NOTES -> PersonNotes(model, p)
+                PersonSub.TODO -> PersonFollowUps(model, p)
+                PersonSub.CONNECTED -> PersonConnections(model, p)
+                PersonSub.MEMORIES -> PersonMemories(model, p)
+                PersonSub.SAFARI -> SafariPanel(model, p)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonMemories(model: AppModel, p: Person) {
+    val link = model.link
+    var adding by rememberSaveable(p.id) { mutableStateOf(false) }
+    if (adding) { FormBox { MemoryForm(model, existing = null, presetPersonId = p.id, onDone = { adding = false }) }; return }
+    LinkColumn {
+        PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        link.memoriesOf(p.id).forEach { m ->
+            val label = link.memoryLabel(m)
+            RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(model.linkData, m, label, 48.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPage: (PersonSub) -> Unit, onClose: () -> Unit) {
+    val link = model.link
+    val data = model.linkData
+    val today = model.store.today
+    val accent = ModuleAccent.LINK.accent
+    var asking by remember(p.id) { mutableStateOf(false) }
+    var archiving by remember(p.id) { mutableStateOf(false) }
+    var moreOpen by remember(p.id) { mutableStateOf(false) }
+    var addingDate by rememberSaveable(p.id) { mutableStateOf(false) }
+    var addingMemory by rememberSaveable(p.id) { mutableStateOf(false) }
+    var keepDates by remember(p.id) { mutableStateOf(true) }
+    var keepFollowUps by remember(p.id) { mutableStateOf(true) }
+    val dates = LinkRules.datesOf(data, p.id)
+    if (asking) {
+        val nd = dates.count { it.partnerId == null } // a shared anniversary stays with the partner
+        val nf = data.followUps.count { it.personId == p.id }
+        Text("Delete ${LinkRules.displayName(p)} and their notes?", style = MaterialTheme.typography.bodyLarge)
+        if (data.connections.any { it.involves(p.id) }) Text("Their connections go; nobody else changes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+        if (data.memories.any { p.id in it.personIds }) Text("Their memories stay, without them.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+        if (nd > 0) ToggleRow(if (nd == 1) "Keep their date" else "Keep their $nd dates", keepDates, detail = "Kept dates stay, with no person on them.") { keepDates = it } // copy-ok: result
+        if (nf > 0) ToggleRow(if (nf == 1) "Keep their to do" else "Keep their $nf to dos", keepFollowUps, detail = "Kept ones stay, with no person on them.") { keepFollowUps = it } // copy-ok: result
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton("Delete", {
+                val before = model.linkData
+                link.deletePerson(p.id, keepDates, keepFollowUps); onClose()
+                model.offerUndo("Deleted: ${LinkRules.displayName(p)}") { link.restore(before) }
+            }, Modifier.weight(1f), Pixel.Danger, compact = true)
+            PixelButton("Keep them", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+        return
+    }
+    if (addingDate) {
+        DateForm(model, null, onDone = { addingDate = false }, presetPerson = p.id)
+        return
+    }
+    if (addingMemory) {
+        UpTo { addingMemory = false }
+        FormBox { MemoryForm(model, existing = null, presetPersonId = p.id, onDone = { addingMemory = false }) }
+        return
+    }
+
+    PersonHeading(p, LinkRules.groupNames(data, p), onPicture)
+    val contact = model.phone?.takeIf { it.canContact }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        PixelButton("Memory", { addingMemory = true }, Modifier.weight(1f), accent, main = true)
+        if (contact != null && p.phone.isNotBlank()) {
+            PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.InkSoft)
+        }
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        dates.forEach { d ->
+            val u = LinkRules.next(d, today)
+            val value = if (u == null) "${d.day}/${d.month}${d.year?.let { "/$it" }.orEmpty()}" else {
+                val years = u.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "turns $n" else "$n years" }
+                listOfNotNull(dayMonth(u.day), years).joinToString(", ")
+            }
+            LinkLine(d.title, value); Rule()
+        }
+        val lastMet = link.memoriesOf(p.id).firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
+        if (lastMet != null) {
+            LinkLine("Last met", "${link.memoryLabel(lastMet)}, ${LinkRules.metShort(data, p.id, today).orEmpty().removePrefix("Met ")}", chevron = false) { openMemory(model, lastMet.id) }
+            Rule()
+        }
+        LinkRules.open(data, today, p.id).forEach { f -> LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) }; Rule() }
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        LinkLine("Memories", "${link.memoriesOf(p.id).size}") { onPage(PersonSub.MEMORIES) }
+        val photos = link.photosOfPerson(p.id)
+        if (photos.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            val shown = photos.take(3)
+            shown.forEach { ph -> PhotoTile(ph, Modifier.weight(1f).aspectRatio(1.2f)) { openPhotos(model, photos, ph) { id -> openMemory(model, id) } } }
+            repeat(3 - shown.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+        }
+        Rule()
+        val pr = p.profile
+        val written = pr.socials.size + pr.likes.size + pr.dislikes.size + pr.answers.size
+        LinkLine("Likes and answers", if (written == 0) "Add" else "$written") { onPage(PersonSub.LIKES) }; Rule()
+        LinkLine("Personality and stars", profileSummary(model, p).ifEmpty { "Add" }) { onPage(PersonSub.STARS) }; Rule()
+        val notes = link.notesOf(p.id).size
+        LinkLine("Notes", if (notes == 0) "Add" else "$notes") { onPage(PersonSub.NOTES) }; Rule()
+        val connections = link.connectionsOf(p.id)
+        if (connections.isNotEmpty() || data.people.size > 1) {
+            val firstOne = connections.firstOrNull()?.let { (c, other) -> "${LinkRules.displayName(other)}, ${c.label}" }
+            LinkLine("Connected to", when { firstOne == null -> "Add"; connections.size == 1 -> firstOne; else -> "$firstOne and ${connections.size - 1} more" }) { onPage(PersonSub.CONNECTED) }
+            Rule()
+        }
+        if (link.safariOn && link.safariPool(p.id).isNotEmpty()) {
+            val missing = link.safariMissing(p.id)
+            val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; link.safariToday(p.id).visited -> "Tomorrow"; else -> "Open today" }
+            LinkLine("Friend Safari", state) { onPage(PersonSub.SAFARI) }
+            Rule()
+        }
+    }
+    app.pokeplan.ui.integrations.PersonEvents(model, p.id)
+
+    FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
+        LinkColumn {
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            listOf("Phone" to p.phone, "Email" to p.email).filter { it.second.isNotBlank() }.forEach { (k, v) -> LinkLine(k, v); Rule() }
+            if (p.address.isNotBlank()) {
+                val maps = LinkRules.mapsUrl(p.address)
+                RecordRow(p.address, "Address", onClick = maps?.let { url -> { uri.openUri(url) } }, onClickLabel = "Open the address in Google Maps"); Rule()
+            }
+            if (p.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                p.tags.forEach { t -> PixelButton("#$t", { model.linkSearchRequest = t; model.linkSection = null; onClose() }, color = Pixel.InkSoft, compact = true) }
+            }
+            LinkLine("To dos", "${link.openFollowUps(p.id).size}") { onPage(PersonSub.TODO) }
+            if (contact != null && p.email.isNotBlank()) PixelButton("Email", { contact.email(p.email) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            app.pokeplan.ui.integrations.PersonTimeline(model, p.id)
+            Actions {
+                PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                // A PLAN event with this person already tied to it; a person is not a link end, so nothing else is linked (REP-122).
+                if (canStart(model, Module.PLAN)) PixelButton(
+                    "Plan a catch-up", { startEvent(model, null, catchUpTitle(LinkRules.displayName(p).substringBefore(' ')), today, listOf(p.id), allDay = false) },
+                    Modifier.weight(1f), Pixel.InkSoft, compact = true,
+                )
+            }
+            PixelButton(if (p.favorite) "Unpin" else "Pin", { link.setFavorite(p.id, !p.favorite) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            if (!p.isMe) {
+                if (p.archived) PixelButton("Restore to People", { link.setArchived(p.id, false) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                else if (archiving) Confirm("Keep ${LinkRules.displayName(p)} in your archive, out of the People list? Their memories, dates and photos stay; their reminders stop.", "Archive", keep = "Not now", onConfirm = {
+                    val before = model.linkData
+                    link.setArchived(p.id, true)
+                    model.offerUndo("Archived: ${LinkRules.displayName(p)}") { link.restore(before) }
+                    archiving = false; onClose()
+                }, onKeep = { archiving = false })
+                else PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
+            PixelButton("Delete", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+    }
+}
