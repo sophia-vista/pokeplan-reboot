@@ -50,35 +50,6 @@ import kotlinx.datetime.LocalDate
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.label
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-fun RewardBox(model: AppModel) {
-    val fresh = model.data.rewardLog.filter { !it.seen }.takeLast(3)
-    if (fresh.isEmpty()) return
-    GameBox(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            fresh.forEach { entry ->
-                Text(app.pokeplan.ui.rewardWhy(entry.source), style = MaterialTheme.typography.titleMedium)
-                entry.rewards.filterIsInstance<Reward.Hatched>().forEach { r ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        AnimatedSprite(r.pokemon.form.id, r.pokemon.isShiny, r.pokemon.nickname, size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, ground = 4.dp, cosmetic = CosmeticForms.artKey(r.pokemon))
-                        Text(r.describe(entry.source), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    entry.rewards.filter { it !is Reward.Hatched }.forEach { r ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                            r.iconItem()?.let { ItemIcon(it, size = 24.dp) }
-                            Text(r.describe(entry.source), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            }
-            PixelButton("OK", { model.store.markRewardsSeen() }, Modifier.padding(top = Spacing.S), Pixel.Green)
-        }
-    }
-}
-
 @Composable
 fun SpeakerBox(model: AppModel, emotion: Emotion, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val buddy = model.data.player.buddy

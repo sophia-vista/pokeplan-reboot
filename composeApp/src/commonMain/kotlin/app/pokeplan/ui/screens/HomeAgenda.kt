@@ -37,6 +37,7 @@ import app.pokeplan.integrations.DayAgenda
 import app.pokeplan.integrations.Links
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.integrations.agendaOn
@@ -73,11 +74,12 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
     var week by remember { mutableStateOf(false) }
     val first = today.plus(offset, DateTimeUnit.DAY)
     val state = listOf(model.data, model.linkData, model.mintData, model.baseData, model.integrationData)
-    if (offset == 0 && !week && ahead.values.all { it.isEmpty() }) return
-    val byDay = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }))
+    var others by remember { mutableStateOf(false) }
+    var all by remember { mutableStateOf(false) }
+    val byDay = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }).let { if (offset == 0) homeToday(model, it) else it })
     val total = byDay.values.sumOf { it.size }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        if (others) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("‹", { offset -= if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
             Text(
                 if (week) (if (offset == 0) "This week" else "${first.short()} on") else dayLabel(offset, first.short()),
@@ -86,15 +88,25 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
             PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
         }
-        if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (total == 0 && offset == 0 && !week) EmptyState("Nothing planned for today", icon = "oaks-parcel", action = "Add a task" to { addTaskFromHome(model) })
+        else if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         byDay.forEach { (day, entries) ->
             if (entries.isEmpty()) return@forEach
-            val (shown, more) = DayAgenda.shown(entries, if (week) WEEK_ROWS else DayAgenda.SHOWN)
+            // What can be ticked comes first, so the row limit never hides it behind an event.
+            val ordered = DayAgenda.ordered(entries).let { list -> if (day == today) list.sortedBy { if (tickable(it)) 0 else 1 } else list }
+            val max = if (week) WEEK_ROWS else if (all) ordered.size else DayAgenda.SHOWN
+            val shown = ordered.take(max)
+            val more = ordered.size - shown.size
             if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
-            shown.forEachIndexed { i, e -> key(day, i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
-            if (more > 0) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } }
+            if (more > 0 && week) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else if (more > 0) PixelButton("Show $more more", { all = true }, color = Pixel.InkSoft, compact = true)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        // Once, until the first thing is ever finished: the box is the way to finish it.
+        if (offset == 0 && !week && model.data.tasks.none { it.completedAtMillis != null } && byDay.values.any { list -> list.any(::tickable) })
+            Text("Tap a box to finish it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (!others) PixelButton("Other days", { others = true }, color = Pixel.InkSoft, compact = true)
+        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
@@ -102,6 +114,29 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
 }
 
 private const val WEEK_ROWS = 4
+
+/** What Home can finish in place. A bill is not here: paying it needs an amount, which Home never shows. */
+private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine") && e.id != null)
+
+/** Today as Home shows it: every task still open for today, overdue ones too, and the routines not done yet. The calendar keeps its own list. */
+internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<AgendaEntry> {
+    val off = model.data.settings.lockedModules + model.data.settings.hiddenModules
+    val tasks = if (Module.PLAN.name in off) emptyList() else model.store.openTodayTasks().map {
+        AgendaEntry("PLAN", it.title, null, it.plannedTime?.let { t -> t.hour * 60 + t.minute }, "task", it.id)
+    }
+    val routines = if (Module.CARE.name in off || !model.careReady) emptyList() else model.care.todayRoutines().filter { !it.doneOn(model.care.today) }.map {
+        AgendaEntry("CARE", it.title, null, null, "routine", it.id)
+    }
+    return entries.filter { it.kind != "task" } + tasks + routines
+}
+
+/** A routine finished from Home: CARE's own completion, with the same feel and Undo as in CARE. */
+internal fun completeRoutineFromHome(model: AppModel, id: String, title: String) {
+    if (!model.careReady) return
+    model.confirmFeel(Sfx.SELECT)
+    model.care.completeRoutine(id)
+    model.offerUndo("Done: $title") { model.care.undoRoutine(id) }
+}
 
 /**
  * "On this day" (REP-122): what the player kept on today's date in earlier years, from LINK, CARE and PLAN, by title and year only. A memory
@@ -158,7 +193,13 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
             if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
         }
         Text(e.startMinute?.let { AppFormats.time(LocalTime(it / 60, it % 60)) } ?: "All day", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
-        // A chore due today can be ticked here (REP-122); a bill opens in MINT, because paying needs an amount.
-        if (canTick && e.kind == "chore") TickButton("Mark ${e.title} done", { completeChoreFromAgenda(model, e) }, ModuleAccent.BASE.accent)
+        // A task, routine or chore of today is ticked here; a bill opens in MINT, because paying needs an amount.
+        if (canTick && tickable(e)) TickButton("Mark ${e.title} done", {
+            when (e.kind) {
+                "task" -> e.id?.let(model::completeTask)
+                "routine" -> e.id?.let { completeRoutineFromHome(model, it, e.title) }
+                else -> completeChoreFromAgenda(model, e)
+            }
+        }, ModuleAccent.valueOf(e.module).accent)
     }
 }

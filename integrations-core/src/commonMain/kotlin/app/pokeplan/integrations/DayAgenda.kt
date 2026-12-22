@@ -16,14 +16,16 @@ data class AgendaEntry(
     val ref: RecordRef? = null,
     /** Minutes after midnight, or null for an all-day entry. */
     val startMinute: Int? = null,
-    /** What it is inside its module: "event", "task", "date", "follow", "bill", "chore". */
+    /** What it is inside its module: "event", "task", "routine", "date", "follow", "bill", "chore". */
     val kind: String = "",
+    /** The task's or routine's own id, so Home can tick it in place. */
+    val id: String? = null,
 )
 
 /** The order and size of the agenda, pure so Home and the calendar overlays cannot disagree. */
 object DayAgenda {
     /** The modules in the order their all-day entries are listed. */
-    val MODULES = listOf("PLAN", "LINK", "MINT", "BASE")
+    val MODULES = listOf("PLAN", "CARE", "LINK", "MINT", "BASE")
 
     const val SHOWN = 6
 

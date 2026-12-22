@@ -1253,8 +1253,8 @@ private fun ChoicesCard(model: AppModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${kind.title}, floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
                     Text("${kind.story} The first way is taken in ${left / 60} h ${left % 60} min.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-                    PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
+                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
                 }
             }
         }

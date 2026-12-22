@@ -96,8 +96,10 @@ fun CutsceneHost(model: AppModel) {
             model.cutscene = Cutscene.Hatch(waiting.pokemon, waiting.fromTask, model.data.origins[waiting.pokemon.id]?.how)
         }
     }
-    LaunchedEffect(model.data.world, idle) {
-        if (model.cutscene == null) model.store.worldMoment()?.let { m -> model.store.worldMomentSeen(m); model.cutscene = Cutscene.World(m) }
+    // A story scene waits until the player is in World, so it never opens over what they were doing.
+    val inWorld = model.currentTab == app.pokeplan.ui.Tab.MODULES && model.module == Module.WORLD
+    LaunchedEffect(model.data.world, idle, inWorld) {
+        if (inWorld && model.cutscene == null) model.store.worldMoment()?.let { m -> model.store.worldMomentSeen(m); model.cutscene = Cutscene.World(m) }
     }
     val scene = model.cutscene ?: return
     val close = { model.cutscene = null }

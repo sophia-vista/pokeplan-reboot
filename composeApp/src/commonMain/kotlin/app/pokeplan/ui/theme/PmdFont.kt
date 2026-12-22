@@ -216,6 +216,6 @@ private fun PmdRun(f: PmdFont, shown: String, pixel: Int, density: Float, alpha:
 
 
 @Composable
-fun PixelLabel(text: String, color: Color, modifier: Modifier = Modifier, small: Boolean = false, tinted: Boolean = false) {
-    PixelTitle(text, modifier, onLight = color.luminance() < 0.5f, alpha = if (!tinted && (color == Pixel.InkSoft || color == Pixel.Gray)) 0.65f else 1f, small = small, tint = if (tinted) color else null)
+fun PixelLabel(text: String, color: Color, modifier: Modifier = Modifier, small: Boolean = false, tinted: Boolean = false, maxLines: Int = 1) {
+    PixelTitle(text, modifier, onLight = color.luminance() < 0.5f, alpha = if (!tinted && (color == Pixel.InkSoft || color == Pixel.Gray)) 0.65f else 1f, small = small, tint = if (tinted) color else null, maxLines = maxLines)
 }

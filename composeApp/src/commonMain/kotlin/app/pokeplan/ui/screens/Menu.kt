@@ -182,11 +182,11 @@ private fun MenuCard(entry: MenuEntry, modifier: Modifier, wide: Boolean = false
         if (wide) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
             picture()
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                PixelTitle(entry.title)
+                PixelTitle(entry.title, maxLines = 2)
             }
         } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             picture()
-            PixelTitle(entry.title)
+            PixelTitle(entry.title, maxLines = 2)
         }
         if (entry.badge > 0) {
             Box(Modifier.align(Alignment.TopEnd).size(26.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
