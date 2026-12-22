@@ -91,8 +91,12 @@ object AiAnswers {
                     target.check(p.values)
                     val added = target.add(p.values)
                     AiChange(added.title, AiOutcome.ADDED, added.detail, target.module, added.undo)
-                } else {
+                } else if (p.to == PLAN_TASK) {
                     update(store, p.change!!, complete).copy(module = "PLAN")
+                } else {
+                    val target = targets.first { it.id == p.to } as AiEditable
+                    val done = change(target, p.change!!, apply = true)
+                    AiChange(done.title, AiOutcome.CHANGED, done.detail, target.module, done.undo)
                 }
             } catch (e: AiRefused) {
                 AiChange(p.title, AiOutcome.LEFT_OUT, e.why, module)
@@ -132,6 +136,9 @@ object AiAnswers {
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
         appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
         appendLine("\"done\": true in the fields of such a change marks the task done.")
+        targets.filterIsInstance<AiEditable>().forEach { t ->
+            appendLine("A record from my ${t.exportKey} export changes the same way, with \"to\":\"${t.id}\".")
+        }
     }.trim()
 
     private fun refused(why: String) = listOf(AiProposal("Nothing can be added", "", problem = why))
@@ -178,7 +185,11 @@ object AiAnswers {
                     AiProposal(name, to, detail, sensitive = target.sensitive, values = clean)
                 }
                 "update" -> {
-                    if (to != PLAN_TASK) throw AiRefused("Only a task can be changed.")
+                    if (to != PLAN_TASK) {
+                        val editable = target as? AiEditable ?: throw AiRefused("That cannot be changed.")
+                        val checked = change(editable, item, apply = false)
+                        return AiProposal(checked.title, to, checked.detail, sensitive = editable.sensitive, change = item)
+                    }
                     val (task, next) = proposed(store, item)
                     val detail = (fields.keys - "done").joinToString(", ") { "$it: ${show(current(next, it))}" }
                     AiProposal(task.title, to, listOfNotNull(detail.ifEmpty { null }, "mark done".takeIf { done }).joinToString(", "), sensitive = done, change = item, asksDone = done)
@@ -188,6 +199,32 @@ object AiAnswers {
         } catch (e: AiRefused) {
             AiProposal(name, to, problem = e.why, unfinished = unfinished)
         }
+    }
+
+    /** Records of [targets] the player may hand to an AI app, with the prompt. */
+    fun exportRecords(targets: List<AiEditable>, about: String, today: String): String = buildJsonObject {
+        put("pokelife", 1)
+        put("about", about)
+        put("today", today)
+        targets.forEach { target ->
+            put(target.exportKey, buildJsonArray {
+                target.records().forEach { (id, fields) ->
+                    add(buildJsonObject {
+                        put("id", id)
+                        fields.forEach { (key, value) -> if (value != null) put(key, value) }
+                    })
+                }
+            })
+        }
+    }.toString()
+
+    private fun change(target: AiEditable, item: JsonObject, apply: Boolean): AiAdded {
+        fun values(of: JsonElement?): Map<String, String?> = (of as? JsonObject ?: throw AiRefused("It does not say what to change."))
+            .mapValues { (_, v) -> if (v == JsonNull) null else (v as? JsonPrimitive)?.content ?: throw AiRefused("A value could not be read.") }
+        val id = string(item["id"]) ?: throw AiRefused("It does not say which one.")
+        val was = values(item["was"])
+        val fields = values(item["fields"])
+        return if (apply) target.change(id, was, fields) else target.checkChange(id, was, fields)
     }
 
     /** The task a change is for and what it would become, or [AiRefused] when it no longer matches the export. */

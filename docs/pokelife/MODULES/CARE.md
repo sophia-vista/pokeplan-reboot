@@ -33,6 +33,8 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - Add, edit, skip, archive, restore and delete. Yesterday can still be ticked. A tick can be undone.
 - A routine has a name, the days it is for and, if wanted, a time. A reminder is optional and set per routine.
 - A missed day is not shown as a failure and changes nothing.
+- **History** is inside the routine: a month at a time with the days done marked. Other days are plain, with no streak or percentage.
+- The first routine form offers water, stretch, walk and wind down as keys that fill the name. Nothing is added until Save.
 - **Skip** is inside the routine, not on its row.
 - **Steps, if wanted.** A routine can have steps, gone through one by one, with a timer only on the steps the player chooses. Up to 12 steps, a timer of 1 to 60 minutes. **Done** on the last step ticks the routine; leaving early changes nothing. Editing the steps never unticks a day.
 - **The routine editor** is one page in the shared form style: name, time, seven day keys in one row, steps, Save at the bottom. With no routine yet, the same form is already on the Routines page.
@@ -42,6 +44,8 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - **Breathing break:** one to two minutes of paced breathing. Leaving early costs nothing. The rest of the page is hidden while a break runs.
 - **Skills:** a library of DBT skills by group (mindfulness, distress tolerance, emotion regulation and the others). A skill is a guided walk: what it is for and its source page, then one step a page, with an optional prompt. The last page has **I practised this**. The paced breathing skill leads to the breathing break.
 - The source is Linehan's DBT Skills Training Handouts and Worksheets, second edition, told in our own words.
+- **Grounding** is its own group with two walks, 5-4-3-2-1 and a body scan. They are common exercises, not from those handouts, and each says so. They count and pay as any other skill.
+- **Vibrate on each breath** (CARE Settings, off at first): one tick to breathe in, two to breathe out, for eyes closed. The screen stays on for the break. The app's vibration switch still applies.
 - Text typed into a prompt stays on that page. It is never saved, logged, exported or sent.
 - A step that carries a health risk says so on the step. Cold water (TIPP): skip it with a heart condition or a medicine that slows the heart, and ask a doctor first.
 
@@ -94,7 +98,7 @@ Wild Pokémon come to the scene, and spending time with one can make it a friend
 
 ### Settings
 
-CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, the lock, export and erase are in Me (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
+CARE's Settings holds what belongs to CARE alone: the breathing vibration and the urges tracked, with links to what Me holds. Reminders, Pokémon rewards, the lock, export and erase are in Me (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 
 ### Pokémon
 
@@ -120,18 +124,17 @@ CARE's Settings holds what belongs to CARE alone. Reminders, Pokémon rewards, t
 
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
 - Visitors still give the egg described above, and calm breaks and skills still fill a Care Egg meter, until the methods below replace them.
-- For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told. Whether to show this or drop it is an open question.
+- For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told (owner, 22 December 2026).
 - Routines, breaks and visitors are not sealed yet and travel readable in a backup file. Decided: all of CARE will be sealed (REP-034).
 
 ## Decided, not built
 
 | What | Backlog |
 |---|---|
-| The shared order of Today, and a Settings page for CARE | REP-163, REP-162 |
+| The shared order of Today | REP-163 |
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
-| Grounding (5-4-3-2-1), a body scan, a vibration cue for breathing with eyes closed | REP-036 |
 | A mood widget, and an optional daily reminder to check in | REP-036 |
 | A History place, a readable journal export (not asked again yet) | REP-036 |
 | Own journal tags, a visitor's notebook, Care Play through the scene's gestures (not asked again yet) | REP-030 |

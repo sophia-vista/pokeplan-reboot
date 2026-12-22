@@ -13,10 +13,10 @@ The one format for adding and changing records through an AI app. The rules are 
 - Add shopping items, chores and supplies (BASE)
 - Import recipes from a link (BASE)
 - Add memories, dates and follow-ups (LINK)
+- Edit routines (CARE)
 
 **Planned**
 - Add and edit events (PLAN)
-- Edit routines (CARE, REP-233)
 - Edit shopping items and chores (BASE, REP-232)
 - Edit follow-ups (LINK, REP-236)
 - Add meals (HEAL, after meal storage exists, REP-234)
@@ -65,6 +65,10 @@ The one format for adding and changing records through an AI app. The rules are 
 | `link.memory` | `title`*, `text`, `date`, `person` |
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
+
+## Changing a routine
+
+An export of routines is `{"pokelife": 1, "routines": [{"id": "...", "name": "...", "days": "mon, thu", "time": "09:30"}]}`, made with its own key so routine names never leave with the tasks. A routine with no `days` is every day. An `update` to `care.routine` may change `name`, `days` and `time`, with `was` as for a task; a `null` in `days` means every day and in `time` means no time. Steps, ticks and archived routines are not exported or changed. A locked CARE asks for the screen lock before the export.
 
 ## `plan.task`
 

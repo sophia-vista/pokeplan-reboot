@@ -5,6 +5,7 @@ enum class SkillGroup(val label: String, val line: String) {
     DISTRESS_TOLERANCE("Distress tolerance", "Get through a hard moment without making it worse"),
     EMOTION_REGULATION("Emotion regulation", "Understand a feeling and change what you can"),
     INTERPERSONAL("Interpersonal effectiveness", "Ask, say no and keep your relationships and self-respect"),
+    GROUNDING("Grounding", "Come back to the room and to your body"),
 }
 
 /**
@@ -22,6 +23,7 @@ data class Skill(
 
 object Skills {
     private const val DBT = "Linehan, DBT Skills Training Handouts and Worksheets, 2nd ed. (2015)"
+    private const val COMMON = "A common grounding exercise, not from the DBT handouts"
 
     val all: List<Skill> = listOf(
         Skill(
@@ -227,6 +229,28 @@ object Skills {
                 SkillStep("Be Truthful.", "No lying, exaggerating or acting helpless."),
             ),
             "$DBT: Interpersonal effectiveness, self-respect effectiveness (FAST)",
+        ),
+        Skill(
+            "five-senses", SkillGroup.GROUNDING, "5-4-3-2-1", "When your mind is racing or you feel far away.",
+            listOf(
+                SkillStep("Name five things you can see.", "Small ones count: a shadow, a handle, a colour.", "Five things you see"),
+                SkillStep("Feel four things you can touch.", "The chair, your clothes, the floor under your feet.", "Four things you feel"),
+                SkillStep("Listen for three things you can hear.", "Near or far, loud or quiet.", "Three things you hear"),
+                SkillStep("Notice two things you can smell.", "If there are none, name two smells you like."),
+                SkillStep("Notice one thing you can taste.", "A sip of water works too."),
+            ),
+            COMMON,
+        ),
+        Skill(
+            "body-scan", SkillGroup.GROUNDING, "Body scan", "To notice how your body is, without changing it.",
+            listOf(
+                SkillStep("Sit or lie as you like. Close your eyes if that feels alright.", "Stop whenever you want to."),
+                SkillStep("Notice your feet and legs.", "Warm, cool, heavy, or nothing much. All are fine."),
+                SkillStep("Notice your belly and chest.", "Let the breath come and go as it does."),
+                SkillStep("Notice your shoulders, arms and hands.", "If something is tight, you can leave it or let it soften."),
+                SkillStep("Notice your neck, jaw and face.", "Then take in your whole body at once.", "What did you notice?"),
+            ),
+            COMMON,
         ),
     )
 

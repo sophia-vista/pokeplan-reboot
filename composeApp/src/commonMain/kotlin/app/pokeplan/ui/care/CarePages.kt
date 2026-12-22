@@ -93,6 +93,8 @@ sealed interface CarePage {
     data class Edit(val id: String? = null, override val from: CarePage? = null) : CarePage
     data class Steps(val id: String, override val from: CarePage? = null) : CarePage
     data class Skill(val id: String, override val from: CarePage? = null) : CarePage
+    /** The days one routine was done, a month at a time. */
+    data class History(val id: String, override val from: CarePage? = null) : CarePage
 }
 
 internal val JOURNAL_TAGS = listOf("Gratitude", "People", "Work", "Rest", "Health", "Outside")

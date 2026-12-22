@@ -53,6 +53,23 @@ interface AiTarget {
     fun add(values: Map<String, String>): AiAdded
 }
 
+/**
+ * A target whose records can also be exported and changed by an AI file. Values travel as in [AiTarget.add]; a field
+ * with no value is null. A change applies only while the record still holds what the export said ([was]).
+ */
+interface AiEditable : AiTarget {
+    /** The name of this kind's list in an export, such as `routines`. */
+    val exportKey: String
+
+    /** Each record the player may hand out: its id and its fields. */
+    fun records(): List<Pair<String, Map<String, String?>>>
+
+    /** What the change would do, or [AiRefused]. Writes nothing. */
+    fun checkChange(id: String, was: Map<String, String?>, fields: Map<String, String?>): AiAdded
+
+    fun change(id: String, was: Map<String, String?>, fields: Map<String, String?>): AiAdded
+}
+
 /** Turns [values] into each field's stored form (choice labels become values) and refuses unknown or missing ones. */
 fun AiTarget.clean(values: Map<String, String>): Map<String, String> {
     val known = fields.associateBy { it.key }

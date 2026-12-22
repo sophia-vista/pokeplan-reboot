@@ -1,6 +1,7 @@
 package app.pokeplan.ui.care
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,11 +51,17 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+
+private val STARTERS = listOf(
+    "Water" to "Drink a glass of water", "Stretch" to "Stretch for five minutes",
+    "Walk" to "Go for a short walk", "Wind down" to "Wind down without the phone",
+)
 
 /** A step as it is being typed: the timer stays text until it is saved. */
 private data class TypedStep(val text: String = "", val minutes: String = "")
@@ -151,10 +158,15 @@ internal fun RoutinePage(model: AppModel, page: CarePage.Edit) {
 }
 
 /** The editor inside the Routines page while it has none (DESIGN_SYSTEM: the form is already open on an empty list). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FirstRoutineForm(model: AppModel) {
     val draft = remember { RoutineDraft(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        // Ideas that fill the name; nothing is added until the player saves.
+        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            STARTERS.forEach { (label, name) -> PixelButton(label, { draft.title = name }, color = Pixel.InkSoft, compact = true) }
+        }
         draft.Fields()
         FormSave("Add routine", { draft.save(model, null) }, ModuleAccent.CARE.accent, enabled = draft.canSave)
     }

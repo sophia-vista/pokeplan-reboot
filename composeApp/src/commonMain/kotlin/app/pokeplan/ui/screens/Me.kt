@@ -61,6 +61,8 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
     LaunchedEffect(resetSignal) { if (resetSignal != handledReset) { handledReset = resetSignal; section = null } }
     // Once per app start, when Me is opened: a newer GitHub release is then shown beside About without a tap.
     LaunchedEffect(Unit) { if (model.updates != null && !model.updateChecked) model.checkForUpdate() }
+    // A module's Settings links here for what all modules share.
+    LaunchedEffect(model.meRequest) { model.meRequest?.let { section = MeSection.valueOf(it); model.meRequest = null } }
     val data = model.data
     // Frame timings are filed under where the player is, so the diagnostics report can say which screen is slow.
     SideEffect { app.pokeplan.app.diag.Diagnostics.screen(section?.let { "Me > ${it.label}" } ?: "Me") }

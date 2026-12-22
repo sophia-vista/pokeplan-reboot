@@ -152,6 +152,8 @@ import app.pokeplan.ui.screens.short
 
 enum class CareSection(val label: String, val icon: String) {
     ROUTINES("Routines", "oaks-parcel"), CALM("Calm", "soothe-bell"), DREAM("Dream", "town-map"),
+    // Last, so a saved place keeps its number. The menu draws it below a line.
+    SETTINGS("Settings", "storage-key"),
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -174,10 +176,11 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
         ScreenHeader(
             when (page) {
                 // Dream keeps its own name (CARE.md); the other sections stay under Care.
-                null -> if (section == CareSection.DREAM) section.label else Module.CARE.label
+                null -> if (section == CareSection.DREAM || section == CareSection.SETTINGS) section.label else Module.CARE.label
                 is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
                 is CarePage.Steps -> "Steps"
                 is CarePage.Skill -> "Skill"
+                is CarePage.History -> "History"
                 is CarePage.CheckIn -> "Check in"
                 is CarePage.Write -> "Write"
                 is CarePage.Day -> page.day.dayMonth()
@@ -192,6 +195,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.CheckIn -> CheckInPage(model, page)
                 is CarePage.Write -> WritePage(model, page)
                 is CarePage.Day -> androidx.compose.runtime.key(page.day) { DayPage(model, page) }
+                is CarePage.History -> RoutineHistoryPage(model, page)
                 CarePage.Visitors -> CareScroll { CareScene(model, openPokemon, CareStage.VISITORS) }
                 is CarePage.Edit -> androidx.compose.runtime.key(page.id) { RoutinePage(model, page) }
                 is CarePage.Steps -> androidx.compose.runtime.key(page.id) { RoutineStepsPage(model, page) }
@@ -225,6 +229,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 when (page) {
                     null -> TodayView(model, openPokemon)
+                    CareSection.SETTINGS -> CareSettingsView(model)
                     CareSection.ROUTINES -> RoutinesView(model)
                     CareSection.CALM -> CalmView(model, openPokemon)
                     CareSection.DREAM -> CareScene(model, openPokemon, CareStage.DREAM) {
@@ -241,7 +246,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
 @Composable
 private fun CareMenuKey(model: AppModel) {
     val tint = ModuleAccent.CARE.accent
-    val sections = CareSection.entries.map { MenuEntry(it.name, it.icon, it.label, tint = tint) }
+    val sections = CareSection.entries.map { MenuEntry(it.name, it.icon, it.label, tint = if (it == CareSection.SETTINGS) Pixel.InkSoft else tint) }
     ModuleMenuKey(model, Module.CARE, sections, model.careSection?.name) { key -> model.carePage = null; model.careSection = key?.let(CareSection::valueOf) }
 }
 
@@ -404,6 +409,7 @@ internal fun RoutineOptions(model: AppModel, routine: Routine, framed: Boolean =
             PixelButton("Keep", { asking = false }, color = Pixel.InkSoft, compact = true)
         } else {
             PixelIconButton("pencil", "Edit", { onDone(); model.carePage = CarePage.Edit(routine.id) }, Pixel.Tone)
+            PixelButton("History", { onDone(); model.carePage = CarePage.History(routine.id, model.carePage) }, color = Pixel.InkSoft, compact = true)
             PixelButton(if (routine.archived) "Bring back" else "Put away", { model.care.archiveRoutine(routine.id, !routine.archived); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelIconButton("trash", "Delete", { asking = true }, Pixel.InkSoft)
         }
