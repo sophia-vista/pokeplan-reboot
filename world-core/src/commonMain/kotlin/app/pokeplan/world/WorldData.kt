@@ -105,6 +105,8 @@ data class WorldData(
     val medal: Int = 0,
     val jobsDone: Int = 0,
     val gatherHauls: Map<String, Int> = emptyMap(),
+    val honours: Map<String, Honours> = emptyMap(),
+    val courseMedals: Map<String, Int> = emptyMap(),
     val offers: List<String> = emptyList(),
     val offerDay: Long = 0,
     val offerSerial: Int = 0,
@@ -146,6 +148,18 @@ data class WorldData(
         if (clean.isEmpty() || members.isEmpty()) return null
         return copy(presets = (presets.filter { it.name != clean } + TeamPreset(clean, members.distinct().take(WorldTeam.MAX_MEMBERS))).takeLast(MAX_PRESETS))
     }
+
+    fun pickTitle(id: String, title: String): WorldData? {
+        val own = honours[id] ?: return null
+        if (title.isNotEmpty() && title !in own.titles()) return null
+        return copy(honours = honours + (id to own.copy(title = title)))
+    }
+
+    fun boost(members: List<OwnedPokemon>): Double = Honours.boost(honours, members.map { it.id })
+
+    fun power(members: List<OwnedPokemon>, dungeon: DungeonDef): Double = WorldSim.power(members, dungeon) * boost(members)
+
+    fun honour(ids: List<String>, change: (Honours) -> Honours): WorldData = copy(honours = honours + ids.associateWith { change(honours[it] ?: Honours()) })
 
     fun resolveChoice(id: String, option: Int, now: Long): WorldData? = choices.firstOrNull { it.id == id }?.let { Choices.answer(this, it, option, now) }
 
@@ -219,13 +233,13 @@ data class WorldData(
     fun bestPlace(pursuit: Pursuit, members: List<OwnedPokemon>): String? = when (pursuit) {
         Pursuit.EXPLORE -> {
             val open = Dungeons.all.filter { rank >= it.needs && Story.opened(this, it.layer) >= it.chapter && (!it.postStory || layerDone(it.layer)) }
-            val power = WorldSim.power(members, open.firstOrNull() ?: Dungeons.all.first())
+            val power = power(members, open.firstOrNull() ?: Dungeons.all.first())
             open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id ?: open.firstOrNull()?.id
         }
         Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
         Pursuit.BATTLE -> {
             val open = (Ladders.all + Tower.ladder).filter { Battling.lockReason(this, it) == null }
-            open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured), it) } == true }
+            open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured) * boost(members), it) } == true }
                 .maxByOrNull { Battling.next(this, it)?.strength ?: 0.0 }?.id ?: open.firstOrNull()?.id
         }
     }

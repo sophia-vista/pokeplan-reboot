@@ -166,7 +166,7 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     val stats = store.sees(Feature.STATS_DETAIL)
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(p.nickname, subtitle = p.species.name.takeIf { it != p.nickname }, onBack = back)
+        ScreenHeader(p.nickname, subtitle = model.data.world.honours[p.id]?.title?.ifEmpty { null } ?: p.species.name.takeIf { it != p.nickname }, onBack = back)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L, bottom = Spacing.XXL + Spacing.S),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
@@ -197,6 +197,7 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
             }
             GrowthBox(model, p, isGuardian, stats)
             EvolutionBox(model, p)
+            HonoursBox(model, p)
             app.pokeplan.ui.theme.Accordion("Traits, moves and role") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                     TraitsBox(p, stats)

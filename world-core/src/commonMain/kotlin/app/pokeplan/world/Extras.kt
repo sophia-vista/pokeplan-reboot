@@ -4,6 +4,7 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -64,7 +65,8 @@ object Raids {
 
     fun power(data: WorldData, roster: List<OwnedPokemon>, den: RaidDen): Int {
         val ids = free(data).flatMap { it.members }
-        return Pursuits.power(ids.mapNotNull { id -> roster.firstOrNull { it.id == id } }, den.favoured).toInt()
+        val there = ids.mapNotNull { id -> roster.firstOrNull { it.id == id } }
+        return (Pursuits.power(there, den.favoured) * data.boost(there)).toInt()
     }
 
     fun start(data: WorldData, roster: List<OwnedPokemon>, layer: WorldLayer, now: Long): WorldData? {
@@ -96,67 +98,128 @@ enum class ContestKind(val label: String, val types: Set<PokemonType>) {
     TOUGH("Tough", setOf(PokemonType.FIGHTING, PokemonType.ROCK, PokemonType.GROUND, PokemonType.STEEL)),
 }
 
-data class ContestTurn(val move: String, val hearts: List<Int>)
+data class ContestTurn(val move: String, val hearts: List<Int>, val fitting: Boolean = false, val combo: Boolean = false, val jammed: Boolean = false)
 
-data class ContestShow(val rank: Int, val rivals: List<Int>, val turns: List<ContestTurn>) {
+data class ContestShow(val rank: Int, val rivals: List<Int>, val turns: List<ContestTurn>, val seed: Long = 0) {
     val totals: List<Int> get() = (0..rivals.size).map { i -> turns.sumOf { it.hearts[i] } }
-    val won: Boolean get() = totals.first() >= totals.drop(1).max()
+    val over: Boolean get() = turns.size >= Contests.TURNS
+    val won: Boolean get() = over && totals.first() >= totals.drop(1).max()
 }
+
+data class ContestPrize(val poke: Int, val first: Boolean, val candy: Boolean)
 
 object Contests {
     val RANKS = listOf("Normal", "Great", "Ultra", "Master")
-    private val PRIZES = listOf(100, 200, 300, 500)
+    private val FIRSTS = listOf(200, 400, 600, 1_000)
     const val TURNS = 5
     private val rivalPool = listOf(25, 35, 39, 52, 113, 133, 172, 175, 300, 311, 312, 351, 417, 427, 572)
 
     fun rank(data: WorldData, kind: ContestKind): Int = data.ribbons[kind.name] ?: 0
 
-    fun show(data: WorldData, kind: ContestKind, entrant: OwnedPokemon, seed: Long): ContestShow {
-        val rank = rank(data, kind).coerceAtMost(RANKS.lastIndex)
-        val random = Random(seed * 31 + kind.ordinal)
-        val moves = entrant.activeMoves
-        val best = moves.sortedByDescending { it.type in kind.types }
-        var last = ""
-        val turns = (0 until TURNS).map { turn ->
-            val move = best.getOrNull(turn % best.size.coerceAtLeast(1))
-            val name = move?.name ?: "Struggle"
-            val fits = move != null && move.type in kind.types
-            val mine = (1 + (if (fits) 2 else 0) + entrant.level / 25 + random.nextInt(2) - (if (name == last) 1 else 0)).coerceAtLeast(1)
-            last = name
-            ContestTurn(name, listOf(mine) + List(3) { rank + 1 + random.nextInt(3) })
-        }
-        return ContestShow(rank, rivalPool.shuffled(random).take(3), turns)
+    fun rank(data: WorldData, kind: ContestKind, entrantId: String): Int = data.honours[entrantId]?.ribbons?.get(kind.name) ?: 0
+
+    fun start(data: WorldData, kind: ContestKind, entrantId: String, seed: Long): ContestShow {
+        val rank = rank(data, kind, entrantId).coerceAtMost(RANKS.lastIndex)
+        return ContestShow(rank, rivalPool.shuffled(Random(seed * 31 + kind.ordinal)).take(3), emptyList(), seed)
     }
 
-    fun prize(data: WorldData, kind: ContestKind, show: ContestShow): Int =
-        if (show.won && rank(data, kind) == show.rank && rank(data, kind) < RANKS.size) PRIZES[show.rank] else 0
+    fun fits(kind: ContestKind, move: MoveInfo): Boolean = move.type in kind.types
 
-    fun awarded(data: WorldData, kind: ContestKind, show: ContestShow): WorldData {
-        val poke = prize(data, kind, show)
-        return if (poke == 0) data else data.copy(ribbons = data.ribbons + (kind.name to show.rank + 1), pokeEarned = data.pokeEarned + poke)
+    fun combo(show: ContestShow, kind: ContestKind, move: MoveInfo): Boolean =
+        fits(kind, move) && show.turns.lastOrNull()?.let { it.fitting && it.move != move.name } == true
+
+    fun repeats(show: ContestShow, move: MoveInfo): Boolean = show.turns.lastOrNull()?.move == move.name
+
+    fun steady(move: MoveInfo): Boolean = move.category == MoveCategory.STATUS
+
+    fun play(show: ContestShow, kind: ContestKind, entrant: OwnedPokemon, choice: Int): ContestShow {
+        if (show.over) return show
+        val move = entrant.activeMoves.getOrNull(choice)
+        val random = Random(show.seed * 131 + show.turns.size)
+        val fitting = move != null && fits(kind, move)
+        val combo = move != null && combo(show, kind, move)
+        val repeated = move != null && repeats(show, move)
+        val jammed = random.nextInt(4) == 0 && !(move != null && steady(move))
+        val mine = (1 + (if (fitting) 2 else 0) + entrant.level / 25 + (if (combo) 1 else 0) - (if (repeated) 2 else 0) - (if (jammed) 2 else 0)).coerceAtLeast(0)
+        val others = List(show.rivals.size) { show.rank + 1 + random.nextInt(3) }
+        return show.copy(turns = show.turns + ContestTurn(move?.name ?: "Struggle", listOf(mine) + others, fitting, combo, jammed))
+    }
+
+    fun prize(data: WorldData, kind: ContestKind, entrantId: String, show: ContestShow): ContestPrize? {
+        if (!show.won || rank(data, kind, entrantId) != show.rank) return null
+        val first = rank(data, kind) == show.rank
+        return ContestPrize(100 * (show.rank + 1) + if (first) FIRSTS[show.rank] else 0, first, first && show.rank == RANKS.lastIndex)
+    }
+
+    fun awarded(data: WorldData, kind: ContestKind, entrantId: String, show: ContestShow): WorldData {
+        val prize = prize(data, kind, entrantId, show) ?: return data
+        return data.honour(listOf(entrantId)) { it.copy(ribbons = it.ribbons + (kind.name to show.rank + 1)) }.copy(
+            ribbons = data.ribbons + (kind.name to maxOf(rank(data, kind), show.rank + 1)),
+            items = if (prize.candy) data.items + (Items.RARE_CANDY to (data.items[Items.RARE_CANDY] ?: 0) + 1) else data.items,
+            pokeEarned = data.pokeEarned + prize.poke,
+        )
     }
 }
 
-data class AthlonEvent(val name: String, val stat: String, val scores: List<Int>) {
-    val total: Int get() = scores.sum()
+enum class Course(val label: String, val event: String, val stat: String, val help: String) {
+    SPEED("Speed", "Hurdle Dash", "Speed", "Tap Jump just before each hurdle. A trip costs time."),
+    POWER("Power", "Block Smash", "Attack", "Tap fast to break blocks. Swap in a teammate when one tires."),
+    SKILL("Skill", "Snow Throw", "Sp. Atk", "Tap a target to throw. The middle counts most."),
+    STAMINA("Stamina", "Relay Run", "HP", "Swap before a runner tires."),
+    JUMP("Jump", "Lamp Jump", "Sp. Def", "Tap as soon as the lamp lights.");
+
+    fun base(p: OwnedPokemon): Int = p.form.stats.let {
+        when (this) {
+            SPEED -> it.speed
+            POWER -> it.attack
+            SKILL -> it.spAttack
+            STAMINA -> it.hp
+            JUMP -> it.spDefense
+        }
+    }
+}
+
+data class CourseResult(val scores: List<Int>, val total: Int, val rivals: List<Int>, val medals: List<Int>) {
+    val place: Int get() = 1 + rivals.count { it > total }
 }
 
 object Pokeathlon {
     const val ENTRANTS = 3
+    const val ON_THEIR_OWN = 0.5
+    const val MAX_STARS = 5
     val MEDALS = listOf("Bronze", "Silver", "Gold")
-    val MARKS = listOf(700, 950, 1200)
-    private val PRIZES = listOf(200, 400, 800)
+    val MARKS = listOf(200, 300, 380)
+    val TEAM_MARKS = listOf(600, 900, 1_140)
+    private val PRIZES = listOf(400, 800, 1_600)
+    private val rivalTeams = listOf("Team Persian", "Team Pidgeot", "Team Azumarill", "Team Ledian", "Team Furret", "Team Raticate")
 
-    fun events(team: List<OwnedPokemon>): List<AthlonEvent> = listOf(
-        AthlonEvent("Hurdle Dash", "Speed", team.map { it.form.stats.speed + it.level }),
-        AthlonEvent("Block Smash", "Attack", team.map { it.form.stats.attack + it.level }),
-        AthlonEvent("Snow Throw", "Special Attack", team.map { it.form.stats.spAttack + it.level }),
-    )
+    fun rivalNames(seed: Long): List<String> = rivalTeams.shuffled(Random(seed)).take(3)
 
-    fun medalFor(total: Int): Int = MARKS.count { total >= it }
+    fun stars(course: Course, p: OwnedPokemon, fed: Boolean = false): Int = (course.base(p) / 30 + if (fed) 1 else 0).coerceIn(1, MAX_STARS)
 
-    fun prize(data: WorldData, total: Int): Int = (data.medal until medalFor(total)).sumOf { PRIZES[it] }
+    fun score(course: Course, p: OwnedPokemon, performance: Double, fed: Boolean = false): Int =
+        ((stars(course, p, fed) * 50 + p.level / 2) * (0.5 + performance.coerceIn(0.0, 1.0))).toInt()
 
-    fun awarded(data: WorldData, total: Int): WorldData =
-        if (medalFor(total) <= data.medal) data else data.copy(medal = medalFor(total), pokeEarned = data.pokeEarned + prize(data, total))
+    fun run(course: Course, team: List<OwnedPokemon>, performance: Double, seed: Long, fed: Set<String> = emptySet()): CourseResult {
+        val scores = team.map { score(course, it, performance, it.id in fed) }
+        val random = Random(seed * 17 + course.ordinal)
+        val rivals = List(3) { 450 + random.nextInt(500) }
+        return CourseResult(scores, scores.sum(), rivals, scores.map { s -> MARKS.count { s >= it } })
+    }
+
+    fun best(data: WorldData, course: Course): Int = data.courseMedals[course.name] ?: 0
+
+    private fun reached(total: Int): Int = TEAM_MARKS.count { total >= it }
+
+    fun prize(data: WorldData, course: Course, total: Int): Int = (best(data, course) until reached(total)).sumOf { PRIZES[it] }
+
+    fun awarded(data: WorldData, course: Course, team: List<OwnedPokemon>, result: CourseResult): WorldData {
+        var out = data
+        team.forEachIndexed { i, p -> out = out.honour(listOf(p.id)) { it.copy(medals = it.medals + (course.name to maxOf(result.medals[i], it.medals[course.name] ?: 0))) } }
+        val level = reached(result.total)
+        return out.copy(
+            courseMedals = if (level > best(data, course)) data.courseMedals + (course.name to level) else data.courseMedals,
+            pokeEarned = data.pokeEarned + prize(data, course, result.total),
+        )
+    }
 }

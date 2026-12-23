@@ -136,7 +136,7 @@ object WorldSim {
                 continue
             }
             val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
-            val per = floorMillis(dungeon, power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
+            val per = floorMillis(dungeon, data.power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
             val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
             val total = real + trip.creditMillis
             val floors = (min(total, MAX_AWAY_MILLIS) / per).toInt()
@@ -145,7 +145,7 @@ object WorldSim {
             var done = 0
             var retreated = false
             for (n in 0 until floors) {
-                out = climb(out, team.id, trip, dungeon, trip.floorsClimbed + n, trip.settledTo + (n + 1) * per, members, power(members, dungeon), WorldSkill.entries.associateWith { AbilityPerks.bonus(members.map { m -> m.ability }, it) }, events, roster)
+                out = climb(out, team.id, trip, dungeon, trip.floorsClimbed + n, trip.settledTo + (n + 1) * per, members, data.power(members, dungeon), WorldSkill.entries.associateWith { AbilityPerks.bonus(members.map { m -> m.ability }, it) }, events, roster)
                 if (events.lastOrNull() is WorldEvent.Retreat) { retreated = true; break }
                 done = n + 1
             }
@@ -181,7 +181,7 @@ object WorldSim {
             val dungeon = Dungeons.byId(trip.dungeonId) ?: continue
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             if (members.isEmpty()) continue
-            val at = if (trip.settledTo > now) now else doneAt(data, trip, 1, floorMillis(dungeon, power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster)))
+            val at = if (trip.settledTo > now) now else doneAt(data, trip, 1, floorMillis(dungeon, data.power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster)))
             if (next == null || at < next) next = at
         }
         return next
@@ -197,7 +197,7 @@ object WorldSim {
                 val trip = team.expedition?.takeIf { it.dungeonId == dungeon.id && it.job == Pursuit.EXPLORE } ?: continue
                 val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
                 if (members.isEmpty()) continue
-                val power = power(members, dungeon)
+                val power = data.power(members, dungeon)
                 if (m.floor > 0 && Outcomes.of(power, dungeon, m.floor) != Outcomes.Outcome.CLEARED) continue
                 if (m.kind == MissionKind.INVESTIGATION || m.kind == MissionKind.STORY) continue
                 if ((m.kind == MissionKind.ESCORT && members.size < m.count) || (m.kind == MissionKind.DEFEAT && power < m.count) || (m.kind == MissionKind.CHALLENGE && members.size > m.count)) continue
@@ -237,7 +237,7 @@ object WorldSim {
     }
 
     fun explainSpeed(dungeon: DungeonDef, members: List<OwnedPokemon>, data: WorldData, roster: List<OwnedPokemon> = members): SpeedExplanation {
-        val power = power(members, dungeon)
+        val power = data.power(members, dungeon)
         val base = dungeon.baseFloorSeconds * 1000L
         val afterPower = maxOf(base / 4, (base / (1.0 + power / 100.0)).toLong())
         val favored = members.filter { p -> p.form.types.any { it in dungeon.favored } }
@@ -340,7 +340,7 @@ object WorldSim {
         }
         if (!partial && floor == dungeon.floors) {
             events += WorldEvent.Cleared(dungeon.id)
-            d = d.copy(clears = d.clears + (dungeon.id to (d.clears[dungeon.id] ?: 0) + 1))
+            d = d.copy(clears = d.clears + (dungeon.id to (d.clears[dungeon.id] ?: 0) + 1)).honour(members.map { it.id }) { it.copy(clears = it.clears + 1) }
         }
         return d
     }

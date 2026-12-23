@@ -93,7 +93,6 @@ import app.pokeplan.world.WorldSim
 import app.pokeplan.world.WorldTeam
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.Contests
-import app.pokeplan.world.Pokeathlon
 import app.pokeplan.world.Raids
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
@@ -505,7 +504,7 @@ private fun WorldTownView(model: AppModel) {
             place("Research Lab", if (fossils > 0) "$fossils ${if (fossils == 1) "fossil" else "fossils"} to revive" else next(Facility.LAB), "heart-scale") { page = TownPage.LAB }
             place("Camp", next(Facility.CAMP), "leftovers") { page = TownPage.CAMP }
             place("Contest Hall", "${world.ribbons.values.sum()} of 20 ribbons", "red-scarf") { page = TownPage.CONTEST }
-            place("Pokéathlon", if (world.medal == 0) "No medal yet" else "${app.pokeplan.world.Pokeathlon.MEDALS[world.medal - 1]} medal", "choice-scarf") { page = TownPage.ATHLON }
+            place("Pokéathlon", "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} courses with a medal", "choice-scarf") { page = TownPage.ATHLON }
         }
         return
     }
@@ -976,7 +975,7 @@ private fun RecordsPage(model: AppModel) {
             "Contest ribbons", if (ribbons.isEmpty()) "None yet" else ribbons.joinToString(". ") { "${it.label}: ${Contests.RANKS[Contests.rank(world, it) - 1]}" },
             value = "${ContestKind.entries.sumOf { Contests.rank(world, it) }} of ${ContestKind.entries.size * Contests.RANKS.size}",
         )
-        FactRow("Pokéathlon", if (world.medal == 0) "No medal yet" else "Best medal: ${Pokeathlon.MEDALS[world.medal - 1]}")
+        FactRow("Pokéathlon", "Courses with a medal", value = "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size}")
         RecordHead("Jobs and dungeons")
         FactRow("Jobs done", "Claimed on the mission board", value = "${maxOf(world.jobsDone, world.missionsDone.size)}")
         val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }

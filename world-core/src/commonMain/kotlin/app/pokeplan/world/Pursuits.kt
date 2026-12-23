@@ -37,7 +37,7 @@ object Pursuits {
 
     fun unitMillis(trip: Expedition, members: List<OwnedPokemon>, world: WorldData? = null, roster: List<OwnedPokemon> = members): Long? = when (trip.job) {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let {
-            WorldSim.floorMillis(it, WorldSim.power(members, it), world?.guardianDone ?: false, world?.legendFaster(it, roster) ?: 0)
+            WorldSim.floorMillis(it, world?.power(members, it) ?: WorldSim.power(members, it), world?.guardianDone ?: false, world?.legendFaster(it, roster) ?: 0)
         }
         Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { interval(BATTLE_BASE_SECONDS, power(members, emptySet())) }
         Pursuit.EXPLORE -> null
@@ -457,7 +457,7 @@ object Battling {
             var index = wins(out, ladder)
             if (!tower && index >= TIERS * size) index = (TIERS - 1) * size
             val foe = next(out, ladder) ?: break
-            if (win(Pursuits.power(members, foe.favoured), foe)) {
+            if (win(Pursuits.power(members, foe.favoured) * out.boost(members), foe)) {
                 wins++
                 val best = out.ladderBest[ladder.id] ?: 0
                 val first = index >= best
@@ -469,6 +469,7 @@ object Battling {
                     items = items + (bonusItem to ((items[bonusItem] ?: 0) + 1))
                 }
                 val floor = index + 1
+                if (tower) out = out.honour(team.members) { it.copy(tower = maxOf(it.tower, floor)) }
                 if (first && tower && floor % Tower.PRIZE_EVERY == 0) {
                     val prize = Tower.prizeItem(floor)
                     if (prize != null) {
