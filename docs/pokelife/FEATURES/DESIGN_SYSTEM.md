@@ -281,7 +281,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - **Undo before confirm.** A finished item, a deletion, a used item and a removed widget offer Undo. Confirm only what is destructive or hard to reverse, and say what it will do.
 - **Quiet rewards.** A routine reward is one short toast with a haptic and no key. A WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, brief and skippable. A hatch that was not shown is never marked as seen.
 - **An empty state** is a title and one action: add the thing, go to what fills the list, or clear the search. Never a dead end.
-- **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Not built (REP-220).
+- **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Built for MINT; CARE and HEAL are not (REP-220).
 - **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private.
 - **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**.
 - **Waiting** is three blinking pixels, never a spinner or a shimmer. A placeholder has the shape and measured size of the real content. The opening screen is the wordmark, the pixels and one status line, in the palette the app closed in; it admits a longer wait after 2.5 seconds. Work runs off the screen's thread, so the pixels keep moving.
