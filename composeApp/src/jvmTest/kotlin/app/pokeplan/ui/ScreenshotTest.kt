@@ -3911,6 +3911,39 @@ class ScreenshotTest {
     }
 
     @Test
+    fun oneHomeForSettings() {
+        meStore("one-home-notifications", height = 3200) { model ->
+            model.link.setReminders(true); model.mint.setBillReminders(true)
+            app.pokeplan.ui.screens.MeScreen(model, 7)
+        }
+        meStore("one-home-link", height = 4200) { model ->
+            model.module = app.pokeplan.ui.screens.Module.LINK; model.linkSection = app.pokeplan.ui.link.LinkSection.SETTINGS
+            app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
+        }
+        meStore("one-home-heal", height = 2600) { model ->
+            model.module = app.pokeplan.ui.screens.Module.HEAL; model.healSection = app.pokeplan.ui.heal.HealSection.SETTINGS
+            app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
+        }
+        val model = AppModel(storeWithTeam(), files = app.pokeplan.app.platform.FileSaver { _, _ -> "Saved." })
+        val scene = ImageComposeScene(width = 540, height = 1900, density = Density(1.5f, 1f)) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 8) } } }
+        var nanos = 0L
+        fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+        fun words(n: androidx.compose.ui.semantics.SemanticsNode) = allNodes(n).flatMap { c ->
+            c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
+        }
+        fun tap(text: String, last: Boolean = false) {
+            val found = scene.semanticsOwners.flatMap { it.rootSemanticsNode.let(::allNodes) }
+                .filter { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && words(n).any { text in it } }
+            check(found.isNotEmpty()) { "no '$text' among " + scene.semanticsOwners.flatMap { it.rootSemanticsNode.let(::allNodes) }.filter { androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config }.map { words(it) } }
+            (if (last) found.last() else found.first()).config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke()
+            settle()
+        }
+        settle(); tap("Export one module"); tap("Link"); tap("Erase data"); tap("Link", last = true)
+        File("build/screenshots/one-home-data-link.png").writeBytes(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        scene.close()
+    }
+
+    @Test
     fun backupsWithoutAModule() {
         for ((tag, left) in listOf("before" to emptyList<String>(), "built" to listOf("Link"))) {
             val model = AppModel(storeWithTeam(), backups = object : BackupAccess by FakeBackups(null) {
