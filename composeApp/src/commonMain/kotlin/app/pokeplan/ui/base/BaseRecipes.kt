@@ -57,7 +57,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.coroutines.launch
 
-internal enum class Panel { LIST, NEW, IMPORT }
+internal enum class Panel { LIST, NEW, IMPORT, BROWSE }
 
 /** Which part of the recipe page is showing, held by the page so that the keys at its foot can change it. */
 internal class RecipesState(shared: String?) {
@@ -69,6 +69,12 @@ internal class RecipesState(shared: String?) {
     var picking by mutableStateOf(false)
 
     fun openImport() { link = ""; auto = false; panel = Panel.IMPORT }
+
+    val browser = BrowserState()
+
+    fun openBrowser() { panel = Panel.BROWSE }
+
+    fun saveFromBrowser(address: String) { link = address; auto = true; panel = Panel.IMPORT }
 }
 
 private const val SEARCH_FROM = 6
