@@ -70,10 +70,16 @@ object BattleIdentity {
     enum class Change { MEGA, Z_MOVE, TERA }
 
     data class Transformation(val member: OwnedPokemon, val change: Change, val bonus: Double, val formId: Int? = null) {
-        val line: String get() = when (change) {
-            Change.MEGA -> "${member.nickname} Mega Evolves, holding ${Items.name(member.heldItem.orEmpty())}"
-            Change.Z_MOVE -> "${member.nickname} uses a Z-Move, ${Z_PERCENT}% more power with ${Items.name(member.heldItem.orEmpty())}"
-            Change.TERA -> "${member.nickname} Terastallizes and counts ${member.teraType?.label} too"
+        val title: String get() = when (change) {
+            Change.MEGA -> "${member.nickname} Mega Evolves"
+            Change.Z_MOVE -> "${member.nickname}: ${Items.name(member.heldItem.orEmpty())}"
+            Change.TERA -> "${member.nickname}: Tera ${member.teraType?.label}"
+        }
+
+        val detail: String get() = when (change) {
+            Change.MEGA -> "Holding ${Items.name(member.heldItem.orEmpty())}"
+            Change.Z_MOVE -> "Adds ${Z_PERCENT}% with its ${Items.zCrystals[member.heldItem]?.label} move"
+            Change.TERA -> "Holding a Tera Orb, so ${member.teraType?.label} counts too"
         }
     }
 

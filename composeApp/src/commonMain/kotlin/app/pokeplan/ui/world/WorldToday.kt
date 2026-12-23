@@ -54,7 +54,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 Text(away.progress.replaceFirstChar { it.uppercase() } + (left?.let { ", ${duration(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             PixelBar((away.floor - 1).toFloat() / away.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${away.title}, ${away.progress}")
-            change?.takeIf { it.formId != null }?.let { Text(it.line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+            change?.takeIf { it.formId != null }?.let { Text("${it.title}. ${it.detail}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         }
     } else {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }

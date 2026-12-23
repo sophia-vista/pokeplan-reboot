@@ -14,12 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.pokeplan.app.world.worldAthlon
+import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldContest
 import app.pokeplan.app.world.worldCook
 import app.pokeplan.app.world.worldRaid
 import app.pokeplan.app.world.worldRevive
 import app.pokeplan.app.world.worldUpgrade
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
@@ -47,6 +49,8 @@ import app.pokeplan.world.Raids
 import app.pokeplan.world.WorldLayer
 import kotlinx.coroutines.delay
 
+private const val CAMP_GUESTS = 3
+
 private val accent get() = Module.WORLD.look.accent
 
 @Composable
@@ -60,7 +64,26 @@ private fun SpeciesFace(species: Int) = Portrait(Dex.defaultForm(species).id, fa
 
 @Composable
 internal fun TransformRow(change: BattleIdentity.Transformation) =
-    FactRow(change.line, lead = { ItemIcon(change.member.heldItem.orEmpty(), size = Sizes.IconL, description = null) })
+    FactRow(change.title, change.detail, lead = { ItemIcon(change.member.heldItem.orEmpty(), size = Sizes.IconL, description = null) })
+
+@Composable
+internal fun PowerSection(model: AppModel, members: List<OwnedPokemon>, favoured: Set<PokemonType>) {
+    val change = BattleIdentity.transformation(members, favoured)
+    val bag = model.data.player.inventory
+    val wantsOrb = bag[Items.TERA_ORB] == 0 && members.any { it.teraType != null } && members.none { it.heldItem == Items.TERA_ORB }
+    if (change == null && !wantsOrb) return
+    Column {
+        Heading("Power")
+        change?.let { TransformRow(it) }
+        if (wantsOrb) FactRow(
+            "Tera Orb", "Kecleon, 1,000 Poké. Must be held",
+            lead = { ItemIcon(Items.TERA_ORB, size = Sizes.IconL, description = null) },
+            action = if (model.data.player.coins >= 1_000) "Buy" else null,
+            onClick = { if (model.store.worldBuy(Items.TERA_ORB)) model.effect(Sfx.CONFIRM) },
+        )
+        if (change?.change == BattleIdentity.Change.Z_MOVE) Note("Z-Crystals turn up in silver and gold treasure boxes. One transformation a fight: Mega, then Z-Move, then Terastal.")
+    }
+}
 
 @Composable
 private fun FacilityRow(model: AppModel, facility: Facility) {
@@ -79,11 +102,12 @@ private fun FacilityRow(model: AppModel, facility: Facility) {
 internal fun WorldCampView(model: AppModel) {
     val data = model.data
     val residents = data.player.pokemon.filter { data.origins[it.id]?.how == app.pokeplan.app.Origin.How.WORLD }
-    CampYard(data.world.facilityLevel(Facility.CAMP), residents.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !data.settings.reduceMotion)
+    val around = residents.ifEmpty { data.world.teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } } }.ifEmpty { data.player.pokemon }.take(CAMP_GUESTS)
+    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !data.settings.reduceMotion)
     val berries = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
     Column {
         Heading("Cook a meal")
-        FactRow("Berry curry", "${Cooking.BERRIES} berries. ${Cooking.XP_BONUS_PERCENT}% more Pokémon XP on one team's next ${Cooking.MEAL_FLOORS} floors.", lead = { ItemIcon("berry-spicy", size = Sizes.IconL, description = null) })
+        FactRow("Berry curry", "${Cooking.BERRIES} berries. ${Cooking.XP_BONUS_PERCENT}% more Pokémon XP on one team's next ${Cooking.MEAL_FLOORS} floors.", lead = { ItemIcon("curry-powder", size = Sizes.IconL, description = null) })
         Note("You have $berries ${if (berries == 1) "berry" else "berries"}.")
         data.world.teams.filter { it.members.isNotEmpty() }.forEach { team ->
             val waiting = team.id in data.world.meals
@@ -120,7 +144,10 @@ internal fun WorldLabView(model: AppModel) {
         }
         Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
     }
-    Column { FacilityRow(model, Facility.LAB) }
+    Column {
+        Heading("Lab")
+        FacilityRow(model, Facility.LAB)
+    }
 }
 
 @Composable
@@ -154,6 +181,14 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
     }
 }
 
+private fun mascot(kind: ContestKind): Int = when (kind) {
+    ContestKind.COOL -> 448
+    ContestKind.BEAUTY -> 350
+    ContestKind.CUTE -> 25
+    ContestKind.SMART -> 65
+    ContestKind.TOUGH -> 68
+}
+
 private fun candidates(model: AppModel) = model.data.player.pokemon.sortedByDescending { it.level }.take(20)
 
 @Composable
@@ -167,7 +202,7 @@ internal fun WorldContestView(model: AppModel) {
             Heading("Five contests")
             ContestKind.entries.forEach { k ->
                 val won = Contests.rank(model.data.world, k)
-                FactRow(k.label, if (won == 0) "No ribbon yet" else "Ribbons: ${Contests.RANKS.take(won).joinToString()}", chevron = true, onClick = { kind = k })
+                FactRow(k.label, if (won == 0) "No ribbon yet" else "Ribbons: ${Contests.RANKS.take(won).joinToString()}", lead = { SpeciesFace(mascot(k)) }, chevron = true, onClick = { kind = k })
             }
             Note("Pick one Pokémon and watch. Its moves decide the hearts.")
         }
@@ -194,7 +229,7 @@ internal fun WorldContestView(model: AppModel) {
 private fun ContestStage(model: AppModel, kind: ContestKind, show: ContestShow, prize: Int, entrant: OwnedPokemon, done: () -> Unit) {
     val still = model.data.settings.reduceMotion
     var turn by remember(show) { mutableStateOf(if (still) Contests.TURNS else 1) }
-    LaunchedEffect(show) { while (turn < Contests.TURNS) { delay(1500); turn++ } }
+    LaunchedEffect(show) { while (turn < Contests.TURNS) { delay(1500); turn = minOf(turn + 1, Contests.TURNS) } }
     val over = turn >= Contests.TURNS
     val ids = listOf(entrant.form.id) + show.rivals.map { Dex.defaultForm(it).id }
     TileBox("tiny-woods", ids.map { TileWalker(it, false, "") }, animate = !still, framed = false)
@@ -234,12 +269,13 @@ internal fun WorldAthlonView(model: AppModel) {
     val (events, prize) = playing
     val still = model.data.settings.reduceMotion
     var at by remember(playing) { mutableStateOf(if (still) events.size else 0) }
-    LaunchedEffect(playing) { while (at < events.size) { delay(2000); at++ } }
+    LaunchedEffect(playing) { while (at < events.size) { delay(2000); at = minOf(at + 1, events.size) } }
     val team = picked.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
+    PillFlow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { team.forEach { Face(it) } }
+    Heading(if (at < events.size) "Event ${at + 1} of ${events.size}: ${events[at].name}" else "Finished")
     TileBox("mt-steel", team.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !still, framed = false)
     val total = events.take(at).sumOf { it.total }
     Column {
-        Heading(if (at < events.size) "Event ${at + 1} of ${events.size}: ${events[at].name}" else "Finished")
         events.forEachIndexed { i, e -> FactRow(e.name, e.stat, value = if (i < at) "${e.total}" else if (i == at) "Now" else "Next") }
         val medal = Pokeathlon.medalFor(total)
         val next = Pokeathlon.MARKS.getOrNull(medal)

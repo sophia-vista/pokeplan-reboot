@@ -616,6 +616,7 @@ class AppModel(
     var worldSendPlace: String? by mutableStateOf(null)
     var worldSendFrom: WorldSection? by mutableStateOf(null)
     var worldRaidLayer: String? by mutableStateOf(null)
+    var worldTownTitle: String? by mutableStateOf(null)
 
     /** Which half of World's Explore place is shown: the Atlas (false) or the Guild's requests (true). */
     var worldExploreGuild: Boolean by mutableStateOf(false)

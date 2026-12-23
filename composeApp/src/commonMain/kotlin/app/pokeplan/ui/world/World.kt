@@ -30,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -222,7 +223,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             WorldRaidView(model, app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == model.worldRaidLayer } ?: app.pokeplan.world.WorldLayer.RESCUE)
         }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
-        else -> SectionScaffold(section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
+        else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
                 WorldSection.SKILLS -> WorldSkillsView(model)
                 WorldSection.TOWN -> WorldTownView(model)
@@ -423,7 +424,7 @@ internal var townPageToOpen: String? = null
 
 private var journalPageToOpen by mutableStateOf<JournalPage?>(null)
 
-private enum class TownPage { CAMP, LAB, CAFE, SWAP, DOJO, CONTEST, ATHLON }
+private enum class TownPage(val title: String? = null) { CAMP("Camp"), LAB("Research Lab"), CAFE, SWAP, DOJO, CONTEST("Contest Hall"), ATHLON("Pokéathlon") }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -431,6 +432,7 @@ private fun WorldTownView(model: AppModel) {
     var page by rememberSaveable { mutableStateOf(townPageToOpen?.let { TownPage.valueOf(it) }) }
     val world = model.data.world
     val open = page
+    SideEffect { model.worldTownTitle = open?.title }
     if (open == null) {
         val clock = model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis
         val shop = { model.worldSection = WorldSection.SHOP }
@@ -452,7 +454,7 @@ private fun WorldTownView(model: AppModel) {
             val fossils = app.pokeplan.core.pokemon.Items.fossils.keys.sumOf { model.data.player.inventory[it] }
             place("Research Lab", if (fossils > 0) "$fossils ${if (fossils == 1) "fossil" else "fossils"} to revive" else next(Facility.LAB), "heart-scale") { page = TownPage.LAB }
             place("Camp", next(Facility.CAMP), "leftovers") { page = TownPage.CAMP }
-            place("Contest Hall", "${world.ribbons.values.sum()} of 20 ribbons", "soothe-bell") { page = TownPage.CONTEST }
+            place("Contest Hall", "${world.ribbons.values.sum()} of 20 ribbons", "red-scarf") { page = TownPage.CONTEST }
             place("Pokéathlon", if (world.medal == 0) "No medal yet" else "${app.pokeplan.world.Pokeathlon.MEDALS[world.medal - 1]} medal", "choice-scarf") { page = TownPage.ATHLON }
         }
         return
@@ -460,7 +462,7 @@ private fun WorldTownView(model: AppModel) {
     UpTo { page = null }
     val store = model.store
     val play = !(model.data.settings.reduceMotion || model.powerSaving)
-    PixelButton("Back to the town", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (open.title == null) PixelButton("Back to the town", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     when (open) {
         TownPage.CAMP -> WorldCampView(model)
         TownPage.LAB -> WorldLabView(model)

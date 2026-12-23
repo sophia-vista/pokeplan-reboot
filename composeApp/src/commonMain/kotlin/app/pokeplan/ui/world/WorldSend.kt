@@ -147,7 +147,7 @@ internal fun SendPage(s: Sending) {
             },
         )
     }
-    if (s.job == Pursuit.BATTLE) app.pokeplan.world.BattleIdentity.transformation(s.members, place.favored)?.let { TransformRow(it) }
+    if (s.job == Pursuit.BATTLE) PowerSection(s.model, s.members, place.favored)
     when (s.job) {
         Pursuit.EXPLORE -> {
             val finds = Dungeons.finds(place)
