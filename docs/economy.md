@@ -90,6 +90,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **New memory** | 1, 2 or 3 candy for 0 to 1, 2 to 3, or 4 to 5 details filled in · 10 Poké · 4 pts · lead +1 · Pokémon Snap +1 |
 | **Friend Safari visit,** once for each person a day | One Pokémon, and the new-species gift if it is new |
 | **A new person, note, date, connection, era, follow-up or reminder** | The flat record reward. A new group or memory photo pays nothing |
+| **A person's team** | 8 XP a day to each member, +20 for a new memory with that person, +80 on their milestone date, at most 160 XP a week. No Poké, candy or points |
 
 ### Everywhere
 
@@ -214,4 +215,4 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Decided, not built
 
-The rebalance that belongs to a true Rare Candy and candy prices by growth rate (REP-048), weekly rewards for long effort (REP-063), and person teams (REP-086) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.
+The rebalance that belongs to a true Rare Candy and candy prices by growth rate (REP-048), and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

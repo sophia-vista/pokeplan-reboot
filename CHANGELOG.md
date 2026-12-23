@@ -5,6 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.434.0
+
+- **Hot spring and Dream World (part of REP-156).** Three breaks or skills bring a Pokémon into the spring, and writing on three days brings a dreaming one. A new visitor friend no longer gives an egg. Rules version 48.
+- **Visitors (REP-030).** What they do shows in a box with their name, a returning friend waits in the scene, and a Notebook keeps what you found out about each.
+- **Tags and History (REP-036, REP-030).** Your own journal tags, a filter by tag, tags beside mood in Trends, a History page, and a journal export as a text file.
+- **All of CARE is sealed (REP-034).** Routines, breaks and visitors join the diary and journal. An existing install converts at the next start.
+- **Scenes (REP-191).** CARE's today screen is Healing Forest. Today screens are 208 high and every other scene in the life modules is 128.
+- **Small fixes (REP-136, REP-245).** Visitors show their looks, and a replaced row is noticed. Not run on a phone.
+
+## 0.433.0
+
+- **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. The team and a Safari Ball button sit in a bar at the foot of the person page. Nothing decays. No migration. Not run on a phone.
+
 ## 0.432.0
 
 - **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.

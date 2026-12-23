@@ -309,3 +309,12 @@ A species with natural variants picks uniformly among them and the base form. On
 ### Early Bird
 
 Early Bird is a flat candy perk, because no reward may depend on the hour or on the first task of the day.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/PersonTeams.kt`
+
+### Person teams
+
+- A person's team is a party of its own kind, `person:<person id>`, so it needs no new table and no schema migration.
+- The save holds only opaque person ids for teams. Names stay in LINK's sealed records.
+- Team experience is not a reward event: it pays no Poké, candy or points and leaves `RewardRules.VERSION` and the golden vector alone.
+- A team member never counts as the partner level that caps experience elsewhere.
