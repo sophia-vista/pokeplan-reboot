@@ -35,6 +35,7 @@ import app.pokeplan.ui.launcher.HostedWidgetSpec
 import app.pokeplan.ui.launcher.LauncherApp
 import app.pokeplan.ui.launcher.LauncherHost
 import app.pokeplan.ui.launcher.LauncherPrefs
+import app.pokeplan.ui.launcher.changedOnDisk
 import app.pokeplan.ui.launcher.LauncherScreen
 import app.pokeplan.ui.launcher.PanelLinks
 import app.pokeplan.ui.launcher.PanelTarget

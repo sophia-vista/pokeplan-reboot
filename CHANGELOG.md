@@ -5,6 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.427.0
+
+- **Plain widgets reach the screen edges.** Framed boxes keep their margin.
+- **Erase this device now clears the launcher at once,** so it can no longer write the old settings back.
+- **The launcher follows Android's Remove animations,** not only the app's Reduce motion.
+- **An old forecast says so.** Days are named by date, and the update line says yesterday or the date.
+- **Reset launcher settings** also releases the Android widgets it removes. Not run on a phone.
+
 ## 0.425.0
 
 - **WORLD's pages are new (REP-203, REP-218).** Today shows a team walking in its place, what waits for you and the free teams. The Map has the chosen place under it, and sending is one page with a team picked from pictures. The Town is Pokémon Square with its places to tap. Kecleon is one shop. The Journal is a diary by day. All ten games share one frame, going back counts what was done, and Voltorb Flip keeps your best score (a new saved field, no migration). Every portrait on these pages is one size. Story scenes fill the screen. Not run on a phone.
