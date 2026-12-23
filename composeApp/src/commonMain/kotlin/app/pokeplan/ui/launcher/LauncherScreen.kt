@@ -226,6 +226,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     val tapper = remember { TownTapper() }
     var lastTap by remember { mutableStateOf<kotlin.time.TimeMark?>(null) }
     var sheetKey by remember { mutableStateOf<String?>(null) }
+    var sheetRemove by remember { mutableStateOf<(() -> Unit)?>(null) }
     var pickingTown by remember { mutableStateOf(false) }
     var menuMon by remember { mutableStateOf<OwnedPokemon?>(null) }
     var systemReduce by remember { mutableStateOf(host.systemReduceMotion) }
@@ -325,7 +326,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 val visibleSides by remember(left, right) { androidx.compose.runtime.derivedStateOf { (-left..right).filter { it != 0 && abs(page.value - it) < 1f } } }
                 val env = WidgetEnv(
                     model, apps, prefs, host, forecast, pixel, todayState, mood, saver, editing, onPrefs, onEdit = { editing = true }, onDone = { editing = false }, onAllApps = { listOpen = true }, onWidgets = { widgetsOpen = true; editing = false }, onGear = { host.openApp(Place.GEAR) },
-                    onForecast = { forecastOpen = true }, onHold = { sheetKey = it.key },
+                    onForecast = { forecastOpen = true }, onHold = { sheetRemove = null; sheetKey = it.key },
+                    onHoldInPanel = { app, remove -> sheetRemove = remove; sheetKey = app.key },
                     pages = pageCount, battery = charge,
                     goToPage = { i -> scope.launch { if (stillMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
                 )
@@ -525,7 +527,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 if (reveal.value < 1f) Box(
                     Modifier.fillMaxSize().graphicsLayer { alpha = shown; translationX = (1f - shown) * 56.dp.toPx() }.then(if (shown < 0.97f && !stillMotion && !saver) Modifier.blur(((1f - shown) * 10f).dp) else Modifier),
                 ) {
-                    AppListPage(apps, prefs, host, onClose = { listOpen = false }, onHold = { sheetKey = it.key }, onTown = { settingsOpen = true }, startHidden = listHidden, pixel = pixel)
+                    AppListPage(apps, prefs, host, onClose = { listOpen = false }, onHold = { sheetRemove = null; sheetKey = it.key }, onTown = { settingsOpen = true }, startHidden = listHidden, pixel = pixel)
                 }
                 menuMon?.let { mon -> PokemonMenu(mon, mon.id == model.data.player.buddy?.id, pixel, onOpen = { host.openPokemon(mon.id); menuMon = null }, onBuddy = { model.store.setBuddy(mon.id); menuMon = null }, onClose = { menuMon = null }) }
                 val calm = stillMotion
@@ -543,7 +545,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, calm, model.store.nowMillis, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
                 LauncherPage(placeOpen, calm) { PlacePage(prefs, onPrefs, host, pixel, onClose = { placeOpen = false }) }
                 LauncherPage(pickingTown, calm) { TownPicker(prefs.scene, onPick = { onPrefs(prefs.withScene(it)); pickingTown = false }, onClose = { pickingTown = false }) }
-                if (sheetApp != null) AppSheet(sheetApp, prefs, onPrefs, onClose = { sheetKey = null }, host = host)
+                if (sheetApp != null) AppSheet(sheetApp, prefs, onPrefs, onClose = { sheetKey = null }, host = host, onRemove = sheetRemove)
             }
         }
     }
@@ -756,7 +758,7 @@ private fun LetterScroller(letters: List<Char>, pixel: Int, modifier: Modifier, 
 }
 
 @Composable
-internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, onClose: () -> Unit, host: LauncherHost) {
+internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, onClose: () -> Unit, host: LauncherHost, onRemove: (() -> Unit)? = null) {
     var moving by remember { mutableStateOf(false) }
     var choosingIcon by remember { mutableStateOf(false) }
     val pinned = app.key in prefs.pinned
@@ -791,6 +793,7 @@ internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (Launcher
                         }
                     } else if (!moving) {
                         shortcuts.forEach { s -> PixelButton(s.label, { host.openShortcut(app.key, s.id); onClose() }, Modifier.fillMaxWidth(), Pixel.Green, compact = true) }
+                        if (onRemove != null) PixelButton("Remove from panel", { onRemove(); onClose() }, Modifier.fillMaxWidth(), Pixel.Blue, sound = Sfx.UNPIN)
                         if (!hidden) PixelButton(if (pinned) "Unpin from home" else "Pin to home", { onPrefs(if (pinned) prefs.unpin(app.key) else prefs.pin(app.key)); onClose() }, Modifier.fillMaxWidth(), Pixel.Blue, sound = if (pinned) Sfx.UNPIN else Sfx.PIN)
                         PixelButton(if (hidden) "Show again" else "Hide", { onPrefs(if (hidden) prefs.unhide(app.key) else prefs.hide(app.key)); onClose() }, Modifier.fillMaxWidth(), Pixel.InkSoft, sound = if (hidden) Sfx.UNPIN else Sfx.HIDE)
                         PixelButton("Category: ${prefs.categoryOf(app).label}", { moving = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, sound = Sfx.MOVE_PICKUP)

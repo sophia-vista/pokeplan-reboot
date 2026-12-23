@@ -281,4 +281,21 @@ class PanelLookTest {
         assertEquals("Mon to Fri, 9:00 to 17:00", PanelSchedule(setOf(1, 2, 3, 4, 5), 540, 1020).summary(time))
         assertEquals("Sat, Sun, 8:00 to 9:00", PanelSchedule(setOf(6, 7), 480, 540).summary(time))
     }
+
+    @Test
+    fun appsGridTogglesSavesAndStopsAtTheCap() {
+        val start = PanelState()
+        val part = start.active.components.first { it.kind == PanelKind.APPS }
+        var s = (1..PanelState.MAX_APPS + 3).fold(start) { acc, n -> acc.toggleApp(acc.activeId, part.id, "pkg.$n/Main") }
+        assertEquals(PanelState.MAX_APPS, s.active.component(part.id)!!.appKeys.size)
+        s = s.toggleApp(s.activeId, part.id, "pkg.1/Main")
+        assertEquals("pkg.2/Main", s.active.component(part.id)!!.appKeys.first())
+        assertEquals(s, PanelState.decode(s.encode().lines()))
+    }
+
+    @Test
+    fun aPanelSavedWithoutAnAppsGridStaysAsItWas() {
+        val old = PanelState(layouts = listOf(PanelLayout("l1", "Mine", components = listOf(PanelComponent("c1", PanelKind.TIMER)))))
+        assertEquals(old, PanelState.decode(old.encode().lines()))
+    }
 }
