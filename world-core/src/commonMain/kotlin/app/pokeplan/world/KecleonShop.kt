@@ -22,6 +22,7 @@ object KecleonShop {
             ShopOffer(Items.LINK_CORD, LINK_CORD_PRICE),
             ShopOffer(Items.EVERSTONE, EVERSTONE_PRICE),
             ShopOffer(Items.GIMMIGHOUL_COIN, 150, count = 50),
+            ShopOffer(Items.TERA_ORB, 1_000),
         )
     }
 
