@@ -100,6 +100,13 @@ internal fun WorldMapView(model: AppModel) {
             FactRow(d.name, state, chevron = true) { selected = d.id }
         }
     }
+    Column {
+        val den = app.pokeplan.world.Raids.of(layer)
+        FactRow("Raid den", app.pokeplan.core.dex.Dex.species(den.speciesId).name + if (layer.id in world.raidsWon) ", beaten" else "", chevron = true) {
+            model.worldRaidLayer = layer.id
+            model.worldSection = WorldSection.RAID
+        }
+    }
     LegendsCard(model, layer)
 }
 

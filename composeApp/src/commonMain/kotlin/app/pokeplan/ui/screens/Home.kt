@@ -280,7 +280,7 @@ fun HomeBuddyStage(model: AppModel, compact: Boolean = false, flush: Boolean = f
     BuddyStage(
         buddy = buddy, scene = BuddyScene.of(buddy.form.types), darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(buddy), event = store.buddyEvent(),
-        calm = data.settings.reduceMotion, resting = data.focus != null,
+        calm = data.settings.reduceMotion, resting = data.focus != null || model.phoneQuiet,
         onPet = { avoid -> store.pet(); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
         onOpen = onOpen, onHaptic = { model.haptic() }, onEvent = { model.cry(buddy) },
         celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = compact, flush = flush, modifier = modifier,

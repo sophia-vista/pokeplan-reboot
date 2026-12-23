@@ -293,20 +293,22 @@ class AppModel(
 
     fun cry(speciesId: Int, voice: CryVoice.Voice = CryVoice.NEUTRAL) {
         val volume = data.settings.criesLevel
-        if (volume <= 0f) return
+        if (volume <= 0f || phoneQuiet) return
         if (voice == CryVoice.NEUTRAL) cries?.play(speciesId, volume)
         else cries?.playVoiced(speciesId, volume * (voice.gain / CryVoice.LOUD).coerceIn(0f, 1f), voice.pitch, voice.speed)
     }
 
     fun effect(sound: Sfx) {
         val volume = data.settings.effectsLevel
-        if (volume > 0f) cries?.effect(sound, volume)
+        if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
     }
 
     fun tap(sound: Sfx) {
         val volume = data.settings.effectsLevel * TAP_GAIN
-        if (volume > 0f) cries?.effect(sound, volume)
+        if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
     }
+
+    val phoneQuiet: Boolean get() = phone?.quiet == true
 
     fun completeTask(id: String) {
         if (store.data.tasks.any { it.id == id && it.state == TaskState.OPEN }) confirmFeel(Sfx.SELECT)
@@ -620,6 +622,8 @@ class AppModel(
     var worldSection: WorldSection? by mutableStateOf(null)
     var worldSendPlace: String? by mutableStateOf(null)
     var worldSendFrom: WorldSection? by mutableStateOf(null)
+    var worldRaidLayer: String? by mutableStateOf(null)
+    var worldTownTitle: String? by mutableStateOf(null)
 
     /** Which half of World's Explore place is shown: the Atlas (false) or the Guild's requests (true). */
     var worldExploreGuild: Boolean by mutableStateOf(false)

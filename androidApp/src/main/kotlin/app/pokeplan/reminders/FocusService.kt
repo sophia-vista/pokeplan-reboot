@@ -42,6 +42,7 @@ class FocusService : Service() {
     }
 
     override fun onDestroy() {
+        FocusQuiet.apply(this, false)
         handler.removeCallbacks(wake)
         running = false
         super.onDestroy()
@@ -85,6 +86,7 @@ class FocusService : Service() {
 
         fun sync(context: Context, data: AppData, nowMillis: Long) {
             val active = data.focus?.tick(nowMillis)?.takeIf { !it.isFinished }
+            FocusQuiet.apply(context, FocusQuiet.wanted(data, nowMillis))
             if (active == null) {
                 if (running) context.stopService(Intent(context, FocusService::class.java))
                 return
@@ -127,6 +129,7 @@ class FocusService : Service() {
                 .setSmallIcon(notificationIcon(context, "mystery-egg"))
                 .setContentTitle(title)
                 .setContentText(if (paused) "Paused" else if (away) "Away. Come back soon." else "Your Egg is warming up.")
+                .setSubText("Focus session")
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -136,8 +139,8 @@ class FocusService : Service() {
                     Notification.Builder(context, CHANNEL).setSmallIcon(notificationIcon(context, "mystery-egg")).setContentTitle("Focus session").build(),
                 )
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            if (!paused) builder.setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setWhen(nowMillis + session.remainingMillis(nowMillis))
-            builder.addAction(Notification.Action.Builder(null, "Give up", giveUp).build())
+            if (!paused) builder.setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(!session.countUp).setWhen(nowMillis + if (session.countUp) -session.focusedMillis(nowMillis) else session.remainingMillis(nowMillis))
+            builder.addAction(Notification.Action.Builder(null, if (session.countUp) "Stop" else "Give up", giveUp).build())
             val allowed = data.settings.focusAllowedApps.firstOrNull()
             if (allowed != null && session.phase is Phase.Running) {
                 val label = AndroidAppLauncher(context).label(allowed) ?: allowed
@@ -158,7 +161,7 @@ class FocusActionReceiver : BroadcastReceiver() {
         if (intent.action != FocusService.ACTION_GIVE_UP) return
         val app = context.applicationContext
         doAsync {
-            widgetStore(app).focusEvent(FocusEvent.GaveUp)
+            widgetStore(app).focusEvent(FocusEvent.Stopped)
             app.stopService(Intent(app, FocusService::class.java))
             AppAlerts.rescheduleFromSave(app)
         }

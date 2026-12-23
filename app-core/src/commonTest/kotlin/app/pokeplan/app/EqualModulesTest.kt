@@ -131,6 +131,23 @@ class EqualModulesTest {
     }
 
     @Test
+    fun aTaskBecomesAnEventWithItsWordsAndPaysNothing() {
+        val s = store()
+        val task = s.addTask("Dentist", Rank.C, LocalDate(2026, 12, 4))
+        s.addSubtask(task.id, "Bring the card")
+        val before = s.data.player
+        val event = assertNotNull(s.makeEvent(task.id))
+        assertEquals(LocalDate(2026, 12, 4), event.day)
+        assertTrue(event.allDay)
+        assertEquals("- Bring the card", event.description)
+        assertTrue(s.data.tasks.single { it.id == task.id }.state == app.pokeplan.plan.TaskState.DELETED)
+        assertEquals(before, s.data.player)
+        s.undoMakeEvent(event.id, task.id)
+        assertTrue(s.data.events.isEmpty())
+        assertTrue(s.data.tasks.single { it.id == task.id }.state == app.pokeplan.plan.TaskState.OPEN)
+    }
+
+    @Test
     fun aCountdownMadeAheadBringsOneMysteryGiftAndARepeatingOneNone() {
         val s = store()
         s.saveCountdown(null, "Trip", LocalDate(2026, 12, 3), 0, 7, since = false)

@@ -289,7 +289,7 @@ private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
     val buddy = store.careBuddy ?: model.data.player.buddy ?: return
     ModuleLeadStage(
-        model, Module.CARE, buddy, store.buddyEvent(care = true), resting = model.data.focus != null,
+        model, Module.CARE, buddy, store.buddyEvent(care = true), resting = model.data.focus != null || model.phoneQuiet,
         scene = CARE_FOREST, height = FOREST_STAGE, keep = FOREST_KEPT, openPokemon = openPokemon,
     )
 }

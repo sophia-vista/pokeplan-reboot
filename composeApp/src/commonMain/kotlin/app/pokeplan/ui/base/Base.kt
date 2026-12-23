@@ -494,7 +494,7 @@ internal fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, page:
         LinkedRecordsSection(model, RecordRef(RecordRef.CHORE, id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.BILL))
         // A memory started from this chore: its title and today (REP-121).
         if (canStart(model, app.pokeplan.ui.screens.Module.LINK)) PixelButton(
-            "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), choreMemoryPreset(v.chore.title, today)) },
+            "Remember this", { startMemory(model, RecordRef(RecordRef.CHORE, id), choreMemoryPreset(v.chore.title, (v.occurrence ?: v.dueDay)?.takeIf { it <= today } ?: today)) },
             Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         var more by remember(id) { mutableStateOf(false) }

@@ -47,6 +47,8 @@ sealed interface FocusEvent {
     data object Moved : FocusEvent
 
     data object GaveUp : FocusEvent
+
+    data object Stopped : FocusEvent
 }
 
 @Serializable
@@ -62,6 +64,7 @@ data class FocusSession(
     val phase: Phase = Phase.Running,
     val pausedMillis: Long = 0,
     val emergencyPausesUsed: Int = 0,
+    val countUp: Boolean = false,
 ) {
     val isFinished: Boolean get() = phase is Phase.Completed || phase is Phase.Failed
 
@@ -77,7 +80,7 @@ data class FocusSession(
 
     fun remainingMillis(now: Long): Long = durationMillis - focusedMillis(now)
 
-    val halfwayAtMillis: Long? get() = if (durationMillis >= FocusRules.HALFWAY_MIN_MILLIS) startedAtMillis + durationMillis / 2 else null
+    val halfwayAtMillis: Long? get() = if (!countUp && durationMillis >= FocusRules.HALFWAY_MIN_MILLIS) startedAtMillis + durationMillis / 2 else null
 
     fun tick(now: Long): FocusSession {
         if (isFinished) return this
@@ -107,6 +110,11 @@ data class FocusSession(
     fun apply(event: FocusEvent, now: Long): FocusSession {
         val s = tick(now)
         if (s.isFinished) return s
+        if (event == FocusEvent.Stopped) {
+            val done = s.focusedMillis(now) / 60_000L * 60_000L
+            return if (s.countUp && done >= FocusDuration.MIN_MINUTES * 60_000L) s.copy(durationMillis = done, phase = Phase.Completed(now))
+            else s.apply(FocusEvent.GaveUp, now)
+        }
         return when (event) {
             FocusEvent.Left -> if (s.phase is Phase.Running) s.copy(phase = Phase.Away(now)) else s
             FocusEvent.HandedOff -> if (s.phase is Phase.Running) s.copy(phase = Phase.Away(now, handedOff = true)) else s
@@ -123,7 +131,7 @@ data class FocusSession(
                 else s
             FocusEvent.EmergencyPauseEnded -> endPause(s, now, PauseReason.EMERGENCY)
             FocusEvent.Moved -> if (s.deepFocus && (s.phase is Phase.Running || s.phase is Phase.Away)) s.copy(phase = Phase.Failed(FailReason.MOVED_PHONE, now)) else s
-            FocusEvent.GaveUp -> s.copy(phase = Phase.Failed(FailReason.GAVE_UP, now))
+            FocusEvent.Stopped, FocusEvent.GaveUp -> s.copy(phase = Phase.Failed(FailReason.GAVE_UP, now))
         }
     }
 
@@ -177,8 +185,9 @@ object FocusRules {
         taskId: String? = null,
         lure: PokemonType? = null,
         emergencyPausesUsedToday: Int = 0,
+        countUp: Boolean = false,
     ): FocusSession {
         require(durationMinutes >= FocusDuration.MIN_MINUTES) { "a session is at least ${FocusDuration.MIN_MINUTES} minutes" }
-        return FocusSession(id, nowMillis, durationMinutes * 60_000L, deepFocus, region, leadIdAtStart, taskId, lure, emergencyPausesUsed = emergencyPausesUsedToday)
+        return FocusSession(id, nowMillis, durationMinutes * 60_000L, deepFocus, region, leadIdAtStart, taskId, lure, emergencyPausesUsed = emergencyPausesUsedToday, countUp = countUp)
     }
 }

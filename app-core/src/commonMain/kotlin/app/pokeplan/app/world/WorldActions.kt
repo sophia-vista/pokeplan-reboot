@@ -132,6 +132,7 @@ fun GameStore.worldReport(): ReportSummary? = worldSummary?.takeIf { !it.isEmpty
 fun GameStore.worldReportDismiss() { worldSummary = null }
 
 fun GameStore.worldSettle(): WorldReport? {
+    worldClaimRaid()
     val kept = data.world.pruned(data.player.pokemon.map { it.id }.toSet())
     if (kept !== data.world) update { it.copy(world = kept) }
     val before = data.world
@@ -153,7 +154,8 @@ fun GameStore.worldSettle(): WorldReport? {
         val partner = d.player.pokemon.filter { it.inParty && !app.pokeplan.core.pokemon.PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
         d.copy(world = report.data, player = d.player.copy(pokemon = d.player.pokemon.map { p ->
             val floors = report.memberFloors[p.id] ?: return@map p
-            p.gainXp(floors * CandyRules.XP_PER_FLOOR, partner ?: p.level)
+            val meal = (report.mealFloors[p.id] ?: 0) * CandyRules.XP_PER_FLOOR * app.pokeplan.world.Cooking.XP_BONUS_PERCENT / 100
+            p.gainXp(floors * CandyRules.XP_PER_FLOOR + meal, partner ?: p.level)
         }))
     }
     worldSummary = (worldSummary ?: ReportSummary()) + ReportSummary.of(report, report.data.xp - before.xp, CandyRules.XP_PER_FLOOR)
@@ -443,6 +445,7 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
         val missing = Items.megaStones.filter { (data.player.inventory[it]) == 0 }
         add((missing.ifEmpty { Items.megaStones }).random(random), 1)
     }
+    app.pokeplan.world.Fossils.fromBox(tier, { data.player.inventory[it] }, random).forEach { add(it, 1) }
     worldPay("World: treasure", "world:treasure:$tier:$nowMillis", "treasure:$tier", "treasure") { d ->
         d.copy(world = d.world.copy(
             treasure = d.world.treasure + (tier to d.world.treasure.getValue(tier) - 1),
@@ -465,4 +468,65 @@ fun GameStore.worldReplaceTeam(team: Int, dungeonId: String): Boolean {
     val ids = worldRecommend(dungeonId, team)?.ids.orEmpty()
     if (ids.isEmpty()) return false
     return worldAssign(team, ids)
+}
+
+private fun GameStore.worldClaimRaid() {
+    val (_, spoils) = app.pokeplan.world.Raids.claim(data.world, nowMillis) ?: return
+    worldPay("World: raid", "world:raid:${data.world.raid?.startedAt}", "raid:${spoils.speciesId}", "raid") { d ->
+        app.pokeplan.world.Raids.claim(d.world, nowMillis)?.let { d.copy(world = it.first) } ?: d
+    }
+}
+
+fun GameStore.worldRaid(layer: app.pokeplan.world.WorldLayer): Boolean {
+    worldSettle()
+    val next = app.pokeplan.world.Raids.start(data.world, data.player.pokemon, layer, nowMillis) ?: return false
+    update { it.copy(world = next) }
+    return true
+}
+
+fun GameStore.worldRevive(fossil: String): OwnedPokemon? {
+    val species = Items.fossils[fossil] ?: return null
+    val cost = app.pokeplan.world.Fossils.REVIVE_COST
+    if (data.player.inventory[fossil] <= 0 || data.player.coins < cost) return null
+    var mon: OwnedPokemon? = null
+    update { d ->
+        if (!d.player.inventory.has(fossil)) return@update d
+        val bag = d.player.inventory.remove(fossil)
+        grantIn(d.copy(player = d.player.copy(inventory = bag, coins = d.player.coins - cost)), species, GameStore.WORLD_SOURCE, Origin.How.WORLD).also { mon = it.second }.first
+    }
+    return mon
+}
+
+fun GameStore.worldCook(team: Int): Boolean {
+    val w = data.world
+    if (team in w.meals || data.player.pokemon.isEmpty()) return false
+    var bag = data.player.inventory
+    repeat(app.pokeplan.world.Cooking.BERRIES) {
+        val berry = bag.counts.entries.filter { it.key.startsWith("berry-") && it.value > 0 }.maxByOrNull { it.value }?.key ?: return false
+        bag = bag.remove(berry)
+    }
+    update { it.copy(player = it.player.copy(inventory = bag), world = it.world.copy(meals = it.world.meals + team)) }
+    return true
+}
+
+fun GameStore.worldContest(kind: app.pokeplan.world.ContestKind, entrantId: String): Pair<app.pokeplan.world.ContestShow, Int>? {
+    val entrant = data.player.pokemon.firstOrNull { it.id == entrantId } ?: return null
+    val show = app.pokeplan.world.Contests.show(data.world, kind, entrant, nowMillis)
+    val prize = app.pokeplan.world.Contests.prize(data.world, kind, show)
+    if (prize > 0) worldPay("World: contest", "world:contest:${kind.name}:${show.rank}", "contest:${kind.name}", "contest") { d ->
+        d.copy(world = app.pokeplan.world.Contests.awarded(d.world, kind, show))
+    }
+    return show to prize
+}
+
+fun GameStore.worldAthlon(entrants: List<String>): Pair<List<app.pokeplan.world.AthlonEvent>, Int>? {
+    val team = entrants.distinct().mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
+    if (team.size != app.pokeplan.world.Pokeathlon.ENTRANTS) return null
+    val events = app.pokeplan.world.Pokeathlon.events(team)
+    val total = events.sumOf { it.total }
+    val prize = app.pokeplan.world.Pokeathlon.prize(data.world, total)
+    if (prize > 0) worldPay("World: Pokéathlon", "world:athlon:${app.pokeplan.world.Pokeathlon.medalFor(total)}", "athlon", "athlon") { d ->
+        d.copy(world = app.pokeplan.world.Pokeathlon.awarded(d.world, total))
+    }
+    return events to prize
 }

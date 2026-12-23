@@ -306,6 +306,14 @@ internal enum class MarkerState { OPEN, CLEARED, LOCKED, EXPLORING }
 
 internal data class MapMarker(val id: String, val x: Int, val y: Int, val state: MarkerState, val guardian: Boolean = false)
 
+private fun mapScale(widthPx: Float, pictureW: Float, markers: List<MapMarker>, margin: Float): Float {
+    if (widthPx < pictureW) return widthPx / pictureW
+    val fill = kotlin.math.ceil(widthPx / pictureW)
+    val left = (widthPx - pictureW * fill) / 2f
+    val shown = markers.all { left + it.x * fill in margin..widthPx - margin }
+    return if (shown) fill else kotlin.math.floor(widthPx / pictureW)
+}
+
 @Composable
 internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: String?, onSelect: (String) -> Unit, mapName: String? = null, pictureW: Float = MAP_W, pictureH: Float = MAP_H) {
     val name = mapName ?: "map-${stage.coerceIn(1, 8)}"
@@ -313,12 +321,12 @@ internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: Str
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val widthPx = with(density) { maxWidth.toPx() }
-        val scale = if (widthPx >= pictureW) kotlin.math.floor(widthPx / pictureW) else widthPx / pictureW
+        val scale = mapScale(widthPx, pictureW, markers, with(density) { 12.dp.toPx() })
         val drawnW = pictureW * scale
         val left = (widthPx - drawnW) / 2f
         val heightDp = with(density) { (pictureH * scale).toDp() }
         Canvas(
-            Modifier.fillMaxWidth().height(heightDp).border(Sizes.Line, Pixel.Ink)
+            Modifier.fillMaxWidth().height(heightDp).border(Sizes.Line, Pixel.Ink).clipToBounds()
                 .semantics { contentDescription = "World map with ${markers.size} dungeons: ${markers.count { it.state == MarkerState.CLEARED }} cleared, ${markers.count { it.state == MarkerState.OPEN }} open, ${markers.count { it.state == MarkerState.EXPLORING }} being explored. The list below has every dungeon." }
                 .pointerInput(markers, scale, left) {
                     detectTapGestures { tap ->

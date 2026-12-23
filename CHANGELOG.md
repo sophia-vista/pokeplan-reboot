@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.435.0
+## 0.437.0
 
 - **Hot spring and Dream World (part of REP-156).** Three breaks or skills bring a Pokémon into the spring, and writing on three days brings a dreaming one. A new visitor friend no longer gives an egg. Rules version 48.
 - **Visitors (REP-030).** What they do shows in a box with their name, a returning friend waits in the scene, and a Notebook keeps what you found out about each.
@@ -14,6 +14,20 @@ release always has the newest merge).
 - **The breathing circle is back.** It takes the place of the count and the bar.
 - **Scenes (REP-191).** CARE's today screen is Healing Forest. Today screens are 208 high and every other scene in the life modules is 128.
 - **Small fixes (REP-136, REP-245).** Visitors show their looks, and a replaced row is noticed. Not run on a phone.
+
+## 0.436.0
+
+- **Turn a task into an event.** Under More on a task's page.
+- **Count up Focus.** A switch on the Focus page: the clock runs from zero and Stop ends it. From 5 minutes it counts as a finished session.
+- **Countdown widget** for the home screen. Choose its countdown in the countdown itself.
+- **Do Not Disturb during Focus** (Android 15 or later, off by default, under the reminder settings). While the phone is quiet the buddy dozes and app sounds stay silent.
+- **The day agenda** shows what happened on past days and includes upkeep. A memory started from a chore takes the chore's due day.
+- Not run on a phone.
+
+## 0.435.0
+
+- **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.
+- **Item art and still sprites are drawn in whole pixels,** and the region map fills the width where no dungeon would be cut off. Not run on a phone.
 
 ## 0.434.0
 

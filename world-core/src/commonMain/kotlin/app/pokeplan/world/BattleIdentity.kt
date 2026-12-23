@@ -1,6 +1,7 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.PokemonType
@@ -64,6 +65,38 @@ object BattleIdentity {
         val power: Double get() = levelPower + identityPower
     }
 
+    const val Z_PERCENT = 8
+
+    enum class Change { MEGA, Z_MOVE, TERA }
+
+    data class Transformation(val member: OwnedPokemon, val change: Change, val bonus: Double, val formId: Int? = null) {
+        val title: String get() = when (change) {
+            Change.MEGA -> "${member.nickname} Mega Evolves"
+            Change.Z_MOVE -> "${member.nickname}: ${Items.name(member.heldItem.orEmpty())}"
+            Change.TERA -> "${member.nickname}: Tera ${member.teraType?.label}"
+        }
+
+        val detail: String get() = when (change) {
+            Change.MEGA -> "Holding ${Items.name(member.heldItem.orEmpty())}"
+            Change.Z_MOVE -> "Adds ${Z_PERCENT}% with its ${Items.zCrystals[member.heldItem]?.label} move"
+            Change.TERA -> "Holding a Tera Orb, so ${member.teraType?.label} counts too"
+        }
+    }
+
+    fun transformation(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Transformation? {
+        fun typeBonus(p: OwnedPokemon, types: List<PokemonType>): Double =
+            if (p.form.types.none { it in favoured } && types.any { it in favoured }) p.level * FAVORED_TYPE_FACTOR else 0.0
+        members.firstNotNullOfOrNull { p -> megaForm(p)?.let { Transformation(p, Change.MEGA, typeBonus(p, it.types), it.id) } }?.let { return it }
+        members.firstOrNull { p ->
+            val type = Items.zCrystals[p.heldItem]
+            type != null && p.activeMoves.any { it.type == type && it.category != MoveCategory.STATUS && (it.power ?: 0) > 0 }
+        }?.let { return Transformation(it, Change.Z_MOVE, it.level * Z_PERCENT / 100.0) }
+        return members.firstOrNull { it.heldItem == Items.TERA_ORB && it.teraType != null }?.let { Transformation(it, Change.TERA, typeBonus(it, listOfNotNull(it.teraType))) }
+    }
+
+    private fun megaForm(p: OwnedPokemon): FormInfo? =
+        p.heldItem?.takeIf { it.startsWith("mega-stone-") }?.let { item -> Dex.forms.firstOrNull { it.kind == FormKind.MEGA && it.speciesId == p.speciesId && Items.megaStone(it.identifier) == item } }
+
     fun breakdown(p: OwnedPokemon, dungeon: DungeonDef): Breakdown =
         Breakdown(p, p.form.types.any { it in dungeon.favored }, parts(p, dungeon))
 
@@ -80,11 +113,8 @@ object BattleIdentity {
         }
         val item = p.heldItem
         if (item != null) {
-            val percent = HeldItems.battle[item] ?: if (megaStoneFits(p, item)) HeldItems.MEGA_STONE_BATTLE_PERCENT else null
+            val percent = HeldItems.battle[item] ?: if (megaForm(p) != null) HeldItems.MEGA_STONE_BATTLE_PERCENT else null
             if (percent != null) add(Part(Items.name(item), percent))
         }
     }
-
-    private fun megaStoneFits(p: OwnedPokemon, item: String): Boolean =
-        item.startsWith("mega-stone-") && Dex.forms.any { it.kind == FormKind.MEGA && it.speciesId == p.speciesId && Items.megaStone(it.identifier) == item }
 }
