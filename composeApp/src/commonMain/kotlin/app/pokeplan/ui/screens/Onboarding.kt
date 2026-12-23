@@ -60,7 +60,7 @@ private enum class Step { GREETING, NAME, CONFIRM_NAME, STARTER, MODULES, FAREWE
 
 private val greeting = listOf(
     "Hello there! Welcome to the world of PokéLife!",
-    "I am Professor Oak. Finish your tasks and keep your focus, and the Pokémon who live beside us will grow with you.",
+    "I am Professor Oak. Look after your days, and the Pokémon who live beside us will grow with you.",
     "Eggs will hatch and friends will join your team. But first, tell me a little about yourself.",
 )
 
@@ -71,6 +71,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
     var name by remember { mutableStateOf(if (startStep > 1) "Sophia" else "") }
     var starter by remember { mutableStateOf(GameStore.starters.first()) }
     var hidden by remember { mutableStateOf(emptySet<String>()) }
+    var refused by remember { mutableStateOf(false) }
     BackHandler(enabled = step != Step.GREETING || line > 0) {
         when (step) {
             Step.GREETING -> if (line > 0) line--
@@ -116,17 +117,22 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
             }
             Step.STARTER -> {}
             Step.MODULES -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Dialogue("Which parts of your life shall we look after? Plan is always here. You can change this later in Settings.") {}
+                Dialogue("Which parts of your life shall we look after? Keep at least one. You can change this later in Settings.") {}
                 TextBox {
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         hideableModules.forEach { m ->
-                            TabButton(m.label, m.name !in hidden, { hidden = if (m.name in hidden) hidden - m.name else hidden + m.name })
+                            TabButton(m.label, m.name !in hidden, {
+                                val use = m.name in hidden
+                                hidden = hiddenAfter(hidden, m, use)
+                                refused = !use && m.name !in hidden
+                            })
                         }
                     }
                 }
+                if (refused) TextBox { Text("Keep at least one module.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                 PixelButton("Done", { step = Step.FAREWELL }, Modifier.fillMaxWidth(), Pixel.Green)
             }
-            Step.FAREWELL -> Dialogue("Wonderful! Your first task is waiting. Finish it, and your adventure begins!") {
+            Step.FAREWELL -> Dialogue("Wonderful! Your adventure begins with the next thing you do!") {
                 store.start(name, starter)
                 if (hidden.isNotEmpty()) store.changeSettings { s -> s.copy(hiddenModules = hidden) }
                 store.markVersionSeen(AppVersion.NAME)

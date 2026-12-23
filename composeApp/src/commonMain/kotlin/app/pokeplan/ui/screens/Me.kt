@@ -127,7 +127,7 @@ private fun TrainerCard(model: AppModel) {
             val numbers = listOf(
                 data.activeDays.size to "active days",
                 data.player.pokemon.size to "Pokémon",
-                data.focusHistory.filter { it.completed }.sumOf { it.minutes } to "min focused",
+                data.player.trainerPoints to "trainer points",
             )
             numbers.forEach { (n, what) ->
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {

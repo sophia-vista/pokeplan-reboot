@@ -49,7 +49,7 @@ object MonthlyBills {
         of(data, accountId, today).filter { !it.settled }
 
     fun of(data: MintData, accountId: String, today: LocalDate): List<MonthlyBill> {
-        val views = Installments.views(data, today).filter { it.plan.accountId == accountId }
+        val views = Installments.views(data, today, data.plans.filter { it.accountId == accountId })
         val lines = views.flatMap { v ->
             v.installments.filter { it.state != InstallmentState.CANCELLED }.map { i ->
                 BillLine(v.plan.id, v.plan.name, i.no, v.installments.size, i.dueDay, i.dueMinor, i.paidMinor, i.state)
@@ -80,7 +80,7 @@ object MonthlyBills {
     fun allocate(data: MintData, accountId: String, amountMinor: Long, today: LocalDate, firstBill: BillMonth? = null): List<PlanPaymentAllocation> {
         require(amountMinor >= 0)
         class Slot(val planId: String, val created: Long, val due: LocalDate, val no: Int, val remaining: Long)
-        val slots = Installments.views(data, today).filter { it.plan.accountId == accountId }.flatMap { v ->
+        val slots = Installments.views(data, today, data.plans.filter { it.accountId == accountId }).flatMap { v ->
             v.installments.filter { it.remainingMinor > 0 && it.state != InstallmentState.CANCELLED }.map { Slot(v.plan.id, v.plan.createdMillis, it.dueDay, it.no, it.remainingMinor) }
         }.sortedWith(compareBy<Slot>({ if (firstBill != null && firstBill.contains(it.due)) 0 else 1 }, { it.due }, { it.created }, { it.planId }, { it.no }))
         var left = amountMinor

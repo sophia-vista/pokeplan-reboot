@@ -47,7 +47,7 @@ object OverviewCounts {
 
     fun dueOn(data: MintData, account: FinancialAccount, today: LocalDate, withinDays: Int): Long {
         val until = today.plus(DatePeriod(days = withinDays))
-        return Installments.views(data, today).filter { it.plan.accountId == account.id }
+        return Installments.views(data, today, data.plans.filter { it.accountId == account.id })
             .sumOf { v -> v.installments.filter { it.remainingMinor > 0 && it.dueDay <= until }.sumOf { it.remainingMinor } }
     }
 }

@@ -14,12 +14,14 @@ internal class SavedDocument<T>(
     empty: () -> T,
 ) {
     private val lock = newStoreLock()
+    private val listenerLock = newListenerLock()
     private val shareKey = storage.shareKey
+    private val timedAs = serializer.descriptor.serialName.substringAfterLast('.')
 
     private var seen = 0L
 
     @Volatile
-    var value: T = lock.withLock { open(empty).also { markCurrent() } }
+    var value: T = lock.withLock { Diagnostics.span("lock open $timedAs") { open(empty).also { markCurrent() } } }
         private set
 
     private val listeners = mutableListOf<(T) -> Unit>()
@@ -36,14 +38,16 @@ internal class SavedDocument<T>(
     }
 
     fun observe(listener: (T) -> Unit): () -> Unit {
-        lock.withLock { listeners += listener }
-        return { lock.withLock { listeners -= listener } }
+        listenerLock.withLock { listeners += listener }
+        return { listenerLock.withLock { listeners -= listener } }
     }
 
     fun update(change: (T) -> T) {
         lock.withLock {
-            catchUpLocked()
-            writeLocked(change(value))
+            Diagnostics.span("lock update $timedAs") {
+                catchUpLocked()
+                writeLocked(change(value))
+            }
         }
         notifyListeners()
     }
@@ -110,14 +114,16 @@ internal class SavedDocument<T>(
         val key = shareKey
         if (key != null && SharedDocuments.revision(key) == seen) return
         val changed = lock.withLock {
-            markCurrent()
-            val fresh = current()
-            if (fresh == null || fresh == value) false else { value = fresh; true }
+            Diagnostics.span("lock reload $timedAs") {
+                markCurrent()
+                val fresh = current()
+                if (fresh == null || fresh == value) false else { value = fresh; true }
+            }
         }
         if (changed) notifyListeners()
     }
 
-    private fun notifyListeners() = lock.withLock { listeners.toList() }.forEach { it(value) }
+    private fun notifyListeners() = listenerLock.withLock { listeners.toList() }.forEach { it(value) }
 
     private fun decode(text: String): T? = try {
         tidy(json.decodeFromString(serializer, text))

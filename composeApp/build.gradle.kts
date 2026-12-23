@@ -25,7 +25,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/npc")) { include("*.png"); into("files/npc") }
     from(rootProject.file("assets/types")) { include("*.png"); into("files/types") }
     from(rootProject.file("assets/items")) { include("*.png"); exclude("*-berry.png"); exclude { it.name.endsWith("-mail.png") && it.name != "tropic-mail.png" }; into("files/items") }
-    from(rootProject.file("assets/items-all")) { include(listOf("rice", "boiled-egg", "bread", "apple", "fancy-apple", "pasta", "fried-food", "sausages", "tofu", "salad-mix", "packaged-curry", "berry-juice", "soda-pop", "moomoo-milk", "baguette", "rage-candy-bar", "pearl", "big-pearl", "stardust", "nugget", "snowball", "poke-radar", "heal-ball", "old-rod", "egg").map { "$it.png" }); into("files/items") }
+    from(rootProject.file("assets/items-all")) { include(listOf("rice", "boiled-egg", "bread", "apple", "fancy-apple", "pasta", "fried-food", "sausages", "tofu", "salad-mix", "packaged-curry", "berry-juice", "soda-pop", "moomoo-milk", "baguette", "rage-candy-bar", "pearl", "big-pearl", "stardust", "nugget", "snowball", "poke-radar", "heal-ball", "old-rod", "egg", "bicycle", "pretty-wing").map { "$it.png" }); into("files/items") }
     from(rootProject.file("assets/ribbons")) { include("*.png"); into("files/ribbons") }
     from(rootProject.file("assets/badges")) { include(*(1..40).map { "$it.png" }.toTypedArray()); into("files/badges") }
     from(rootProject.file("assets/hoenn/plots")) { include("*.png"); into("files/hoenn/plots") }
