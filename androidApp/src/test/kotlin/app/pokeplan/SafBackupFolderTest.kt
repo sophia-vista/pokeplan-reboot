@@ -90,15 +90,18 @@ class SafBackupFolderTest : AndroidTestBase() {
         val tree = DocumentsContract.buildTreeDocumentUri(authority, "root")
         val folder = SafBackupFolder(context, tree)
 
-        assertTrue(folder.names().isEmpty(), "a fresh folder is empty")
-        assertTrue(folder.write("backup.json", """{"v":1}"""))
-        assertEquals(listOf("backup.json"), folder.names())
-        assertEquals("""{"v":1}""", folder.read("backup.json"))
-        assertNull(folder.read("missing.json"))
+        fun file(text: String) = File.createTempFile("saf", ".zip").also { it.writeText(text) }
+        fun read(name: String): String? = File.createTempFile("saf-read", ".zip").let { into -> if (folder.read(name, into)) into.readText() else null }
 
-        assertTrue(folder.write("backup.json", """{"v":2}"""))
+        assertTrue(folder.names().isEmpty(), "a fresh folder is empty")
+        assertTrue(folder.write("backup.json", file("""{"v":1}""")))
+        assertEquals(listOf("backup.json"), folder.names())
+        assertEquals("""{"v":1}""", read("backup.json"))
+        assertNull(read("missing.json"))
+
+        assertTrue(folder.write("backup.json", file("""{"v":2}""")))
         assertEquals(1, folder.names().size)
-        assertEquals("""{"v":2}""", folder.read("backup.json"))
+        assertEquals("""{"v":2}""", read("backup.json"))
 
         folder.delete("backup.json")
         assertTrue(folder.names().isEmpty(), "the deleted copy is gone")

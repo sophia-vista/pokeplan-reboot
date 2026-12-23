@@ -230,6 +230,13 @@ A `LiveBackup` backup is one folder per backup (`<millis>/save.json`, `care.json
 
 LiveBackup.restoreNewest restores the newest backup that can be opened: a backup sealed with a Keystore key this phone no longer has is passed over in favour of the one before it, so a lost key does not block a restore.
 
+## `data/src/javaMain/kotlin/app/pokeplan/data/BackupArchive.kt`
+
+- One PBKDF2 key per file, not per entry: 600,000 rounds for each photo would take minutes.
+- Each entry is sealed with its own path as associated data, so entries cannot be swapped.
+- Photos are written one at a time so a large archive is never one string in memory.
+- The manifest is in clear, like the older format. It holds names and checksums only.
+
 ## `data/src/javaMain/kotlin/app/pokeplan/data/OffPhoneBackup.kt`
 
 ### BackupFolder.write contract

@@ -188,12 +188,13 @@ After an old install is sealed, the file is compacted so the clear text does not
 | Kept | 7 daily and 4 weekly | The player's | The newest 7. Only files with the app's exact name pattern are touched |
 
 - The daily jobs wait while storage or battery is low, and make a copy when the newest is more than 20 hours old. A backup is skipped when there is not room for twice its size plus 5 MB.
-- A saved copy is one JSON file with a checksum. It carries LINK's photos inside it. A file over 64 MB is refused when it is restored.
+- A saved copy and an off-phone copy are one zip file: a list of entries with a checksum each, one entry for each document, and each LINK photo as its own entry. LINK, HEAL, MINT, CARE, PLAN notes and places are sealed with one key made from the passphrase. Every entry is checked before anything is replaced. A file over 2 GB is refused. JSON files made before this still restore, up to 64 MB.
 - An off-phone copy is read back and checked before any old one is removed. The card says so quietly when the last good copy is over 3 days old. Stopping forgets the folder and passphrase and leaves the copies.
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
 - PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
 - The launcher's layout and settings are in every backup, as the `launcher` document, not sealed in a saved file. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
-- **Gap:** when HEAL or MINT cannot be opened on this run, the backup or off-phone copy is made without that module instead of being refused.
+- When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.
+- **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
 
 ### Restore, damage and migration
 

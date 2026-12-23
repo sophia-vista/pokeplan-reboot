@@ -16,11 +16,13 @@ class LiveBackup(
         return take(live, nowMillis)
     }
 
-    data class Info(val millis: Long, val documents: List<String>, val bytes: Long)
+    data class Info(val millis: Long, val documents: List<String>, val bytes: Long, val leftOut: List<String> = emptyList())
 
     fun list(): List<Info> = complete().sortedByDescending { it.name.toLong() }.map { f ->
-        Info(f.name.toLong(), File(f, DONE).readText().split(",").filter { it.isNotEmpty() }, f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L)
+        Info(f.name.toLong(), File(f, DONE).readText().split(",").filter { it.isNotEmpty() }, f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L, leftOutOf(f))
     }
+
+    private fun leftOutOf(folder: File): List<String> = File(folder, LEFT).takeIf { it.exists() }?.readText()?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
 
     fun hasRoomFor(bytes: Long): Boolean {
         dir.mkdirs()
@@ -44,6 +46,7 @@ class LiveBackup(
                 temp.writeText(sealWith?.let { SEALED + it.seal(json) } ?: json)
                 check(temp.renameTo(File(folder, "$name.json"))) { "could not finish the backup of '$name'" }
             }
+            live.unopenable().takeIf { it.isNotEmpty() }?.let { File(folder, LEFT).writeText(it.joinToString(",")) }
             File(folder, DONE).writeText(docs.keys.sorted().joinToString(","))
         } catch (e: Exception) {
             folder.deleteRecursively()
@@ -113,6 +116,7 @@ class LiveBackup(
         const val DAY = 24 * 60 * 60 * 1000L
         private const val HOUR = 60 * 60 * 1000L
         private const val DONE = "DONE"
+        private const val LEFT = "LEFT"
 
         const val SEALED = "BK1:"
 
