@@ -200,6 +200,7 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 **Person teams.** Each person but Me can keep up to six owned Pokémon. Me's team is LINK's own party, not a second one.
 
 - A team is filled from the PC box, one place for each Pokémon. It helps no rewards.
+- A person's page keeps the Pokémon apart from the records: a bar pinned to the foot with the six places and Safari.
 - Each member gains 8 experience a day, plus 20 when a new memory names that person and 80 on a milestone date of theirs, up to 160 a week. The days count whether or not LINK is opened.
 - Nothing decays and nothing is lost by doing nothing. Days before the team existed pay nothing.
 - Removing a person, or erasing people, sends their team to the PC box.

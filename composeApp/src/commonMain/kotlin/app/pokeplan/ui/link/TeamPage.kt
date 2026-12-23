@@ -1,5 +1,14 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,14 +50,47 @@ import app.pokeplan.ui.theme.Spacing
 
 private const val TEAM_COLUMNS = 3
 private const val PICK_PAGE = 20
+private val BAR_PORTRAIT = 36.dp
+private val BAND_EDGE = 3.dp
+private const val BAND_TINT = 0.1f
 
 internal fun personTeam(model: AppModel, personId: String): List<OwnedPokemon> = model.data.player.partyOf(PartyIds.person(personId))
 
+private fun safariShown(model: AppModel, p: Person): Boolean = model.link.safariOn && model.link.safariPool(p.id).isNotEmpty()
+
+private fun teamShown(model: AppModel, p: Person): Boolean = !p.isMe && (model.link.data.settings.postcardTrail || personTeam(model, p.id).isNotEmpty())
+
+internal fun hasPokemonBar(model: AppModel, p: Person): Boolean = teamShown(model, p) || safariShown(model, p)
+
 @Composable
-internal fun TeamStrip(team: List<OwnedPokemon>) {
-    if (team.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        team.forEach { Portrait(it.form.id, it.isShiny, it.nickname, size = 48.dp) }
+internal fun Modifier.pokemonBarBand(): Modifier {
+    val accent = ModuleAccent.LINK.accent
+    return background(accent.copy(alpha = BAND_TINT)).drawBehind { drawRect(accent, size = Size(size.width, BAND_EDGE.toPx())) }
+}
+
+@Composable
+internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit, onAdd: () -> Unit, onSafari: () -> Unit) {
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        if (teamShown(model, p)) {
+            val team = personTeam(model, p.id)
+            repeat(OwnedPokemon.PARTY_SIZE) { slot ->
+                val member = team.getOrNull(slot)
+                Box(
+                    Modifier.weight(1f).height(Spacing.Target).clip(PixelShape).background(Pixel.Panel).border(2.dp, Pixel.InkSoft, PixelShape)
+                        .clickable(onClickLabel = if (member == null) "Add a Pokémon" else "Open the team", role = Role.Button) { if (member == null) onAdd() else onTeam() }
+                        .semantics { contentDescription = member?.let { "${it.nickname}, level ${it.level}" } ?: "Empty team place" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (member == null) Text("+", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                    else Portrait(member.form.id, member.isShiny, member.nickname, size = BAR_PORTRAIT)
+                }
+            }
+        }
+    }
+    if (safariShown(model, p)) {
+        val missing = model.link.safariMissing(p.id)
+        val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; model.link.safariToday(p.id).visited -> "Tomorrow"; else -> "Open today" }
+        PixelButton("Safari", onSafari, Modifier.semantics { contentDescription = "Friend Safari, $state" }, color = Pixel.InkSoft, compact = true)
     }
 }
 

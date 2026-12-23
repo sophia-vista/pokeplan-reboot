@@ -75,9 +75,14 @@ internal fun PersonScreen(model: AppModel, personId: String) {
             if (sub != null) LinkMenuKey(model)
             else if (!editing && !choosing) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true)
         },
-        foot = if (sub != PersonSub.LIKES || asked != null) null else nextQuestion(model, p)?.let { q ->
-            { PixelButton("Ask the next question", { asked = q }, Modifier.weight(1f), ModuleAccent.LINK.accent, main = true) }
+        foot = when {
+            sub == PersonSub.LIKES && asked == null -> nextQuestion(model, p)?.let { q ->
+                { PixelButton("Ask the next question", { asked = q }, Modifier.weight(1f), ModuleAccent.LINK.accent, main = true) }
+            }
+            sub == null && !editing && !choosing && hasPokemonBar(model, p) -> ({ PokemonBar(model, p, onTeam = { sub = PersonSub.TEAM }, onAdd = { sub = PersonSub.TEAM_ADD }, onSafari = { sub = PersonSub.SAFARI }) })
+            else -> null
         },
+        footModifier = if (sub == null) Modifier.pokemonBarBand() else Modifier,
     ) {
         if (choosing) { PersonPicture(model, p) { choosing = false }; return@SectionScaffold }
         if (editing) { UpTo { editing = false }; TextBox { PersonForm(model, p) { editing = false } }; return@SectionScaffold }
@@ -203,18 +208,6 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
         if (connections.isNotEmpty() || data.people.size > 1) {
             val firstOne = connections.firstOrNull()?.let { (c, other) -> "${LinkRules.displayName(other)}, ${c.label}" }
             LinkLine("Connected to", when { firstOne == null -> "Add"; connections.size == 1 -> firstOne; else -> "$firstOne and ${connections.size - 1} more" }) { onPage(PersonSub.CONNECTED) }
-            Rule()
-        }
-        val team = personTeam(model, p.id)
-        if (!p.isMe && (link.data.settings.postcardTrail || team.isNotEmpty())) {
-            LinkLine("Team", if (team.isEmpty()) "Add" else "${team.size} of ${app.pokeplan.core.pokemon.OwnedPokemon.PARTY_SIZE}") { onPage(PersonSub.TEAM) }
-            TeamStrip(team)
-            Rule()
-        }
-        if (link.safariOn && link.safariPool(p.id).isNotEmpty()) {
-            val missing = link.safariMissing(p.id)
-            val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; link.safariToday(p.id).visited -> "Tomorrow"; else -> "Open today" }
-            LinkLine("Friend Safari", state) { onPage(PersonSub.SAFARI) }
             Rule()
         }
     }

@@ -2344,7 +2344,9 @@ class ScreenshotTest {
             m.linkPersonTab = tab
             m.linkPersonId = ana.id
         }
-        link("link-person-with-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, prepare = open(0))
+        link("link-person-with-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(0))
+        link("link-person-with-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, dark = true, prepare = open(0))
+        link("link-person-with-team-large", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, fontScale = 1.3f, prepare = open(0))
         link("link-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, prepare = open(4))
         link("link-team-add", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(5))
         link("link-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, dark = true, prepare = open(4))
