@@ -92,6 +92,11 @@ class BackChainTest {
             scene({ app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {} }) { s ->
                 s.settle()
                 s.back()
+                if (section == WorldSection.SHOP) {
+                    assertEquals(WorldSection.TOWN, m.worldSection, "Back from the shop lands on the town")
+                    s.settle()
+                    s.back()
+                }
                 assertNull(m.worldSection, "Back from World's ${section.label} lands on World's menu")
                 assertEquals(Module.WORLD, m.module)
                 s.back()
