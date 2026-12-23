@@ -28,8 +28,8 @@ Everything here is built and covered by automated tests to some degree. **The on
 | BASE | Chores, things, upkeep, notes, projects, the room | The room as the scene of its today screen (REP-163) |
 | LINK | People, memories and eras, dates and follow-ups, contacts | See `MODULES/LINK.md` |
 | WORLD | Expeditions, jobs, town, two story arcs | More regions and systems |
-| GEAR | 21 tools | Which tools to drop or merge (REP-028) |
-| Launcher | Home screen, widget grid, search, living town | Module widgets, saved positions (REP-045) |
+| GEAR | 21 tools | Which tools to drop or merge |
+| Launcher | Home screen, widget grid, search, living town | Launcher settings in the backup (REP-045) |
 | Pokémon | One place each, parties, one Bag, one method per life module | The other 12 methods (REP-156) |
 | Shared app shell | Four tabs, Settings, reminders, backups | Side menu, one home per setting, today screens (REP-161 to REP-163) |
 

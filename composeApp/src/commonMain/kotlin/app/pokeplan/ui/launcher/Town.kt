@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.rememberCachedImage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -209,7 +210,7 @@ internal fun Town(
         if (dark > 0f) Box(Modifier.matchParentSize().background(Pixel.Night.copy(alpha = dark.coerceIn(0f, 1f))))
         val top = if (geo != null) 0f else SCENE_TOP
         val bottom = if (geo != null) 1f else SCENE_BOTTOM
-        val calm = data.settings.reduceMotion || !active
+        val calm = data.settings.reduceMotion || LocalReduceMotion.current || !active
         val darkNow = dark
         val scope = rememberCoroutineScope()
         LaunchedEffect(guardian?.id) {
