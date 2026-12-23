@@ -136,7 +136,7 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 | HEAL | `heal_*`: activity, hydration, sleep, measurements, goals, steps, vitals, medications, doses, periods, symptoms, appointments, health notes, foods, saved meals, meals, state | Yes, every row |
 | MINT | `mint_*`: accounts, categories, transactions, budgets, bills, payments, reconciliations, reviews, state | Yes, every row |
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most) | Yes, with MINT's key |
-| BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired, REP-199), room, plots, recipes, state | No |
+| BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired, REP-199), room (retired, REP-200), plots, recipes, state | No |
 | LINK | `link_*`: people, notes, dates, follow-ups, state (which holds the memories and photo records). Photo images are files in `link-photos/` | Yes, every row and photo file |
 | WORLD, GEAR, settings, reward history | Inside the `save` document | No |
 | Links between modules | The `integrations` document | No |

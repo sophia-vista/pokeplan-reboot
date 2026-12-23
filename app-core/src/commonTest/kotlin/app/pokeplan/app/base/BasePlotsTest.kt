@@ -29,7 +29,6 @@ class BasePlotsTest {
     private class Bridge(val inner: GameStore) : World {
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun base(event: BaseEvent): List<Reward>? = inner.base(event)
-        override fun ownedDecorations(): Set<String> = inner.ownedDecorations()
         override fun grantBerries(flavor: String, count: Int): Boolean = inner.grantBerries(flavor, count)
     }
 
@@ -184,7 +183,7 @@ class BasePlotsTest {
         val again = BaseStore(s.storage, s.clock, Bridge(s.game), utc, rng = Random(5))
         assertEquals(before, again.data.plots)
         assertTrue(again.export(setOf(BaseKinds.PLOTS)).contains("plot-1"))
-        assertFalse(again.export(setOf(BaseKinds.ROOM)).contains("plot-1"))
+        assertFalse(again.export(setOf(BaseKinds.RECIPES)).contains("plot-1"))
         again.erase(BaseKinds.PLOTS)
         assertTrue(again.data.plots.isEmpty())
         assertEquals(4, again.plots().size, "after an erase they start again")

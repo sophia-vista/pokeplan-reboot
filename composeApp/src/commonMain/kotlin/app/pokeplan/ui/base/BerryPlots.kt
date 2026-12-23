@@ -1,5 +1,9 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.runtime.produceState
+import app.pokeplan.ui.orNull
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import pokeplan.composeapp.generated.resources.Res
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +41,20 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+
+private val bitmaps = mutableMapOf<String, ImageBitmap?>()
+
+@Composable
+internal fun rememberHoenn(path: String): ImageBitmap? {
+    val image by produceState(bitmaps[path], path) {
+        value = bitmaps[path]
+        if (value == null) {
+            value = orNull { Res.readBytes(path).decodeToImageBitmap() }
+            bitmaps[path] = value
+        }
+    }
+    return image
+}
 
 private const val TREE_W = 16
 private const val TREE_H = 32
