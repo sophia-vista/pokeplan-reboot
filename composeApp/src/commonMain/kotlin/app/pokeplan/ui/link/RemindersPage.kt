@@ -56,6 +56,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
     var openTodo by remember { mutableStateOf(jump?.id?.takeIf { jump.tab != REMINDERS_DATES }) }
     var openDate by remember { mutableStateOf(jump?.id?.takeIf { jump.tab == REMINDERS_DATES }) }
     var showDone by remember { mutableStateOf(jump?.tab == REMINDERS_DONE) }
+    var donePages by remember { mutableStateOf(1) }
     var addingTodo by rememberSaveable { mutableStateOf(jump?.tab == REMINDERS_ADD_TODO) }
     var addingDate by rememberSaveable { mutableStateOf(false) }
     val adding = addingTodo || addingDate
@@ -116,12 +117,14 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
         val done = link.followUpHistory()
         if (done.isNotEmpty()) LinkColumn {
             LinkLine("Done", "${done.size}") { showDone = !showDone }
-            if (showDone) done.take(60).forEach { f ->
+            val shownDone = done.take(donePages * DONE_PAGE)
+            if (showDone) shownDone.forEach { f ->
                 RecordRow(
                     f.title, listOfNotNull(f.personId?.let { id -> data.people.firstOrNull { it.id == id }?.let(LinkRules::displayName) }, closedLine(f, today)).joinToString(", "),
                     trail = { if (f.status != FollowUpStatus.OPEN && planTask(model, f) == null) PixelButton("Reopen", { link.reopen(f.id) }, color = Pixel.InkSoft, compact = true) },
                 )
             }
+            if (showDone) ShowMore(done.size - shownDone.size) { donePages++ }
         }
     }
 }
@@ -142,3 +145,5 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
         }
     }
 }
+
+private const val DONE_PAGE = 30
