@@ -46,6 +46,8 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.UNOWN -> "dampcave"
     PokemonMethod.HOT_SPRING -> "spring"
     PokemonMethod.DREAM_WORLD -> "forest"
+    PokemonMethod.ROTOM -> "city"
+    PokemonMethod.POKEBLOCK -> "forest"
     PokemonMethod.SAFARI_ZONE -> "meadow"
     PokemonMethod.POKEMON_SLEEP -> "forest"
     PokemonMethod.FISHING_ROD -> "beach"
@@ -103,7 +105,7 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
             if (next != null) EncounterScene(model, next)
             else waiting.firstOrNull()?.let { e ->
                 val minutes = ((e.readyAtMillis - store.nowMillis + 59_999) / 60_000).coerceAtLeast(1)
-                Text("Someone comes to the tree in $minutes min", style = MaterialTheme.typography.bodyMedium)
+                Text(if (method == PokemonMethod.POKEBLOCK) "Someone comes to the block in $minutes min" else "Someone comes to the tree in $minutes min", style = MaterialTheme.typography.bodyMedium)
             }
             if (ready.size > 1) Text("${ready.size - 1} more waiting", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (counting) {

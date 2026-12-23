@@ -52,6 +52,9 @@ import app.pokeplan.plan.toLocalDateTime
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.TimeZone
@@ -95,6 +98,8 @@ class MintStore(
     private fun newId(): String = newId(nowMillis, rng)
 
     fun noonOf(day: LocalDate): Long = day.atStartOfDayIn(zone).toEpochMilliseconds() + 12 * 3_600_000L
+
+    fun momentOf(day: LocalDate, time: LocalTime): Long = LocalDateTime(day, time).toInstant(zone).toEpochMilliseconds()
 
     private fun dayOf(millis: Long): LocalDate = millis.toLocalDateTime(zone).date
 

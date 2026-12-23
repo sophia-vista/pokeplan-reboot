@@ -355,6 +355,7 @@ class BaseStore(
         val supplies = lines.mapNotNull { it.supply?.id }.toSet()
         val keys = lines.map(BaseRules::basketKey).toSet()
         update { d -> d.copy(restock = d.restock.filterNot { it.id in entries || it.supplyId in supplies }, basket = d.basket - keys) }
+        if (data.settings.progression) world.baseRestocked()
         return null
     }
 
@@ -494,6 +495,8 @@ class BaseStore(
     }
 
     var photos: RecipePhotos? = null
+
+    fun cooked(recipeId: String) { if (data.settings.progression) world.baseCooked(recipeId) }
 
     fun setRecipePhoto(id: String, photo: String) = update { d ->
         d.copy(recipes = d.recipes.map { if (it.id == id) it.copy(photo = photo, updatedMillis = nowMillis) else it })

@@ -1772,6 +1772,17 @@ class ScreenshotTest {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
             }
         }
+        val money = AppModel(store)
+        if (money.mint.data.accounts.isEmpty()) money.mint.addAccount("GCash", app.pokeplan.mint.AccountType.CASH, "PHP", 500_000)
+        val cats = money.mint.data.categories.filter { it.kind == app.pokeplan.mint.CategoryKind.EXPENSE }.take(2).map { it.name }
+        val spent = """{"pokelife":1,"items":[{"op":"add","to":"mint.expense","fields":{"amount":"1250","account":"GCash","payee":"Market","date":"yesterday","time":"6pm","split":"${cats[0]} 1000, ${cats[1]} 250"}}]}"""
+        listOf("words" to "Dentist tomorrow 9am", "split" to spent).forEach { (name, shared) ->
+            val model = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare(shared) }
+            if (model.mint.data.accounts.isEmpty()) model.mint.addAccount("GCash", app.pokeplan.mint.AccountType.CASH, "PHP", 500_000)
+            render("share-$name-${if (dark) "dark" else "light"}", height = 1200, minBytes = 2_000) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+            }
+        }
         val large = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare("Buy oat milk\nThe unsweetened one") }
         render("share-large-${if (dark) "dark" else "light"}", height = 1200, fontScale = 1.3f) {
             PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(large) } }
@@ -3934,6 +3945,27 @@ class ScreenshotTest {
         override fun chooseFile(onChosen: (StagedBackup?, String?) -> Unit) {}
         override fun applyChosen(passphrase: String?, onDone: (String) -> Unit) {}
     }
+
+    @Test
+    fun backupsWithoutAModule() {
+        for ((tag, left) in listOf("before" to emptyList<String>(), "built" to listOf("Link"))) {
+            val model = AppModel(storeWithTeam(), backups = object : BackupAccess by FakeBackups(null) {
+                override fun automatic() = listOf(BackupEntry(clock.nowMillis(), 1, left), BackupEntry(clock.nowMillis() - 86_400_000L, 1))
+            })
+            val scene = ImageComposeScene(width = 540, height = 700, density = Density(1.5f, 1f)) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 8) } } }
+            var nanos = 0L
+            fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+            settle()
+            scene.semanticsOwners.flatMap { it.rootSemanticsNode.let(::allNodes) }
+                .first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && allNodes(n).any { c -> c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { "Go back to a backup" in it.text } } }
+                .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke()
+            settle()
+            File("build/screenshots/backups-$tag.png").writeBytes(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.close()
+        }
+    }
+
+    private fun allNodes(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::allNodes)
 
     @Test
     fun offPhoneBackupCard() = listOf(false, true).forEach { dark ->

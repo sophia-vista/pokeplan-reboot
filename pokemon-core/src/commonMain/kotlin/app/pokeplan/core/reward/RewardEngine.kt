@@ -450,7 +450,7 @@ object RewardEngine {
 
     val HOME_CANDIES: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 2, BaseKind.MAINTENANCE to 4)
 
-    val HOME_EGG_POINTS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 0, BaseKind.MAINTENANCE to 2)
+    val HOME_EGG_POINTS: Map<BaseKind, Int> = mapOf(BaseKind.CHORE to 0, BaseKind.MAINTENANCE to 0)
     const val HOME_EGG_METER_SIZE = 5
 
     val LINK_CANDIES: Map<LinkMoment, Int> = mapOf(

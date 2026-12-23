@@ -1,6 +1,6 @@
 package app.pokeplan.app.platform
 
-data class BackupEntry(val millis: Long, val bytes: Long)
+data class BackupEntry(val millis: Long, val bytes: Long, val leftOut: List<String> = emptyList())
 
 data class StagedBackup(val createdAtMillis: Long, val documents: List<String>, val needsPassphrase: Boolean = false)
 

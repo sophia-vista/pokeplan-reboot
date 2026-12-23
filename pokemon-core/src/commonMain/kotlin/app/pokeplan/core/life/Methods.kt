@@ -43,6 +43,8 @@ enum class PokemonMethod(
     @SerialName("hot-spring") HOT_SPRING(LifeModule.CARE, MethodShape.FILL, 3, "Hot spring", "breaks", "Someone strolled into the hot spring"),
     @SerialName("dream-world") DREAM_WORLD(LifeModule.CARE, MethodShape.FILL, 3, "Dream World", "days of writing", "Someone is dreaming here"),
     @SerialName("unown") UNOWN(LifeModule.PLAN, MethodShape.FILL, 7, "Unown", "days of notes", "Your notes spelled something"),
+    @SerialName("rotom") ROTOM(LifeModule.BASE, MethodShape.FILL, 3, "Rotom", "upkeeps", "Rotom came out of an appliance"),
+    @SerialName("pokeblock") POKEBLOCK(LifeModule.BASE, MethodShape.WAIT, 3, "Pokéblocks", "cooks", "Someone is drawn to the Pokéblock", 10..60),
     @SerialName("safari-zone") SAFARI_ZONE(LifeModule.HEAL, MethodShape.FILL, 10, "Safari walk", "steps", "Something followed you on your walk"),
     @SerialName("pokemon-sleep") POKEMON_SLEEP(LifeModule.HEAL, MethodShape.FILL, 3, "Pokémon Sleep", "nights", "Someone came to sleep beside you"),
     @SerialName("fishing-rod") FISHING_ROD(LifeModule.HEAL, MethodShape.WAIT, 3, "Fishing rod", "days", "Something bit", 10..60),
@@ -81,8 +83,14 @@ object Methods {
     }
 
     private const val UNOWN_ID = 201
+    const val ROTOM_ID = 479
 
-    fun open(state: PlayerState, method: PokemonMethod, region: Region, id: String, nowMillis: Long, rng: Random): Encounter? {
+    fun open(state: PlayerState, method: PokemonMethod, region: Region, id: String, nowMillis: Long, rng: Random, waitingForms: Set<String> = emptySet()): Encounter? {
+        if (method == PokemonMethod.ROTOM) {
+            val forms = Dex.formsOf(ROTOM_ID).map { it.identifier }
+            val held = state.pokemon.filter { it.speciesId == ROTOM_ID }.map { it.formIdentifier }.toSet() + waitingForms
+            return Encounter(id, method, listOf(OutbreakOption(ROTOM_ID, forms.filterNot { it in held }.ifEmpty { forms }.random(rng))), nowMillis, nowMillis)
+        }
         if (method == PokemonMethod.UNOWN) return Encounter(id, method, listOf(OutbreakOption(UNOWN_ID, Dex.defaultForm(UNOWN_ID).identifier)), nowMillis, nowMillis)
         val known = state.caught + state.pokemon.map { it.speciesId }
         val chosen = LinkedHashMap<Int, OutbreakOption>()

@@ -51,6 +51,10 @@ interface BaseWorld : KeptWorld {
 
     fun baseFilled(recordId: String): List<Reward> = emptyList()
 
+    fun baseCooked(recipeId: String) {}
+
+    fun baseRestocked() {}
+
     fun seedHouse(points: Int) {}
 
     fun grantBerries(flavor: String, count: Int): Boolean = false

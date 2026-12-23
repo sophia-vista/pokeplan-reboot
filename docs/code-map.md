@@ -300,7 +300,7 @@ Package `app.pokeplan.data`. SQLDelight on SQLite. Code shared by Android and de
 | One module's tables | `PlanTables.kt`, `PokemonTables.kt`, `CareTables.kt`, `HealTables.kt`, `MintTables.kt`, `BaseTables.kt`, `LinkTables.kt` |
 | Sealing rows, locked-module errors | `RowCipher.kt`, `AesGcmCipher.kt` |
 | Android Keystore keys | `KeystoreMintKey.kt` (all of them) |
-| Backup file, sealed with a passphrase | `BackupBundle.kt`, `PassphraseSealer.kt`, `Pbkdf2Sealer.kt` |
+| Backup file, sealed with a passphrase | `BackupArchive.kt` (zip), `BackupBundle.kt` (older JSON), `PassphraseSealer.kt`, `Pbkdf2Sealer.kt` |
 | Daily and off-phone backup copies | `LiveBackup.kt`, `OffPhoneBackup.kt`, `BackupRetention.kt` |
 | Typed rows for Pokémon and the reward ledger, used by `PokemonTables` | `PokemonRepository.kt`, `EconomyRepository.kt` |
 | Check of every migration | `./gradlew :data:jvmTest` |

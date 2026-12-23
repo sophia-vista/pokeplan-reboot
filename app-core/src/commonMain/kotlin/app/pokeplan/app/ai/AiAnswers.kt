@@ -1,5 +1,6 @@
 package app.pokeplan.app.ai
 
+import app.pokeplan.kit.DatePattern
 import app.pokeplan.app.GameStore
 import app.pokeplan.plan.Rank
 import app.pokeplan.plan.Task
@@ -171,7 +172,7 @@ object AiAnswers {
                     val values = fields.filterKeys { it != "done" }.filterValues { it != JsonNull }
                         .mapValues { (_, v) -> (v as? JsonPrimitive)?.content ?: throw AiRefused("A value could not be read.") }
                     unfinished = values.filterKeys { k -> target.fields.any { it.key == k } }
-                    val clean = target.clean(values)
+                    val clean = target.clean(values, store.today, DatePattern.monthFirst(DatePattern.resolve(store.data.settings.dateFormat)))
                     target.check(clean)
                     val detail = target.fields.mapNotNull { f ->
                         clean[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (f.choices().firstOrNull { it.first == v }?.second ?: v).take(60) }

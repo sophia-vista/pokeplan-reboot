@@ -9,7 +9,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-class Pbkdf2Sealer(private val iterations: Int = ITERATIONS, private val random: SecureRandom = SecureRandom()) : PassphraseSealer {
+class Pbkdf2Sealer(val iterations: Int = ITERATIONS, private val random: SecureRandom = SecureRandom()) : PassphraseSealer {
     override fun seal(plain: String, passphrase: String): String {
         require(PassphraseSealer.refusal(passphrase) == null) { "the passphrase is too short" }
         val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
@@ -40,6 +40,27 @@ class Pbkdf2Sealer(private val iterations: Int = ITERATIONS, private val random:
         }
     } catch (e: Exception) { null }
 
+    inner class Keyed(private val secret: SecretKeySpec) {
+        fun seal(plain: ByteArray, name: String): ByteArray {
+            val iv = ByteArray(IV_BYTES).also(random::nextBytes)
+            val c = Cipher.getInstance(TRANSFORM)
+            c.init(Cipher.ENCRYPT_MODE, secret, GCMParameterSpec(TAG_BITS, iv))
+            c.updateAAD((ARCHIVE + name).encodeToByteArray())
+            return iv + c.doFinal(plain)
+        }
+
+        fun open(sealed: ByteArray, name: String): ByteArray? = try {
+            if (sealed.size <= IV_BYTES) null else {
+                val c = Cipher.getInstance(TRANSFORM)
+                c.init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
+                c.updateAAD((ARCHIVE + name).encodeToByteArray())
+                c.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
+            }
+        } catch (e: Exception) { null }
+    }
+
+    fun keyed(passphrase: String, salt: ByteArray, count: Int): Keyed = Keyed(key(passphrase, salt, count))
+
     private fun key(passphrase: String, salt: ByteArray, count: Int): SecretKeySpec {
         val spec = PBEKeySpec(Normalizer.normalize(passphrase, Normalizer.Form.NFKC).toCharArray(), salt, count, KEY_BITS)
         try {
@@ -50,6 +71,7 @@ class Pbkdf2Sealer(private val iterations: Int = ITERATIONS, private val random:
     companion object {
         const val ITERATIONS = 600_000
         const val MAX_ITERATIONS = 5_000_000
+        private const val ARCHIVE = "pokelife-archive:"
         private const val TRANSFORM = "AES/GCM/NoPadding"
         private const val TAG_BITS = 128
         private const val IV_BYTES = 12

@@ -2,7 +2,6 @@ package app.pokeplan
 
 import android.net.Uri
 import app.pokeplan.app.storage.StoreWrites
-import app.pokeplan.data.BackupBundle
 import app.pokeplan.data.BackupFolder
 import app.pokeplan.data.DataStore
 import app.pokeplan.data.OffPhoneBackup
@@ -26,8 +25,8 @@ class OffPhoneTest : AndroidTestBase() {
 
     private class DiskFolder(val dir: File) : BackupFolder {
         override fun names() = dir.list()?.toList().orEmpty()
-        override fun write(name: String, text: String): Boolean { File(dir, name).writeText(text); return true }
-        override fun read(name: String) = File(dir, name).takeIf { it.exists() }?.readText()
+        override fun write(name: String, from: File): Boolean { from.copyTo(File(dir, name), overwrite = true); return true }
+        override fun read(name: String, into: File): Boolean = File(dir, name).takeIf { it.exists() }?.also { it.copyTo(into, overwrite = true) } != null
         override fun delete(name: String) { File(dir, name).delete() }
     }
 
@@ -62,11 +61,12 @@ class OffPhoneTest : AndroidTestBase() {
         val f = folder()
         assertEquals("Copied to the folder.", OffPhone.run(context, force = true, folder = f))
         val name = f.names().single()
-        val text = assertNotNull(f.read(name))
+        val copy = File(f.dir, name)
+        val text = java.util.zip.ZipFile(copy).use { z -> z.entries().asSequence().joinToString("\n") { z.getInputStream(it).readBytes().decodeToString() } }
         assertFalse("Zebracrossingnote" in text || "Quokkabank" in text, "the copy holds no Mint or Heal in clear")
-        val ready = assertIs<BackupBundle.Staged.Ready>(BackupBundle.stage(text, DataStore.SCHEMA_VERSION))
+        val ready = assertIs<app.pokeplan.data.BackupArchive.Checked.Ready>(app.pokeplan.data.BackupArchive.check(copy, DataStore.SCHEMA_VERSION))
         assertTrue(ready.needsPassphrase)
-        assertNull(BackupBundle.unlock(ready, "not the passphrase", app.pokeplan.data.Pbkdf2Sealer(iterations = 1_000)))
+        assertNull(app.pokeplan.data.BackupArchive.unlock(copy, "not the passphrase", app.pokeplan.data.Pbkdf2Sealer(iterations = 1_000), DataStore.SCHEMA_VERSION))
         assertEquals("A recent copy is already there.", OffPhone.run(context, force = false, folder = f), "not twice in a day")
     }
 

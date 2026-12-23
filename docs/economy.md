@@ -84,7 +84,9 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | Action | Pays |
 |---|---|
 | **Chore** | 2 candy · 10 Poké · 4 pts · lead +1 · Secret Base visitor +1 · house point +1 |
-| **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · house points +2 |
+| **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · Rotom +1 · house points +2 |
+| **Cooking a recipe to the end,** once a day for each recipe | Pokéblocks +1, nothing else |
+| **Putting shopping away,** once a day | Rock digging +1; every fourth is one fossil |
 | **Quick fill card** that gives a supply its amount or area, once for each supply | 1 candy · 10 Poké · 2 pts · lead +1 |
 | **House points** | Building site at 10, finished house at 40, one more house for every 50 after that (`MODULES/BASE.md`, "The house") |
 | **A new area, chore, supply, item, warranty, upkeep, note, project or recipe** | The flat record reward |
@@ -128,7 +130,10 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | HEAL | Fishing rod | 3 days with a drink, then 10 to 60 minutes | none | |
 | HEAL | Pokémon Center | 5 new records or doses (at most 5 counted a day), then 10 to 60 minutes | none | |
 | MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
-| BASE | Secret Base visitor | 5 chores | Habitat Egg | 5 |
+| BASE | Secret Base visitor | 5 chores | none | |
+| BASE | Rotom | 3 upkeeps | none | |
+| BASE | Rock digging | 4 days of putting away, for a fossil | none | |
+| BASE | Pokéblocks | 3 cooks, then 10 to 60 minutes | none | |
 | LINK | Pokémon Snap | 2 memories | Delibird mail | 3 |
 
 Each rolls like a 15-minute session, from that module's region. Unown is always Unown.

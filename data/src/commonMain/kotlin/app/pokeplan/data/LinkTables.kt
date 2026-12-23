@@ -209,6 +209,12 @@ class LinkTables(private val store: DataStore) {
     /** The bytes of a photo kept as a file, or null. */
     fun photoBytes(id: String): ByteArray? = photos()?.get(id)
 
+    fun putPhoto(id: String, bytes: ByteArray): Boolean {
+        val files = photos() ?: return false
+        files.put(id, bytes)
+        return files.size(id) == bytes.size.toLong()
+    }
+
     private fun needsBytes(photo: JsonElement): Boolean {
         val o = photo as? JsonObject ?: return false
         return (o["data"] as? JsonPrimitive)?.contentOrNull.isNullOrEmpty() && (o["id"] as? JsonPrimitive)?.contentOrNull != null

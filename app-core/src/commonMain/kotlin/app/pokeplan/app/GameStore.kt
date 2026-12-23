@@ -487,6 +487,31 @@ class GameStore(
         return paid
     }
 
+    override fun baseCooked(recipeId: String) {
+        if (!data.onboarded || !earns(LifeModule.BASE)) return
+        val key = keptKey("base:cook:$recipeId:$streakDay")
+        if (key in data.keptPaid) return
+        update { d -> LifeLedger.advance(d.copy(keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)), PokemonMethod.POKEBLOCK, 1, nowMillis, rng) { newId() } }
+    }
+
+    fun rockDays(): Int = data.counters[Counters.ROCK_DAYS] ?: 0
+
+    override fun baseRestocked() {
+        if (!data.onboarded || !earns(LifeModule.BASE)) return
+        val day = streakDay
+        val today = day.toEpochDays().toInt()
+        if (data.counters[Counters.ROCK_LAST_DAY] == today) return
+        update { d ->
+            val count = (d.counters[Counters.ROCK_DAYS] ?: 0) + 1
+            val next = d.copy(counters = d.counters + (Counters.ROCK_DAYS to count % ROCK_DIG_DAYS) + (Counters.ROCK_LAST_DAY to today))
+            if (count < ROCK_DIG_DAYS) return@update next
+            val all = Items.fossils.keys.toList()
+            val lacked = all.filter { d.player.inventory[it] == 0 && Items.fossils.getValue(it) !in d.player.caught }
+            val fossil = lacked.ifEmpty { all }.random(rng)
+            log(BASE_LOG_PREFIX + "Rock digging", listOf(Reward.ItemDrop(fossil, 1)), next.copy(player = next.player.copy(inventory = next.player.inventory.add(fossil, 1)), rockFind = RockFind(fossil, day)))
+        }
+    }
+
     override fun base(event: BaseEvent): List<Reward>? {
         if (!earns(LifeModule.BASE) || event.id in data.basePaid) return null
         val tally = Counters.base(event.kind)
@@ -494,7 +519,8 @@ class GameStore(
         val outcome = RewardEngine.base(data.player, event, rng)
         val life = LifeEvent(
             event.id, LifeModule.BASE, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
-            methodActions = if (event.kind == BaseKind.CHORE) 1 else 0, eggPoints = RewardEngine.HOME_EGG_POINTS.getValue(event.kind),
+            methodActions = 1, eggPoints = RewardEngine.HOME_EGG_POINTS.getValue(event.kind),
+            method = PokemonMethod.ROTOM.takeIf { event.kind == BaseKind.MAINTENANCE },
         )
         return settleNow(life) { d ->
             settle(d, life, BASE_SOURCES.getValue(event.kind), outcome) {
@@ -2048,6 +2074,7 @@ class GameStore(
         const val BASE_PLOTS_SOURCE = "Berry plots"
 
         const val OLD_BASE_LOG_PREFIX = "Home: "
+        const val ROCK_DIG_DAYS = 4
         private val BASE_SOURCES = mapOf(BaseKind.CHORE to "Habitat Discovery", BaseKind.MAINTENANCE to "Habitat Discovery").mapValues { BASE_LOG_PREFIX + it.value }
 
         const val LINK_LOG_PREFIX = "Link: "

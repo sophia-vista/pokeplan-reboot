@@ -195,7 +195,8 @@ More than one property, landlord tools or rent; shared households and accounts; 
 Checked in the code at 0.389.0.
 
 - **The new pages are built (REP-198)** with their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
-- **Today:** the house with BASE's lead, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, the Secret Base visitor and the party. Upkeep shows from 14 days ahead and warranties from 30.
+- **Today:** the house with BASE's lead, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, one line each for the Secret Base visitor, Rotom, Pokéblocks and rock digging, and the party. Upkeep shows from 14 days ahead and warranties from 30.
+- **Ways to find Pokémon** (`../FEATURES/POKEMON_ECOSYSTEM.md`): chores, upkeep, cooking with **Finish** on the last step, and **Put away**. BASE has no egg meter. All follow the reward switch.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
 - A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
 - Search leaves out what is archived and one-time upkeep that is finished.
@@ -205,12 +206,6 @@ Checked in the code at 0.389.0.
 - Items are always both inventory and upkeep records.
 - Reminders, the reward switch, the lock, export and erase are in Me (REP-162). The today screen follows the common order (REP-163).
 - Sharing a page to the recipe import and a live fetch have not been tried on a phone.
-
-## Decided, not built
-
-| What | Backlog |
-|---|---|
-| Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |
 
 ## Ideas
 

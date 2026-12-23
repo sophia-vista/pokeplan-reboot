@@ -45,6 +45,8 @@ internal object ModuleLoops {
 
     fun originOf(method: PokemonMethod): Origin.How = when (method) {
         PokemonMethod.UNOWN -> Origin.How.UNOWN
+        PokemonMethod.ROTOM -> Origin.How.ROTOM
+        PokemonMethod.POKEBLOCK -> Origin.How.POKEBLOCK
         PokemonMethod.SAFARI_ZONE -> Origin.How.SAFARI_ZONE
         PokemonMethod.POKEMON_SLEEP -> Origin.How.POKEMON_SLEEP
         PokemonMethod.FISHING_ROD -> Origin.How.FISHING_ROD
@@ -78,7 +80,11 @@ object LifeLedger {
         if (added <= 0 && progress(d, method) < method.needed) return d
         val step = Methods.advance(method, progress(d, method), added, waiting(d, method.module).size, bulk)
         val region = if (method.module == LifeModule.PLAN) d.settings.region.open else method.module.region
-        val opened = List(step.opened) { Methods.open(d.player, method, region, newId(), nowMillis, rng) }.filterNotNull()
+        val opened = mutableListOf<Encounter>()
+        repeat(step.opened) {
+            val taken = (d.encounters + opened).filter { it.method == method }.flatMap { e -> e.options.map { it.formIdentifier } }.toSet()
+            Methods.open(d.player, method, region, newId(), nowMillis, rng, taken)?.let(opened::add)
+        }
         return d.copy(methodProgress = d.methodProgress + (method.name to step.progress), encounters = d.encounters + opened)
     }
 }

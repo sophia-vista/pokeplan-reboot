@@ -42,8 +42,8 @@ class OffPhoneBackupTest {
 
     private class DiskFolder(val dir: File) : BackupFolder {
         override fun names() = dir.list()?.toList().orEmpty()
-        override fun write(name: String, text: String): Boolean { File(dir, name).writeText(text); return true }
-        override fun read(name: String) = File(dir, name).takeIf { it.exists() }?.readText()
+        override fun write(name: String, from: File): Boolean { from.copyTo(File(dir, name), overwrite = true); return true }
+        override fun read(name: String, into: File): Boolean = File(dir, name).takeIf { it.exists() }?.also { it.copyTo(into, overwrite = true) } != null
         override fun delete(name: String) { File(dir, name).delete() }
     }
 
@@ -56,14 +56,16 @@ class OffPhoneBackupTest {
         val f = folder()
         val result = OffPhoneBackup(f.let { it }, sealer = sealer).run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0)
         assertEquals(OffPhoneBackup.Result.Done(t0), result)
-        val text = assertNotNull(f.read(OffPhoneBackup.nameOf(t0)))
+        val copy = File(f.dir, OffPhoneBackup.nameOf(t0))
+        val text = java.util.zip.ZipFile(copy).use { z -> z.entries().asSequence().joinToString("\n") { z.getInputStream(it).readBytes().decodeToString() } }
         for (secret in listOf("Savings", "100000")) assertFalse(secret in text, "the copy holds $secret in clear")
-        val ready = assertIs<BackupBundle.Staged.Ready>(BackupBundle.stage(text, DataStore.SCHEMA_VERSION))
+        val ready = assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(copy, DataStore.SCHEMA_VERSION))
         assertTrue(ready.needsPassphrase)
         val other = phone(2)
-        other.live.replaceAll(assertNotNull(BackupBundle.unlock(ready, phrase, sealer)), t0)
+        val opened = assertNotNull(BackupArchive.unlock(copy, phrase, sealer, DataStore.SCHEMA_VERSION))
+        other.live.restore(opened.documents, opened.photos, opened.photo, t0)
         assertEquals(setOf("Savings"), MintStore(MintTables(other.live), clock, game(), TimeZone.UTC, rng = Random(3)).data.accounts.map { it.name }.toSet())
-        assertEquals(null, BackupBundle.unlock(ready, "not the passphrase", sealer))
+        assertEquals(null, BackupArchive.unlock(copy, "not the passphrase", sealer, DataStore.SCHEMA_VERSION))
     }
 
     @Test fun theNewestSevenStayAndOnlyTheAppsOwnFilesAreEverTouched() {
@@ -83,15 +85,15 @@ class OffPhoneBackupTest {
         val f = folder()
         val b = OffPhoneBackup(f, sealer = sealer)
         b.run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0)
-        val before = f.read(OffPhoneBackup.nameOf(t0))
-        val refusing = object : BackupFolder by f { override fun write(name: String, text: String) = false }
+        val before = File(f.dir, OffPhoneBackup.nameOf(t0)).readBytes().toList()
+        val refusing = object : BackupFolder by f { override fun write(name: String, from: File) = false }
         assertIs<OffPhoneBackup.Result.Failed>(OffPhoneBackup(refusing, sealer = sealer).run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0 + day))
-        val cutShort = object : BackupFolder by f { override fun write(name: String, text: String) = f.write(name, text.take(text.length / 2)) }
+        val cutShort = object : BackupFolder by f { override fun write(name: String, from: File): Boolean { val half = File.createTempFile("half", ".zip"); half.writeBytes(from.readBytes().let { it.copyOf(it.size / 2) }); return f.write(name, half) } }
         assertIs<OffPhoneBackup.Result.Failed>(OffPhoneBackup(cutShort, sealer = sealer).run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0 + day))
-        val throwing = object : BackupFolder by f { override fun write(name: String, text: String): Boolean = error("provider gone") }
+        val throwing = object : BackupFolder by f { override fun write(name: String, from: File): Boolean = error("provider gone") }
         assertIs<OffPhoneBackup.Result.Failed>(OffPhoneBackup(throwing, sealer = sealer).run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0 + day))
         assertEquals(listOf(OffPhoneBackup.nameOf(t0)), f.names(), "the bad files were removed, the good one is there")
-        assertEquals(before, f.read(OffPhoneBackup.nameOf(t0)))
+        assertEquals(before, File(f.dir, OffPhoneBackup.nameOf(t0)).readBytes().toList())
     }
 
     @Test fun aCopyIsNotMadeWhenMintCannotBeOpenedHereOrThePassphraseIsShort() {
@@ -118,5 +120,7 @@ class OffPhoneBackupTest {
         assertTrue(OffPhoneBackup.parse("pokelife-backup-2026-11-15-abc.json") == null)
         assertTrue(OffPhoneBackup.parse("pokelife-backup-2001-01-01-$t0.json") == null, "the date must match the time")
         assertTrue(OffPhoneBackup.parse("other.json") == null)
+        val old = OffPhoneBackup.nameOf(t0).removeSuffix(".zip") + ".json"
+        assertEquals(OffPhoneBackup.Copy(t0, old), OffPhoneBackup.parse(old))
     }
 }

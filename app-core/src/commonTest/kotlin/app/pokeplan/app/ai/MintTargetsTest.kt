@@ -33,6 +33,19 @@ class MintTargetsTest {
         return Setup(mint, assertNotNull(mint.addAccount("Wallet", AccountType.CASH, "PHP", 100_000).record).id)
     }
 
+    @Test fun aSplitAndATimeAreKept() {
+        val s = setup()
+        val t = s.target("mint.expense")
+        val names = s.mint.data.categories.filter { it.kind == app.pokeplan.mint.CategoryKind.EXPENSE }.take(2).map { it.name }
+        val values = mapOf("amount" to "1,250", "account" to s.account, "split" to "${names[0]} 1,000, ${names[1]} 250", "time" to "21:15")
+        t.add(values)
+        val tx = s.mint.data.transactions.single()
+        assertEquals(listOf(100_000L, 25_000L), tx.splits.map { it.amountMinor })
+        assertEquals(s.mint.momentOf(s.mint.today, kotlinx.datetime.LocalTime(21, 15)), tx.atMillis)
+        assertFailsWith<AiRefused> { t.check(values + ("split" to "${names[0]} 1,000, ${names[1]} 100")) }
+        assertFailsWith<AiRefused> { t.check(values + ("split" to "${names[0]} 1,250")) }
+    }
+
     @Test
     fun anExpenseIsAddedUndoneAndABadAmountRefused() {
         val s = setup()

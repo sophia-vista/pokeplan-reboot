@@ -67,9 +67,9 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
 | MINT | Paying a bill | **In-game trade:** a trader makes an offer | Not built |
 | BASE | Chores | **Secret Base visitor** | Built |
-| BASE | Upkeep | **Rotom:** a cared-for appliance brings a form of Rotom | Not built |
-| BASE | Stock and items | **Rock digging:** restocking breaks a rock that may hold a fossil | Not built |
-| BASE | Recipes | **Pokéblocks:** a recipe makes a block that attracts a Pokémon | Not built |
+| BASE | Upkeep | **Rotom:** every third upkeep, Rotom comes out of an appliance, in a form not yet held while one is left | Built |
+| BASE | Stock and items | **Rock digging:** every fourth day on which shopping is put away digs up a fossil, one not yet held while one is left. It is revived in WORLD | Built |
+| BASE | Recipes | **Pokéblocks:** every third cook (a recipe counts once a day) a Pokémon of BASE's region is drawn, and can be met 10 to 60 minutes later | Built |
 | LINK | Memories | **Pokémon Snap:** photograph three, keep one | Built |
 | LINK | People | **Friend Safari** | Built |
 | LINK | Finished follow-ups | **Delibird mail** | Built |
