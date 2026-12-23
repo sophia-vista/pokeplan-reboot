@@ -870,3 +870,10 @@ DocumentsContract method and extra names are hidden constants missing from the p
 ## CARE, 22 December 2026
 
 The mood widget never shows which mood was chosen, because the home screen is for anyone to see. Without the phone's key it writes nothing.
+
+## `androidApp/src/main/kotlin/app/pokeplan/widgets/GlanceWidgets.kt`
+
+### Dates widget
+
+- While LINK is locked the widget does not open LINK's store at all.
+- Names are off until turned on, because a home screen is seen by others.

@@ -656,6 +656,8 @@ class LinkStore(
 
     fun setSafari(on: Boolean) = settings { it.copy(safari = on) }
 
+    fun setDateWidgetNames(on: Boolean) = settings { it.copy(dateWidgetNames = on) }
+
     fun setGalleryView(columns: Int, titles: Boolean, sort: String, descending: Boolean) = settings {
         it.copy(galleryColumns = columns.coerceIn(2, 6), galleryTitles = titles, gallerySort = sort, galleryDescending = descending)
     }
