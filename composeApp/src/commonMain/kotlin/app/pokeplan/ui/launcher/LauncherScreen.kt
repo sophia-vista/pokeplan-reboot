@@ -865,12 +865,17 @@ internal fun PokemonMenu(mon: OwnedPokemon, isBuddy: Boolean, pixel: Int, onOpen
     }
 }
 
+internal enum class SettingsPage(val title: String, val glyph: String) {
+    TOWN("Town", "map"), HOME("Home screen", "home"), GESTURES("Gestures", "hand"), WEATHER("Weather and battery", "cloud"), APPS("Apps and reset", "layout"),
+}
+
 @Composable
 internal fun LauncherSettings(
     model: AppModel, prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, isDefault: Boolean, hiddenCount: Int, pixel: Int, host: LauncherHost,
     onTown: () -> Unit, onHidden: () -> Unit, onPlace: () -> Unit, onWidgets: () -> Unit, onClose: () -> Unit,
+    start: SettingsPage? = null,
 ) {
-    val settings = model.data.settings
+    var page by remember { mutableStateOf(start) }
     var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     fun <T> choose(title: String, options: List<ChoiceOption<T>>, current: T, pick: (T) -> Unit) {
         dialog = { PmdChoiceDialog(title, options, current, pixel, onPick = { pick(it); dialog = null }, onClose = { dialog = null }) }
@@ -878,112 +883,136 @@ internal fun LauncherSettings(
     fun confirm(title: String, note: String, action: String, run: () -> Unit) {
         dialog = { PmdConfirmDialog(title, note, action, pixel, onConfirm = { run(); dialog = null }, onClose = { dialog = null }) }
     }
+    BackHandler(enabled = page != null) { page = null }
     Box(Modifier.fillMaxSize().background(Pixel.Night).safeDrawingPadding()) {
+        androidx.compose.runtime.key(page) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.XL), verticalArrangement = Arrangement.spacedBy(Spacing.XL)) {
             PmdBox(pixel, Modifier.fillMaxWidth()) {
                 Column {
-                    PmdMenuLine("Back", pixel, onClick = onClose)
+                    PmdMenuLine("Back", pixel, onClick = { if (page != null) page = null else onClose() })
                     PmdRule(pixel)
-                    PmdTitle("Launcher settings", pixel, icon = "pa-sliders")
+                    PmdTitle(page?.title ?: "Launcher settings", pixel, icon = "pa-${page?.glyph ?: "sliders"}")
                 }
             }
             @Composable
-            fun Section(title: String, glyph: String, content: @Composable () -> Unit) {
+            fun Group(title: String? = null, content: @Composable () -> Unit) {
                 PmdBox(pixel, Modifier.fillMaxWidth()) {
                     Column {
-                        PmdTitle(title, pixel, icon = "pa-$glyph")
-                        PmdRule(pixel)
+                        if (title != null) {
+                            PmdText(title, pixel, Modifier.padding(horizontal = pmdRowPad(pixel, LocalDensity.current.density), vertical = Spacing.M), alpha = 0.75f)
+                            PmdRule(pixel)
+                        }
                         content()
                     }
                 }
             }
             fun sceneName(scene: String) = ((TownScenes.all + TownMaps.all).firstOrNull { it.first == scene } ?: TownScenes.all.first()).second
-            LookPreview(model, prefs, pixel)
-            Section("Look and feel", "map") {
-                PmdMenuLine("Scene: ${sceneName(prefs.scene)}", pixel, icon = "pa-layout", onClick = onTown)
-                PmdChoiceLine("Pokémon in the town", "${prefs.townSize}", pixel, icon = "pa-heart") {
-                    choose("Pokémon in the town", listOf(8, 16, 24).map { ChoiceOption(it, "$it Pokémon") }, prefs.townSize) { onPrefs(prefs.copy(townSize = it)) }
+            when (page) {
+                null -> Group {
+                    SettingsPage.entries.forEach { p -> PmdMenuLine(p.title, pixel, icon = "pa-${p.glyph}") { page = p } }
                 }
-                PmdChoiceLine("Pokémon on town maps", prefs.mapTownSize?.toString() ?: "Same", pixel, icon = "pa-heart") {
-                    choose("Pokémon on town maps", listOf(ChoiceOption<Int?>(null, "Same as elsewhere")) + MAP_TOWN_SIZES.map { ChoiceOption<Int?>(it, "$it Pokémon") }, prefs.mapTownSize) { onPrefs(prefs.withMapTownSize(it)) }
-                }
-                PmdChoiceLine("Movement", prefs.movement.label, pixel, icon = "pa-zap") {
-                    choose("Movement", Movement.entries.map { ChoiceOption(it, it.label) }, prefs.movement) { onPrefs(prefs.withMovement(it)) }
-                }
-                PmdChoiceLine("Weather", prefs.weather.label, pixel, icon = "pa-cloud") {
-                    choose("Weather over the town", Weather.entries.map { ChoiceOption(it, it.label, WEATHER_NOTES[it].orEmpty()) }, prefs.weather) { onPrefs(prefs.copy(weather = it)) }
-                }
-                PmdToggleLine("Clock band at the top", prefs.clockBand, pixel, icon = "pa-clock") { onPrefs(prefs.copy(clockBand = it)) }
-                PmdToggleLine("Four apps at the bottom", prefs.appBand, pixel, icon = "pa-layout") { onPrefs(prefs.copy(appBand = it)) }
-                PmdChoiceLine("Bands", prefs.shade.label, pixel, icon = "pa-sliders") {
-                    choose("How dark the bands are", BandShade.entries.map { ChoiceOption(it, it.label) }, prefs.shade) { onPrefs(prefs.copy(shade = it)) }
-                }
-                PmdChoiceLine("Widgets", if (prefs.framed) "Framed boxes" else "Plain bands", pixel, icon = "pa-layout") {
-                    choose("How widgets are drawn", listOf(ChoiceOption(false, "Plain bands"), ChoiceOption(true, "Framed boxes")), prefs.framed) { onPrefs(prefs.copy(framed = it)) }
-                }
-                PmdChoiceLine("Clock", prefs.clockStyle.label, pixel, icon = "pa-clock") {
-                    choose("Clock style", ClockStyle.entries.map { ChoiceOption(it, it.label) }, prefs.clockStyle) { onPrefs(prefs.copy(clockStyle = it)) }
-                }
-                PmdToggleLine("App names", prefs.appNames, pixel, icon = "pa-eye") { onPrefs(prefs.copy(appNames = it)) }
-                PmdChoiceLine("Icons", if (prefs.bigIcons) "Large" else "Normal", pixel, icon = "pa-grid-2x2-2") {
-                    choose("Icon size", listOf(ChoiceOption(false, "Normal"), ChoiceOption(true, "Large")), prefs.bigIcons) { onPrefs(prefs.copy(bigIcons = it)) }
-                }
-                DayPart.entries.forEach { part ->
-                    val chosen = prefs.dayScenes[part]
-                    PmdChoiceLine("${part.label} scene", chosen?.let { sceneName(it) } ?: "Same", pixel, icon = "pa-layout") {
-                        val options = listOf(ChoiceOption<String?>(null, "Same as the scene")) + (TownScenes.scenes + TownMaps.all + TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { ChoiceOption<String?>(it.first, it.second) }
-                        choose("${part.label} scene", options, chosen) { onPrefs(prefs.withDayScene(part, it)) }
+                SettingsPage.TOWN -> {
+                    LookPreview(model, prefs, pixel)
+                    Group("Scene") {
+                        PmdMenuLine("Scene: ${sceneName(prefs.scene)}", pixel, icon = "pa-layout", onClick = onTown)
+                        DayPart.entries.forEach { part ->
+                            val chosen = prefs.dayScenes[part]
+                            PmdChoiceLine("${part.label} scene", chosen?.let { sceneName(it) } ?: "Same", pixel, icon = "pa-layout") {
+                                val options = listOf(ChoiceOption<String?>(null, "Same as the scene")) + (TownScenes.scenes + TownMaps.all + TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { ChoiceOption<String?>(it.first, it.second) }
+                                choose("${part.label} scene", options, chosen) { onPrefs(prefs.withDayScene(part, it)) }
+                            }
+                        }
+                        if (TownScenes.isDungeon(prefs.scene)) PmdMenuLine("New floor layout", pixel, icon = "pa-reload") { model.effect(Sfx.STAIRS_DOWN); onPrefs(prefs.withNewLayout(model.store.today.toEpochDays().toLong())) }
+                    }
+                    Group("Pokémon and sky") {
+                        PmdChoiceLine("Pokémon in the town", "${prefs.townSize}", pixel, icon = "pa-heart") {
+                            choose("Pokémon in the town", listOf(8, 16, 24).map { ChoiceOption(it, "$it Pokémon") }, prefs.townSize) { onPrefs(prefs.copy(townSize = it)) }
+                        }
+                        PmdChoiceLine("Pokémon on town maps", prefs.mapTownSize?.toString() ?: "Same", pixel, icon = "pa-heart") {
+                            choose("Pokémon on town maps", listOf(ChoiceOption<Int?>(null, "Same as elsewhere")) + MAP_TOWN_SIZES.map { ChoiceOption<Int?>(it, "$it Pokémon") }, prefs.mapTownSize) { onPrefs(prefs.withMapTownSize(it)) }
+                        }
+                        PmdChoiceLine("Movement", prefs.movement.label, pixel, icon = "pa-zap") {
+                            choose("Movement", Movement.entries.map { ChoiceOption(it, it.label) }, prefs.movement) { onPrefs(prefs.withMovement(it)) }
+                        }
+                        PmdChoiceLine("Weather", prefs.weather.label, pixel, icon = "pa-cloud") {
+                            choose("Weather over the town", Weather.entries.map { ChoiceOption(it, it.label, WEATHER_NOTES[it].orEmpty()) }, prefs.weather) { onPrefs(prefs.copy(weather = it)) }
+                        }
+                        PmdToggleLine("Pokémon chirp", prefs.chirps, pixel, icon = "pa-heart") { onPrefs(prefs.withChirps(it)) }
                     }
                 }
-                PmdToggleLine("Pokémon chirp", prefs.chirps, pixel, icon = "pa-heart") { onPrefs(prefs.withChirps(it)) }
-                if (TownScenes.isDungeon(prefs.scene)) PmdMenuLine("New floor layout", pixel, icon = "pa-reload") { model.effect(Sfx.STAIRS_DOWN); onPrefs(prefs.withNewLayout(model.store.today.toEpochDays().toLong())) }
-            }
-            Section("Home screen", "home") {
-                PmdMenuLine("Widgets: ${prefs.gridWidgets.size}", pixel, icon = "pa-grid-2x2-2", onClick = onWidgets)
-                PmdToggleLine("Swipe across between pages", prefs.pageSwipe, pixel, icon = "pa-sliders") { onPrefs(prefs.withPageSwipe(it)) }
-                // The handle is the visible way in, so it can go only while some gesture still opens the panel (LAUNCHER.md 8.5).
-                PmdToggleLine("Side panel handle on the left edge", prefs.panelHandle, pixel, icon = "pa-layout") { on ->
-                    if (on || GestureTrigger.entries.any { prefs.action(it) == GestureAction.PANEL }) onPrefs(prefs.withPanelHandle(on))
+                SettingsPage.HOME -> {
+                    LookPreview(model, prefs, pixel)
+                    Group("Widgets and pages") {
+                        PmdMenuLine("Widgets: ${prefs.gridWidgets.size}", pixel, icon = "pa-grid-2x2-2", onClick = onWidgets)
+                        PmdChoiceLine("Widgets", if (prefs.framed) "Framed boxes" else "Plain bands", pixel, icon = "pa-layout") {
+                            choose("How widgets are drawn", listOf(ChoiceOption(false, "Plain bands"), ChoiceOption(true, "Framed boxes")), prefs.framed) { onPrefs(prefs.copy(framed = it)) }
+                        }
+                        PmdToggleLine("Swipe between pages", prefs.pageSwipe, pixel, icon = "pa-sliders") { onPrefs(prefs.withPageSwipe(it)) }
+                        PmdToggleLine("Side panel handle", prefs.panelHandle, pixel, icon = "pa-layout") { on ->
+                            if (on || GestureTrigger.entries.any { prefs.action(it) == GestureAction.PANEL }) onPrefs(prefs.withPanelHandle(on))
+                        }
+                    }
+                    Group("Bands and clock") {
+                        PmdToggleLine("Clock band at the top", prefs.clockBand, pixel, icon = "pa-clock") { onPrefs(prefs.copy(clockBand = it)) }
+                        PmdChoiceLine("Clock", prefs.clockStyle.label, pixel, icon = "pa-clock") {
+                            choose("Clock style", ClockStyle.entries.map { ChoiceOption(it, it.label) }, prefs.clockStyle) { onPrefs(prefs.copy(clockStyle = it)) }
+                        }
+                        PmdToggleLine("Show seconds", prefs.showSeconds, pixel, icon = "pa-eye") { onPrefs(prefs.withShowSeconds(it)) }
+                        PmdToggleLine("Four apps at the bottom", prefs.appBand, pixel, icon = "pa-layout") { onPrefs(prefs.copy(appBand = it)) }
+                        PmdChoiceLine("Bands", prefs.shade.label, pixel, icon = "pa-sliders") {
+                            choose("How dark the bands are", BandShade.entries.map { ChoiceOption(it, it.label) }, prefs.shade) { onPrefs(prefs.copy(shade = it)) }
+                        }
+                    }
+                    Group("Apps on screen") {
+                        PmdToggleLine("App names", prefs.appNames, pixel, icon = "pa-eye") { onPrefs(prefs.copy(appNames = it)) }
+                        PmdChoiceLine("Icons", if (prefs.bigIcons) "Large" else "Normal", pixel, icon = "pa-grid-2x2-2") {
+                            choose("Icon size", listOf(ChoiceOption(false, "Normal"), ChoiceOption(true, "Large")), prefs.bigIcons) { onPrefs(prefs.copy(bigIcons = it)) }
+                        }
+                    }
                 }
-            }
-            Section("Gestures", "hand") {
-                GestureTrigger.entries.forEach { trigger ->
-                    PmdChoiceLine(trigger.label, prefs.action(trigger).label, pixel, icon = "pa-pointer") {
-                        choose(trigger.label, trigger.actions.map { ChoiceOption(it, it.label) }, prefs.action(trigger)) { onPrefs(prefs.withGesture(trigger, it)) }
+                SettingsPage.GESTURES -> Group {
+                    GestureTrigger.entries.forEach { trigger ->
+                        PmdChoiceLine(trigger.label, prefs.action(trigger).label, pixel, icon = "pa-pointer") {
+                            choose(trigger.label, trigger.actions.map { ChoiceOption(it, it.label) }, prefs.action(trigger)) { onPrefs(prefs.withGesture(trigger, it)) }
+                        }
+                    }
+                }
+                SettingsPage.WEATHER -> {
+                    Group("Weather") {
+                        PmdMenuLine("Weather place: ${prefs.place?.name ?: "not set"}", pixel, icon = "pa-map-pin", onClick = onPlace)
+                        PmdChoiceLine("Temperature", if (prefs.fahrenheit) "Fahrenheit" else "Celsius", pixel, icon = "pa-thermometer") {
+                            choose("Temperature", listOf(ChoiceOption(false, "Celsius"), ChoiceOption(true, "Fahrenheit")), prefs.fahrenheit) { onPrefs(prefs.withFahrenheit(it)) }
+                        }
+                    }
+                    Group("Battery") {
+                        PmdChoiceLine("Battery saver", prefs.batterySaver.label, pixel, icon = "pa-battery") {
+                            choose("Battery saver", BatterySaver.entries.map { ChoiceOption(it, it.label, it.note) }, prefs.batterySaver) { onPrefs(prefs.copy(batterySaver = it)) }
+                        }
+                    }
+                }
+                SettingsPage.APPS -> {
+                    Group("Apps") {
+                        if (hiddenCount > 0) PmdMenuLine("Hidden apps: $hiddenCount", pixel, icon = "pa-eye-off", onClick = onHidden)
+                        PmdMenuLine("Clear pinned apps and custom icons", pixel, dim = prefs.pinned.isEmpty() && prefs.icons.isEmpty(), icon = "pa-trash") {
+                            if (prefs.pinned.isNotEmpty() || prefs.icons.isNotEmpty()) confirm(
+                                "Clear pinned apps and custom icons?", "${prefs.pinned.size} pinned and ${prefs.icons.size} custom icons are removed from Favorites. The apps stay installed.", "Clear",
+                            ) { onPrefs(prefs.withoutPins()) }
+                        }
+                        PmdMenuLine(if (isDefault) "Home app settings" else "Make PokéLife your home app", pixel, icon = "pa-settings-cog") { host.openBaseSettings() }
+                    }
+                    Group("Reset") {
+                        PmdMenuLine("Reset launcher settings", pixel, icon = "pa-trash") {
+                            confirm(
+                                "Reset launcher settings?", "The town, widgets, pages, gestures, weather and battery saver go back to how they began. Pinned apps, hidden apps and the weather place are kept.", "Reset",
+                            ) {
+                                prefs.hostedWidgetIds().forEach(host::releaseWidget)
+                                onPrefs(prefs.reset())
+                            }
+                        }
                     }
                 }
             }
-            Section("Clock and weather", "clock") {
-                PmdToggleLine("Show seconds", prefs.showSeconds, pixel, icon = "pa-eye") { onPrefs(prefs.withShowSeconds(it)) }
-                PmdMenuLine("Weather place: ${prefs.place?.name ?: "not set"}", pixel, icon = "pa-map-pin", onClick = onPlace)
-                PmdChoiceLine("Temperature", if (prefs.fahrenheit) "Fahrenheit" else "Celsius", pixel, icon = "pa-thermometer") {
-                    choose("Temperature", listOf(ChoiceOption(false, "Celsius"), ChoiceOption(true, "Fahrenheit")), prefs.fahrenheit) { onPrefs(prefs.withFahrenheit(it)) }
-                }
-            }
-            Section("Battery", "battery") {
-                PmdChoiceLine("Battery saver", prefs.batterySaver.label, pixel, icon = "pa-battery") {
-                    choose("Battery saver", BatterySaver.entries.map { ChoiceOption(it, it.label, it.note) }, prefs.batterySaver) { onPrefs(prefs.copy(batterySaver = it)) }
-                }
-            }
-            Section("Apps", "layout") {
-                if (hiddenCount > 0) PmdMenuLine("Hidden apps: $hiddenCount", pixel, icon = "pa-eye-off", onClick = onHidden)
-                PmdMenuLine("Clear pinned apps and custom icons", pixel, dim = prefs.pinned.isEmpty() && prefs.icons.isEmpty(), icon = "pa-trash") {
-                    if (prefs.pinned.isNotEmpty() || prefs.icons.isNotEmpty()) confirm(
-                        "Clear pinned apps and custom icons?", "${prefs.pinned.size} pinned and ${prefs.icons.size} custom icons are removed from Favorites. The apps stay installed.", "Clear",
-                    ) { onPrefs(prefs.withoutPins()) }
-                }
-                PmdMenuLine(if (isDefault) "Home app settings" else "Make PokéLife your home app", pixel, icon = "pa-settings-cog") { host.openBaseSettings() }
-            }
-            Section("Reset", "reload") {
-                PmdMenuLine("Reset launcher settings", pixel, icon = "pa-trash") {
-                    confirm(
-                        "Reset launcher settings?", "The town, widgets, pages, gestures, weather and battery saver go back to how they began. Pinned apps, hidden apps and the weather place are kept.", "Reset",
-                    ) {
-                        prefs.hostedWidgetIds().forEach(host::releaseWidget)
-                        onPrefs(prefs.reset())
-                    }
-                }
-            }
+        }
         }
         dialog?.invoke()
     }
