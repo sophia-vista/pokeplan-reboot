@@ -44,6 +44,7 @@ import io.ktor.client.engine.mock.respond
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
@@ -3601,6 +3602,31 @@ class ScreenshotTest {
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
         render("launcher-stacked", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.withGridMode(false), {}, isDefault = true, phone = fakeHost) }
         render("launcher-grid", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.withGridMode(true), {}, isDefault = true, phone = fakeHost) }
+    }
+
+    @Test
+    fun launcherComingUp() {
+        val store = started()
+        val model = AppModel(store)
+        val ana = model.link.addPerson("Ana Reyes").record!!
+        val ben = model.link.addPerson("Ben Santos").record!!
+        model.link.setBirthday(ana.id, store.today.plus(DatePeriod(days = 0)).month.ordinal + 1, store.today.day, 1994)
+        store.today.plus(DatePeriod(days = 5)).let { model.link.addDate(app.pokeplan.link.DateKind.ANNIVERSARY, "Anniversary", it.month.ordinal + 1, it.day, personId = ben.id) }
+        fun shot(name: String) {
+            val env = app.pokeplan.ui.launcher.WidgetEnv(
+                model, fakeApps, app.pokeplan.ui.launcher.LauncherPrefs(), fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false,
+                {}, {}, {}, {}, {}, {}, {}, {},
+            )
+            val scene = ImageComposeScene(width = 540, height = 330, density = Density(1.5f, 1f)) {
+                PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night).padding(12.dp)) { app.pokeplan.ui.launcher.WidgetBody(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.DATES), env) } }
+            }
+            repeat(30) { scene.render(it * 50_000_000L); Thread.sleep(20) }
+            File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.close()
+        }
+        shot("launcher-coming-up")
+        store.changeSettings { it.copy(lockedModules = it.lockedModules + "LINK") }
+        shot("launcher-coming-up-locked")
     }
 
     @Test

@@ -18,10 +18,10 @@ enum class WidgetArea(val label: String) { HOME_TOP("Top of the home page"), HOM
 
 enum class WidgetKind(val label: String) {
     CLOCK("Date and time"), STATUS("Companion"), BUDDY("Buddy"), NAV("Shortcuts"), PINNED("Favorites"), OFTEN("Often used"),
-    ACTIONS("App buttons"), CALENDAR("Calendar"), AGENDA("Agenda and tasks"), FORECAST("Forecast"),
+    ACTIONS("App buttons"), CALENDAR("Calendar"), AGENDA("Agenda and tasks"), FORECAST("Forecast"), DATES("Coming up"),
     ANDROID("Android widget");
 
-    val resizable: Boolean get() = this in setOf(PINNED, OFTEN, CALENDAR, AGENDA, FORECAST, ANDROID)
+    val resizable: Boolean get() = this in setOf(PINNED, OFTEN, CALENDAR, AGENDA, FORECAST, DATES, ANDROID)
 }
 
 enum class WidgetSize(val label: String) { SMALL("Small"), MEDIUM("Medium"), LARGE("Large");
