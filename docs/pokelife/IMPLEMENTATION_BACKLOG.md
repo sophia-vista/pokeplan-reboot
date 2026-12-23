@@ -43,7 +43,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
-| REP-215 | **A test that failed once:** `ScreenshotTest.planSettingsNotes` failed while closing ("LayoutNode not found in RectList"). Six repeat runs passed, so the cause is still unknown | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
 | REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
@@ -52,7 +51,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
-| REP-232 | **AI files for BASE, edits:** change open shopping lines and chores. Adding is built | - |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
 
 ## Open work
@@ -119,8 +117,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-041 | **Specialist level.** A PLAN shopping task from a supply, and when an area was last done | REP-160 | T3.28 |
-| REP-029 | "Put off" on a daily chore does the same as Skip. Deleting asks first in some places and offers Undo in others. A home-screen widget for today's chores | - | T3.28 |
+| REP-029 | A home-screen widget for today's chores | - | T3.28 |
 | REP-112 | **Recipe book extras:** a built-in browser with a Save key, recipe photos, importing a Paprika file, meal plans | - | - |
 | REP-121 | **Day agenda gaps.** Past days show only PLAN and LINK, upkeep is not in the agenda, "Remember this" uses today instead of the chore's due day | - | - |
 
@@ -128,7 +125,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-087 | **Home-screen widgets** for birthdays and important dates | REP-022 | L8 |
 | REP-086 | **A Pokémon team for each person,** up to six, gaining EXP slowly over time and through memories and milestones. Rules for placement are decided: LINK's own party is your team there, other people have teams of up to six, passive EXP is a small daily trickle with a weekly cap, no attendance and no decay. A simulation comes first | The economy numbers, confirmed by the owner | L9 |
 
 ### WORLD
@@ -142,7 +138,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-028 | **One home-screen widget** holding one to four favourite tools | REP-022 | T3.30 |
 | REP-139 | **Camera.** The side-by-side comparison with the phone's own camera. Not built: giving a photo back to another app, a strip of the last photos, video, faster shutter. From REP-138: self-timer, burst, RAW, checking a gallery photo against a guide, the player's own guides | - | - |
 | REP-113 | **Locket Photo Dater** is a temporary tool. Remove it once the owner's photos are done | The owner says so | - |
 
@@ -150,17 +145,14 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-045 | Module widgets on the launcher's grid, landmarks that open modules, remembered positions, changing a widget's setup and cleaning up removed ones, launcher settings in the backup, and a first-run guide | REP-160 | T3.30 |
+| REP-045 | **Launcher, waiting on the owner:** launcher settings in the backup, and changing an Android widget's setup without removing it | The owner says yes first | T3.30 |
 | REP-022 | **Upcoming birthdays on the launcher:** opt-in, first names only, generic words when locked | - | T3.30 |
 | REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads | - | T3.30b |
-| REP-052 | **Town traps.** Red Rescue Team's own warp, sleep and status animations (Explorers of Sky art stands in), and the Hurt pose facing away. The length of a turn is derived, not read from the game | - | - |
-| REP-126 | **Side panel extras:** weather at the trip's destination, and saved travel places | - | - |
 
 ### Reminders and connections
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-073 | The launcher keeps its old layout on screen after Erase this device | - | - |
 
 ### Data and tests
 
@@ -170,7 +162,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-008 | One archive format that holds the database and its attachments, encrypted as a whole | REP-034 | T4.36 |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first | T4.34 |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |
-| REP-033 | **Android tests** for what the home-screen widgets draw, and for a kill in the middle of a save. The second needs a design choice, because the last change is written a moment later by design | - | T2.20 |
+| REP-033 | **One Android test** that the Mint home-screen widgets hide amounts. A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
 | REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
@@ -188,7 +180,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
 | REP-240 | The launcher town's tap handler has an empty `if` branch for a sleeping Pokémon | `ui/launcher/Town.kt`: guard the other branches instead | - |
-| REP-241 | The town composable takes a test-only `floorEdit` parameter for the trap reel | `ui/launcher/Town.kt`: give the test its own seam | - |
+| REP-253 | The launcher, receivers and widgets crash when the database cannot be opened (`docs/code-review-2026-12.md`, not traced) | Show a plain "cannot open" state | - |
 | REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |
 | REP-243 | The bold game font draws a broken degree sign, so bold temperatures need a wrapper | `ui/theme/DegreeSign.kt`: fix or replace the glyph | - |
 | REP-244 | In the Pokédex, a swipe up anywhere in the list can close open filters | `ui/pokemon/Pokedex.kt`: pass the lazy list's own scroll state to the pull reveal | - |
@@ -196,7 +188,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
 | REP-247 | `MintStore.record` returns the record from before it is marked paid | Return the stored record; `ai/MintTargets.kt` then reads it directly | - |
 | REP-248 | On Android 8 and 9 a sideways photo stays sideways | `AndroidImageWorkshop.kt`: read the EXIF orientation and rotate | - |
-| REP-249 | Huawei Health heart and wellbeing controls are tapped at screen positions taken from one phone | `HuaweiScreenService.kt`: find the control on screen and check the page changed | - |
+| REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
 | REP-251 | The sprite source commit is copied into four fetch scripts | `tools/sprites/`: define it once | - |
 
@@ -255,9 +247,7 @@ Not planned. The owner reopens one by naming it.
 |---|---|
 | REP-042 | **GEAR depth.** Unit price, ratios, recipe scaling, prices with VAT and custom shares. Date sums in a better place. Timers typed in hours, minutes and seconds, with kept presets. World clock search, free ordering and 12-hour time. Quick-settings tiles for the flashlight and timer. A steadier stopwatch clock. Fewer ways to reach the same tools |
 | REP-070 | A gameplay loop of its own for each module. The one-method-per-feature decision (REP-156) now covers most of it |
-| REP-048 | **Design review leftovers.** BASE chores that repeat from when they are done, GEAR alarm clock, notes and a large-key calculator, PC boxes and summary pages, regional Pokédexes, a cry key and form entries in the Pokédex, portraits with emotions, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers, focus length steps on the slider |
-| REP-024 | Weather exactly as in Red Rescue Team: rain timing, the sandstorm effect, slow colour changes |
-| REP-022 | A now-playing media widget, and the fingerprint prompt in place of the phone's own lock screen |
+| REP-048 | **Design review leftovers.** GEAR alarm clock, notes and a large-key calculator, PC boxes and summary pages, regional Pokédexes, a cry key and form entries in the Pokédex, portraits with emotions, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers, focus length steps on the slider |
 | REP-064 | HEAL charts by the hour, sleep stages and scores, stress spread and Huawei's own baseline. The owner deferred them, because they need new sealed data |
 | REP-046 | More from Huawei Health's pages (emotional wellbeing, high and low heart rate, HRV, period length). Closed by the owner as good enough |
 | REP-075, REP-077 | A background check for updates, small updates from older versions, and art kept apart from the app download |

@@ -375,6 +375,8 @@ class HuaweiScreenService : AccessibilityService() {
         return huaweiRoots().maxByOrNull { wordCount(it) }
     }
 
+    private fun pageText(): String = huaweiRoots().flatMap { r -> visible(r).map { "${it.text ?: ""}|${it.contentDescription ?: ""}" } }.joinToString("\n")
+
     private fun pillNode(words: List<String>): AccessibilityNodeInfo? {
         val titled = setOf("action_bar_title", "topAppBarTitle", "function_set_items_title")
         val found = huaweiRoots().flatMap { r ->
@@ -392,8 +394,10 @@ class HuaweiScreenService : AccessibilityService() {
         val name = words.first()
         val pill = pillNode(words)
         if (pill == null) {
+            val before = pageText()
             if (HuaweiWalk.canonical(wanted.title) == HuaweiWalk.canonical("Emotional wellbeing") && tapAtFraction(if (words.any { it.startsWith("Emotion", true) }) 0.29f else 0.73f, 0.66f)) {
                 delay(PAGE_WAIT_MS)
+                if (pageText() == before) { note("${wanted.title}: pill $name tapped by position but the page did not change"); return false }
                 val shown = captureAll()
                 note("${wanted.title}: pill $name tapped by position (${shown?.nodes?.size ?: 0} elements)")
                 if (wanted.allData) openAllData(wanted)
@@ -415,10 +419,14 @@ class HuaweiScreenService : AccessibilityService() {
     private suspend fun openPillOnAllData(wanted: HuaweiWalk.Card, words: List<String>): Boolean {
         val name = words.first()
         val pill = pillNode(words)
+        val first = words.any { it.startsWith("Emotion", true) }
+        val before = pageText()
         if (pill != null) {
             if (!tap(pill)) { note("${wanted.title}: pill $name tap refused on All data"); return false }
         } else if (HuaweiWalk.canonical(wanted.title) == HuaweiWalk.canonical("Emotional wellbeing") &&
-            tapAtFraction(if (words.any { it.startsWith("Emotion", true) }) 0.15f else 0.37f, 0.245f)) {
+            tapAtFraction(if (first) 0.15f else 0.37f, 0.245f)) {
+            delay(PAGE_WAIT_MS)
+            if (!first && pageText() == before) { note("${wanted.title}: pill $name tapped by position on All data but the page did not change"); return false }
             note("${wanted.title}: pill $name tapped by position on All data")
         } else {
             note("${wanted.title}: pill $name not on the All data page${windowSummary()}")

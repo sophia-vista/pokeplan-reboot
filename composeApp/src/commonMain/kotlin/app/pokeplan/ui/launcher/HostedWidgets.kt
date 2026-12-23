@@ -34,6 +34,8 @@ class HostedWidgetSpec(
     private companion object { const val MIN_ROWS = 2; const val MAX_ROWS = 16 }
 }
 
+fun LauncherPrefs.changedOnDisk(stored: String?): LauncherPrefs? = LauncherPrefs.decode(stored).takeIf { it.encode() != encode() }
+
 fun LauncherPrefs.hostedWidgetIds(): Set<Int> =
     (widgets.filter { it.kind == WidgetKind.ANDROID }.map { it.arg } + gridWidgets.filter { it.kind == WidgetKind.ANDROID }.map { it.arg }).mapNotNull { it.toIntOrNull() }.toSet()
 

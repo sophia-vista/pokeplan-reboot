@@ -2195,23 +2195,20 @@ class ScreenshotTest {
         shot("base-house-xl", 14, "treecko", fontScale = 1.3f)
     }
 
-    private fun baseAreas(name: String, open: Boolean, ask: Boolean) = listOf(false, true).forEach { dark ->
+    private fun baseAreas(name: String, open: Boolean) = listOf(false, true).forEach { dark ->
         val model = AppModel(started())
         val long = model.base.addArea("W".repeat(app.pokeplan.base.BaseRules.TITLE_MAX))!!
         val id = if (open) long.id else null
         render("$name-${if (dark) "dark" else "light"}", height = if (open) 1900 else 1300, width = 480, density = 1.5f) {
-            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.base.AreasBox(model, id, ask) } }
+            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.base.AreasBox(model, id) } }
         }
     }
 
     @Test
-    fun baseAreasControls() = baseAreas("base-areas", open = false, ask = false)
+    fun baseAreasControls() = baseAreas("base-areas", open = false)
 
     @Test
-    fun baseAreasRename() = baseAreas("base-areas-rename", open = true, ask = false)
-
-    @Test
-    fun baseAreasDelete() = baseAreas("base-areas-delete", open = true, ask = true)
+    fun baseAreasRename() = baseAreas("base-areas-rename", open = true)
 
     @Test
     fun baseExampleChips() = listOf(false, true).forEach { dark ->
@@ -3732,8 +3729,9 @@ class ScreenshotTest {
             app.pokeplan.ui.launcher.LauncherScreen(AppModel(phone), fakeApps, app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages"), {}, isDefault = true, phone = fakeHost)
         }
         val days = listOf("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04").mapIndexed { n, d -> app.pokeplan.ui.launcher.DayForecast(d, listOf(61, 3, 0, 71, 95)[n], 31.0 - n, 25.0) }
-        val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, 0L)
-        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, {}, {}) } }
+        val shownAt = kotlinx.datetime.LocalDateTime(2026, 11, 1, 9, 0).toInstant(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds()
+        val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, shownAt - 15 * 3_600_000L)
+        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, shownAt, {}, {}) } }
         render("launcher-widgets") { PixelTheme { app.pokeplan.ui.launcher.WidgetsPage(app.pokeplan.ui.launcher.LauncherPrefs(), {}, fakeHost, 2, {}) } }
         render("launcher-editing") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.TodayPage(env(AppModel(planned), app.pokeplan.ui.launcher.LauncherPrefs().resizeWidget(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.CALENDAR), app.pokeplan.ui.launcher.WidgetSize.SMALL), editing = true)) } } }
         val moody = app.pokeplan.ui.launcher.BuddyMood().also { m -> m.meet(phone.data.player.pokemon.last(), app.pokeplan.ui.Emotion.SURPRISED, app.pokeplan.ui.Emotion.HAPPY) }

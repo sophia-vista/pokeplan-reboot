@@ -84,7 +84,7 @@ internal fun LauncherWidget(slot: WidgetSlot, env: WidgetEnv) {
     var height by remember { mutableStateOf(0) }
     var drag by remember { mutableStateOf(0f) }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = if (slot.kind == WidgetKind.BUDDY) 0.dp else Spacing.Page).onSizeChanged { height = it.height }.graphicsLayer { translationY = drag; shadowElevation = 0f }
+        Modifier.fillMaxWidth().padding(horizontal = if (slot.kind == WidgetKind.BUDDY) 0.dp else env.prefs.widgetMargin).onSizeChanged { height = it.height }.graphicsLayer { translationY = drag; shadowElevation = 0f }
             .then(if (env.editing) Modifier.border(2.dp, Color.White.copy(alpha = 0.55f)) else Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { env.onEdit() }) }),
     ) {
         if (env.editing) EditBar(slot, env, onDrag = { dy ->
