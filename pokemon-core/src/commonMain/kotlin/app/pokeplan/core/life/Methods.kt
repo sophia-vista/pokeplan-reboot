@@ -40,6 +40,8 @@ enum class PokemonMethod(
     @SerialName("gimmighoul-coins") GIMMIGHOUL_COINS(LifeModule.MINT, MethodShape.FILL, 4, "Gimmighoul coins", "records", "The coins drew a Pokémon"),
     @SerialName("secret-base") SECRET_BASE(LifeModule.BASE, MethodShape.FILL, 5, "Secret Base visitor", "chores", "A visitor dropped into your base"),
     @SerialName("snap") SNAP(LifeModule.LINK, MethodShape.PICK, 2, "Pokémon Snap", "memories", "Your photos are ready to look at"),
+    @SerialName("hot-spring") HOT_SPRING(LifeModule.CARE, MethodShape.FILL, 3, "Hot spring", "breaks", "Someone strolled into the hot spring"),
+    @SerialName("dream-world") DREAM_WORLD(LifeModule.CARE, MethodShape.FILL, 3, "Dream World", "days of writing", "Someone is dreaming here"),
     @SerialName("unown") UNOWN(LifeModule.PLAN, MethodShape.FILL, 7, "Unown", "days of notes", "Your notes spelled something"),
     ;
 

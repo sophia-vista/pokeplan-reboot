@@ -39,7 +39,6 @@ import app.pokeplan.core.pokemon.Inventory
 import app.pokeplan.core.pokemon.Shop
 import app.pokeplan.core.reward.AchievementEvent
 import app.pokeplan.core.reward.BefriendEvent
-import app.pokeplan.core.reward.VisitorInheritance
 import app.pokeplan.core.reward.CareEvent
 import app.pokeplan.core.reward.CareKind
 import app.pokeplan.core.reward.HealEvent

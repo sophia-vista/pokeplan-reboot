@@ -28,8 +28,9 @@ A module may change its layout and density. It may not change type, spacing, bor
 - **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, today from each domain, Quick actions, then the party with the box for found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
 - **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
+- **Two scene heights** in the six life modules (owner, 23 December 2026): 208 dp on a today screen, 128 dp on every other page, the hot spring, Dream and Visitors with its play box included. Views the player is inside, the breathing break and a focus session, keep their own size.
 - **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area.
-- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for PLAN and LINK; the rest not built (REP-191):
+- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for PLAN, CARE and LINK; the rest not built (REP-191):
 
 | Page | Place |
 |---|---|
@@ -310,7 +311,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 ### The buddy, leads and pixel art
 
 - The buddy lives on Home, and small on the trainer card in Me. Module pages show their own party and lead. The buddy never chats and has no needs.
-- A module's lead stands in a short window, 112 dp high, in the module's own scene, with level and progress small in a corner. A tap pets it.
+- A module's lead stands in a window, 208 dp high, in the module's own scene, with level and progress small in a corner. A tap pets it.
 - Pixel art is scaled with hard edges, in whole steps where possible. No blur, smoothing, glow or noise. A stretched frame keeps its corners.
 - In a WORLD box, text starts 9 art pixels inside the fill.
 

@@ -106,7 +106,8 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 
 ### Recipes
 
-- A recipe is a name, and optionally a category, link, servings, prep and cook minutes, ingredient lines, steps and a note. Lines are free text.
+- A recipe is a name, and optionally one photo, a category, link, servings, prep and cook minutes, ingredient lines, steps and a note. Lines are free text.
+- **The photo** is chosen with Android's picker, shrunk and kept in the app's private storage, unsealed like the rest of BASE. Copies that leave the phone and the BASE export carry it. A deleted or replaced photo is kept 35 days; erasing recipes removes photos at once.
 - **Servings** scale only the quantity that starts a line, on screen, never in the saved recipe. Quantities inside a line and lines without one stay as written. No unit is converted.
 - **Add ingredients to Shopping** lists the lines, all ticked; the player unticks what is at home. A name already on the list is skipped. It touches no supply, and nothing in PLAN or MINT.
 - This is a recipe book with a shopping shortcut. It is not meal planning, a pantry matcher or nutrition.
@@ -216,5 +217,5 @@ Checked in the code at 0.389.0.
 - **Asked and not chosen:** expiry dates on supplies, photos of receipts and belongings, a meal plan for the week.
 - Barcode capture for supplies; household documents from an outside source the player picks.
 - A reward for a household upkeep milestone. It must be real finished work that cannot be split up to earn more.
-- For recipes: photos, tags, ratings, a timer from a step, unit conversion, importing a Paprika file.
+- For recipes: tags, ratings, a timer from a step, unit conversion, importing a Paprika file.
 - An extension most often meets three rules: one household, one person; no second task manager or money tracker; nothing household leaves the phone.

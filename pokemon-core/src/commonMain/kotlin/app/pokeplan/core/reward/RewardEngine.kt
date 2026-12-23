@@ -1,5 +1,6 @@
 package app.pokeplan.core.reward
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.dex.HatchRules
@@ -426,7 +427,6 @@ object RewardEngine {
 
     val CARE_CANDIES: Map<CareKind, Int> = mapOf(CareKind.ROUTINE to 3, CareKind.CALM_BREAK to 4, CareKind.SKILL to 4, CareKind.WEEKLY_RHYTHM to 15, CareKind.PLAY to 1)
 
-    val CARE_EGG_POINTS: Map<CareKind, Int> = mapOf(CareKind.ROUTINE to 0, CareKind.CALM_BREAK to 2, CareKind.SKILL to 2, CareKind.WEEKLY_RHYTHM to 0, CareKind.PLAY to 0)
     const val CARE_EGG_METER_SIZE = 3
 
     const val BEFRIEND_POINTS = 3
@@ -538,6 +538,8 @@ object RewardEngine {
 
     fun planFill(state: PlayerState): Outcome = filled(state, state.planLead, FriendshipRules.Source.TASK, PLAN_FILL_CANDIES, LifeWeight.DONE)
 
+    fun linkFill(state: PlayerState): Outcome = filled(state, state.linkLead, FriendshipRules.Source.TASK, PLAN_FILL_CANDIES, LifeWeight.DONE)
+
     fun baseFill(state: PlayerState): Outcome = filled(state, state.baseLead, FriendshipRules.Source.HABITAT, BASE_FILL_CANDIES, LifeWeight.QUICK)
 
     private fun filled(state: PlayerState, lead: OwnedPokemon?, source: FriendshipRules.Source, candies: Int, weight: LifeWeight): Outcome {
@@ -641,14 +643,14 @@ object RewardEngine {
 
     fun befriend(state: PlayerState, e: BefriendEvent, rng: Random): Outcome {
         val luck = CarePerks.total(state.careLead, state.partyOf(PartyIds.CARE), state.guardianOf(PartyIds.CARE), state.buddy)[CareBucket.VISITOR_LUCK] ?: 0.0
-        val careParty = state.partyOf(PartyIds.CARE).size
         val joins = rng.nextDouble() * 100 < BEFRIEND_DIRECT_JOIN_PERCENT + luck * BEFRIEND_LUCK_JOIN_SHARE
-        val first = Dex.lineRoot(e.speciesId)
-        val hatch = if (joins || first == e.speciesId) HatchOption(e.speciesId, e.formIdentifier) else HatchOption(first, Dex.defaultForm(first).identifier)
-        var p = Hatching.create(e.newPokemonId, hatch, careParty, e.nowMillis, TASK_EGG_MINUTES, rng)
+        if (!joins) return Outcome(state.copy(trainerPoints = state.trainerPoints + BEFRIEND_POINTS), emptyList())
+        var p = Hatching.create(e.newPokemonId, HatchOption(e.speciesId, e.formIdentifier), state.partyOf(PartyIds.CARE).size, e.nowMillis, TASK_EGG_MINUTES, rng)
         val floor = BEFRIEND_IV_FLOOR + (luck / Perks.BUCKET_CAP * BEFRIEND_LUCK_IV_BONUS).toInt()
-        p = p.copy(partyId = PartyIds.CARE, ivs = Stat.entries.fold(p.ivs) { ivs, stat -> ivs.with(stat, maxOf(ivs[stat], floor)) })
-        if (joins) p = p.copy(friendship = BEFRIEND_JOIN_FRIENDSHIP) else p = VisitorInheritance.apply(p, VisitorInheritance.plan(e.visitorId, e.newPokemonId))
+        p = p.copy(
+            partyId = PartyIds.CARE, ivs = Stat.entries.fold(p.ivs) { ivs, stat -> ivs.with(stat, maxOf(ivs[stat], floor)) },
+            friendship = BEFRIEND_JOIN_FRIENDSHIP, cosmeticForm = CosmeticForms.visitorLook(e.speciesId, e.visitorId),
+        )
         val lead = state.careLead?.id ?: p.id.takeIf { p.inParty }
         val (bag, overflow, newRewards) = newSpecies(state.caught + state.pokemon.map { it.speciesId }, p.speciesId, state.inventory)
         return Outcome(

@@ -25,6 +25,7 @@ import app.pokeplan.care.Routine
 import app.pokeplan.care.RoutineStep
 import app.pokeplan.care.SkillPractice
 import app.pokeplan.care.Visitor
+import app.pokeplan.care.VisitorNote
 import app.pokeplan.care.Visit
 import app.pokeplan.care.VisitStep
 import app.pokeplan.care.Visitors
@@ -223,7 +224,18 @@ class CareStore(
             progress = visitor.progress + (next.warmth - visit.warmth) + if (bonus) Visitors.BERRY_BONUS else 0,
             berryBonus = visitor.berryBonus || bonus,
         )
-        update { d -> d.copy(visit = next, visitors = d.visitors.map { if (it.id == warmer.id) warmer else it }) }
+        val species = visitor.speciesId
+        val liked = action.takeIf { reaction == Reaction.LOVED }
+        val spotted = spot?.takeIf { action == CareAction.TOUCH && reaction != Reaction.FLAT && it == Visitors.likedSpot(species) }
+        val tasted = given?.takeIf { it == Visitors.likedBerry(species) }
+        update { d ->
+            val noted = d.notebook[species] ?: VisitorNote()
+            val found = VisitorNote(liked ?: noted.likes, spotted ?: noted.spot, tasted ?: noted.berry)
+            d.copy(
+                visit = next, visitors = d.visitors.map { if (it.id == warmer.id) warmer else it },
+                notebook = if (found == noted) d.notebook else d.notebook + (species to found),
+            )
+        }
         return VisitStep(reaction, next, if (Visitors.finished(next) || Visitors.friend(warmer)) leaveVisit() else null)
     }
 

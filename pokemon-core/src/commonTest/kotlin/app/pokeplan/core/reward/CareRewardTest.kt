@@ -130,11 +130,15 @@ class CareRewardTest {
         assertEquals("""{"kind":"calm_break_completed","nowMillis":5}""", text)
     }
 
-    private fun befriend(s: PlayerState, seed: Int = 1) =
+    private fun befriend(s: PlayerState, seed: Int = joiningSeed) =
         RewardEngine.befriend(s, BefriendEvent(Ids.EEVEE, app.pokeplan.core.dex.Dex.defaultForm(Ids.EEVEE).identifier, "friend", 5_000L), Random(seed))
 
+    private val joiningSeed by lazy {
+        (1..400).first { seed -> befriend(state(), seed).state.pokemon.any { it.id == "friend" } }
+    }
+
     @Test
-    fun aBefriendedVisitorHatchesIntoCaresPartyWithAnIvFloor() {
+    fun aVisitorThatJoinsStandsInCaresPartyWithAnIvFloor() {
         val out = befriend(state())
         val friend = out.state.pokemon.first { it.id == "friend" }
         assertEquals(Ids.EEVEE, friend.speciesId)
@@ -157,23 +161,23 @@ class CareRewardTest {
     }
 
     @Test
-    fun directJoinsAreRareAndStartWithHighFriendship() {
-        val joins = (1..400).count { befriend(state(), it).state.pokemon.first { p -> p.id == "friend" }.friendship == RewardEngine.BEFRIEND_JOIN_FRIENDSHIP }
-        assertTrue(joins in 20..70, "joined $joins of 400, about 10%")
+    fun aFriendRarelyJoinsAndOtherwiseBringsNoPokemonOrEgg() {
+        val outcomes = (1..400).map { befriend(state(), it) }
+        val (joined, stayed) = outcomes.partition { out -> out.state.pokemon.any { it.id == "friend" } }
+        assertTrue(joined.size in 20..70, "joined ${joined.size} of 400, about 10%")
+        assertTrue(joined.all { out -> out.state.pokemon.first { it.id == "friend" }.friendship == RewardEngine.BEFRIEND_JOIN_FRIENDSHIP })
+        assertTrue(stayed.all { it.rewards.isEmpty() && it.state.pokemon.size == state().pokemon.size && it.state.trainerPoints == state().trainerPoints + RewardEngine.BEFRIEND_POINTS })
     }
 
+
     @Test
-    fun usuallyAFriendLeavesAnEggOfItsFamilysFirstStageAndRarelyJoinsItself() {
-        val pikachu = app.pokeplan.core.dex.Dex.defaultForm(Ids.PIKACHU).identifier
-        val pichu = app.pokeplan.core.dex.Dex.lineRoot(Ids.PIKACHU)
-        assertTrue(pichu != Ids.PIKACHU)
-        val friends = (1..400).map { seed ->
-            RewardEngine.befriend(state(), BefriendEvent(Ids.PIKACHU, pikachu, "friend", 5_000L), Random(seed)).state.pokemon.first { it.id == "friend" }
+    fun aVisitorThatJoinsKeepsTheLookItHadInTheScene() {
+        val unown = 201
+        val form = app.pokeplan.core.dex.Dex.defaultForm(unown).identifier
+        val joined = (1..200).firstNotNullOf { seed ->
+            RewardEngine.befriend(state(), BefriendEvent(unown, form, "friend", 5_000L, "v7"), Random(seed)).state.pokemon
+                .firstOrNull { it.id == "friend" }
         }
-        val (joined, eggs) = friends.partition { it.speciesId == Ids.PIKACHU }
-        assertTrue(eggs.all { it.speciesId == pichu && it.friendship < RewardEngine.BEFRIEND_JOIN_FRIENDSHIP }, "an egg is its family's first stage")
-        assertTrue(joined.all { it.friendship == RewardEngine.BEFRIEND_JOIN_FRIENDSHIP }, "the visitor itself joins with high friendship")
-        assertTrue(joined.size in 20..70, "joined ${joined.size} of 400")
-        assertTrue((joined + eggs).all { p -> app.pokeplan.core.pokemon.Stat.entries.all { p.ivs[it] >= RewardEngine.BEFRIEND_IV_FLOOR } })
+        assertEquals(app.pokeplan.core.pokemon.CosmeticForms.visitorLook(unown, "v7"), joined.cosmeticForm)
     }
 }

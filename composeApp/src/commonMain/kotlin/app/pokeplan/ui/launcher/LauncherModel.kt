@@ -593,18 +593,18 @@ object LauncherIcons {
 
 
 enum class GestureAction(val label: String) {
-    NONE("Nothing"), APPS("Open the app list"), GATHER("Gather the Pokémon"), POKELIFE("Open PokéLife"), GEAR("Open Gear"), SETTINGS("Launcher settings"),
-    WIDGETS("Open widgets"), PANEL("Open the side panel"), EDIT("Edit the home screen"), PAGE("Go to the next page"), NOTIFICATIONS("Pull down notifications"),
+    NONE("Nothing"), APPS("App list"), GATHER("Gather"), POKELIFE("PokéLife"), GEAR("Gear"), SETTINGS("Settings"),
+    WIDGETS("Widgets"), PANEL("Side panel"), EDIT("Edit home"), PAGE("Next page"), NOTIFICATIONS("Notifications"),
 }
 
 enum class GestureTrigger(val label: String, val actions: List<GestureAction>) {
-    EDGE_DRAG("Drag in from the right edge", GestureAction.entries),
-    LEFT_EDGE_DRAG("Drag in from the left edge", GestureAction.entries),
-    TRIPLE_TAP("Tap three times", GestureAction.entries),
-    DOUBLE_TAP("Double tap empty space", GestureAction.entries),
+    EDGE_DRAG("From right edge", GestureAction.entries),
+    LEFT_EDGE_DRAG("From left edge", GestureAction.entries),
+    TRIPLE_TAP("Triple tap", GestureAction.entries),
+    DOUBLE_TAP("Double tap", GestureAction.entries),
     SWIPE_UP("Swipe up", GestureAction.entries),
     SWIPE_DOWN("Swipe down", GestureAction.entries),
-    TWO_FINGER_UP("Swipe up with two fingers", GestureAction.entries),
-    TWO_FINGER_DOWN("Swipe down with two fingers", GestureAction.entries),
-    LONG_PRESS("Press and hold empty space", GestureAction.entries),
+    TWO_FINGER_UP("Two fingers up", GestureAction.entries),
+    TWO_FINGER_DOWN("Two fingers down", GestureAction.entries),
+    LONG_PRESS("Long press", GestureAction.entries),
 }

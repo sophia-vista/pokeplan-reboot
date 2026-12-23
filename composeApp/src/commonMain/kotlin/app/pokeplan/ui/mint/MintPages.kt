@@ -199,7 +199,7 @@ internal enum class MintPlaceScene(
     PLANS("fa-stratos-lookout", 133, 180, 178, "Xatu", 91, 98, 0, 95),
 }
 
-private val SCENE_HEIGHT = 135.dp
+private val SCENE_HEIGHT = Sizes.PageScene
 private val SCENE_SPRITE = 96.dp
 private const val SCENE_HALF_WIDTH = 107
 

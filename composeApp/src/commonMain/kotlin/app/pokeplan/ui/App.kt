@@ -150,6 +150,7 @@ class AppModel(
     val textFiles: TextFileChooser? = null,
     val noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
     val noteMedia: app.pokeplan.app.platform.NoteMedia? = null,
+    val recipePhotos: app.pokeplan.app.platform.RecipePhotos? = null,
     /** Null when the phone cannot seal notes on this run: they are then locked, never kept in clear. */
     private val notesStorage: Storage? = null,
     private val placesStorage: Storage? = null,
@@ -182,6 +183,8 @@ class AppModel(
     private val baseHandle = ModuleHandle(baseOpener) { b ->
         baseData = b.data
         store.registerLinkOwner(BaseLinkOwner(b))
+        b.photos = recipePhotos
+        b.sweepPhotos()
         b.observe { d -> baseData = d; store.syncLinks() }
     }
     private val linkHandle = ModuleHandle(linkOpener) { linkData = it.data; it.observe { d -> linkData = d } }
@@ -795,6 +798,7 @@ fun App(
     placesStorage: Storage? = MemoryStorage(),
     placeServices: app.pokeplan.app.platform.PlaceServices? = null,
     noteMedia: app.pokeplan.app.platform.NoteMedia? = null,
+    recipePhotos: app.pokeplan.app.platform.RecipePhotos? = null,
     noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
     startNotes: List<app.pokeplan.app.platform.NoteFile> = emptyList(),
     focusTab: Boolean = true,
@@ -861,7 +865,7 @@ fun App(
             health = health, textFiles = textFiles, aiKeys = aiKeys, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
             filePhotos = filePhotos, imageViewer = imageViewer, appLauncher = appLauncher, updates = updates, capture = capture,
             integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
-            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, noteMedia = noteMedia, notesStorage = notesStorage, placesStorage = placesStorage, placeServices = placeServices,
+            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, noteMedia = noteMedia, recipePhotos = recipePhotos, notesStorage = notesStorage, placesStorage = placesStorage, placeServices = placeServices,
         )
     }
     fun AppModel.startHere() {

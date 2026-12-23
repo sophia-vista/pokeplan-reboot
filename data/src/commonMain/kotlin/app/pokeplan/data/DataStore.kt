@@ -34,6 +34,8 @@ class DataStore private constructor(internal val driver: SqlDriver) {
     @Volatile var photoFiles: PhotoFiles? = null
 
     @Volatile var noteFiles: PhotoFiles? = null
+
+    @Volatile var recipeFiles: PhotoFiles? = null
     val pokemonTables = PokemonTables(this)
     val live = LiveDocuments(this)
     val reminders = ReminderRepository(this)

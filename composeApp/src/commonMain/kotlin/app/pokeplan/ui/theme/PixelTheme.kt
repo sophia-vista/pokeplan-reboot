@@ -134,6 +134,8 @@ object Sizes {
     val SpriteM = 72.dp
     val SpriteL = 96.dp
     val LockScene = 200.dp
+    val TodayScene = 208.dp
+    val PageScene = 128.dp
     val DexRegionKey = 120.dp
 }
 

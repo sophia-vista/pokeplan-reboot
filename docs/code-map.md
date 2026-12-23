@@ -102,7 +102,7 @@ Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex
 | What any event pays | `reward/RewardEngine.kt` (`RewardEngine`, `ModuleDrops`, `BuddyFind`) |
 | Version of the reward rules | `reward/RewardRules.kt` (`VERSION`) |
 | Candy tables, trainer rank | `reward/CandyReward.kt`, `reward/TrainerRank.kt` |
-| Friend Safari, MINT outbreak, launcher town finds, inherited visitor traits | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt`, `reward/VisitorInheritance.kt` |
+| Friend Safari, MINT outbreak, launcher town finds | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt` |
 | Each module's way to meet Pokémon | `life/Methods.kt`, `life/LifeModule.kt` |
 | Region curation report | `./gradlew :pokemon-core:curationReport` |
 
