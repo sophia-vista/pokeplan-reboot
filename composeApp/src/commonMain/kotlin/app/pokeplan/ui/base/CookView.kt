@@ -47,7 +47,7 @@ internal fun CookView(model: AppModel, r: Recipe, servings: Int?, onClose: () ->
         Actions {
             PixelButton("Back", { index = step - 1 }, Modifier.weight(1f), Pixel.InkSoft, enabled = step > 0)
             if (step < r.steps.lastIndex) PixelButton("Next", { index = step + 1 }, Modifier.weight(1f), accent, main = true)
-            else PixelButton("Finish", { index = 0; onClose() }, Modifier.weight(1f), accent, main = true)
+            else PixelButton("Finish", { model.base.cooked(r.id); index = 0; onClose() }, Modifier.weight(1f), accent, main = true)
         }
         PixelButton("Close", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
