@@ -54,7 +54,7 @@ fun Reward.describe(source: String = ""): String = when (this) {
             acquisitionOfSource(source) == Acquisition.ARRIVAL -> if (pokemon.isShiny) "A shiny $name wandered over!" else "A new friend wandered over: $name!"
             acquisitionOfSource(source) == Acquisition.FIELD -> "Field Research found ${if (pokemon.isShiny) "a shiny " else ""}$name!"
             acquisitionOfSource(source) == Acquisition.HABITAT -> "Habitat Discovery found ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.POSTCARD -> "Postcard Trail delivered ${if (pokemon.isShiny) "a shiny " else ""}$name!"
+            acquisitionOfSource(source) == Acquisition.POSTCARD -> "Delibird mail brought ${if (pokemon.isShiny) "a shiny " else ""}$name!"
             acquisitionOfSource(source) == Acquisition.SAFARI -> "A Friend Safari had ${if (pokemon.isShiny) "a shiny " else ""}$name!"
             acquisitionOfSource(source) == Acquisition.LEDGER -> "Ledger Research catalogued ${if (pokemon.isShiny) "a shiny " else ""}$name!"
             pokemon.isShiny -> "A shiny $name hatched!"
