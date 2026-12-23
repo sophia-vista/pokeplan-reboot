@@ -191,6 +191,16 @@ internal fun NotificationSettings(model: AppModel) {
         if (settings.reminders) ToggleRow("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
         ToggleRow("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
         ToggleRow("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
+        val phone = model.phone
+        if (phone?.canSilence == true) {
+            ToggleRow("Do Not Disturb during Focus", settings.focusSilence) { on ->
+                if (on && !phone.silenceAllowed) phone.allowSilence()
+                store.changeSettings { s -> s.copy(focusSilence = on) }
+            }
+            var allowed by remember { mutableStateOf(phone.silenceAllowed) }
+            androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { allowed = phone.silenceAllowed }
+            if (settings.focusSilence && !allowed) BlockedLine("Your phone has not allowed it yet.") { phone.allowSilence() }
+        }
         ToggleRow("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
         ToggleRow("Evening reminder", settings.streakReminder) { store.changeSettings { s -> s.copy(streakReminder = it) } }
         if (settings.streakReminder) {

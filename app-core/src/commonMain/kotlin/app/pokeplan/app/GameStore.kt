@@ -418,10 +418,17 @@ class GameStore(
         d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
     }
 
-    fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean) {
+    fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean, onWidget: Boolean? = null) {
         if (title.isBlank()) return
         val saved = Countdown(id ?: newId(), title.trim(), date, everyMonths.takeUnless { since } ?: 0, remindDays.takeUnless { since }, since)
-        update { d -> d.copy(dayCounts = if (id == null) d.dayCounts + saved else d.dayCounts.map { if (it.id == id) saved else it }) }
+        update { d ->
+            val widget = when (onWidget) {
+                true -> saved.id
+                false -> d.settings.widgetCountdown.takeIf { it != saved.id }
+                null -> d.settings.widgetCountdown
+            }
+            d.copy(dayCounts = if (id == null) d.dayCounts + saved else d.dayCounts.map { if (it.id == id) saved else it }, settings = d.settings.copy(widgetCountdown = widget))
+        }
     }
 
     fun deleteCountdown(id: String) = update { d -> d.copy(dayCounts = d.dayCounts.filterNot { it.id == id }) }
@@ -731,6 +738,25 @@ class GameStore(
     }
 
     fun updateTask(task: Task) = update { d -> d.copy(tasks = d.tasks.map { if (it.id == task.id) task else it }) }
+
+    fun canMakeEvent(task: Task): Boolean = task.state == TaskState.OPEN && task.link == null && task.seriesId == null && !task.tutorial
+
+    fun makeEvent(taskId: String): PlanEvent? {
+        val task = data.tasks.firstOrNull { it.id == taskId && canMakeEvent(it) } ?: return null
+        val day = task.planned ?: task.due?.date ?: today
+        val time = task.plannedTime ?: task.due?.time?.takeIf { task.planned == null || task.due?.date == day }
+        val event = if (time == null) addAllDayEvent(task.title, day)
+        else addEvent(task.title, day, time, task.estimateMinutes ?: PlanEvent.DEFAULT_MINUTES)
+        val words = (listOf(task.notes.trim()) + task.subtasks.filter { !it.done }.map { "- " + it.title }).filter { it.isNotEmpty() }.joinToString("\n")
+        setEventDetails(event.id, words, "", null)
+        deleteTask(taskId)
+        return data.events.firstOrNull { it.id == event.id }
+    }
+
+    fun undoMakeEvent(eventId: String, taskId: String) {
+        deleteEvent(eventId)
+        restoreTask(taskId)
+    }
 
     fun duplicateTask(id: String): Task? {
         val src = data.tasks.firstOrNull { it.id == id && it.state != TaskState.DELETED && it.link == null } ?: return null
@@ -1460,11 +1486,11 @@ class GameStore(
 
     val perkSources: List<PerkSource> get() = data.player.let { Perks.sources(it.planLead, it.party, listOfNotNull(it.guardianOf(PartyIds.PLAN)), it.buddy) }
 
-    fun startFocus(minutes: Int, deepFocus: Boolean, taskId: String? = null, lure: PokemonType? = null): FocusSession {
+    fun startFocus(minutes: Int, deepFocus: Boolean, taskId: String? = null, lure: PokemonType? = null, countUp: Boolean = false): FocusSession {
         data.focus?.let { return it }
         val session = FocusRules.start(
             id = newId(), durationMinutes = minutes, nowMillis = nowMillis, deepFocus = deepFocus, region = data.settings.region.open,
-            leadIdAtStart = data.player.planLead?.id, taskId = taskId, lure = lure, emergencyPausesUsedToday = emergencyPausesToday(),
+            leadIdAtStart = data.player.planLead?.id, taskId = taskId, lure = lure, emergencyPausesUsedToday = emergencyPausesToday(), countUp = countUp,
         )
         update { d -> d.copy(focus = session, focusBreakEndsAt = null) }
         return session
@@ -1517,7 +1543,7 @@ class GameStore(
                 val candies = outcome?.rewards?.filterIsInstance<Reward.Candies>()?.sumOf { it.amount } ?: 0
                 update { d ->
                     val ended = d.copy(
-                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus, candies = candies),
+                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = if (session.countUp) minutes else (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus, candies = candies),
                         focusHistory = d.focusHistory + session.record(minutes, completed = false),
                     )
                     if (candies == 0 || outcome == null) ended

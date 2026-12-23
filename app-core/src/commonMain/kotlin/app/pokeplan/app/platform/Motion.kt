@@ -20,6 +20,14 @@ interface PhoneState {
 
     fun openNotificationSettings() {}
 
+    val canSilence: Boolean get() = false
+
+    val silenceAllowed: Boolean get() = false
+
+    val quiet: Boolean get() = false
+
+    fun allowSilence() {}
+
     val systemReduceMotion: Boolean get() = false
 
     val canContact: Boolean get() = false

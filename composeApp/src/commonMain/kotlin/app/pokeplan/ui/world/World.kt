@@ -30,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -148,6 +149,7 @@ enum class WorldSection(val label: String, val icon: String) {
     SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), GAMES("Game Corner", "poke-ball"), SETTINGS("Settings", "storage-key"),
     SEND("Send a team", "exp-share"),
     SHOP("Kecleon", "rare-candy"),
+    RAID("Raid den", "exp-share"),
 }
 
 @Composable
@@ -217,8 +219,11 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
                 Text("${model.data.player.coins} Poké", Modifier.background(Pixel.Panel).padding(horizontal = Spacing.M, vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
             }, foot = { KecleonFoot(model, state) }) { KecleonPage(model, state) }
         }
+        WorldSection.RAID -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.EXPLORE }, color = color, trailing = { WorldMenuKey(model) }) {
+            WorldRaidView(model, app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == model.worldRaidLayer } ?: app.pokeplan.world.WorldLayer.RESCUE)
+        }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
-        else -> SectionScaffold(section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
+        else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
                 WorldSection.SKILLS -> WorldSkillsView(model)
                 WorldSection.TOWN -> WorldTownView(model)
@@ -419,7 +424,7 @@ internal var townPageToOpen: String? = null
 
 private var journalPageToOpen by mutableStateOf<JournalPage?>(null)
 
-private enum class TownPage { FACILITIES, CAFE, SWAP, DOJO }
+private enum class TownPage(val title: String? = null) { CAMP("Camp"), LAB("Research Lab"), CAFE, SWAP, DOJO, CONTEST("Contest Hall"), ATHLON("Pokéathlon") }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -427,6 +432,7 @@ private fun WorldTownView(model: AppModel) {
     var page by rememberSaveable { mutableStateOf(townPageToOpen?.let { TownPage.valueOf(it) }) }
     val world = model.data.world
     val open = page
+    SideEffect { model.worldTownTitle = open?.title }
     if (open == null) {
         val clock = model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis
         val shop = { model.worldSection = WorldSection.SHOP }
@@ -445,32 +451,23 @@ private fun WorldTownView(model: AppModel) {
             place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
             place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
             place("Dojo", "Poké for skill XP", "scope-lens") { page = TownPage.DOJO }
-            Facility.entries.sortedBy { it == Facility.CAMP }.forEach { f -> place(f.label, next(f), if (f == Facility.CAMP) "leftovers" else "heart-scale") { page = TownPage.FACILITIES } }
+            val fossils = app.pokeplan.core.pokemon.Items.fossils.keys.sumOf { model.data.player.inventory[it] }
+            place("Research Lab", if (fossils > 0) "$fossils ${if (fossils == 1) "fossil" else "fossils"} to revive" else next(Facility.LAB), "heart-scale") { page = TownPage.LAB }
+            place("Camp", next(Facility.CAMP), "leftovers") { page = TownPage.CAMP }
+            place("Contest Hall", "${world.ribbons.values.sum()} of 20 ribbons", "red-scarf") { page = TownPage.CONTEST }
+            place("Pokéathlon", if (world.medal == 0) "No medal yet" else "${app.pokeplan.world.Pokeathlon.MEDALS[world.medal - 1]} medal", "choice-scarf") { page = TownPage.ATHLON }
         }
         return
     }
     UpTo { page = null }
     val store = model.store
     val play = !(model.data.settings.reduceMotion || model.powerSaving)
-    PixelButton("Back to the town", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (open.title == null) PixelButton("Back to the town", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     when (open) {
-        TownPage.FACILITIES -> SectionGroup {
-    Facility.entries.forEach { f ->
-        val level = world.facilityLevel(f)
-        if (f == Facility.CAMP) {
-            val data = model.data
-            val residents = data.player.pokemon.filter { data.origins[it.id]?.how == Origin.How.WORLD }
-            if (residents.isNotEmpty()) CampYard(level, residents.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !data.settings.reduceMotion)
-        }
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text("${f.label}, level $level of ${Facility.MAX_LEVEL}", style = MaterialTheme.typography.titleSmall)
-                Text("${f.blurb} ${f.bonus}.", style = MaterialTheme.typography.bodyMedium)
-                if (level < Facility.MAX_LEVEL) PixelButton("Build level ${level + 1}: ${f.cost(level)} Poké", { if (store.worldUpgrade(f)) model.effect(Sfx.UNLOCK) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, enabled = store.data.player.coins >= f.cost(level), compact = true)
-            }
-        }
-    }
-        }
+        TownPage.CAMP -> WorldCampView(model)
+        TownPage.LAB -> WorldLabView(model)
+        TownPage.CONTEST -> WorldContestView(model)
+        TownPage.ATHLON -> WorldAthlonView(model)
         TownPage.CAFE -> SectionGroup {
     WorldBanner("map:sky-p01p04a", "Spinda's Café", null, sky = Color(0xFF29180F), top = true, height = 150.dp)
     var steam by remember { mutableStateOf(0) }

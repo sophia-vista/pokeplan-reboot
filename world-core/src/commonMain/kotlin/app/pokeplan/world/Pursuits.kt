@@ -68,7 +68,8 @@ object Pursuits {
 
     fun favouring(types: Set<PokemonType>): DungeonDef = Dungeons.all.first().copy(favored = types)
 
-    fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double = WorldSim.power(members, favouring(favoured))
+    fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double =
+        WorldSim.power(members, favouring(favoured)) + (BattleIdentity.transformation(members, favoured)?.bonus ?: 0.0)
 
     fun teamSlots(xp: Int): Int = 1 + (PursuitRank.level(xp) - 1) / 2
 
