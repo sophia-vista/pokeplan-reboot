@@ -173,11 +173,13 @@ fun QuickFillScreen(model: AppModel, only: Module?, onClose: () -> Unit) {
                     }
                     val skip = { message = null; deck = deck.skip() }
                     val back: (() -> Unit)? = if (deck.canUndo) ({ message = null; deck = undo(model, deck) }) else null
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        Text("${deck.left} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        PixelBar((total - deck.left).toFloat() / total.coerceAtLeast(1), color = color)
+                    val progress = @Composable {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            Text("${deck.left} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            PixelBar((total - deck.left).toFloat() / total.coerceAtLeast(1), color = color)
+                        }
                     }
-                    key(card.id) { FillCardView(model, card, message, onAnswer = answer, onSkip = skip, onUndo = back) }
+                    key(card.id) { FillCardView(model, card, message, progress, onAnswer = answer, onSkip = skip, onUndo = back) }
                 }
             }
         }
@@ -190,7 +192,7 @@ private fun undo(model: AppModel, deck: FillDeck): FillDeck {
 }
 
 @Composable
-private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAnswer: (String) -> Unit, onSkip: () -> Unit, onUndo: (() -> Unit)?) {
+private fun FillCardView(model: AppModel, card: FillCard, message: String?, progress: @Composable () -> Unit, onAnswer: (String) -> Unit, onSkip: () -> Unit, onUndo: (() -> Unit)?) {
     val accent = ModuleAccent.valueOf(card.module).accent
     val module = Module.valueOf(card.module)
     var typed by remember { mutableStateOf("") }
@@ -208,7 +210,8 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
     var dragged by remember { mutableFloatStateOf(0f) }
     val shown by animateFloatAsState(if (dragging) dragged else 0f, if (dragging || reduce) snap() else tween(120), label = "fill")
     val saveLabel = "Save " + (card.suggestion?.label ?: "answer")
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        progress()
         Column(
             Modifier.fillMaxWidth()
                 .semantics {
