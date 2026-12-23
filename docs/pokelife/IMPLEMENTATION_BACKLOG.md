@@ -55,10 +55,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: remembering cards put off between openings (stored data, ask first), and more card types (MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
-| REP-252 | **Home has no keys above the tabs** (no Add task, no More); Rest day is a quiet row at the foot; an empty day is one sentence. `ui/screens/HomeActions.kt`, `HomeAgenda.kt`. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Home" | Before and after pictures | - |
-| REP-253 | **PLAN can be hidden like any module,** at least one stays on. `ui/screens/Modules.kt` (`hideableModules`, `uses`), first run. Only the Settings toggles, Home and mini-quest records check hidden modules: the Today widget, the Quests page ("Start a focus session") and the two task mini-quests do not, so `uses` moves to `app-core` and all of them ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
-| REP-254 | **No module above another in the words:** Professor Oak at first run, Help (also out of date) and Me's third number (things done, not minutes focused) | Before and after pictures | - |
-| REP-256 | **The Today widget lists routines and chores beside tasks,** ticked in place. `widgets/GlanceWidgets.kt`. Rule in `FEATURES/LAUNCHER.md`, "Widgets on any home screen" | Locked modules stay out. Before and after pictures | - |
+| REP-253 | **A hidden PLAN, what is left:** the Quests page ("Start a focus session") and the two task mini-quests do not check hidden modules, so `uses` moves to `app-core` and they ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
 
 ### Pokémon and economy
 
@@ -145,7 +142,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
 | REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
-| REP-015 | **Asset list:** one checked list of every asset with its source, licence and credit. Today Credits names the sources only, and leaves out pokecrystal (the Johto map) and SilverDeoxys563 (older dungeon tilesets) | - | T4.35 |
+| REP-015 | **Asset list:** one checked list of every asset with its source, licence and credit. Today Credits names the sources only | - | T4.35 |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first | - |
 | REP-105 | **Two repeat formats.** BASE and PLAN store repeats differently. Merging them needs a converter that runs before BASE's data is read, with backup and restore tests. Read directly, every repeating chore would silently become a one-time one | Ask first, with the owner there to check a restore | - |
 

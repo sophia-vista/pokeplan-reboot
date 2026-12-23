@@ -100,7 +100,7 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Me and first run
 
-- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, things done in any module), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
+- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, trainer points, which every module earns), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
 - **No module above another.** First run, Help and Me name no module as the main way to play.
 - **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
 
@@ -373,8 +373,8 @@ A card pays 1 candy, 10 Poké, 2 points and lead +1, once per record. A supply a
 Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
-- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. Not looked at on a phone.
-- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). The groups for units, modules, rewards and the launcher come with REP-221. Not looked at on a phone.
+- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence. Not looked at on a phone.
+- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. The groups for units, modules, rewards and the launcher come with REP-221. Not looked at on a phone.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
@@ -385,14 +385,12 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **Focus from a task** is a clock key on the task's row, one of the few row keys.
 - **Swipe to delete** is on the CARE journal and on BASE recipes. Other lists follow one at a time.
 - **Typed dates** follow the phone's day and month order.
-- **Wording:** some keys still say Log, such as **Log health** in Home's More sheet.
+- **Wording:** some keys still say Log, such as **Log care** and **Log maintenance done** in BASE.
 - **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap. Not looked at on a phone.
 - **Tests that hold these rules:** raw sizes and colours per file (the budget only goes down), contrast, letter centring, long wording, middle dots. No test checks that a gap uses the right size or that things line up. That needs a look at a real screenshot in both palettes, on every change to a screen.
 
 ## Decided, not built
 
-- **REP-252:** Home without its two keys, Rest day as a row.
-- **REP-254:** first run, Help and Me name no module above another.
 - **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.

@@ -74,7 +74,8 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
     val state = listOf(model.data, model.linkData, model.mintData, model.baseData, model.integrationData)
     var others by remember { mutableStateOf(false) }
     var all by remember { mutableStateOf(false) }
-    val byDay = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }).let { if (offset == 0) homeToday(model, it) else it })
+    val gathered = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }).let { if (offset == 0) homeToday(model, it) else it })
+    val byDay = gathered.mapValues { (_, list) -> list.filter { model.uses(Module.valueOf(it.module)) } }
     val total = byDay.values.sumOf { it.size }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (others) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -86,7 +87,7 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
             PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
         }
-        if (total == 0 && offset == 0 && !week) EmptyState("Nothing planned for today", icon = "oaks-parcel", action = "Add a task" to { addTaskFromHome(model) })
+        if (total == 0 && offset == 0 && !week) EmptyState("Nothing planned for today", icon = "oaks-parcel")
         else if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         byDay.forEach { (day, entries) ->
             if (entries.isEmpty()) return@forEach
@@ -104,7 +105,7 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
         if (!others) PixelButton("Other days", { others = true }, color = Pixel.InkSoft, compact = true)
         else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (model.uses(Module.PLAN)) PixelButton("Calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -114,14 +115,14 @@ private const val WEEK_ROWS = 4
 private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine") && e.id != null)
 
 internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<AgendaEntry> {
-    val off = model.data.settings.lockedModules + model.data.settings.hiddenModules
+    val off = model.data.settings.lockedModules + hiddenInEffect(model.data.settings.hiddenModules)
     val tasks = if (Module.PLAN.name in off) emptyList() else model.store.openTodayTasks().map {
         AgendaEntry("PLAN", it.title, null, it.plannedTime?.let { t -> t.hour * 60 + t.minute }, "task", it.id)
     }
     val routines = if (Module.CARE.name in off || !model.careReady) emptyList() else model.care.todayRoutines().filter { !it.doneOn(model.care.today) }.map {
         AgendaEntry("CARE", it.title, null, null, "routine", it.id)
     }
-    return entries.filter { it.kind != "task" } + tasks + routines
+    return entries.filter { it.kind != "task" && model.uses(Module.valueOf(it.module)) } + tasks + routines
 }
 
 internal fun completeRoutineFromHome(model: AppModel, id: String, title: String) {
@@ -134,7 +135,9 @@ internal fun completeRoutineFromHome(model: AppModel, id: String, title: String)
 @Composable
 internal fun OnThisDayCard(model: AppModel) {
     val state = listOf(model.data, model.linkData, model.careData, model.integrationData)
-    val all = remember(model.store.today, state) { onThisDayItems(model) }
+    val all = remember(model.store.today, state) { onThisDayItems(model) }.filter {
+        model.uses(when (it.module) { RecordRef.MEMORY -> Module.LINK; RecordRef.JOURNAL -> Module.CARE; else -> Module.PLAN })
+    }
     if (all.isEmpty()) return
     val (shown, more) = OnThisDay.shown(all)
     HomeSection {

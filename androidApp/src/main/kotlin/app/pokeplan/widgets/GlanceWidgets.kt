@@ -80,7 +80,6 @@ import app.pokeplan.care.Routine
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.plan.Phase
 import app.pokeplan.plan.Rank
-import app.pokeplan.plan.Task
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.careStore
@@ -193,7 +192,7 @@ class CompleteTaskAction : ActionCallback {
     }
 }
 
-private data class TodayState(val tasks: List<Task>, val done: Int, val total: Int, val name: String)
+private data class TodayState(val list: TodayList, val name: String)
 
 class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) =
@@ -201,12 +200,11 @@ class TodayWidget : GlanceAppWidget() {
 
     private suspend fun load(context: Context): Pair<TodayState, Bitmap?> {
         val store = widgetStore(context)
-        val open = if (store.data.onboarded) store.openTodayTasks() else emptyList()
-        val done = if (store.data.onboarded) store.doneToday() else 0
+        val list = if (store.data.onboarded) todayList(context, store) else TodayList(emptyList(), 0, 0, plan = true)
         val d = density(context)
         val header = buddyScene(context, store, 44, roundBottom = false)
             ?: WidgetArt.wallpaper(context, "bw07", (420 * d).toInt(), (44 * d).toInt(), 20 * d, d, roundBottom = false)
-        return TodayState(open.take(8), done, done + open.size, store.data.trainerName) to header
+        return TodayState(list, store.data.trainerName) to header
     }
 }
 
@@ -216,6 +214,7 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
+    val list = state.list
     Column(GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp)) {
         WidgetHeader(header, red, openApp(context, Place.PLANNER.name)) {
             Text(
@@ -223,58 +222,75 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
                 style = TextStyle(color = ColorProvider(red), fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.defaultWeight())
-            Text(
-                "+ Add", GlanceModifier.pill().padding(horizontal = 10.dp, vertical = 4.dp).semantics { contentDescription = "Add a task" }
-                    .clickable(rippleOverride = R.drawable.no_ripple, onClick = openApp(context, Place.PLANNER.name, addTask = true)),
-                style = TextStyle(color = ColorProvider(green), fontSize = 13.sp, fontWeight = FontWeight.Bold),
-            )
-            Spacer(GlanceModifier.width(6.dp))
-            if (state.total > 0) Text(
-                "${state.done} of ${state.total} done", GlanceModifier.pill().padding(horizontal = 10.dp, vertical = 4.dp),
+            if (list.plan) {
+                Text(
+                    "+ Add", GlanceModifier.pill().padding(horizontal = 10.dp, vertical = 4.dp).semantics { contentDescription = "Add a task" }
+                        .clickable(rippleOverride = R.drawable.no_ripple, onClick = openApp(context, Place.PLANNER.name, addTask = true)),
+                    style = TextStyle(color = ColorProvider(green), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                )
+                Spacer(GlanceModifier.width(6.dp))
+            }
+            if (list.total > 0) Text(
+                "${list.done} of ${list.total} done", GlanceModifier.pill().padding(horizontal = 10.dp, vertical = 4.dp),
                 style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium),
             )
         }
         Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            if (state.total > 0) {
+            if (list.total > 0) {
                 LinearProgressIndicator(
-                    progress = state.done.toFloat() / state.total,
+                    progress = list.done.toFloat() / list.total,
                     modifier = GlanceModifier.fillMaxWidth().height(6.dp),
                     color = ColorProvider(green), backgroundColor = ColorProvider(shade),
                 )
                 Spacer(GlanceModifier.height(6.dp))
             }
-            if (state.tasks.isEmpty()) {
+            if (list.rows.isEmpty()) {
                 Text(
                     when {
                         state.name.isEmpty() -> "Open PokéLife to start"
-                        state.done > 0 -> "All done for today"
-                        else -> "Nothing planned. Tap to add a task."
+                        list.done > 0 -> "All done for today"
+                        list.plan -> "Nothing planned. Tap to add a task."
+                        else -> "Nothing planned for today"
                     },
-                    GlanceModifier.clickable(openApp(context, Place.PLANNER.name)),
+                    GlanceModifier.clickable(openApp(context, if (list.plan) Place.PLANNER.name else null)),
                     style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
                 )
             } else {
                 LazyColumn {
-                    items(state.tasks, itemId = { it.id.hashCode().toLong() }) { t ->
-                        Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(GlanceModifier.size(26.dp).background(rankColor(t.rank)), contentAlignment = Alignment.Center) {
-                                Text(
-                                    t.rank.letter.toString(),
-                                    style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                                )
-                            }
-                            Spacer(GlanceModifier.width(10.dp))
-                            Text(
-                                t.title, GlanceModifier.defaultWeight().clickable(openApp(context, Place.PLANNER.name)),
-                                style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2,
-                            )
-                            Spacer(GlanceModifier.width(8.dp))
-                            TickButton("Finish ${t.title}", onClick = actionRunCallback<CompleteTaskAction>(actionParametersOf(TaskIdKey to t.id)))
-                        }
-                    }
+                    items(list.rows, itemId = { (it.kind + it.id).hashCode().toLong() }) { row -> TodayLine(context, row) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TodayLine(context: Context, row: TodayRow) {
+    val place = when (row.kind) {
+        TODAY_ROUTINE -> Place.CARE
+        TODAY_CHORE -> Place.BASE
+        else -> Place.PLANNER
+    }
+    val tick = when (row.kind) {
+        TODAY_ROUTINE -> actionRunCallback<CompleteRoutineAction>(actionParametersOf(RoutineIdKey to row.id))
+        TODAY_CHORE -> actionRunCallback<FinishChoreAction>(actionParametersOf(DueWorkKey to row.id))
+        else -> actionRunCallback<CompleteTaskAction>(actionParametersOf(TaskIdKey to row.id))
+    }
+    Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val rank = row.rank
+        val icon = row.icon?.let { WidgetArt.item(context, it, 1) }
+        if (rank != null) Box(GlanceModifier.size(26.dp).background(rankColor(rank)), contentAlignment = Alignment.Center) {
+            Text(rank.letter.toString(), style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold))
+        } else if (icon != null) {
+            Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(26.dp))
+        } else Spacer(GlanceModifier.width(26.dp))
+        Spacer(GlanceModifier.width(10.dp))
+        Text(
+            row.title, GlanceModifier.defaultWeight().clickable(openApp(context, place.name)),
+            style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2,
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        TickButton("Finish ${row.title}", onClick = tick)
     }
 }
 
