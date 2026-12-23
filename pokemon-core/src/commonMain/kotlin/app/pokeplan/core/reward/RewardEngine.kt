@@ -536,8 +536,11 @@ object RewardEngine {
         return Outcome(state.copy(inventory = inventory, coins = state.coins + overflow), listOf(Reward.Candies(CandyType.RARE, candies)))
     }
 
-    fun planFill(state: PlayerState): Outcome {
-        val lead = state.planLead
+    fun planFill(state: PlayerState): Outcome = fill(state, state.planLead)
+
+    fun linkFill(state: PlayerState): Outcome = fill(state, state.linkLead)
+
+    private fun fill(state: PlayerState, lead: OwnedPokemon?): Outcome {
         val grown = lead?.gainFriendship(FriendshipRules.Source.TASK)
         val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, PLAN_FILL_CANDIES)
         val rewards = listOfNotNull(

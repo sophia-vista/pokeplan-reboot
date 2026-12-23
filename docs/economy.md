@@ -58,6 +58,12 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Sleep, a measurement, a goal or a medicine dose** typed by the player | The flat record reward |
 | **A second drink, a short or old activity, a new medication, a period start, a workout template** | Nothing |
 
+### LINK
+
+| Action | Pays |
+|---|---|
+| **Quick fill card** that gives a person a group, birthday, phone or email | 1 candy · 10 Poké · 2 pts · lead +1, once for each person, however many cards are filled, with no daily limit |
+
 ### MINT
 
 | Action | Pays |

@@ -53,6 +53,8 @@ import app.pokeplan.kit.FillEntry
 import app.pokeplan.kit.FillStep
 import app.pokeplan.kit.cleanText
 import app.pokeplan.link.LinkFill
+import app.pokeplan.kit.Calendars
+import app.pokeplan.ui.theme.DigitsField
 import app.pokeplan.mint.MintFill
 import app.pokeplan.plan.PlanFill
 import app.pokeplan.ui.AppModel
@@ -101,8 +103,9 @@ object QuickFillSources {
                 out.refused
             }
             Module.LINK -> {
-                val person = model.linkData.people.firstOrNull { it.id == record } ?: return "That person is gone."
-                model.link.updatePerson(person.copy(category = answer)).refused
+                val out = model.link.filled(card.id, answer)
+                if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET)
+                out.refused
             }
             Module.BASE -> {
                 val milli = Quantity.parse(answer) ?: return "Enter a number like 2 or 1.5."
@@ -123,7 +126,7 @@ object QuickFillSources {
         val record = card.id.split(":").getOrNull(1) ?: return
         when (Module.valueOf(card.module)) {
             Module.MINT -> model.mint.categorise(setOf(record), null)
-            Module.LINK -> model.linkData.people.firstOrNull { it.id == record }?.let { model.link.updatePerson(it.copy(category = "")) }
+            Module.LINK -> model.link.unfill(card.id)
             Module.BASE -> model.base.setQuantity(record, null)
             Module.PLAN -> model.store.setEstimate(record, null)
             else -> Unit
@@ -191,11 +194,11 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
     val accent = ModuleAccent.valueOf(card.module).accent
     val module = Module.valueOf(card.module)
     var typed by remember { mutableStateOf("") }
-    val canSwipeSave = card.acceptsAtOnce || (card.entry != FillEntry.PICK && card.cleanText(typed) != null)
+    val canSwipeSave = card.acceptsAtOnce || (card.entry != FillEntry.PICK && card.entry != FillEntry.DATE && card.cleanText(typed) != null)
     val save = {
         when {
             card.acceptsAtOnce -> onAnswer(card.suggestion!!.key)
-            card.entry == FillEntry.PICK -> Unit
+            card.entry == FillEntry.PICK || card.entry == FillEntry.DATE -> Unit
             else -> card.cleanText(typed)?.let(onAnswer) ?: Unit
         }
     }
@@ -242,8 +245,9 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
         when (card.entry) {
-            FillEntry.TEXT -> PixelField(typed, { typed = it.take(card.maxText) }, Modifier.fillMaxWidth(), singleLine = true, label = card.question)
+            FillEntry.TEXT -> PixelField(typed, { typed = it.take(card.maxText) }, Modifier.fillMaxWidth(), singleLine = true, label = card.fieldLabel.ifBlank { card.question })
             FillEntry.NUMBER -> DecimalField(typed, { typed = it }, card.maxText, Modifier.fillMaxWidth(), label = card.question)
+            FillEntry.DATE -> FillDate(card, accent, onAnswer)
             else -> Unit
         }
         card.choices.chunked(2).forEach { pair ->
@@ -254,13 +258,30 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
         }
         when {
             card.acceptsAtOnce -> PixelButton("Save ${card.suggestion!!.label}", { save() }, Modifier.fillMaxWidth(), accent, main = true)
-            card.entry != FillEntry.PICK -> PixelButton("Save", { save() }, Modifier.fillMaxWidth(), accent, enabled = card.cleanText(typed) != null, main = true)
+            card.entry != FillEntry.PICK && card.entry != FillEntry.DATE -> PixelButton("Save", { save() }, Modifier.fillMaxWidth(), accent, enabled = card.cleanText(typed) != null, main = true)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (onUndo != null) QuietWord("Undo last", onUndo)
             Spacer(Modifier.weight(1f))
             QuietWord("Later", onSkip)
         }
+    }
+}
+
+@Composable
+private fun FillDate(card: FillCard, accent: androidx.compose.ui.graphics.Color, onAnswer: (String) -> Unit) {
+    var month by remember(card.id) { mutableStateOf<Int?>(null) }
+    var day by remember(card.id) { mutableStateOf("") }
+    var year by remember(card.id) { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelDropdown((1..12).toList(), month, { m -> if (m == null) "" else Calendars.monthName(m, short = true) }, { month = it }, Modifier.weight(1.2f), key = accent, label = "Month")
+            DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
+        }
+        DigitsField(year, { year = it }, 4, Modifier.fillMaxWidth(), label = "Year, if you know it", placeholder = "unknown")
+        val m = month
+        val d = day.toIntOrNull()
+        PixelButton("Save", { if (m != null && d != null) onAnswer(LinkFill.date(year.toIntOrNull(), m, d)) }, Modifier.fillMaxWidth(), accent, enabled = m != null && d != null, main = true)
     }
 }
 

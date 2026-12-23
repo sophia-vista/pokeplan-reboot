@@ -8,6 +8,8 @@ enum class FillEntry {
     TEXT,
 
     NUMBER,
+
+    DATE,
 }
 
 data class FillChoice(val key: String, val label: String)
@@ -22,6 +24,7 @@ data class FillCard(
     val suggestion: FillChoice? = null,
     val choices: List<FillChoice> = emptyList(),
     val maxText: Int = 80,
+    val fieldLabel: String = "",
 ) {
     val acceptsAtOnce: Boolean get() = entry == FillEntry.CONFIRM && suggestion != null
 }

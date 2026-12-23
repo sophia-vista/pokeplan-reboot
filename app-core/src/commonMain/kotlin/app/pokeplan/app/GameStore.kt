@@ -598,6 +598,19 @@ class GameStore(
         update { d -> members.fold(d) { acc, id -> Places.vacate(acc, id) }.copy(teamGrowth = d.teamGrowth - people.toSet()) }
     }
 
+    override fun linkFill(personId: String): List<Reward> {
+        if (!data.onboarded || !earns(LifeModule.LINK)) return emptyList()
+        val key = keptKey("link:fill:$personId")
+        var paid = emptyList<Reward>()
+        update { d ->
+            if (key in d.keptPaid) return@update d.also { paid = emptyList() }
+            val outcome = RewardEngine.linkFill(d.player)
+            paid = outcome.rewards
+            log("Link: Quick fill", outcome.rewards, d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)))
+        }
+        return paid
+    }
+
     override fun safariDay(eventId: String): SafariDay = SafariDay(eventId in data.linkPaid)
 
     fun linkEggMeter(): Int = data.counters[Counters.LINK_EGG_METER] ?: 0
