@@ -21,6 +21,7 @@ data class Tracker(
     val words: Map<String, String> = emptyMap(),
     val set: Map<LocalDate, String> = emptyMap(),
     val kept: Map<LocalDate, String> = emptyMap(),
+    val placed: Map<LocalDate, String> = emptyMap(),
 ) {
     init {
         require(name.isNotBlank()) { "a tracker needs a name" }
@@ -37,7 +38,7 @@ data class Tracker(
         if (day < since) return DayState(null)
         val found = words.filter { (word, state) -> named(state) != null && titles.any { it.contains(word, ignoreCase = true) } }.values.toSet()
         if (found.size > 1) return DayState(null, clash = true)
-        return DayState(named(found.singleOrNull() ?: pattern[day.dayOfWeek.isoDayNumber]))
+        return DayState(named(found.singleOrNull() ?: placed[day]?.takeIf { named(it) != null } ?: pattern[day.dayOfWeek.isoDayNumber]))
     }
 
     fun setDays(from: LocalDate, to: LocalDate, state: String?): Tracker {
@@ -47,7 +48,7 @@ data class Tracker(
     }
 
     fun changedTo(next: Tracker, today: LocalDate, titles: Map<LocalDate, List<String>>): Tracker {
-        val base = next.copy(since = since, set = set, kept = kept)
+        val base = next.copy(since = since, set = set, kept = kept, placed = placed)
         if (next.pattern == pattern && next.words == words) return base
         val past = generateSequence(since) { it.plus(1, DateTimeUnit.DAY) }.takeWhile { it < today }
             .filter { it !in set && it !in kept }

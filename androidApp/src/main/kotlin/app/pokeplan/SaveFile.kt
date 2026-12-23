@@ -46,6 +46,11 @@ fun notesStorage(context: Context): Storage? {
     return if (s?.notesCipher != null) DatabaseStorage(s.live, "notes") else null
 }
 
+fun placesStorage(context: Context): Storage? {
+    val s = LiveStore.get(context)
+    return if (s?.notesCipher != null) DatabaseStorage(s.live, "places") else null
+}
+
 fun integrationsStorage(context: Context): Storage = LiveStore.storage(context, "integrations", "integrations.json")
 
 fun mintStorage(context: Context): Storage {

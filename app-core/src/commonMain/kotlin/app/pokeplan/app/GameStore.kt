@@ -418,6 +418,10 @@ class GameStore(
         d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
     }
 
+    fun markPlaced(trackerId: String, day: LocalDate, stateId: String) = update { d ->
+        d.copy(trackers = d.trackers.map { if (it.id == trackerId && day >= it.since) it.copy(placed = it.placed + (day to stateId)) else it })
+    }
+
     fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean, onWidget: Boolean? = null) {
         if (title.isBlank()) return
         val saved = Countdown(id ?: newId(), title.trim(), date, everyMonths.takeUnless { since } ?: 0, remindDays.takeUnless { since }, since)
