@@ -139,7 +139,8 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
                 Text(if (clears > 0) "Cleared" else if (locks.isNotEmpty()) "Locked" else "New", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             val time = if (best.isNotEmpty()) ", about ${duration(WorldSim.suitability(d, best, world.guardianDone, world.legendFaster(d, roster)).floorMillis * d.floors)}" else ""
-            val types = d.favored.joinToString(" and ") { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }
+            val named = d.favored.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }
+            val types = if (named.size < 2) named.joinToString() else named.dropLast(1).joinToString(", ") + " and " + named.last()
             val reached = if (deepest > 0 && clears == 0) " Deepest floor $deepest." else ""
             Text("${d.floors} floors$time.${if (types.isEmpty()) "" else " Good for $types."}$reached", style = MaterialTheme.typography.bodyMedium)
             val finds = Dungeons.finds(d)
