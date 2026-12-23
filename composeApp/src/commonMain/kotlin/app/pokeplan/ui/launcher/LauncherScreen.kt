@@ -422,26 +422,26 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place((-(page.value + left) * constraints.maxWidth).roundToInt(), 0) }
                         },
                     )
-                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = -page.value * widthPx0 }) {
-                        val note = when {
-                            !data.onboarded -> "Open PokéLife to meet your first Pokémon" to { host.openApp(Place.HOME) }
-                            !isDefault -> "Make PokéLife your home app" to host::openBaseSettings
-                            else -> null
-                        }
-                        Column(Modifier.fillMaxSize()) {
-                            val measured = LocalDensity.current
-                            if (prefs.clockBand) ClockBand(env, Modifier.onSizeChanged { clockHeight = with(measured) { it.height.toDp() } })
-                            Box(Modifier.weight(1f)) {
-                                androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides bandColor(prefs.shade)) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides if (prefs.framed) null else bandColor(prefs.shade)) {
+                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -page.value * widthPx0 }) {
+                            val note = when {
+                                !data.onboarded -> "Open PokéLife to meet your first Pokémon" to { host.openApp(Place.HOME) }
+                                !isDefault -> "Make PokéLife your home app" to host::openBaseSettings
+                                else -> null
+                            }
+                            Column(Modifier.fillMaxSize()) {
+                                val measured = LocalDensity.current
+                                if (prefs.clockBand) ClockBand(env, Modifier.onSizeChanged { clockHeight = with(measured) { it.height.toDp() } })
+                                Box(Modifier.weight(1f)) {
                                     if (prefs.gridMode) GridHomePage(env, note, underClock = prefs.clockBand, overApps = prefs.appBand)
                                     else HomePage(env, isDefault, underClock = prefs.clockBand, overApps = prefs.appBand, onPlaced = { key, rect -> if (rect == null) list.remove(key) else list[key] = rect })
                                 }
+                                if (prefs.appBand) AppBand(env, Modifier.onSizeChanged { appHeight = with(measured) { it.height.toDp() } })
                             }
-                            if (prefs.appBand) AppBand(env, Modifier.onSizeChanged { appHeight = with(measured) { it.height.toDp() } })
                         }
-                    }
-                    for (k in visibleSides) {
-                        androidx.compose.runtime.key(k) { Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) { if (prefs.gridMode) GridSidePage(env, order[left + k]) else TodayPage(env) } }
+                        for (k in visibleSides) {
+                            androidx.compose.runtime.key(k) { Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) { if (prefs.gridMode) GridSidePage(env, order[left + k]) else TodayPage(env) } }
+                        }
                     }
                 }
                 val moving by remember { androidx.compose.runtime.derivedStateOf { page.isRunning || abs(page.value - page.value.roundToInt()) > 0.001f } }
@@ -941,6 +941,9 @@ internal fun LauncherSettings(
                 PmdToggleLine("Four apps at the bottom", prefs.appBand, pixel, icon = "pa-layout") { onPrefs(prefs.copy(appBand = it)) }
                 PmdChoiceLine("Bands", prefs.shade.label, pixel, icon = "pa-sliders") {
                     choose("How dark the bands are", BandShade.entries.map { ChoiceOption(it, it.label) }, prefs.shade) { onPrefs(prefs.copy(shade = it)) }
+                }
+                PmdChoiceLine("Widgets", if (prefs.framed) "Framed boxes" else "Plain bands", pixel, icon = "pa-layout") {
+                    choose("How widgets are drawn", listOf(ChoiceOption(false, "Plain bands"), ChoiceOption(true, "Framed boxes")), prefs.framed) { onPrefs(prefs.copy(framed = it)) }
                 }
                 PmdChoiceLine("Clock", prefs.clockStyle.label, pixel, icon = "pa-clock") {
                     choose("Clock style", ClockStyle.entries.map { ChoiceOption(it, it.label) }, prefs.clockStyle) { onPrefs(prefs.copy(clockStyle = it)) }
