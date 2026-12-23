@@ -18,6 +18,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.applyEventChanges
+import app.pokeplan.app.plan.deleteEvent
+import app.pokeplan.app.plan.restoreEvents
+import app.pokeplan.app.plan.setEventCompanion
+import app.pokeplan.app.plan.updateEvent
 
 class PlanCalendarSyncTest {
     private val zone = TimeZone.UTC

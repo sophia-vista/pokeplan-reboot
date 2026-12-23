@@ -52,6 +52,7 @@ import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
+import app.pokeplan.app.plan.newEventId
 
 /** Which kind of thing a Calendar entry is, said in words so colour is never the only cue (PLAN 8.5). */
 internal enum class EntrySource(val label: String) {

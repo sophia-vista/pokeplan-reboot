@@ -33,6 +33,16 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
+import app.pokeplan.app.plan.archiveTasks
+import app.pokeplan.app.plan.completeTasks
+import app.pokeplan.app.plan.deleteTasks
+import app.pokeplan.app.plan.moveTasksToList
+import app.pokeplan.app.plan.planTasksFor
+import app.pokeplan.app.plan.restoreTaskStates
+import app.pokeplan.app.plan.restoreTasks
+import app.pokeplan.app.plan.unarchiveTasks
+import app.pokeplan.app.plan.undoCompletions
+import app.pokeplan.app.plan.updateTask
 
 /** A row of All while selecting: a tap ticks it and no card opens (PLAN.md 4.8). */
 @Composable

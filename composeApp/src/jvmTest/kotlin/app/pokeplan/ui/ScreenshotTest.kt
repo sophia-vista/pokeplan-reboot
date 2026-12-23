@@ -70,6 +70,30 @@ import androidx.compose.foundation.rememberScrollState
 import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.updates.UpdatePatch
 import app.pokeplan.ui.updates.UpdateRelease
+import app.pokeplan.app.plan.addAllDayEvent
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.addList
+import app.pokeplan.app.plan.addRecurring
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.archiveTasks
+import app.pokeplan.app.plan.completeSubtask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.endEventOn
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.moveToList
+import app.pokeplan.app.plan.saveRepeatPreset
+import app.pokeplan.app.plan.saveTaskTemplate
+import app.pokeplan.app.plan.seriesOf
+import app.pokeplan.app.plan.setEventCompanion
+import app.pokeplan.app.plan.setEventDetails
+import app.pokeplan.app.plan.setPlannedTime
+import app.pokeplan.app.plan.setReminders
+import app.pokeplan.app.plan.startFocus
+import app.pokeplan.app.plan.tickFocus
+import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.wontDo
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenshotTest {

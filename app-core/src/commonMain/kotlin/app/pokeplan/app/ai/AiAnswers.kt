@@ -17,6 +17,12 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.restoreTaskStates
+import app.pokeplan.app.plan.undoCompletion
+import app.pokeplan.app.plan.updateTask
 
 enum class AiOutcome { ADDED, CHANGED, LEFT_OUT }
 

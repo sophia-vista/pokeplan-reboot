@@ -17,6 +17,13 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.refresh
+import app.pokeplan.app.plan.setReminders
+import app.pokeplan.app.plan.upcomingReminders
 
 class RecurringReminderTest {
 

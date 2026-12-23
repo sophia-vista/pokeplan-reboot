@@ -57,6 +57,11 @@ import app.pokeplan.ui.titleCased
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.deleteTaskTemplate
+import app.pokeplan.app.plan.listNamed
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.useTaskTemplate
 
 private enum class QuickPanel(val label: String) { DATE("Date"), REPEAT("Repeat"), LIST("List"), MORE("More") }
 

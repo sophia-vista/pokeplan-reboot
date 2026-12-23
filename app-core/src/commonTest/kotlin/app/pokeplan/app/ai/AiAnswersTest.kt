@@ -8,6 +8,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.updateTask
 
 class AiAnswersTest {
     private fun store() = GameStore(MemoryStorage(), { 1_700_000_000_000L }, TimeZone.UTC, Random(5)).also { it.start("Red", 25) }

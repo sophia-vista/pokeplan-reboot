@@ -16,6 +16,7 @@ import app.pokeplan.ui.theme.PixelTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
+import app.pokeplan.app.plan.addTask
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class DayPlanTapTest {

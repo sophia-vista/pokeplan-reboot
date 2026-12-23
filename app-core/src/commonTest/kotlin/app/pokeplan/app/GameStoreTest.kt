@@ -36,6 +36,45 @@ import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldStart
 import app.pokeplan.app.world.worldSwap
+import app.pokeplan.app.plan.addAllDayEvent
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.addList
+import app.pokeplan.app.plan.addRecurring
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.applyToFutureRepeats
+import app.pokeplan.app.plan.completeSubtask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.deleteEvent
+import app.pokeplan.app.plan.deleteList
+import app.pokeplan.app.plan.deleteOccurrence
+import app.pokeplan.app.plan.endEventOn
+import app.pokeplan.app.plan.fillEstimate
+import app.pokeplan.app.plan.focusEvent
+import app.pokeplan.app.plan.listNamed
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.moveEvent
+import app.pokeplan.app.plan.moveToList
+import app.pokeplan.app.plan.refresh
+import app.pokeplan.app.plan.removeSubtask
+import app.pokeplan.app.plan.renameSubtask
+import app.pokeplan.app.plan.reopenSubtask
+import app.pokeplan.app.plan.repeatEvent
+import app.pokeplan.app.plan.restoreSubtasks
+import app.pokeplan.app.plan.scheduleTask
+import app.pokeplan.app.plan.seriesOf
+import app.pokeplan.app.plan.setEstimate
+import app.pokeplan.app.plan.setPlannedTime
+import app.pokeplan.app.plan.setReminders
+import app.pokeplan.app.plan.startFocus
+import app.pokeplan.app.plan.startFocusBreak
+import app.pokeplan.app.plan.stopRepeating
+import app.pokeplan.app.plan.tickFocus
+import app.pokeplan.app.plan.undoCompletion
+import app.pokeplan.app.plan.updateEvent
+import app.pokeplan.app.plan.updateList
+import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.upcomingReminders
 
 class GameStoreTest {
 

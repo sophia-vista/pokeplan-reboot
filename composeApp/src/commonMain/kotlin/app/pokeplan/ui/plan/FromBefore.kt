@@ -39,6 +39,9 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.title
 import app.pokeplan.ui.titleCased
 import kotlinx.datetime.plus
+import app.pokeplan.app.plan.restoreTaskStates
+import app.pokeplan.app.plan.reviewLeftover
+import app.pokeplan.app.plan.updateTask
 
 @Composable
 internal fun FromBeforePage(model: AppModel, close: () -> Unit) {

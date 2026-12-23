@@ -70,6 +70,8 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import app.pokeplan.app.plan.fillEstimate
+import app.pokeplan.app.plan.setEstimate
 
 object QuickFillSources {
     private fun open(model: AppModel, module: Module): Boolean {

@@ -59,7 +59,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-253 | **PLAN can be hidden like any module,** at least one stays on. `ui/screens/Modules.kt` (`hideableModules`, `uses`), first run. Only the Settings toggles, Home and mini-quest records check hidden modules: the Today widget, the Quests page ("Start a focus session") and the two task mini-quests do not, so `uses` moves to `app-core` and all of them ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
 | REP-254 | **No module above another in the words:** Professor Oak at first run, Help (also out of date) and Me's third number (things done, not minutes focused) | Before and after pictures | - |
 | REP-256 | **The Today widget lists routines and chores beside tasks,** ticked in place. `widgets/GlanceWidgets.kt`. Rule in `FEATURES/LAUNCHER.md`, "Widgets on any home screen" | Locked modules stay out. Before and after pictures | - |
-| REP-257 | **PLAN's functions leave `GameStore.kt`** for extension files in `app/plan/`, as WORLD's are in `app/world/`. A pure move: no behaviour, save or schema change | - | - |
 
 ### Pokémon and economy
 

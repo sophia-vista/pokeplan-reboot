@@ -30,6 +30,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.makeEvent
+import app.pokeplan.app.plan.undoMakeEvent
 
 class EqualModulesTest {
     private val utc = TimeZone.UTC

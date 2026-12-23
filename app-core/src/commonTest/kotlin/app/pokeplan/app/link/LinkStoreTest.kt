@@ -37,6 +37,10 @@ import app.pokeplan.app.Tutorials
 import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.convertFollowUp
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.linkedTask
 
 class LinkStoreTest {
 
