@@ -239,7 +239,7 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 - **Search** on People and Memories is the word on the first heading. On Memories it also brings out the year keys.
 - Pages with a scene of their own leave the lead's name plate off.
 - **Reminders:** a to do has a day but no time. Its reminder choice appears only once LINK's reminders are on.
-- **Settings** today also holds reminders, the reward switches, export and erase. The contacts import sits in People under **More**.
+- **Settings** holds Link's own options and three lines that lead to Me for notifications, rewards and the lock. Export and erase are on Me, Backups. The contacts import sits in People under **More**.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps every number and email (one main, up to four others).
 - **A second import** shows what differs, person by person. A blank in LINK is filled unless unticked; where LINK already has a value it stays picked until the player picks the contact's. A further number or email is added only when ticked. A birthday LINK holds is left alone. Nothing is written without Save.
 - **Phone groups** come in only when the player ticks it on import (off at the start). A LINK group with the same name is reused; nobody is taken out of a group.
@@ -253,7 +253,7 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
-| One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
+| One home per setting | Built: reminders, reward switches, export and erase are in Me. Imports and connections sit in LINK Settings | REP-162 |
 
 Long lists show a page at a time with Show more: people, the timeline, the gallery, done to dos, a person's history and search results.
 
