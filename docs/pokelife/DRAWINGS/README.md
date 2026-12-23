@@ -47,6 +47,6 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `skipped` | REP-224 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
 | `module-scenes` | REP-191, REP-163 | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | REP-179, REP-163 | `screens/Home.kt`, every module page | - |
-| `ai-import` | REP-195 | new | The format file must be written first |
+| `ai-import` | REP-195 | new | The prompt page is built; the third frame is Add to PokéLife instead |
 
 **No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).

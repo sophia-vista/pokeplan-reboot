@@ -1758,6 +1758,37 @@ class ScreenshotTest {
     }
 
     @Test
+    fun aiPrompt() {
+        val model = AppModel(started())
+        model.mint.addAccount("GCash", app.pokeplan.mint.AccountType.CASH, "PHP", 500_000)
+        render("ai-prompt-page", height = 1200) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.AiPromptPage(model) {} } }
+        }
+        render("ai-prompt-names", height = 1200, interact = { scene ->
+            val at = androidx.compose.ui.geometry.Offset(60f, 832f)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+        }) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.AiPromptPage(model) {} } }
+        }
+        render("ai-prompt-me", height = 1200) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, -1) } }
+        }
+    }
+
+    @Test
+    fun aiPromptOnAModule() {
+        val model = AppModel(started())
+        render("ai-module-prompt", height = 600, minBytes = 2_000) {
+            PixelTheme {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    androidx.compose.foundation.layout.Column { app.pokeplan.ui.plan.AiSettingsGroup(model) }
+                }
+            }
+        }
+    }
+
+    @Test
     fun addToPokeLife() = listOf(false, true).forEach { dark ->
         val store = started()
         val call = store.addTask("Call the landlord", Rank.C).id

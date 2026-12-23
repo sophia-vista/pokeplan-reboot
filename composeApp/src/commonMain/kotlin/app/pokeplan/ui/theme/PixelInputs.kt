@@ -45,13 +45,14 @@ fun PixelCheck(on: Boolean, modifier: Modifier = Modifier, color: Color = Pixel.
 }
 
 @Composable
-fun CheckRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, color: Color = Pixel.Green, onChange: (Boolean) -> Unit) {
+fun CheckRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, color: Color = Pixel.Green, icon: String? = null, onChange: (Boolean) -> Unit) {
     Row(
         modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape).focusRing(PixelShape)
             .toggleable(value = on, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         PixelCheck(on, color = color)
+        if (icon != null) app.pokeplan.ui.ItemIcon(icon, size = 28.dp, description = null)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

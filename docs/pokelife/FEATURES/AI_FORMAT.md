@@ -1,6 +1,6 @@
 # AI answer files
 
-The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built (REP-195), not checked on a phone. Plan's Settings copies the prompt and exports the tasks. The prompt lists each field's fixed values and no name from the player's records, and works as a chat app's project instructions. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
+The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built (REP-195), not checked on a phone. Me, AI prompt, copies the prompt, and Plan's settings export the tasks. The prompt lists each field's fixed values and no name from the player's records, and works as a chat app's project instructions. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
 
 ## What it can do
 
@@ -39,6 +39,7 @@ The one format for adding and changing records through an AI app. The rules are 
 ```
 
 - In an `add`, dates and times may also be plain words: `today`, `tomorrow`, `fri`, `next fri`, `in 3 days`, `Jan 4`, `9pm`. A day of the week or a date without a year looks back for records of what happened and ahead for plans. Numbers such as `4/1/2027` follow the player's date order.
+- A name may be written censored, as the prompt listed it (`G***h`). It is used only when exactly one record fits.
 - `op` is `add` or `update`. `update` works for `plan.task`, `plan.event`, `care.routine`, `base.shopping`, `base.chore` and `link.followup`. There is no delete.
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
