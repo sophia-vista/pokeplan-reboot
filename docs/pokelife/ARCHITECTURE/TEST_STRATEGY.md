@@ -2,7 +2,7 @@
 
 ## Purpose
 
-What has to be proven before a change ships, and with which check. Each feature's file says what correct behaviour is. The steps for shipping, merging and CI are in [`ship-pr`](../../../.claude/skills/ship-pr/SKILL.md).
+What has to be proven before a change ships, and with which check. Each feature's file says what correct behaviour is. The steps for shipping and merging are in [`ship-pr`](../../../.claude/skills/ship-pr/SKILL.md).
 
 ## Rules
 
@@ -62,7 +62,7 @@ Checked at 0.389.0.
 | Targeted | `:module:jvmTest --tests ...`, `:composeApp:compileKotlinJvm` | While working |
 | Dex data | `python3 -I tools/species/generate.py`, then no difference in the Dex files | After touching `tools/species` |
 
-The local gate decides a merge. CI is not used unless the owner starts it.
+The local gate decides a merge. No tests run on GitHub.
 
 What the gate includes besides ordinary tests:
 

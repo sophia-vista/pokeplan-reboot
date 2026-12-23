@@ -30,7 +30,8 @@ The customer.
 ```
 ````
 
-- `type` in the front matter is optional: plain, reviewer, checklist or reference. Without it, a note with a quiz or a hidden answer is a reviewer.
+- A typed note keeps its lines in the front matter, dates as `2027-03-12`: `status`, `exam date`, `expires`, `renews on`, `every`, `cancel at`, `progress`, `finished on`, `date`, `with`. Countdown switches are not written.
+- `type` in the front matter is optional: plain, reviewer, checklist, reference, certification, subscription, book or course, or meeting. Without it, a note with a quiz or a hidden answer is a reviewer.
 - Front matter is optional; `id` is written by the app on export so a re-import can replace the note.
 - `explain` is optional on any question. A typed answer ignores case and extra spaces.
 - The only question types are the four above. A broken quiz block is refused at import.
