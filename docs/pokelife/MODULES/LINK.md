@@ -246,7 +246,7 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 - **Several numbers and emails.** Call, Message and Email use the main one. Others are under More, each number with its own Call key, and are added, removed or made main in the edit form.
 - **People on an event's row** (day, week, month list and Home's coming days) read "with Ana, Ben and 2 more", first names, in the app only. Nothing shows while LINK is locked, and nothing reaches the phone's calendar or the launcher widget.
 - **Search** reads everything on each keystroke, with no index: 12 to 29 ms on a desktop with 500 people and 5,000 memories (REP-089). Not timed on a phone.
-- **Quick fill** is meant to offer people without a category, but it only offers words the player once made. Since those can no longer be made, a newer save gets no cards.
+- **Quick fill** offers, for a person who is missing it: a group (Family, Friends, Work and the player's own), a birthday, a phone or email. At most 30 cards at a time. A person pays once (1 candy, 10 Poké, 2 points, lead +1), with no daily limit, and only while "Find Pokémon from finished records" is on. A birthday given on a card pays nothing extra as a new date.
 - **Sealing (REP-043).** Every LINK record and photo file is sealed on the phone with LINK's own Keystore key; existing ones are sealed once, at the first start of the update. Without the key LINK shows as locked. A copy you save or send off the phone carries LINK only sealed, so it opens on another phone only with the passphrase. LINK's own export stays a readable file.
 
 ## Decided, not built

@@ -90,6 +90,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - **Widgets from other apps** keep their own look, their own size limits and their own setup screen. If its app goes away, the widget says so and can be removed; the rest of the layout stays.
 - In edit mode, an Android widget that allows it has a **Set up** key that opens its own setup again. Leaving setup keeps the widget.
 - A layout that is damaged in part loses only the damaged part.
+- **Backups carry the launcher:** its town, apps, widgets, side panel and settings. A restore puts them back. A widget from another app comes back only if this phone still holds it.
 
 ### Finding and opening apps
 
@@ -195,7 +196,6 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 
 | What | Backlog |
 |---|---|
-| Launcher settings in the backup | REP-045 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked) | REP-022 |
 
 ## Ideas

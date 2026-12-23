@@ -2602,6 +2602,20 @@ class ScreenshotTest {
     }
 
     @Test
+    fun linkQuickFillCards() {
+        for ((kind, missing) in listOf("group" to 0, "birthday" to 1, "contact" to 2)) {
+            val model = AppModel(storeWithTeam())
+            val person = model.link.addPerson("Carla", phone = if (missing == 2) "" else "0917 555 0123", organization = "Choir").record!!
+            val group = model.link.addGroup("Climbing").record!!
+            if (missing != 0) model.link.setGroups(person.id, listOf(group.id))
+            if (missing != 1) model.link.setBirthday(person.id, 3, 3, null)
+            render("link-quickfill-$kind", height = 1300) {
+                PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.QuickFillScreen(model, app.pokeplan.ui.screens.Module.LINK) {} } }
+            }
+        }
+    }
+
+    @Test
     fun linkAlbumSearchAndAnswers() {
         fun prepared(model: AppModel) {
             val ana = model.linkData.people.first { it.name == "Ana Reyes" }
