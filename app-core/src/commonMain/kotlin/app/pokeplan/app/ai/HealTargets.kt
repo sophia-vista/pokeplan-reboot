@@ -29,7 +29,7 @@ fun healTargets(
     nowMillis: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     zone: TimeZone = TimeZone.currentSystemDefault(),
 ): List<AiTarget> {
-    val date = AiField("date", "Date", AiKind.DATE)
+    val date = AiField("date", "Date", AiKind.DATE, past = true)
     val time = AiField("time", "Time", AiKind.TIME)
 
     fun millisOf(day: LocalDate, t: LocalTime) = LocalDateTime(day, t).toInstant(zone).toEpochMilliseconds()
@@ -110,7 +110,7 @@ fun healTargets(
         listOf(
             AiField("asleep", "Fell asleep", AiKind.TIME, required = true),
             AiField("woke", "Woke up", AiKind.TIME, required = true),
-            AiField("date", "Day you woke", AiKind.DATE, hint = "the day I woke"),
+            AiField("date", "Day you woke", AiKind.DATE, past = true, hint = "the day I woke"),
             AiField("note", "Note"),
         ),
         textField = null,

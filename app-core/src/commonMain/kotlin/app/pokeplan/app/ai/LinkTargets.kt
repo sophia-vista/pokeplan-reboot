@@ -48,7 +48,7 @@ private class MemoryTarget(private val store: () -> LinkStore) : AiTarget {
     override val fields = listOf(
         AiField("title", "Title", required = true),
         AiField("text", "Text"),
-        AiField("date", "Date", AiKind.DATE),
+        AiField("date", "Date", AiKind.DATE, past = true),
         personField(store),
     )
 

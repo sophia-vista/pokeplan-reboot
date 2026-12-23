@@ -38,6 +38,7 @@ The one format for adding and changing records through an AI app. The rules are 
 }
 ```
 
+- In an `add`, dates and times may also be plain words: `today`, `tomorrow`, `fri`, `next fri`, `in 3 days`, `Jan 4`, `9pm`. A day of the week or a date without a year looks back for records of what happened and ahead for plans. Numbers such as `4/1/2027` follow the player's date order.
 - `op` is `add` or `update`. `update` works for `plan.task`, `plan.event`, `care.routine`, `base.shopping`, `base.chore` and `link.followup`. There is no delete.
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
@@ -56,7 +57,7 @@ The one format for adding and changing records through an AI app. The rules are 
 | `heal.weight` | `value`*, `unit` (`kg`, `lb`), `date`, `time` |
 | `heal.sleep` | `asleep`*, `woke`* (times), `date` (day woken), `note` |
 | `heal.activity` | `type`* (`WALK`, `RUN`, `CYCLE`, `SWIM`, `STRENGTH`, `STRETCH`, `OTHER`), `minutes`*, `km`, `date`, `time` (ended), `note` |
-| `mint.expense`, `mint.income` | `amount`*, `account`*, `category`, `payee`, `note`, `date` |
+| `mint.expense`, `mint.income` | `amount`*, `account`*, `category`, `payee`, `note`, `date`, `time`, `split` (two or more, `Food 150, Transport 100`, adding up to `amount`, instead of `category`) |
 | `mint.bill` | `payee`*, `amount`, `account`, `category`, `date` (due), `repeats` (`ONCE`, `WEEKLY`, `MONTHLY`, `SEMI_MONTHLY`, `SEMI_ANNUAL`, `YEARLY`) |
 | `base.shopping` | `name`* |
 | `base.chore` | `name`*, `day`, `repeat` (`once`, `daily`, `weekly`, `monthly`, `yearly`) |

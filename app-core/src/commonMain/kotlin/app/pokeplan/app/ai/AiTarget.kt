@@ -1,5 +1,6 @@
 package app.pokeplan.app.ai
 
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -12,6 +13,7 @@ data class AiField(
     val required: Boolean = false,
     val needs: String? = null,
     val hint: String = "",
+    val past: Boolean = false,
     val choices: () -> List<Pair<String, String>> = { emptyList() },
 )
 
@@ -51,7 +53,7 @@ interface AiTarget {
     val edits: AiEdits? get() = null
 }
 
-fun AiTarget.clean(values: Map<String, String>): Map<String, String> {
+fun AiTarget.clean(values: Map<String, String>, today: LocalDate? = null, monthFirst: Boolean = false): Map<String, String> {
     val known = fields.associateBy { it.key }
     values.keys.firstOrNull { it !in known }?.let { throw AiRefused("It has a field PokéLife does not know.") }
     val out = mutableMapOf<String, String>()
@@ -67,6 +69,9 @@ fun AiTarget.clean(values: Map<String, String>): Map<String, String> {
                 (all.firstOrNull { it.first == raw } ?: all.filter { it.second.equals(raw, ignoreCase = true) }.singleOrNull())?.first
                     ?: throw AiRefused("${f.label} is not on this phone.", f.key)
             }
+            AiKind.DATE -> today?.let { AiWords.date(raw, it, f.past, monthFirst)?.toString() } ?: raw
+            AiKind.TIME -> today?.let { AiWords.time(raw) } ?: raw
+            AiKind.DATETIME -> today?.let { AiWords.dateTime(raw, it, monthFirst) } ?: raw
             else -> raw
         }
     }
