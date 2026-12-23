@@ -152,6 +152,8 @@ class AppModel(
     val noteMedia: app.pokeplan.app.platform.NoteMedia? = null,
     /** Null when the phone cannot seal notes on this run: they are then locked, never kept in clear. */
     private val notesStorage: Storage? = null,
+    private val placesStorage: Storage? = null,
+    val placeServices: app.pokeplan.app.platform.PlaceServices? = null,
     /** Mint's opt-in AI screenshot reader: its switch and sealed key; null where there is no Keystore (desktop, web). */
     val aiKeys: app.pokeplan.app.platform.AiKeyVault? = null,
     val huawei: HuaweiReader? = null,
@@ -540,6 +542,28 @@ class AppModel(
         return opened
     }
 
+    private var placesStore: app.pokeplan.app.PlacesStore? = null
+    var placesData: app.pokeplan.plan.PlacesData by mutableStateOf(app.pokeplan.plan.PlacesData())
+        private set
+
+    fun openPlaces(): Boolean {
+        if (placesStore != null) return true
+        val storage = placesStorage ?: return false
+        return runCatching {
+            val opened = app.pokeplan.app.PlacesStore(storage)
+            placesData = opened.read()
+            placesStore = opened
+            placeServices?.watch(placesData.places)
+        }.isSuccess
+    }
+
+    fun changePlaces(to: (app.pokeplan.plan.PlacesData) -> app.pokeplan.plan.PlacesData) {
+        if (!openPlaces()) return
+        val before = placesData.places
+        placesData = placesStore?.change(to) ?: return
+        if (placesData.places != before) placeServices?.watch(placesData.places)
+    }
+
     /** What the last AI answer file did, shown until closed (`FEATURES/AI_FORMAT.md`). */
     var aiChanges: List<app.pokeplan.app.ai.AiChange>? by mutableStateOf(null)
 
@@ -768,6 +792,8 @@ fun App(
     linkStorage: Storage? = null,
     integrationsStorage: Storage? = null,
     notesStorage: Storage? = MemoryStorage(),
+    placesStorage: Storage? = MemoryStorage(),
+    placeServices: app.pokeplan.app.platform.PlaceServices? = null,
     noteMedia: app.pokeplan.app.platform.NoteMedia? = null,
     noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
     startNotes: List<app.pokeplan.app.platform.NoteFile> = emptyList(),
@@ -835,7 +861,7 @@ fun App(
             health = health, textFiles = textFiles, aiKeys = aiKeys, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
             filePhotos = filePhotos, imageViewer = imageViewer, appLauncher = appLauncher, updates = updates, capture = capture,
             integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
-            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, noteMedia = noteMedia, notesStorage = notesStorage,
+            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, noteMedia = noteMedia, notesStorage = notesStorage, placesStorage = placesStorage, placeServices = placeServices,
         )
     }
     fun AppModel.startHere() {

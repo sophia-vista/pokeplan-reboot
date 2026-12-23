@@ -70,7 +70,7 @@ Chores is one list of chores and upkeep. What was done, what is paused and what 
 - Only a title is needed. Optional: instructions, area, category, minutes, a first date, a repeat and a reminder.
 - Repeats are daily, on chosen weekdays, weekly, monthly or yearly, every 1 to 99. No expressions to write.
 - One tap completes a chore, from its row. It can also be skipped, put off, paused, resumed or archived. Pausing and archiving keep the history. A daily chore has no Put off: that is Skip.
-- Deleting anything in BASE happens at once and offers Undo. Erasing in Settings asks first.
+- Deleting anything in BASE happens at once and offers Undo. Erasing in Me asks first.
 - Each occurrence stands alone: finishing one does not finish the next, putting one off does not move the rest, and an early finish counts.
 - **Missed chores never pile up.** Only the latest occurrence is shown. No penalty, no streak, no shaming words.
 - Editing a chore or its repeat never changes past entries.
@@ -141,7 +141,7 @@ A team base from Red Rescue Team that finished chores and upkeep build. It took 
 
 ### Settings
 
-One Settings for all of BASE: areas and the options of each domain. Which settings live in **Me** instead is decided in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
+BASE's Settings holds how early upkeep and warranties warn, and the areas. Three lines at its foot lead to **Me**, which holds BASE's reminders with their hour and names, the reward switch, the lock, and export and erase by kind.
 
 ### Reminders
 
@@ -164,6 +164,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 - A chore done and upkeep done are BASE's paid work. One occurrence or due date pays once, however often it is undone and done again.
 - A new record pays the flat "record kept" reward once: chore, supply, item, upkeep, warranty, recipe or area. Editing, quantities, the shopping list, scaling, schedule changes, skipping, viewing and reminders pay nothing.
+- A Quick fill card that gives a supply its amount or its area pays once for that supply, only with rewards on.
 - **Household content never decides a species, a rarity or a reward's size.**
 
 ### Privacy
@@ -196,18 +197,14 @@ Checked in the code at 0.389.0.
 - The first **Remind me** on a chore turns BASE reminders on. The other kinds offer theirs once reminders are on.
 - Recipe limits: 1,000 recipes, 100 ingredients, 100 steps, servings to 999.
 - Items are always both inventory and upkeep records.
-- Settings also holds the reward switch, reminders, export and erase.
+- Reminders, the reward switch, the lock, export and erase are in Me (REP-162). The today screen follows the common order (REP-163).
 - Sharing a page to the recipe import and a live fetch have not been tried on a phone.
 
 ## Decided, not built
 
 | What | Backlog |
 |---|---|
-| Reminders, reward switch, lock, export and erase only in Me | REP-162 |
-| The common order of the today screen | REP-163 |
 | Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |
-| Photos in the shared photo viewer | REP-100 |
-| A LINK person as a service provider | REP-168 |
 
 ## Ideas
 

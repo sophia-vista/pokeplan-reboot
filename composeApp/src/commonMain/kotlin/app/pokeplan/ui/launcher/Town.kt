@@ -390,10 +390,9 @@ private fun Resident(
         life.pets[mon.id] = {
             taps.removeAll { it.elapsedNow() > 2.seconds }
             taps += TimeSource.Monotonic.markNow()
-            if (sleeps && disguise == null) { }
-            else if (disguise != null && !unmasked) {
+            if (disguise != null && !unmasked) {
                 unmasked = true; model.cry(mon); hopping = true; hopKey++; feel(StatusKind.ALERT, 900, stay = false)
-            } else when (TownBehavior.tapReaction(random, taps.size, quirk, buddy)) {
+            } else if (disguise != null || !sleeps) when (TownBehavior.tapReaction(random, taps.size, quirk, buddy)) {
                 TapReaction.HOP -> { model.cry(mon); hopping = true; hopKey++ }
                 TapReaction.HAPPY -> { model.cry(mon); hopping = true; hopKey++; feel(StatusKind.JOYOUS) }
                 TapReaction.TURN -> { if (walk == null) facingLeft = !facingLeft; model.cry(mon); hopping = true; hopKey++ }

@@ -49,6 +49,8 @@ interface MintWorld : KeptWorld {
 interface BaseWorld : KeptWorld {
     fun base(event: BaseEvent): List<Reward>? = null
 
+    fun baseFilled(recordId: String): List<Reward> = emptyList()
+
     fun seedHouse(points: Int) {}
 
     fun grantBerries(flavor: String, count: Int): Boolean = false
