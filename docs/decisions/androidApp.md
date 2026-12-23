@@ -194,6 +194,10 @@ Android binds the Huawei screen service a moment after the accessibility setting
 
 ## `androidApp/src/main/kotlin/app/pokeplan/huawei/HuaweiScreenService.kt`
 
+### A position tap counts only if the page changed
+
+Huawei draws the wellbeing pills without exposing them, so they are tapped at fixed screen positions taken from one phone. On a different screen the tap can miss, and reading the page anyway would file one pill's values under another. The first pill on All data may already be selected, so only the second is checked there.
+
 ### Huawei Health card list is virtualized
 
 Huawei Health's Health page is a recycled list that holds only the cards near the screen, so `findCard` scrolls back up and down to bring a card (Sleep, Weight, Exercise records) into view before tapping it.
