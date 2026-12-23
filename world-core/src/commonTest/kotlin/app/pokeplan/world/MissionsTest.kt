@@ -6,6 +6,7 @@ import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertNotEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -51,11 +52,50 @@ class MissionsTest {
     }
 
     @Test
-    fun atMostThreeJobsAtOnce() {
+    fun atMostEightJobsAtOnce() {
+        var d = DailyBoard.refill(open, 10)
+        d.offers.forEach { d = d.acceptMission(it)!! }
+        assertEquals(Missions.MAX_ACTIVE, d.missions.size)
+        assertNull(d.acceptMission("gather-10"))
+        assertNull(d.acceptMission(d.missions.first().id), "already taken")
+    }
+
+    @Test
+    fun theDailyBoardFillsOnlyEmptyPlacesAndKeepsWhatWasNotTaken() {
+        val first = DailyBoard.refill(open, 10)
+        assertEquals(DailyBoard.OFFERS, first.offers.size)
+        assertEquals(first, DailyBoard.refill(first, 10), "once a day")
+        assertEquals(first.offers, DailyBoard.refill(first, 11).offers, "an offer stays until taken or dismissed")
+        val after = DailyBoard.refill(first.dismissOffer(first.offers.first()), 11)
+        assertEquals(first.offers.drop(1), after.offers.dropLast(1))
+        assertNotEquals(first.offers.first(), after.offers.last())
+        assertNotNull(DailyBoard.redraw(after, 12))
+        assertNull(DailyBoard.redraw(DailyBoard.redraw(after, 12)!!, 12), "one swap a day")
+    }
+
+    @Test
+    fun everyOfferReadsBackAsAJobWithAReward() {
         var d = open
-        listOf("explore-woods-3", "explore-woods-5", "gather-10").forEach { d = d.acceptMission(it)!! }
-        assertNull(d.acceptMission("rescue-vulpix"))
-        assertNull(d.acceptMission("gather-10"), "already taken")
+        repeat(30) { day ->
+            d = DailyBoard.refill(d.copy(offers = emptyList()), day + 1L)
+            d.offers.forEach { id ->
+                val m = assertNotNull(Missions.byId(id), id)
+                assertTrue(m.poke > 0 && (m.itemId != null || m.pokemon != null), id)
+            }
+        }
+    }
+
+    @Test
+    fun aChainGoesThreeStepsAndTheLastPaysMost() {
+        val first = Chains.next(open).first()
+        val last = assertNotNull(Missions.byId(Chains.id(WorldLayer.RESCUE, 3)))
+        assertEquals(Chains.id(WorldLayer.RESCUE, 1), first.id)
+        assertNotNull(last.pokemon)
+        assertEquals(3, last.box)
+        val done = open.copy(missions = listOf(MissionProgress(last.id, 1, true)))
+        val claimed = assertNotNull(done.claimMission(last.id))
+        assertEquals(1, claimed.treasure[3])
+        assertTrue(claimed.finds.any { it.speciesId == last.pokemon })
     }
 
     @Test

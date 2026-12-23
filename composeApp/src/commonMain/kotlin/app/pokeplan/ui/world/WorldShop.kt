@@ -43,6 +43,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.app.world.worldSell
 import app.pokeplan.world.KecleonShop
 import app.pokeplan.world.PmdArt
 import app.pokeplan.world.ShopOffer
@@ -65,6 +66,12 @@ internal class ShopState {
 
 @Composable
 internal fun KecleonPage(model: AppModel, state: ShopState) {
+    val held = app.pokeplan.world.Gathering.salvage.filterKeys { model.data.player.inventory[it] > 0 }
+    held.forEach { (id, price) ->
+        val n = model.data.player.inventory[id]
+        FactRow("${Items.name(id)} x$n", "Kecleon buys these for $price each", lead = { ItemIcon(id, size = Sizes.Icon, description = null) },
+            action = "Sell ${price * n}", onClick = { if (model.store.worldSell(id)) model.effect(Sfx.CONFIRM) })
+    }
     val day = model.store.shopDay
     Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxSize()) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {

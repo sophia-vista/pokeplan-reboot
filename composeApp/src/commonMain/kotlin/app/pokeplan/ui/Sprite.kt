@@ -1,5 +1,7 @@
 package app.pokeplan.ui
 
+import app.pokeplan.ui.theme.Pixel
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -63,6 +65,20 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
     Box(modifier.size(size)) {
         bitmap?.let { WholePixelImage(it, description, size) }
+    }
+}
+
+@Composable
+fun RibbonIcon(name: String, description: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, earned: Boolean = true) {
+    val path = "files/ribbons/$name.png"
+    val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
+    Box(modifier.size(size)) {
+        bitmap?.let {
+            Image(
+                it, description, Modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
+                colorFilter = if (earned) null else ColorFilter.tint(Pixel.Border, BlendMode.SrcIn),
+            )
+        }
     }
 }
 

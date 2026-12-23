@@ -85,20 +85,51 @@ class ExtrasTest {
         assertEquals(2, later.raidWins[WorldLayer.RESCUE.id])
     }
 
+    private fun contest(data: WorldData, p: app.pokeplan.core.pokemon.OwnedPokemon, seed: Long): ContestShow {
+        var show = Contests.start(data, ContestKind.COOL, p.id, seed)
+        while (!show.over) show = Contests.play(show, ContestKind.COOL, p, show.turns.size % maxOf(1, p.activeMoves.size))
+        return show
+    }
+
     @Test
-    fun ribbonsAndMedalsPayOnce() {
+    fun aRibbonBelongsToThePokemonAndEachRankPaysOnce() {
         val star = mon("a", 6, 100)
         var data = WorldData()
-        var paid = 0
-        for (seed in 0L until 200L) {
-            val show = Contests.show(data, ContestKind.COOL, star, seed)
-            data = Contests.awarded(data, ContestKind.COOL, show)
-            paid = data.pokeEarned
-        }
-        assertEquals(Contests.RANKS.size, Contests.rank(data, ContestKind.COOL))
-        assertEquals(1100, paid)
-        val gold = Pokeathlon.awarded(WorldData(), Pokeathlon.MARKS.last())
-        assertEquals(1400, gold.pokeEarned)
-        assertEquals(gold, Pokeathlon.awarded(gold, Pokeathlon.MARKS.last()))
+        for (seed in 0L until 200L) data = Contests.awarded(data, ContestKind.COOL, star.id, contest(data, star, seed))
+        assertEquals(Contests.RANKS.size, Contests.rank(data, ContestKind.COOL, star.id))
+        assertEquals(1_000 + 2_200, data.pokeEarned)
+        assertEquals(1, data.items[app.pokeplan.core.pokemon.Items.RARE_CANDY])
+        assertEquals(0, Contests.rank(data, ContestKind.COOL, "another"))
+        assertEquals(Honours.SET_BONUS, data.honours[star.id]!!.bonus)
+        assertNotNull(data.pickTitle(star.id, "Cool Master"))
+        assertNull(data.pickTitle(star.id, "Tower 50"))
+    }
+
+    @Test
+    fun aCoursePaysEachTeamMarkOnceAndGivesEachPokemonAMedal() {
+        val team = listOf(mon("a", 6, 100), mon("b", 9, 100), mon("c", 3, 100))
+        val best = Pokeathlon.run(Course.SPEED, team, 1.0, 1L)
+        val own = Pokeathlon.run(Course.SPEED, team, Pokeathlon.ON_THEIR_OWN, 1L)
+        assertTrue(best.total > own.total)
+        val data = Pokeathlon.awarded(WorldData(), Course.SPEED, team, best)
+        assertEquals(data.pokeEarned, Pokeathlon.awarded(data, Course.SPEED, team, best).pokeEarned)
+        assertTrue(data.honours.values.all { (it.medals[Course.SPEED.name] ?: 0) > 0 })
+    }
+
+    @Test
+    fun theSameMoveTwiceLosesHearts() {
+        val star = mon("a", 6, 100)
+        val first = Contests.play(Contests.start(WorldData(), ContestKind.COOL, star.id, 3L), ContestKind.COOL, star, 0)
+        assertTrue(Contests.repeats(first, star.activeMoves[0]))
+    }
+
+    @Test
+    fun setBonusStopsAtTenPercent() {
+        val all = Honours(
+            ribbons = ContestKind.entries.associate { it.name to Contests.RANKS.size }, medals = Course.entries.associate { it.name to 3 },
+            tower = 50, clears = Honours.EXPLORER_CLEARS,
+        )
+        assertEquals(8, all.sets)
+        assertEquals(Honours.MAX_BONUS, all.bonus)
     }
 }

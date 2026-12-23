@@ -287,6 +287,46 @@ fun GameStore.worldQuickSend(dungeonId: String, pursuit: Pursuit = Pursuit.EXPLO
     return worldStartPursuit(slot.id, dungeonId)
 }
 
+private fun GameStore.worldOpenTeams(): List<app.pokeplan.world.WorldTeam> = Pursuit.entries
+    .filter { it == Pursuit.EXPLORE || (if (it == Pursuit.GATHER) Pursuits.gatherOpen(data.world) else Pursuits.battleOpen(data.world)) }
+    .flatMap { data.world.slots(it) }
+
+private fun GameStore.worldMembers(team: Int): List<OwnedPokemon> =
+    data.world.team(team)?.members.orEmpty().mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
+
+private fun GameStore.worldFill(team: app.pokeplan.world.WorldTeam): Boolean {
+    val pool = worldMembers(team.id).ifEmpty { worldIdle() }
+    if (pool.isEmpty()) return false
+    if (team.members.isNotEmpty()) return true
+    val place = team.last.ifEmpty { data.world.bestPlace(team.pursuit, pool.take(app.pokeplan.world.WorldTeam.MAX_MEMBERS)) ?: return false }
+    val def = Pursuits.place(data.world, place) ?: return false
+    return worldAssign(team.id, WorldSim.bestTeam(def, pool).map { it.id })
+}
+
+fun GameStore.worldSendAgain(team: Int): Boolean {
+    worldSettle()
+    val slot = worldOpenTeams().firstOrNull { it.id == team && it.expedition == null } ?: return false
+    if (!worldFill(slot)) return false
+    val last = data.world.team(team)?.last.orEmpty()
+    if (last.isNotEmpty() && worldStartPursuit(team, last)) return true
+    val best = data.world.bestPlace(slot.pursuit, worldMembers(team)) ?: return false
+    return worldStartPursuit(team, best)
+}
+
+fun GameStore.worldSendIdle(): Int = worldOpenTeams().filter { it.expedition == null }.count { worldSendAgain(it.id) }
+
+fun GameStore.worldFillTeams(): Int {
+    worldSettle()
+    return worldOpenTeams().filter { it.expedition == null && it.members.isEmpty() }.count { worldFill(it) }
+}
+
+fun GameStore.worldRecallAll(): Int {
+    worldSettle()
+    val out = data.world.teams.filter { it.expedition != null }.map { it.id }
+    update { d -> d.copy(world = out.fold(d.world) { w, id -> w.recall(id) ?: w }) }
+    return out.size
+}
+
 fun GameStore.worldIdle(): List<OwnedPokemon> = data.player.pokemon
     .filter { Places.of(data, it.id) == Place.Pc }
     .sortedWith(compareByDescending<OwnedPokemon> { it.level }.thenBy { it.id })
@@ -334,9 +374,9 @@ fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
 fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update { it.copy(world = app.pokeplan.world.WorldMoments.seen(it.world, moment)) }
 
 /** Starts a trip for [team] at [placeId] by the team's own pursuit (Exploring, Gathering or Battling). */
-fun GameStore.worldStartPursuit(team: Int, placeId: String): Boolean {
+fun GameStore.worldStartPursuit(team: Int, placeId: String, style: app.pokeplan.world.GatherStyle? = null): Boolean {
     worldSettle()
-    val next = data.world.startPursuit(team, placeId, nowMillis) ?: return false
+    val next = data.world.startPursuit(team, placeId, nowMillis, style) ?: return false
     update { it.copy(world = next) }
     return true
 }
@@ -378,6 +418,21 @@ fun GameStore.worldClaimMission(id: String): Boolean {
     return true
 }
 
+fun GameStore.worldRefillOffers() {
+    val next = app.pokeplan.world.DailyBoard.refill(data.world, (nowMillis + utcOffsetMillis).floorDiv(86_400_000L))
+    if (next !== data.world) update { it.copy(world = next) }
+}
+
+fun GameStore.worldRedrawOffer(): Boolean {
+    val next = app.pokeplan.world.DailyBoard.redraw(data.world, (nowMillis + utcOffsetMillis).floorDiv(86_400_000L)) ?: return false
+    update { it.copy(world = next) }
+    return true
+}
+
+fun GameStore.worldDismissOffer(id: String) = update { it.copy(world = it.world.dismissOffer(id)) }
+
+fun GameStore.worldClaimAll(): Int = data.world.missions.filter { it.done }.count { worldClaimMission(it.id) }
+
 fun GameStore.worldUpgrade(facility: app.pokeplan.world.Facility): Boolean {
     worldSettle()
     val cost = data.world.upgradeCost(facility)
@@ -415,6 +470,14 @@ fun GameStore.worldBuy(itemId: String): Boolean {
         val (bag, extra) = d.player.inventory.addCapped(offer.itemId, offer.count)
         d.copy(player = d.player.copy(coins = d.player.coins - offer.price + extra, inventory = bag))
     }
+    return true
+}
+
+fun GameStore.worldSell(itemId: String): Boolean {
+    val price = app.pokeplan.world.Gathering.salvage[itemId] ?: return false
+    val held = data.player.inventory[itemId]
+    if (held <= 0) return false
+    update { d -> d.copy(player = d.player.copy(coins = d.player.coins + price * held, inventory = d.player.inventory.remove(itemId, held))) }
     return true
 }
 
@@ -509,24 +572,34 @@ fun GameStore.worldCook(team: Int): Boolean {
     return true
 }
 
-fun GameStore.worldContest(kind: app.pokeplan.world.ContestKind, entrantId: String): Pair<app.pokeplan.world.ContestShow, Int>? {
-    val entrant = data.player.pokemon.firstOrNull { it.id == entrantId } ?: return null
-    val show = app.pokeplan.world.Contests.show(data.world, kind, entrant, nowMillis)
-    val prize = app.pokeplan.world.Contests.prize(data.world, kind, show)
-    if (prize > 0) worldPay("World: contest", "world:contest:${kind.name}:${show.rank}", "contest:${kind.name}", "contest") { d ->
-        d.copy(world = app.pokeplan.world.Contests.awarded(d.world, kind, show))
+fun GameStore.worldContestStart(kind: app.pokeplan.world.ContestKind, entrantId: String): app.pokeplan.world.ContestShow? =
+    data.player.pokemon.firstOrNull { it.id == entrantId }?.let { app.pokeplan.world.Contests.start(data.world, kind, entrantId, nowMillis, it.speciesId) }
+
+fun GameStore.worldContestFinish(kind: app.pokeplan.world.ContestKind, entrantId: String, show: app.pokeplan.world.ContestShow): app.pokeplan.world.ContestPrize? {
+    val prize = app.pokeplan.world.Contests.prize(data.world, kind, entrantId, show) ?: return null
+    worldPay("World: contest", "world:contest:${kind.name}:$entrantId:${show.rank}", "contest:${kind.name}", "contest") { d ->
+        d.copy(world = app.pokeplan.world.Contests.awarded(d.world, kind, entrantId, show))
     }
-    return show to prize
+    return prize
 }
 
-fun GameStore.worldAthlon(entrants: List<String>): Pair<List<app.pokeplan.world.AthlonEvent>, Int>? {
+fun GameStore.worldFeed(): Boolean {
+    val berry = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") && it.value > 0 }.maxByOrNull { it.value }?.key ?: return false
+    update { it.copy(player = it.player.copy(inventory = it.player.inventory.remove(berry, 1))) }
+    return true
+}
+
+fun GameStore.worldCourse(course: app.pokeplan.world.Course, entrants: List<String>, performance: Double, fed: Set<String> = emptySet()): Pair<app.pokeplan.world.CourseResult, Int>? {
     val team = entrants.distinct().mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
     if (team.size != app.pokeplan.world.Pokeathlon.ENTRANTS) return null
-    val events = app.pokeplan.world.Pokeathlon.events(team)
-    val total = events.sumOf { it.total }
-    val prize = app.pokeplan.world.Pokeathlon.prize(data.world, total)
-    if (prize > 0) worldPay("World: Pokéathlon", "world:athlon:${app.pokeplan.world.Pokeathlon.medalFor(total)}", "athlon", "athlon") { d ->
-        d.copy(world = app.pokeplan.world.Pokeathlon.awarded(d.world, total))
+    val result = app.pokeplan.world.Pokeathlon.run(course, team, performance, nowMillis, fed)
+    val prize = app.pokeplan.world.Pokeathlon.prize(data.world, course, result.total)
+    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d ->
+        d.copy(world = app.pokeplan.world.Pokeathlon.awarded(d.world, course, team, result))
     }
-    return events to prize
+    return result to prize
+}
+
+fun GameStore.worldPickTitle(id: String, title: String) {
+    data.world.pickTitle(id, title)?.let { next -> update { it.copy(world = next) } }
 }

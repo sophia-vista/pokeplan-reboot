@@ -79,6 +79,8 @@ object Items {
         DYNAMAX_BAND to ("Dynamax Band" to ItemCategory.KEY),
         EVERSTONE to ("Everstone" to ItemCategory.HELD),
         GIMMIGHOUL_COIN to ("Gimmighoul Coin" to ItemCategory.EVOLUTION),
+        "pearl" to ("Pearl" to ItemCategory.KEY), "big-pearl" to ("Big Pearl" to ItemCategory.KEY),
+        "stardust" to ("Stardust" to ItemCategory.KEY), "nugget" to ("Nugget" to ItemCategory.KEY),
         "hp-up" to ("HP Up" to ItemCategory.VITAMIN), "protein" to ("Protein" to ItemCategory.VITAMIN),
         "iron" to ("Iron" to ItemCategory.VITAMIN), "calcium" to ("Calcium" to ItemCategory.VITAMIN),
         "zinc" to ("Zinc" to ItemCategory.VITAMIN), "carbos" to ("Carbos" to ItemCategory.VITAMIN),
