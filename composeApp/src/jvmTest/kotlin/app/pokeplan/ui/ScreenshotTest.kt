@@ -3511,6 +3511,9 @@ class ScreenshotTest {
         val model = AppModel(store)
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
         render("launcher-home") { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = false, phone = fakeHost) }
+        val old = app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
+        render("launcher-old-framed", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, old, {}, isDefault = true, phone = fakeHost) }
+        render("launcher-old-plain", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, old.copy(framed = false), {}, isDefault = true, phone = fakeHost) }
     }
 
     @Test

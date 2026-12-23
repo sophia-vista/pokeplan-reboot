@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.421.0
+
+- **Framed widgets are back as a choice.** Launcher settings, Look and feel, Widgets switches between framed boxes and plain bands on every widget page. A launcher from before the new look starts with frames; if yours shows plain bands, pick Framed boxes there. Not run on a phone.
+
 ## 0.419.1
 
 - **Heal has fewer frames (REP-179).** Settings, Connections, forms, histories and charts sit open on the page with a thin line between sections. Today keeps its boxes. Not run on a phone.
