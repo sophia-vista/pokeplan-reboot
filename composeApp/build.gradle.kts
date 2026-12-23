@@ -83,10 +83,10 @@ tasks.matching { it.name.startsWith("generateResourceAccessors") || it.name.star
     .configureEach { dependsOn(composeAssets) }
 
 val generateAppVersion = tasks.register("generateAppVersion") {
-    val versionFile = rootProject.file("VERSION")
+    val name = System.getenv("POKEPLAN_VERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("VERSION").readText().trim()
     val build = System.getenv("POKEPLAN_BUILD")?.toIntOrNull() ?: 0
     val out = layout.buildDirectory.dir("generated/appVersion")
-    inputs.file(versionFile)
+    inputs.property("name", name)
     inputs.property("build", build)
     outputs.dir(out)
     doLast {
@@ -94,7 +94,7 @@ val generateAppVersion = tasks.register("generateAppVersion") {
         file.parentFile.mkdirs()
         file.writeText(
             "package app.pokeplan.ui\n\n/** Generated from the VERSION file by Gradle. */\nobject AppVersion {\n" +
-                "    const val NAME = \"${versionFile.readText().trim()}\"\n    const val BUILD = $build\n}\n",
+                "    const val NAME = \"$name\"\n    const val BUILD = $build\n}\n",
         )
     }
 }

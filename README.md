@@ -4,7 +4,7 @@ A fun productivity, growth and self-improvement app for Pokémon lovers. Finish 
 
 *PokéLife was called PokéPlan until 0.47.0. PokéPlan is now the name of its Plan module. The code packages (`app.pokeplan.*`), this repository and the Android application id keep the old name.*
 
-**Status:** a private project in active development (version in [`VERSION`](VERSION), history in [`CHANGELOG.md`](CHANGELOG.md)). It is not published: the art is the owner's private-use collection and part of it is licensed for non-commercial use only (see [Assets and credits](#assets-and-credits)).
+**Status:** a private project in active development (versions are the release tags, history in [`CHANGELOG.md`](CHANGELOG.md) and `changes/`). It is not published: the art is the owner's private-use collection and part of it is licensed for non-commercial use only (see [Assets and credits](#assets-and-credits)).
 
 ## What is in it
 

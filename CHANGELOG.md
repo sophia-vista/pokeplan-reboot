@@ -1,9 +1,8 @@
 # Changelog
 
-Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)), kept in the `VERSION` file. While the app is
-below 1.0, a new feature bumps the minor number and a fix bumps the patch number. Bump `VERSION` in the pull request that
-ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
-release always has the newest merge).
+Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)). While the app is
+below 1.0, a new feature bumps the minor number and a fix bumps the patch number. A pull request adds
+a fragment in `changes/` instead of editing this file; `/release` moves published fragments here.
 
 ## 0.429.0
 
