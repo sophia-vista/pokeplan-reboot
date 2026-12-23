@@ -101,6 +101,28 @@ class NudgesTest {
     }
 
     @Test
+    fun aWeekOfOtherModulesAloneStillGetsARecap() {
+        val data = AppData(
+            lifeDays = mapOf(
+                LocalDate(2026, 10, 20) to mapOf("heal:water:quick" to 2),
+                LocalDate(2026, 10, 22) to mapOf("home:chore:done" to 1),
+                LocalDate(2026, 10, 10) to mapOf("mint:record:quick" to 5),
+            ),
+        )
+        assertEquals("3 things done.", assertNotNull(Nudges.weeklyRecap(data, at(sunday, 18), zone)).body)
+    }
+
+    @Test
+    fun theRecapCountsOtherModulesBesidePlanOnce() {
+        val day = LocalDate(2026, 10, 21)
+        val data = AppData(
+            focusHistory = listOf(FocusRecord(at(day, 9), 25, true)),
+            lifeDays = mapOf(day to mapOf("plan:focus:done" to 1, "care:routine:done" to 1)),
+        )
+        assertEquals("0 tasks finished, 25 min of focus. 1 other thing done.", assertNotNull(Nudges.weeklyRecap(data, at(sunday, 18), zone)).body)
+    }
+
+    @Test
     fun anEmptyWeekGetsNoRecapAndNoScolding() {
         assertNull(Nudges.weeklyRecap(AppData(), at(sunday, 18), zone))
     }
