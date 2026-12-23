@@ -42,6 +42,7 @@ class FocusService : Service() {
     }
 
     override fun onDestroy() {
+        FocusQuiet.apply(this, false)
         handler.removeCallbacks(wake)
         running = false
         super.onDestroy()
@@ -85,6 +86,7 @@ class FocusService : Service() {
 
         fun sync(context: Context, data: AppData, nowMillis: Long) {
             val active = data.focus?.tick(nowMillis)?.takeIf { !it.isFinished }
+            FocusQuiet.apply(context, FocusQuiet.wanted(data, nowMillis))
             if (active == null) {
                 if (running) context.stopService(Intent(context, FocusService::class.java))
                 return
@@ -127,6 +129,7 @@ class FocusService : Service() {
                 .setSmallIcon(notificationIcon(context, "mystery-egg"))
                 .setContentTitle(title)
                 .setContentText(if (paused) "Paused" else if (away) "Away. Come back soon." else "Your Egg is warming up.")
+                .setSubText("Focus session")
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

@@ -269,6 +269,7 @@ data class Settings(
     /** Package names of the apps the player may open from Focus without failing the session (PLAN 6.3A). */
     val focusAllowedApps: List<String> = emptyList(),
     val focusEnd: Boolean = true,
+    val focusSilence: Boolean = false,
     val worldJobAlerts: Boolean = true,
     val lockedModules: Set<String> = emptySet(),
     /**

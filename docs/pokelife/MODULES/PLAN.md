@@ -99,6 +99,8 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 - A running session shows one silent notification with the time left, the task title (hidden on the lock screen) and **Give up**.
 - The end shows a summary: time focused, finished or not, the task and the pay. An unfinished session is kept in the history and reported as a plain fact, with a short retry offered.
 - After a hatched egg, one 5 minute break is offered *(tune)*. It pays nothing and cannot fail. There is no automatic cycle.
+- **Do Not Disturb during Focus** (Android 15 or later, off by default, in the reminder settings) turns on a PokéLife mode in Do Not Disturb while a session runs, not while paused. It needs Do Not Disturb access, which the phone asks for. The session's notification always carries the line **Focus session**, for a phone routine to match.
+- While the phone is on Do Not Disturb, whoever turned it on, the buddy on a scene dozes and app sounds stay silent. No reward changes.
 - The Deep Focus rules are in Focus's menu. The timer screen has no charts, rings or other distractions.
 
 ### Events: the calendar
