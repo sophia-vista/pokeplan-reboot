@@ -139,7 +139,7 @@ internal object SinnohChapters {
             say("skuntank", "...Perhaps. Do tell the creators it was nothing personal.", NORMAL)
             hide("skuntank")
         },
-        cinematic("sinnoh-3-lakes", "The three lakes", "lake", listOf(buddy, azelf, mesprit, uxie)) {
+        cinematic("sinnoh-3-lakes", "The three lakes", "spring", listOf(buddy, azelf, mesprit, uxie)) {
             show(BUDDY, 5.0f, 5.2f)
             narr("On the way back they pass a lake that is far too still. A blue light rises from the middle of it, then a pink one, then a gold one.")
             show("azelf", 3.0f, 3.2f, Facing.RIGHT); flash(); cry("azelf")

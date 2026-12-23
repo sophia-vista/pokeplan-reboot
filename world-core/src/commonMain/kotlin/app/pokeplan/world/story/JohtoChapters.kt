@@ -134,7 +134,7 @@ internal object JohtoChapters {
             say(BUDDY, "Thank you. We'll find out why.", HAPPY)
             say("slowpoke", "...Oh... you're welcome... I'll remember that... in a bit.", HAPPY)
         },
-        stage("johto-3-lake", "The quiet lake", "lake", listOf(buddy, slowking, suicune)) {
+        stage("johto-3-lake", "The quiet lake", "spring", listOf(buddy, slowking, suicune)) {
             show(BUDDY, 2.0f, 4.2f)
             show("slowking", 4.0f, 3.6f, Facing.RIGHT)
             narr("Above the well lies a lake with no wind on it. Ripples cross it anyway. A Slowking watches them, very much awake for a relative of Slowpoke.")

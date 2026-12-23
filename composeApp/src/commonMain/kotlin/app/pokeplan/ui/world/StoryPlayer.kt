@@ -110,6 +110,8 @@ import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldSceneDone
 import app.pokeplan.app.world.worldStoryProgress
 
+internal val SpeakerColor = Color(0xFFFFE27A)
+
 private const val GRID_COLUMNS = 10
 private const val GRID_ROWS = 6
 

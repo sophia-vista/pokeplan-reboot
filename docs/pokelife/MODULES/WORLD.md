@@ -352,7 +352,6 @@ Checked in the code at 0.389.0.
 |---|---|
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
 | At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
-| The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
 | Exploration XP and rank as one shared record | REP-037 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |

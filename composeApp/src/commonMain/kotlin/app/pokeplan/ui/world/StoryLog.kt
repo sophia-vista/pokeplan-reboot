@@ -31,8 +31,6 @@ import app.pokeplan.ui.theme.Spacing
 
 internal data class LoggedLine(val name: String?, val text: String)
 
-internal val SpeakerColor = Color(0xFFFFE27A)
-
 internal fun autoAdvanceMillis(length: Int): Long = 1500L + 45L * length
 
 @Composable

@@ -25,6 +25,7 @@ Portraits, walking sprites, scene backgrounds and dungeon tiles are the existing
 - **Sound:** `Cry(who)` plays a Pokémon's real cry and `Sound(name)` any game effect from the app's list. There is no music yet.
 - **Choices and flags:** `Choice(prompt, options)` (two or three answers that set a flag; skipped, the first is taken) and `Branch(flag, events)`. Flags are kept in `WorldData.storyFlags` and carry into later scenes; they are for callbacks only and never gate a reward or an unlock.
 - **Resume:** `WorldData.storyResume` holds the next scene's index per episode; a watched episode replays from its start.
+- **Log and Auto** (0.426.0): the lines seen since the player opened, and optional auto-advance that waits at choices and while the log is open. Picking a choice replaces the earlier answer (`SceneState.choose`, `StoryCatalog.mergeFlags`).
 - **People you have met** in the Story archive, from the casts of the scenes watched (`StoryCatalog.peopleMet`).
 - **Every chapter written**, with the writing aid in `ScriptDsl.kt` (`dialogue`, `stage`, `dungeon`, `cinematic` blocks of `say`, `walk`, `shake`, `choice`...). A test checks that every chapter of every layer has an episode with the chapter's number and title, and that every script is sound.
 
@@ -42,4 +43,3 @@ Portraits, walking sprites, scene backgrounds and dungeon tiles are the existing
 - Music and ambience (no music assets in the project); weather particles and camera zoom (no drawn effects; the real weather art is for the status screen).
 - A Tiled map pipeline and a story asset manifest: scenes use the existing dungeon tile sheets, scene images and the ground maps named by `StoryPlaces` (`map:<name>`).
 - A scene preview tool beyond the Story archive and the screenshot test; a character index with lore text.
-- The rewrite of the first-pass writing for Explorers 5 to 8 and the regional adaptations (`docs/world-story-rewrite.md`): scripts only, no engine work. The seven Mythical follow-ups are authored (0.237.0).
