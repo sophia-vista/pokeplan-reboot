@@ -255,11 +255,6 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     }
 }
 
-private fun reviewDetail(model: AppModel): String {
-    val n = model.mint.reviewInbox().size
-    return if (n == 0) "nothing to look at" else if (n == 1) "1 to look at" else "$n to look at"
-}
-
 @Composable
 internal fun OverviewCard(model: AppModel) {
     val data = model.mintData

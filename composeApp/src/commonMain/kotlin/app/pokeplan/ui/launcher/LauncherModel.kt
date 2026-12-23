@@ -298,7 +298,6 @@ data class LauncherPrefs(
     fun suggested(apps: List<LauncherApp>, limit: Int = 4): List<LauncherApp> =
         apps.filter { it.key !in pinned && it.key !in hidden && (launches[it.key] ?: 0) >= MIN_LAUNCHES }.sortedWith(compareByDescending<LauncherApp> { launches[it.key] ?: 0 }.thenBy { foldedName(it.label) }).take(limit)
 
-    fun nextWeather() = copy(weather = Weather.entries[(weather.ordinal + 1) % Weather.entries.size])
     fun townSizeOn(scene: String): Int = mapTownSize?.takeIf { TownMaps.isMap(scene) } ?: townSize
 
     fun withMapTownSize(n: Int?) = copy(mapTownSize = n?.takeIf { it in MAP_TOWN_SIZES })
