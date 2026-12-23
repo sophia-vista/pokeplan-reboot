@@ -48,12 +48,6 @@ internal class SavedDocument<T>(
         notifyListeners()
     }
 
-    /**
-     * Catches up with what another store in this process wrote. Called by the screen's tick on the main thread twice a
-     * second, so it never waits: with nothing new it takes no lock at all, and while another thread holds the store lock
-     * (a module opening, a widget loading the save, a restore) it skips this tick and the next one tries again. A
-     * diagnostics report (12 December 2026, 0.376.0) showed 1 to 4 s freezes from this tick waiting on the lock.
-     */
     fun sync(): Boolean {
         val key = shareKey ?: return false
         if (SharedDocuments.revision(key) == seen) return false
@@ -89,13 +83,11 @@ internal class SavedDocument<T>(
     private fun queueLocked(next: T) {
         val text = lazy { json.encodeToString(serializer, next) }
         value = next
-        // Anything else in this process that opens the document reads this text until it is on disk.
         shareKey?.let { SharedDocuments.keep(it, text); seen = SharedDocuments.written(it) }
         val slot = shareKey ?: this
         if (SharedDocuments.queue(slot, SharedDocuments.Job(storage, text))) StoreWrites.submit { drain(slot) }
     }
 
-    /** Runs on the writer thread: writes the slot's newest text, again while newer ones keep arriving; the ones in between are coalesced. */
     private fun drain(slot: Any) {
         while (true) {
             val job = lock.withLock { SharedDocuments.next(slot) } ?: return
@@ -104,11 +96,6 @@ internal class SavedDocument<T>(
         }
     }
 
-    /**
-     * A write that throws (an out-of-memory while encoding a big document, a database error) is tried again, because
-     * the screen already shows the change and a lost write only shows after a restart or an update. A failure that
-     * stays is put in the diagnostics report (the kind and where, never the content) and raises [StoreWrites.failed].
-     */
     private fun writeWithRetry(job: SharedDocuments.Job): Boolean {
         var last: Throwable? = null
         repeat(WRITE_TRIES) {
@@ -120,8 +107,6 @@ internal class SavedDocument<T>(
     }
 
     fun reload() {
-        // Nothing another store in this process wrote: skip the whole read and deep comparison. This is what a resume does
-        // for six documents, and almost every resume has nothing new in them.
         val key = shareKey
         if (key != null && SharedDocuments.revision(key) == seen) return
         val changed = lock.withLock {

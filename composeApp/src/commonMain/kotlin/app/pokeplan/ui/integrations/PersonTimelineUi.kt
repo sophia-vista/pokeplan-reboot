@@ -20,11 +20,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 
-/**
- * A person's timeline (REP-122): what is directly tied to them, newest first: the memories they are in, the events they are on, their dates
- * and their open follow-ups. It reads only LINK's records and the people tied to PLAN events; it does not follow links on to bills or
- * chores (that would surprise). A memory or event opens at the record.
- */
 @Composable
 internal fun PersonTimeline(model: AppModel, personId: String) {
     val state = listOf(model.linkData, model.data, model.integrationData)

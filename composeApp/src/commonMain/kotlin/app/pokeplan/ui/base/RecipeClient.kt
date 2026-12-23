@@ -12,18 +12,12 @@ import io.ktor.http.isSuccess
 import io.ktor.utils.io.readAvailable
 import kotlin.coroutines.cancellation.CancellationException
 
-/** What fetching a recipe page ended on: the page's text, or the plain-words reason it could not be read. */
 sealed interface PageFetch {
     data class Page(val html: String) : PageFetch
 
     data class Failed(val reason: String) : PageFetch
 }
 
-/**
- * The one network request BASE makes (`MODULES/BASE.md` 4.4B): a GET of the link the player gave, with a plain client name and nothing else, read up to
- * [RecipeImport.PAGE_MAX_CHARS] bytes. It is made only when the player taps Get recipe or shares a link to Recipe (PokéLife); the page's text is handed
- * on and never logged or kept.
- */
 class RecipeClient(private val newHttp: () -> HttpClient = ::newHttpClient) {
     suspend fun fetch(link: String): PageFetch {
         if (RecipeRules.checkLink(link) is app.pokeplan.kit.Check.Refused) return PageFetch.Failed("That is not a web address. Check the link.")
@@ -71,7 +65,6 @@ class RecipeClient(private val newHttp: () -> HttpClient = ::newHttpClient) {
         const val MAX_BYTES = RecipeImport.PAGE_MAX_CHARS
         const val USER_AGENT = "PokeLife recipe import"
 
-        /** An http link is fetched as https (Android refuses plain http); the saved source link stays as the player gave it. */
         fun fetchAddress(link: String): String = if (link.startsWith("http://", ignoreCase = true)) "https://" + link.substring("http://".length) else link
 
         fun newHttpClient(): HttpClient = HttpClient {

@@ -2,6 +2,11 @@ package app.pokeplan.app.ai
 
 import app.pokeplan.app.Logged
 import app.pokeplan.app.heal.HealStore
+import app.pokeplan.heal.Food
+import app.pokeplan.heal.FoodRules
+import app.pokeplan.heal.MealSlot
+import app.pokeplan.heal.Nutrient
+import app.pokeplan.heal.Nutrients
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.MeasureType
@@ -19,10 +24,6 @@ import kotlin.math.roundToInt
 
 private const val DRINK_MAX = 60
 
-/**
- * The HEAL records a file or shared text can add: water, weight, sleep and activity. No medicines, symptoms or appointments.
- * HEAL is sealed: nothing here logs, and a refusal never quotes a value. [nowMillis] and [zone] match the store's own.
- */
 fun healTargets(
     store: () -> HealStore,
     nowMillis: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
@@ -43,7 +44,6 @@ fun healTargets(
     fun timeOf(v: Map<String, String>, key: String, label: String): LocalTime? =
         v[key]?.let { runCatching { LocalTime.parse(it) }.getOrNull() ?: throw AiRefused("$label is not a time.") }
 
-    /** The given time on that day; without one, now for today and noon for an earlier day, as entry by hand does. */
     fun momentOf(day: LocalDate, t: LocalTime?): Long {
         if (t == null) return if (day == store().today) nowMillis() else store().noonOf(day)
         val at = millisOf(day, t)
@@ -118,7 +118,6 @@ fun healTargets(
         val asleep = timeOf(v, "asleep", "Fell asleep")!!
         val woke = timeOf(v, "woke", "Woke up")!!
         val day = dayOf(v)
-        // A bedtime later in the day than the waking time is the evening before.
         val start = millisOf(if (asleep > woke) day.minus(DatePeriod(days = 1)) else day, asleep)
         val end = millisOf(day, woke)
         refuse(HealRules.checkSleep(start, end))
@@ -159,7 +158,6 @@ fun healTargets(
         val note = v["note"].orEmpty()
         if (note.length > HealRules.NOTE_MAX) throw AiRefused("Note is too long.")
         val end = momentOf(dayOf(v), timeOf(v, "time", "Ended at"))
-        // The store files an activity under the day it started.
         val startDay = (end - minutes * 60_000L).toLocalDateTime(zone).date
         if (store().data.activities.any { it.day == startDay && it.type == type && it.minutes == minutes }) {
             throw AiRefused("That activity is already there.")
@@ -173,7 +171,49 @@ fun healTargets(
         }
     }
 
-    return listOf(water, weight, sleep, activity)
+    val meal = HealTarget(
+        "heal.meal", "Food eaten",
+        listOf(
+            AiField("meal", "Meal", AiKind.CHOICE, required = true, hint = MealSlot.entries.joinToString(", ") { it.name }, choices = { MealSlot.entries.map { it.name to it.label } }),
+            AiField("food", "Food", required = true),
+            AiField("serving", "One serving is", hint = "such as 1 cup"),
+            AiField("portions", "Servings", AiKind.NUMBER, hint = "number"),
+        ) + Nutrient.entries.map { AiField(it.name.lowercase(), "${it.label} (${it.unit}) in one serving", AiKind.NUMBER, hint = "number, empty if unknown") } + listOf(date, time),
+        textField = null,
+    ) { v ->
+        val slot = MealSlot.valueOf(v.getValue("meal"))
+        val name = Names.tidy(v.getValue("food"), FoodRules.NAME_MAX)
+        if (name.isBlank()) throw AiRefused("Food is empty.")
+        fun decimal(key: String, label: String, range: ClosedFloatingPointRange<Double>): Double? = v[key]?.let { raw ->
+            raw.replace(',', '.').toDoubleOrNull()?.takeIf { it in range } ?: throw AiRefused("$label is not a number in range.")
+        }
+        val portions = decimal("portions", "Servings", FoodRules.PORTIONS) ?: 1.0
+        val figures = Nutrient.entries.mapNotNull { n -> decimal(n.name.lowercase(), n.label, FoodRules.FIGURE)?.let { n to it } }.toMap()
+        val serving = Names.tidy(v["serving"].orEmpty(), FoodRules.SERVING_MAX)
+        val day = dayOf(v)
+        val at = momentOf(day, timeOf(v, "time", "Time"))
+        if (store().data.meals.any { it.day == day && it.slot == slot && it.portions == portions && it.name.equals(name, ignoreCase = true) }) {
+            throw AiRefused("That food is already there.")
+        }
+        return@HealTarget {
+            val s = store()
+            val kept = s.data.foods.firstOrNull { f ->
+                f.name.equals(name, ignoreCase = true) && (serving.isBlank() || f.serving.equals(serving, ignoreCase = true)) && figures.all { f.nutrients[it.key] == it.value }
+            }
+            val food = kept ?: saved(s.saveFood(Food("", name, serving, Nutrients(figures))))
+            val record = saved(s.logFood(food.id, portions, slot, at))
+            AiAdded(name, "${slot.label}, $day") {
+                (s.data.meals.firstOrNull { it.id == record.id } == record).also {
+                    if (it) {
+                        s.deleteMeal(record.id)
+                        if (kept == null && s.data.meals.none { m -> m.foodId == food.id }) s.deleteFood(food.id)
+                    }
+                }
+            }
+        }
+    }
+
+    return listOf(water, weight, sleep, activity, meal)
 }
 
 private fun refuse(check: Check) {
@@ -182,7 +222,6 @@ private fun refuse(check: Check) {
 
 private fun <T : Any> saved(logged: Logged<T>): T = logged.record ?: throw AiRefused(logged.refused ?: "Not saved.")
 
-/** [plan] validates everything without writing and returns the write. */
 private class HealTarget(
     override val id: String,
     override val label: String,
@@ -200,7 +239,6 @@ private class HealTarget(
     override fun add(values: Map<String, String>): AiAdded = planned(values)()
 
     private fun planned(values: Map<String, String>): () -> AiAdded {
-        // clean() quotes a choice it does not know, and nothing of a health record may end up in an exception.
         for (f in fields.filter { it.kind == AiKind.CHOICE }) {
             val raw = values[f.key]?.trim().orEmpty()
             if (raw.isNotEmpty() && f.choices().none { it.first == raw || it.second.equals(raw, ignoreCase = true) }) {

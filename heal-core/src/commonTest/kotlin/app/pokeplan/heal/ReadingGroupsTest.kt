@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Heal's readings as modules: a tile per kind, a line per day, ranges for the day (owner, 21 November 2026). */
 class ReadingGroupsTest {
     private fun v(id: String, type: VitalType, value: Double, day: String, at: Long = 1) = VitalReading(id, type, value, at, LocalDate.parse(day))
     private val data = HealData(

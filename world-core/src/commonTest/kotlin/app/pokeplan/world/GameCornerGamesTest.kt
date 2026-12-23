@@ -158,7 +158,6 @@ class GameCornerGamesTest {
                 val slid = BallMerge.slide(b.cells, dir)
                 val next = b.move(dir)
                 if (next !== b) {
-                    // Every traced ball lands on a square that holds it, or its merge, in the slid board.
                     for (s in next.slides) assertEquals(if (s.merged) s.tier + 1 else s.tier, slid[s.to])
                     assertTrue(next.spawned >= 0 && slid[next.spawned] == 0)
                 }

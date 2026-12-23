@@ -6,6 +6,16 @@ import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.heal.ActivityType
+import app.pokeplan.heal.Appointment
+import app.pokeplan.heal.Food
+import app.pokeplan.heal.FoodPortion
+import app.pokeplan.heal.FoodRules
+import app.pokeplan.heal.MealSlot
+import app.pokeplan.heal.Nutrient
+import app.pokeplan.heal.Nutrients
+import app.pokeplan.heal.HealthNote
+import app.pokeplan.heal.Severity
+import app.pokeplan.heal.SymptomRecord
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.GoalKind
 import app.pokeplan.heal.GoalStatus
@@ -583,5 +593,66 @@ class HealStoreTest {
         s.heal.setPeriodDays(day, null)
         assertNull(s.heal.data.periods.single().periodDays)
         assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
+    }
+
+    @Test
+    fun symptomsVisitsAndNotesAreKeptEditedErasedAndPayNothing() {
+        val s = setup()
+        val symptom = assertNotNull(s.heal.saveSymptom(SymptomRecord("", "Headache", saturday - 3_600_000L, s.heal.today, Severity.MILD)).record)
+        assertNotNull(s.heal.saveSymptom(symptom.copy(severity = Severity.STRONG)).record)
+        assertEquals(listOf(Severity.STRONG), s.heal.data.symptoms.map { it.severity })
+        assertNull(s.heal.saveSymptom(symptom.copy(endMillis = symptom.startMillis - 1)).record)
+        assertNull(s.heal.saveSymptom(symptom.copy(id = "", startMillis = saturday + 60_000)).record)
+        assertNull(s.heal.saveAppointment(Appointment("", "  ", s.heal.today)).record)
+        assertNotNull(s.heal.saveAppointment(Appointment("", "Dentist", s.heal.today, place = "Clinic")).record)
+        assertNotNull(s.heal.saveHealthNote(HealthNote("", s.heal.today, "Slept with the window open")).record)
+        assertTrue(s.spy.events.isEmpty() && s.spy.keptEvents.isEmpty())
+        val export = s.heal.export(setOf(HealKinds.SYMPTOMS))
+        assertTrue("Headache" in export && "Dentist" !in export)
+        s.heal.erase(HealKinds.APPOINTMENTS)
+        assertTrue(s.heal.data.appointments.isEmpty() && s.heal.data.symptoms.size == 1)
+        s.heal.eraseAll()
+        assertTrue(s.heal.data.symptoms.isEmpty() && s.heal.data.healthNotes.isEmpty())
+    }
+
+    @Test
+    fun foodsAndMealsKeepUnknownsAndPayOnceADayTogetherWithDrinks() {
+        val s = setup()
+        val rice = assertNotNull(s.heal.saveFood(Food("", "Rice", "1 cup", Nutrients(mapOf(Nutrient.KCAL to 242.0, Nutrient.PROTEIN to 4.4)))).record)
+        val egg = assertNotNull(s.heal.saveFood(Food("", "Egg", nutrients = Nutrients(mapOf(Nutrient.KCAL to 78.0)))).record)
+        assertTrue(s.spy.events.isEmpty(), "saving a food pays nothing")
+        val first = assertNotNull(s.heal.logFood(rice.id, 2.0, MealSlot.LUNCH).record)
+        assertTrue(first.paid)
+        s.heal.logDrink(250)
+        assertFalse(assertNotNull(s.heal.logFood(egg.id, 1.0, MealSlot.LUNCH).record).paid)
+        assertEquals(1, s.spy.events.size)
+        val total = FoodRules.total(FoodRules.onDay(s.heal.data, s.heal.today).map { it.total })
+        assertEquals(562.0, total.known[Nutrient.KCAL])
+        assertTrue(Nutrient.PROTEIN in total.incomplete && Nutrient.KCAL !in total.incomplete)
+
+        val dish = assertNotNull(s.heal.saveFood(Food("", "Egg rice", parts = listOf(FoodPortion(rice.id, 1.0), FoodPortion(egg.id, 2.0)), makes = 2.0)).record)
+        assertEquals(199.0, dish.nutrients[Nutrient.KCAL])
+        assertNull(dish.nutrients[Nutrient.PROTEIN], "an unknown part leaves the recipe unknown")
+
+        val saved = assertNotNull(s.heal.saveMealOf("Usual", s.heal.data.meals).record)
+        assertEquals(2, assertNotNull(s.heal.logSavedMeal(saved.id, MealSlot.DINNER).record).size)
+        s.heal.saveFood(rice.copy(nutrients = Nutrients()))
+        assertEquals(484.0, s.heal.data.meals.first().total[Nutrient.KCAL], "a past day keeps its own figures")
+
+        s.heal.deleteFood(egg.id)
+        assertEquals(listOf(rice.id), s.heal.data.savedMeals.single().parts.map { it.foodId })
+        s.heal.erase(HealKinds.FOODS)
+        assertTrue(s.heal.data.foods.isEmpty() && s.heal.data.savedMeals.isEmpty() && s.heal.data.meals.size == 4)
+    }
+
+    @Test
+    fun repeatingADayCopiesItsMealsIntoTheSameSlots() {
+        val s = setup()
+        val food = assertNotNull(s.heal.saveFood(Food("", "Pandesal")).record)
+        val yesterday = LocalDate.fromEpochDays(s.heal.today.toEpochDays() - 1)
+        s.heal.logFood(food.id, 2.0, MealSlot.BREAKFAST, s.heal.noonOf(yesterday))
+        assertEquals(1, assertNotNull(s.heal.repeatDay(yesterday).record).size)
+        assertEquals(listOf(MealSlot.BREAKFAST to 2.0), FoodRules.onDay(s.heal.data, s.heal.today).map { it.slot to it.portions })
+        assertNull(s.heal.repeatDay(LocalDate.fromEpochDays(s.heal.today.toEpochDays() - 9)).record)
     }
 }

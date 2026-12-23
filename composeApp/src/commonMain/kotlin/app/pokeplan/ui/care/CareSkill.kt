@@ -23,14 +23,12 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 
-/** A guided walk through one skill: what it is for and its source, one step a page, then the last page (CARE.md). */
 @Composable
 internal fun SkillPage(model: AppModel, skill: Skill, onClose: () -> Unit) {
     val care = model.care
     model.careData
     val practised = skill.id in care.practisedToday()
     var page by rememberSaveable(skill.id) { mutableStateOf(0) }
-    // What is typed on a step stays in this walk-through only: never saved, logged or sent (skills responses are private).
     val answers = remember(skill.id) { mutableStateMapOf<Int, String>() }
     val steps = skill.steps.size
     val end = steps + 1

@@ -6,10 +6,6 @@ import app.pokeplan.core.reward.RewardRules
 import app.pokeplan.plan.TargetConversion
 import kotlinx.datetime.LocalDate
 
-/**
- * The one-way tidy-ups a save goes through each time it is opened or written: older shapes become the current one.
- * Pure `AppData` in, `AppData` out; the only outside facts are the clock, so [GameStore] stays about the save and its events.
- */
 internal class AppDataMigrations(private val nowMillis: () -> Long, private val today: () -> LocalDate) {
     fun renameBaseLock(d: AppData): AppData =
         if ("HOME" !in d.settings.lockedModules) d else d.copy(settings = d.settings.copy(lockedModules = d.settings.lockedModules - "HOME" + "BASE"))

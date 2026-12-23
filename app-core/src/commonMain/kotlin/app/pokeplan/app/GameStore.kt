@@ -444,7 +444,7 @@ class GameStore(
 
     override fun link(event: LinkEvent): List<Reward>? {
         if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
-        if (event.kind == LinkMoment.FOLLOW_UP && linkedTask(LinkKind.LINK_FOLLOW_UP, event.ref) != null) return null
+        if (event.kind == LinkMoment.FOLLOW_UP && data.tasks.any { it.link?.kind == LinkKind.LINK_FOLLOW_UP && it.link?.ref == event.ref && (it.state != TaskState.DELETED || it.paid) }) return null
         val outcome = RewardEngine.link(data.player, event, rng)
         val life = LifeEvent(
             event.id, LifeModule.LINK, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
@@ -1089,7 +1089,7 @@ class GameStore(
         fun Task.withEdits(): Task = copy(
             title = task.title, notes = task.notes, rank = task.rank, listId = task.listId, plannedTime = task.plannedTime,
             estimateMinutes = task.estimateMinutes, evening = task.evening, icon = task.icon, reminders = task.reminders,
-            reward = task.reward, subtasks = task.subtasks.map { it.copy(done = false, paid = false) },
+            reward = task.reward, subtasks = task.subtasks.map { s -> s.copy(done = false, paid = subtasks.any { it.id == s.id && it.paid }) },
             due = task.due?.let { d -> kotlinx.datetime.LocalDateTime(due?.date ?: planned ?: d.date, d.time) },
         )
         val from = task.planned ?: today
@@ -1354,21 +1354,24 @@ class GameStore(
     private fun settleFocus(): FocusResult? {
         val session = data.focus ?: return null
         val used = session.emergencyPausesUsed
-        if (used > emergencyPausesToday()) update { it.copy(emergencyPausesDay = streakDay, emergencyPausesUsed = used) }
+        val startedToday = Streaks.streakDay(session.startedAtMillis.toLocalDateTime(zone)) == streakDay
+        if (startedToday && used > emergencyPausesToday()) update { it.copy(emergencyPausesDay = streakDay, emergencyPausesUsed = used) }
         return when (val phase = session.phase) {
             is Phase.Completed -> {
                 val minutes = (session.durationMillis / 60_000L).toInt()
-                val event: EffortEvent = session.toEffortEvent(newId(), nowMillis, epochDay).let { it.copy(region = it.region.open) }
+                val doneAt = phase.at
+                val doneDay = Streaks.streakDay(doneAt.toLocalDateTime(zone)).toEpochDays()
+                val event: EffortEvent = session.toEffortEvent(newId(), nowMillis, doneDay.toLong()).let { it.copy(region = it.region.open) }
                 val player = data.player
                 val earns = earns(LifeModule.PLAN)
                 val outcome = if (earns) RewardEngine.effort(player.atStartOf(session), event, rng) else Outcome(player.atStartOf(session), emptyList())
                 update { d ->
-                    val lived = if (!earns) d else LifeLedger.lived(d, LifeEvent("plan:focus:${event.newPokemonId}", LifeModule.PLAN, "focus", if (session.deepFocus) LifeWeight.RARE else LifeWeight.DONE, nowMillis), zone)
+                    val lived = if (!earns) d else LifeLedger.lived(d, LifeEvent("plan:focus:${event.newPokemonId}", LifeModule.PLAN, "focus", if (session.deepFocus) LifeWeight.RARE else LifeWeight.DONE, doneAt), zone)
                     noted(d, log("Focus: $minutes min", outcome.rewards, lived.copy(
-                        player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null, lastFocusEnd = FocusEnd(nowMillis, true, minutes = minutes, plannedMinutes = minutes, taskId = session.taskId, deepFocus = session.deepFocus),
+                        player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null, lastFocusEnd = FocusEnd(doneAt, true, minutes = minutes, plannedMinutes = minutes, taskId = session.taskId, deepFocus = session.deepFocus),
                         focusHistory = d.focusHistory + session.record(minutes, completed = true),
                         tasks = d.tasks.map { if (it.id == session.taskId) it.copy(focusedMinutes = it.focusedMinutes + minutes) else it },
-                    ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "focus", nowMillis)
+                    ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "focus", doneAt)
                 }
                 FocusResult.Hatched(outcome.rewards)
             }
@@ -1749,7 +1752,7 @@ class GameStore(
     }
 
     fun townFinds(): List<TownFinds.Find?> {
-        val taken = Counters.TOWN_FINDS.get(data.counters, today)
+        val taken = Counters.TOWN_FINDS.get(data.counters, streakDay)
         return TownFinds.forDay(epochDay).mapIndexed { i, f -> f?.takeIf { taken and (1 shl i) == 0 } }
     }
 
@@ -1757,8 +1760,8 @@ class GameStore(
         val find = townFinds().getOrNull(index) ?: return null
         val reward = if (find.isPoke) Reward.Poke(find.amount) else Reward.ItemDrop(find.itemId, find.amount)
         update { d ->
-            val taken = Counters.TOWN_FINDS.get(d.counters, today)
-            val counters = Counters.TOWN_FINDS.set(d.counters, today, taken or (1 shl index))
+            val taken = Counters.TOWN_FINDS.get(d.counters, streakDay)
+            val counters = Counters.TOWN_FINDS.set(d.counters, streakDay, taken or (1 shl index))
             val player = if (find.isPoke) d.player.copy(coins = d.player.coins + find.amount) else {
                 val (bag, over) = d.player.inventory.addCapped(find.itemId, find.amount)
                 d.player.copy(inventory = bag, coins = d.player.coins + over)

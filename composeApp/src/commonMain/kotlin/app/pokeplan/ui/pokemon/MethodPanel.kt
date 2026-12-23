@@ -36,7 +36,6 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
-/** The real scene (assets/scenes) each method plays in. */
 internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.MYSTERY_GIFT -> "city"
     PokemonMethod.HONEY_TREE -> "forest"
@@ -55,7 +54,6 @@ private val LifeModule.accent get() = when (this) {
     LifeModule.LINK -> ModuleAccent.LINK.accent
 }
 
-/** Whether finished work in [module] brings Pokémon. PLAN and CARE keep the choice in the save's settings, the others in their own store. */
 internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (module) {
     LifeModule.HEAL -> model.healData.settings.fieldResearch
     LifeModule.MINT -> model.mintData.settings.progression
@@ -64,7 +62,6 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
     else -> model.store.earns(module)
 }
 
-/** The box above a module's party: the Pokémon its method brought, or how close the next one is. The same in all six (ecosystem 10.1A). */
 @Composable
 internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false) {
     model.data
@@ -74,7 +71,6 @@ internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = fa
     val ready = waiting.filter { it.isReady(store.nowMillis) }
     val counting = method.needed > 1 && rewardsOn(model, module)
     if (waiting.isEmpty() && !counting) return
-    // While there is only a count to show, a page may ask for it as one line (CARE's Today). A Pokémon on the way still gets its box.
     if (line && waiting.isEmpty()) {
         Column {
             HorizontalDivider(color = Pixel.Border)
@@ -134,5 +130,4 @@ private fun EncounterScene(model: AppModel, e: Encounter) {
 
 private val SCENE_HEIGHT = 144.dp
 
-/** Art pixels cut off the bottom of a scene, so its trees, cliffs or sea show behind the Pokémon and not only the ground. */
 private const val SCENE_DROP = 150

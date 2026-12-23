@@ -108,7 +108,9 @@ class WorldLedgerNotesTest {
         assertEquals(clock.millis, store.data.world.team(1)!!.expedition!!.settledTo)
         assertTrue(store.data.world.team(1)!!.expedition!!.settledTo < before)
         clock.millis += 2L * 60 * 60 * 1000
-        assertNotNull(store.worldSettle(), "the climb goes on from the new settle point")
+        assertNull(store.worldSettle(), "the hours up to the rewind mark are not paid twice")
+        clock.millis += 3L * 60 * 60 * 1000
+        assertNotNull(store.worldSettle(), "the climb goes on past the mark")
     }
 
     @Test
@@ -123,5 +125,17 @@ class WorldLedgerNotesTest {
         assertTrue(WorldSim.nextFloorAt(store.data.world, store.data.player.pokemon, clock.millis)!! > due)
         store.worldRecall(1)
         assertNull(WorldSim.nextFloorAt(store.data.world, store.data.player.pokemon, clock.millis), "no team out, nothing due")
+    }
+
+    @Test
+    fun aClockSetBackSavesTheRewindMarkSoTheSameHoursPayOnce() {
+        val clock = Clock()
+        val store = out(clock)
+        clock.millis += 3L * 60 * 60 * 1000
+        store.worldSettle()
+        val mark = store.data.world.team(1)!!.expedition!!.settledTo
+        clock.millis -= 2L * 60 * 60 * 1000
+        assertNull(store.worldSettle())
+        assertEquals(mark, store.data.world.rewoundFrom)
     }
 }

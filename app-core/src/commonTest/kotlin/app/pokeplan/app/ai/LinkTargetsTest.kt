@@ -82,7 +82,6 @@ class LinkTargetsTest {
         assertEquals(f, s.data.followUps.single())
         val changed = edits.apply(move)
         assertEquals(13, s.data.followUps.single().due?.dayOfMonth)
-        // The same file again no longer matches what was exported.
         assertFailsWith<AiRefused> { edits.apply(move) }
         assertTrue(assertNotNull(changed.undo)())
         assertEquals(null, s.data.followUps.single().due)

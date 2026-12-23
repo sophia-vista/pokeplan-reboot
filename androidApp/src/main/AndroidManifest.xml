@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
-    <!-- GEAR Composition Camera (5.24): the camera is optional hardware; the permission is asked when the tool is opened. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -18,7 +17,6 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Focus: the ongoing notification, only while a session runs (PLAN 6.3A). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -27,7 +25,6 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- MINT reads a bank text message only while the player has bank messages switched on (MINT.md 10.4). -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
@@ -94,8 +91,6 @@
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
-        <!-- PokéLife Camera (GEAR 5.24A.4): its own launcher entry and task, the system's camera intents, and the lock-screen camera (STILL_IMAGE_CAMERA_SECURE),
-             where it never opens the save. -->
         <activity
             android:name=".CameraActivity"
             android:exported="true"
@@ -174,6 +169,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_care" />
         </receiver>
+        <receiver android:name=".widgets.CareMoodWidgetReceiver" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_care_mood" />
+        </receiver>
         <receiver android:name=".widgets.WorldWidgetReceiver" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_world" />
@@ -206,8 +205,6 @@
         <service android:name=".huawei.HuaweiNotificationService" android:exported="false" android:label="@string/huawei_reader_label" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
-        <!-- MINT's capture is off until the player turns it on: with these components disabled Android never binds the
-             listener and never wakes the receiver, so nothing is read at all (MINT.md 10.4, INTEGRATIONS_AND_PRIVACY.md 7.3). -->
         <service android:name=".capture.MintNotificationService" android:enabled="false" android:exported="false" android:label="@string/mint_capture_label" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>

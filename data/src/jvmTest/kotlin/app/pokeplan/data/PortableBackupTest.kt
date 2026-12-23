@@ -102,7 +102,6 @@ class PortableBackupTest {
 
     @Test
     fun everyLiveDocumentCanBeBackedUp() {
-        // Read from LiveDocuments' constants, so a new document cannot be forgotten. These four are not document names.
         val notDocuments = setOf("ASIDE", "META_LIVE", "META_LIVE_AT", "LIVE_DATABASE")
         val documents = LiveDocuments::class.java.declaredFields
             .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java && it.name !in notDocuments }

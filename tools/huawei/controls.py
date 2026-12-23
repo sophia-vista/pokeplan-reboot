@@ -22,7 +22,6 @@ import sys
 import xml.etree.ElementTree as ET
 
 PKG = "com.huawei.health"
-# The cards the walk opens (HuaweiWalk.CARDS): title element id function_set_items_title.
 WALK_CARDS = ["Exercise records", "Heart", "Weight", "Sleep"]
 OTHER_CARDS = ["Health Clovers", "Skin temperature", "Activity rings", "Emotional wellbeing", "SpO2", "Cycle Calendar"]
 ANCESTOR_LEVELS = 8

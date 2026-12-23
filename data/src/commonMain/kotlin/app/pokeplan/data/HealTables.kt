@@ -12,32 +12,21 @@ class HealTables(private val store: DataStore) {
     private val q get() = store.db.dataQueries
     private val rows = RecordRows(store)
 
-    /**
-     * Heal's rows as they were last written or read, opened (plain text, in memory only: the same figures the app already holds as its Heal document), so a save need not
-     * open every sealed row to learn which ones changed (owner, 21 November 2026: with hundreds of history rows each save took seconds on a phone, one Android Keystore
-     * call per row). It is used only while it provably still matches the database: the same sealed state, the same key object, and every table's row count and total
-     * text length as when it was made; anything else, and every change made outside [write], throws it away and the rows are opened as before. Nothing is cached
-     * for a locked Heal, and nothing sealed is ever written differently.
-     */
     private class Cache(val sealed: Boolean, val cipher: Any?, val fingerprint: List<Pair<Long, Long>>, val records: Map<String, List<RecordRows.Row>>, val state: Map<String, String>)
 
     @Volatile private var cache: Cache? = null
 
     private val tableNames = SLICES.map { it.table } + "heal_state"
 
-    /** Each table's row count and total text length: cheap, and it needs no key. */
     private fun fingerprint(): List<Pair<Long, Long>> = tableNames.map { t ->
         var n = 0L; var len = 0L
         store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0) FROM $t", { c -> if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L }; QueryResult.Unit }, 0)
         n to len
     }
 
-    /** The cache, only if it still matches the database and the key; otherwise null. */
     private fun validCache(): Cache? {
         val kept = cache ?: return null
         if (kept.sealed == isSealed() && kept.cipher === store.healCipher && kept.fingerprint == fingerprint()) return kept
-        // No longer provably the same rows (another key, or a change behind the cache's back): drop the opened copy instead of keeping plain text around.
-        // The fingerprint cannot see a rewrite of the same length; the one connection and [write] being the only writer of these tables is what rules that out.
         cache = null
         return null
     }
@@ -46,7 +35,6 @@ class HealTables(private val store: DataStore) {
         cache = Cache(isSealed(), store.healCipher, fingerprint(), records, state)
     }
 
-    /** Whether the rows are sealed (set once by [seal]); the marker is never cleared, not even by [clear]. */
     fun isSealed(): Boolean = q.meta(META_HEAL_SEALED).executeAsOneOrNull() == SEALED
 
     private fun codec(): RecordRows.Codec? {
@@ -67,7 +55,7 @@ class HealTables(private val store: DataStore) {
         try {
             store.transaction {
                 if (isSealed()) {
-                    if (store.healCipher == null) throw HealLockedException() // no key: nothing is written (fail closed)
+                    if (store.healCipher == null) throw HealLockedException()
                     if (!openChecked) { if (locked()) keepLockedAside(); openChecked = true }
                 }
                 pending = replaceRows(parsed)
@@ -79,17 +67,11 @@ class HealTables(private val store: DataStore) {
     fun locked(): Boolean {
         if (!isSealed()) return false
         val c = store.healCipher ?: return true
-        if (validCache() != null) return false // the rows were opened with this key and are unchanged since
+        if (validCache() != null) return false
         return SLICES.any { slice -> rows.records(slice.table).any { c.open(it.json) == null } } || rows.state("heal_state").values.any { c.open(it) == null }
     }
 
-    /**
-     * Heal's document, or null when it is empty or locked: the callers that must not fail inside a transaction (or that treat a locked Heal as empty) use this.
-     * The read itself opens every row, so a row this phone's key cannot open is reported as null (caught inside the transaction, so a transaction around this call is not rolled back); a separate
-     * `locked()` pass would decrypt every row a second time (and each open is a Keystore round trip).
-     */
     fun readOrNull(): String? = store.transaction {
-        // Caught inside the transaction body: an exception leaving a (nested) transaction would roll back the one around it.
         try {
             assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) }
         } catch (e: HealLockedException) {
@@ -145,11 +127,6 @@ class HealTables(private val store: DataStore) {
         for ((name, json, at) in copies) if (!name.startsWith("aside:heal:locked:") && !RowCipher.isSealed(json)) q.liveWrite(name, c.seal(json), at)
     }
 
-    /**
-     * After [seal]: forgets what the old plaintext rows left in the file's free pages and write-ahead log (VACUUM, then a truncating checkpoint). Outside any
-     * transaction, and it reports whether both steps succeeded: a failure leaves the plaintext recoverable from the file, so the caller keeps calling it at
-     * the next start until it returns true. On success it records a marker that holds no figure, date or path, so the scrub is not repeated ([needsScrub]).
-     */
     fun scrub(): Boolean {
         val vacuumed = runCatching { store.driver.execute(null, "VACUUM", 0) }.isSuccess
         val checkpointed = runCatching { store.driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { cur -> while (cur.next().value) Unit; QueryResult.Unit }, 0) }.isSuccess
@@ -158,7 +135,6 @@ class HealTables(private val store: DataStore) {
         return true
     }
 
-    /** Whether a sealed Heal still needs [scrub]: it has not been recorded as done yet, or the last attempt failed. */
     fun needsScrub(): Boolean = isSealed() && q.meta(META_HEAL_SCRUBBED).executeAsOneOrNull() != SCRUBBED
 
     fun activate(document: String?, nowMillis: Long): Boolean {
@@ -196,9 +172,6 @@ class HealTables(private val store: DataStore) {
         }
     }
 
-    // --- taking a document apart and putting it back --------------------------------------------------------------------
-
-    /** Writes the rows that differ and returns what the tables now hold (opened), for [remember]; the caller keeps it only once the transaction has committed. */
     private fun replaceRows(document: JsonObject): Pair<Map<String, List<RecordRows.Row>>, Map<String, String>> {
         val codec = codec()
         val known = validCache()
@@ -206,7 +179,6 @@ class HealTables(private val store: DataStore) {
         for (slice in SLICES) {
             val wanted = rowsOf(slice, document[slice.field] as? JsonArray)
             rows.diffRecords(slice.table, wanted, codec, known?.records?.get(slice.table)?.associateBy { it.key })
-            // As [RecordRows.records] would give them back: a sealed row keeps no date beside it.
             records[slice.table] = wanted.map { RecordRows.Row(it.key, it.position, if (codec == null) it.day else null, it.json) }
         }
         val state = document.filterKeys { key -> SLICES.none { it.field == key && document[key] is JsonArray } }.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) }
@@ -238,7 +210,6 @@ class HealTables(private val store: DataStore) {
             val records = list.map { JSON.parseToJsonElement(it.json) }
             if (records.isNotEmpty()) { fields[slice.field] = JsonArray(records); any = true }
         }
-        // Opened without error (a row that cannot be opened throws above), so the rows are known: keep them for the next save and read.
         if (have == null && !fresh) remember(read, state)
         return if (any) JsonObject(fields) else null
     }
@@ -250,7 +221,6 @@ class HealTables(private val store: DataStore) {
         const val META_HEAL_TABLES_AT = "heal_store_since"
         const val META_HEAL_SEALED = "heal_sealed"
         const val META_HEAL_SEALED_AT = "heal_sealed_since"
-        /** Set once [scrub] has succeeded; a marker only, never a date or a path. */
         const val META_HEAL_SCRUBBED = "heal_scrubbed"
         const val SEALED = "sealed"
         const val SCRUBBED = "done"
@@ -269,6 +239,12 @@ class HealTables(private val store: DataStore) {
             Slice("medications", "heal_medication", "startDay"),
             Slice("doses", "heal_dose", "day"),
             Slice("periods", "heal_period", "day"),
+            Slice("symptoms", "heal_symptom", "day"),
+            Slice("appointments", "heal_appointment", "day"),
+            Slice("healthNotes", "heal_note", "day"),
+            Slice("foods", "heal_food", "day"),
+            Slice("savedMeals", "heal_saved_meal", "day"),
+            Slice("meals", "heal_meal", "day"),
         )
 
         val KINDS: List<String> = SLICES.map { it.field }

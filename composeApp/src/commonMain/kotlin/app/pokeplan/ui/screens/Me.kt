@@ -47,7 +47,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.pokemon.label
 
-// Order is kept, so a section saved by number still names the same page.
 private enum class MeSection(val label: String, val icon: String) {
     ABOUT_HELP("Help and about", "town-map"), HELP("Help", "town-map"), PROGRESS("Plan progress", "exp-share"), TRENDS("Care trends", "heart-scale"),
     STATS("Stats", "exp-share"),
@@ -65,15 +64,12 @@ private fun parentOf(s: MeSection): MeSection? = when (s) {
 
 @Composable
 fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
-    // Saved, so the section you were in is still open after a tab switch (or the app being put away).
     var section by rememberSaveable { mutableStateOf(MeSection.entries.getOrNull(startSection)) }
-    // A second tap on the Me tab returns to the menu (the shell counts the taps so a restored place is not reset).
     var handledReset by rememberSaveable { mutableStateOf(resetSignal) }
     LaunchedEffect(resetSignal) { if (resetSignal != handledReset) { handledReset = resetSignal; section = null } }
-    // Once per app start, when Me is opened: a newer GitHub release is then shown beside About without a tap.
     LaunchedEffect(Unit) { if (model.updates != null && !model.updateChecked) model.checkForUpdate() }
+    LaunchedEffect(model.meRequest) { model.meRequest?.let { section = MeSection.valueOf(it); model.meRequest = null } }
     val data = model.data
-    // Frame timings are filed under where the player is, so the diagnostics report can say which screen is slow.
     SideEffect { app.pokeplan.app.diag.Diagnostics.screen(section?.let { "Me > ${it.label}" } ?: "Me") }
     ScreenSwitch(section, depth = { if (it == null) 0 else if (parentOf(it) != null) 2 else 1 }) { current ->
         if (current == null) {
@@ -109,7 +105,6 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
     }
 }
 
-/** The buddy's portrait, the trainer's name and rank, and three numbers. No frame: the page is one list (DESIGN_SYSTEM, "Me and first run"). */
 @Composable
 private fun TrainerCard(model: AppModel) {
     val data = model.data
@@ -139,7 +134,6 @@ private fun TrainerCard(model: AppModel) {
     }
 }
 
-/** One line a group, each naming what is set. */
 @Composable
 private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
     val settings = model.data.settings
@@ -164,7 +158,6 @@ private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
 
 private fun updateOrVersion(model: AppModel) = if (model.updateAvailable != null) "Update" else AppVersion.NAME
 
-/** A setting is one line: its name, what is set, and a tap to open it. The two stack when the text is very large. */
 @Composable
 private fun MeLine(label: String, value: String, onClick: () -> Unit) {
     val stacked = LocalDensity.current.fontScale > 1.3f

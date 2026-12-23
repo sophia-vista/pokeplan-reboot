@@ -25,7 +25,6 @@ class ProviderEditTest {
     private val day = LocalDate(2026, 11, 30)
     private fun at(d: LocalDate, h: Int, m: Int = 0) = d.atStartOfDayIn(zone).toEpochMilliseconds() + (h * 60 + m) * 60_000L
 
-    // A weekly invite with a COUNT rule that PLAN cannot hold, with a description and a colour.
     private val series = ProviderEvent(
         "Team sync", false, at(day, 10), null, "PT1H", zone.id, "FREQ=WEEKLY;COUNT=8", "20261207T100000Z", color = 0xFF112233.toInt(),
         description = "Agenda in the doc", location = "Room 4",

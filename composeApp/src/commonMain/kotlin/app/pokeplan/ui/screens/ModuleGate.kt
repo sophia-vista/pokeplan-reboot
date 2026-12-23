@@ -43,11 +43,6 @@ private fun locked(model: AppModel, gate: DeviceGate, key: String, now: Long): B
 internal fun ModuleGate(model: AppModel, module: Module, content: @Composable () -> Unit) =
     ScreenLockGate(model, module, module.name in model.data.settings.lockedModules) { ModuleOpening(model, module, content) }
 
-/**
- * A module's screens wait here until its store is open (DATA_AND_MIGRATIONS.md 13.4A), and a module whose sealed rows
- * cannot be opened on this run (no Keystore key) shows a locked state instead: nothing is read or written for it, the
- * rest of the app keeps working, and the rows open at the next start that has the key (10.4.1).
- */
 @Composable
 internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable () -> Unit) {
     if (module in model.lockedModules) {

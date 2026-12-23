@@ -12,7 +12,6 @@ data class ContactCard(
     val emails: List<String> = emptyList(),
     val organization: String = "",
     val birthday: ContactBirthday? = null,
-    /** The phone's own contact groups this contact is in; LINK takes them only when the player ticks it (REP-079). */
     val groups: List<String> = emptyList(),
 )
 
@@ -28,13 +27,8 @@ data class ImportResult(val added: Int = 0, val linked: Int = 0, val birthdays: 
 
 enum class ContactField(val label: String) { PHONE("Number"), EMAIL("Email"), COMPANY("Company"), BIRTHDAY("Birthday") }
 
-/**
- * One way a contact differs from the person LINK already holds (REP-043). [mine] blank means LINK has nothing there; [extra] is a
- * further number or address that can only be kept beside the main one.
- */
 data class ContactChange(val field: ContactField, val mine: String, val theirs: String, val extra: Boolean = false)
 
-/** What the player picked for one change: [useTheirs] replaces LINK's value, [keepOther] keeps the unpicked one as another. */
 data class ChangeChoice(val useTheirs: Boolean = false, val keepOther: Boolean = false)
 
 data class PersonChanges(val personId: String, val card: ContactCard, val changes: List<ContactChange>)
@@ -89,7 +83,6 @@ object ContactImport {
         )
     }
 
-    /** Fills only what LINK left blank; nothing the player wrote changes, and further values wait for [changes]. */
     fun fill(p: Person, c: ContactCard, nowMillis: Long): Person {
         val next = p.copy(
             phone = p.phone.ifBlank { tidied(c.phones, ::phoneKey).firstOrNull().orEmpty() },
@@ -100,7 +93,6 @@ object ContactImport {
         return if (next == p) p else next.copy(updatedMillis = nowMillis)
     }
 
-    /** How [c] differs from [p]; [hasBirthday] is whether LINK already holds one (a different one is left alone). */
     fun changes(p: Person, c: ContactCard, hasBirthday: Boolean): List<ContactChange> {
         val out = mutableListOf<ContactChange>()
         fun many(field: ContactField, main: String, held: List<String>, theirs: List<String>, key: (String) -> String) {
@@ -118,10 +110,8 @@ object ContactImport {
         return out
     }
 
-    /** The choice a change starts with: a blank in LINK is filled, everything LINK holds stays. */
     fun startingChoice(change: ContactChange): ChangeChoice = ChangeChoice(useTheirs = !change.extra && change.mine.isBlank())
 
-    /** [p] with the picked changes. A birthday is a date of its own, added by the store. */
     fun apply(p: Person, picks: List<Pair<ContactChange, ChangeChoice>>, nowMillis: Long): Person {
         var next = p
         for ((change, choice) in picks) {

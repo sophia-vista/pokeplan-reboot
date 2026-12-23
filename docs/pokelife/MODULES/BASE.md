@@ -39,7 +39,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 
 ### How the pages look
 
-Built (REP-198), except the scenes.
+Built (REP-198, REP-219, and the page scenes).
 
 - **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
 - **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
@@ -47,11 +47,11 @@ Built (REP-198), except the scenes.
 - **Stock** has minus and plus keys on every row and opens the shopping list.
 - **Shopping** is a list to tick, grouped by area. A tick puts a line in the basket, which is remembered until it is put away. **Put away** asks on one screen how much to add to each ticked supply, starting at 1, and offers Undo. A ticked line with no supply is simply cleared.
 - **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
-- Each page has a scene (not built, REP-191): inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
+- Each list page opens on a scene with BASE's lead: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
-**One record's page** (not built, REP-219)
+**One record's page** (built, REP-219). The less-used keys of a record sit under **More** on its page. An upkeep schedule has no page of its own: it opens under its row and on its item's page.
 
-- **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot.
+- **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot; a line written from a recipe says which one.
 - **A supply:** what is left in large figures between minus and plus, whether it is low, its settings, then its last changes.
 - **An item:** its warranty first, then its next care with a tick, what was done before, and its details.
 - **A chore:** when it is due and when it was last done, its last 14 days without a judgement, its settings, **Done** and **Skip**.
@@ -202,7 +202,7 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 Checked in the code at 0.389.0.
 
-- **The new pages are built (REP-198)** without their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
+- **The new pages are built (REP-198)** with their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
 - **Today:** the whole room with **Arrange**, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, the Secret Base visitor and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
 - A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
@@ -220,7 +220,6 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | One record's page: shopping, supply, item, chore, recipe | REP-219 |
-| A scene on each of BASE's pages | REP-194 |
 | The house in place of the room and decorations | REP-200 |
 | A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |

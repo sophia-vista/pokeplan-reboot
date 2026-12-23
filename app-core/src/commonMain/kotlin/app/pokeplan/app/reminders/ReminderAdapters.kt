@@ -84,7 +84,6 @@ class PlanReminderAdapter(
             eventRequests(nowMillis, zone) +
             if (clock != null) nudgeRequests(nowMillis, zone) else emptyList()
 
-    /** One reminder per occurrence of a PLAN event that asked for one (PLAN 8.2). */
     private fun eventRequests(nowMillis: Long, zone: TimeZone): List<ReminderRequest> {
         val data = app()
         if (!data.settings.reminders) return emptyList()
@@ -179,7 +178,8 @@ class CareReminderAdapter(
 
     override fun requests(nowMillis: Long, zone: TimeZone): List<ReminderRequest> =
         CareReminders.upcoming(care(), app(), nowMillis, zone).map {
-            ReminderRequest(module, it.routineId, "routine", it.atMillis, occurrence = it.day.toString())
+            val kind = if (it.routineId == CareReminders.CHECK_IN) CareReminders.KIND_CHECK_IN else CareReminders.KIND_ROUTINE
+            ReminderRequest(module, it.routineId, kind, it.atMillis, occurrence = it.day.toString())
         }
 
     private fun day(request: ReminderRequest) = LocalDate.parse(request.occurrence)
@@ -188,10 +188,11 @@ class CareReminderAdapter(
         runCatching { CareReminders.stillWanted(care(), app(), request.sourceRef, day(request)) }.getOrDefault(false)
 
     override fun present(request: ReminderRequest): NudgeText? =
-        care().routines.firstOrNull { it.id == request.sourceRef && !it.archived }?.let { NudgeText(it.title, "") }
+        if (request.sourceRef == CareReminders.CHECK_IN) NudgeText("Check in", "")
+        else care().routines.firstOrNull { it.id == request.sourceRef && !it.archived }?.let { NudgeText(it.title, "") }
 
     override fun execute(request: ReminderRequest, action: String): Boolean =
-        action == ReminderActions.DONE && isStillWanted(request) && complete(request.sourceRef, day(request))
+        action == ReminderActions.DONE && request.sourceRef != CareReminders.CHECK_IN && isStillWanted(request) && complete(request.sourceRef, day(request))
 }
 
 sealed interface FireDecision {
@@ -225,7 +226,6 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val res
             .groupBy { Triple(it.module, it.sourceRef, it.kind) }.values.map { it.last() }
     }
 
-    /** A rest day is quiet in every module; only medicine still rings. */
     private fun rests(request: ReminderRequest, atMillis: Long, zone: TimeZone): Boolean =
         request.kind != MedicationReminder.KIND_DOSE && request.kind != MedicationReminder.KIND_LOW && atMillis.toLocalDateTime(zone).date in restDays()
 

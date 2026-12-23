@@ -36,6 +36,14 @@ already holds the rule and the entry only points to it.
 
 `CareTables.canonical` leaves out what a read back cannot tell apart, so the post-write comparison is not fooled: an empty list of records is not stored (nothing to put in a table), a routine never done has an empty `completions` array or none and comes back as the same thing either way, and the days of a routine are a set so their order does not matter.
 
+### CareTables row cache
+
+Care keeps the opened diary and journal rows in memory only, so a save need not decrypt every sealed row (one Keystore call each). The cache is used only while the sealed state, key object and each sealed table's row count and text length still match. Nothing is cached for a locked Care.
+
+### CareTables sealing
+
+The sealed marker is never cleared. Sealing runs in one transaction and reads the whole document back equal. Without a key nothing is written. Exceptions are caught inside the transaction body because one leaving a nested transaction would roll back the outer one. Rows sealed with another key are set aside still sealed. Afterwards a vacuum and checkpoint remove old plain text from free pages and the log, retried until it succeeds.
+
 ## `data/src/commonMain/kotlin/app/pokeplan/data/HealTables.kt`
 
 ### HealTables.isSealed marker
@@ -49,6 +57,14 @@ The Heal sealed marker (`META_HEAL_SEALED`) is set once by `HealTables.seal` and
 ### HealTables.activate
 
 `HealTables.activate` starts HEAL in its tables: the document (null on a fresh install) is split into rows, every row is read back and the assembled document is compared with the given one; the active marker is set only when they are equal, all in one transaction, so a difference leaves the database exactly as it was. Already active does nothing.
+
+### HealTables row cache
+
+Heal keeps opened rows in memory only so a save need not decrypt every row, which took seconds on a phone with hundreds of rows (owner, 21 November 2026). The cache is dropped when the sealed state, key or any table's row count or text length no longer matches. Reading already opens every row, so no separate locked check is run first.
+
+### HealTables.scrub
+
+After sealing, a vacuum and a truncating checkpoint remove the old plain text from the file. A failure leaves it recoverable, so it is retried at every start until it succeeds. The done marker holds no figure, date or path.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/LinkTables.kt`
 
@@ -117,6 +133,10 @@ A series record has no id of its own: the key is the series id carried by its `t
 ### PlanTables.canonical
 
 `PlanTables.canonical` drops what a read back cannot tell apart before a save is compared with what was read: an empty list of records or days is not stored and comes back as the model's own empty default, and a day set is a set, so its order is ignored.
+
+### PlanTables row cache
+
+Plan keeps the last written rows to see what changed without reading every table. The cache is used only while each table's row count, text length and sum of row ids match, so a rolled back write is noticed too.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/PokemonRepository.kt`
 
@@ -246,6 +266,10 @@ The committed SQLDelight schema dump (databases/1.db) carries no PRAGMA user_ver
 
 With progression on, a logged Mint record also marks itself paid, which is a second write. The write-count test turns progression off so it counts plain saves only.
 
+### Sealed cell plain text search
+
+A sealed cell is random base64 in which a short secret can appear by chance, so the test searches only what is outside the sealed cells.
+
 ## `data/src/jvmTest/kotlin/app/pokeplan/data/PokemonTablesTest.kt`
 
 ### Poke balance is the ledger sum
@@ -261,3 +285,21 @@ When old tables put a Pokemon in several places, the first place by priority win
 ### PortableBackupTest clear-text check
 
 The clear-text check searches for "PHP" with its JSON quotes: three letters can turn up by chance inside any base64 text, the quotes cannot, so the check does not fail at random.
+
+## `data/src/commonMain/kotlin/app/pokeplan/data/RecordRows.kt`
+
+### RecordRows long rows
+
+Android fails to read a row larger than its 2 MB cursor window, which a Link photos row can reach. Long rows are read in slices and joined. The slice size stays under half the window even at 4 bytes a character. The stored row is never changed.
+
+## `data/src/javaMain/kotlin/app/pokeplan/data/RetiredBaseRecords.kt`
+
+### RetiredBaseRecords
+
+Retired home projects and notes are erased only after a backup that holds them has been written, so a failed backup deletes nothing and the next start tries again. A restored old backup is cleaned the same way.
+
+## `data/src/jvmTest/kotlin/app/pokeplan/data/GuardianModulesTest.kt`
+
+### Guardian slot order
+
+The pokemon_place table stores a Guardian's slot number, not its module, so the slot order in data must always equal the module order in pokemon-core. Reordering either list would give Guardians the wrong module. data cannot depend on pokemon-core, so the JVM tests check it.

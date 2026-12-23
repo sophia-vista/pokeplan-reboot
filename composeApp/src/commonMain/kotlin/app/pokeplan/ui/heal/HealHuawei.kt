@@ -54,21 +54,19 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     var note by remember { mutableStateOf<String?>(null) }
     var showing by remember { mutableStateOf(startShowing) }
     var scanAll by remember { mutableStateOf(false) }
-    var browse by remember { mutableStateOf(false) } // the third read (owner, 1 December 2026): the player opens the pages, the reader only captures
-    var browseTarget by remember { mutableStateOf<String?>(null) } // REP-129: the source id a "Can't open" row sent the player to browse by hand
+    var browse by remember { mutableStateOf(false) }
+    var browseTarget by remember { mutableStateOf<String?>(null) }
     var askingClear by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val heal = model.heal
     val settings = model.healData.settings
-    var dismissed by remember { mutableStateOf(0) } // the number of pages seen when the player said Not now
-    // Rechecked every second while the page is open: both readers are switched in Android's settings, and pages arrive while Huawei Health is in front.
+    var dismissed by remember { mutableStateOf(0) }
     val foreground = rememberInForeground()
     LaunchedEffect(reader, foreground) {
         if (!foreground) return@LaunchedEffect
         while (true) { state = reader.state(); seen = reader.seen(); delay(if (state.walking || state.browsing) 1_000 else 3_000) }
     }
 
-    // The preview below leads while it shows ("Add them"); otherwise the read key leads.
     val preview = remember(seen, state.walking, state.browsing, model.healData) { if (state.walking || state.browsing) null else heal.previewHuawei(seen) }
     val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
     val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
@@ -107,7 +105,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 }
                 if (!state.notificationReading) PixelButton("Turn on notification reading", { reader.openNotificationSettings() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 if (state.screenReading || state.canSwitchItself) {
-                    // Three reads: only what is new, every page and its All data again (owner, 22 November 2026), or browse yourself (owner, 1 December 2026): you open the pages, it only captures.
                     val busy = state.walking || state.browsing
                     PixelDropdown(
                         listOf<Int?>(0, 1, 2), if (browse) 2 else if (scanAll) 1 else 0,
@@ -159,11 +156,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 if (state.screenReading && !state.walking && !state.browsing) PixelButton("Turn off screen reading", { reader.turnOff() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Text("Off after each read, for banking apps", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            // What the pages hold as Heal records, previewed before anything is saved (HEAL.md 10.3); Huawei sessions pay like ones logged by hand.
-            // Not while a read is running: pages arrive every second then, and parsing every captured page each time froze the screen (21 November 2026).
-            // Which pages gave records, and which are simply not read (HEAL.md 22B): read-only and memory-only, like everything above.
-            // A "Can't open" row can be reached by hand instead (REP-129): the same Browse read, told which page to go to.
-            // Shown whenever Huawei Health is installed: screen reading is off after every read and this phone may not be able to switch it on itself, so the button then opens Android's Accessibility settings.
             val canBrowse = state.installed && !state.walking && !state.browsing
             preview?.let {
                 WhatWasRead(it.report, walked = seen.visits.isNotEmpty() || seen.log.isNotEmpty(), onBrowse = if (canBrowse) { id ->
@@ -201,7 +193,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                         Text(seen.log.joinToString("\n"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = Pixel.InkSoft)
                     }
                 }
-                // Only the newest pages are drawn: a long read keeps up to 150, and laying out all their text made this page unresponsive. Save, numbers hidden has them all.
                 if (showing && seen.screens.size > SHOWN_PAGES) Text("The newest $SHOWN_PAGES of ${seen.screens.size} pages; Save, numbers hidden has all of them", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (showing) seen.screens.takeLast(SHOWN_PAGES).forEach { s ->
                     ListRow {
@@ -229,7 +220,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     }
 }
 
-/** What each page of the last read gave (HEAL.md 22B): read, with how many records are new, or why it was not read. Never Huawei's own text. */
 @Composable
 private fun WhatWasRead(report: List<HuaweiSourceReport>, walked: Boolean, onBrowse: ((String) -> Unit)? = null) {
     if (report.isEmpty()) return

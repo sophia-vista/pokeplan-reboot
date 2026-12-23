@@ -10,7 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** "Modules I use" (owner, 12 December 2026, review question 9A). */
 class ModulesIUseTest {
     private val clock = object : Clock { override fun nowMillis() = 1_700_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25) })

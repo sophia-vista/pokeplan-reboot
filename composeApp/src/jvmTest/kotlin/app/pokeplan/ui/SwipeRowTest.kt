@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class SwipeRowTest {
-    /** Drags one finger across the row from x = 480 by [dx] px (negative is left) and returns how many times the row acted. */
     private fun drag(dx: Float): Int {
         var acted = 0
         val scene = ImageComposeScene(width = 540, height = 300, density = Density(1.5f, 1f)) {

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import kotlinx.coroutines.CompletableDeferred
 
-/** What the system installer answered for the update in flight: null for an install that went through, else words for the screen. */
 object UpdateInstallResult {
     @Volatile
     private var pending: CompletableDeferred<String?>? = null
@@ -18,7 +17,6 @@ object UpdateInstallResult {
     }
 }
 
-/** Receives the PackageInstaller session's status: opens the system's confirm page, or ends the wait with the reason. */
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val extras = intent.extras ?: return

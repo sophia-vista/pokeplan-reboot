@@ -18,7 +18,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Quick balance checks against statement reconciliation, with a reason and a history (MINT.md 5.8). */
 class MintReconciliationTest {
 
     private val utc = TimeZone.UTC

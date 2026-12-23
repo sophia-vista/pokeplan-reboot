@@ -42,7 +42,6 @@ import kotlin.random.Random
 
 private val tint: Color @Composable get() = ModuleAccent.LINK.accent
 
-/** The head of a person's page: the portrait (tap it to change the picture), the name, and what they are to the player. */
 @Composable
 internal fun PersonHeading(p: Person, groupNames: List<String>, onPicture: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
@@ -139,10 +138,8 @@ internal fun SafariPanel(model: AppModel, p: Person) {
     }
 }
 
-/** Portraits snap to whole steps of their 40 pixel art, so a list asks for enough room to draw at about 48 dp. */
 internal val ListPortrait = 58.dp
 
-/** A person in a list: portrait, name, what they are, and when they were last met. No box. */
 @Composable
 internal fun PersonTile(p: Person, subtitle: String, met: String = "", onClick: () -> Unit) {
     app.pokeplan.ui.screens.RecordRow(

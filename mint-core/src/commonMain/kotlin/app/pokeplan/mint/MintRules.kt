@@ -97,10 +97,6 @@ object MintRules {
         else -> Check.Ok
     }
 
-    /**
-     * Whether a record's time of day is a real one (MINT.md 5.8 Import). Typed records always are. An imported record saved without a time sits at
-     * noon on a whole second; one with a time never does (the import adds a few milliseconds), so no extra field is stored.
-     */
     fun hasClockTime(t: Transaction): Boolean = t.importBatch == null || t.atMillis % 1000L != 0L
 
     fun checkTransaction(data: MintData, tx: Transaction): Check {
@@ -170,13 +166,6 @@ object MintRules {
         return Check.Ok
     }
 
-    // --- balances ----------------------------------------------------------------------------------------------------------
-
-    /**
-     * What [tx] does to [account]'s balance, or null when it does not touch it. An asset's balance is money held (in raises it, out lowers it);
-     * a liability's balance is money owed (out raises it, in lowers it), so a card purchase and a card payment are each one record that moves the
-     * right way once (MINT.md section 5.6).
-     */
     fun effect(tx: Transaction, account: FinancialAccount): Long? {
         val flow: Long = when (tx.type) {
             TxType.EXPENSE, TxType.FEE -> if (tx.accountId == account.id) -tx.amountMinor else return null
@@ -235,7 +224,6 @@ object MintRules {
                 index++
             }
             val owed = balance.coerceAtLeast(0)
-            // owed × apr / denominator without overflow: the quotient part is already whole, only the remainder carries a fraction.
             whole += (owed / denominator) * apr
             val numerator = (owed % denominator) * apr
             whole += numerator / denominator
@@ -295,10 +283,6 @@ object MintRules {
         return periods
     }
 
-    /**
-     * What one side of Accounts adds up to, by currency: what you have, or (with [owed]) what you owe. Accounts left out
-     * of the total are left out here too.
-     */
     fun sideTotals(balances: List<AccountBalance>, owed: Boolean): Map<String, Long> {
         val result = linkedMapOf<String, Long>()
         for (b in balances) {
@@ -329,7 +313,6 @@ object MintRules {
 
     private fun counts(t: Transaction) = t.status == TxStatus.POSTED
 
-    /** What spending reads: every posted record, and an IOU still owed too (it already takes its amount off the spending it was for). */
     private fun countsForSpending(t: Transaction) = counts(t) || (t.iou && t.status == TxStatus.PENDING)
 
     fun spent(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String, categoryId: String? = null): Long =
@@ -338,7 +321,6 @@ object MintRules {
                 val direction = when (tx.type) { TxType.EXPENSE, TxType.FEE -> 1; TxType.REFUND -> -1; TxType.INCOME -> if (tx.iou) -1 else 0; TxType.TRANSFER -> if (tx.feeMinor > 0) 1 else 0; else -> 0 }
                 if (direction == 0) 0L
                 else {
-                    // A transfer's own amount is never spending; only the fee it was charged is (MINT.md 5.5).
                     val whole = if (tx.type == TxType.TRANSFER) tx.feeMinor else tx.amountMinor
                     val amount = if (categoryId == null) whole
                     else if (tx.splits.isNotEmpty()) tx.splits.filter { it.categoryId == categoryId }.sumOf { it.amountMinor }
@@ -347,7 +329,6 @@ object MintRules {
                 }
             }
 
-    /** Money received in the period (income only: a refund is not income, a transfer is not income, and a repayment of an IOU is the player's own money coming back). */
     fun earned(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String): Long =
         data.transactions.filter { counts(it) && it.currency == currency && it.type == TxType.INCOME && !it.iou && it.day >= from && it.day < endExclusive }.sumOf { it.amountMinor }
 
@@ -375,25 +356,15 @@ object MintRules {
         return BudgetProgress(budget, start, end, spent, planned - spent, percent, carried)
     }
 
-    /**
-     * What a rollover budget carries into this period: what the period before planned but did not spend, less what it
-     * overspent. One period only, so a long quiet month does not make a budget grow without bound (MINT.md 7.3).
-     * A budget without rollover carries nothing.
-     */
     fun budgetCarry(data: MintData, budget: Budget, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Long {
         if (!budget.rollover) return 0
         val anchor = periodOf(budget.period, today, weekStart).first.minus(DatePeriod(days = 1))
         val (start, end) = periodOf(budget.period, anchor, weekStart)
-        // A budget made partway through the period before had no full period to carry from.
         if (budget.createdDay != null && budget.createdDay > start) return 0
         val spent = spent(data, start, end, budget.currency, budget.categoryId).coerceAtLeast(0)
         return budget.plannedMinor - spent
     }
 
-    /**
-     * Where the period is heading at this pace: the spending so far spread over the whole period. Null on its first day,
-     * when there is no pace yet.
-     */
     fun pace(progress: BudgetProgress, today: LocalDate): Long? {
         val elapsed = today.toEpochDays() - progress.start.toEpochDays() + 1
         val total = progress.endExclusive.toEpochDays() - progress.start.toEpochDays()
@@ -401,7 +372,6 @@ object MintRules {
         return progress.spentMinor * total / elapsed
     }
 
-    /** What the player usually spends a month in a category, for a suggested starting budget (MINT.md 7.1, P3 list). */
     fun usualMonthlySpending(data: MintData, categoryId: String?, currency: String, today: LocalDate, months: Int = 3): Long {
         var total = 0L
         var anchor = today
@@ -447,8 +417,6 @@ object MintRules {
     fun occurrences(data: MintData, bill: Bill, from: LocalDate, to: LocalDate, today: LocalDate): List<Occurrence> {
         if (bill.status != PlanStatus.ACTIVE || to < from) return emptyList()
         val out = mutableListOf<Occurrence>()
-        // A bill can be years old; walking from its first occurrence made every call O(days since then). Start at the
-        // arithmetic index for the window, one step early to be safe around month-end clamping and workday shifts.
         val safeFrom = from.minus(7, DateTimeUnit.DAY)
         val first = bill.firstDue
         val months = (safeFrom.year - first.year) * 12 + (safeFrom.monthNumber - first.monthNumber)
@@ -466,7 +434,6 @@ object MintRules {
         while (index <= MAX_OCCURRENCES) {
             val due = dueDay(bill, index)
             if (due > to.plus(7, DateTimeUnit.DAY)) break
-            // Two days of the month that clamp to the same last day (30 and 31 in April) are one occurrence: payments are keyed by the day.
             if (due == last) { index++; continue }
             last = due
             val pay = payDay(data, bill, due)
@@ -544,7 +511,6 @@ object MintRules {
         return data.transactions.filter { t ->
             (type == null || t.type == type) && (accountId == null || t.accountId == accountId || t.toAccountId == accountId) &&
                 (categoryId == null || t.categoryId == categoryId || t.splits.any { it.categoryId == categoryId }) &&
-                // A stored VOIDED reads as Excluded (MINT.md 5.7).
                 (status == null || t.status == status || (status == TxStatus.EXCLUDED && t.status == TxStatus.VOIDED)) && (from == null || t.day >= from) && (to == null || t.day <= to) &&
                 (q.isEmpty || matches(data, t, q))
         }.sortedWith(compareByDescending<Transaction> { it.atMillis }.thenByDescending { it.createdMillis })
@@ -553,7 +519,6 @@ object MintRules {
     private fun matches(data: MintData, t: Transaction, q: app.pokeplan.kit.SearchQuery): Boolean {
         fun category(id: String?): String? = data.categories.firstOrNull { it.id == id }?.name
         fun account(id: String?): String? = data.accounts.firstOrNull { it.id == id }?.name
-        // With Hide amounts on, a search by digits must not tell which record holds a figure.
         val digits = q.text.replace(",", "")
         val amounts = !data.settings.hideValues
         return q.matchesAny(t.payee, t.note, category(t.categoryId), account(t.accountId), account(t.toAccountId)) ||
