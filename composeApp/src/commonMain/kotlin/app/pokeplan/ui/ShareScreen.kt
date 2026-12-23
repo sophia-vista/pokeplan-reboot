@@ -245,8 +245,8 @@ private fun Keys(options: List<String>, selected: String, onSelect: (String) -> 
 @Composable
 private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks, text: String, close: () -> Unit) {
     val link = remember(text) { RecipeRules.findLink(text) }
-    val modules = MODULES.filter { model.uses(it) }
-    var module by remember(text) { mutableStateOf(Module.BASE.takeIf { link != null && it in modules } ?: Module.PLAN) }
+    val modules = MODULES.filter { model.uses(it) }.ifEmpty { listOf(Module.PLAN) }
+    var module by remember(text) { mutableStateOf(Module.BASE.takeIf { link != null && it in modules } ?: Module.PLAN.takeIf { it in modules } ?: modules.first()) }
     fun kindsOf(m: Module) = buildList {
         if (m == Module.BASE && link != null) add(RECIPE)
         targets.filter { it.module == m.name }.forEach { add(it.label) }

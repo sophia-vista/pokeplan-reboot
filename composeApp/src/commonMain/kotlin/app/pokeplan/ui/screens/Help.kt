@@ -33,65 +33,89 @@ internal val helpTopics = listOf(
     HelpTopic(
         "The basics",
         listOf(
-            HelpItem("What is PokéLife?", "A Pokémon world for real life, made of modules that are each their own region: Plan (PokéPlan: a planner and focus timer) and Care (routines and calm breaks). Doing real things looks after your Pokémon. Finish a focus session to hatch an egg; finish tasks, habits and goals to earn candies and items that level up and evolve your Pokémon. There are no battles."),
-            HelpItem("What is the buddy?", "One Pokémon from your party that stays with you on Home and in the widget. Pet it, feed it a berry, and it gets friendlier. Its type and nature give small bonuses to the rewards you earn."),
-            HelpItem("What is Care?", "A module under Modules for looking after yourself, inspired by journalling and DBT: small routines to tick off, a calm break to breathe with your buddy, a daily diary card, DBT skills with short how-tos, and a journal. Routines, calm breaks and practised skills earn friendship and berries; diary cards and journal entries never earn anything and stay on this device. It is a reminder, not therapy."),
-            HelpItem("How do I rank up?", "Every reward you earn also adds trainer points. New ranks open new things: Super Candies and evolution, new regions, Guardians and more quests."),
+            HelpItem("What is PokéLife?", "A Pokémon world for real life. What you really do helps your Pokémon grow, and new ones join you."),
+            HelpItem("What are the modules?", "Plan, Care, Heal, Mint, Base and Link each look after a part of your life, with their own region and Pokémon team. World is for expeditions. Gear holds phone tools, behind the Gear key on Modules."),
+            HelpItem("Can I hide a module?", "Yes, any of them, as long as one stays on: Me, then Look, sound and time, then Modules I use. Records stay."),
+            HelpItem("What is the buddy?", "One Pokémon that stays with you on Home and in its widget. Pet it or feed it a berry and it gets friendlier. It also helps a little with your rewards."),
+            HelpItem("How do I rank up?", "Rewards for real things add trainer points. New ranks open more, such as evolution, held items, quests and Guardians."),
         ),
     ),
     HelpTopic(
-        "How the game works",
+        "Pokémon and rewards",
         listOf(
-            HelpItem("What does each module do?", "Plan: tasks, a calendar and the focus timer. Care: routines, a diary card, a journal and calm breaks. Heal: drinks, activity, sleep, weight and medication. Mint: accounts, bills, budgets and records of your money. Base: chores, supplies, items and home projects. Link: people, dates, to dos and memories. Each module has its own region and its own Pokémon team."),
-            HelpItem("Where do new Pokémon come from?", "From eggs you hatch with focus sessions, from Field Research when you log in Heal or reach its goals (Heal, Settings can turn that off), and from exploring in the World. Legendary and mythical Pokémon come from quests."),
-            HelpItem("Does logging real life pay?", "Doing real things in a module earns rewards in the game, such as candies and trainer points. The line that appears after you save says what it earned. Your records stay on this phone."),
-            HelpItem("What is the World for?", "Explore dungeons with a team. A dungeon you clear becomes a gathering site where the team can collect items, Pick the team on the Explore pill, then Next."),
-        ),
-    ),
-    HelpTopic(
-        "Focus and eggs",
-        listOf(
-            HelpItem("How do I hatch an egg?", "Start a focus session in Modules, Plan, Focus, and stay in the app until it ends. A longer session gives better odds of a rarer egg."),
-            HelpItem("What happens if I leave the app?", "You have a 10 second grace period to come back. After that the egg is lost. You get emergency pauses for the times you really must leave; start one before you go."),
-            HelpItem("What is Deep Focus?", "The phone has to stay still while the timer runs: picking it up or moving it fails the session. In return the egg odds go up one step."),
-        ),
-    ),
-    HelpTopic(
-        "Tasks and rewards",
-        listOf(
-            HelpItem("What do the ranks E to A mean?", "How hard you find the task. You choose it. A harder rank pays more, and A pays the most. Urgency comes from the date, not the rank."),
-            HelpItem("Why did my task not pay?", "Each task pays once, so one you reopen and finish again pays nothing the second time. A repeating task pays from the day it is planned for, not before."),
-            HelpItem("How do I plan my day by the hour?", "Open Plan, Calendar. Tasks without a time wait at the top: hold one and drag it onto an hour (with a mouse, just drag), or tap it and then tap an hour. Drag a task on the hours to move it, or its lower edge to change how long it takes; everything snaps to 15 minutes. Tap a task on the hours to nudge it, change its length or take its time away. Week shows seven days side by side, and you can drag tasks between them."),
-            HelpItem("Can I add events that aren't tasks?", "Yes: Add event on Plan, Calendar. Name it, tap an hour (or use -15 and +15) and Add. Events are for appointments and blocks of time; they never pay and can't be ticked off. Drag and resize them like tasks, or tap one to rename it, change its length or delete it. They stay in PokéLife. With Me → Settings → Calendar sync on, the ones you make can also be kept in one chosen phone calendar; every other event stays read-only."),
-            HelpItem("Do my phone's calendars show in my plan?", "Me, then Settings, then Calendars, lets you choose which of the phone's calendars show on Plan, Calendar. Their events are read-only: you can see them beside your tasks, but PokéLife never changes them and they never pay a reward. The only writes are the PLAN events you sync yourself under Me → Settings → Calendar sync, to the one calendar you pick there."),
-            HelpItem("Can I undo a task?", "For 10 seconds after you finish it. After that the reward is paid and it is final. A task finished from a widget is paid the next time you open the app."),
-            HelpItem("How do I get a copy of my data, or delete it?", "Me, then Settings, then Your data. Export my data saves everything PokéLife keeps as a JSON file. Erase this device starts over."),
-            HelpItem("How do reminders work?", "Open a task with a day and pick up to three times under Remind me: at the time, 10 minutes, an hour or a day before. They count from the time you planned it, or its deadline, or 9:00 on its day. A reminder waits during quiet hours (Settings), a focus session and rest days. Tap Done on the notification to finish the task, Snooze to hear again in an hour, or Tomorrow for 9:00 the next day. Set a time under At on the task to be reminded at that time."),
-            HelpItem("What are Exp. Candies and Super Candies?", "Every finished task gives Exp. Candies, and sometimes a Super Candy on top. Exp. Candies level a Pokémon up; higher levels need more of them, as in the games. A Super Candy evolves it once it reaches its evolution level from the games (Charmander at 16); some Pokémon need a stone, a happy buddy or a time of day instead."),
-        ),
-    ),
-    HelpTopic(
-        "Pokémon",
-        listOf(
-            HelpItem("Where do new Pokémon go?", "Into your party until it has six, then to the PC boxes. Use Sort and filters in the PC to find one."),
+            HelpItem("Where do new Pokémon come from?", "Each module brings Pokémon from its region through what you do there. Examples: Plan hatches eggs, Care has the Honey Tree, Heal the Poké Radar, Mint Gimmighoul coins, Base the Secret Base and Link Pokémon Snap. World and quests bring others."),
+            HelpItem("Does logging real life pay?", "Many things you do or log in a module earn rewards, such as candies, Poké and trainer points. You can turn them off per module in Me, then Look, sound and time, then Pokémon rewards."),
+            HelpItem("What are Exp. Candies and Super Candies?", "Exp. Candies level a Pokémon up; higher levels need more. A Super Candy evolves it once it is ready, such as Charmander at level 16. Some need a stone, a happy buddy or a time of day instead."),
+            HelpItem("Where do new Pokémon go?", "Into the module's party until it has six, then to the PC boxes. Use Sort and filters in the PC to find one."),
             HelpItem("How do I keep a Pokémon safe?", "Star it in its details. A starred Pokémon cannot be transferred by mistake."),
             HelpItem("What is a shiny?", "A rare colour variant. It plays like any other Pokémon; the Pokédex has a Shiny tab for the ones you have."),
-            HelpItem("What are Guardians and quests?", "Legendary and mythical Pokémon are not found in eggs. Each has a quest, and once you have one it can sit in a Guardian slot for a bigger bonus."),
+            HelpItem("What are Guardians and quests?", "Legendary and mythical Pokémon are not found in eggs. Many have a quest, and some are found in World. One you have can sit in a Guardian slot for a bigger bonus."),
         ),
     ),
     HelpTopic(
-        "Mint and bills",
+        "Plan",
         listOf(
+            HelpItem("What is Plan?", "Tasks and lists, events, notes and a focus timer."),
+            HelpItem("How do I hatch an egg?", "Start a focus session from Modules, Plan, Focus, and stay in the app until it ends. A longer session gives better odds of a rarer egg. Finished tasks also fill a meter that brings a Task Egg."),
+            HelpItem("What happens if I leave the app?", "You have 10 seconds to come back. After that the egg is lost, though 5 minutes or more done still earns candy. For times you must leave, pause first. You get two pauses a day."),
+            HelpItem("What is Deep Focus?", "The phone has to stay still while the timer runs. Picking it up or moving it ends the session. In return the egg odds go up one step."),
+            HelpItem("What do the ranks E to A mean?", "How hard you find the task. You choose it. A harder rank pays more. Urgency comes from the date, not the rank."),
+            HelpItem("Why did my task not pay?", "Each task pays once, so one you reopen and finish again pays nothing the second time. A repeating task pays from the day it is planned for, not before."),
+            HelpItem("Can I undo a task?", "For 10 seconds after you finish it. After that the reward is paid and it is final. A task finished from a widget is paid the next time you open the app."),
+            HelpItem("How do I plan my day by the hour?", "Open Plan, Events, then Day. Tap a task waiting to be planned and then an hour, or hold it and drag it there. Drag it to move it, or its lower edge to change how long it takes. Times snap to 15 minutes. Week shows your days side by side."),
+            HelpItem("Can I add events that aren't tasks?", "Yes: Add an event on Plan, Events. Give it a name, day and time. Events can't be ticked off. A timed one with a Pokémon companion gives that Pokémon a little experience."),
+            HelpItem("Do my phone's calendars show in my plan?", "In Plan, Settings, choose which calendars show on Plan, Events. PokéLife only reads them. With Calendar sync on, events you make in Plan can be copied to one calendar you pick."),
+            HelpItem("How do task reminders work?", "On a task with a day, pick up to three reminder times. They count from its planned time or deadline, or 9:00 on its day. They wait during quiet hours, a focus session and rest days. The notification offers Done, 10 min and 1 hour."),
+        ),
+    ),
+    HelpTopic(
+        "Care",
+        listOf(
+            HelpItem("What is Care?", "Routines, calm breaks, a diary card, skills and a journal. It is a reminder, not therapy."),
+            HelpItem("What does Care pay?", "Routines, calm breaks and skills earn candy and friendship. Diary cards and journal entries earn a small reward, whatever you write."),
+        ),
+    ),
+    HelpTopic(
+        "Heal",
+        listOf(
+            HelpItem("What is Heal?", "Water, activity, sleep, body measures, medicines and health records, with goals you set."),
+            HelpItem("What does Heal pay?", "Activities of 10 minutes or more, your first drink of the day, steps and many records earn rewards."),
+        ),
+    ),
+    HelpTopic(
+        "Mint",
+        listOf(
+            HelpItem("What is Mint?", "Accounts, records, budgets, savings targets, bills and statements. You can type records or import them."),
             HelpItem("Why can't I change a bill's schedule?", "Once a payment is recorded for a bill, when it first falls due, how often it repeats and its days are fixed. To change them, pause the bill and add a new one with the schedule you want."),
+        ),
+    ),
+    HelpTopic(
+        "Base",
+        listOf(
+            HelpItem("What is Base?", "Chores, upkeep, supplies, shopping, belongings, warranties and recipes. Finished chores and upkeep also build your house."),
+        ),
+    ),
+    HelpTopic(
+        "Link",
+        listOf(
+            HelpItem("What is Link?", "A private place for people, important dates, to dos and memories."),
+        ),
+    ),
+    HelpTopic(
+        "World",
+        listOf(
+            HelpItem("What is the World for?", "Send a team to explore dungeons: pick a place on the Map, then Pick team. A dungeon you clear becomes a gathering site where the team can collect items."),
         ),
     ),
     HelpTopic(
         "Widgets, sound and your data",
         listOf(
-            HelpItem("Which widgets are there?", "Today shows your tasks for the day with a tick and a quick add. Buddy shows your buddy in its place: tap it to pet, or use the berry button. Focus starts a session and shows the countdown while one runs."),
+            HelpItem("Which widgets are there?", "Today lists tasks, routines and chores with ticks. There are also widgets for your buddy, focus, Care, mood, chores, a countdown, dates, Mint and World."),
             HelpItem("The widget did not update.", "Open the app once; it brings the widgets up to date. If a widget still looks stale, remove it and add it again."),
-            HelpItem("How do I turn sound, vibration or animations off?", "Me, then Settings: the sliders turn cries and effects down, Vibration turns it off, and Reduce motion stops the animations."),
-            HelpItem("Is my progress saved?", "Yes, on this phone, in its own database, and a backup copy is kept once a day. There are no accounts and nothing is sent anywhere. Export my data under Settings, Your data makes a copy you can keep, and Settings, Backups can copy it every day to a folder you choose, such as one a cloud app syncs."),
+            HelpItem("How do I turn sound, vibration or animations off?", "Me, then Look, sound and time. Turn the sound sliders down, switch Vibration off or switch Reduce motion on."),
+            HelpItem("Is my progress saved?", "Yes, on this phone, with a backup once a day. In Me, then Backups, you can save a copy as a file or keep a copy off this phone, such as in a folder a cloud app syncs."),
+            HelpItem("Is anything sent away?", "There is no PokéLife account or server. If you set up an AI reader with your own key, what you give it to read is sent to Anthropic."),
+            HelpItem("How do I export or delete my data?", "Me, then Backups. Under More, Export one module saves a module's records, and Erase data removes a module's records or everything on this phone."),
         ),
     ),
 )
