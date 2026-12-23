@@ -76,7 +76,7 @@ class MintPagesTest {
 
     @Test
     fun addOnPlansAsksWhatToAddAndOpensThatForm() {
-        for ((key, form) in listOf("Budget" to "Planned amount", "Savings" to "Target name", "Bill or income" to "First due")) page(MintSection.PLANS) { p ->
+        for ((key, form) in listOf("Budget" to "Planned amount", "Savings" to "Target amount", "Bill or income" to "First due")) page(MintSection.PLANS) { p ->
             assertTrue(!p.shows(form))
             p.tap("Add")
             p.tap(key)

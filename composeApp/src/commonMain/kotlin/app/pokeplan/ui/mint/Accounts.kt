@@ -195,7 +195,7 @@ internal fun AccountsView(model: AppModel) {
 }
 
 @Composable
-private fun MintSetting(label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add", editor: @Composable () -> Unit) {
+internal fun MintSetting(label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add", editor: @Composable () -> Unit) {
     val shown = open == label
     SettingLine(label, value, { setOpen(if (shown) null else label) }, placeholder = placeholder)
     app.pokeplan.ui.theme.Reveal(shown) {

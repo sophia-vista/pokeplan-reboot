@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.437.0
+## 0.438.0
 
 - **Hot spring and Dream World (part of REP-156).** Three breaks or skills bring a Pokémon into the spring, and writing on three days brings a dreaming one. A new visitor friend no longer gives an egg. Rules version 48.
 - **Visitors (REP-030).** What they do shows in a box with their name, a returning friend waits in the scene, and a Notebook keeps what you found out about each.
@@ -14,6 +14,10 @@ release always has the newest merge).
 - **The breathing circle is back.** It takes the place of the count and the bar.
 - **Scenes (REP-191).** CARE's today screen is Healing Forest. Today screens are 208 high and every other scene in the life modules is 128.
 - **Small fixes (REP-136, REP-245).** Visitors show their looks, and a replaced row is noticed. Not run on a phone.
+
+## 0.437.0
+
+- **Adding a bill, budget or savings target is one line per setting,** with Save at the bottom. Not run on a phone.
 
 ## 0.436.0
 
