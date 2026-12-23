@@ -6,6 +6,7 @@ The one format for adding and changing records through an AI app. The rules are 
 
 **Built**
 - Add and edit tasks (PLAN)
+- Add and edit events (PLAN)
 - Add notes, reviewers and quizzes (PLAN, through `NOTES_FORMAT.md`)
 - Add routines (CARE)
 - Add water, weight, sleep and activity (HEAL)
@@ -16,7 +17,6 @@ The one format for adding and changing records through an AI app. The rules are 
 - Edit routines (CARE)
 
 **Planned**
-- Add and edit events (PLAN)
 - Edit shopping items and chores (BASE, REP-232)
 - Add meals (HEAL, after meal storage exists, REP-234)
 - Add transfers (MINT, REP-235)
@@ -38,7 +38,7 @@ The one format for adding and changing records through an AI app. The rules are 
 }
 ```
 
-- `op` is `add` or `update`. `update` works for `plan.task` and `link.followup`. There is no delete.
+- `op` is `add` or `update`. `update` works for `plan.task`, `plan.event`, `care.routine` and `link.followup`. There is no delete.
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
 - An unknown `op`, `to` or field leaves that item out, with the reason. The other items are still applied.
@@ -64,6 +64,20 @@ The one format for adding and changing records through an AI app. The rules are 
 | `link.memory` | `title`*, `text`, `date`, `person` |
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
+
+## `plan.event`
+
+| Field | Value |
+|---|---|
+| `title` | Text, up to 200 characters. Needed to add |
+| `date` | Date. Needed to add |
+| `time` | `09:30`. Left out, the event lasts all day; `null` in a change makes it all day |
+| `minutes` | How long, with `time`. One hour if left out |
+| `lastDate` | The last day of an all day event |
+| `place`, `notes` | Text |
+
+- The export is its own tick, off by default, under `events`: coming events that do not repeat. Repeating events, events from a phone calendar, people and reminders are never exported or changed.
+- A change needs `was`, as for a task. An event changed after the export is left out.
 
 ## `care.routine` changes
 

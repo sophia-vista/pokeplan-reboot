@@ -103,6 +103,8 @@ internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     var todos by remember { mutableStateOf(false) }
     val linkOpen = Module.LINK.name !in model.data.settings.lockedModules
     ToggleRow("Plan tasks", tasks, detail = "Open tasks and their notes.") { tasks = it }
+    var events by remember { mutableStateOf(false) }
+    ToggleRow("Plan events", events, detail = "Coming ones that do not repeat, with places and notes.") { events = it }
     var routines by remember { mutableStateOf(false) }
     val care = model.uses(Module.CARE) && Module.CARE.name !in model.data.settings.lockedModules
     if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }
@@ -114,7 +116,7 @@ internal fun ExportForAi(model: AppModel, close: () -> Unit) {
         {
             close()
             val targets = model.aiTargets()
-            val others = targets.filter { (it.id == "link.followup" && todos && linkOpen) || (it.id == "care.routine" && routines && careOpen) }.mapNotNull { it.edits }
+            val others = targets.filter { (it.id == "plan.event" && events) || (it.id == "link.followup" && todos && linkOpen) || (it.id == "care.routine" && routines && careOpen) }.mapNotNull { it.edits }
             model.say(model.files?.save("pokelife-tasks.json", AiAnswers.export(model.store, AiAnswers.prompt(targets), tasks, others)).orEmpty())
         },
         close,
