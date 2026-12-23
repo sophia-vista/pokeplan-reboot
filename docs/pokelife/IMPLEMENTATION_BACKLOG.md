@@ -145,7 +145,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
 | REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
-| REP-015 | **Asset list:** one checked list of every asset with its source, licence and credit. Today Credits names the sources only | - | T4.35 |
+| REP-015 | **Asset list:** one checked list of every asset with its source, licence and credit. Today Credits names the sources only, and leaves out pokecrystal (the Johto map) and SilverDeoxys563 (older dungeon tilesets) | - | T4.35 |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first | - |
 | REP-105 | **Two repeat formats.** BASE and PLAN store repeats differently. Merging them needs a converter that runs before BASE's data is read, with backup and restore tests. Read directly, every repeating chore would silently become a one-time one | Ask first, with the owner there to check a restore | - |
 
