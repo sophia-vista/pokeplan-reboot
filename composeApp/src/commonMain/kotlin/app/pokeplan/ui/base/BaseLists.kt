@@ -1,5 +1,10 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.ItemIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -135,7 +140,11 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     }
     groups.forEach { (area, rows) ->
         SectionGroup {
-            SectionLabel(area)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                SectionLabel(area, Modifier.weight(1f))
+                val areaId = data.areas.firstOrNull { it.name == area }?.id
+                BaseRules.lastDoneIn(data, areaId)?.let { Text("Last done ${it.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+            }
             rows.forEachIndexed { i, row ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(row.id) {
@@ -160,7 +169,7 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, onOpen: () ->
     CountRow(
         s.name, if (low) (if (onList) "Low, on the list" else "Low") else s.unit, warn = low, amount = quantity,
         onLess = { step(-BaseStore.ONE) }, onMore = { step(BaseStore.ONE) },
-        onClick = onOpen, onClickLabel = "Open",
+        onClick = onOpen, onClickLabel = "Open", icon = "seal-bag",
     ) { PixelButton("Count", onOpen, color = Pixel.InkSoft, compact = true) }
 }
 
@@ -168,9 +177,10 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, onOpen: () ->
 @Composable
 private fun CountRow(
     name: String, detail: String, amount: Long?, onLess: () -> Unit, onMore: () -> Unit, warn: Boolean = false,
-    onClick: (() -> Unit)? = null, onClickLabel: String? = null, uncounted: @Composable () -> Unit = {},
+    onClick: (() -> Unit)? = null, onClickLabel: String? = null, icon: String? = null, uncounted: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) ItemIcon(icon, size = 32.dp, description = null)
         val tap = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick)
         Column(Modifier.weight(1f).heightIn(min = Spacing.Target).then(tap).padding(vertical = Spacing.S)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
@@ -355,6 +365,27 @@ private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
 
 /** Behind "Done before": what is paused, what was done, and what is archived. Nothing here is due. */
 @Composable
+private fun DoneByWeek(weeks: List<Pair<kotlinx.datetime.LocalDate, Int>>) {
+    SectionGroup {
+        SectionLabel("Done each week")
+        val max = (weeks.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+        Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+            weeks.forEachIndexed { i, (start, count) ->
+                val now = i == weeks.lastIndex
+                Column(
+                    Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${if (now) "This week" else "Week of ${start.short()}"}: $count done" },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("$count", style = MaterialTheme.typography.labelMedium)
+                    Box(Modifier.fillMaxWidth().height((96 * count / max + 4).dp).background(accent, PixelShape))
+                    Text(if (now) "now" else "${start.dayOfMonth}/${start.monthNumber}", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun DoneBeforePage(model: AppModel) {
     val home = model.base
     val data = model.baseData
@@ -374,6 +405,7 @@ internal fun DoneBeforePage(model: AppModel) {
             if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
         }
     }
+    DoneByWeek(BaseRules.doneByWeek(data, today))
     val history = BaseRules.history(data).take(60)
     SectionGroup {
         SectionLabel("Chores")
