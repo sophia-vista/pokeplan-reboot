@@ -97,6 +97,7 @@ data class WorldData(
     val episodesDone: Set<String> = emptySet(),
     val storyFlags: Set<String> = emptySet(),
     val storyResume: Map<String, Int> = emptyMap(),
+    val gameBest: Map<String, Int> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 

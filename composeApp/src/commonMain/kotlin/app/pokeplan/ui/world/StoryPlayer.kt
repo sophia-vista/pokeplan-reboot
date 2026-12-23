@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.launcher.drawInnerCorners
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -52,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -70,7 +73,6 @@ import app.pokeplan.ui.orNull
 import app.pokeplan.ui.rememberScene
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.story.Act
@@ -163,29 +165,29 @@ internal fun StoryPlayer(model: AppModel, episode: StoryEpisode, onClose: () -> 
     var flags by remember(episode.key) { mutableStateOf(model.data.world.storyFlags) }
     val scene = episode.scenes.getOrNull(index)
     if (scene == null) { LaunchedEffect(episode.key) { model.store.worldEpisodeDone(episode.key, flags); onClose() }; return }
+    app.pokeplan.ui.BackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(Modifier.safeDrawingPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Column(Modifier.weight(1f)) {
-                    Text(episode.title, style = MaterialTheme.typography.titleSmall, color = Color.White)
-                    Text("${scene.title} (${index + 1} of ${episode.scenes.size})", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
+        androidx.compose.runtime.key(scene.id) {
+            SceneRunner(model, scene, flags, Modifier.fillMaxSize(), header = { skip ->
+                Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.6f)).safeDrawingPadding().padding(horizontal = Spacing.M, vertical = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(episode.title, style = MaterialTheme.typography.titleSmall, color = Color.White)
+                        Text("${scene.title}, ${index + 1} of ${episode.scenes.size}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
+                    }
+                    PixelButton("Skip", skip, color = Pixel.InkSoft, compact = true)
                 }
-                PixelIconButton("close", "Leave the story", onClose)
-            }
-            androidx.compose.runtime.key(scene.id) {
-                SceneRunner(model, scene, flags, Modifier.weight(1f).widthIn(max = 520.dp).fillMaxWidth()) { newFlags ->
-                    flags = newFlags
-                    model.store.worldSceneDone(scene.id)
-                    if (index + 1 < episode.scenes.size) model.store.worldStoryProgress(episode.key, index + 1, newFlags)
-                    index++
-                }
+            }) { newFlags ->
+                flags = newFlags
+                model.store.worldSceneDone(scene.id)
+                if (index + 1 < episode.scenes.size) model.store.worldStoryProgress(episode.key, index + 1, newFlags)
+                index++
             }
         }
     }
 }
 
 @Composable
-private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<String>, modifier: Modifier, onEnd: (Set<String>) -> Unit) {
+private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<String>, modifier: Modifier, header: @Composable (skip: () -> Unit) -> Unit, onEnd: (Set<String>) -> Unit) {
     val still = model.data.settings.reduceMotion
     var state by remember(scene.id) { mutableStateOf(SceneState.start(scene, startFlags)) }
     var question by remember(scene.id) { mutableStateOf<SceneEvent.Choice?>(null) }
@@ -300,22 +302,40 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
 
     BoxWithConstraints(modifier) {
     val widthPx = maxWidth.value * LocalDensity.current.density
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Box(Modifier.weight(1f).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Continue", role = androidx.compose.ui.semantics.Role.Button) { if (typing) fast = true else if (question == null) taps.trySend(Unit) }) {
-            when (scene.type) {
-                SceneType.DIALOGUE -> DialogueView(model, scene, state, still)
-                SceneType.CINEMATIC -> Box(Modifier.fillMaxSize().offset(x = shake.dp)) { CinematicView(model, scene, state, positions, motion, still) }
-                else -> if (onMap(scene)) StageView(model, scene, state, positions, motion, still)
-                else Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) { StageView(model, scene, state, positions, motion, still) }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Continue", role = androidx.compose.ui.semantics.Role.Button) { if (typing) fast = true else if (question == null) taps.trySend(Unit) }) {
+            when {
+                scene.type == SceneType.DIALOGUE -> DialogueView(model, scene, state, still)
+                onMap(scene) -> if (scene.type == SceneType.CINEMATIC) Box(Modifier.fillMaxSize().offset(x = shake.dp)) { CinematicView(model, scene, state, positions, motion, still) }
+                else StageView(model, scene, state, positions, motion, still)
+                else -> {
+                    Backdrop(scene, if (scene.type == SceneType.CINEMATIC) 0.3f else 0.1f)
+                    Box(Modifier.align(Alignment.Center).offset(x = shake.dp).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) {
+                        if (scene.type == SceneType.CINEMATIC) CinematicView(model, scene, state, positions, motion, still)
+                        else StageView(model, scene, state, positions, motion, still)
+                    }
+                }
             }
             val tinted by animateColorAsState(tintColor(state.tint), if (still) snap() else tween(toneMillis))
             if (tinted.alpha > 0f) Box(Modifier.fillMaxSize().background(tinted))
             if (flash > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = flash)))
             if (blackout > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = blackout)))
         }
+        Box(Modifier.align(Alignment.TopCenter)) { header { skipped = true } }
+        Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 520.dp).fillMaxWidth().safeDrawingPadding().padding(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        question?.let { q ->
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                q.options.forEach { o -> PixelButton(o.label, { answers.trySend(o) }, Modifier.fillMaxWidth(), Pixel.Blue, compact = true) }
+            }
+        }
         val line = state.line
         val boxPixel = app.pokeplan.ui.launcher.townScale(widthPx)
-        app.pokeplan.ui.launcher.PmdBox(boxPixel, Modifier.fillMaxWidth().height(112.dp)) {
+        val speaker = line?.who?.let { who -> state.actors[who] }
+        val face = speaker?.let { faceOf(model, scene, it.id) }
+        app.pokeplan.ui.launcher.PmdBox(boxPixel, Modifier.fillMaxWidth().heightIn(min = 112.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            if (face != null) Portrait(face.formId, face.shiny, face.name, emotion = emotionOf(line.expression ?: speaker.expression), size = pagePortraitSize(), framed = true)
+            Column(Modifier.weight(1f)) {
             val name = line?.who?.let { speakerName(model, scene, it) }?.let { fill(model, it) }
             val voice = line?.voice ?: Voice.SAY
             Text(
@@ -332,14 +352,11 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                 },
                 color = when (voice) { Voice.THINK -> Color(0xFFBFD8FF); Voice.WHISPER -> Color.White.copy(alpha = 0.72f); else -> Color.White },
             )
-        }
-        question?.let { q ->
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                q.options.forEach { o -> PixelButton(o.label, { answers.trySend(o) }, Modifier.fillMaxWidth(), Pixel.Blue, compact = true) }
+            Text(if (line != null && !typing && question == null) "▼" else " ", Modifier.fillMaxWidth().semantics { contentDescription = if (line != null && !typing && question == null) "Tap to continue" else "" }, textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.6f))
+            }
             }
         }
-        Text(if (line != null && !typing && question == null) "Tap to continue" else " ", Modifier.padding(horizontal = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.6f))
-        Row(Modifier.fillMaxWidth().padding(bottom = Spacing.S), horizontalArrangement = Arrangement.End) { PixelButton("Skip scene", { skipped = true }, color = Pixel.InkSoft, compact = true) }
+        }
     }
     }
 }
@@ -367,14 +384,6 @@ private fun DialogueView(model: AppModel, scene: StoryScene, state: SceneState, 
                 Box(Modifier.offset(x = cell * (if (i == 0) 3.0f else 7.0f) - size / 2, y = maxHeight * 0.66f - size)) {
                     AnimatedSprite(face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp, mirror = i == 1)
                 }
-            }
-        }
-        val speaker = state.line?.who?.let { who -> onStage.indexOfFirst { it.id == who }.takeIf { it >= 0 }?.let { it to onStage[it] } }
-        speaker?.let { (i, a) ->
-            val face = faceOf(model, scene, a.id) ?: return@let
-            val expression = state.line?.expression ?: a.expression
-            Box(Modifier.align(if (i == 0) Alignment.BottomStart else Alignment.BottomEnd).padding(horizontal = Spacing.S, vertical = Spacing.S)) {
-                Portrait(face.formId, face.shiny, face.name, emotion = emotionOf(expression), size = 88.dp, framed = true)
             }
         }
     }
@@ -481,7 +490,6 @@ private fun StageView(model: AppModel, scene: StoryScene, state: SceneState, pos
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cell = maxWidth / GRID_COLUMNS
-        if (scene.type == SceneType.DUNGEON && scene.dungeonId != null) DungeonFloor(scene.dungeonId!!) else SceneImage(scene.background, Modifier.fillMaxSize(), darkness = 0.1f)
         state.items.forEach { (id, p) ->
             ItemIcon(id, Modifier.offset(x = cell * p.first - cell * 0.4f, y = cell * p.second - cell * 0.8f), size = cell * 0.8f, description = null)
         }
@@ -500,6 +508,13 @@ private fun StageView(model: AppModel, scene: StoryScene, state: SceneState, pos
             }
         }
     }
+}
+
+@Composable
+private fun Backdrop(scene: StoryScene, darkness: Float) {
+    val dungeon = scene.dungeonId
+    if (dungeon != null && (scene.type == SceneType.DUNGEON || scene.type == SceneType.CINEMATIC)) DungeonFloor(dungeon)
+    else SceneImage(scene.background, Modifier.fillMaxSize(), darkness = darkness)
 }
 
 @Composable
@@ -532,13 +547,12 @@ private fun faceSpecies(scene: StoryScene, who: String): Int? = scene.cast.first
 
 @Composable
 private fun CinematicView(model: AppModel, scene: StoryScene, state: SceneState, positions: Map<String, Offset>, motion: Motion, still: Boolean) {
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize()) {
         if (onMap(scene)) {
             MapStage(scene.background, spotsOf(state, positions), state.line?.who?.let { who -> state.actors[who] }?.let { positions[it.id] ?: Offset(it.x, it.y) }, still, darkness = 0.3f, zoom = 1, camera = state.camera, cameraMillis = motion.cameraMillis) { map ->
                 MapActors(model, scene, state, positions, motion, map, still, big = true)
             }
-        } else Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) {
-            if (scene.dungeonId != null) DungeonFloor(scene.dungeonId!!) else SceneImage(scene.background, Modifier.fillMaxSize(), darkness = 0.3f)
+        } else {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val cell = maxWidth / GRID_COLUMNS
                 state.actors.values.sortedBy { positions[it.id]?.y ?: it.y }.forEach { a ->
@@ -556,6 +570,5 @@ private fun CinematicView(model: AppModel, scene: StoryScene, state: SceneState,
                 }
             }
         }
-        if (state.letterbox) { Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(36.dp).background(Color.Black)); Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp).background(Color.Black)) }
     }
 }
