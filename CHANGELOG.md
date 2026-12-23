@@ -4,10 +4,6 @@ Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)). Wh
 below 1.0, a new feature bumps the minor number and a fix bumps the patch number. A pull request adds
 a fragment in `changes/` instead of editing this file; `/release` moves published fragments here.
 
-## 0.437.2
-
-- **The opening story reads like people talking.** "A New Explorer" has new dialogue and narration, in short, plain lines closer to Mystery Dungeon. Same scenes, choices and rewards. Not run on a phone.
-
 ## 0.437.1
 
 - **Scan a barcode for food (REP-060).** Heal asks each time, sends only the number to Open Food Facts, and shows the figures with their credit. A code already on a saved food opens it with nothing sent.
