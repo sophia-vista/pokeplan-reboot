@@ -226,7 +226,7 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
-- The **Menu** key lists Today, Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate).
+- The **Menu** key lists Today, Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate). A card pays what a MINT card does (1 candy, 10 Poké, 2 points, lead friendship), once for each task.
 - Goals are gone from every screen. Saved ones stay in the save and its backups; an old link to one shows its name and opens nothing. Old habits and frequency targets were turned into repeating tasks, paying nothing.
 - A session is at most 180 minutes. At most three allowed apps. Suggest times offers at most six at once. A checklist resets never, every day or every week.
 - Calendar sync and direct editing were tested against a stand-in only. Untested on a real phone: whole-day repeats with skipped days, how Google treats edited single days, and a calendar account that is removed and added again (additions then show as kept and cannot be re-attached).

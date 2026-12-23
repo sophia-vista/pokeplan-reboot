@@ -16,6 +16,7 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 |---|---|
 | **Focus session,** 5 minutes or more | One egg by length (below) · candy 2 per 5 minutes · Poké 5 per 5 minutes · pts 1 per 5 minutes · 1 berry · lead +3 |
 | **Focus session cut short** after 5 minutes or more | candy 2 per 5 minutes done, nothing else |
+| **Quick fill card** that gives a task its time, once for each task | 1 candy · 10 Poké · 2 pts · lead +1 |
 | **Task,** difficulty 1 to 5 (E to A) | Candy (below), perhaps Super Candy · Poké 10 × difficulty · pts 2 × difficulty · item chance 8% + 2% × difficulty · egg meter + difficulty · lead +1 |
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
 | **Subtask** | 1 candy, once each |

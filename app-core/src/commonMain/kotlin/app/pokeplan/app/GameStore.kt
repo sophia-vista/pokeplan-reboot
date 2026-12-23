@@ -879,6 +879,20 @@ class GameStore(
         d.copy(tasks = d.tasks.map { if (it.id == taskId && it.isOpen) it.copy(estimateMinutes = minutes?.takeIf { m -> m > 0 }) else it })
     }
 
+    fun fillEstimate(taskId: String, minutes: Int): List<Reward> {
+        setEstimate(taskId, minutes)
+        if (!data.onboarded || !earns(LifeModule.PLAN) || data.tasks.none { it.id == taskId && it.estimateMinutes != null }) return emptyList()
+        val key = keptKey("plan:fill:$taskId")
+        var paid = emptyList<Reward>()
+        update { d ->
+            if (key in d.keptPaid) return@update d.also { paid = emptyList() }
+            val outcome = RewardEngine.planFill(d.player)
+            paid = outcome.rewards
+            log("Plan: Quick fill", outcome.rewards, d.copy(player = outcome.state.copy(planLeadId = d.player.planLeadId), keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)))
+        }
+        return paid
+    }
+
     fun addEvent(
         title: String, day: LocalDate, start: LocalTime, minutes: Int = PlanEvent.DEFAULT_MINUTES, color: Long? = null,
         repeat: EventRepeat? = null,

@@ -291,6 +291,18 @@ class GameStoreTest {
     }
 
     @Test
+    fun aQuickFillCardForATaskPaysOnceForThatTask() {
+        val (s, _) = started()
+        val id = s.addTask("Write the report").id
+        assertTrue(s.fillEstimate(id, 30).isNotEmpty())
+        s.setEstimate(id, null)
+        assertTrue(s.fillEstimate(id, 60).isEmpty())
+        assertEquals(1, s.data.player.inventory[Items.RARE_CANDY])
+        assertEquals(10, s.data.player.coins)
+        assertEquals(60, s.data.tasks.single { it.id == id }.estimateMinutes)
+    }
+
+    @Test
     fun comingBackInTimeKeepsTheSession() {
         val (s, clock) = started()
         s.startFocus(25, deepFocus = false)
