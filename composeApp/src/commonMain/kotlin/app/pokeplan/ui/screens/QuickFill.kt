@@ -110,7 +110,10 @@ object QuickFillSources {
             }
             Module.PLAN -> {
                 val minutes = answer.toIntOrNull() ?: return "That time is not a number."
-                if (model.data.tasks.none { it.id == record && it.isOpen }) "That task is done or gone." else { model.store.setEstimate(record, minutes); null }
+                if (model.data.tasks.none { it.id == record && it.isOpen }) "That task is done or gone." else {
+                    if (model.store.fillEstimate(record, minutes).isNotEmpty()) model.effect(Sfx.ITEM_GET)
+                    null
+                }
             }
             else -> "That card is out of date."
         }

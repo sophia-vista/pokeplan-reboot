@@ -117,6 +117,9 @@ object AiAnswers {
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
         appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
         appendLine("\"done\": true in the fields of such a change marks the task done.")
+        if (targets.any { it.id == "plan.event" && it.edits != null }) {
+            appendLine("An event in my export under events changes the same way, with \"to\":\"plan.event\".")
+        }
         if (targets.any { it.id == "care.routine" && it.edits != null }) {
             appendLine("A routine in my export under routines changes the same way, with \"to\":\"care.routine\": name, days and time only.")
         }
@@ -177,7 +180,7 @@ object AiAnswers {
                 }
                 "update" -> {
                     if (to != PLAN_TASK) {
-                        val edit = (target.edits ?: throw AiRefused("Only a task, routine, chore, shopping line or Link to do can be changed.")).propose(item)
+                        val edit = (target.edits ?: throw AiRefused("Only a task, event, routine, chore, shopping line or Link to do can be changed.")).propose(item)
                         return AiProposal(edit.title, to, edit.detail, sensitive = done, change = item, asksDone = done)
                     }
                     val (task, next) = proposed(store, item)

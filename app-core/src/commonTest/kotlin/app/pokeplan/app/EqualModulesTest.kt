@@ -87,7 +87,7 @@ class EqualModulesTest {
 
     @Test
     fun everyMethodBringsAPokemonAtItsPaceAndMeetingItUsesItUp() {
-        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT }) {
+        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT && it != PokemonMethod.UNOWN }) {
             val s = store()
             repeat(method.needed - 1) { assertNotNull(s.act(method.module)) }
             assertTrue(s.encounters(method.module).isEmpty(), method.label)
@@ -103,6 +103,23 @@ class EqualModulesTest {
     }
 
     @Test
+    fun writingOnSevenDifferentDaysBringsOneUnown() {
+        val s = store()
+        repeat(6) { day ->
+            millis = at(2026, 12, 1 + day, 12)
+            s.wrote(millis)
+            s.wrote(millis)
+        }
+        assertTrue(s.encounters(LifeModule.PLAN).isEmpty())
+        millis = at(2026, 12, 7, 12)
+        s.wrote(millis)
+        val e = s.encounters(LifeModule.PLAN).single()
+        val got = assertNotNull(s.meet(e.id, 201)).filterIsInstance<Reward.Hatched>().single().pokemon
+        assertEquals(201, got.speciesId)
+        assertEquals("UNOWN", s.data.origins.getValue(got.id).how.name)
+    }
+
+    @Test
     fun aBigImportPaysEveryRowButBringsOnePokemonAndNoActiveDay() {
         val s = store()
         val rows = (1..300).map { MintEvent("mint:row$it", MintKind.LOGGED, millis, "row$it", bulk = true) }
@@ -111,6 +128,18 @@ class EqualModulesTest {
         assertEquals(1, s.encounters(LifeModule.MINT).size)
         assertTrue(s.data.activeDays.isEmpty())
         assertNull(s.mintAll(rows), "each row pays once")
+    }
+
+    @Test
+    fun aCountdownMadeAheadBringsOneMysteryGiftAndARepeatingOneNone() {
+        val s = store()
+        s.saveCountdown(null, "Trip", LocalDate(2026, 12, 3), 0, 7, since = false)
+        s.saveCountdown(null, "Birthday", LocalDate(2026, 12, 3), 12, null, since = false)
+        s.tick()
+        millis = at(2026, 12, 3, 12)
+        s.tick()
+        s.tick()
+        assertEquals(1, s.encounters(LifeModule.PLAN).size)
     }
 
     @Test

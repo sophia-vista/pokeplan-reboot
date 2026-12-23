@@ -36,6 +36,7 @@ import app.pokeplan.app.ai.AiRefused
 import app.pokeplan.app.ai.AiTarget
 import app.pokeplan.app.ai.baseTargets
 import app.pokeplan.app.ai.careTargets
+import app.pokeplan.app.ai.planTargets
 import app.pokeplan.app.ai.clean
 import app.pokeplan.app.ai.healTargets
 import app.pokeplan.app.ai.linkTargets
@@ -77,7 +78,7 @@ data class PendingShare(val text: String? = null, val files: List<NoteFile> = em
 }
 
 internal fun AppModel.aiTargets(): List<AiTarget> =
-    listOf(AiAnswers.planTask(store)) + careTargets { care } + healTargets({ heal }, { store.nowMillis }) + mintTargets { mint } + baseTargets { base } + linkTargets { link }
+    planTargets(store) + careTargets { care } + healTargets({ heal }, { store.nowMillis }) + mintTargets { mint } + baseTargets { base } + linkTargets { link }
 
 private const val NOTE = "Note"
 private const val RECIPE = "Recipe"
